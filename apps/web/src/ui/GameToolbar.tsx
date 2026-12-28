@@ -41,6 +41,8 @@ import {
   KeyboardIcon,
   Pencil1Icon,
   Share1Icon,
+  SpeakerLoudIcon,
+  SpeakerOffIcon,
 } from "@radix-ui/react-icons";
 import { renderSVG } from "uqr";
 import type { GameStatus, ScreenOptions } from "@crossy/protocol";
@@ -67,7 +69,7 @@ import { ShowOnTv, ShowOnTvDialog } from "../party/remote/ShowOnTv";
 import { copyWithToast } from "./copyToast";
 import { useCommands } from "../commands/CommandMenuProvider";
 import { BackCount } from "../crews/WaitingCount";
-import { useWaitingCount } from "../crews/InvitationsProvider";
+import { useWaiting } from "../crews/InvitationsProvider";
 import { joinSeries } from "./listJoin";
 import { useOpenShortcuts } from "../shortcuts/opener";
 import { PlacePictures } from "../solveLayout/PlacePictures";
@@ -544,6 +546,13 @@ function MenuRow({
 
 type Company = "solo" | "together";
 
+/** The reader's own switch for the room: on, no phone of theirs is told that somebody asked them about a
+ * clue in it (design/solve/ASKING.md A21). */
+export interface RoomMute {
+  readonly on: boolean;
+  readonly toggle: () => void;
+}
+
 /** The clock's state mark: a lit dot while live, a grey one while it connects, a check once
  * solved, nothing once ended. The lit dot is the success green: at six pixels gold read as grey. */
 function ClockGlyph({ mark }: { mark: ClockMark }) {
@@ -619,17 +628,19 @@ export function RoomPanel({
   inviteCode,
   link,
   onEnterParty,
+  mute = null,
 }: {
   title: string;
   author: string | null;
   status: GameStatus;
   checkCount: number;
-  timer: string;
+  timer: string | null;
   company?: Company;
   shareUrl: string | null;
   inviteCode: string | null;
   link: RoomShareLink | undefined;
   onEnterParty?: (() => void) | undefined;
+  mute?: RoomMute | null;
 }) {
   const [view, setView] = useState<"menu" | "invite">("menu");
   if (view === "invite") {
@@ -661,14 +672,16 @@ export function RoomPanel({
             {Copy.room.facts.byline({ author })}
           </p>
         )}
-        <RecordLine
-          status={status}
-          checkCount={checkCount}
-          timer={timer}
-          company={company}
-        />
+        {timer !== null && (
+          <RecordLine
+            status={status}
+            checkCount={checkCount}
+            timer={timer}
+            company={company}
+          />
+        )}
       </div>
-      {(invite || onEnterParty !== undefined) && (
+      {(invite || onEnterParty !== undefined || mute !== null) && (
         <>
           <div className={RULE} />
           <div className="-mx-1 flex flex-col">
@@ -691,6 +704,21 @@ export function RoomPanel({
                 label={Copy.party.name}
                 icon={<DesktopIcon aria-hidden />}
                 onClick={onEnterParty}
+              />
+            )}
+            {mute !== null && (
+              <MenuRow
+                label={
+                  mute.on ? Copy.asking.mute.unmute : Copy.asking.mute.mute
+                }
+                icon={
+                  mute.on ? (
+                    <SpeakerLoudIcon aria-hidden />
+                  ) : (
+                    <SpeakerOffIcon aria-hidden />
+                  )
+                }
+                onClick={mute.toggle}
               />
             )}
           </div>
@@ -1281,10 +1309,12 @@ export function GameToolbar({
   pencil = null,
   tvOptions = null,
   round = null,
+  mute = null,
   onBack,
 }: {
   title: string;
-  timer: string;
+  /** Null until the room's time is known: its place is held, and says nothing. */
+  timer: string | null;
   /** The room is solved, for surfaces with no room-actions wiring (the demo). */
   done?: boolean;
   members: readonly StackMember[];
@@ -1329,6 +1359,8 @@ export function GameToolbar({
     readonly toggle: (byKeyboard: boolean) => void;
     readonly yours: (() => void) | null;
   } | null;
+  /** Null for a guest, whom no phone is told for, and once the game is over. */
+  mute?: RoomMute | null;
   onBack: () => void;
 }) {
   const [door, setDoor] = useState<Door | null>(null);
@@ -1340,7 +1372,7 @@ export function GameToolbar({
   const isDark = theme === "dark";
   const openShortcuts = useOpenShortcuts();
   const remove = useRemove(admin);
-  const waiting = useWaitingCount();
+  const waiting = useWaiting();
   const hostHere = isHost(members, selfId);
   // One link per room link and mint (solvedShare.ts), which the share panels and the command
   // menu's rows all carry, so the mint survives a panel closing and reopening.
@@ -1381,11 +1413,13 @@ export function GameToolbar({
   // Before the first welcome the status is a placeholder, so the slot waits for the real one.
   const slot = sync === "connecting" ? null : phaseSlot(phase);
   const clockLabel =
-    status === "completed"
-      ? Copy.room.clock.solved({ company, time: timer })
-      : status === "abandoned"
-        ? Copy.room.clock.ended({ time: timer })
-        : Copy.room.clock.live({ connection: sync, time: timer });
+    timer === null
+      ? undefined
+      : status === "completed"
+        ? Copy.room.clock.solved({ company, time: timer })
+        : status === "abandoned"
+          ? Copy.room.clock.ended({ time: timer })
+          : Copy.room.clock.live({ connection: sync, time: timer });
 
   return (
     <header className={TOOLBAR_ROW}>
@@ -1395,12 +1429,9 @@ export function GameToolbar({
         data-part="back"
         onClick={onBack}
         aria-label={
-          waiting === 0
+          waiting.count === 0
             ? Copy.room.back
-            : joinSeries([
-                Copy.room.back,
-                Copy.crews.waiting.count({ count: waiting }),
-              ])
+            : joinSeries([Copy.room.back, waiting.label])
         }
         className="hit-target-y"
       >
@@ -1441,6 +1472,17 @@ export function GameToolbar({
               inviteCode={inviteCode}
               link={link}
               onEnterParty={showsOnTv ? undefined : enterParty}
+              mute={
+                mute === null
+                  ? null
+                  : {
+                      on: mute.on,
+                      toggle: () => {
+                        close();
+                        mute.toggle();
+                      },
+                    }
+              }
             />
             {showsOnTv && (
               <ShowOnTv
@@ -1470,35 +1512,39 @@ export function GameToolbar({
       </div>
 
       {/* The clock is the game's door. The connection dot and the solved check ride on it. */}
-      <Popover open={door === "game"} onOpenChange={opener("game")}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="secondary"
-            size="sm"
-            data-part="clock"
-            className="hit-target-y"
-            aria-label={clockLabel}
-          >
-            <ClockGlyph mark={clockMark(status, sync)} />
-            <span
-              data-part="time"
-              className="font-mono text-ui text-text-muted tabular-nums"
+      {timer === null ? (
+        <Skeleton className="h-5 w-14" />
+      ) : (
+        <Popover open={door === "game"} onOpenChange={opener("game")}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="secondary"
+              size="sm"
+              data-part="clock"
+              className="hit-target-y"
+              aria-label={clockLabel}
             >
-              {timer}
-            </span>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-[17rem] gap-3">
-          <ClockPanel
-            timer={timer}
-            actions={roomActions}
-            status={status}
-            company={company}
-            admin={admin}
-            hostHere={hostHere}
-          />
-        </PopoverContent>
-      </Popover>
+              <ClockGlyph mark={clockMark(status, sync)} />
+              <span
+                data-part="time"
+                className="font-mono text-ui text-text-muted tabular-nums"
+              >
+                {timer}
+              </span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-[17rem] gap-3">
+            <ClockPanel
+              timer={timer}
+              actions={roomActions}
+              status={status}
+              company={company}
+              admin={admin}
+              hostHere={hostHere}
+            />
+          </PopoverContent>
+        </Popover>
+      )}
 
       <div data-part="doors" className={TOOLBAR_DOORS}>
         {/* Everyone else's faces are the people's door, for every member. */}

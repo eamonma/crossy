@@ -2,9 +2,11 @@
 // (LiveApp's LiveGame) with everyone round the board (around/), so each state can be seen and measured
 // without a dozen friends to hand.
 //
-//   n=4  size=15  photos=all|some|none  crew=none|some|full
+//   n=4  size=15  photos=all|some|none  crew=none|some|full|less
 //   away=1  watch=1  solved=1  host=1  empty=1  hard=1
 //   opens=1    open as a room does
+//   room=four  one of the endgame's rooms, solved, with its titles and what everyone was like
+//   shell=1    signed in with crews, so a finish offers the next puzzle; asks=1 it is somebody else's already
 //   step=300   the others move every so many milliseconds, and type with types=1
 //
 // `window.aroundLab` is the room (aroundRoom.ts). No networking happens here.
@@ -13,6 +15,8 @@ import { LiveGame } from "../LiveApp";
 import type { Ready } from "../LiveApp";
 import { createMockIdentity } from "../identity";
 import type { WsTransport } from "../net/wsTransport";
+import { CrewsDeskProvider } from "../crews/desk";
+import { InvitationsProvider } from "../crews/InvitationsProvider";
 import { aroundRoom } from "./aroundRoom";
 import type { AroundOptions } from "./aroundRoom";
 
@@ -30,7 +34,14 @@ const optionsOf = (params: URLSearchParams): AroundOptions => {
     host: on("host"),
     empty: on("empty"),
     hardNames: on("hard"),
+    room: params.get("room"),
+    asks: on("asks"),
   };
+};
+
+const BEARER = {
+  getToken: () => Promise.resolve("lab"),
+  refresh: () => Promise.resolve(null),
 };
 
 export default function AroundLab({ params }: { params: URLSearchParams }) {
@@ -40,7 +51,7 @@ export default function AroundLab({ params }: { params: URLSearchParams }) {
     const network = window.fetch.bind(window);
     window.fetch = async (input, init) => {
       const url = String(input instanceof Request ? input.url : input);
-      const answer = url.startsWith("/games/around/")
+      const answer = /^\/(games\/around\/|crews$|invitations$)/.test(url)
         ? made.answer(
             init?.method ?? "GET",
             url,
@@ -54,11 +65,13 @@ export default function AroundLab({ params }: { params: URLSearchParams }) {
   const identity = useMemo(
     () =>
       createMockIdentity({
+        features: ["crews"],
         initialSession: {
           userId: room.selfId,
           displayName: "Mara",
           isAnonymous: false,
           avatarUrl: null,
+          features: ["crews"],
         },
       }),
     [room],
@@ -99,14 +112,42 @@ export default function AroundLab({ params }: { params: URLSearchParams }) {
     );
     return () => window.clearInterval(timer);
   }, [room, params]);
-  return (
+  const shell = params.get("shell") === "1";
+  const game = (
     <LiveGame
       ready={ready}
       identity={identity}
-      navigate={() => {}}
-      inShell={false}
+      navigate={(to) => console.info("open", to)}
+      inShell={shell}
       params={params}
       opens={params.get("opens") === "1"}
     />
+  );
+  return shell ? (
+    <CrewsDeskProvider
+      identity={identity}
+      apiBase=""
+      bearer={BEARER}
+      epoch="lab"
+    >
+      <InvitationsProvider
+        you={room.selfId}
+        guest={false}
+        apiBase=""
+        bearer={BEARER}
+        open="around"
+        rooms={null}
+        onAsked={() => {}}
+        epoch="lab"
+        board
+        onRoom={() => {}}
+        onCrew={() => {}}
+        onWait={() => Promise.resolve(null)}
+      >
+        <div className="h-dvh md:pl-3">{game}</div>
+      </InvitationsProvider>
+    </CrewsDeskProvider>
+  ) : (
+    game
   );
 }

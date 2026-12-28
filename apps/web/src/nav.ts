@@ -3,7 +3,8 @@
 // `/` (home), `/puzzles` (the library, with `?play=<puzzleId>` as the extension's post-ingest
 // play intent, D22), `/new` (create), `/studio`, `/studio/new` and `/studio/<id>` (the Studio, for making crosswords:
 // open to a full account, linked for one with the feature), `/crews` and `/crews/<id>`
-// (your crews and one of them; `/crews/new` is a crew that is not made yet), `/crew/<token>` (a crew's link, which lets whoever has it join: never
+// (your crews and one of them; `/crews/new` is a crew that is not made yet), `/crews/<id>/puzzles` (what one
+// has solved, over the whole screen), `/crew/<token>` (a crew's link, which lets whoever has it join: never
 // built here, since only the server's answer holds one), `/slop` (asking Slop for a puzzle) and
 // `/slop/<token>` (a waiting room's link, and the waiting room itself), `/game/<id>` (the live game, with
 // `?code=` riding along on invite links). Old query-routed URLs (`?game=`, `?puzzles=1`,
@@ -32,7 +33,8 @@ export type Navigate = (
  * `rebus-lab` is the rebus entry's composing directions behind `?demo=rebus` (demo/RebusLab.tsx);
  * `studio-grid-lab` is the Studio's grid behind `?demo=studio-grid`, in development only
  * (demo/StudioGridLab.tsx), and `crew-floor-lab` a crew's page with its solved puzzles laid out, behind
- * `?demo=crew-floor`, in development only (demo/CrewFloorLab.tsx).
+ * `?demo=crew-floor`, in development only (demo/CrewFloorLab.tsx); `asks-lab` is a room to ask people in,
+ * behind `?demo=asks`, in development only (demo/AsksLab.tsx).
  * `party` on the
  * game route is the read-only projector screen (`/game/<id>?party=1`), opened on a TV; it is a
  * presentation flag on the same game, not a separate surface, so the game still loads normally.
@@ -57,7 +59,12 @@ export type Route =
       /** The page a new puzzle is started on. */
       readonly starting?: true;
     }
-  | { readonly kind: "crews"; readonly crewId?: string }
+  | {
+      readonly kind: "crews";
+      readonly crewId?: string;
+      /** Its solved puzzles, over the whole screen. */
+      readonly laid?: true;
+    }
   | { readonly kind: "crew-link"; readonly token: string }
   | { readonly kind: "slop"; readonly crewId?: string }
   | { readonly kind: "slop-link"; readonly token: string }
@@ -72,6 +79,7 @@ export type Route =
   | { readonly kind: "studio-grid-lab" }
   | { readonly kind: "around-lab" }
   | { readonly kind: "crew-floor-lab" }
+  | { readonly kind: "asks-lab" }
   | { readonly kind: "demo" };
 
 /** The dogfood/dev override params carried across every in-app link. `look` names one of Slop's looks
@@ -153,6 +161,14 @@ export const NEW_CREW = "new";
 /** A crew's page. */
 export function crewHref(crewId: string, params: URLSearchParams): string {
   return `/crews/${encodeURIComponent(crewId)}${qs(preservedParams(params))}`;
+}
+
+/** What a crew has solved, over the whole screen. */
+export function crewPuzzlesHref(
+  crewId: string,
+  params: URLSearchParams,
+): string {
+  return `/crews/${encodeURIComponent(crewId)}/puzzles${qs(preservedParams(params))}`;
 }
 
 /** Where Slop is asked for a puzzle, or for one with a crew. */
@@ -251,6 +267,7 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (params.get("demo") === "rebus") return { kind: "rebus-lab" };
   if (params.get("demo") === "studio-grid") return { kind: "studio-grid-lab" };
   if (params.get("demo") === "crew-floor") return { kind: "crew-floor-lab" };
+  if (params.get("demo") === "asks") return { kind: "asks-lab" };
   if (params.get("demo") !== null) return { kind: "demo" };
   const legacyGame = params.get("game");
   if (legacyGame !== null && legacyGame !== "") {
@@ -282,7 +299,10 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   }
   if (segments[0] === "crews") {
     const crewId = decoded(segments[1]);
-    return crewId === null ? { kind: "crews" } : { kind: "crews", crewId };
+    if (crewId === null) return { kind: "crews" };
+    return segments[2] === "puzzles"
+      ? { kind: "crews", crewId, laid: true }
+      : { kind: "crews", crewId };
   }
   if (segments[0] === "crew")
     return { kind: "crew-link", token: decoded(segments[1]) ?? "" };

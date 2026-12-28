@@ -54,7 +54,7 @@ export interface StepBackInput extends Omit<YourColourInput, "on" | "key"> {
   readonly squaresOf: (userId: string) => ReadonlySet<number>;
   /** The room is over, so its colours are settled and nobody types. */
   readonly over: boolean;
-  /** The board is a finished picture, which lights one person's squares by dimming the rest. */
+  /** The board is a finished picture, and another element than the one that was solved on. */
   readonly painted: boolean;
   /** Something else has the line under the board. */
   readonly lineTaken: boolean;
@@ -75,6 +75,8 @@ export interface StepBack {
     readonly yours: (() => void) | null;
   } | null;
   readonly close: () => void;
+  /** Nobody's place is pressed any more. The board stays where it is. */
+  readonly unpick: () => void;
   /** Whether fingers are on the board to move it, so that a press on a square is not one. */
   readonly pinching: () => boolean;
   /** Somebody's squares to light on the board. */
@@ -181,6 +183,8 @@ export function useStepBack(input: StepBackInput): StepBack {
     },
     [stopLooking],
   );
+
+  const unpick = useCallback(() => setPicked(null), []);
 
   // A finish brings the board back at once, since it is a finish on that board. So does being left alone.
   const drop = useCallback(() => {
@@ -413,6 +417,7 @@ export function useStepBack(input: StepBackInput): StepBack {
         }
       : null,
     close,
+    unpick,
     pinching: () => pinching.current,
     lit,
     layer:
@@ -424,7 +429,6 @@ export function useStepBack(input: StepBackInput): StepBack {
           place={place}
           picked={picked}
           squares={cells?.size ?? 0}
-          lit={input.painted ? lit : null}
           colour={colour}
           line={lineShown}
           rest={{ ...rest, over }}

@@ -1,6 +1,17 @@
 // A made-up crew and what it has solved, for the crew page's lab: the same every time.
-import { nextPlace, paintingFor, paintingOf } from "@crossy/protocol";
-import type { Crew, CrewLead, CrewTile, TilePlace } from "@crossy/protocol";
+import {
+  layStones,
+  nextPlace,
+  paintingFor,
+  paintingOf,
+} from "@crossy/protocol";
+import type {
+  Crew,
+  CrewLead,
+  CrewStone,
+  CrewTile,
+  TilePlace,
+} from "@crossy/protocol";
 
 /** A crew id, for its places. */
 export const LAB_CREW = "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7";
@@ -86,6 +97,38 @@ const SIZES = [
   [15, 15],
 ] as const;
 
+/** A crew that solves minis, and once in a while something larger. */
+const MINIS = [
+  [5, 5],
+  [5, 5],
+  [7, 7],
+  [5, 5],
+  [5, 6],
+  [9, 9],
+  [5, 5],
+  [15, 15],
+  [5, 5],
+  [7, 7],
+] as const;
+
+const sizeOf = (i: number, minis: boolean): readonly [number, number] =>
+  minis
+    ? MINIS[(i * 7) % MINIS.length]!
+    : i === 0
+      ? SIZES[0]
+      : SIZES[(i * 7) % SIZES.length]!;
+
+/** Where so many of them lie, as the server would say. */
+export const labStones = (count: number, minis: boolean): CrewStone[] =>
+  layStones(
+    LAB_CREW,
+    [],
+    Array.from({ length: count }, (_, i) => {
+      const [rows, cols] = sizeOf(i, minis);
+      return { cols, rows };
+    }),
+  ).map((stone, i) => ({ ...stone, number: i + 1 }));
+
 /** The common kinds more often, as they are. One night in seven earns none. */
 const KINDS = [
   ...["sprinter", "closer", "sprinter", "ice-breaker", "closer", "bloodhound"],
@@ -112,13 +155,17 @@ function labLead(
   };
 }
 
-export function labTiles(count: number, people: number): CrewTile[] {
+export function labTiles(
+  count: number,
+  people: number,
+  stones: readonly CrewStone[],
+): CrewTile[] {
   const places: TilePlace[] = [];
   while (places.length < count) places.push(nextPlace(LAB_CREW, places));
   return places
     .map((at, i): CrewTile => {
       const lot = lots(i + 11);
-      const [rows, cols] = i === 0 ? SIZES[0] : SIZES[(i * 7) % SIZES.length]!;
+      const { rows, cols, x, y } = stones[i]!;
       const mask = pattern(rows, cols, lot);
       const there = PEOPLE.slice(0, people).filter(
         (_, k) => k < 2 || lot() < 0.55,
@@ -170,7 +217,7 @@ export function labTiles(count: number, people: number): CrewTile[] {
         mask,
         number: i + 1,
         at,
-        stone: null,
+        stone: { x, y },
         completedAt: new Date(day).toISOString(),
         seconds: Math.round(rows * cols * (4 + lot() * 12)),
         by: there.map(([id]) => id),
@@ -221,4 +268,171 @@ export function labCrew(count: number, people: number, on: boolean): Crew {
     making: [],
     lastSolvedAt: count === 0 ? null : "2026-12-20T21:00:00.000Z",
   };
+}
+
+// The puzzles whose backs are the hard ones (`?demo=crew-floor&hard=1`, and `hard=long` where everybody's name is)
+
+const LONG_NAMES = [
+  ...["Maximiliana Oyelaran-Whitlock", "the quick brown fox"],
+  ...[
+    "Søren Kjærgaard-Østergård",
+    "Sena Aydın",
+    "Bartholomew Featherstonehaugh",
+  ],
+  ...["Agnieszka Wiśniewska", "Ivo", "さくら", "Theodora Papadimitriou"],
+  ...["Konstantina Papadopoulou", "Wolfgang Amadeus Hollenstein", "June Park"],
+];
+interface Hard {
+  readonly id: string;
+  readonly title: string | null;
+  readonly size: readonly [number, number];
+  readonly people: number;
+  readonly seconds: number | null;
+  readonly others?: number;
+  /** How many squares nobody is known to have placed. */
+  readonly unknown?: number;
+}
+const HARD: readonly Hard[] = [
+  {
+    id: "four",
+    title: "Second Breakfast",
+    size: [15, 15],
+    people: 4,
+    seconds: 2460,
+  },
+  {
+    id: "one",
+    title: "Quiet Carriage",
+    size: [15, 15],
+    people: 1,
+    seconds: 3780,
+  },
+  {
+    id: "nine",
+    title: "A Short History of Nearly Every Sandwich",
+    size: [15, 15],
+    people: 9,
+    seconds: 8040,
+  },
+  { id: "mini", title: "Espresso", size: [5, 5], people: 2, seconds: 130 },
+  {
+    id: "sunday",
+    title: "Off the Rails",
+    size: [21, 21],
+    people: 6,
+    seconds: 6720,
+  },
+  { id: "untitled", title: null, size: [16, 15], people: 3, seconds: null },
+  {
+    id: "other",
+    title: "Left Luggage",
+    size: [15, 15],
+    people: 3,
+    seconds: 3060,
+    others: 1,
+  },
+  {
+    id: "unknown",
+    title: "Half Past",
+    size: [15, 15],
+    people: 3,
+    seconds: 1500,
+    others: 3,
+    unknown: 70,
+  },
+  {
+    id: "nothing",
+    title: "Before We Kept Count",
+    size: [15, 15],
+    people: 2,
+    seconds: null,
+    unknown: 999,
+  },
+  {
+    id: "twelve",
+    title: "House Full",
+    size: [15, 15],
+    people: 12,
+    seconds: 2220,
+  },
+  {
+    id: "eight",
+    title: "The Long Way Round",
+    size: [15, 15],
+    people: 8,
+    seconds: 2220,
+  },
+  {
+    id: "narrow",
+    title: "Tall Story",
+    size: [21, 13],
+    people: 4,
+    seconds: 5100,
+  },
+];
+
+export function hardCrew(long: boolean): Crew {
+  const crew = labCrew(HARD.length, 12, false);
+  return {
+    ...crew,
+    name: "Sunday crew",
+    people: crew.people.map((person, i) => ({
+      ...person,
+      name: long ? LONG_NAMES[i]! : person.name,
+      joinedAt: person.joinedAt ?? "2026-08-30T19:00:00.000Z",
+      asked: false,
+    })),
+  };
+}
+export function hardTiles(): {
+  readonly tiles: readonly CrewTile[];
+  readonly stones: readonly CrewStone[];
+} {
+  const stones = layStones(
+    LAB_CREW,
+    [],
+    HARD.map(({ size: [rows, cols] }) => ({ rows, cols })),
+  ).map((stone, i) => ({ ...stone, number: i + 1 }));
+  const tiles = HARD.map(
+    ({ id, title, size, people, seconds, others = 0, unknown = 0 }, i) => {
+      const [rows, cols] = size;
+      const lot = lots(i + 5);
+      const mask = pattern(rows, cols, lot);
+      const there = PEOPLE.slice(0, people).map(([userId]) => userId);
+      const who = [
+        ...there,
+        ...Array.from({ length: others }, (_, k) => `gone-${k}`),
+      ];
+      const white = [...mask.join("")].flatMap((c, at) =>
+        c === "." ? [at] : [],
+      );
+      // Everybody works at once, a few squares at a time.
+      const placed: { cell: number; userId: string }[] = [];
+      const cells = white.slice(0, Math.max(0, white.length - unknown));
+      while (placed.length < cells.length) {
+        const userId = who[Math.floor(lot() ** 1.3 * who.length)]!;
+        for (let k = 1 + Math.floor(-Math.log(lot()) * 3); k > 0; k -= 1)
+          if (placed.length < cells.length)
+            placed.push({ cell: cells[placed.length]!, userId });
+      }
+      const slots = Object.fromEntries([
+        ...PEOPLE.map(([userId, , slot]) => [userId, slot]),
+        ["gone-0", 7],
+      ]) as Record<string, number>;
+      return {
+        ...{ gameId: id, title, rows, cols, mask, seconds, others },
+        number: i + 1,
+        at: { x: i, y: 1 },
+        stone: { x: stones[i]!.x, y: stones[i]!.y },
+        completedAt: new Date(
+          Date.UTC(2026, 11 - (i % 4), 22 - i, 19),
+        ).toISOString(),
+        by: there,
+        open: true,
+        lead: null,
+        ...paintingFor(paintingOf(rows * cols, placed, slots), there),
+      } satisfies CrewTile;
+    },
+  );
+  return { tiles: tiles.reverse(), stones };
 }

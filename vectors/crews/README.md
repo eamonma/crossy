@@ -20,7 +20,7 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 | `places.json`       | where a crew's solved puzzles lie, one beside another round the table                                                              | the API                                                                    |
 | `stones.json`       | where they lie as stones of their own size: a puzzle's squares are all one size, and a mini is a small stone                       | the API                                                                    |
 | `painting.json`     | a solved puzzle as colours: who placed each square, in what order, and no letter                                                   | the API                                                                    |
-| `standing.json`     | which laid puzzle each animal stands on, now and with the table turned back                                                        | web                                                                        |
+| `standing.json`     | which laid puzzle each animal stands on, now and with the table turned back                                                        | web, iOS, Android                                                          |
 | `notification.json` | an invitation as a phone's notification: what is sent (`made`, `madeAndroid`), what a phone takes from one (`read`, `readAndroid`) | the session (`made`, `madeAndroid`), iOS (`read`), Android (`readAndroid`) |
 | `devices.json`      | which phone the bodies of `POST /devices` and `POST /devices/forget` name                                                          | the API, and the session for `register`; Android sends one                 |
 
@@ -195,7 +195,8 @@ which the app has its own words.
 ends and with one space for each run inside, as a name somebody types is stored. White space is the
 scalars of `COLLAPSIBLE_WHITESPACE` in `packages/protocol/src/display-name.ts`. Null for none. No
 casing and no folding (INV-1). Nothing cuts a name at a space. Where a name has too little room it wraps,
-or ends in an ellipsis by width, which is the layout's to do.
+or ends in an ellipsis by width, which is the layout's to do. The one exception is the back of a solved puzzle
+(`vectors/long-player/names.json`).
 
 **`initial`.** The letter on a person's face: the first character of `whole`, a character being an
 extended grapheme cluster, with its ASCII letters made capitals and any other left as it is (INV-1).

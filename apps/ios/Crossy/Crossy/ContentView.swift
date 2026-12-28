@@ -30,6 +30,8 @@ struct ContentView: View {
     @AppStorage(LiveActivityLab.key) private var liveActivityLabOn = false
     /// The party remote lab's switch (PartyRemoteLab.swift), set the same way.
     @AppStorage(RoomStandInLab.key) private var partyRemoteLabOn = false
+    /// The floor lab's switch (CrossyUI's FloorLab.swift), set the same way.
+    @AppStorage(FloorLab.key) private var floorLabOn = false
     #endif
 
     var body: some View {
@@ -40,6 +42,9 @@ struct ContentView: View {
         } else if partyRemoteLabOn {
             // The endgame's remote over a stand-in room with a TV: evidence only.
             PartyRemoteLab().preferredColorScheme(CrosstopherLab.pinnedAppearance)
+        } else if floorLabOn {
+            // A crew's floor with no crew, at every count.
+            FloorLabScreen()
         } else {
             routed.preferredColorScheme(CrosstopherLab.pinnedAppearance)
         }
@@ -134,6 +139,8 @@ struct DemoRoomView: View {
     /// The room's notice under the bar (RoomNotice): offline, Copy link speaks, and Show on a
     /// TV once its sheet has closed.
     @State private var notice: RoomNoticeModel
+    /// Asking, offline: whoever is asked is asked, and nobody asks back.
+    @State private var asks: AskRoomModel
     @Environment(\.gridGround) private var ground
     /// The personal reaction set the fan wears (D25): the arrival flow passes the
     /// model's shared store so a Settings edit reaches this room live; the standalone
@@ -160,6 +167,9 @@ struct DemoRoomView: View {
         _room = State(initialValue: room)
         let notice = RoomNoticeModel()
         _notice = State(initialValue: notice)
+        let asks = AskRoomModel(port: FixtureAsks())
+        asks.say = { notice.post($0) }
+        _asks = State(initialValue: asks)
         _screens = State(
             initialValue: Self.screens(
                 arguments ?? ProcessInfo.processInfo.arguments, store: room.store,
@@ -242,7 +252,8 @@ struct DemoRoomView: View {
         .environment(\.roomParty, room.party?.with(me: room.store.selfUserId))
         // -demoScreens (ScreensStandIn, debug only): the share menu's TVs, offline.
         .environment(\.screens, screens)
-        .roomNotice(notice, ground: ground)
+        .environment(\.askRoom, asks)
+        .roomNotice(notice, ground: ground) { person, clue in Task { await asks.ask(person, about: clue) } }
         // The island (I5a): starts on backgrounding an ongoing room, per the
         // policy the composition root feeds (SolveActivityController). `total` is
         // the puzzle's playable-cell count, so the born-live first frame carries the
@@ -352,6 +363,7 @@ struct RealRoomView: View {
         arrival: CrewsArrival? = nil,
         landing: SlopLanding? = nil,
         finish: ((_ crew: CrewBrief?) -> CrewFinishRoom?)? = nil,
+        asking: RoomAsking = RoomAsking(),
         reactionSets: ReactionSetStore? = nil,
         onBack: @escaping () -> Void = {},
         onExit: @escaping () -> Void = {}
@@ -360,10 +372,13 @@ struct RealRoomView: View {
         self.arrival = arrival
         self.landing = landing
         self.finish = finish
+        self.asking = asking
         self.reactionSets = reactionSets
         self.onBack = onBack
         self.onExit = onExit
     }
+
+    private let asking: RoomAsking
 
     /// The crews' part of the room's finish, for an account that has them.
     private let finish: ((_ crew: CrewBrief?) -> CrewFinishRoom?)?
@@ -551,6 +566,7 @@ struct RealRoomView: View {
                 )
                 .environment(\.aroundRoom, aroundRoom)
                 .environment(\.crewFinish, ready ? finish?(room.crew) : nil)
+                .environment(\.askRoom, room.asks)
                 // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
                 // member is once the welcome says. Only the endgame reads it.
                 .environment(\.roomParty, RoomParty(link: room.party, me: room.store.selfUserId))
@@ -572,7 +588,10 @@ struct RealRoomView: View {
         }
         // The room's notice under the bar (RoomNotice), on either branch: a seeded room that
         // cannot open still offers Copy link and the host's remove.
-        .roomNotice(room.notice, ground: ground)
+        .roomNotice(room.notice, ground: ground) { person, clue in
+            Task { await room.asks.ask(person, about: clue) }
+        }
+        .modifier(RoomAskingWatch(asking: asking, gameId: room.gameId, asks: room.asks))
         .task(id: retries) {
             await room.run(onReady: {
                 if let start = landing?.start { room.selection.jump(to: start) }
@@ -598,6 +617,28 @@ struct RealRoomView: View {
             try? await Task.sleep(for: .milliseconds(900))
             if !Task.isCancelled { shareInvite = ShareInvitePayload(url: url, message: nil) }
         }
+    }
+}
+
+/// What the shell knows that asking in a room needs (design/solve/ASKING.md).
+struct RoomAsking {
+    var crews: [Crew] = []
+    var isGuest = false
+    var onOpen: @MainActor (_ gameId: String, AskRoomModel) -> Void = { _, _ in }
+    var onLeave: @MainActor (AskRoomModel) -> Void = { _ in }
+}
+
+private struct RoomAskingWatch: ViewModifier {
+    let asking: RoomAsking
+    let gameId: String
+    let asks: AskRoomModel
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: asking.crews, initial: true) { _, crews in asks.crews = crews }
+            .onChange(of: asking.isGuest, initial: true) { _, isGuest in asks.hasPhone = !isGuest }
+            .onAppear { asking.onOpen(gameId, asks) }
+            .onDisappear { asking.onLeave(asks) }
     }
 }
 

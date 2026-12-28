@@ -201,6 +201,152 @@ object Copy {
         }
     }
 
+    object asking {
+        object menu {
+            /**
+             * Show everyone here
+             * Note: First item in the menu of a held clue. It calls the room to the clue, which lights the clue up for everybody who is in the room now. The heading over it is the clue's name and text.
+             */
+            val everyone: String get() = CopyRuntime.string(R.string.asking_menu_everyone)
+
+            /**
+             * Ask one person
+             * Note: Heading in the same menu over the faces and names of the other people of the room, those who are away first. Left out when the reader is alone in the room. Pressing a name asks that person about the clue.
+             */
+            val people: String get() = CopyRuntime.string(R.string.asking_menu_people)
+
+            /**
+             * Ask {name} about {label}
+             * Note: Spoken label of one person in that menu, on the list of people from the reader's crews, and on a face beside the line that says the room was called. Pressing asks the person. name is the person's, label the clue's name, like "36 Down".
+             */
+            fun person(name: String, label: String): String = CopyRuntime.string(R.string.asking_menu_person, name, label)
+
+            /**
+             * Ask someone from your crews
+             * Note: Last item in the menu of a held clue. It opens a list of people who share a crew with the reader and are not in the room. Left out when there is nobody.
+             */
+            val crews: String get() = CopyRuntime.string(R.string.asking_menu_crews)
+
+            /**
+             * Ask about {label}
+             * Note: Names the action that opens the menu of a clue without holding, for VoiceOver, TalkBack and the keyboard, and the heading of the list of people from the reader's crews. label is the clue's name, like "36 Down".
+             */
+            fun ask(label: String): String = CopyRuntime.string(R.string.asking_menu_ask, label)
+        }
+
+        object crews {
+            /**
+             * Whomever you ask can join the room.
+             * Note: One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link.
+             */
+            val note: String get() = CopyRuntime.string(R.string.asking_crews_note)
+        }
+
+        /**
+         * Asked {name} about {label}
+         * Note: One quiet line for the person who asked, for a couple of seconds. The same words whatever becomes of the question, and nothing follows. name is the person asked, label the clue's name, like "36 Down".
+         */
+        fun sent(name: String, label: String): String = CopyRuntime.string(R.string.asking_sent, name, label)
+
+        object failed {
+            /**
+             * You just asked {name}. Give {name} a minute.
+             * Note: Shown in place of the line that says who was asked, when the reader asked the same person less than a minute ago. name is that person.
+             */
+            fun soon(name: String): String = CopyRuntime.string(R.string.asking_failed_soon, name)
+
+            /**
+             * Give everyone a minute.
+             * Note: Shown when the reader asked many people in one minute, and the last one was not the same person as before.
+             */
+            val often: String get() = CopyRuntime.string(R.string.asking_failed_often)
+
+            /**
+             * {name} isn't in the room or in your crews.
+             * Note: Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person.
+             */
+            fun person(name: String): String = CopyRuntime.string(R.string.asking_failed_person, name)
+        }
+
+        /**
+         * {names} asked you about {label}
+         * Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
+         */
+        fun asked(names: String, label: String): String = CopyRuntime.string(R.string.asking_asked, names, label)
+
+        /**
+         * {names} asked you about {label}: {clue}
+         * Note: Spoken by a screen reader, quietly and never over the person's own typing, when somebody asks while the reader is in the room. names and label as in asking.asked; clue is the clue's text.
+         */
+        fun askedClue(names: String, label: String, clue: String): String = CopyRuntime.string(R.string.asking_asked_clue, names, label, clue)
+
+        /**
+         * {names} asked you
+         * Note: Short form on the clue itself, where the clue's name stands beside the line already. names as in asking.asked. Leave out the words and keep the faces when there is no room.
+         */
+        fun tag(names: String): String = CopyRuntime.string(R.string.asking_tag, names)
+
+        /**
+         * Go to {label}
+         * Note: Spoken label of the line that says who asked, when the reader's cursor is on another clue. It moves the reader's own cursor. label is the clue's name, like "36 Down".
+         */
+        fun goTo(label: String): String = CopyRuntime.string(R.string.asking_go_to, label)
+
+        object arrived {
+            /**
+             * {label} is filled in now.
+             * Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter, put in since the question. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
+             */
+            fun filledIn(label: String): String = CopyRuntime.string(R.string.asking_arrived_filled_in, label)
+        }
+
+        /**
+         * Too late. The puzzle is over, or whoever asked has left.
+         * Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.
+         */
+        val ended: String get() = CopyRuntime.string(R.string.asking_ended)
+
+        object home {
+            /**
+             * {count, plural, one {{names} asked you about {count} clue} other {{names} asked you about {count} clues}}
+             * Note: On a room's card on home, when more than one clue waits for the reader in the room. One clue is asking.asked, which names the clue. names is everybody who asked, joined with common.list; count is how many clues.
+             */
+            fun many(names: String, count: Int): String = CopyRuntime.plural(R.plurals.asking_home_many, count, names, count)
+
+            /**
+             * Join
+             * Note: Button on the card of a room the reader is asked in and not in yet. It brings the reader into the room, on the clue. The card names the room.
+             */
+            val join: String get() = CopyRuntime.string(R.string.asking_home_join)
+        }
+
+        object mute {
+            /**
+             * No notifications when someone asks you about a clue.
+             * Note: One quiet line under Mute this room where that is a switch in a room's menu, on when the room is muted.
+             */
+            val footer: String get() = CopyRuntime.string(R.string.asking_mute_footer)
+
+            /**
+             * Mute this room
+             * Note: Button under the notification of an iPhone and an Android phone, on a room's card on home, and on web in a room's menu. On a phone also the name of a switch in the room's menu, over asking.mute.footer. No phone is sent anything more about the clues of the room. The question stays in the room and on home, and whoever asked is not told.
+             */
+            val mute: String get() = CopyRuntime.string(R.string.asking_mute_mute)
+
+            /**
+             * Unmute this room
+             * Note: Takes the place of Mute this room once the room is muted, on the room's card and in the room's menu.
+             */
+            val unmute: String get() = CopyRuntime.string(R.string.asking_mute_unmute)
+
+            /**
+             * Room muted
+             * Note: One quiet line after Mute this room was pressed inside Crossy, for a couple of seconds.
+             */
+            val muted: String get() = CopyRuntime.string(R.string.asking_mute_muted)
+        }
+    }
+
     object check {
         /**
          * Check puzzle
@@ -935,6 +1081,146 @@ object Copy {
             val startFirst: String get() = CopyRuntime.string(R.string.crews_page_start_first)
         }
 
+        object laid {
+            /**
+             * {count, plural, one {See # puzzle} other {See all # puzzles}}
+             * Note: Button over the picture of a crew's solved puzzles on its page. It gives the picture the whole screen. count is how many puzzles the crew has solved.
+             */
+            fun see(count: Int): String = CopyRuntime.plural(R.plurals.crews_laid_see, count, count)
+
+            /**
+             * Back to {name}
+             * Note: Spoken label of the button that leads from the whole screen back to a crew's page. On screen it has the crew's name alone. name is the crew's.
+             */
+            fun leave(name: String): String = CopyRuntime.string(R.string.crews_laid_leave, name)
+
+            /**
+             * {date}, in {time}
+             * Note: Line under a solved puzzle's name. date is the day it was solved, as "22 December 2026", and time how long it took, as "41 minutes".
+             */
+            fun solvedOn(date: String, time: String): String = CopyRuntime.string(R.string.crews_laid_solved_on, date, time)
+
+            /**
+             * {placed} of {count} squares
+             * Note: The same line while a puzzle is played back. placed is how many squares are filled in so far.
+             */
+            fun squares(placed: Int, count: Int): String = CopyRuntime.string(R.string.crews_laid_squares, placed, count)
+
+            /**
+             * No. {number}
+             * Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
+             */
+            fun number(number: Int): String = CopyRuntime.string(R.string.crews_laid_number, number)
+
+            /**
+             * Only people who were there can open this puzzle.
+             * Note: On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle.
+             */
+            val closed: String get() = CopyRuntime.string(R.string.crews_laid_closed)
+
+            /**
+             * Put the puzzle back
+             * Note: Button while a solved puzzle is held up large.
+             */
+            val back: String get() = CopyRuntime.string(R.string.crews_laid_back)
+
+            /**
+             * Turn the puzzle over
+             * Note: Button beside that. The puzzle's back has a record on it, with who was there round it.
+             */
+            val turn: String get() = CopyRuntime.string(R.string.crews_laid_turn)
+
+            /**
+             * How much of the puzzle is filled in
+             * Note: Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square.
+             */
+            val play: String get() = CopyRuntime.string(R.string.crews_laid_play)
+
+            /**
+             * Play every puzzle
+             * Note: Button that plays all of a crew's solved puzzles, one after another in the order they were solved.
+             */
+            val playAll: String get() = CopyRuntime.string(R.string.crews_laid_play_all)
+
+            /**
+             * Show all puzzles
+             * Note: Button while only some of a crew's solved puzzles are in view.
+             */
+            val showAll: String get() = CopyRuntime.string(R.string.crews_laid_show_all)
+
+            /**
+             * Sound
+             * Note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
+             */
+            val sound: String get() = CopyRuntime.string(R.string.crews_laid_sound)
+
+            /**
+             * Sound on
+             * Note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
+             */
+            val soundOn: String get() = CopyRuntime.string(R.string.crews_laid_sound_on)
+
+            /**
+             * Sound off
+             * Note: The same when it turned the sound off.
+             */
+            val soundOff: String get() = CopyRuntime.string(R.string.crews_laid_sound_off)
+
+            /**
+             * {title}, {date}
+             * Note: Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day.
+             */
+            fun earned(title: String, date: String): String = CopyRuntime.string(R.string.crews_laid_earned, title, date)
+
+            /**
+             * Go back to an earlier puzzle
+             * Note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
+             */
+            val goBack: String get() = CopyRuntime.string(R.string.crews_laid_go_back)
+
+            /**
+             * Turn the rim to go back.
+             * Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
+             */
+            val turnBack: String get() = CopyRuntime.string(R.string.crews_laid_turn_back)
+
+            /**
+             * Today
+             * Note: Said in place of a date when every solved puzzle is shown.
+             */
+            val today: String get() = CopyRuntime.string(R.string.crews_laid_today)
+
+            /**
+             * Before the first puzzle
+             * Note: The same when the picture has been taken back past the first puzzle and none is shown.
+             */
+            val before: String get() = CopyRuntime.string(R.string.crews_laid_before)
+
+            /**
+             * {count, plural, one {# puzzle} other {# puzzles}}
+             * Note: Under that date. count is how many puzzles the crew had solved by then.
+             */
+            fun shown(count: Int): String = CopyRuntime.plural(R.plurals.crews_laid_shown, count, count)
+
+            /**
+             * {title} was the newest.
+             * Note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
+             */
+            fun newest(title: String): String = CopyRuntime.string(R.string.crews_laid_newest, title)
+
+            /**
+             * Show a list of solved puzzles
+             * Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
+             */
+            val list: String get() = CopyRuntime.string(R.string.crews_laid_list)
+
+            /**
+             * Hide the list
+             * Note: The same button while the list is shown.
+             */
+            val hideList: String get() = CopyRuntime.string(R.string.crews_laid_hide_list)
+        }
+
         object time {
             /**
              * under a minute
@@ -959,6 +1245,26 @@ object Copy {
              * Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
              */
             fun hoursMinutes(hours: String, minutes: String): String = CopyRuntime.string(R.string.crews_time_hours_minutes, hours, minutes)
+
+            object brief {
+                /**
+                 * under 1 min
+                 * Note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+                 */
+                val underMinute: String get() = CopyRuntime.string(R.string.crews_time_brief_under_minute)
+
+                /**
+                 * {count} min
+                 * Note: The same as crews.time.minutes, there.
+                 */
+                fun minutes(count: Int): String = CopyRuntime.string(R.string.crews_time_brief_minutes, count)
+
+                /**
+                 * {count} hr
+                 * Note: The same as crews.time.hours, there.
+                 */
+                fun hours(count: Int): String = CopyRuntime.string(R.string.crews_time_brief_hours, count)
+            }
         }
 
         object person {
@@ -1776,7 +2082,7 @@ object Copy {
         object finish {
             /**
              * Make a crew with {names}?
-             * Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+             * Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
              */
             fun title(names: String): String = CopyRuntime.string(R.string.crews_finish_title, names)
 
@@ -3585,6 +3891,14 @@ object Copy {
          * Note: What Android calls this kind of notification on Crossy's page in Android Settings, where each kind has a switch. It covers invitations to a puzzle, to a puzzle being made and to a crew.
          */
         val channel: String get() = CopyRuntime.string(R.string.notifications_channel)
+
+        object clue {
+            /**
+             * Questions about clues
+             * Note: What Android calls the other kind of notification on Crossy's page in Android Settings, sent when somebody asks the reader about a clue.
+             */
+            val channel: String get() = CopyRuntime.string(R.string.notifications_clue_channel)
+        }
     }
 
     object personality {
@@ -3614,9 +3928,15 @@ object Copy {
 
         /**
          * Everyone
-         * Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+         * Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
          */
         val everyone: String get() = CopyRuntime.string(R.string.personality_everyone)
+
+        /**
+         * Only you
+         * Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
+         */
+        val onlyYou: String get() = CopyRuntime.string(R.string.personality_only_you)
 
         /**
          * What everyone was like
@@ -4402,6 +4722,135 @@ object Copy {
                  * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
                  */
                 val failed: String get() = CopyRuntime.string(R.string.room_roster_remove_failed)
+            }
+        }
+
+        object around {
+            /**
+             * Everyone in the room
+             * Note: Spoken name of the group of people round the board. Not visible.
+             */
+            val label: String get() = CopyRuntime.string(R.string.room_around_label)
+
+            /**
+             * Back to the board
+             * Note: Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible.
+             */
+            val back: String get() = CopyRuntime.string(R.string.room_around_back)
+
+            /**
+             * {here, select, away {{name}, {colour}, away} other {{name}, {colour}}}
+             * Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible.
+             */
+            fun person(here: String, name: String, colour: String): String = when (here) {
+                "away" -> CopyRuntime.string(R.string.room_around_person__away, here, name, colour)
+                else -> CopyRuntime.string(R.string.room_around_person__other, here, name, colour)
+            }
+
+            /**
+             * Away
+             * Note: Under the name of somebody round the board whose connection dropped.
+             */
+            val away: String get() = CopyRuntime.string(R.string.room_around_away)
+
+            /**
+             * {count, plural, one {# square} other {# squares}}
+             * Note: Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs.
+             */
+            fun squares(count: Int): String = CopyRuntime.plural(R.plurals.room_around_squares, count, count)
+
+            /**
+             * Your colour
+             * Note: Over the person's own colour, once they press their own place round the board. The colours nobody has stand round the board to be chosen.
+             */
+            val yourColour: String get() = CopyRuntime.string(R.string.room_around_your_colour)
+
+            /**
+             * {colour}, in {crew} too
+             * Note: Under Your colour in a crew's game, where a change of colour changes the person's colour in the crew as well. colour is room.colour.title; crew is the crew's name, or the names of its other people.
+             */
+            fun inCrew(colour: String, crew: String): String = CopyRuntime.string(R.string.room_around_in_crew, colour, crew)
+
+            /**
+             * Take {colour}
+             * Note: Spoken label of an empty place round the board in a colour nobody has. A press makes that colour the person's own. colour is room.colour.name. Shown as its tooltip too.
+             */
+            fun take(colour: String): String = CopyRuntime.string(R.string.room_around_take, colour)
+
+            /**
+             * Your colour is {colour}
+             * Note: Read out after a change of colour. colour is room.colour.name. Not visible.
+             */
+            fun now(colour: String): String = CopyRuntime.string(R.string.room_around_now, colour)
+
+            /**
+             * Somebody else has {colour} now
+             * Note: Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board.
+             */
+            fun taken(colour: String): String = CopyRuntime.string(R.string.room_around_taken, colour)
+
+            /**
+             * Your colour did not change. Try again.
+             * Note: Under Your colour when the change did not reach the server.
+             */
+            val failed: String get() = CopyRuntime.string(R.string.room_around_failed)
+
+            /**
+             * Every colour is taken
+             * Note: Under Your colour in a room where twelve people or more wear all twelve colours.
+             */
+            val full: String get() = CopyRuntime.string(R.string.room_around_full)
+
+            /**
+             * Every colour is taken until somebody leaves {crew}
+             * Note: Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people.
+             */
+            fun fullCrew(crew: String): String = CopyRuntime.string(R.string.room_around_full_crew, crew)
+
+            /**
+             * See everyone round the board
+             * Note: Screen reader action on the faces at the top of a room, where a press without a screen reader steps back from the board to everyone round it. Not visible.
+             */
+            val step: String get() = CopyRuntime.string(R.string.room_around_step)
+        }
+
+        object colour {
+            /**
+             * {colour, select, violet {violet} orange {orange} teal {teal} pink {pink} gold {gold} blue {blue} green {green} brown {brown} plum {plum} sky {sky blue} red {red} other {slate}}
+             * Note: A player's colour inside a sentence. colour is one of the twelve player colours.
+             */
+            fun name(colour: String): String = when (colour) {
+                "violet" -> CopyRuntime.string(R.string.room_colour_name__violet)
+                "orange" -> CopyRuntime.string(R.string.room_colour_name__orange)
+                "teal" -> CopyRuntime.string(R.string.room_colour_name__teal)
+                "pink" -> CopyRuntime.string(R.string.room_colour_name__pink)
+                "gold" -> CopyRuntime.string(R.string.room_colour_name__gold)
+                "blue" -> CopyRuntime.string(R.string.room_colour_name__blue)
+                "green" -> CopyRuntime.string(R.string.room_colour_name__green)
+                "brown" -> CopyRuntime.string(R.string.room_colour_name__brown)
+                "plum" -> CopyRuntime.string(R.string.room_colour_name__plum)
+                "sky" -> CopyRuntime.string(R.string.room_colour_name__sky)
+                "red" -> CopyRuntime.string(R.string.room_colour_name__red)
+                else -> CopyRuntime.string(R.string.room_colour_name__other)
+            }
+
+            /**
+             * {colour, select, violet {Violet} orange {Orange} teal {Teal} pink {Pink} gold {Gold} blue {Blue} green {Green} brown {Brown} plum {Plum} sky {Sky blue} red {Red} other {Slate}}
+             * Note: A player's colour on its own, or at the start of a line. colour is one of the twelve player colours.
+             */
+            fun title(colour: String): String = when (colour) {
+                "violet" -> CopyRuntime.string(R.string.room_colour_title__violet)
+                "orange" -> CopyRuntime.string(R.string.room_colour_title__orange)
+                "teal" -> CopyRuntime.string(R.string.room_colour_title__teal)
+                "pink" -> CopyRuntime.string(R.string.room_colour_title__pink)
+                "gold" -> CopyRuntime.string(R.string.room_colour_title__gold)
+                "blue" -> CopyRuntime.string(R.string.room_colour_title__blue)
+                "green" -> CopyRuntime.string(R.string.room_colour_title__green)
+                "brown" -> CopyRuntime.string(R.string.room_colour_title__brown)
+                "plum" -> CopyRuntime.string(R.string.room_colour_title__plum)
+                "sky" -> CopyRuntime.string(R.string.room_colour_title__sky)
+                "red" -> CopyRuntime.string(R.string.room_colour_title__red)
+                else -> CopyRuntime.string(R.string.room_colour_title__other)
             }
         }
 

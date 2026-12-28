@@ -1,6 +1,6 @@
-// A crew's room through the real RoomScreen, at its two ends: it opens with a place round the board for
-// each of the crew and grows on the first touch, and its finish offers its people the next thing. Who is
-// offered what is FinishOfferModelTests'; these pin the wiring. Robolectric drives Compose on the JVM.
+// A crew's room through the real RoomScreen, as it ends: its finish offers its people the next thing. Who is
+// offered what is FinishOfferModelTests'; these pin the wiring. Robolectric drives Compose on the JVM. How a
+// room opens is AroundRoomTests'.
 
 package crossy.ui.crews
 
@@ -9,12 +9,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,7 +22,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -57,7 +54,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -121,56 +117,6 @@ class CrewRoomTests {
             participants = seats.toList(), cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
         )
         it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("maya", Role.SOLVER), board)))
-    }
-
-    // MARK: The room as it opens
-
-    private fun open(arrival: CrewRoomArrival?): GameStore {
-        val store = store(GameStatus.ONGOING, seat("maya"))
-        show { RoomScreen(store = store, puzzle = PUZZLE, roomName = "Room", crewArrival = arrival) }
-        return store
-    }
-
-    private fun board(): Rect =
-        compose.onNode(hasContentDescription(Copy.solve.grid.name(cols = 3, rows = 3))).fetchSemanticsNode().boundsInRoot
-
-    @Test
-    fun aCrewsRoomOpensWithItsPeopleRoundTheBoard_andTheFirstTouchPutsItInItsPlace() {
-        open(null)
-        val own = board()
-        scenario?.close()
-        open(CrewRoomArrival(Sample.brief(), "maya", hasStarted = true))
-        // A board of three squares has room for its people at its own size, and stands in the middle.
-        assertNotEquals(own, board())
-        // The touch lands as well: the square under it is the cursor's.
-        compose.onNodeWithContentDescription(Copy.solve.grid.name(cols = 3, rows = 3)).performTouchInput { click(center) }
-        compose.waitForIdle()
-        assertEquals(own, board())
-        compose.onNode(androidx.compose.ui.test.hasStateDescription(crossy.ui.gridCursorDescription(2, 2, null, isAcross = true))).assertExists()
-    }
-
-    @Test
-    fun aKeyGrowsTheRoom_andItsLetterIsWritten() {
-        open(null)
-        val own = board()
-        scenario?.close()
-        val store = open(CrewRoomArrival(Sample.brief(), "maya", hasStarted = true))
-        compose.onNodeWithContentDescription("Q").performClick()
-        compose.waitForIdle()
-        assertEquals("Q", store.render.value.renderValue(0))
-        assertEquals(own, board())
-    }
-
-    @Test
-    fun whoeverJoinsAGame_hasTheBoardSoon_withNoTouch() {
-        open(null)
-        val own = board()
-        scenario?.close()
-        open(CrewRoomArrival(Sample.brief(), "maya", hasStarted = false))
-        compose.mainClock.advanceTimeBy(2_000)
-        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
-        compose.waitForIdle()
-        assertEquals(own, board())
     }
 
     // MARK: The finish

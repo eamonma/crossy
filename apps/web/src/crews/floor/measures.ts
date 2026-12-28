@@ -1,9 +1,11 @@
-// How large the things on the floor are, in places: a place is one puzzle's own square.
+// How large the things on the floor are. A place, the unit everything there is measured in, is as wide as a
+// daily puzzle.
 
-/** A slab's share of its place. The rest is the joint. */
-export const SLAB = 0.945;
-/** A slab's thickness, as a share of its width. */
+/** Squares of a crossword to a place. */
+export const SQUARES = 15;
+/** A slab's thickness. */
 export const THICK = 0.075;
-/** The table's top, from its middle to its edge, and how high it stands. */
-export const TABLE_RADIUS = 0.285;
-export const TABLE_HIGH = 0.16;
+/** From the floor's middle to where the first slab may lie: the table keeps eleven squares to itself. */
+export const TABLE_ROOM = 11.5 / SQUARES;
+/** From the table's middle to the back of a chair pulled up to it, in the table's own radii. */
+export const CHAIRS_REACH = 1.54;

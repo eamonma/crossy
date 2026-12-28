@@ -67,6 +67,19 @@ final class CrewsRoutesTests: XCTestCase {
         XCTAssertEqual(try request().queryValue("before"), "2026-12-22T19:41:00.000Z")
     }
 
+    func test_aCrewsLaidPuzzles_aPageAtATime_PROTOCOL12d() async throws {
+        let data = try SharedRESTFixtures.data("crew-tiles")
+        StubURLProtocol.install { _ in (200, data) }
+        let first = try await makeStubbedClient().crewTiles("c-1", before: nil)
+        XCTAssertEqual(first.stones?.map(\.number), [1, 12])
+        try assertSent("GET /crews/c-1/tiles")
+        XCTAssertNil(try request().queryValue("before"))
+
+        StubURLProtocol.install { _ in (200, data) }
+        _ = try await makeStubbedClient().crewTiles("c-1", before: 12)
+        XCTAssertEqual(try request().queryValue("before"), "12")
+    }
+
     // MARK: - Changing a crew
 
     func test_makingNamingAndAdding_answerTheCrew_PROTOCOL12d() async throws {

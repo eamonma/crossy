@@ -9,8 +9,10 @@
     <string name="personality_theirs">%1$s was %2$s</string>
     <!-- The whole sentence about everyone else, after your own. people is the parts of personality.theirs already joined into a list. This message adds the full stop. -->
     <string name="personality_others">%1$s.</string>
-    <!-- Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead. -->
+    <!-- Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou. -->
     <string name="personality_everyone">Everyone</string>
+    <!-- The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page. -->
+    <string name="personality_only_you">Only you</string>
     <!-- Spoken name of the part of a finished room that says what each person was like. Not visible. -->
     <string name="personality_everyone_name">What everyone was like</string>
     <!-- Spoken hint on a person's part of the sentence. Pressing it lights the squares that person placed, and pressing it again puts the board back. Not visible. -->

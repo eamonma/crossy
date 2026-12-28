@@ -461,24 +461,34 @@ button.crew-row,
   padding: var(--spacing-3) var(--spacing-4);
   --table-size: min(100%, 27.5rem);
 }
-/* With the crew's solved puzzles laid out round it (floor/floor.css) the table's ground is theirs: as wide
-   as the page, and short enough that the page under it is seen to go on. */
+/* With the crew's solved puzzles laid out round it (floor/floor.css) the table's ground is theirs: a picture as
+   wide as the page, and short, since a press gives it the whole screen. */
 .crew-page-table[data-laid] {
   display: block;
   flex: none;
-  height: min(38rem, 72svh);
+  height: min(28rem, 52svh);
   margin-top: var(--spacing-4);
   padding: 0;
   background: var(--floor-ground);
-  /* The room's own colour with the warmth of clay in it, so the white glaze stands off it by day. */
+}
+/* The room's own colour with the warmth of clay in it, so the white glaze stands off it by day. */
+.crew-page-table[data-laid],
+.crew-laid-waits {
   --floor-ground: color-mix(
     in oklab,
     var(--color-sand-4) 45%,
     var(--color-gold-4)
   );
 }
-[data-theme="dark"] .crew-page-table[data-laid] {
+[data-theme="dark"] :is(.crew-page-table[data-laid], .crew-laid-waits) {
   --floor-ground: var(--crew-floor);
+}
+/* What the whole screen is while they are on their way to it. */
+.crew-laid-waits {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  background: var(--floor-ground);
 }
 .crew-people {
   display: flex;
@@ -1057,67 +1067,110 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
 
 /* ---- The finish ---- */
 
+/* The last row of a finished room's log (endgame/Tail.tsx), in the log's own columns: the crew's table
+   hangs where a row has its time, and the words start where a row's do. */
 .crew-finish {
   position: relative;
-  display: grid;
-  align-items: center;
-  padding: var(--spacing-4) var(--spacing-5);
-  background: var(--color-background);
-  --crew-ground: var(--color-background);
-  animation: crew-stay-in 360ms var(--ease-out) both;
+  padding: 14px var(--c-inset) 6px 0;
+  --crew-ground: var(--color-panel);
 }
 .crew-finish .crew-ticket {
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--spacing-2) var(--spacing-4);
-  --table-size: 8.5rem;
+  display: grid;
+  grid-template-columns: var(--c-content) minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+  --table-size: 2.75rem;
 }
 .crew-finish .crew-ticket > .crew-table {
   grid-row: 1 / 3;
+  justify-self: end;
+  margin-inline-end: calc(var(--c-content) - var(--c-margin) + 8px);
 }
 .crew-finish .crew-ticket > div:nth-child(2) {
-  align-self: end;
-}
-/* The title's first line keeps clear of the × in the corner; the rest have the whole width. */
-.crew-finish:not([data-asks]) .crew-ticket-title::before {
-  content: "";
-  float: right;
-  width: var(--spacing-6);
-  height: 1.5rem;
-}
-.crew-finish-hide {
-  position: absolute;
-  top: var(--spacing-1);
-  right: var(--spacing-1);
-}
-.crew-finish .crew-ticket-buttons {
-  grid-column: 2;
-  align-self: start;
+  padding-top: 10px;
 }
 .crew-finish .crew-ticket-title {
   font-size: var(--text-body);
+  font-weight: 400;
   line-height: 1.5rem;
+  text-wrap: pretty;
 }
 .crew-finish .crew-ticket-line {
-  margin-top: 0;
+  margin-top: 2px;
   font-size: var(--text-ui);
   line-height: 1.25rem;
 }
-@media (max-width: 47.99rem) {
-  .crew-finish {
-    padding: var(--spacing-2) var(--spacing-3);
+.crew-finish .crew-ticket-buttons {
+  grid-column: 2;
+  column-gap: var(--spacing-5);
+  row-gap: 0;
+}
+.crew-finish .crew-ticket-buttons > .crew-way {
+  flex: none;
+  height: auto;
+}
+.crew-way {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: var(--radius-2);
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+
+  & > svg {
+    flex: none;
+    margin-top: 1px;
   }
-  .crew-finish .crew-ticket {
-    gap: var(--spacing-2) var(--spacing-3);
-    --table-size: 4.5rem;
+  &[data-quiet] {
+    color: var(--color-text-muted);
+    font-weight: 400;
   }
-  .crew-finish .crew-ticket > .crew-table {
-    grid-row: 1;
+  &:disabled {
+    opacity: 0.5;
   }
-  .crew-finish .crew-ticket > div:nth-child(2) {
-    align-self: center;
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
   }
-  .crew-finish .crew-ticket-buttons {
-    grid-column: 1 / -1;
+  /* One way on is the row's. */
+  &:only-child::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+}
+@media (hover: hover) {
+  .crew-way > svg {
+    transition: translate 150ms var(--ease-out);
+  }
+  .crew-way:hover > svg {
+    translate: 2px 0;
+  }
+  .crew-way[data-quiet]:hover {
+    color: var(--color-text);
+  }
+}
+/* Somebody has asked already: their invitation keeps its ground and its buttons. */
+.crew-finish[data-asks] {
+  padding-bottom: 14px;
+  --crew-ground: var(--color-fill-waiting);
+}
+.crew-finish[data-asks] .crew-ticket-title {
+  font-weight: 600;
+}
+.crew-finish[data-asks] .crew-ticket-buttons {
+  gap: var(--spacing-2);
+  margin-top: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crew-way > svg {
+    transition: none;
   }
 }
 
@@ -1139,9 +1192,4 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
   /* The names at its head and foot stand past the table's own square. */
   margin-block: 1.75rem;
   --table-size: min(100%, 22rem);
-}
-@media (prefers-reduced-motion: reduce) {
-  .crew-finish {
-    animation: none;
-  }
 }

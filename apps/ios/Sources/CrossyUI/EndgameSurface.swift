@@ -113,6 +113,14 @@ final class EndgameModel {
     }
     private var ownersCache: [Int: String]?
 
+    /// The same off the keystrokes as they were sent, for the room round the endgame. Nil without them.
+    static func firstRight(_ data: EndgameData) -> [Int: String]? {
+        guard case .play(let keystrokes, _) = data else { return nil }
+        return keystrokes.events.reduce(into: [:]) { out, e in
+            if e.first, out[e.cell] == nil { out[e.cell] = e.userId }
+        }
+    }
+
     /// The finished board as the room's own, each square in its solver's colour: the flat mosaic the
     /// kiln lets go to.
     var finishedPaints: [StagePaint?] {
@@ -224,6 +232,9 @@ public struct EndgameCommand: Equatable, Sendable {
         case freeze(EndgameMoment)
         /// Open the word a clue names: the room's clue list, not only rigs (18.5.4).
         case openClue(EndgameClue)
+        /// A finger pressing the page at a point of it, and drawing it `y` points before it lifts still.
+        case touchPage(x: Int, y: Int)
+        case dragPage(Int)
         /// Story's page held part way through a swipe, `x` points from its place (left is the
         /// next word), as a finger would hold it.
         case swipeWord(Int)
@@ -253,7 +264,7 @@ public struct EndgameCommand: Equatable, Sendable {
     /// One step of a rig's script (`-endgameScript`, `-demoEndgameScript`): play, pause, next,
     /// previous, back, hold, release, word:<cell>, row:<n>, hold:<n>, go:<row>, replay (Story's
     /// play button), freeze:<moment>, swipe:<points> and pull:<points> (Story's page held part
-    /// way), and for
+    /// way), tap:<x>:<y> and drag:<points> (a finger on the page), and for
     /// the reaction key react (held in the glass), react:<slot> (the finger over a key),
     /// press:<cell> (held over a square at rest) and press:<cell>:<slot>; and for the remote
     /// watching:on, watching:off, tv:show (the open word's Show on TV) and tv:close; titles, the
@@ -287,6 +298,11 @@ public struct EndgameCommand: Equatable, Sendable {
         if let y = number("pull:") { return .pullWord(y) }
         if let v = number("letgo:") { return .letGoWord(v) }
         if let i = number("moment:") { return .playMoment(i) }
+        if let y = number("drag:") { return .dragPage(y) }
+        if name.hasPrefix("tap:") {
+            let at = name.dropFirst(4).split(separator: ":").compactMap { Int($0) }
+            return at.count == 2 ? .touchPage(x: at[0], y: at[1]) : nil
+        }
         if name == "close" { return .closeStory }
         if name.hasPrefix("freeze:") {
             return EndgameMoment(rawValue: String(name.dropFirst(7))).map { .freeze($0) }
@@ -346,6 +362,11 @@ public struct EndgameSurface: View {
     let personalities: [EndgamePersonality]
     let me: String?
     let finishedAt: Date?
+    /// The next puzzle, after what everyone was like; nil while there is nothing to offer.
+    let next: FinishNext?
+    /// Everyone round the finished board (Around/): the room's own, so its faces and a pinch are one
+    /// thing. Nil where the board cannot be stepped back from now.
+    let around: AroundBoard?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// The room's party, where the room is wired (Room/RoomRemote.swift).
@@ -369,7 +390,8 @@ public struct EndgameSurface: View {
     @State private var kilnGone = false
     /// The kiln fires for a quiet phone's reveal: the titles' squares glaze with the rest.
     @State private var kilnQuiet = false
-    /// Whoever's part of the sentence was pressed, and whether everyone's stands.
+    /// Whoever's part of the sentence or place round the board was pressed, and whether everyone's
+    /// sentence stands.
     @State private var press = PersonalityPress()
 
     /// `viewport` is the board's viewport and `bay` the record's space (the page's floor where no
@@ -386,6 +408,27 @@ public struct EndgameSurface: View {
         owners: [Int: String]? = nil, personalities: [EndgamePersonality] = [], me: String? = nil,
         finishedAt: Date? = nil
     ) {
+        self.init(
+            data: data, puzzle: puzzle, words: words, members: members, letters: letters, ground: ground,
+            viewport: viewport, occlusion: occlusion, bay: bay, page: page, takesBoard: takesBoard,
+            reduceMotionOverride: reduceMotionOverride, command: command, reactions: reactions,
+            takeOpening: takeOpening, titles: titles, liveFinishAt: liveFinishAt, owners: owners,
+            personalities: personalities, me: me, finishedAt: finishedAt, next: nil, around: nil)
+    }
+
+    /// The same in a room, which has a next puzzle to offer and people to stand round its board.
+    init(
+        data: EndgameData, puzzle: GridPuzzle, words: [EndgameWord], members: [EndgameMember],
+        letters: [Int: String], ground: GridGround, viewport: CGRect, occlusion: GridOcclusion,
+        bay: CGRect, page: EndgamePageFrame? = nil, takesBoard: Bool = true,
+        reduceMotionOverride: Bool? = nil, command: EndgameCommand? = nil,
+        reactions: EndgameReactionKey? = nil, takeOpening: (() -> RoomOpening)? = nil,
+        titles: [EndgameTitle] = [], liveFinishAt: TimeInterval? = nil,
+        owners: [Int: String]? = nil, personalities: [EndgamePersonality] = [], me: String? = nil,
+        finishedAt: Date? = nil, next: FinishNext?, around: AroundBoard?
+    ) {
+        self.next = next
+        self.around = around
         self.personalities = personalities
         self.me = me
         self.finishedAt = finishedAt
@@ -423,6 +466,8 @@ public struct EndgameSurface: View {
     private var held: Bool { EndgameTitlesReveal.holdsRoom(scene: titlesRun?.scene) }
 
     public var body: some View {
+        let said = personalitiesRoom
+        let light = litNow(said)
         ZStack(alignment: .topLeading) {
             if takesBoard, let model {
                 Group {
@@ -432,20 +477,22 @@ public struct EndgameSurface: View {
                             occlusion: occlusion, place: page, command: command,
                             reactions: reactions, remote: follower,
                             marquee: EndgameMarquee.make(titlesCredits),
-                            playMoment: { playMoment($0) }, personalities: personalitiesRoom)
+                            playMoment: { playMoment($0) }, personalities: said, next: next,
+                            light: light, release: { press.release() }, around: around)
                             .transition(.opacity)
                     } else if model.log != nil || !model.picks.isEmpty, isListData {
                         EndgameListForm(
                             model: model, ground: ground, viewport: viewport, occlusion: occlusion,
                             place: page, still: reduceMotion, command: command,
-                            reactions: reactions, remote: follower, personalities: personalitiesRoom)
+                            reactions: reactions, remote: follower, personalities: said, next: next,
+                            light: light, release: { press.release() }, around: around)
                             .transition(.opacity)
                     }
                 }
                 // Behind the ceremony: no touch reaches it (the overlay takes them all), and a
                 // screen reader hears the titles, not the room.
                 .accessibilityHidden(held)
-                restLayer(model)
+                restLayer(model, light: light)
             }
             // Fired late: from the finish, the board in bisque over whatever stands under it.
             kilnLayer
@@ -466,6 +513,9 @@ public struct EndgameSurface: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .animation(.easeOut(duration: 0.32), value: takesBoard && model != nil)
+        .modifier(OneLight(
+            lit: light?.userId, around: around?.model, press: $press,
+            pressed: { lit(personalitiesRoom) }))
         .onAppear { rebuild() }
         .onChange(of: build) { _, _ in rebuild() }
         .onChange(of: standing, initial: true) { _, standing in arrive(standing) }
@@ -549,13 +599,13 @@ public struct EndgameSurface: View {
     /// The earned squares glazed at rest, and the animals standing. Nothing at all for a room
     /// without titles. It stands while the board is at rest, the reveal is not playing and the kiln
     /// has let go (the kiln's own rest is this, so the handover is seamless).
-    @ViewBuilder private func restLayer(_ model: EndgameModel) -> some View {
+    @ViewBuilder private func restLayer(_ model: EndgameModel, light: PersonalityLight?) -> some View {
         let said = self.said
         if !said.isEmpty {
             let resting = (titlesRun == nil || titlesAtRest) && !kilnCovers
             EndgameTitlesRest(
                 said: said, model: model, ground: ground, frame: titlesFrame(model),
-                light: personalitiesRoom?.light(model)
+                light: light, around: around
             )
             .opacity(resting && boardAtRest && reactions?.fan.wrappedValue.isOpen != true ? 1 : 0)
             .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.6), value: boardAtRest)
@@ -642,6 +692,18 @@ public struct EndgameSurface: View {
                 tonight: PersonalityTonight.isTonight(finishedAt: finishedAt, now: Date()))
         else { return nil }
         return PersonalitiesRoom(told: told, press: $press, live: live)
+    }
+
+    /// Whose squares the finished board lights. In a room that says nothing about anybody they are lit
+    /// from round the board alone.
+    private func litNow(_ said: PersonalitiesRoom?) -> PersonalityLight? {
+        guard let model, said != nil || around?.model.isOpen == true else { return nil }
+        let who = lit(said)
+        return PersonalityLight(userId: who, owners: model.owners, color: model.people.color(who ?? ""))
+    }
+
+    private func lit(_ said: PersonalitiesRoom?) -> String? {
+        press.lit(live: liveFinishAt != nil, mine: said?.told.mine?.userId)
     }
 
     /// Start the reveal once the endgame stands, on a finish this phone saw land, when the room has
@@ -766,6 +828,73 @@ public struct EndgameSurface: View {
     }
 }
 
+/// Where the endgame's page is with what was asked of it, reported up for whoever scripts one
+/// (RoomChromeModel.scriptEndgame): a script goes on once its last action has been taken and what that set
+/// going is over, however long the machine is about it.
+public struct EndgamePageState: Equatable, Sendable {
+    /// The last command taken, by its id. One the form on the screen has no use for is never taken.
+    public var ran: Int? = nil
+    /// Everything on the page has been measured, and nothing the page moves is moving.
+    public var isAtRest = false
+    /// The next puzzle's row stands on it.
+    public var hasNext = false
+}
+
+struct EndgamePageStateKey: PreferenceKey {
+    static let defaultValue = EndgamePageState()
+    static func reduce(value: inout EndgamePageState, nextValue: () -> EndgamePageState) {
+        let next = nextValue()
+        if next != defaultValue { value = next }
+    }
+}
+
+/// A form taking its commands, and saying what came of them.
+struct EndgameScripted: ViewModifier {
+    let command: EndgameCommand?
+    let isAtRest: Bool
+    /// The page, where it moves by itself.
+    var scroll: EndgamePageScroll? = nil
+    let hasNext: Bool
+    /// False for a command this form has no use for.
+    let run: (EndgameCommand.Action) -> Bool
+
+    @State private var ran: Int?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: command) { _, next in
+                if let next, run(next.action) { ran = next.id }
+            }
+            .preference(
+                key: EndgamePageStateKey.self,
+                value: EndgamePageState(ran: ran, isAtRest: isAtRest && scroll?.spring == nil, hasNext: hasNext))
+    }
+}
+
+/// A place round the board and a part of the sentence are two ways to one light. On its own, since an
+/// older compiler gives up on the surface's body with these in it.
+private struct OneLight: ViewModifier {
+    let lit: String?
+    let around: AroundModel?
+    @Binding var press: PersonalityPress
+    let pressed: () -> String?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: lit) { _, now in around?.show(now) }
+            .onChange(of: around?.isOpen) { _, open in
+                if open == true { around?.show(lit) }
+            }
+            .onChange(of: around?.picked) { was, picked in
+                if let picked {
+                    press.light(picked)
+                } else if let was, was == pressed() {
+                    press.release()
+                }
+            }
+    }
+}
+
 // MARK: - The board, shared by both forms
 
 /// What a screen reader does with the board beyond its label: one word at a time as its value,
@@ -787,6 +916,8 @@ struct StageBoard: View {
     let snapshot: StageSnapshot
     let label: String
     var reading: StageBoardReading? = nil
+    /// Everyone round the board while it is stepped back (Around/).
+    var around: AroundBoard? = nil
 
     var camera: GridCamera {
         GridCamera.initial(
@@ -798,14 +929,25 @@ struct StageBoard: View {
     @Environment(\.endgamePlainBoard) private var plain
 
     var body: some View {
+        let camera = camera
+        let picture = around?.model.picture(camera, puzzle)
         EndgameStageCanvas(
-            puzzle: puzzle, ground: ground, camera: camera, snapshot: plain ? snapshot.plain : snapshot)
-            .background(Color(rgb: ground.tokens.canvas))
+            puzzle: puzzle, ground: ground,
+            camera: picture.map { camera.steppedBack($0.back, depth: $0.motion.depth, cols: puzzle.cols) } ?? camera,
+            snapshot: plain ? snapshot.plain : snapshot)
+            .equatable()
             .frame(width: viewport.width, height: viewport.height)
             .accessibilityElement()
             .accessibilityAddTraits(.isImage)
             .accessibilityLabel(Text(verbatim: label))
             .modifier(StageBoardSpeech(reading: reading))
+            .opacity(picture?.motion.opacity ?? 1)
+            .background {
+                if let around, let picture {
+                    AroundPeople(around: around, picture: picture, width: viewport.width, ground: ground)
+                }
+            }
+            .background(Color(rgb: ground.tokens.canvas))
     }
 }
 

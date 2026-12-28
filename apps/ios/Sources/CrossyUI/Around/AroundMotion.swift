@@ -75,11 +75,16 @@ struct AroundMotion: Equatable, Sendable {
 
     // MARK: - People
 
-    /// Where each of them stands now. Somebody whose place changed walks there the short way.
+    /// Nearer the board's own size than this, nobody round it is drawn (AroundPicture.people).
+    static let hidden = 0.95
+
+    /// Where each of them stands now. Somebody whose place changed walks there the short way, if they are to
+    /// be seen. With the board at its own size no frame runs, so a walk begun there would wait for the next
+    /// step back and be seen then.
     mutating func stand(_ at: [String: Double]) {
         walks = walks.filter { at[$0.key] != nil }
         for (id, walk) in at {
-            if let here = walks[id] {
+            if let here = walks[id], board.x < Self.hidden {
                 walks[id]?.to = AroundPlaces.nearest(walk, to: here.x)
             } else {
                 walks[id] = AroundSpring(walk, seconds: 0.5)

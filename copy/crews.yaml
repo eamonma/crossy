@@ -158,59 +158,74 @@ messages:
   crews.page.together.more:
     text: Show older puzzles
     note: Button under a crew's solved puzzles. It adds ten more to the list.
-  # A crew's solved puzzles laid out round its table, each in the colours of whoever solved it. No text here
-  # calls them tiles or a floor.
+  # A crew's solved puzzles laid out round its table, each in the colours of whoever solved it, with a crystal on
+  # the table to look at them by. No text here calls them tiles, a table or a floor.
+  crews.laid.see:
+    text: "{count, plural, one {See # puzzle} other {See all # puzzles}}"
+    args: { count: number }
+    note: Button over the picture of a crew's solved puzzles on its page. It gives the picture the whole screen. count is how many puzzles the crew has solved.
+  crews.laid.leave:
+    text: "Back to {name}"
+    args: { name: string }
+    note: Spoken label of the button that leads from the whole screen back to a crew's page. On screen it has the crew's name alone. name is the crew's.
   crews.laid.label:
-    text: "Solved puzzles. Arrow keys move from one to the next, and Enter brings one closer."
+    text: "Solved puzzles. Arrow keys move from one to the next, and Enter picks one up."
     platforms: [web]
     note: Spoken label of the group of a crew's solved puzzles, laid out in a picture. One of them has the keyboard at a time.
   crews.laid.solvedOn:
     text: "{date}, in {time}"
     args: { date: string, time: string }
-    platforms: [web]
     note: Line under a solved puzzle's name. date is the day it was solved, as "22 December 2026", and time how long it took, as "41 minutes".
   crews.laid.squares:
     text: "{placed} of {count} squares"
     args: { placed: number, count: number }
-    platforms: [web]
     note: The same line while a puzzle is played back. placed is how many squares are filled in so far.
-  crews.laid.all:
-    text: "{count, plural, one {# square} other {# squares}}"
-    args: { count: number }
+  crews.laid.number:
+    text: "No. {number}"
+    args: { number: number }
+    note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
+  crews.laid.closed:
+    text: Only people who were there can open this puzzle.
+    note: On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle.
+  crews.laid.controls:
+    text: Controls
     platforms: [web]
-    note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
-  crews.laid.closer:
-    text: Look closer
-    platforms: [web]
-    note: Button under a solved puzzle's name. It brings the puzzle up large, to be played back slowly.
+    note: Spoken label of the group of buttons and sliders that do for a keyboard what a finger does to the picture. On screen only while the keyboard is on them.
   crews.laid.back:
     text: Put the puzzle back
-    platforms: [web]
-    note: The same button once the puzzle is up.
+    note: Button while a solved puzzle is held up large.
   crews.laid.turn:
     text: Turn the puzzle over
-    platforms: [web]
-    note: Button while a solved puzzle is up. Its back has the date and who was there.
+    note: Button beside that. The puzzle's back has a record on it, with who was there round it.
   crews.laid.play:
     text: How much of the puzzle is filled in
-    platforms: [web]
     note: Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square.
+  crews.laid.playAll:
+    text: Play every puzzle
+    note: Button that plays all of a crew's solved puzzles, one after another in the order they were solved.
+  crews.laid.showAll:
+    text: Show all puzzles
+    note: Button while only some of a crew's solved puzzles are in view.
   crews.laid.zoomIn:
     text: Zoom in
     platforms: [web]
-    note: Spoken label of the button that brings a crew's solved puzzles closer.
+    note: Button that brings a crew's solved puzzles closer.
   crews.laid.zoomOut:
     text: Zoom out
     platforms: [web]
-    note: Spoken label of the button beside it.
+    note: Button beside it.
   crews.laid.sound:
     text: Sound
-    platforms: [web]
-    note: Spoken label of a button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered in this browser.
+    note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
+  crews.laid.soundOn:
+    text: Sound on
+    note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
+  crews.laid.soundOff:
+    text: Sound off
+    note: The same when it turned the sound off.
   crews.laid.earned:
     text: "{title}, {date}"
     args: { title: string, date: string }
-    platforms: [web]
     note: Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day.
   crews.laid.titles:
     text: "Titles earned. Arrow keys move from one to the next."
@@ -218,33 +233,29 @@ messages:
     note: Spoken label of the group of animals that stand among a crew's solved puzzles, one for each kind of title.
   crews.laid.goBack:
     text: Go back to an earlier puzzle
-    platforms: [web]
-    note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. On screen only while the keyboard is on it.
+    note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
+  crews.laid.turnBack:
+    text: Turn the rim to go back.
+    note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
   crews.laid.today:
     text: Today
-    platforms: [web]
     note: Said in place of a date when every solved puzzle is shown.
   crews.laid.before:
     text: Before the first puzzle
-    platforms: [web]
     note: The same when the picture has been taken back past the first puzzle and none is shown.
   crews.laid.shown:
     text: "{count, plural, one {# puzzle} other {# puzzles}}"
     args: { count: number }
-    platforms: [web]
     note: Under that date. count is how many puzzles the crew had solved by then.
   crews.laid.newest:
     text: "{title} was the newest."
     args: { title: string }
-    platforms: [web]
     note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
   crews.laid.list:
     text: Show a list of solved puzzles
-    platforms: [web]
     note: Button on a crew's page. The list has the same puzzles as the picture beside it.
   crews.laid.hideList:
     text: Hide the list
-    platforms: [web]
     note: The same button while the list is shown.
   crews.page.onNow:
     text: In progress
@@ -289,6 +300,18 @@ messages:
     text: "{hours} {minutes}"
     args: { hours: string, minutes: string }
     note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
+
+  crews.time.brief.underMinute:
+    text: under 1 min
+    note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+  crews.time.brief.minutes:
+    text: "{count} min"
+    args: { count: number }
+    note: The same as crews.time.minutes, there.
+  crews.time.brief.hours:
+    text: "{count} hr"
+    args: { count: number }
+    note: The same as crews.time.hours, there.
 
   # A person at the table
 
@@ -785,7 +808,7 @@ messages:
   crews.finish.title:
     text: "Make a crew with {names}?"
     args: { names: string }
-    note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+    note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
   crews.finish.body:
     text: When someone in the crew starts a puzzle, everyone else gets an invitation.
     note: Under Make a crew with these people. What a crew is for.
@@ -839,6 +862,7 @@ messages:
     note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
   crews.finish.close:
     text: Hide offer
+    platforms: [android]
     note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
   crews.finish.name.title:
     text: Make a crew

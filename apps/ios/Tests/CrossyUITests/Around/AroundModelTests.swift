@@ -100,6 +100,36 @@ final class AroundModelTests: XCTestCase {
         XCTAssertNil(m.picked)
     }
 
+    /// A finished board lights whoever's part of the sentence is pressed, and a place round it is pressed
+    /// with it.
+    func test_whoeverIsLitOnAFinishedBoardIsTheirPlaceToo() {
+        let (m, settle, _) = model()
+        m.show("bee")
+        XCTAssertNil(m.picked, "nobody, with the board at its own size")
+        m.toggle()
+        settle()
+        m.show("bee")
+        XCTAssertEqual(m.picked, "bee")
+        m.show("somebody who has left")
+        XCTAssertNil(m.picked)
+        m.show("me")
+        m.show("me")
+        XCTAssertEqual(m.picked, "me", "said twice, still pressed")
+        m.show(nil)
+        XCTAssertNil(m.picked)
+    }
+
+    func test_aFinishedBoardIsSteppedBackFromOnlyAtRest_andNotUnderItsTitles() {
+        func rests(_ completed: Bool = true, _ endgame: Bool = true, _ rest: Bool = true, _ titles: Bool = false) -> Bool {
+            AroundFinish.rests(isCompleted: completed, showsEndgame: endgame, isAtRest: rest, titlesPlaying: titles)
+        }
+        XCTAssertTrue(rests())
+        XCTAssertFalse(rests(false))
+        XCTAssertFalse(rests(true, false), "a finished board with no endgame keeps its own ways")
+        XCTAssertFalse(rests(true, true, false), "a replay, a moment or a word is on it")
+        XCTAssertFalse(rests(true, true, true, true))
+    }
+
     func test_aFinishBringsTheBoardBackAtOnce() {
         let (m, settle, _) = model()
         m.toggle()

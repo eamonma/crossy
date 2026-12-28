@@ -1,198 +1,312 @@
-// The floor, drawn: one WebGL 2 canvas, and no library. It keeps what each puzzle shows in textures and
-// draws the world (world.ts) as it stands when told to. It throws where there is no WebGL 2, and whoever
-// made it shows the list instead (CrewFloor.tsx).
+// Draws the floor: one WebGL 2 canvas and no library. What each puzzle shows is baked as numbers (bake.ts), the
+// shapes are mesh.ts, how light falls is shaders.ts and what the crystal does with it is glass.ts. Given what
+// is to be seen (`Scene`) it draws that and keeps nothing of it.
 import type { CrewTile } from "@crossy/protocol";
-import { BLOCKS, FIELD, blocksOf, fieldOf, fillOf, squaresOf } from "./bake";
+import { BLOCKS, FIELD, NO_SLOT, blocksOf, fieldOf, squaresOf } from "./bake";
 import type { Rgb } from "./bake";
-import { LEAN, focal, toScreen } from "./camera";
-import type { Camera, Frame } from "./camera";
 import { FIGURE, FOOT } from "./figures";
 import type { Figure } from "./figures";
+import { Undersides } from "./back/undersides";
+import type { UnderNow } from "./back/undersides";
+import { build, floats } from "./gl";
+import type { Gl, Program } from "./gl";
+import { CAP, CAUSTIC, WALL, caustic } from "./glass";
+import { clayOf, drawBellMark, drawTop } from "./look";
+import type { FloorChair, Look } from "./look";
 import {
-  CHAIR,
-  PICTURE,
-  UNDERSIDE,
-  drawChair,
-  drawTop,
-  drawUnderTop,
-  drawUnderside,
-} from "./look";
-import type { FloorChair, Look, Pressed } from "./look";
+  Eye,
+  LEVEL,
+  add,
+  after,
+  clamp,
+  dot,
+  matrix,
+  spin,
+  times,
+  turn as turned,
+  unit,
+} from "./math";
+import type { M4, Pose, V3 } from "./math";
+import { THICK } from "./measures";
 import {
-  FIGURE_FS,
-  FIGURE_VS,
-  GROUND_FS,
-  GROUND_VS,
-  PICTURE_FS,
-  PICTURE_VS,
-  SHADE_FS,
-  SHADE_VS,
-  SLAB_FS,
-  SLAB_VS,
-} from "./shaders";
-import { SLAB, TABLE_HIGH, TABLE_RADIUS, THICK } from "./measures";
-import type { Animal, Slab } from "./things";
-import type { World } from "./world";
-import type { Mask } from "@crossy/protocol";
+  BELL_PRESS,
+  bellButtonMesh,
+  bellDomeMesh,
+  bellFootMesh,
+  chairMesh,
+  domeMesh,
+  plateMesh,
+  slabMesh,
+  tableMesh,
+} from "./mesh";
+import type { Mesh } from "./mesh";
+import { chairPose } from "./seats";
+import * as S from "./shaders";
 
-/** Floats for one slab, and for one shadow. */
-const SLAB_ROW = 24;
-const SHADE_ROW = 8;
-/** Squares in a row of the texture that holds them all. */
-const SQUARES_WIDE = 1024;
-/** Undersides kept at once: one in each hand, one held up, and one on its way down. */
-const UNDERSIDES = 4;
-/** The most kinds of animal there is room for. There are 28. */
+/** Floats a slab has of its own, texels across the squares' texture, and the most kinds of animal. */
+const ROW = 28;
+const WIDE = 1024;
 const KINDS = 40;
-/** Chairs, then the top, then what is under it. */
-const CHAIRS = 12;
+/** Pixels a side of the puzzle the crystal is given to look at. */
+const BOARD = 768;
+/** The ground is this far under the glaze. */
+const GROUND = -THICK + 0.001;
 
-/** White glaze by moonlight. */
-const MOONLIT: Rgb = [0.83, 0.88, 0.99];
-
-type Gl = WebGL2RenderingContext;
-interface Program {
-  readonly program: WebGLProgram;
-  readonly at: Readonly<Record<string, WebGLUniformLocation>>;
+/** The light, as numbers. Colours are squared: how much, and not how bright they look. */
+export interface Light {
+  readonly sun: V3;
+  readonly sunCol: Rgb;
+  readonly sky: Rgb;
+  readonly earth: Rgb;
+  /** Where the lamp in the crystal is, and how far it reaches. */
+  readonly lamp: readonly [number, number, number, number];
+  readonly lampCol: Rgb;
+  /** How much a board shines by itself in the dark. */
+  readonly shine: number;
 }
-interface Laid {
-  readonly tile: CrewTile;
-  readonly layer: number;
-  readonly first: number;
+export interface SlabNow {
+  readonly pose: Pose;
+  readonly size: readonly [number, number];
+  readonly tile: CrewTile | null;
+  readonly at: number;
+  readonly settle: number;
+  readonly colour: number;
+  readonly alone: number;
+  readonly only: number;
+  readonly ringed: boolean;
+  /** How much of it is there, while it comes or goes; all of it otherwise. */
+  readonly fade?: number;
+  /** Light through it, and where it is brightest. */
+  readonly glow?: readonly [number, number, number] | undefined;
+  /**
+   * Up off the floor on the crystal's foot, how it lay, and how much of its shade is there. The lamp has gone up with
+   * it, so it is lit as it was there, and it is no darker for being behind what is in the hand.
+   */
+  readonly lay?: { readonly pose: Pose; readonly shade: number };
 }
-
-export interface Table {
-  readonly chairs: readonly FloorChair[];
-  /** The puzzle that is on. */
-  readonly mask: Mask | null;
+export interface FigureNow {
+  readonly kind: string;
+  /** Its foot, and how wide it is drawn. */
+  readonly foot: V3;
+  readonly wide: number;
+  readonly high: number;
+  readonly lean: number;
+  readonly squash: number;
+  readonly here: number;
+}
+export interface GemNow {
+  /** Its foot's middle. */
+  readonly pose: Pose;
+  /** On the floor and lit there, 1, or up in the hand, 0. */
+  readonly lies: number;
+  /** The slab held in it, and which side of that faces the reader. */
+  readonly holds: SlabNow | null;
+  /** How far that has come in the glass, 0 to 1. */
+  readonly shows: number;
+  /** Half the longer side of its front, in the crystal's radii, and how much of the picture of it that takes. */
+  readonly front: { readonly half: number; readonly share: number } | null;
+  readonly back: boolean;
+  /** Half the sides of its back, in the crystal's radii. */
+  readonly half: readonly [number, number];
+  /** What its back has on it, or null while that is the clay alone. */
+  readonly under: UnderNow | null;
+  /** The light in it. */
+  readonly glow: Rgb;
+}
+export interface Scene {
+  readonly eye: Eye;
+  readonly light: Light;
+  readonly slabs: readonly SlabNow[];
+  readonly figures: readonly FigureNow[];
+  readonly table: Pose;
+  /** How far it has turned. */
+  readonly turned: number;
+  /** How far it is from today, for the stop that marks that. */
+  readonly away: number;
+  /** The desk bell: how far its button is down, how it rocks, and whether there is sound. None in the page. */
+  readonly bell: {
+    readonly pose: Pose;
+    readonly down: number;
+    readonly rocks: number;
+    readonly sounds: boolean;
+  } | null;
+  readonly gem: GemNow;
+  /** One picture that all of the squares make together. */
+  readonly picture: {
+    readonly on: number;
+    readonly kind: string;
+    /** On the screen: its middle and how large. */
+    readonly at: readonly [number, number, number];
+  } | null;
+  /** How much darker the floor is, behind a slab in the hand. */
+  readonly dim: number;
 }
 
 export class Painter {
   private readonly gl: Gl;
-  private readonly programs: Record<
-    "slab" | "shade" | "picture" | "figure" | "ground",
+  private readonly p: Record<
+    | "slab"
+    | "shade"
+    | "solid"
+    | "figure"
+    | "thrown"
+    | "back"
+    | "copy"
+    | "gem"
+    | "frost",
     Program
   >;
   private readonly quad: WebGLVertexArrayObject;
-  private readonly slabs: { vao: WebGLVertexArrayObject; rows: WebGLBuffer };
-  private readonly shades: { vao: WebGLVertexArrayObject; rows: WebGLBuffer };
-  private readonly corners: number;
-  private readonly undersides: WebGLTexture;
-  private readonly pictures: WebGLTexture;
-  /** Each kind's porcelain, and its shadow in the layer after. */
+  private readonly slab: {
+    vao: WebGLVertexArrayObject;
+    rows: WebGLBuffer;
+    n: number;
+  };
+  private readonly shade: { vao: WebGLVertexArrayObject; rows: WebGLBuffer };
+  private readonly shapes: Record<
+    | "table"
+    | "bellFoot"
+    | "bellDome"
+    | "bellButton"
+    | "chair"
+    | "dome"
+    | "plate",
+    { vao: WebGLVertexArrayObject; n: number }
+  >;
   private readonly figures: WebGLTexture;
+  /** The backs of puzzles in the hand. */
+  readonly undersides: Undersides;
+  private readonly top: WebGLTexture;
+  private readonly foot: WebGLTexture;
+  private footSays = "";
+  private readonly bright: WebGLTexture;
+  private brightFor = "";
+  private readonly picture: WebGLTexture;
+  private pictured = "";
+  private readonly bodies = new Map<string, HTMLCanvasElement>();
   private readonly layerOf = new Map<string, number>();
-  private readonly underOf = new Map<Slab, number>();
   private squares: WebGLTexture | null = null;
   private field: WebGLTexture | null = null;
   private blocks: WebGLTexture | null = null;
-  /** Layers there is room for. */
-  private room = 0;
   private laid = new Map<string, Laid>();
+  /** Puzzles there is room for, and the most this chip has room for. */
+  private room = 0;
+  private readonly mostLayers: number;
   private rows = new Float32Array(0);
   private look: Look | null = null;
-  private table: Table = { chairs: [], mask: null };
-  private readonly mostLayers: number;
+  private chairs: readonly FloorChair[] = [];
+  private many: {
+    fb: WebGLFramebuffer;
+    one: WebGLFramebuffer;
+    tex: WebGLTexture;
+  } | null = null;
+  private readonly boardFb: {
+    many: WebGLFramebuffer;
+    one: WebGLFramebuffer;
+    tex: WebGLTexture;
+  };
+  private w = 1;
+  private h = 1;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", {
-      antialias: true,
+      antialias: false,
       alpha: false,
+      depth: false,
       powerPreference: "high-performance",
     });
     if (gl === null) throw new Error("no WebGL 2");
     this.gl = gl;
     this.mostLayers = gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) as number;
-    this.programs = {
-      slab: build(gl, SLAB_VS, SLAB_FS),
-      shade: build(gl, SHADE_VS, SHADE_FS),
-      picture: build(gl, PICTURE_VS, PICTURE_FS),
-      figure: build(gl, FIGURE_VS, FIGURE_FS),
-      ground: build(gl, GROUND_VS, GROUND_FS),
+    this.p = {
+      slab: build(gl, S.SLAB_VS, S.SLAB_FS),
+      shade: build(gl, S.SHADE_VS, S.SHADE_FS),
+      solid: build(gl, S.SOLID_VS, S.SOLID_FS),
+      figure: build(gl, S.FIGURE_VS, S.FIGURE_FS),
+      thrown: build(gl, S.THROWN_VS, S.THROWN_FS),
+      back: build(gl, S.BACK_VS, S.BACK_FS),
+      copy: build(gl, S.BACK_VS, S.COPY_FS),
+      gem: build(gl, S.GEM_VS, S.GEM_FS),
+      frost: build(gl, S.SOLID_VS, S.FROST_FS),
     };
-    const mesh = slabMesh();
-    this.corners = mesh.length / 7;
-    this.slabs = rowsOver(gl, mesh, [3, 3, 1], SLAB_ROW);
+    const slab = slabMesh();
+    this.slab = { ...over(gl, slab, [3, 3, 1], ROW), n: slab.length / 7 };
     const quad = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
-    this.shades = rowsOver(gl, quad, [2], SHADE_ROW);
-    this.quad = rowsOver(gl, quad, [2], 0).vao;
+    this.quad = over(gl, quad, [2], 0).vao;
+    this.shade = over(gl, quad, [2], 12);
+    const shape = (mesh: Mesh) => ({
+      vao: over(gl, mesh, [3, 3, 1], 0).vao,
+      n: mesh.length / 7,
+    });
+    this.shapes = {
+      table: shape(tableMesh()),
+      bellFoot: shape(bellFootMesh()),
+      bellDome: shape(bellDomeMesh()),
+      bellButton: shape(bellButtonMesh()),
+      chair: shape(chairMesh()),
+      dome: shape(domeMesh()),
+      plate: shape(plateMesh(1)),
+    };
     gl.bindVertexArray(null);
-    this.undersides = stack(gl, UNDERSIDE, UNDERSIDES, gl.RGBA8, true);
-    this.pictures = stack(gl, PICTURE, CHAIRS + 2, gl.RGBA8, true);
-    this.figures = stack(gl, FIGURE, KINDS * 2, gl.RGBA8, true);
-    const { slab, picture, figure } = this.programs;
-    gl.useProgram(slab.program);
-    ["uSquares", "uField", "uBlocks", "uUnder"].forEach((name, i) =>
-      gl.uniform1i(slab.at[name]!, i),
-    );
-    gl.useProgram(picture.program);
-    gl.uniform1i(picture.at["uPicture"]!, 4);
-    gl.useProgram(figure.program);
-    gl.uniform1i(figure.at["uPicture"]!, 5);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    // The floor's `y` goes down the screen, so what faces the reader goes round the other way.
-    gl.frontFace(gl.CW);
-    gl.cullFace(gl.BACK);
+    this.figures = stack(gl, FIGURE, KINDS, gl.RGBA8);
+    this.undersides = new Undersides(gl, this.quad);
+    this.top = plain(gl);
+    this.foot = plain(gl);
+    this.bright = plain(gl);
+    this.picture = plain(gl);
+    // Made now, so that the first slab taken up waits for nothing.
+    this.boardFb = sampled(gl, BOARD, BOARD);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  /** Take the page's colours. Everything baked in the old ones is baked again. */
+  // What is laid, and what everything is painted with
+
   dress(look: Look): void {
     this.look = look;
     const { gl } = this;
-    for (const { tile, layer } of this.laid.values())
-      this.bakeField(tile, layer);
-    if (this.field !== null) smaller(gl, this.field);
-    this.setTable(this.table);
-    this.underOf.clear();
+    for (const { tile, layer } of this.laid.values()) this.bake(tile, layer);
+    if (this.field !== null) smaller(gl, gl.TEXTURE_2D_ARRAY, this.field);
+    paint(gl, this.top, drawTop(look, this.chairs));
+    this.undersides.forget();
+    this.tones.clear();
   }
-
-  setTable(table: Table): void {
-    this.table = table;
-    const { gl, look } = this;
-    if (look === null) return;
-    table.chairs
-      .slice(0, CHAIRS)
-      .forEach((chair, i) =>
-        upload(gl, this.pictures, i, drawChair(look, chair)),
-      );
-    upload(gl, this.pictures, CHAIRS, drawTop(look, table.mask));
-    upload(gl, this.pictures, CHAIRS + 1, drawUnderTop(look));
-    smaller(gl, this.pictures);
+  setTable(chairs: readonly FloorChair[]): void {
+    this.chairs = chairs.slice(0, 12);
+    if (this.look !== null)
+      paint(this.gl, this.top, drawTop(this.look, this.chairs));
   }
-
-  /** An animal has come. Until it has, its puzzle stands without it. */
-  addFigure({ kind, body, shadow }: Figure): void {
-    if (this.layerOf.size >= KINDS || this.layerOf.has(kind)) return;
-    const layer = this.layerOf.size * 2;
+  addFigure({ kind, body }: Figure): void {
+    if (this.layerOf.has(kind) || this.layerOf.size >= KINDS) return;
+    this.bodies.set(kind, body);
+    const layer = this.layerOf.size;
     this.layerOf.set(kind, layer);
     upload(this.gl, this.figures, layer, body);
-    upload(this.gl, this.figures, layer + 1, shadow);
-    smaller(this.gl, this.figures);
+    smaller(this.gl, this.gl.TEXTURE_2D_ARRAY, this.figures);
   }
-
-  /** The puzzles there are. What is there already is left as it is. */
-  lay(tiles: readonly CrewTile[]): void {
+  has(kind: string): boolean {
+    return this.layerOf.has(kind);
+  }
+  /** The puzzles whose pages have come, of `count` there will be. Those it has already keep their place. */
+  lay(tiles: readonly CrewTile[], count: number): void {
     const { gl } = this;
-    // Past what a graphics chip can hold, two thousand on any since 2015, the oldest are white slabs.
+    // Past what a graphics chip can hold, two thousand on any since 2015, the oldest are blank slabs.
     const shown = [...tiles]
       .sort((a, b) => b.number - a.number)
       .slice(0, this.mostLayers);
-    if (shown.length > this.room) this.makeRoom(shown.length);
+    this.makeRoom(Math.max(count, shown.length));
     const next = new Map<string, Laid>();
-    const free = [...Array(this.room).keys()];
-    for (const { gameId } of shown) {
-      const was = this.laid.get(gameId);
-      if (was !== undefined) free.splice(free.indexOf(was.layer), 1);
-    }
-    let first = 0;
-    let fresh = false;
+    const taken = new Set(
+      shown.flatMap(({ gameId }) => this.laid.get(gameId)?.layer ?? []),
+    );
+    let [first, free, fresh] = [0, 0, false];
     for (const tile of shown) {
-      const was = this.laid.get(tile.gameId);
-      const layer = was?.layer ?? free.shift()!;
-      if (was === undefined) {
+      let layer = this.laid.get(tile.gameId)?.layer;
+      if (layer === undefined) {
+        while (taken.has(free)) free += 1;
+        layer = free;
+        free += 1;
         fresh = true;
-        this.bakeField(tile, layer);
+        this.bake(tile, layer);
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.blocks);
         put(gl, layer, BLOCKS, gl.RED, blocksOf(tile));
       }
@@ -200,33 +314,28 @@ export class Painter {
       first += tile.rows * tile.cols;
     }
     this.laid = next;
-    if (!fresh || this.field === null || this.blocks === null) return;
-    smaller(gl, this.field);
-    smaller(gl, this.blocks);
+    if (!fresh) return;
+    smaller(gl, gl.TEXTURE_2D_ARRAY, this.field!);
+    smaller(gl, gl.TEXTURE_2D_ARRAY, this.blocks!);
     this.putSquares(first);
   }
-
   private makeRoom(count: number): void {
+    if (count <= this.room && this.field !== null) return;
     const { gl } = this;
-    this.room = Math.min(this.mostLayers, Math.ceil(count / 32) * 32);
+    this.room = Math.min(
+      this.mostLayers,
+      Math.ceil(Math.max(1, count) / 32) * 32,
+    );
     gl.deleteTexture(this.field);
     gl.deleteTexture(this.blocks);
-    this.field = stack(gl, FIELD, this.room, gl.RGBA8, true);
-    this.blocks = stack(gl, BLOCKS, this.room, gl.R8, true);
+    this.field = stack(gl, FIELD, this.room, gl.RGBA8);
+    this.blocks = stack(gl, BLOCKS, this.room, gl.R8);
     this.laid.clear();
   }
-
-  private bakeField(tile: CrewTile, layer: number): void {
-    const { gl, look } = this;
-    if (look === null) return;
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.field);
-    put(gl, layer, FIELD, gl.RGBA, fieldOf(tile, look.people));
-  }
-
   private putSquares(count: number): void {
     const { gl } = this;
-    const high = Math.max(1, Math.ceil(count / SQUARES_WIDE));
-    const all = new Uint8Array(SQUARES_WIDE * high * 4);
+    const high = Math.max(1, Math.ceil(count / WIDE));
+    const all = new Uint8Array(WIDE * high * 4);
     for (const { tile, first } of this.laid.values())
       all.set(squaresOf(tile), first * 4);
     gl.deleteTexture(this.squares);
@@ -235,430 +344,731 @@ export class Painter {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA8,
-      SQUARES_WIDE,
-      high,
-      0,
-      gl.RGBA,
+      ...([gl.TEXTURE_2D, 0, gl.RGBA8, WIDE, high, 0, gl.RGBA] as const),
       gl.UNSIGNED_BYTE,
       all,
     );
   }
-
-  /** Press the words into a slab that is about to be seen from under. */
-  press(slab: Slab, words: Pressed): void {
-    if (this.look === null) return;
-    for (const [one] of this.underOf)
-      if (one !== slab && one.held === null && one.up <= 0)
-        this.underOf.delete(one);
-    const taken = new Set(this.underOf.values());
-    const layer =
-      this.underOf.get(slab) ??
-      [...Array(UNDERSIDES).keys()].find((i) => !taken.has(i)) ??
-      0;
-    this.underOf.set(slab, layer);
-    upload(this.gl, this.undersides, layer, drawUnderside(this.look, words));
-    smaller(this.gl, this.undersides);
-  }
-
-  resize({ w, h }: Pick<Frame, "w" | "h">, density: number): void {
-    this.canvas.width = Math.round(w * density);
-    this.canvas.height = Math.round(h * density);
-  }
-
-  draw(world: World, cam: Camera, frame: Frame): void {
+  private bake(tile: CrewTile, layer: number): void {
     const { gl, look } = this;
     if (look === null) return;
-    const pool = 3 + Math.sqrt(world.slabs.length) * 0.72;
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.field);
+    put(gl, layer, FIELD, gl.RGBA, fieldOf(tile, look.people));
+  }
+  /** The colour a puzzle gives light that goes through it: everybody's in it, by how much of it is theirs. */
+  private readonly tones = new Map<string, V3>();
+  toneOf(tile: CrewTile): V3 {
+    const known = this.tones.get(tile.gameId);
+    if (known !== undefined || this.look === null) return known ?? [1, 1, 1];
+    const sum = [0, 0, 0];
+    for (const who of tile.squares) {
+      if (who === null) continue;
+      const colour = this.look.people[tile.people[who]!.slot ?? NO_SLOT]!;
+      for (let k = 0; k < 3; k += 1) sum[k]! += colour[k]! ** 2.4;
+    }
+    const most = Math.max(...sum, 1e-6);
+    // Warm glass is still in it.
+    const tone = sum.map(
+      (v, k) => (v / most) * 0.8 + [0.24, 0.21, 0.17][k]!,
+    ) as unknown as V3;
+    this.tones.set(tile.gameId, tone);
+    return tone;
+  }
+
+  resize(w: number, h: number, density: number): void {
+    const { gl } = this;
+    [this.w, this.h] = [Math.round(w * density), Math.round(h * density)];
+    this.canvas.width = this.w;
+    this.canvas.height = this.h;
+    if (this.many !== null) {
+      gl.deleteFramebuffer(this.many.fb);
+      gl.deleteFramebuffer(this.many.one);
+      gl.deleteTexture(this.many.tex);
+    }
+    this.many = sampled(gl, this.w, this.h);
+  }
+
+  // Drawing
+
+  draw(scene: Scene): void {
+    const { gl, look } = this;
+    if (look === null || this.many === null || this.field === null) return;
+    const { eye, gem } = scene;
+    if (gem.holds !== null) {
+      if (gem.back)
+        this.undersides.draw(
+          ...([gem.under, gem.half, gem.pose, eye, look.dark] as const),
+        );
+      else this.drawBoard(gem.holds, scene, gem.front?.share ?? 1);
+    }
+    this.lightThrough(scene.light.sun);
+    const { view } = eye;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.many.fb);
+    gl.viewport(0, 0, this.w, this.h);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    this.drawBack(scene);
+    this.drawShades(scene, view, look);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.CULL_FACE);
+    const comes = scene.slabs.some(({ fade = 1 }) => fade < 1);
+    if (comes) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    this.drawSlabs(scene.slabs, scene, view, true);
+    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     gl.disable(gl.CULL_FACE);
-    const ground = this.programs.ground;
-    const mid = toScreen(frame, cam, { x: 0, y: 0 });
-    gl.useProgram(ground.program);
-    gl.uniform2f(ground.at["uView"]!, frame.w, frame.h);
-    gl.uniform2f(ground.at["uMid"]!, mid.x, mid.y);
-    gl.uniform1f(ground.at["uReach"]!, Math.max(frame.w, frame.h) * 0.62);
-    gl.uniform3fv(ground.at["uGround"]!, look.ground);
-    gl.uniform3fv(ground.at["uFar"]!, look.far);
+    this.drawSolids(scene, view, look);
+    this.drawFigures(scene, view, look);
+    gl.disable(gl.DEPTH_TEST);
+    resolve(gl, this.many, this.w, this.h);
+    // A chair that is kept for somebody is frosted glass, over what is there.
+    gl.enable(gl.DEPTH_TEST);
+    if (this.chairs.some(({ asked }) => asked)) {
+      this.drawKept(scene, view);
+      resolve(gl, this.many, this.w, this.h);
+    }
+    // The crystal is drawn over what it stands on, which it is given to look at.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.many.fb);
+    this.drawGem(gem, scene, view);
+    gl.disable(gl.DEPTH_TEST);
+    resolve(gl, this.many, this.w, this.h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.w, this.h);
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.p.copy.program);
+    this.bind(0, gl.TEXTURE_2D, this.many.tex);
+    gl.uniform1i(this.p.copy.at["uScene"]!, 0);
     gl.bindVertexArray(this.quad);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-    this.shade(
-      frame,
-      cam,
-      look,
-      world.slabs.flatMap((s) => groundShade(s, look.dark)),
-    );
-    this.drawSlabs(world, frame, cam, look, pool, false);
-    this.drawTable(world.table.turn, frame, cam, look, pool);
-    this.drawAnimals(world, frame, cam, look, pool, false);
-    const lifted = world.slabs.filter((slab) => slab.up > 0.001);
-    this.shade(
-      frame,
-      cam,
-      look,
-      lifted.flatMap((s) => airShade(s, look.dark)),
-    );
-    this.drawSlabs(world, frame, cam, look, pool, true);
-    this.drawAnimals(world, frame, cam, look, pool, true);
   }
 
-  /** Point a program at the view. */
-  private view({ program, at }: Program, frame: Frame, cam: Camera): void {
+  private bind(
+    unit_: number,
+    kind: GLenum,
+    texture: WebGLTexture | null,
+  ): void {
+    this.gl.activeTexture(this.gl.TEXTURE0 + unit_);
+    this.gl.bindTexture(kind, texture);
+  }
+
+  private drawBack({ eye, light, dim, gem }: Scene): void {
     const { gl } = this;
+    const look = this.look!;
+    const { program, at } = this.p.back;
     gl.useProgram(program);
-    gl.uniform2f(at["uView"]!, frame.w, frame.h);
-    gl.uniform3f(at["uCam"]!, cam.x, cam.y, cam.s);
-    gl.uniform1f(at["uF"]!, focal(frame));
-    gl.uniform2f(at["uLean"]!, ...LEAN);
+    gl.uniform2f(at["uSee"]!, eye.w, eye.h);
+    const mid = eye.see([0, 0, 0]);
+    gl.uniform2f(at["uMid"]!, mid.x, mid.y);
+    gl.uniform1f(at["uReach"]!, Math.max(eye.w, eye.h) * 0.66);
+    const behind = 1 - dim * 0.35;
+    const [own, far] = clayOf(look).ground;
+    gl.uniform3fv(at["uGround"]!, floats(times(own, behind)));
+    gl.uniform3fv(at["uFar"]!, floats(times(far, behind)));
+    gl.uniform3fv(at["uEyeAt"]!, floats(eye.at));
+    gl.uniform3fv(at["uEyeX"]!, floats(eye.x));
+    gl.uniform3fv(at["uEyeY"]!, floats(eye.y));
+    gl.uniform3fv(at["uEyeZ"]!, floats(eye.z));
+    gl.uniform1f(at["uFar_"]!, eye.f);
+    gl.uniform3fv(
+      at["uAmb"]!,
+      floats(add(light.sky, light.sunCol, light.sun[2])),
+    );
+    gl.uniform1f(at["uSunShare"]!, look.dark ? 0.2 : 0.62);
+    gl.uniform4fv(at["uLampAt"]!, floats(light.lamp));
+    gl.uniform3fv(at["uLampOn"]!, floats(light.lampCol));
+    gl.uniform4f(
+      at["uGemAt"]!,
+      ...[gem.pose.at[0], gem.pose.at[1], gem.pose.k, gem.lies],
+    );
+    this.bind(6, gl.TEXTURE_2D, this.bright);
+    gl.uniform1i(at["uCaustic"]!, 6);
+    gl.bindVertexArray(this.quad);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  private shade(
-    frame: Frame,
-    cam: Camera,
+  private drawShades(
+    { slabs, table, bell }: Scene,
+    view: M4,
     look: Look,
-    rows: readonly number[],
-  ): void {
-    if (rows.length === 0) return;
-    const { gl } = this;
-    this.view(this.programs.shade, frame, cam);
-    gl.uniform3fv(this.programs.shade.at["uShade"]!, look.shade);
-    gl.bindVertexArray(this.shades.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.shades.rows);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rows), gl.DYNAMIC_DRAW);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, rows.length / SHADE_ROW);
-  }
-
-  private drawSlabs(
-    world: World,
-    frame: Frame,
-    cam: Camera,
-    look: Look,
-    pool: number,
-    lifted: boolean,
   ): void {
     const { gl } = this;
-    if (this.rows.length < world.slabs.length * SLAB_ROW)
-      this.rows = new Float32Array((world.slabs.length + 16) * SLAB_ROW);
-    let n = 0;
-    for (const slab of world.slabs) {
-      if (slab.up > 0.001 !== lifted || slab.here < 0.01) continue;
-      this.rows.set(this.rowOf(slab), n * SLAB_ROW);
-      n += 1;
+    const rows: number[] = [];
+    for (const { pose: at, size, fade = 1, lay } of slabs) {
+      const pose = lay?.pose ?? at;
+      const there = lay?.shade ?? fade;
+      const high = clamp(1 - pose.at[2] * 1.6, 0, 1) * there;
+      // Its shade comes and goes soft.
+      const soft = 0.045 + (lay === undefined ? 0 : 0.2 * (1 - there));
+      // Slabs only ever turn about what stands up out of the floor, so the turn is the last part of it.
+      rows.push(
+        ...[pose.at[0] + 0.02, pose.at[1] - 0.035, GROUND],
+        ...[2 * Math.atan2(pose.q[2], pose.q[3]), soft],
+        ...[(look.dark ? 0.7 : 0.42) * high, 0.06, 0, ...size, 0, 0],
+      );
     }
+    const wide = table.k * 1.24;
+    rows.push(...[table.at[0], table.at[1], GROUND + 0.001, 0]);
+    rows.push(...[0.08, look.dark ? 0.6 : 0.3, 9, 0, wide, wide, 0, 0]);
+    if (bell !== null) {
+      const { at, k } = bell.pose;
+      // Away from the sun a little, and close all round.
+      for (const [by, soft, dark, size] of [
+        [0.05, 0.14, 0.34, 2.04],
+        [0.3, 0.3, 0.26, 1.7],
+      ] as const)
+        rows.push(
+          ...[at[0] + by * k, at[1] - by * 0.7 * k, GROUND + 0.001, 0],
+          ...[soft * k, look.dark ? dark * 1.5 : dark, 9, 0],
+          ...[size * k, size * k, 0, 0],
+        );
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const { program, at } = this.p.shade;
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(at["uView"]!, false, view);
+    gl.uniform3fv(at["uShade"]!, look.shade);
+    gl.bindVertexArray(this.shade.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.shade.rows);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rows), gl.DYNAMIC_DRAW);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, rows.length / 12);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.BLEND);
+  }
+
+  /** The light, for a program that lights. */
+  private lightFor(at: Program["at"], scene: Scene, plainly = false): void {
+    const { gl } = this;
+    const { light, table, gem, eye } = scene;
+    gl.uniform3fv(at["uEye"] ?? null, floats(eye.at));
+    gl.uniform3fv(at["uSun"] ?? null, floats(light.sun));
+    gl.uniform3fv(at["uSunCol"] ?? null, floats(light.sunCol));
+    gl.uniform3fv(at["uSky"] ?? null, floats(light.sky));
+    gl.uniform3fv(at["uEarth"] ?? null, floats(light.earth));
+    gl.uniform4fv(at["uLamp"] ?? null, floats(light.lamp));
+    gl.uniform3fv(at["uLampCol"] ?? null, floats(light.lampCol));
+    gl.uniform1f(at["uDark"] ?? null, this.look!.dark ? 1 : 0);
+    gl.uniform1f(at["uDim"] ?? null, scene.dim);
+    gl.uniform4f(
+      at["uTable"] ?? null,
+      ...[table.at[0], table.at[1], table.at[2] + table.k * 0.54],
+      plainly ? 0 : table.k * 0.97,
+    );
+    gl.uniform4f(
+      at["uGem"] ?? null,
+      ...[gem.pose.at[0], gem.pose.at[1], gem.pose.k],
+      plainly ? 0 : gem.lies,
+    );
+    this.bind(6, gl.TEXTURE_2D, this.bright);
+    gl.uniform1i(at["uCaustic"] ?? null, 6);
+  }
+
+  private rowsOf(slabs: readonly SlabNow[]): number {
+    if (this.rows.length < slabs.length * ROW)
+      this.rows = new Float32Array((slabs.length + 16) * ROW);
+    const to = this.rows;
+    let i = 0;
+    for (const s of slabs) {
+      const { tile, pose, size, glow } = s;
+      const laid = tile === null ? undefined : this.laid.get(tile.gameId);
+      to[i] = pose.at[0];
+      to[i + 1] = pose.at[1];
+      to[i + 2] = pose.at[2];
+      to[i + 3] = pose.k;
+      to[i + 4] = pose.q[0];
+      to[i + 5] = pose.q[1];
+      to[i + 6] = pose.q[2];
+      to[i + 7] = pose.q[3];
+      to[i + 8] = s.at;
+      to[i + 9] = s.settle;
+      to[i + 10] = s.colour;
+      to[i + 11] = Math.min(1, s.alone) + (s.ringed ? 2 : 0);
+      to[i + 12] = laid?.layer ?? -1;
+      to[i + 13] = laid?.first ?? 0;
+      to[i + 14] = tile?.cols ?? 1;
+      to[i + 15] = tile?.rows ?? 1;
+      to[i + 16] = tile?.order.length ?? 0;
+      to[i + 18] = s.only;
+      to[i + 19] = s.lay === undefined ? 1 : 0;
+      to[i + 20] = glow?.[0] ?? 0;
+      to[i + 21] = glow?.[1] ?? 0;
+      to[i + 22] = glow?.[2] ?? 0;
+      to[i + 23] = s.fade ?? 1;
+      to[i + 24] = size[0];
+      to[i + 25] = size[1];
+      to[i + 26] = s.lay?.pose.at[0] ?? 0;
+      to[i + 27] = s.lay?.pose.at[1] ?? 0;
+      i += ROW;
+    }
+    return slabs.length;
+  }
+  private drawSlabs(
+    slabs: readonly SlabNow[],
+    scene: Scene,
+    view: M4,
+    lit: boolean,
+  ): void {
+    const { gl } = this;
+    const look = this.look!;
+    const n = this.rowsOf(slabs);
     if (n === 0) return;
-    const { at } = this.programs.slab;
-    this.view(this.programs.slab, frame, cam);
-    gl.uniform1f(at["uDark"]!, look.dark ? 1 : 0);
-    gl.uniform1f(at["uStrength"]!, look.dark ? 0.62 : 0.66);
-    gl.uniform1f(at["uPool"]!, pool);
+    const { program, at } = this.p.slab;
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(at["uView"]!, false, view);
+    this.lightFor(at, scene, !lit);
+    gl.uniform1f(at["uShine"]!, scene.light.shine);
     gl.uniform3fv(at["uPeople"]!, look.people.flat());
+    const { paper, block, bare } = clayOf(look);
     for (const [name, colour] of [
-      ["uPaper", look.paper],
-      ["uBlock", look.block],
-      ["uClay", look.clay],
-      ["uDeep", look.deep],
+      ["uPaper", paper],
+      ["uBlock", block],
+      ["uClay", bare],
       ["uRing", look.ring],
     ] as const)
-      gl.uniform3fv(at[name]!, colour as Rgb);
-    // The lamp hangs over the reader's left, and comes along with the view.
-    gl.uniform2f(at["uLamp"]!, -2.6 + cam.x * 0.55, -3.4 + cam.y * 0.55);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.squares);
-    [this.field, this.blocks, this.undersides].forEach((texture, i) => {
-      gl.activeTexture(gl.TEXTURE1 + i);
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-    });
-    gl.bindVertexArray(this.slabs.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.slabs.rows);
+      gl.uniform3fv(at[name]!, floats(colour));
+    this.bind(0, gl.TEXTURE_2D, this.squares);
+    this.bind(1, gl.TEXTURE_2D_ARRAY, this.field);
+    this.bind(2, gl.TEXTURE_2D_ARRAY, this.blocks);
+    ["uSquares", "uField", "uBlocks"].forEach((name, i) =>
+      gl.uniform1i(at[name]!, i),
+    );
+    const { picture } = scene;
+    const shows = picture !== null && lit ? picture.on : 0;
+    if (
+      picture !== null &&
+      this.pictured !== picture.kind &&
+      this.bodies.has(picture.kind)
+    ) {
+      paint(gl, this.picture, this.bodies.get(picture.kind)!);
+      this.pictured = picture.kind;
+    }
+    this.bind(5, gl.TEXTURE_2D, this.picture);
+    gl.uniform1i(at["uPicture"]!, 5);
+    gl.uniform1f(at["uPic"]!, shows);
+    gl.uniformMatrix4fv(at["uPicView"]!, false, view);
+    if (picture !== null) {
+      const { w, h } = scene.eye;
+      const [x, y, size] = picture.at;
+      gl.uniform4f(
+        at["uPicAt"]!,
+        (x / w) * 2 - 1,
+        1 - (y / h) * 2,
+        size / w,
+        size / h,
+      );
+    }
+
+    gl.bindVertexArray(this.slab.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.slab.rows);
     gl.bufferData(
       gl.ARRAY_BUFFER,
-      this.rows.subarray(0, n * SLAB_ROW),
+      this.rows.subarray(0, n * ROW),
       gl.DYNAMIC_DRAW,
     );
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, this.slab.n, n);
+  }
+
+  /** The front of the slab in the crystal, square on, for the crystal to look at. */
+  private drawBoard(slab: SlabNow, scene: Scene, share: number): void {
+    const { gl } = this;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.boardFb.many);
+    gl.viewport(0, 0, BOARD, BOARD);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    const eye = new Eye();
+    [eye.w, eye.h, eye.f] = [1, 1, 30 * share];
+    eye.look([0, 0, 30], [0, 0, 1], [0, 1, 0]);
+    const { light } = scene;
+    const dark = this.look!.dark;
+    const even: Scene = {
+      ...scene,
+      eye,
+      picture: null,
+      dim: 0,
+      light: {
+        ...light,
+        sun: unit([-0.4, 0.5, 0.9]),
+        lamp: [0, 0, 0, 0],
+        shine: dark ? 0.7 : 0,
+        sunCol: dark ? [0.75, 0.8, 0.95] : light.sunCol,
+        sky: dark ? [0.5, 0.54, 0.66] : light.sky,
+      },
+    };
     gl.enable(gl.CULL_FACE);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, this.corners, n);
+    this.drawSlabs(
+      [
+        {
+          ...slab,
+          pose: {
+            at: [0, 0, 0],
+            q: LEVEL,
+            k: 1 / Math.max(slab.size[0], slab.size[1]),
+          },
+        },
+      ],
+      even,
+      eye.view,
+      false,
+    );
     gl.disable(gl.CULL_FACE);
-    gl.activeTexture(gl.TEXTURE0);
+    gl.disable(gl.DEPTH_TEST);
+    resolve(gl, { fb: this.boardFb.many, one: this.boardFb.one }, BOARD, BOARD);
   }
-
-  private rowOf(slab: Slab): readonly number[] {
-    const up = Math.max(0, slab.up);
-    const laid =
-      slab.tile === null ? undefined : this.laid.get(slab.tile.gameId);
-    const { rows, cols, order } = slab.tile ?? { rows: 1, cols: 1, order: [] };
-    return [
-      slab.drawX,
-      slab.drawY,
-      // One that comes back with the table comes down into its place.
-      slab.z + up * 0.05 + (1 - slab.here) * 0.5,
-      slab.size,
-      slab.tiltX + slab.levelX * (1 - up),
-      slab.tiltY + slab.levelY * (1 - up),
-      slab.yaw + (1 - slab.here) * 0.12,
-      slab.flip,
-      slab.at,
-      slab.settle,
-      slab.colour,
-      Math.min(1, slab.alone) + (slab.ringed ? 2 : 0),
-      laid?.layer ?? -1,
-      laid?.first ?? 0,
-      cols,
-      rows,
-      order.length,
-      fillOf(Math.max(rows, cols)),
-      this.underOf.get(slab) ?? -1,
-      Math.min(1, slab.here * 2.6),
-      slab.only,
-      0,
-      0,
-      0,
+  private lightThrough(sun: V3): void {
+    const key = sun.map((v) => v.toFixed(3)).join();
+    if (key === this.brightFor) return;
+    this.brightFor = key;
+    const { gl } = this;
+    this.bind(6, gl.TEXTURE_2D, this.bright);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(
+      ...([
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA8,
+        CAUSTIC,
+        CAUSTIC,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+      ] as const),
+      caustic(sun),
+    );
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  private drawGem(gem: GemNow, scene: Scene, view: M4): void {
+    const { gl } = this;
+    const { program, at } = this.p.gem;
+    gl.useProgram(program);
+    const m = matrix(gem.pose);
+    gl.uniformMatrix4fv(at["uView"]!, false, view);
+    gl.uniformMatrix4fv(at["uModel"]!, false, m);
+    const { q, k } = gem.pose;
+    const [x, y, z] = [
+      spin(q, [1, 0, 0]),
+      spin(q, [0, 1, 0]),
+      spin(q, [0, 0, 1]),
     ];
-  }
-
-  private drawTable(
-    turned: number,
-    frame: Frame,
-    cam: Camera,
-    look: Look,
-    pool: number,
-  ): void {
-    const { gl } = this;
-    const chairs = this.table.chairs.slice(0, CHAIRS);
-    // Many people: smaller chairs, so twelve fit round.
-    const width = CHAIR * (chairs.length > 7 ? 0.74 : 1);
-    const places = chairs.map(({ turn, up }) => {
-      const far = TABLE_RADIUS + (up ? 0.03 : 0.105);
-      return { turn, x: Math.cos(turn) * far, y: Math.sin(turn) * far };
-    });
-    this.shade(frame, cam, look, [
-      ...places.flatMap(({ x, y }, i) =>
-        chairs[i]!.asked
-          ? []
-          : [x + 0.012, y + 0.028, -THICK, width * 0.42, 0.028, 0.36, 0, 1],
-      ),
-      ...[0.03, 0.075, -THICK, TABLE_RADIUS * 0.97, 0.06],
-      ...[look.dark ? 0.54 : 0.34, 0, 1],
+    // World to its own, turned and not made smaller.
+    gl.uniformMatrix3fv(at["uIn"]!, false, [
+      x[0],
+      y[0],
+      z[0],
+      x[1],
+      y[1],
+      z[1],
+      x[2],
+      y[2],
+      z[2],
     ]);
-    const { picture } = this.programs;
-    this.view(picture, frame, cam);
-    gl.uniform1f(picture.at["uDark"]!, look.dark ? 1 : 0);
-    gl.uniform1f(picture.at["uPool"]!, pool);
-    gl.activeTexture(gl.TEXTURE4);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pictures);
-    // The pictures' colours are already times their alpha.
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindVertexArray(this.quad);
-    const lay = (
-      layer: number,
-      x: number,
-      y: number,
-      z: number,
-      wide: number,
-      turn = 0,
-      tint = 1,
-    ): void => {
-      gl.uniform4f(picture.at["uAt"]!, x, y, z, wide / 2);
-      gl.uniform1f(picture.at["uTurn"]!, turn);
-      gl.uniform1f(picture.at["uLayer"]!, layer);
-      gl.uniform1f(picture.at["uTint"]!, tint);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    };
-    places.forEach(({ x, y, turn }, i) => {
-      // A shell has a side: the same picture a few times over, darker lower down.
-      const sides = chairs[i]!.asked
-        ? ([[-0.05, 1]] as const)
-        : ([
-            [-0.05, 0.66],
-            [-0.02, 0.76],
-            [0.01, 0.86],
-            [0.035, 1],
-          ] as const);
-      for (const [z, tint] of sides)
-        lay(i, x, y, z, width, turn + Math.PI / 2, tint);
-    });
-    for (let k = 0; k < 4; k += 1)
-      lay(CHAIRS + 1, 0, 0, TABLE_HIGH - 0.045 + k * 0.012, TABLE_RADIUS * 2);
-    lay(CHAIRS, 0, 0, TABLE_HIGH, TABLE_RADIUS * 2, turned);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform3fv(at["uGemAt"]!, floats(gem.pose.at));
+    gl.uniform1f(at["uGemK"]!, k);
+    gl.uniform1f(at["uHolds"]!, gem.holds === null ? 0 : gem.shows);
+    // The puzzle itself is against the foot, and not on the floor under that.
+    gl.uniform1f(at["uOnFoot"]!, gem.holds === null || gem.back ? 0 : 1);
+    gl.uniform1f(at["uFront"]!, gem.back ? -1 : 1);
+    gl.uniform1f(
+      at["uHalf"]!,
+      gem.back || gem.front === null
+        ? Undersides.across(gem.half)
+        : gem.front.half / gem.front.share,
+    );
+    gl.uniform2f(at["uBall"]!, CAP.z, CAP.r);
+    gl.uniform1f(at["uWall"]!, WALL);
+    gl.uniform1f(at["uSeed"]!, 0.36);
+    gl.uniform3fv(at["uGlow"]!, floats(gem.glow));
+    this.lightFor(at, scene, true);
+    this.bind(0, gl.TEXTURE_2D, this.many!.tex);
+    gl.uniform1i(at["uScene"]!, 0);
+    this.bind(
+      1,
+      gl.TEXTURE_2D,
+      gem.back ? this.undersides.picture : this.boardFb.tex,
+    );
+    gl.uniform1i(at["uBoard"]!, 1);
+    gl.bindVertexArray(this.shapes.dome.vao);
+    gl.enable(gl.CULL_FACE);
+    gl.drawArrays(gl.TRIANGLES, 0, this.shapes.dome.n);
+    if (gem.holds !== null && gem.back) this.drawPlate();
+    gl.disable(gl.CULL_FACE);
   }
 
-  /** The far ones first. One in a hand is over everything. */
-  private drawAnimals(
-    world: World,
-    frame: Frame,
-    cam: Camera,
-    look: Look,
-    pool: number,
-    held: boolean,
-  ): void {
+  /** The back of what the crystal holds, over all of it: it is the nearest thing to whoever has turned it. */
+  private drawPlate(): void {
     const { gl } = this;
-    const animals = [...world.herd.animals.values()]
-      .filter((a) => a.here > 0.02 && (a.held !== null) === held)
-      .sort((a, b) => a.y - b.y);
-    if (animals.length === 0) return;
-    const { figure } = this.programs;
-    this.view(figure, frame, cam);
-    gl.uniform1f(figure.at["uDark"]!, look.dark ? 1 : 0);
-    gl.uniform1f(figure.at["uPool"]!, pool);
-    gl.activeTexture(gl.TEXTURE5);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.figures);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindVertexArray(this.quad);
-    for (const animal of animals) {
-      const layer = this.layerOf.get(animal.kind);
-      if (layer !== undefined)
-        this.drawAnimal(world, animal, layer, look, world.herd.width(cam.s));
-    }
+    const { vao, n } = this.shapes.plate;
+    gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.activeTexture(gl.TEXTURE0);
+    // The puzzle itself is on this side of it, for as long as that is drawn.
+    gl.disable(gl.DEPTH_TEST);
+    gl.bindVertexArray(vao);
+    gl.drawArrays(gl.TRIANGLES, 0, n);
+    gl.enable(gl.DEPTH_TEST);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.BLEND);
   }
 
-  private drawAnimal(
-    world: World,
-    animal: Animal,
-    layer: number,
+  private drawSolids(
+    { table, turned: by, bell, ...scene }: Scene,
+    view: M4,
     look: Look,
-    full: number,
   ): void {
     const { gl } = this;
-    const { at } = this.programs.figure;
-    const held = animal.held !== null;
-    const wide = full * (0.6 + 0.4 * animal.here);
-    const over = held && Math.hypot(animal.x, animal.y) < TABLE_RADIUS;
-    let z = animal.onTable || over ? TABLE_HIGH : 0;
-    let lean = animal.lean;
-    const slab =
-      held || animal.onTable ? null : world.slabAt(animal.x, animal.y);
-    if (slab !== null) {
-      // It rides the slab it stands on.
-      z +=
-        slab.z +
-        Math.sin(slab.tiltX) * (animal.y - slab.y) -
-        Math.sin(slab.tiltY) * (animal.x - slab.x);
-      lean += slab.tiltY * 0.55;
-    }
-    const put = (
-      which: number,
-      [x, y]: readonly [number, number],
-      [w, h]: readonly [number, number],
-      turn: number,
-      steps: readonly [number, number, number, number],
-      alpha: number,
-      tint: Rgb,
+    const { program, at } = this.p.solid;
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(at["uView"]!, false, view);
+    this.lightFor(at, { table, turned: by, bell, ...scene });
+    this.bind(0, gl.TEXTURE_2D, this.top);
+    gl.uniform1i(at["uTop"]!, 0);
+    const stand = (
+      shape: keyof Painter["shapes"],
+      pose: Pose,
+      colour: Rgb,
+      kind: 0 | 1 | 2 | 3 | 4,
+      gloss = kind === 2 ? 0.9 : 1,
     ): void => {
-      gl.uniform1f(at["uLayer"]!, which);
-      gl.uniform3f(at["uAt"]!, x, y, z);
-      gl.uniform2f(at["uSize"]!, w / 2, h / 2);
-      gl.uniform1f(at["uLeans"]!, turn);
-      gl.uniform4f(at["uSteps"]!, ...steps);
-      gl.uniform1f(at["uAlpha"]!, alpha);
-      gl.uniform3fv(at["uTint"]!, tint);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniformMatrix4fv(at["uModel"]!, false, matrix(pose));
+      gl.uniform4f(at["uColour"]!, ...colour, 1);
+      gl.uniform3fv(at["uInner"]!, floats(times(colour, 0.86)));
+      gl.uniform1f(at["uGloss"]!, gloss);
+      gl.uniform1f(at["uKind"]!, kind);
+      gl.bindVertexArray(this.shapes[shape].vao);
+      gl.drawArrays(gl.TRIANGLES, 0, this.shapes[shape].n);
     };
-    const { high, here } = animal;
-    const foot = FOOT - 0.5;
-    put(
-      layer + 1,
-      [animal.x + high * 0.3, animal.y + high * 0.36],
-      [wide, wide],
+    const { glaze, brass } = clayOf(look);
+    gl.uniform1f(at["uTurned"]!, by);
+    gl.uniform1f(at["uAway"]!, clamp(scene.away * 6 - 0.4, 0, 1));
+    stand("table", { ...table, q: turned([0, 0, 1], by) }, glaze, 1);
+    if (bell !== null) this.standBell(bell, look, brass, stand);
+    for (const chair of this.chairs)
+      if (!chair.asked)
+        stand(
+          "chair",
+          chairPose(chair, this.chairs.length, table),
+          this.colourOf(chair),
+          2,
+        );
+  }
+  private colourOf({ slot }: FloorChair): Rgb {
+    const { people } = this.look!;
+    return people[slot] ?? people.at(-1)!;
+  }
+  /**
+   * The chair of somebody who has been asked and has not come: the same chair, seat and all, in their colour as
+   * frosted glass. What is behind it comes through as light and not as a picture, and its own back never does:
+   * only its front is drawn, over what was there before it.
+   */
+  private drawKept(scene: Scene, view: M4): void {
+    const { gl } = this;
+    const { program, at } = this.p.frost;
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(at["uView"]!, false, view);
+    this.lightFor(at, scene);
+    this.bind(0, gl.TEXTURE_2D, this.many!.tex);
+    gl.uniform1i(at["uScene"]!, 0);
+    gl.uniform2f(at["uSee"]!, this.w, this.h);
+    const { shapes } = this;
+    gl.bindVertexArray(shapes.chair.vao);
+    for (const chair of this.chairs) {
+      if (!chair.asked) continue;
+      const pose = chairPose(chair, this.chairs.length, scene.table);
+      const across = pose.k * scene.eye.see(pose.at).s * (this.w / scene.eye.w);
+      gl.uniformMatrix4fv(at["uModel"]!, false, matrix(pose));
+      gl.uniform3fv(at["uColour"]!, floats(this.colourOf(chair)));
+      gl.uniform1f(at["uBlur"]!, Math.max(1.5, across * 0.09));
+      gl.drawArrays(gl.TRIANGLES, 0, shapes.chair.n);
+    }
+  }
+
+  private standBell(
+    { pose, down, rocks, sounds }: NonNullable<Scene["bell"]>,
+    look: Look,
+    brass: Rgb,
+    stand: (
+      shape: "bellFoot" | "bellDome" | "bellButton",
+      pose: Pose,
+      colour: Rgb,
+      kind: 0 | 3 | 4,
+      gloss: number,
+    ) => void,
+  ): void {
+    const { gl } = this;
+    const says = `${sounds} ${look.dark}`;
+    if (says !== this.footSays) {
+      this.footSays = says;
+      this.bind(0, gl.TEXTURE_2D, this.foot);
+      paint(gl, this.foot, drawBellMark(look, sounds));
+    }
+    this.bind(0, gl.TEXTURE_2D, this.foot);
+    const { glaze } = clayOf(look);
+    stand("bellFoot", pose, glaze, 3, 0.8);
+    const q = after(pose.q, turned([0, 1, 0], rocks));
+    // Matt, so that the crystal is the only thing that glints.
+    stand("bellDome", { ...pose, q }, brass, 4, 0.2);
+    const low = add(pose.at, spin(q, [0, 0, -down * BELL_PRESS * pose.k]));
+    stand("bellButton", { at: low, q, k: pose.k }, glaze, 0, 0.8);
+    this.bind(0, gl.TEXTURE_2D, this.top);
+  }
+
+  /** The animals: their shadows, away from the crystal's lamp and by day from the sun too, and then themselves. */
+  private drawFigures(
+    { eye, light, figures, dim }: Scene,
+    view: M4,
+    look: Look,
+  ): void {
+    const { gl } = this;
+    const all = figures
+      .filter((f) => this.layerOf.has(f.kind) && f.here > 0.02)
+      .sort((a, b) => dot(a.foot, eye.z) - dot(b.foot, eye.z));
+    if (all.length === 0) return;
+    const lamp: V3 = [light.lamp[0], light.lamp[1], light.lamp[2]];
+    const reach = light.lamp[3];
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    this.bind(0, gl.TEXTURE_2D_ARRAY, this.figures);
+    const { program, at } = this.p.thrown;
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(at["uView"]!, false, view);
+    gl.uniform1i(at["uPicture"]!, 0);
+    gl.uniform1f(at["uFootAt"]!, FOOT);
+    gl.uniform3fv(at["uShade"]!, look.shade);
+    gl.bindVertexArray(this.quad);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(-2, -2);
+    for (const f of all) {
+      const to = add(lamp, f.foot, -1);
+      const d = Math.hypot(...to) / reach;
+      if (look.dark)
+        this.throws(f, to, eye, {
+          // No darker than the light there is to stand in.
+          dark: 0.88 * clamp(1.2 - d * 0.95, 0, 1),
+          spread: 1 + 0.5 * (f.wide / Math.max(0.2, lamp[2])),
+          most: 4.2,
+        });
+      else {
+        // By day the lamp's is a second, fainter one, and only close by.
+        this.throws(f, to, eye, {
+          dark: 0.2 * clamp(1.25 - d * 1.1, 0, 1),
+          spread: 1 + 0.5 * (f.wide / Math.max(0.2, lamp[2])),
+          most: 2.4,
+        });
+        const { sun } = light;
+        this.throws(f, sun, eye, { dark: 0.44, spread: 1.06, most: 1.9 });
+      }
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    this.standFigures(all, { eye, light, dim }, view);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+  /** One shadow, away from what is at `from` as seen from its foot. `most` is its length in its own widths. */
+  private throws(
+    f: FigureNow,
+    from: V3,
+    eye: Eye,
+    { dark, spread, most }: { dark: number; spread: number; most: number },
+  ): void {
+    if (from[2] <= 0.02 || dark < 0.02) return;
+    const { gl } = this;
+    const { at } = this.p.thrown;
+    const flat = Math.hypot(from[0], from[1]);
+    const long = Math.min(
+      f.wide * most,
+      (flat / from[2]) * f.wide * FOOT * 0.8,
+    );
+    const way: V3 =
+      flat < 1e-4 ? [0, 0.01, 0] : [-from[0] / flat, -from[1] / flat, 0];
+    // Its left stays on the left, whichever way it falls.
+    const side = -way[1] * eye.x[0] + way[0] * eye.x[1] < 0 ? -1 : 1;
+    const k = Math.max(1e-4, Math.hypot(way[0], way[1]));
+    gl.uniform1f(at["uLayer"]!, this.layerOf.get(f.kind)!);
+    gl.uniform3fv(at["uFoot"]!, [
+      f.foot[0] + way[0] * f.high * 0.6,
+      f.foot[1] + way[1] * f.high * 0.6,
+      f.foot[2] + 0.006,
+    ]);
+    gl.uniform3fv(at["uLong"]!, floats(times(way, Math.max(0.01, long))));
+    gl.uniform3fv(at["uWide"]!, [
+      (-way[1] / k) * f.wide * side,
+      (way[0] / k) * f.wide * side,
       0,
-      [0, -wide * foot, 0, 0],
-      (look.dark ? 0.87 : 0.62) * here * (1 - Math.min(0.55, high * 1.4)),
-      [1, 1, 1],
+    ]);
+    gl.uniform1f(at["uSpread"]!, spread);
+    gl.uniform1f(at["uDarkness"]!, dark * f.here * (1 - Math.min(0.5, f.high)));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  private standFigures(
+    all: readonly FigureNow[],
+    { eye, light, dim }: Pick<Scene, "eye" | "light" | "dim">,
+    view: M4,
+  ): void {
+    const { gl } = this;
+    const { program, at } = this.p.figure;
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(at["uView"]!, false, view);
+    gl.uniform1i(at["uPicture"]!, 0);
+    // What the sun and the sky do to anything that stands here.
+    const facing = clamp(
+      (light.sun[2] * 0.55 + dot(eye.z, light.sun) * 0.45 + 0.25) / 1.25,
+      0,
+      1,
     );
-    const squash = Math.min(0.3, Math.max(-0.3, animal.squash));
-    // On its feet it leans from them. In a hand it hangs from its back.
-    const hangs = held && world.hands.get(animal.held!)?.moved === true;
-    const pivot = hangs ? 0.27 : 0;
-    put(
-      layer,
-      [animal.x, animal.y],
-      [wide * (1 + squash * 0.5), wide * (1 - squash)],
-      lean,
-      [0, wide * (pivot - foot), 0, -high - wide * pivot],
-      Math.min(1, here * 1.3),
-      look.dark ? MOONLIT : [1, 1, 1],
-    );
+    const plain = add(light.sky, light.sunCol, facing);
+    for (const f of all) {
+      const [c, s] = [Math.cos(f.lean), Math.sin(f.lean)];
+      const up = add(times(eye.x, s), eye.y, c);
+      const right = add(times(eye.x, c), eye.y, -s);
+      const wide = f.wide * (0.6 + 0.4 * f.here);
+      const high = wide * (1 - f.squash);
+      gl.uniform1f(at["uLayer"]!, this.layerOf.get(f.kind)!);
+      gl.uniform3fv(at["uFoot"]!, floats(add(f.foot, [0, 0, f.high])));
+      gl.uniform3fv(
+        at["uX"]!,
+        floats(times(right, wide * (1 + f.squash * 0.5))),
+      );
+      gl.uniform3fv(at["uY"]!, floats(up));
+      gl.uniform2f(at["uUp2"]!, high * (FOOT - 0.5), high);
+      gl.uniform3fv(at["uNear"]!, floats(times(eye.z, wide * 0.5)));
+      gl.uniform1f(at["uAlpha"]!, Math.min(1, f.here * 1.3));
+      // And the lamp, on the side of it that faces that.
+      const to = add(
+        [light.lamp[0], light.lamp[1], light.lamp[2]],
+        add(f.foot, [0, 0, wide * 0.4]),
+        -1,
+      );
+      const d = Math.hypot(...to) / light.lamp[3];
+      const k = (1 / (1 + 5.5 * d * d)) * clamp((2.1 - d) / 1.6, 0, 1);
+      const tint = add(plain, light.lampCol, k * 0.95).map((v) =>
+        Math.sqrt(clamp(v, 0, 1.12) * (1 - dim)),
+      );
+      gl.uniform3fv(at["uTint"]!, tint);
+      const [lx, ly] = [dot(to, eye.x), dot(to, eye.y)];
+      const m = Math.max(0.3, Math.hypot(lx, ly));
+      gl.uniform2f(at["uFrom"]!, (lx / m) * k, (-ly / m) * k);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
   }
 
-  /** Give the graphics chip back what this holds. */
   dispose(): void {
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }
 
-/** Under a slab in its bed, and the bed itself once the slab is out of it. */
-function groundShade(slab: Slab, dark: boolean): number[] {
-  if (slab.here < 0.01) return [];
-  const out = Math.min(1, Math.max(0, slab.up * 3));
-  const bed = [
-    ...[slab.x + 0.012, slab.y + 0.022, -THICK, SLAB / 2, 0.035],
-    ...[(dark ? 0.64 : 0.34) * slab.here ** 2 * (1 - out), slab.yaw, 0.1],
-  ];
-  return out === 0
-    ? bed
-    : [
-        ...bed,
-        ...[slab.x, slab.y, -THICK, SLAB / 2 - 0.01, 0.02],
-        ...[0.2 * out, slab.set, 0.1],
-      ];
-}
-/** Under a slab in the air: further off and softer the higher it is, and thin while it turns over. */
-function airShade(slab: Slab, dark: boolean): number[] {
-  const up = Math.min(1.1, Math.max(0, slab.up));
-  const thin = Math.abs(Math.cos(slab.flip));
-  return [
-    slab.drawX + (0.05 + 0.09 * up) * slab.size,
-    slab.drawY + (0.05 + 0.15 * up) * slab.size,
-    0,
-    (slab.size / 2) * (0.35 + 0.65 * thin),
-    0.03 + 0.13 * up * slab.size,
-    (dark ? 0.62 : 0.42) * Math.min(1, up * 4) * (1 - 0.3 * up),
-    slab.yaw,
-    0.12,
-  ];
+interface Laid {
+  readonly tile: CrewTile;
+  readonly layer: number;
+  /** Where its squares start among everybody's. */
+  readonly first: number;
 }
 
 // WebGL
 
-function build(gl: Gl, vertex: string, fragment: string): Program {
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) !== true)
-      throw new Error(
-        gl.getShaderInfoLog(shader) ?? "a shader did not compile",
-      );
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true)
-    throw new Error(gl.getProgramInfoLog(program) ?? "a program did not link");
-  const at: Record<string, WebGLUniformLocation> = {};
-  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
-  for (let i = 0; i < count; i += 1) {
-    const name = gl.getActiveUniform(program, i)!.name;
-    at[name.replace("[0]", "")] = gl.getUniformLocation(program, name)!;
-  }
-  return { program, at };
-}
-
-/** A shape, and a row of four-float columns for each copy of it to be drawn. */
-function rowsOver(
+function over(
   gl: Gl,
   shape: Float32Array,
   parts: readonly number[],
   rowFloats: number,
-): { vao: WebGLVertexArrayObject; rows: WebGLBuffer } {
+) {
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -681,33 +1091,46 @@ function rowsOver(
   return { vao, rows };
 }
 
-/** An empty stack of pictures, all one size. */
 function stack(
   gl: Gl,
   size: number,
   layers: number,
   format: GLenum,
-  smooth: boolean,
 ): WebGLTexture {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-  gl.texStorage3D(
-    gl.TEXTURE_2D_ARRAY,
-    Math.floor(Math.log2(size)) + 1,
-    format,
-    size,
-    size,
-    layers,
-  );
-  const set = (name: GLenum, value: GLenum): void =>
+  const levels = Math.floor(Math.log2(size)) + 1;
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, format, size, size, layers);
+  for (const [name, value] of [
+    [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR],
+    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+  ] as const)
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, name, value);
-  set(gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST);
-  set(gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  set(gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   return texture;
 }
-
-/** Write one layer of the stack that is bound. */
+function plain(gl: Gl): WebGLTexture {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA8,
+    1,
+    1,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    new Uint8Array(4),
+  );
+  for (const [name, value] of [
+    [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR],
+    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+  ] as const)
+    gl.texParameteri(gl.TEXTURE_2D, name, value);
+  return texture;
+}
 function put(
   gl: Gl,
   layer: number,
@@ -731,7 +1154,6 @@ function put(
     data,
   );
 }
-
 function upload(
   gl: Gl,
   texture: WebGLTexture,
@@ -741,72 +1163,81 @@ function upload(
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.texSubImage3D(
-    gl.TEXTURE_2D_ARRAY,
-    0,
-    0,
-    0,
-    layer,
-    canvas.width,
-    canvas.height,
-    1,
-    gl.RGBA,
-    gl.UNSIGNED_BYTE,
-    canvas,
+    ...([
+      gl.TEXTURE_2D_ARRAY,
+      0,
+      0,
+      0,
+      layer,
+      canvas.width,
+      canvas.height,
+      1,
+    ] as const),
+    ...([gl.RGBA, gl.UNSIGNED_BYTE, canvas] as const),
   );
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 }
-
-/** Make the smaller sizes of a stack from its full one. */
-function smaller(gl: Gl, texture: WebGLTexture): void {
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+function paint(gl: Gl, texture: WebGLTexture, canvas: HTMLCanvasElement): void {
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.generateMipmap(gl.TEXTURE_2D);
 }
-
-/** The slab: a rounded top, an underside and a side. Seven floats a corner: place, normal, which face. */
-function slabMesh(): Float32Array {
-  const radius = 0.045;
-  const ring: [number, number, number, number][] = [];
-  for (const [cx, cy, from] of [
-    [1, 1, 0],
-    [-1, 1, 90],
-    [-1, -1, 180],
-    [1, -1, 270],
-  ] as const)
-    for (let k = 0; k <= 4; k += 1) {
-      const a = ((from + (k * 90) / 4) * Math.PI) / 180;
-      const [c, s] = [Math.cos(a), Math.sin(a)];
-      const mid = 0.5 - radius;
-      ring.push([cx * mid + c * radius, cy * mid + s * radius, c, s]);
-    }
-  const out: number[] = [];
-  const corner = (
-    [x, y]: readonly number[],
-    z: number,
-    normal: readonly [number, number, number],
-    face: number,
-  ): void => void out.push(x!, y!, z, ...normal, face);
-  const round = (
-    each: (a: (typeof ring)[number], b: (typeof ring)[number]) => void,
-  ): void => ring.forEach((a, i) => each(a, ring[(i + 1) % ring.length]!));
-  // The underside and the side first, then the top. With the faces that look away left out, that order
-  // is right for a slab whichever way up it is, and no depth is kept.
-  round((a, b) => {
-    for (const p of [[0, 0], b, a]) corner(p, -THICK, [0, 0, -1], 2);
-  });
-  round((a, b) => {
-    const [na, nb] = [
-      [a[2], a[3], 0],
-      [b[2], b[3], 0],
-    ] as const;
-    corner(a, 0, na, 1);
-    corner(a, -THICK, na, 1);
-    corner(b, 0, nb, 1);
-    corner(b, 0, nb, 1);
-    corner(a, -THICK, na, 1);
-    corner(b, -THICK, nb, 1);
-  });
-  round((a, b) => {
-    for (const p of [[0, 0], a, b]) corner(p, 0, [0, 0, 1], 0);
-  });
-  return new Float32Array(out);
+function smaller(gl: Gl, kind: GLenum, texture: WebGLTexture): void {
+  gl.bindTexture(kind, texture);
+  gl.generateMipmap(kind);
+}
+/** Somewhere to draw with smooth edges, and a picture of what was drawn there. */
+function sampled(gl: Gl, w: number, h: number, levels = false) {
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
+  for (const [format, where] of [
+    [gl.RGBA8, gl.COLOR_ATTACHMENT0],
+    [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT],
+  ] as const) {
+    const kept = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, kept);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, where, gl.RENDERBUFFER, kept);
+  }
+  const tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(
+    gl.TEXTURE_2D,
+    levels ? Math.floor(Math.log2(w)) + 1 : 1,
+    gl.RGBA8,
+    w,
+    h,
+  );
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    levels ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
+  );
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const one = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, one);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    tex,
+    0,
+  );
+  return { fb, many: fb, one, tex };
+}
+function resolve(
+  gl: Gl,
+  { fb, one }: { fb: WebGLFramebuffer; one: WebGLFramebuffer },
+  w: number,
+  h: number,
+): void {
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, one);
+  gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
 }

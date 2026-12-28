@@ -1,0 +1,297 @@
+{
+  "purpose": "What becomes of one person asking another about a clue (PROTOCOL.md section 12h).",
+  "cases": [
+    {
+      "name": "a solver asks somebody in the room they share no crew with",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "ask": "written"
+      }
+    },
+    {
+      "name": "so does the host",
+      "given": {
+        "role": "host",
+        "how": null,
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "ask": "written"
+      }
+    },
+    {
+      "name": "somebody in the room who is in a crew with them as well",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": true,
+          "barred": false
+        }
+      },
+      "then": {
+        "ask": "written"
+      }
+    },
+    {
+      "name": "somebody outside the room who shares a crew with the asker",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": false,
+          "sharesCrew": true,
+          "barred": false
+        }
+      },
+      "then": {
+        "ask": "written"
+      }
+    },
+    {
+      "name": "a stranger outside the room",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": false,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "error": "CANNOT_ASK"
+      }
+    },
+    {
+      "name": "a stranger the host once removed is answered as any stranger is",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": false,
+          "sharesCrew": false,
+          "barred": true
+        }
+      },
+      "then": {
+        "error": "CANNOT_ASK"
+      }
+    },
+    {
+      "name": "somebody of the asker's crew whom the host removed: nothing is written, and the asker is answered as ever",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": false,
+          "sharesCrew": true,
+          "barred": true
+        }
+      },
+      "then": {
+        "ask": "nothing"
+      }
+    },
+    {
+      "name": "oneself",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": "open",
+        "self": true,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "error": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "somebody watching asks nobody",
+      "given": {
+        "role": "spectator",
+        "how": null,
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "error": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "somebody with no seat asks nobody",
+      "given": {
+        "role": null,
+        "how": null,
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "error": "NOT_PARTICIPANT"
+      }
+    },
+    {
+      "name": "the puzzle is solved",
+      "given": {
+        "role": "solver",
+        "how": "solved",
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "error": "GAME_ENDED",
+        "how": "solved"
+      }
+    },
+    {
+      "name": "the host closed the puzzle",
+      "given": {
+        "role": "solver",
+        "how": "closed",
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "error": "GAME_ENDED",
+        "how": "closed"
+      }
+    },
+    {
+      "name": "a clue the puzzle does not have",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": null,
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "error": "CLUE_NOT_FOUND"
+      }
+    },
+    {
+      "name": "a clue that is filled in, as any other",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": "filled",
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "ask": "written"
+      }
+    },
+    {
+      "name": "a filled clue, for somebody the host removed: nothing is written there either, and the asker is answered as ever",
+      "given": {
+        "role": "solver",
+        "how": null,
+        "clue": "filled",
+        "self": false,
+        "person": {
+          "inRoom": false,
+          "sharesCrew": true,
+          "barred": true
+        }
+      },
+      "then": {
+        "ask": "nothing"
+      }
+    },
+    {
+      "name": "no seat is said before the end of a puzzle, which is not theirs to know",
+      "given": {
+        "role": null,
+        "how": "solved",
+        "clue": "open",
+        "self": false,
+        "person": {
+          "inRoom": true,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "error": "NOT_PARTICIPANT"
+      }
+    },
+    {
+      "name": "the end is said before anything about a person or a clue",
+      "given": {
+        "role": "solver",
+        "how": "solved",
+        "clue": "filled",
+        "self": false,
+        "person": {
+          "inRoom": false,
+          "sharesCrew": false,
+          "barred": false
+        }
+      },
+      "then": {
+        "error": "GAME_ENDED",
+        "how": "solved"
+      }
+    }
+  ]
+}

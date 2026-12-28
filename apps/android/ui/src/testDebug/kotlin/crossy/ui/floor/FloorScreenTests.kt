@@ -1,0 +1,198 @@
+// A crew's floor as it is read and pressed without being seen: the table first, then every puzzle, the last solved
+// first, and a puzzle in the hand with its own things to do. And the list there is on a phone that cannot draw a floor.
+// Robolectric drives Compose on the JVM, which has no graphics chip.
+
+package crossy.ui.floor
+
+import android.content.ComponentName
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.Density
+import androidx.test.core.app.ActivityScenario
+import crossy.floor.FloorWorld
+import crossy.ui.CrossyTheme
+import crossy.ui.GridGround
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
+import crossy.ui.crews.CrewWords
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h914dp-420dpi")
+class FloorScreenTests {
+    @get:Rule val compose = createEmptyComposeRule()
+    private var scenario: ActivityScenario<ComponentActivity>? = null
+    private val stage = FloorStage(RuntimeEnvironment.getApplication(), draws = false)
+    private val answer = FloorFixture.answer(10)
+    private val words = FloorWords(FloorFixture.PEOPLE, FloorFixture.YOU)
+    private val laid = Copy.crews.laid
+    private val opened = ArrayList<Int>()
+    private var backs = 0
+
+    @Before
+    fun setUp() {
+        EnglishCopy.install()
+        val context = RuntimeEnvironment.getApplication()
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        shadowOf(context.packageManager).addActivityIfNotPresent(ComponentName(context, ComponentActivity::class.java))
+    }
+
+    @After
+    fun tearDown() {
+        scenario?.close()
+        stage.close()
+    }
+
+    private fun show(fontScale: Float = 1f, content: @Composable () -> Unit) {
+        scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity { activity ->
+            activity.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    CrossyTheme(GridGround.STUDIO, content)
+                }
+            }
+        }
+    }
+    private fun showFloor(isSpoken: Boolean = true, fontScale: Float = 1f) = show(fontScale) {
+        FloorScreen(
+            stage, FloorLaid.of(answer.stones, answer.tiles), answer.tiles, words, FloorFixture.chairs, GridGround.STUDIO, name = "Sunday crew",
+            onBack = { backs++ }, onOpen = { opened += it.number }, isSpoken = isSpoken,
+        )
+    }
+    private val world: FloorWorld get() = stage.world!!
+
+    /** Nothing draws here, so time goes by when it is told to. */
+    private fun run(seconds: Float) = compose.runOnUiThread {
+        repeat((seconds * 120).toInt()) { world.step(1f / 120) }
+        stage.sayNow()
+    }
+
+    @Test
+    fun everyPuzzleIsInTheList_theLastSolvedFirst_andAPressTakesItUp() {
+        showFloor()
+        compose.onNodeWithContentDescription(laid.goBack).assertExists()
+        compose.onNodeWithContentDescription(words.all(answer.tiles.getValue(10))).assertExists()
+        val list = compose.onNode(hasScrollToIndexAction())
+        for (number in 10 downTo 1) list.performScrollToNode(hasContentDescription(words.all(answer.tiles.getValue(number))))
+        compose.onNodeWithContentDescription(words.all(answer.tiles.getValue(1))).performClick()
+        run(3f)
+        compose.waitForIdle()
+        assertEquals(0, stage.sight.held)
+        val held = words.puzzle(answer.tiles.getValue(1), isUp = true).spoken
+        compose.onNodeWithContentDescription(held).assertExists()
+        for (does in listOf(Copy.crews.page.openPuzzle, laid.turn, laid.play, laid.back)) compose.onNodeWithContentDescription(does).assertExists()
+        compose.onAllNodesWithContentDescription(laid.goBack).assertCountEquals(0)
+        compose.onNodeWithContentDescription(laid.back).performClick()
+        run(2f)
+        compose.waitForIdle()
+        assertNull(stage.sight.held)
+        compose.onNodeWithContentDescription(laid.goBack).assertExists()
+    }
+
+    @Test
+    fun aPuzzleInTheHand_turnsOverToItsWords_playsBack_andOpensItsRoom() {
+        showFloor()
+        compose.runOnUiThread { stage.takeUp(0) }
+        run(3f)
+        compose.onNodeWithContentDescription(laid.turn).performClick()
+        run(3f)
+        compose.waitForIdle()
+        // What its back says, with the reader as "You" and its number last.
+        compose.onNodeWithContentDescription(words.all(answer.tiles.getValue(1))).assertExists()
+        compose.onNodeWithContentDescription(laid.play).performSemanticsAction(SemanticsActions.SetProgress) { it(40f) }
+        run(1f)
+        compose.waitForIdle()
+        val all = answer.tiles.getValue(1).order.size
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, laid.squares(placed = 40, count = all))).assertExists()
+        compose.onNodeWithContentDescription(Copy.crews.page.openPuzzle).performClick()
+        run(1f)
+        assertEquals(listOf(1), opened)
+    }
+
+    @Test
+    fun aRoomTheReaderWasNotIn_isNotOffered() {
+        showFloor()
+        compose.runOnUiThread { stage.takeUp(4) }
+        run(3f)
+        compose.waitForIdle()
+        assertFalse(answer.tiles.getValue(5).open)
+        compose.onAllNodesWithContentDescription(Copy.crews.page.openPuzzle).assertCountEquals(0)
+        compose.onNodeWithContentDescription(laid.turn).assertExists()
+    }
+
+    @Test
+    fun theTable_goesBackByOneAtATime_andItsJobsAreItsActions() {
+        showFloor()
+        val table = compose.onNodeWithContentDescription(laid.goBack)
+        table.performSemanticsAction(SemanticsActions.SetProgress) { it(9f) }
+        run(1f)
+        compose.waitForIdle()
+        assertEquals(9, world.shown)
+        table.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, FloorWords.night(9, of = 10, newest = answer.tiles[9]).spoken))
+        val actions = table.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf(laid.playAll), actions.map { it.label })
+        compose.runOnUiThread { actions.single().action() }
+        run(1f)
+        assertTrue(world.crystal.isOnTable)
+        val sound = compose.onNodeWithContentDescription(laid.sound)
+        sound.performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        assertTrue(stage.sight.hasSound)
+        sound.performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    @Test
+    fun theCardSaysTheSameToWhoeverSeesIt_andTheWayBackSaysWhereTo() {
+        for (scale in listOf(1f, 2f)) {
+            showFloor(isSpoken = false, fontScale = scale)
+            run(6f)
+            compose.waitForIdle()
+            compose.onNodeWithText(CrewWords.puzzle(answer.tiles.getValue(10).face)).assertExists()
+            compose.onNodeWithContentDescription(laid.leave(name = "Sunday crew")).performClick()
+            scenario?.close()
+        }
+        assertEquals(2, backs)
+    }
+
+    /** This phone has no chip to draw with. It is never left with bare ground. */
+    @Test
+    fun aPhoneThatCannotDrawIt_hasTheListInItsPlace() {
+        showFloor(isSpoken = false)
+        compose.runOnUiThread { stage.sight.hasGivenUp = true }
+        compose.waitForIdle()
+        val tile = answer.tiles.getValue(10)
+        compose.onNodeWithText(Copy.crews.page.together.title).assertExists()
+        compose.onNode(hasText(CrewWords.puzzle(tile.face), substring = true) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)).performClick()
+        assertEquals(listOf(10), opened)
+    }
+}

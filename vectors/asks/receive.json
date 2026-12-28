@@ -1,0 +1,203 @@
+[
+  {
+    "name": "an ask decodes to who asked, the clue and when",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 36,
+        "direction": "down"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z"
+    },
+    "then": {
+      "notice": {
+        "type": "asked",
+        "by": "u1",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "wasFilled": false
+      }
+    }
+  },
+  {
+    "name": "across decodes",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 1,
+        "direction": "across"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z"
+    },
+    "then": {
+      "notice": {
+        "type": "asked",
+        "by": "u1",
+        "clue": {
+          "number": 1,
+          "direction": "across"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "wasFilled": false
+      }
+    }
+  },
+  {
+    "name": "a clue that was filled in when it was asked about says so",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 36,
+        "direction": "down"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z",
+      "wasFilled": true
+    },
+    "then": {
+      "notice": {
+        "type": "asked",
+        "by": "u1",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "wasFilled": true
+      }
+    }
+  },
+  {
+    "name": "INV-6: unknown fields are dropped, at every depth",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 36,
+        "direction": "down",
+        "pattern": "E__OW",
+        "text": "Sharp turn"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z",
+      "seq": 9,
+      "word": "ELBOW"
+    },
+    "then": {
+      "notice": {
+        "type": "asked",
+        "by": "u1",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "wasFilled": false
+      }
+    }
+  },
+  {
+    "name": "no asker is malformed",
+    "frame": {
+      "type": "asked",
+      "clue": {
+        "number": 36,
+        "direction": "down"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z"
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "no clue is malformed",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "askedAt": "2026-12-27T20:00:00.000Z"
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "a number that is not whole is malformed",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 3.5,
+        "direction": "down"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z"
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "a number written as text is malformed",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": "36",
+        "direction": "down"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z"
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "INV-1: a direction is exactly across or down",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 36,
+        "direction": "Down"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z"
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "no time is malformed",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 36,
+        "direction": "down"
+      }
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "whether it was filled in is a flag, or is not there",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 36,
+        "direction": "down"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z",
+      "wasFilled": "yes"
+    },
+    "then": {
+      "malformed": true
+    }
+  }
+]

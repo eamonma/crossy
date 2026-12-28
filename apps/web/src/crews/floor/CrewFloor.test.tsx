@@ -2,9 +2,9 @@
 // A crew's page with its solved puzzles laid out: what it asks, what it says of each, and that it falls
 // back to the table and the list wherever the picture cannot be drawn. The canvas itself is a stand-in
 // here (the lab behind `?demo=crew-floor` is where it is looked at).
-import { act } from "react";
+import { act, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CrewTile, CrewTiles, TilePlace } from "@crossy/protocol";
+import type { CrewStone, CrewTile, CrewTiles } from "@crossy/protocol";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CrewsRoute } from "../CrewsRoute";
 import { CrewsDeskProvider } from "../desk";
@@ -22,35 +22,40 @@ import type { Looking, StageEvents } from "./stage";
 
 const stage = vi.hoisted(() => ({
   events: null as StageEvents | null,
-  places: [] as readonly TilePlace[],
+  stones: [] as readonly CrewStone[],
   tiles: [] as readonly CrewTile[],
   calls: [] as string[],
   breaks: false,
+  made: 0,
 }));
 vi.mock("./canDraw", () => ({ canDraw: () => true, cannotDraw: vi.fn() }));
 vi.mock("./look", () => ({ readLook: () => ({}) }));
 vi.mock("./stage", () => ({
   Stage: class {
-    sound = { set: (on: boolean) => void stage.calls.push(`sound ${on}`) };
-    constructor(_: HTMLElement, events: StageEvents) {
+    constructor(_: HTMLElement, __: HTMLElement, events: StageEvents) {
       if (stage.breaks) throw new Error("no WebGL 2");
+      stage.made += 1;
       stage.events = events;
     }
-    lay(places: readonly TilePlace[], tiles: readonly CrewTile[]) {
-      Object.assign(stage, { places, tiles });
+    lay(stones: readonly CrewStone[], tiles: readonly CrewTile[]) {
+      Object.assign(stage, { stones, tiles });
     }
-    closer(gameId: string | null) {
-      stage.calls.push(`closer ${gameId}`);
-    }
-    ring(gameId: string | null) {
-      stage.calls.push(`ring ${gameId}`);
-    }
-    animal(kind: string | null, hops = false) {
-      stage.calls.push(`animal ${kind}${hops ? " hops" : ""}`);
-    }
-    turnTo(shown: number | null) {
-      stage.calls.push(`turn ${shown}`);
-    }
+    private does =
+      (what: string) =>
+      (...with_: unknown[]) =>
+        void stage.calls.push([what, ...with_].join(" "));
+    setFull = this.does("full");
+    closer = this.does("closer");
+    ring = this.does("ring");
+    animal = this.does("animal");
+    turnTo = this.does("turn");
+    turnOver = this.does("over");
+    play = this.does("play");
+    playAll = this.does("play all");
+    openNow = this.does("open");
+    zoomBy = this.does("zoom");
+    showAll = this.does("show all");
+    setSound = (on: boolean) => stage.events!.sound(on);
     dress = vi.fn();
     setTable = vi.fn();
     setStill = vi.fn();
@@ -61,7 +66,13 @@ vi.mock("./stage", () => ({
 
 let open: Screen | null = null;
 beforeEach(() => {
-  Object.assign(stage, { events: null, tiles: [], calls: [], breaks: false });
+  Object.assign(stage, {
+    events: null,
+    tiles: [],
+    calls: [],
+    breaks: false,
+    made: 0,
+  });
   localStorage.clear();
 });
 afterEach(async () => {
@@ -70,11 +81,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-const went = { room: vi.fn() };
+const went = { room: vi.fn(), laid: vi.fn() };
 const SOLVED = "2026-12-22T19:41:00.000Z";
 async function openCrew(
   tiles: Answers[string],
   it_ = crew({ lastSolvedAt: SOLVED }),
+  full = true,
 ) {
   const identity = maya();
   const { slop, ...first } = { ...tile(), slop: null };
@@ -90,30 +102,40 @@ async function openCrew(
     },
     "GET /crews/c1/tiles": tiles,
   });
-  open = await show(
-    <SidebarProvider>
-      <CrewsDeskProvider
-        identity={identity}
-        apiBase="https://api.test"
-        bearer={{
-          getToken: () => Promise.resolve("t"),
-          refresh: () => Promise.resolve(null),
-        }}
-        epoch="1"
-      >
-        <CrewsRoute
-          crewId="c1"
+  /** The page, with the address deciding which of the two it is. */
+  function Page() {
+    const [laidNow, setLaid] = useState(full);
+    return (
+      <SidebarProvider>
+        <CrewsDeskProvider
           identity={identity}
-          onCrew={vi.fn()}
-          onKept={vi.fn()}
-          onRoom={went.room}
-          onWait={() => Promise.resolve(null)}
-          onHome={vi.fn()}
-          onStart={vi.fn()}
-        />
-      </CrewsDeskProvider>
-    </SidebarProvider>,
-  );
+          apiBase="https://api.test"
+          bearer={{
+            getToken: () => Promise.resolve("t"),
+            refresh: () => Promise.resolve(null),
+          }}
+          epoch="1"
+        >
+          <CrewsRoute
+            crewId="c1"
+            laid={laidNow}
+            identity={identity}
+            onCrew={vi.fn()}
+            onKept={vi.fn()}
+            onLaid={(crewId, open_) => {
+              went.laid(crewId, open_);
+              setLaid(open_);
+            }}
+            onRoom={went.room}
+            onWait={() => Promise.resolve(null)}
+            onHome={vi.fn()}
+            onStart={vi.fn()}
+          />
+        </CrewsDeskProvider>
+      </SidebarProvider>
+    );
+  }
+  open = await show(<Page />);
   // The picture is loaded on its own.
   await vi.waitFor(
     async () => {
@@ -129,10 +151,23 @@ async function openCrew(
   return { screen: open, ...api };
 }
 const look = (one: Looking) => act(async () => stage.events!.look(one));
-const words = () => document.querySelector(".crew-floor-words")?.textContent;
+const NOW: Looking = {
+  tile: null,
+  placed: null,
+  closer: false,
+  kind: null,
+  shown: null,
+};
+/** What the card says. What only keeps its size is not said. */
+const words = () =>
+  [...document.querySelectorAll(".crew-floor-plate-face > :is(h2, p)")]
+    .map((line) => line.textContent)
+    .join("");
+const controls = () =>
+  document.querySelector<HTMLElement>(".crew-floor-hands")!.textContent;
 
 describe("a crew's solved puzzles laid out", () => {
-  it("asks for every page, and says the newest puzzle until another is touched", async () => {
+  it("asks for every page, laying all of them with the first, and says the newest", async () => {
     const all = laid(3);
     const { calls } = await openCrew((_, asked) => ({
       json: (asked.get("before") === null
@@ -140,15 +175,13 @@ describe("a crew's solved puzzles laid out", () => {
         : { ...all, tiles: all.tiles.slice(2) }) satisfies CrewTiles,
     }));
     expect(calls.filter((c) => c === "GET /crews/c1/tiles")).toHaveLength(2);
-    expect(stage.places).toHaveLength(3);
+    expect(stage.stones).toHaveLength(3);
     expect(stage.tiles.map((t) => t.number)).toEqual([3, 2, 1]);
-    expect(words()).toMatch(
-      /^Second Breakfast.*2026.*, in 41 minutesYou and Theo/,
-    );
+    expect(words()).toMatch(/^Second Breakfast.*2026.*You and Theo/);
   });
 
-  it("a puzzle the reader had a seat in opens, and one they missed is only looked at", async () => {
-    const { screen } = await openCrew({
+  it("opens when it gives, and not before: pressed, the card says what pressing on would do", async () => {
+    await openCrew({
       json: {
         ...laid(2),
         tiles: [
@@ -157,41 +190,28 @@ describe("a crew's solved puzzles laid out", () => {
         ],
       },
     });
-    expect(words()).toContain("Second Breakfast");
-    expect(words()).not.toContain("Open puzzle");
-    expect(words()).toContain("Look closer");
-    await look({
-      tile: stage.tiles[1]!,
-      placed: null,
-      closer: false,
-      kind: null,
-      shown: null,
-    });
-    await screen.press("Open puzzle");
+    const [missed, mine] = stage.tiles;
+    await look({ ...NOW, tile: missed!, closer: true });
+    expect(controls()).not.toContain("Open puzzle");
+    await act(async () => stage.events!.pressing("closed"));
+    expect(words()).toContain("Only people who were there can open");
+    await act(async () => stage.events!.pressing(null));
+    await look({ ...NOW, tile: mine!, closer: true });
+    expect(controls()).toContain("Open puzzle");
+    await act(async () => stage.events!.pressing("opens"));
+    expect(words()).toMatch(/^Low TideOpen puzzle/);
+    expect(went.room).not.toHaveBeenCalled();
+    await act(async () => stage.events!.open(mine!));
     expect(went.room).toHaveBeenLastCalledWith("mine");
   });
 
-  it("says how far in while a puzzle is played, and what to do with one held up", async () => {
-    const { screen } = await openCrew({ json: laid(1) });
+  it("says how far in while a puzzle is played, and when and in how long once it is up", async () => {
+    await openCrew({ json: laid(1) });
     const one = stage.tiles[0]!;
-    await look({
-      tile: one,
-      placed: 12,
-      closer: false,
-      kind: null,
-      shown: null,
-    });
+    await look({ ...NOW, tile: one, placed: 12, closer: true });
     expect(words()).toContain(`12 of ${one.order.length} squares`);
-    await look({
-      tile: one,
-      placed: null,
-      closer: true,
-      kind: null,
-      shown: null,
-    });
-    await screen.press("Put the puzzle back");
-    expect(stage.calls.at(-1)).toBe("closer null");
-    expect(screen.find("How much of the puzzle is filled in")).toBeDefined();
+    await look({ ...NOW, tile: one, closer: true });
+    expect(words()).toMatch(/2026.*, in 41 minutes/);
   });
 
   it("counts the people who are not in the crew, and names none of them", async () => {
@@ -201,21 +221,104 @@ describe("a crew's solved puzzles laid out", () => {
     expect(words()).toContain("Priya and 2 others");
   });
 
-  it("has a button for each puzzle, said whole, one of them in the tab order", async () => {
-    const { screen } = await openCrew({ json: laid(10) });
-    const keys = [
-      ...document.querySelectorAll<HTMLElement>(".crew-floor-keys button"),
-    ];
-    expect(keys).toHaveLength(10);
-    expect(keys.filter((k) => k.tabIndex === 0)).toHaveLength(1);
-    expect(keys[0]!.textContent).toMatch(/^Second Breakfast\..*You and Theo$/);
-    await screen.press(keys[3]!);
-    expect(stage.calls).toContain(`closer ${keys[3]!.dataset["puzzle"]}`);
+  it("the bell says what it did, and is a switch to whoever hears it", async () => {
+    await openCrew({ json: laid(1) });
+    const bell = document.querySelector("[role=switch]")!;
+    expect([bell.textContent, bell.getAttribute("aria-checked")]).toEqual([
+      "Sound",
+      "false",
+    ]);
+    await act(async () => stage.events!.sound(true));
+    expect(words()).toBe("Sound on");
+    expect(bell.getAttribute("aria-checked")).toBe("true");
+    await look({ ...NOW, tile: stage.tiles[0]! });
+    expect(words()).toContain("Second Breakfast");
+  });
+
+  describe("for a keyboard and a screen reader", () => {
+    it("has a button for each puzzle, said whole, one of them in the tab order", async () => {
+      const { screen } = await openCrew({ json: laid(10) });
+      const keys = [
+        ...document.querySelectorAll<HTMLElement>(".crew-floor-keys button"),
+      ];
+      expect(keys).toHaveLength(10);
+      expect(keys.filter((k) => k.tabIndex === 0)).toHaveLength(1);
+      expect(keys[0]!.textContent).toMatch(
+        /^Second Breakfast\..*You and Theo\. No\. 10$/,
+      );
+      await screen.press(keys[3]!);
+      expect(stage.calls).toContain(`closer ${keys[3]!.dataset["puzzle"]}`);
+    });
+
+    it("does everything a finger does to a puzzle that is up", async () => {
+      const { screen } = await openCrew({ json: laid(1) });
+      await look({ ...NOW, tile: stage.tiles[0]!, closer: true });
+      await screen.press("Turn the puzzle over");
+      await screen.press("Open puzzle");
+      await screen.press("Put the puzzle back");
+      expect(stage.calls.slice(-3)).toEqual(["over", "open", "closer "]);
+      expect(controls()).toContain("How much of the puzzle is filled in");
+    });
+
+    it("and to all of them", async () => {
+      const { screen } = await openCrew({ json: laid(3) });
+      await screen.press("Play every puzzle");
+      await screen.press("Zoom in");
+      expect(controls()).not.toContain("Show all puzzles");
+      await act(async () => stage.events!.near(true));
+      await screen.press("Show all puzzles");
+      expect(stage.calls.slice(-3)).toEqual([
+        "play all",
+        "zoom 1.6",
+        "show all",
+      ]);
+      expect(controls()).toContain("Go back to an earlier puzzle");
+    });
+  });
+
+  describe("in the crew's page", () => {
+    it("is a picture, and a press gives it the whole screen and the way back", async () => {
+      const { screen } = await openCrew({ json: laid(12) }, undefined, false);
+      const it_ = document.querySelector("dialog")!;
+      expect(it_.hasAttribute("data-full")).toBe(false);
+      expect(it_.open).toBe(true);
+      expect(document.querySelectorAll("dialog button")).toHaveLength(1);
+      await screen.press("See all 12 puzzles");
+      expect(went.laid).toHaveBeenLastCalledWith("c1", true);
+      expect(it_.hasAttribute("data-full")).toBe(true);
+      expect(stage.calls.at(-1)).toBe("full true");
+      await screen.press("Back to Sunday crew");
+      expect(went.laid).toHaveBeenLastCalledWith("c1", false);
+      expect(it_.hasAttribute("data-full")).toBe(false);
+      expect(it_.open).toBe(true);
+      // It is the same canvas all along, with everything on it.
+      expect(stage.made).toBe(1);
+      expect(document.activeElement?.textContent).toContain("See all");
+    });
+
+    it("Escape puts back the puzzle that is up first, and then leaves", async () => {
+      await openCrew({ json: laid(2) });
+      const cancel = () =>
+        act(
+          async () =>
+            void document
+              .querySelector("dialog")!
+              .dispatchEvent(new Event("cancel", { cancelable: true })),
+        );
+      await look({ ...NOW, tile: stage.tiles[0]!, closer: true });
+      went.laid.mockClear();
+      await cancel();
+      expect(stage.calls.at(-1)).toBe("closer ");
+      expect(went.laid).not.toHaveBeenCalled();
+      await look({ ...NOW, tile: stage.tiles[0]! });
+      await cancel();
+      expect(went.laid).toHaveBeenLastCalledWith("c1", false);
+    });
   });
 
   it("has the list a press away, with the same way into a room", async () => {
-    const { screen } = await openCrew({ json: laid(1) });
-    expect(screen.text()).not.toContain("Solved puzzles");
+    const { screen } = await openCrew({ json: laid(1) }, undefined, false);
+    expect(document.querySelector("#crew-together")).toBeNull();
     await screen.press("Show a list of solved puzzles");
     expect(document.querySelector("#crew-together")).not.toBeNull();
     await screen.press(document.querySelector<HTMLElement>("button.crew-row")!);
@@ -230,6 +333,7 @@ describe("a crew's solved puzzles laid out", () => {
         on: [puzzleOn({ title: "Low Tide" })],
         people: [person("maya"), person("theo")],
       }),
+      false,
     );
     expect(screen.text()).toContain("Low Tide");
     expect(screen.find("Join puzzle")).toBeDefined();
@@ -262,7 +366,7 @@ describe("a crew's solved puzzles laid out", () => {
     it("an animal says its title, whom it was for and the day", async () => {
       await openCrew({ json });
       const touch = (one: CrewTile, kind: string) =>
-        look({ tile: one, placed: null, closer: false, kind, shown: null });
+        look({ ...NOW, tile: one, kind });
       await touch(stage.tiles[0]!, "closer");
       expect(words()).toMatch(/^The closerTheoSalt, .*2026/);
       // Somebody who has left is counted and not named.
@@ -277,13 +381,7 @@ describe("a crew's solved puzzles laid out", () => {
           tiles: [tile({ lead: { kind: "wave", by: [], cell: null } })],
         },
       });
-      await look({
-        tile: stage.tiles[0]!,
-        placed: null,
-        closer: false,
-        kind: "wave",
-        shown: null,
-      });
+      await look({ ...NOW, tile: stage.tiles[0]!, kind: "wave" });
       expect(words()).toMatch(/^The conga lineYou and Theo/);
     });
 
@@ -296,17 +394,17 @@ describe("a crew's solved puzzles laid out", () => {
         "The sprinter. You. Low Tide",
       ]);
       await screen.press(keys[1]!);
-      expect(stage.calls).toContain("animal sprinter hops");
+      expect(stage.calls).toContain("animal sprinter true");
     });
 
     it("turned back it says the day, how many there were, and the newest then", async () => {
       await openCrew({ json });
       const night = (shown: number, one: CrewTile | null) =>
-        look({ tile: one, placed: null, closer: false, kind: null, shown });
+        look({ ...NOW, tile: one, shown });
       await night(2, stage.tiles[1]!);
       expect(words()).toMatch(/2026.*2 puzzlesLow Tide was the newest\.$/);
       await night(3, stage.tiles[0]!);
-      expect(words()).toBe("Today3 puzzles");
+      expect(words()).toBe("Today3 puzzlesTurn the rim to go back.");
       await night(0, null);
       expect(words()).toBe("Before the first puzzle0 puzzles");
     });
@@ -325,13 +423,7 @@ describe("a crew's solved puzzles laid out", () => {
 
   it("no word on screen calls it a floor, a tile or a table", async () => {
     const { screen } = await openCrew({ json: laid(2) });
-    await look({
-      tile: stage.tiles[0]!,
-      placed: null,
-      closer: true,
-      kind: null,
-      shown: null,
-    });
+    await look({ ...NOW, tile: stage.tiles[0]!, closer: true });
     expect(
       `${screen.text()} ${document.body.innerHTML.match(/aria-label="[^"]*"/g)?.join(" ")}`,
     ).not.toMatch(/\b(floor|tiles?|table)\b/i);
@@ -340,7 +432,6 @@ describe("a crew's solved puzzles laid out", () => {
   it("remembers that sound was asked for", async () => {
     const { screen } = await openCrew({ json: laid(1) });
     await screen.press("Sound");
-    expect(stage.calls).toContain("sound true");
     expect(localStorage.getItem("crossy.crew.sound")).toBe("on");
   });
 });
@@ -364,13 +455,21 @@ describe("where the picture cannot be drawn", () => {
     expect(classic()).toBe(true);
   });
 
+  it("the same where the server does not say where they lie", async () => {
+    await openCrew({ json: { ...laid(2), stones: null } });
+    expect(classic()).toBe(true);
+  });
+
   it("the same when the browser takes the canvas away, and when the puzzles do not come", async () => {
     await openCrew({ json: laid(1) });
     await act(async () => stage.events!.lost());
     expect(classic()).toBe(true);
     await open!.close();
     stage.events = null;
+    went.laid.mockClear();
     await openCrew({ status: 500, json: {} });
     expect(classic()).toBe(true);
+    // Its own address leads to the crew's page then.
+    expect(went.laid).toHaveBeenLastCalledWith("c1", false);
   });
 });

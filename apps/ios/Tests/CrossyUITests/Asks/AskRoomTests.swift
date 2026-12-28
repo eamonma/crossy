@@ -1,0 +1,185 @@
+// The whole solve screen, asking and being asked (design/solve/ASKING.md). What no unit can say: that the
+// pieces are joined, and that nothing else in the solve moves.
+
+#if canImport(AppKit)
+    import CrossyProtocol
+    import CrossyStore
+    import SwiftUI
+    import XCTest
+
+    @testable import CrossyUI
+
+    @MainActor
+    final class AskRoomTests: XCTestCase {
+        private func empty(_ rig: AskRoomRig, after skipped: Int = 0) -> ClueEntry {
+            let filled = Set((0..<rig.puzzle.cellCount).filter { rig.store.renderValue($0) != nil })
+            return rig.clues.across.filter { !ClueBrowserList.isFilled($0, filled: filled) }[skipped]
+        }
+
+        private func notice(_ clue: ClueEntry, by: String = "leon") -> ServerMessage {
+            .asked(AskedNotice(by: by, clue: clue.ref, askedAt: AskSample.time(1)))
+        }
+
+        private func fill(_ clue: ClueEntry, in rig: AskRoomRig) {
+            for (i, cell) in clue.cells.enumerated() where rig.store.renderValue(cell) == nil {
+                rig.store.placeLetter(cell: cell, value: "A", commandId: "fill-\(i)")
+            }
+        }
+
+        // MARK: - A14
+
+        func test_A14_anAskMovesNoCursor_andAKeyStillGoesInTheReadersOwnSquare() async {
+            let rig = await AskRoomRig().settled()
+            let was = rig.selection.selection
+            let sent = rig.store.outbox.count
+            rig.store.receive(notice(empty(rig, after: 3)))
+            await rig.until("the line is up") { rig.asks.line.showing != nil }
+            XCTAssertEqual(rig.selection.selection, was)
+            XCTAssertEqual(rig.store.outbox.count, sent, "nothing goes out")
+            rig.selection.press(.letter("Q"))
+            XCTAssertEqual(rig.store.renderValue(was.cell), "Q")
+        }
+
+        func test_A14_anAskAndACallTakeTurns_theCallFirst() async {
+            let rig = await AskRoomRig().settled()
+            rig.store.receive(.flare(FlareNotice(userId: "ana", cell: 30, direction: .across)))
+            rig.store.receive(notice(empty(rig, after: 3)))
+            await rig.until("the ask waits") { rig.asks.line.waiting != nil }
+            XCTAssertNil(rig.asks.line.showing)
+            await rig.until("its turn has come") { rig.asks.line.showing != nil }
+        }
+
+        // MARK: - A1, A4
+
+        func test_A1_aHeldSquare_movesTheCursorThere_directionUnchanged_andTheMoveGoesOut() async {
+            let rig = await AskRoomRig().settled()
+            let clue = empty(rig, after: 3)
+            rig.hold(clue)
+            await rig.until("the cursor is there") { rig.selection.selection.cell == clue.cells[0] }
+            XCTAssertTrue(rig.selection.selection.isAcross)
+            await rig.until("it has gone out") {
+                rig.store.outbox.contains(.moveCursor(.init(cell: clue.cells[0], direction: .across)))
+            }
+            XCTAssertFalse(rig.selection.isRebusActive, "a held square is no rebus")
+        }
+
+        func test_A1_aHeldSquareOfAFilledWord_isAboutThatWord_andTheAskSaysSo() async throws {
+            let rig = await AskRoomRig().settled()
+            let filled = Set((0..<rig.puzzle.cellCount).filter { rig.store.renderValue($0) != nil })
+            let across = try XCTUnwrap(rig.clues.across.first { ClueBrowserList.isFilled($0, filled: filled) })
+            rig.hold(across, choosing: .person("leon"))
+            await rig.until("asked") { !rig.port.asked.isEmpty }
+            XCTAssertEqual(rig.port.asked, [AskRequest(userId: "leon", clue: across.ref, filled: true)])
+            XCTAssertEqual(rig.selection.selection, GridSelection(cell: across.cells[0], isAcross: true))
+        }
+
+        // MARK: - A13
+
+        func test_A13_theMarkOnAFilledClue_goesWhenTheCursorLeaves_andTheServerIsTold() async throws {
+            let plain = await AskRoomRig().settled()
+            let filled = Set((0..<plain.puzzle.cellCount).filter { plain.store.renderValue($0) != nil })
+            let clue = try XCTUnwrap(plain.clues.across.last { ClueBrowserList.isFilled($0, filled: filled) })
+            let name = clue.ref
+            let waits = AskSample.ask(name.number, .across, by: "greg", at: 1, wasFilled: true)
+            let rig = await AskRoomRig(waits: [waits], landing: name).settled()
+            await rig.until("on the clue") { rig.selection.selection.cell == clue.cells[0] }
+            await rig.until("the asks are in") { rig.asks.book.waitsFilled(name) }
+            _ = await rig.settled()
+            XCTAssertNil(rig.notice.current, "it was filled in when it was asked about (A19)")
+            XCTAssertEqual(rig.port.visited, [])
+            rig.selection.jump(to: GridSelection(cell: rig.clues.across[3].cells[0], isAcross: true))
+            await rig.until("told") { !rig.port.visited.isEmpty }
+            XCTAssertEqual(rig.port.visited, [VisitedAskRequest(clue: name, askedAt: waits.askedAt)])
+            XCTAssertFalse(rig.asks.book.waitsFilled(name))
+        }
+
+        func test_A4_aSpectatorAndAFinishedRoom_haveNoMenu() async throws {
+            for rig in [AskRoomRig(role: .spectator), AskRoomRig(status: .completed)] {
+                _ = await rig.settled()
+                let was = rig.selection.selection
+                rig.chrome.holdSquare(try XCTUnwrap(rig.clues.across.last?.cells[0]), choosing: .person("leon"))
+                _ = await rig.settled()
+                XCTAssertEqual(rig.selection.selection, was)
+                XCTAssertEqual(rig.port.asked, [])
+            }
+        }
+
+        // MARK: - A18, A19
+
+        func test_A18_theRoomOpensOnTheClue_andItsCursorGoesOut() async throws {
+            let clue = empty(await AskRoomRig().settled(), after: 4)
+            let rig = await AskRoomRig(landing: clue.ref).settled()
+            await rig.until("the cursor is there") { rig.asks.landing == nil }
+            let first = try XCTUnwrap(clue.cells.first { rig.store.renderValue($0) == nil })
+            XCTAssertEqual(rig.selection.selection, GridSelection(cell: first, isAcross: true))
+            await rig.until("it has gone out") {
+                rig.store.outbox.contains(.moveCursor(MoveCursorMessage(cell: first, direction: .across)))
+            }
+            XCTAssertNil(rig.notice.current)
+        }
+
+        func test_A19_aClueFilledInMeanwhile_isSaidOnce_andHasNoMark() async throws {
+            let plain = await AskRoomRig().settled()
+            let filled = Set((0..<plain.puzzle.cellCount).filter { plain.store.renderValue($0) != nil })
+            let clue = try XCTUnwrap(
+                (plain.clues.across + plain.clues.down).first { ClueBrowserList.isFilled($0, filled: filled) })
+            let rig = await AskRoomRig(landing: clue.ref).settled()
+            await rig.until("said") { rig.notice.current == .clueFilledIn(label: clue.spokenName) }
+            XCTAssertEqual(rig.selection.selection.cell, clue.cells.first)
+        }
+
+        func test_A19_aFinishedRoom_opensAsOne_withNoLine() async {
+            let rig = await AskRoomRig(
+                status: .completed, landing: ClueName(number: 1, direction: .across)
+            ).settled()
+            await rig.until("nothing waits to land") { rig.asks.landing == nil }
+            XCTAssertNil(rig.notice.current)
+        }
+
+        // MARK: - A7, A8
+
+        func test_A7_everyone_callsTheHeldClue_andTheCallButtonRestsWithIt() async {
+            let rig = await AskRoomRig().settled()
+            let clue = empty(rig, after: 4)
+            rig.hold(clue, choosing: .everyone)
+            let flare = ClientMessage.flare(FlareMessage(cell: clue.cells[0], direction: .across))
+            await rig.until("called") { rig.store.outbox.contains(flare) }
+            guard case .roomCalled(let label, let named, let away)? = rig.notice.current else {
+                return XCTFail("somebody is away, so their faces stand with the line")
+            }
+            XCTAssertEqual(label, clue.spokenName)
+            XCTAssertEqual(named, clue.ref)
+            XCTAssertEqual(Set(away.map(\.userId)), ["leon", "mara", "greg", "guest"])
+            rig.hold(clue, choosing: .everyone)
+            _ = await rig.settled()
+            XCTAssertEqual(rig.store.outbox.filter { $0 == flare }.count, 1, "at rest (F5)")
+        }
+
+        func test_A8_withNobodyAway_theLineIsTheCallsOwn() async {
+            let rig = await AskRoomRig(roster: AskRoomRig.roster(here: Set(AskRoomRig.people.map(\.id)))).settled()
+            rig.hold(empty(rig), choosing: .everyone)
+            await rig.until("said") { rig.notice.current != nil }
+            XCTAssertEqual(rig.notice.current, .flareSent(label: empty(rig).spokenName))
+            XCTAssertEqual(rig.notice.current?.seconds, 2.5)
+        }
+
+        // MARK: - A6, A9
+
+        func test_A6_aName_asksOnce_andTheMenuCloses() async {
+            let rig = await AskRoomRig().settled()
+            let clue = empty(rig)
+            rig.hold(clue, choosing: .person("leon"))
+            await rig.until("said") { rig.said == ["Asked Leon Fischer about \(clue.spokenName)"] }
+            XCTAssertEqual(rig.port.asked, [AskRequest(userId: "leon", clue: clue.ref, filled: false)])
+        }
+
+        // MARK: - A15
+
+        func test_A15_whatWaitsIsReadAfterEveryWelcome() async {
+            let rig = await AskRoomRig().settled()
+            let reads = rig.port.reads
+            rig.store.receive(.welcome(rig.last))
+            await rig.until("read again") { rig.port.reads == reads + 1 }
+        }
+    }
+#endif

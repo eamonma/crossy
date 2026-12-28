@@ -1,46 +1,53 @@
-// A crew's solved puzzles laid out round its table, each a slab in the colours of whoever solved it, to
-// be touched (stage.ts). The words under it say what is being looked at: the puzzle, the day, how long and
-// who was there, and the way into the room for whoever has a seat in it. INV-6: colours and never a
-// letter, since the reader may have missed some of these.
+// A crew's solved puzzles laid out round its table, each as large as it is and in the colours of whoever solved
+// it, with a crystal on the table to look at them by (stage.ts). In the crew's page it is a picture, and a press
+// gives it the whole screen, where all of it answers to a hand. A small card on the floor says what is being
+// looked at: the puzzle, the day, how long and who was there. INV-6: colours and never a letter, since the
+// reader may have missed some of these.
 //
-// The picture is for eyes and fingers. A keyboard and a screen reader have a button for each puzzle, laid
-// out the same way, and the page beside this has the list (CrewScreen.tsx). Loaded only where a crew has
-// solved something and the browser can draw it.
-import { memo, useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, RefObject } from "react";
+// The picture is for eyes and fingers. A keyboard and a screen reader have a button for each puzzle, laid out
+// the same way, and buttons and sliders for all a finger can do; and the page beside this has the list
+// (CrewScreen.tsx). Loaded only where a crew has solved something and the browser can draw it.
 import {
-  MinusIcon,
-  PlusIcon,
-  SpeakerLoudIcon,
-  SpeakerOffIcon,
-} from "@radix-ui/react-icons";
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { KeyboardEvent, RefObject } from "react";
+import { ChevronLeftIcon, EnterFullScreenIcon } from "@radix-ui/react-icons";
 import { standingOn, tableSeats } from "@crossy/protocol";
 import type { Crew, CrewPerson, CrewTile } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import type { CrewsApi } from "../api";
 import { onTable } from "../chairs";
-import { puzzleName } from "../words";
+import { crewName, puzzleName } from "../words";
 import { cannotDraw } from "./canDraw";
 import "./floor.css";
 import { spotOn } from "./figures";
 import {
   sayAll,
+  sayDay,
   sayEarned,
   sayNight,
   sayPlaced,
   sayPuzzle,
   sayTitle,
-  sayUnderside,
   sayWhen,
   sayWho,
 } from "./floorWords";
+import { insetsFor } from "./insets";
 import type { FloorChair } from "./look";
 import { readLook } from "./look";
 import { beside } from "./pages";
+import type { LaidPuzzles } from "./pages";
+import { rimShown, rimTurned, showsRim } from "./remember";
 import { readSound, writeSound } from "./sound";
+import { sayBack } from "./back/sayBack";
 import { Stage } from "./stage";
-import type { Looking } from "./stage";
+import type { Looking, Pressing } from "./stage";
 import { useLaid } from "./useLaid";
 
 const C = Copy.crews.laid;
@@ -51,13 +58,15 @@ const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
 };
-
 export interface CrewFloorProps {
   readonly crew: Crew;
   readonly you: string;
   readonly api: CrewsApi;
   /** Changes when the crew's solved puzzles may have. */
   readonly epoch: string;
+  /** It has the whole screen, and answers to hands. */
+  readonly full: boolean;
+  readonly onFull: (full: boolean) => void;
   readonly onRoom: (gameId: string) => void;
   /** This cannot be drawn here: the page shows the list in its place. */
   readonly onFlat: () => void;
@@ -68,27 +77,36 @@ export default function CrewFloor({
   you,
   api,
   epoch,
+  full,
+  onFull,
   onRoom,
   onFlat,
 }: CrewFloorProps) {
-  const host = useRef<HTMLDivElement>(null);
-  const words = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDialogElement>(null);
+  const plate = useRef<HTMLDivElement>(null);
+  const see = useRef<HTMLButtonElement>(null);
   const stage = useRef<Stage | null>(null);
   const { laid, failed } = useLaid(api, crew.crewId, epoch);
   const [looking, setLooking] = useState<Looking | null>(null);
   const [near, setNear] = useState(false);
   const [sound, setSound] = useState(readSound);
+  /** The bell has just been pressed, and the card says what that did. */
+  const [rang, setRang] = useState(false);
+  const [pressing, setPressing] = useState<Pressing | null>(null);
+  const [playing, setPlaying] = useState(false);
 
   // What the stage asks for whenever it likes, as it is now.
-  const now = useRef({ crew, you, onFlat });
-  now.current = { crew, you, onFlat };
+  const now = useRef({ crew, you, onFlat, onRoom, onFull });
+  now.current = { crew, you, onFlat, onRoom, onFull };
 
   useEffect(() => {
     if (failed) now.current.onFlat();
   }, [failed]);
 
+  const measure = useRef<(moved?: DOMRect) => void>(() => undefined);
   useEffect(() => {
-    if (host.current === null || words.current === null) return;
+    if (host.current === null || plate.current === null) return;
+    const el = host.current;
     const flat = (): void => {
       cannotDraw();
       now.current.onFlat();
@@ -97,15 +115,33 @@ export default function CrewFloor({
     let made: Stage;
     try {
       made = new Stage(
-        host.current,
+        el,
+        plate.current,
         {
-          look: setLooking,
-          zoom: setNear,
-          underside: (tile) =>
-            sayUnderside(tile, now.current.crew.people, now.current.you),
+          look: (at) => {
+            setLooking(at);
+            setRang(false);
+          },
+          near: setNear,
+          back: (tile) => sayBack(tile, now.current.crew.people),
+          sound: (on) => {
+            writeSound(on);
+            setSound(on);
+            // After the look that comes with the press.
+            queueMicrotask(() => setRang(true));
+          },
+          pressing: setPressing,
+          playing: setPlaying,
+          open: (tile) => now.current.onRoom(tile.gameId),
+          rim: (how) => (how === "shown" ? rimShown() : rimTurned()),
           lost: flat,
         },
-        { sound: readSound(), still: less.matches },
+        {
+          sound: readSound(),
+          still: less.matches,
+          full: el.matches("[data-full]"),
+          teaches: showsRim(),
+        },
       );
     } catch {
       return flat();
@@ -116,33 +152,27 @@ export default function CrewFloor({
       (window as unknown as { __crewFloor?: Stage }).__crewFloor = made;
     const onMotion = (): void => made.setStill(less.matches);
     less.addEventListener("change", onMotion);
-    const measure = (): void => {
-      const box = host.current!.getBoundingClientRect();
-      const under = words.current!.getBoundingClientRect();
+    measure.current = (from) => {
+      const box = el.getBoundingClientRect();
       if (box.width === 0) return;
-      const wide = box.width > 520;
-      made.resize({
-        w: box.width,
-        h: box.height,
-        inset: {
-          l: wide ? 40 : 10,
-          r: wide ? 40 : 10,
-          t: wide ? 64 : 60,
-          b: box.bottom - under.top + (wide ? 16 : 8),
-        },
-      });
+      const inset = insetsFor(box.width, el.matches("[data-full]"));
+      made.resize(
+        { w: box.width, h: box.height, inset },
+        from === undefined || less.matches
+          ? null
+          : { x: from.left - box.left, y: from.top - box.top },
+      );
     };
     // Its colours are the page's, read again whenever the page is painted in others.
     const root = document.documentElement;
     const dress = (): void =>
-      made.dress(readLook(host.current!, root.dataset["theme"] === "dark"));
+      made.dress(readLook(el, root.dataset["theme"] === "dark"));
     const themes = new MutationObserver(dress);
     themes.observe(root, { attributeFilter: ["data-theme", "data-palette"] });
     dress();
-    const watch = new ResizeObserver(measure);
-    watch.observe(host.current);
-    watch.observe(words.current);
-    measure();
+    const watch = new ResizeObserver(() => measure.current());
+    watch.observe(el);
+    measure.current();
     return () => {
       watch.disconnect();
       themes.disconnect();
@@ -152,186 +182,294 @@ export default function CrewFloor({
     };
   }, []);
 
-  const on = onTable(crew);
-  const table = useMemo(
-    () => ({ chairs: chairsOf(crew, you), mask: on?.mask ?? null }),
-    [crew, you, on],
-  );
-  const tableKey = JSON.stringify(table);
-  useEffect(() => {
-    stage.current?.setTable(JSON.parse(tableKey) as typeof table);
-  }, [tableKey]);
+  // The whole screen is a dialog over the page, and in the page it is the same one, not over anything: so the
+  // canvas is one canvas, and goes from its place in the page to the screen without being made again.
+  const was = useRef(false);
+  useLayoutEffect(() => {
+    const el = host.current;
+    if (el === null) return;
+    stage.current?.setFull(full);
+    if (was.current === full) return;
+    was.current = full;
+    const from = el.getBoundingClientRect();
+    if (full) {
+      el.toggleAttribute("open", false);
+      el.toggleAttribute("data-full", true);
+      el.showModal();
+      // On all of it, so that what it is is said, and Tab goes to the first thing in it.
+      el.focus({ preventScroll: true });
+    } else {
+      el.toggleAttribute("data-full", false);
+      if (el.open) el.close();
+      el.toggleAttribute("open", true);
+      see.current?.focus({ preventScroll: true });
+    }
+    const first = stage.current === null || laidNow.current === 0;
+    measure.current(first ? undefined : from);
+    if (!full || first || window.matchMedia(LESS_MOTION).matches) return;
+    const [w, h] = [window.innerWidth, window.innerHeight];
+    el.animate?.(
+      [
+        {
+          clipPath: `inset(${from.top}px ${w - from.right}px ${h - from.bottom}px ${from.left}px)`,
+        },
+        { clipPath: "inset(0)" },
+      ],
+      { duration: 460, easing: "cubic-bezier(.2,.75,.2,1)" },
+    );
+  }, [full]);
+  const laidNow = useRef(0);
+  laidNow.current = laid.stones.length;
 
+  const chairs = JSON.stringify(chairsOf(crew, you));
   useEffect(() => {
-    if (laid.places.length > 0) stage.current?.lay(laid.places, laid.tiles);
+    stage.current?.setTable(JSON.parse(chairs) as FloorChair[]);
+  }, [chairs]);
+  useEffect(() => {
+    if (laid.stones.length > 0) stage.current?.lay(laid.stones, laid.tiles);
   }, [laid]);
 
-  const newest = laid.tiles[0] ?? null;
+  const all = laid.stones.length;
   const tile =
-    laid.tiles.find((one) => one.gameId === looking?.tile?.gameId) ?? newest;
+    laid.tiles.find((one) => one.gameId === looking?.tile?.gameId) ??
+    laid.tiles[0] ??
+    null;
   const shown = looking?.shown ?? null;
-  const kind = looking?.kind ?? null;
-  const closer = looking?.closer === true && tile !== null;
-  const newestNumber = newest?.number ?? 0;
   const placed = looking?.placed ?? null;
-
-  const title = kind === null ? null : sayTitle(kind);
-  const lines =
-    tile === null
-      ? (["", "", ""] as const)
-      : shown !== null
-        ? sayNight(shown, newestNumber, looking?.tile ?? null)
-        : title !== null
-          ? ([
-              title,
-              sayEarned(tile, crew.people, you),
-              sayPuzzle(tile),
-            ] as const)
-          : ([
-              puzzleName(tile),
-              placed === null ? sayWhen(tile) : sayPlaced(tile, placed),
-              sayWho(tile, crew.people, you),
-            ] as const);
-
-  const flip = (): void => {
-    const next = !sound;
-    setSound(next);
-    writeSound(next);
-    stage.current?.sound.set(next);
+  const closer = looking?.closer === true && tile !== null;
+  const title =
+    looking === null || looking.kind === null ? null : sayTitle(looking.kind);
+  const said = (): readonly string[] => {
+    if (rang) return [sound ? C.soundOn : C.soundOff];
+    if (tile === null) return [];
+    const who = sayWho(tile, crew.people, you);
+    if (shown !== null)
+      return shown >= all
+        ? [C.today, C.shown({ count: all }), C.turnBack]
+        : sayNight(shown, all, looking?.tile ?? null);
+    if (pressing === "opens")
+      return [puzzleName(tile), Copy.crews.page.openPuzzle, who];
+    if (pressing === "closed") return [puzzleName(tile), C.closed];
+    if (title !== null)
+      return [title, sayEarned(tile, crew.people, you), sayPuzzle(tile)];
+    if (placed !== null)
+      return [puzzleName(tile), sayPlaced(tile, placed), who];
+    return [
+      puzzleName(tile),
+      closer ? sayWhen(tile) : sayDay(tile.completedAt),
+      who,
+    ];
   };
-  const onKey = (e: KeyboardEvent<HTMLDivElement>): void => {
-    if (e.key === "Escape" && closer) {
-      e.stopPropagation();
-      stage.current?.closer(null);
-    }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "+" || e.key === "=") stage.current?.zoomBy(1.25);
-    if (e.key === "-") stage.current?.zoomBy(0.8);
+  const [first, ...lines] = said();
+  // While the table turns the card keeps the size its longest words need, and only the words change.
+  const longest = useMemo(() => longestNights(laid.tiles), [laid.tiles]);
+
+  const onKey = (e: KeyboardEvent<HTMLElement>): void => {
+    if (!full || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "+" || e.key === "=") stage.current?.zoomBy(1.5);
+    if (e.key === "-") stage.current?.zoomBy(1 / 1.5);
   };
   return (
-    // The keys of everything in it: closer, further, and back.
-    <div className="crew-floor-stage" ref={host} onKeyDown={onKey}>
-      <Keys
-        tiles={laid.tiles}
-        people={crew.people}
-        you={you}
-        up={closer ? tile.gameId : null}
-        stage={stage}
-      />
-      <Titles tiles={laid.tiles} people={crew.people} you={you} stage={stage} />
-      {newest !== null && (
-        <label className="crew-floor-back">
-          <span>{C.goBack}</span>
-          <input
-            type="range"
-            min={0}
-            max={newestNumber}
-            value={shown ?? newestNumber}
-            aria-valuetext={sayNight(
-              shown ?? newestNumber,
-              newestNumber,
-              shown === null ? null : (looking?.tile ?? null),
-            )
-              .filter((line) => line !== "")
-              .join(". ")}
-            onChange={(e) =>
-              stage.current?.turnTo(Number(e.currentTarget.value))
-            }
-            onBlur={() => stage.current?.turnTo(null)}
-            onPointerUp={() => stage.current?.turnTo(null)}
+    <dialog
+      ref={host}
+      className="crew-floor-stage"
+      open
+      tabIndex={-1}
+      role={full ? "dialog" : "group"}
+      aria-label={crewName(crew, you)}
+      onKeyDown={onKey}
+      onCancel={(e) => {
+        // Escape puts back what is up, and then leaves.
+        e.preventDefault();
+        if (closer) stage.current?.closer(null);
+        else onFull(false);
+      }}
+    >
+      {full ? (
+        <>
+          <button
+            type="button"
+            className="crew-floor-leave"
+            aria-label={C.leave({ name: crewName(crew, you) })}
+            data-quiet={playing || undefined}
+            data-over={near || undefined}
+            onClick={() => onFull(false)}
+          >
+            <ChevronLeftIcon width={20} height={20} aria-hidden />
+            <span>{crewName(crew, you)}</span>
+          </button>
+          <Keys
+            laid={laid}
+            people={crew.people}
+            you={you}
+            up={closer ? tile.gameId : null}
+            stage={stage}
           />
-        </label>
+          {tile !== null && (
+            <Controls
+              tile={tile}
+              all={all}
+              looking={looking}
+              closer={closer}
+              near={near}
+              sound={sound}
+              stage={stage}
+            />
+          )}
+          <Titles
+            tiles={laid.tiles}
+            people={crew.people}
+            you={you}
+            stage={stage}
+          />
+        </>
+      ) : (
+        all > 0 && (
+          <button
+            ref={see}
+            type="button"
+            className="crew-floor-see"
+            onClick={() => onFull(true)}
+          >
+            <span>
+              {C.see({ count: all })}
+              <EnterFullScreenIcon aria-hidden />
+            </span>
+          </button>
+        )
       )}
-
-      <div className="crew-floor-controls">
-        <Button
-          variant="secondary"
-          size="icon-lg"
-          aria-label={C.sound}
-          aria-pressed={sound}
-          onClick={flip}
+      <div
+        className="crew-floor-plate"
+        ref={plate}
+        data-turning={(shown !== null && !rang) || undefined}
+      >
+        <div
+          className="crew-floor-plate-face"
+          data-press={pressing ?? undefined}
+          data-playing={placed !== null || undefined}
         >
-          {sound ? <SpeakerLoudIcon /> : <SpeakerOffIcon />}
-        </Button>
-        <Button
-          variant="secondary"
-          size="icon-lg"
-          aria-label={C.zoomOut}
-          disabled={!near}
-          onClick={() => stage.current?.zoomBy(1 / 1.6)}
-        >
-          <MinusIcon />
-        </Button>
-        <Button
-          variant="secondary"
-          size="icon-lg"
-          aria-label={C.zoomIn}
-          disabled={closer}
-          onClick={() => stage.current?.zoomBy(1.6)}
-        >
-          <PlusIcon />
-        </Button>
-      </div>
-
-      <div className="crew-floor-words" ref={words} data-closer={closer}>
-        {tile !== null && (
-          <>
-            <div className="crew-floor-said">
-              <h2 className="crew-floor-title">{lines[0]}</h2>
-              <p data-playing={placed !== null || undefined}>{lines[1]}</p>
-              <p>{lines[2]}</p>
+          {shown !== null && !rang && (
+            <div className="crew-floor-plate-room" aria-hidden>
+              {longest.map((words) => (
+                <p key={words}>{words}</p>
+              ))}
             </div>
-            {closer && (
-              <input
-                type="range"
-                className="crew-floor-slider"
-                aria-label={C.play}
-                aria-valuetext={sayPlaced(tile, placed ?? tile.order.length)}
-                min={0}
-                max={tile.order.length}
-                value={placed ?? tile.order.length}
-                onChange={(e) =>
-                  stage.current?.play(
-                    Number(e.currentTarget.value) /
-                      Math.max(1, tile.order.length),
-                  )
-                }
-              />
-            )}
-            <div className="crew-floor-buttons">
-              {tile.open && shown === null && (
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  onClick={() => onRoom(tile.gameId)}
-                >
-                  {Copy.crews.page.openPuzzle}
-                </Button>
-              )}
-              {shown === null && (
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  onClick={() =>
-                    stage.current?.closer(closer ? null : tile.gameId)
-                  }
-                >
-                  {closer ? C.back : C.closer}
-                </Button>
-              )}
-              {closer && (
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  onClick={() => stage.current?.turnOver()}
-                >
-                  {C.turn}
-                </Button>
-              )}
-            </div>
-          </>
-        )}
+          )}
+          <h2>{first}</h2>
+          {lines
+            .filter((line) => line !== "")
+            .map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+        </div>
       </div>
+    </dialog>
+  );
+}
+
+/** The longest things the card says while the table turns, of which one is as wide as any. */
+function longestNights(tiles: readonly CrewTile[]): readonly string[] {
+  const lines = [
+    C.turnBack,
+    C.before,
+    ...tiles.map((tile) => C.newest({ title: puzzleName(tile) })),
+  ];
+  return [...new Set(lines)].sort((a, b) => b.length - a.length).slice(0, 4);
+}
+
+/** For a keyboard and a screen reader, all a finger does to the picture: on screen while the keyboard is on it. */
+function Controls({
+  tile,
+  all,
+  looking,
+  closer,
+  near,
+  sound,
+  stage,
+}: {
+  tile: CrewTile;
+  /** How many puzzles there are. */
+  all: number;
+  looking: Looking | null;
+  /** The puzzle is up. */
+  closer: boolean;
+  /** Only some of them are in view. */
+  near: boolean;
+  sound: boolean;
+  stage: RefObject<Stage | null>;
+}) {
+  const shown = looking?.shown ?? all;
+  const placed = looking?.placed ?? tile.order.length;
+  const press = (label: string, does: (on: Stage) => void) => (
+    <Button
+      size="lg"
+      variant="secondary"
+      onClick={() => stage.current !== null && does(stage.current)}
+    >
+      {label}
+    </Button>
+  );
+  return (
+    <div className="crew-floor-hands" role="group" aria-label={C.controls}>
+      {closer ? (
+        <>
+          {tile.open && press(Copy.crews.page.openPuzzle, (on) => on.openNow())}
+          {press(C.turn, (on) => on.turnOver())}
+          {press(C.back, (on) => on.closer(null))}
+          <label>
+            {C.play}
+            <input
+              type="range"
+              min={0}
+              max={tile.order.length}
+              value={placed}
+              aria-valuetext={sayPlaced(tile, placed)}
+              onChange={(e) =>
+                stage.current?.play(
+                  Number(e.currentTarget.value) /
+                    Math.max(1, tile.order.length),
+                )
+              }
+            />
+          </label>
+        </>
+      ) : (
+        <>
+          <label>
+            {C.goBack}
+            <input
+              type="range"
+              min={0}
+              max={all}
+              value={shown}
+              aria-valuetext={sayNight(
+                shown,
+                all,
+                looking?.shown == null ? null : looking.tile,
+              )
+                .filter((line) => line !== "")
+                .join(". ")}
+              onChange={(e) =>
+                stage.current?.turnTo(Number(e.currentTarget.value))
+              }
+              onBlur={() => stage.current?.turnTo(null)}
+            />
+          </label>
+          {press(C.playAll, (on) => on.playAll())}
+          {press(C.zoomIn, (on) => on.zoomBy(1.6))}
+          {near && press(C.zoomOut, (on) => on.zoomBy(1 / 1.6))}
+          {near && press(C.showAll, (on) => on.showAll())}
+        </>
+      )}
+      <Button
+        size="lg"
+        variant="secondary"
+        role="switch"
+        aria-checked={sound}
+        onClick={() => stage.current?.setSound(!sound)}
+      >
+        {C.sound}
+      </Button>
     </div>
   );
 }
@@ -341,19 +479,20 @@ export default function CrewFloor({
  * the rest, because the words change with every square a finger crosses and these do not.
  */
 const Keys = memo(function Keys({
-  tiles,
+  laid,
   people,
   you,
   up,
   stage,
 }: {
-  tiles: readonly CrewTile[];
+  laid: LaidPuzzles;
   people: readonly CrewPerson[];
   you: string;
-  /** The one held up large. */
+  /** The one that is up. */
   up: string | null;
   stage: RefObject<Stage | null>;
 }) {
+  const { tiles } = laid;
   const group = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<string | null>(null);
   const keyed = tiles.some((tile) => tile.gameId === at)
@@ -363,7 +502,7 @@ const Keys = memo(function Keys({
     const way = ARROWS[e.key];
     if (way === undefined) return;
     e.preventDefault();
-    const to = beside(tiles, from, way);
+    const to = beside(laid, from, way);
     if (to === null) return;
     setAt(to.gameId);
     group.current

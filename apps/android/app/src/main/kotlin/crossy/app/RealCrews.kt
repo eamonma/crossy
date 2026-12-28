@@ -10,6 +10,7 @@ import crossy.api.addPeople
 import crossy.api.crew
 import crossy.api.crewGames
 import crossy.api.crewLinkView
+import crossy.api.crewTiles
 import crossy.api.crews
 import crossy.api.invitations
 import crossy.api.joinCrew
@@ -50,6 +51,7 @@ internal class RealCrews(private val api: CrossyApiClient) : CrewsPort {
     override suspend fun crews() = ask { crews() }
     override suspend fun crew(crewId: String) = ask { crew(crewId) }
     override suspend fun crewGames(crewId: String, before: String) = ask { crewGames(crewId, before) }
+    override suspend fun crewTiles(crewId: String, before: Int?) = ask { crewTiles(crewId, before) }
     override suspend fun makeCrew(body: MakeCrewRequest) = ask { makeCrew(body) }
     override suspend fun addPeople(crewId: String, body: AddPeopleRequest) = ask { addPeople(crewId, body) }
     override suspend fun nameCrew(crewId: String, name: String?) = ask { nameCrew(crewId, name) }

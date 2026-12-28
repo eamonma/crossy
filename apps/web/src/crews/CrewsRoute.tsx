@@ -12,19 +12,25 @@ import { keptCrew } from "./newCrew";
 
 export function CrewsRoute({
   crewId,
+  laid,
   identity,
   onCrew,
   onKept,
+  onLaid,
   onRoom,
   onWait,
   onHome,
   onStart,
 }: {
   crewId: string | undefined;
+  /** The crew's solved puzzles have the whole screen. */
+  laid: boolean;
   identity: Identity;
   onCrew: (crewId: string) => void;
   /** The new crew has been made: its own address, in the place of the new crew's. */
   onKept: (crewId: string) => void;
+  /** Give them the whole screen, or go back to the crew's page. */
+  onLaid: (crewId: string, open: boolean) => void;
   onRoom: (gameId: string) => void;
   /** Into the waiting room of a puzzle being made. Resolves to why it did not open, or null. */
   onWait: (waitingRoomId: string) => Promise<string | null>;
@@ -65,7 +71,9 @@ export function CrewsRoute({
       key={at === kept ? NEW_CREW : at}
       desk={desk}
       crewId={at}
+      laid={laid}
       onKept={onKept}
+      onLaid={(open) => onLaid(at, open)}
       onRoom={onRoom}
       onWait={onWait}
       onHome={onHome}

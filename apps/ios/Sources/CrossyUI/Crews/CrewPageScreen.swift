@@ -13,12 +13,16 @@ public struct CrewPageScreen: View {
     private let zoom: RoomZoomSource?
     /// Into a room, growing out of the page's picture of the puzzle.
     private let onRoom: (String) -> Void
+    /// Into a solved puzzle's room, by its game and when it was solved.
+    private let onSolved: (_ gameId: String, _ completedAt: String) -> Void
     /// Into the waiting room of a puzzle being made for the crew.
     private let onWait: (String) -> Void
     private let onStart: (String) -> Void
     /// Shares the crew's link, once it is known. A new crew has none until somebody wants it.
     private let onShare: (_ link: @escaping () async -> URL?) -> Void
     private let onHome: () -> Void
+    /// To the crew's solved puzzles where they lie round its table. Nil where nothing can draw them.
+    private let onFloor: ((String) -> Void)?
     @State private var isNaming = false
     @State private var typed = ""
     /// To iPhone Settings, for somebody who has notifications off. Nil for anybody else.
@@ -33,17 +37,20 @@ public struct CrewPageScreen: View {
 
     public init(
         crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
+        onSolved: @escaping (_ gameId: String, _ completedAt: String) -> Void,
         onWait: @escaping (String) -> Void, onStart: @escaping (String) -> Void,
         onShare: @escaping (_ link: @escaping () async -> URL?) -> Void, onHome: @escaping () -> Void,
-        onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
+        onFloor: ((String) -> Void)? = nil, onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
     ) {
         _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
         self.zoom = zoom
         self.onRoom = onRoom
+        self.onSolved = onSolved
         self.onWait = onWait
         self.onStart = onStart
         self.onShare = onShare
         self.onHome = onHome
+        self.onFloor = onFloor
         self.onNotificationSettings = onNotificationSettings
         self.onTurnOnNotifications = onTurnOnNotifications
     }
@@ -319,12 +326,13 @@ public struct CrewPageScreen: View {
     private func solved(_ crew: Crew) -> some View {
         if let games = model.games, !games.games.isEmpty {
             Section(Copy.crews.page.together.title) {
+                way(crew)
                 ForEach(games.games, id: \.face.gameId) { game in
                     if game.open {
-                        Button { onRoom(game.face.gameId) } label: { row(game, crew) }
+                        Button { onSolved(game.face.gameId, game.completedAt) } label: { CrewSolvedRow(game: game, people: crew.people) }
                             .buttonStyle(.plain)
                     } else {
-                        row(game, crew)
+                        CrewSolvedRow(game: game, people: crew.people)
                     }
                 }
                 if games.nextBefore != nil {
@@ -337,31 +345,15 @@ public struct CrewPageScreen: View {
         }
     }
 
-    private func row(_ game: CrewPuzzleSolved, _ crew: Crew) -> some View {
-        let called = CrewWords.calledAtTable(crew.people)
-        let ago = CrewWords.ago(game.completedAt, now: .now)
-        let by = game.solve.by.compactMap { id in crew.people.first { $0.userId == id } }
-        return HStack(spacing: 12) {
-            CrewPuzzleFaceView(face: game.face).frame(width: 44, height: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: CrewWords.puzzle(game.face)).font(.body.weight(.semibold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                Text(
-                    verbatim: game.solve.seconds.map {
-                        Copy.crews.page.together.solvedIn(ago: ago, time: CrewWords.time($0))
-                    } ?? Copy.crews.page.together.solved(ago: ago)
-                )
-                .font(.footnote).foregroundStyle(ground.crewQuiet)
+    /// To the floor, and nothing at all from a server that has none.
+    @ViewBuilder
+    private func way(_ crew: Crew) -> some View {
+        #if os(iOS)
+            if let onFloor, let floor = model.floor {
+                CrewFloorWay(floor: floor, chairs: FloorChair.of(crew.people, you: model.you)) { onFloor(floor.crewId) }
+                    .listRowInsets(EdgeInsets())
             }
-            Spacer(minLength: 4)
-            if !type.isAccessibilitySize {
-                CrewFaces(
-                    people: by, others: game.solve.others,
-                    label: Copy.crews.page.together.by(names: CrewWords.solvers(game.solve, called)))
-            }
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        #endif
     }
 
     // MARK: The bar

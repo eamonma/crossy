@@ -28,6 +28,9 @@ struct PersonalityPress: Equatable, Sendable {
         chosen = lit == userId ? .nobody : .person(userId)
     }
 
+    /// Somebody's place round the board is pressed (Around/): the same light as their part of the sentence.
+    mutating func light(_ userId: String) { chosen = .person(userId) }
+
     /// The board leaves its rest: a play, a step, a drag or a word takes the light off it.
     mutating func release() { chosen = .nobody }
 }
@@ -96,10 +99,8 @@ struct PersonalitiesRoom {
 
     var lit: String? { press.lit(live: live, mine: told.mine?.userId) }
     var isOpen: Bool { told.shows(open: press.isOpen) }
-
-    @MainActor func light(_ model: EndgameModel) -> PersonalityLight? {
-        PersonalityLight(userId: lit, owners: model.owners, color: lit.map(model.people.color) ?? model.people.color(""))
-    }
+    /// Everyone's sentence stands and can be put away.
+    var closes: Bool { press.isOpen && told.mine != nil }
 
     /// A press on the words. What a screen reader should hear of it, if anything.
     @MainActor @discardableResult

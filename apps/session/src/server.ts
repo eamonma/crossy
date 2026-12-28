@@ -115,7 +115,8 @@ import {
 } from "./party/seat";
 import type { ActivityPushEmitter } from "./push/emitter";
 import { readInvitationPush, sendInvitation } from "./push/invitation";
-import type { InvitationPushed, PhoneSenders } from "./push/invitation";
+import { readAskToTell, tellAsk } from "./push/ask";
+import type { PhoneSenders } from "./push/phones";
 import { ActorRegistry } from "./registry";
 import type { RoomMembers } from "./repo";
 import {
@@ -138,12 +139,15 @@ const INTERNAL_LA_REGISTERED_PATH =
 /** Who has a room open, for the API's crews (DESIGN.md section 6, D37). Same listener and bearer. */
 const INTERNAL_PRESENCE_PATH = "/internal/games/presence";
 
+/** An ask about a clue, for the room and for the person's phones (DESIGN.md section 6, D45). Same. */
+const INTERNAL_ASKED_PATH = /^\/internal\/games\/([^/]+)\/asked$/;
+
 /** An invitation for the API to have sent to a person's phones (DESIGN.md section 6, D39). Same. */
 const INTERNAL_PUSH_PATH = "/internal/push/invitation";
 
 /** Cap on the internal request body; the largest, fifty game ids, is about 2 KB. */
 const MAX_INTERNAL_BODY_BYTES = 4096;
-/** The one that is larger: ten phones, and two lines of up to a few kilobytes each. */
+/** The two that are larger: ten phones, and two lines of up to a few kilobytes each. */
 const MAX_PUSH_BODY_BYTES = 16_384;
 
 /**
@@ -392,6 +396,20 @@ export function createSessionServer(
         }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
         return;
       }
+      const askedMatch =
+        req.method === "POST" ? INTERNAL_ASKED_PATH.exec(path) : null;
+      if (askedMatch !== null) {
+        if (!serveInternal) {
+          sendJson(res, 404, { error: "NOT_FOUND" });
+          return;
+        }
+        void handleAsked(req, res, askedMatch[1]!, {
+          registry,
+          internalBearer: config.internalBearer,
+          phones: config.phones,
+        }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
+        return;
+      }
       if (req.method === "POST" && path === INTERNAL_PUSH_PATH) {
         if (!serveInternal) {
           sendJson(res, 404, { error: "NOT_FOUND" });
@@ -485,8 +503,12 @@ export function createSessionServer(
         console.error(`drain flush fault for game ${actor.gameId}:`, error);
       }
     }
+    // Every room's letters are down. Now end the stays of everyone still here (D41), before their sockets
+    // close, and wait for the writes only once they have.
+    const stays = actors.map((actor) => actor.endStays());
     for (const client of wss.clients) client.close(1001, "server shutdown");
     await new Promise<void>((resolve) => wss.close(() => resolve()));
+    await Promise.all(stays);
   }
 
   // Bind the private internal listener (if any) before resolving, so a caller that reads
@@ -641,6 +663,8 @@ function handleConnection(
   ws.on("message", (data: RawData) => {
     // Any inbound frame resets liveness (PROTOCOL.md §9), heartbeat included, before routing.
     resetLiveness();
+    // And says that its person is here (D41).
+    if (actor !== null && connection !== null) actor.heard(connection);
     void frames
       .post(async () => {
         const raw = parseJson(data);
@@ -680,6 +704,9 @@ function handleConnection(
     }
     let wasLast = false;
     if (actor !== null && connection !== null) {
+      // A close that arrived was sent by somebody who was here until then. 1006 is the lack of one: the
+      // connection dropped, or was let go as silent, and they were last here when last heard (D41).
+      if (code !== 1006) actor.heard(connection);
       // If this was the user's last live socket, tell the rest they went away (PROTOCOL.md §9).
       wasLast = actor.removeConnection(connection);
       if (wasLast) {
@@ -746,6 +773,9 @@ function handleConnection(
         ws.close(1008, result.error.code);
         return;
       }
+      // Gone while the handshake read: their close has already been handled, so a connection attached now
+      // would never be taken off again, and its person would read as here for as long as the actor lives.
+      if (ws.readyState !== ws.OPEN) return;
       conn = {
         userId: result.userId,
         role: result.role,
@@ -800,6 +830,13 @@ function handleConnection(
   async function handleLiveFrame(
     decoded: Decoded<ClientMessage>,
   ): Promise<void> {
+    // Anything but a heartbeat, which an app sends with nobody near it (PROTOCOL.md §12h).
+    if (
+      actor !== null &&
+      connection !== null &&
+      !(decoded.ok && decoded.value.type === "heartbeat")
+    )
+      actor.acted(connection);
     if (!decoded.ok) {
       // UNKNOWN_TYPE for an unknown type, INVALID_VALUE with the commandId for a non-boolean
       // pencil (D33), nothing for a malformed frame (§11 has no code for it).
@@ -1585,12 +1622,41 @@ async function handleInvitationPush(
     sendJson(res, 400, { error: "VALIDATION" });
     return;
   }
-  const pushed: InvitationPushed = await sendInvitation(
-    deps.phones ?? {},
-    push.invitation,
-    push.devices,
+  sendJson(
+    res,
+    200,
+    await sendInvitation(deps.phones ?? {}, push.invitation, push.devices),
   );
-  sendJson(res, 200, pushed);
+}
+
+/**
+ * Serve `POST /internal/games/{id}/asked` (DESIGN.md section 6, D45): one ask in the API's words, told to the
+ * person asked in the room if they have it open, and sent to the phones the API names unless they are at one
+ * of their connections, answered `{told, sent, failed, dead}`. The API does this after it has answered
+ * whoever asked. Only a room in memory is looked at, and asking never brings one back.
+ */
+async function handleAsked(
+  req: IncomingMessage,
+  res: ServerResponse,
+  gameId: string,
+  deps: Pick<InternalRequestDeps, "registry" | "internalBearer"> & {
+    readonly phones: PhoneSenders | undefined;
+  },
+): Promise<void> {
+  const parsed = await readAuthorized(
+    req,
+    res,
+    deps.internalBearer,
+    MAX_PUSH_BODY_BYTES,
+  );
+  if (parsed === null) return;
+  const asked = readAskToTell(gameId, parsed.body);
+  if (asked === null) {
+    sendJson(res, 400, { error: "VALIDATION" });
+    return;
+  }
+  const actor = await deps.registry.getIfLive(gameId);
+  sendJson(res, 200, await tellAsk(actor, deps.phones ?? {}, asked));
 }
 
 function closeServer(

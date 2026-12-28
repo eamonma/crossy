@@ -23,6 +23,8 @@ import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
 import type { Hono } from "hono";
+import { Copy } from "@crossy/copy/server";
+import { assignRoomColors } from "@crossy/protocol";
 import { createFakeFeatureFlags } from "./analytics/fake-feature-flags";
 import { buildApp } from "./app";
 import { createDb } from "./db/client";
@@ -2047,6 +2049,209 @@ describe("GET /games/{id} (PROTOCOL.md §12; INV-6)", () => {
     expect(body.puzzleAuthor).toBeNull();
   });
 
+  it("says whether the game is over: completedAt or abandonedAt, never both, and null while it is ongoing (PROTOCOL.md §12; INV-4, INV-7)", async () => {
+    const host = await auth.mintUpgraded();
+    const puzzleId = await ingestFixture(host);
+    const endings = async (gameId: string) => {
+      const res = await get(`/games/${gameId}`, host);
+      expect(res.status).toBe(200);
+      const { completedAt, abandonedAt } = (await res.json()) as Record<
+        string,
+        unknown
+      >;
+      return { completedAt, abandonedAt };
+    };
+    const ongoing = { completedAt: null, abandonedAt: null };
+    const at = "2026-06-01T12:00:00.000Z";
+
+    const { gameId: done } = await createGame(host, puzzleId);
+    await seedGameState(done, at);
+    expect(await endings(done)).toEqual({ completedAt: at, abandonedAt: null });
+
+    const { gameId: ended } = await createGame(host, puzzleId);
+    await seedGameState(ended, null, at);
+    expect(await endings(ended)).toEqual({
+      completedAt: null,
+      abandonedAt: at,
+    });
+
+    const { gameId: playing } = await createGame(host, puzzleId);
+    await seedGameState(playing, null);
+    expect(await endings(playing)).toEqual(ongoing);
+
+    // Nobody has opened its socket, so the session has written no game_state row. The view is
+    // still served, and it reads ongoing.
+    const { gameId: unopened } = await createGame(host, puzzleId);
+    expect(await endings(unopened)).toEqual(ongoing);
+  });
+
+  describe("who is who in a game that is over (PROTOCOL.md §12)", () => {
+    const AT = "2026-06-01T12:00:00.000Z";
+    interface Person {
+      userId: string;
+      displayName?: string;
+      color?: string;
+    }
+
+    /** A room of three, one of whom never gave a name, as the host's row and the others' joins made it. */
+    async function room() {
+      const ids = [randomUUID(), randomUUID(), randomUUID()] as const;
+      const host = await auth.mintUpgraded({
+        sub: ids[0],
+        userMetadata: { full_name: "Ada" },
+      });
+      const { gameId, inviteCode } = await createGame(
+        host,
+        await ingestFixture(host),
+      );
+      for (const [sub, name] of [
+        [ids[1], "Grace"],
+        [ids[2], null],
+      ] as const) {
+        const token = await auth.mintUpgraded({
+          sub,
+          ...(name !== null && { userMetadata: { full_name: name } }),
+        });
+        await postJson(`/games/${gameId}/join`, token, { code: inviteCode });
+      }
+      return { ids, host, gameId, inviteCode };
+    }
+    const members = async (gameId: string, token: string) =>
+      (
+        (await (await get(`/games/${gameId}`, token)).json()) as {
+          members: Person[];
+        }
+      ).members;
+
+    /** What the session's `welcome` says, from the rows it reads (apps/session/src/server.ts). */
+    async function welcomed(gameId: string): Promise<Map<string, Person>> {
+      const { rows } = await adminPool.query<{
+        user_id: string;
+        joined_at: Date;
+        slot: number | null;
+        display_name: string | null;
+        crew_slots: Record<string, number> | null;
+      }>(
+        `select m.user_id, m.joined_at, m.slot, u.display_name, g.crew_slots
+           from memberships m join users u using (user_id) join games g using (game_id)
+          where m.game_id = $1
+          order by m.joined_at, m.user_id`,
+        [gameId],
+      );
+      const colors = assignRoomColors(
+        rows.map((r) => ({
+          userId: r.user_id,
+          joinedAt: r.joined_at.toISOString(),
+          slot: r.slot,
+        })),
+        rows[0]!.crew_slots ?? {},
+      );
+      return new Map(
+        rows.map((r) => [
+          r.user_id,
+          {
+            userId: r.user_id,
+            displayName: r.display_name ?? Copy.common.someone,
+            color: colors.get(r.user_id)!,
+          },
+        ]),
+      );
+    }
+    const said = (people: Person[]) =>
+      new Map(
+        people.map(({ userId, displayName, color }) => [
+          userId,
+          { userId, displayName, color },
+        ]),
+      );
+
+    it.each([
+      ["completed", AT, null],
+      ["abandoned", null, AT],
+    ] as const)(
+      "%s: everyone's name and colour, as the welcome says them",
+      async (_, completedAt, abandonedAt) => {
+        const { host, gameId, ids } = await room();
+        await seedGameState(gameId, completedAt, abandonedAt);
+        const people = said(await members(gameId, host));
+        expect(people).toEqual(await welcomed(gameId));
+        // In its order as well.
+        expect([...people.keys()]).toEqual([
+          ...(await welcomed(gameId)).keys(),
+        ]);
+        expect(people.get(ids[0])!.displayName).toBe("Ada");
+        expect(people.get(ids[2])!.displayName).toBe(Copy.common.someone);
+        expect(new Set([...people.values()].map((p) => p.color)).size).toBe(3);
+      },
+    );
+
+    it("a room from before slots were kept, and a crew's colours given first, are coloured as the welcome colours them", async () => {
+      const { host, gameId, ids } = await room();
+      await seedGameState(gameId, AT);
+      await adminPool.query(
+        "update memberships set slot = null where game_id = $1",
+        [gameId],
+      );
+      expect(said(await members(gameId, host))).toEqual(await welcomed(gameId));
+
+      await adminPool.query(
+        "update games set crew_slots = $2::jsonb where game_id = $1",
+        [gameId, JSON.stringify({ [ids[1]]: 7, [randomUUID()]: 3 })],
+      );
+      const people = said(await members(gameId, host));
+      expect(people).toEqual(await welcomed(gameId));
+      expect(
+        Number.parseInt(people.get(ids[1])!.color!.slice(1), 16) % 12,
+      ).toBe(7);
+    });
+
+    it("somebody who joined after the finish is told them too, and somebody removed is told of to nobody", async () => {
+      const { host, gameId, inviteCode, ids } = await room();
+      await seedGameState(gameId, AT);
+      const late = await auth.mintUpgraded({ sub: randomUUID() });
+      await postJson(`/games/${gameId}/join`, late, { code: inviteCode });
+      const before = said(await members(gameId, late));
+      expect(before).toEqual(await welcomed(gameId));
+
+      const gone = await del(`/games/${gameId}/members/${ids[1]}`, host);
+      expect(gone.status).toBeLessThan(300);
+      const after = said(await members(gameId, late));
+      before.delete(ids[1]);
+      expect(after).toEqual(before);
+    });
+
+    it("says neither while the game is being solved, opened or not", async () => {
+      const { host, gameId } = await room();
+      for (const person of await members(gameId, host)) {
+        expect(person).not.toHaveProperty("displayName");
+        expect(person).not.toHaveProperty("color");
+      }
+      await seedGameState(gameId, null);
+      for (const person of await members(gameId, host)) {
+        expect(person).not.toHaveProperty("displayName");
+        expect(person).not.toHaveProperty("color");
+      }
+    });
+  });
+
+  it("says a game is over to a member who joined after it completed (PROTOCOL.md §12)", async () => {
+    const host = await auth.mintUpgraded();
+    const puzzleId = await ingestFixture(host);
+    const { gameId, inviteCode } = await createGame(host, puzzleId);
+    const at = "2026-06-01T12:00:00.000Z";
+    await seedGameState(gameId, at);
+
+    // They are refused the play log, so this is how their client knows to open the finished page.
+    const late = await auth.mintUpgraded({ sub: randomUUID() });
+    await postJson(`/games/${gameId}/join`, late, { code: inviteCode });
+    expect((await get(`/games/${gameId}/keystrokes`, late)).status).toBe(403);
+    const view = await get(`/games/${gameId}`, late);
+    expect(await view.json()).toMatchObject({
+      completedAt: at,
+      abandonedAt: null,
+    });
+  });
+
   it("forbids a non-member authenticated user as NOT_PARTICIPANT", async () => {
     const host = await auth.mintUpgraded();
     const puzzleId = await ingestFixture(host);
@@ -2160,6 +2365,22 @@ async function join(
   return postJson(`/games/${gameId}/join`, token, { code });
 }
 
+/** A stay in the room, as the session writes one. The API's own role has no grant on the table (D41). */
+async function putStay(gameId: string, userId: string): Promise<void> {
+  await adminPool.query(
+    `insert into room_stays (game_id, user_id, came_at, seen_at, went_at)
+     values ($1, $2, now() - interval '20 minutes', now(), now())`,
+    [gameId, userId],
+  );
+}
+async function staysOf(gameId: string): Promise<string[]> {
+  const { rows } = await adminPool.query<{ user_id: string }>(
+    "select user_id from room_stays where game_id = $1 order by user_id",
+    [gameId],
+  );
+  return rows.map((r) => r.user_id);
+}
+
 describe("kick (DELETE /games/{id}/members/{userId}) (PROTOCOL.md §12; DESIGN.md §7; INV-7)", () => {
   it("host kick removes the membership and writes the denylist in one transaction (INV-7)", async () => {
     resetRecorders();
@@ -2169,9 +2390,12 @@ describe("kick (DELETE /games/{id}/members/{userId}) (PROTOCOL.md §12; DESIGN.m
     const memberSub = randomUUID();
     const member = await auth.mintUpgraded({ sub: memberSub });
     await join(gameId, member, inviteCode);
+    await putStay(gameId, memberSub);
 
     const res = await del(`/games/${gameId}/members/${memberSub}`, host);
     expect(res.status).toBe(200);
+    // Their stays in the room went with their seat (D41).
+    expect(await staysOf(gameId)).toEqual([]);
 
     // The membership row is gone and the denylist row is written: one transaction, so a kicked
     // user is never in the "no membership yet not denied" half-state (INV-7 single writer).
@@ -2470,6 +2694,27 @@ describe("account deletion + host succession (DELETE /account) (DESIGN.md §7, �
 
     // The vendor identity is removed through the injected port, with no network (DESIGN.md §8).
     expect(vendorDeletions).toContain(hostSub);
+  });
+
+  it("D41: takes the person's stays in rooms with their seats, and leaves everyone else's", async () => {
+    const hostSub = randomUUID();
+    const host = await auth.mintUpgraded({ sub: hostSub });
+    const guestSub = randomUUID();
+    const guest = await auth.mintAnonymous({ sub: guestSub });
+    const { gameId, inviteCode } = await createGame(
+      host,
+      await ingestFixture(host),
+    );
+    expect((await join(gameId, guest, inviteCode)).status).toBe(200);
+    await putStay(gameId, hostSub);
+    await putStay(gameId, guestSub);
+
+    // A guest who becomes a member is the same person, and keeps theirs.
+    await get("/me", await auth.mintUpgraded({ sub: guestSub }));
+    expect(await staysOf(gameId)).toEqual([hostSub, guestSub].sort());
+
+    expect((await del("/account", host)).status).toBe(200);
+    expect(await staysOf(gameId)).toEqual([guestSub]);
   });
 
   it("host succession passes to the earliest-joined remaining solver (DESIGN.md §7)", async () => {

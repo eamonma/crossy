@@ -287,23 +287,26 @@ fun RosterMenu(
     }
 
     kickTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { kickTarget = null },
-            containerColor = tokens.canvas.toColor(),
-            title = { Text(rosterRemoveTitle(target), color = tokens.ink.toColor()) },
-            text = { Text(Copy.room.roster.remove.body, color = tokens.number.toColor()) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onKick(target.userId)
-                    kickTarget = null
-                    onDismiss()
-                }) { Text(Copy.room.roster.remove.confirm) }
-            },
-            dismissButton = {
-                TextButton(onClick = { kickTarget = null }) { Text(Copy.room.roster.remove.cancel) }
-            },
-        )
+        RosterRemoveDialog(target, ground, onDismiss = { kickTarget = null }) {
+            onKick(target.userId)
+            kickTarget = null
+            onDismiss()
+        }
     }
+}
+
+/** The one question before somebody is removed, from their row here or from their place round the board. */
+@Composable
+internal fun RosterRemoveDialog(target: RosterMember, ground: GridGround, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val tokens = ground.tokens
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = tokens.canvas.toColor(),
+        title = { Text(rosterRemoveTitle(target), color = tokens.ink.toColor()) },
+        text = { Text(Copy.room.roster.remove.body, color = tokens.number.toColor()) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(Copy.room.roster.remove.confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(Copy.room.roster.remove.cancel) } },
+    )
 }
 
 @Composable

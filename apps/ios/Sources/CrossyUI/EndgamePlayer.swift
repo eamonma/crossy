@@ -29,7 +29,7 @@
 //                         the solve clock at the board, and the wall seconds left.
 //   length                the whole play in wall seconds at the current rate ("plays in").
 //   play, pause, toggle, step, land, glide              the transport and the steps.
-//   beginDrag, drag, endDrag                            the log under a finger.
+//   beginDrag, drag, letGo, landed                      the log under a finger, and thrown.
 //   choose(speed:at:), boost(_:at:), rate               the speed control and the hold.
 //   layout(centres:)      the log's measured row centres.
 //   timeline              the whole play at the current rate, for anything a view lays out ahead.
@@ -104,7 +104,10 @@ public final class EndgamePlayer {
 
     public enum Motion: Equatable, Sendable {
         case still
-        case dragging(startY: Double)
+        /// Under a finger.
+        case dragging
+        /// Thrown, on its way to rest on a row.
+        case coasting(row: Int)
         case playing(Clock)
         case gliding(Glide)
     }
@@ -264,12 +267,12 @@ public final class EndgamePlayer {
         switch motion {
         case .still:
             return stillFrame(at: t)
-        case .dragging:
+        case .dragging, .coasting:
             // Under a finger the scrub is exact: no snap, so taking hold never moves the board.
             let u = playSecondAt(y)
             return make(
                 y: y, pos: scrub(y), lit: -1, ink: EndgamePace.rowNearest(centres, y),
-                instant: true, playing: false, u: u, finished: false, caption: nil, stamp: nil,
+                instant: motion == .dragging, playing: false, u: u, finished: false, caption: nil, stamp: nil,
                 left: timeline.wall(max(0, timeline.total - u)))
         case .gliding(let g):
             let x = g.duration > 0 ? min(1, max(0, (t - g.t0) / g.duration)) : 1
@@ -497,6 +500,7 @@ public final class EndgamePlayer {
     /// The row the log is on or travelling to, for a step to count from.
     public func currentRow(at t: Double) -> Int {
         if case .gliding(let g) = motion { return g.row }
+        if case .coasting(let row) = motion { return row }
         let f = frame(at: t)
         return f.lit >= 0 ? f.lit : f.ink
     }
@@ -551,42 +555,55 @@ public final class EndgamePlayer {
         y = here
         run = nil
         finish = nil
-        motion = .dragging(startY: here)
+        motion = .dragging
         report(at: t)
         let row = currentRow(at: t)
         if row != before { touched(.scrub(row: row)) }
     }
 
-    /// The finger's travel since it went down; down the screen is back in the log. Each row the
-    /// finger brings under the line is a scrub.
-    public func drag(by translation: Double) {
-        guard case .dragging(let startY) = motion else { return }
+    /// The finger, or the throw after it, has brought the log here. Each row a finger brings under the line is
+    /// a scrub; a throw has already said the row it goes to.
+    public func drag(to place: Double) {
+        if case .coasting = motion {
+            y = place
+            return
+        }
+        guard motion == .dragging else { return }
         let before = EndgamePace.rowNearest(centres, y)
-        y = Self.rubberBand(startY - translation, lo: top, hi: bottom)
+        y = place
         let row = EndgamePace.rowNearest(centres, y)
         guard row != before else { return }
         report(at: handle.now)
         touched(.scrub(row: row))
     }
 
-    /// Let go: the log carries on by the finger's momentum and snaps to a row.
-    public func endDrag(predicted: Double, at t: Double) {
-        guard case .dragging(let startY) = motion else { return }
-        let target = min(bottom, max(centres.first ?? top, startY - predicted))
-        let row = EndgamePace.rowNearest(centres, target)
-        let distance = abs(centres[row] - y)
-        // A short settle for a nudge, longer for a fling, never past half a second.
-        let duration = min(0.5, max(0.18, 0.12 + distance / 1800))
-        travel(to: row, at: t, duration: duration)
-        report(at: t)
-        touched(.release(row: currentRow(at: t), state: playState))
+    /// Playing or travelling, with no finger in it.
+    var isMovingItself: Bool {
+        switch motion {
+        case .playing, .gliding: true
+        default: false
+        }
     }
 
-    /// Past either end the log gives a little and no more.
-    static func rubberBand(_ y: Double, lo: Double, hi: Double) -> Double {
-        if y < lo { return lo - (lo - y) * 0.3 / (1 + (lo - y) / 300) }
-        if y > hi { return hi + (y - hi) * 0.3 / (1 + (y - hi) / 300) }
-        return y
+    /// Thrown from the last row back into the log.
+    var isLeaving: Bool { if case .coasting(let row) = motion { row != endRow } else { false } }
+
+    /// Let go: the log carries on at the finger's speed, to rest on `row`.
+    public func letGo(onto row: Int, at t: Double) {
+        guard centres.indices.contains(row) else { return }
+        motion = .coasting(row: row)
+        report(at: t)
+        touched(.release(row: row, state: playState))
+    }
+
+    /// A finger, or the throw after it, has brought the log to rest.
+    public func landed(at t: Double) {
+        switch motion {
+        case .dragging: rest(on: EndgamePace.rowNearest(centres, y))
+        case .coasting(let row): rest(on: row)
+        default: return
+        }
+        report(at: t)
     }
 
     // MARK: - Settling

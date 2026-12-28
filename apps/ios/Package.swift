@@ -37,6 +37,8 @@ let package = Package(
         .library(name: "CrossyParty", targets: ["CrossyParty"]),
         .library(name: "CrossyCrews", targets: ["CrossyCrews"]),
         .library(name: "CrossySlop", targets: ["CrossySlop"]),
+        .library(name: "CrossyFloor", targets: ["CrossyFloor"]),
+        .library(name: "CrossyLongPlayer", targets: ["CrossyLongPlayer"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -85,7 +87,7 @@ let package = Package(
             // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
             // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
@@ -104,6 +106,18 @@ let package = Package(
         // domain: Slop's waiting room (PROTOCOL.md §12e), pure: what a screen draws for an answer and what
         // may be typed, pinned by vectors/slop, the patterns as they are played, and the snake's rules.
         .target(name: "CrossySlop", dependencies: ["CrossyProtocol"]),
+        // domain: a crew's solved puzzles laid round its table (PROTOCOL.md §12d, "Puzzles laid out"), pure:
+        // where each lies, what is under a point, and how the crystal, the slabs and the animals move and
+        // are lit. It is stepped with the time passed in, and draws nothing.
+        .target(name: "CrossyFloor", dependencies: ["CrossyLongPlayer"]),
+        // domain: the back of a solved puzzle (design/crews/LONG-PLAYER.md), pure: where its line, its names and
+        // its words stand, and the two pictures a shader lights, by arithmetic alone. The twin of
+        // packages/long-player, pinned by vectors/long-player. Resources/long-player.json is that package's own
+        // file, copied whole, and a test holds the copy to it.
+        .target(name: "CrossyLongPlayer", resources: [.copy("Resources/long-player.json")]),
+        // The vectors/long-player reader, located from the checkout via #filePath like VectorRunnerTests.
+        .testTarget(name: "CrossyLongPlayerTests", dependencies: ["CrossyLongPlayer"]),
+        .testTarget(name: "CrossyFloorTests", dependencies: ["CrossyFloor", "CrossyLongPlayer"]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // The vectors/studio reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyStudioTests", dependencies: ["CrossyStudio", "CrossyEngine"]),
@@ -141,6 +155,6 @@ let package = Package(
         // pattern); the shipping CrossyUI target still may not import it (AD-2).
         .testTarget(
             name: "CrossyUITests",
-            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop"]),
+            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer"]),
     ]
 )

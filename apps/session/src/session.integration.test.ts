@@ -2923,6 +2923,109 @@ async function postLiveActivityRegistered(
   });
 }
 
+describe("an ask, told in the room (PROTOCOL.md §6, §12h; D45)", () => {
+  const tell = async (
+    gameId: string,
+    userId: string,
+    by: string,
+    on = server,
+    devices: object[] = [],
+  ) => {
+    const base = on.url.replace(/^ws:/, "http:");
+    const res = await fetch(`${base}/internal/games/${gameId}/asked`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${INTERNAL_BEARER}`,
+      },
+      body: JSON.stringify({
+        userId,
+        by,
+        clue: { number: 1, direction: "across" },
+        askedAt: "2026-12-27T20:00:00.000Z",
+        title: "Greg asked you about 1 Across",
+        body: "Sharp turn",
+        sounds: true,
+        wasFilled: true,
+        devices,
+      }),
+    });
+    return (await res.json()) as { told: boolean; sent: number };
+  };
+
+  it("INV-6: reaches the person asked and nobody else, and is in no snapshot", async () => {
+    const [greg, leon, maya] = [randomUUID(), randomUUID(), randomUUID()];
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [greg, leon, maya].map((userId) => ({
+        userId,
+        role: "solver" as const,
+      })),
+    });
+    const away = server.liveActorCount();
+    expect((await tell(gameId, leon, greg)).told).toBe(false);
+    expect(server.liveActorCount()).toBe(away);
+
+    const inRoom = await Promise.all(
+      [greg, leon, maya].map((id) => connectAndHello(gameId, id)),
+    );
+    expect((await tell(gameId, leon, greg)).told).toBe(true);
+    const notice = {
+      type: "asked",
+      by: greg,
+      clue: { number: 1, direction: "across" },
+      askedAt: "2026-12-27T20:00:00.000Z",
+      wasFilled: true,
+    };
+    const heard = await Promise.all(
+      inRoom.map(async ({ client }) => {
+        // Whatever was on its way has come by the time a later frame is answered.
+        client.sendJson({ type: "requestSync" });
+        await client.waitForType("sync");
+        expect(client.rawOfType("sync")[0]).not.toContain("asked");
+        client.close();
+        return client.ofType("asked");
+      }),
+    );
+    expect(heard).toEqual([[], [notice], []]);
+  });
+
+  it("reaches the phones too when no frame but heartbeats has come for two minutes", async () => {
+    const clock = { now: Date.now() };
+    const own = await createSessionServer({
+      authPort: auth,
+      pool: sessionPool,
+      internalBearer: INTERNAL_BEARER,
+      now: () => new Date(clock.now),
+      phones: { apple: { alert: async () => ({ as: "sent" }) } },
+    });
+    try {
+      const [greg, leon] = [randomUUID(), randomUUID()];
+      const gameId = await seedGame({
+        snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+        members: [greg, leon].map((userId) => ({ userId, role: "solver" })),
+      });
+      const phone = { token: "ab".repeat(32), environment: "production" };
+      const { client } = await connectAndHelloOn(own, gameId, leon);
+      const heard = () => tell(gameId, leon, greg, own, [phone]);
+      expect(await heard()).toMatchObject({ told: true, sent: 0 });
+
+      clock.now += 2 * 60_000;
+      client.sendJson({ type: "heartbeat" });
+      await client.handled();
+      expect(await heard()).toMatchObject({ told: true, sent: 1 });
+
+      client.sendJson({ type: "moveCursor", cell: 1, direction: "across" });
+      client.sendJson({ type: "requestSync" });
+      await client.waitForType("sync");
+      expect(await heard()).toMatchObject({ told: true, sent: 0 });
+      client.close();
+    } finally {
+      await own.close();
+    }
+  });
+});
+
 describe("live-activity welcome internal endpoint (PROTOCOL.md 12a; INV-7)", () => {
   it("feeds onWelcome the game's current facts for a passivated game, no actor resurrection", async () => {
     const { emitter, welcomes } = recordingEmitter();
@@ -4003,6 +4106,300 @@ describe("flares relay (PROTOCOL.md §9)", () => {
 // vitest run race the Testcontainers reaper. The emitter reads live_activity_tokens under the
 // crossy_session SELECT grant, filtered by the created_at TTL window; the API is the single writer
 // (INV-7), so the session role must not be able to write it.
+describe("stays: when people were in a room (DESIGN.md §9, D41)", () => {
+  interface StayRow {
+    user_id: string;
+    came_at: Date;
+    seen_at: Date;
+    went_at: Date | null;
+    utc_offset_minutes: number | null;
+  }
+  const staysIn = async (gameId: string): Promise<StayRow[]> =>
+    (
+      await adminPool.query<StayRow>(
+        `select user_id, came_at, seen_at, went_at, utc_offset_minutes
+           from room_stays where game_id = $1 order by came_at`,
+        [gameId],
+      )
+    ).rows;
+  /** The room's stays once they are so, or as they last were. */
+  async function staysOnce(
+    gameId: string,
+    are: (rows: StayRow[]) => boolean,
+  ): Promise<StayRow[]> {
+    let rows = await staysIn(gameId);
+    for (let i = 0; i < 200 && !are(rows); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      rows = await staysIn(gameId);
+    }
+    expect(are(rows), JSON.stringify(rows)).toBe(true);
+    return rows;
+  }
+  const allGone = (rows: StayRow[]): boolean =>
+    rows.length > 0 && rows.every((r) => r.went_at !== null);
+  const stayServer = (
+    more: Partial<Parameters<typeof createSessionServer>[0]> = {},
+  ): Promise<SessionServer> =>
+    createSessionServer({
+      authPort: auth,
+      pool: sessionPool,
+      actorOptions: { flushIntervalMs: 600_000, stayFlushMs: 20 },
+      internalBearer: INTERNAL_BEARER,
+      ...more,
+    });
+  async function twoSeats() {
+    const [ana, bo] = [randomUUID(), randomUUID()];
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [
+        { userId: ana, role: "host" },
+        { userId: bo, role: "spectator" },
+      ],
+    });
+    return { ana, bo, gameId };
+  }
+
+  it("writes a row as somebody comes in and its end as they go, a watcher's too, and sends nobody any of it", async () => {
+    const srv = await stayServer();
+    try {
+      const { ana, bo, gameId } = await twoSeats();
+      const before = Date.now();
+      const a = (await connectAndHelloOn(srv, gameId, ana)).client;
+      const b = (await connectAndHelloOn(srv, gameId, bo)).client;
+      const open = await staysOnce(gameId, (rows) => rows.length === 2);
+      expect(open.map((r) => [r.user_id, r.went_at])).toEqual([
+        [ana, null],
+        [bo, null],
+      ]);
+      b.close();
+      await a.waitForType("playerDisconnected");
+      a.sendJson(placeLetter(0, "A"));
+      await a.waitForType("cellSet");
+      a.sendJson({ type: "requestSync" });
+      await a.waitForType("sync");
+      a.close();
+      for (const row of await staysOnce(gameId, allGone)) {
+        expect(row.came_at.getTime()).toBeGreaterThanOrEqual(before);
+        expect(row.went_at!.getTime()).toBeGreaterThanOrEqual(
+          row.came_at.getTime(),
+        );
+        expect(row.went_at!.getTime()).toBeLessThanOrEqual(Date.now());
+        expect(row.seen_at).toEqual(row.went_at);
+        expect(row.utc_offset_minutes).toBeNull();
+      }
+      const types = [
+        "welcome",
+        "sync",
+        "playerConnected",
+        "playerDisconnected",
+        "cellSet",
+      ];
+      const sent = [a, b].flatMap((c) => types.flatMap((t) => c.rawOfType(t)));
+      expect(sent.length).toBeGreaterThan(4);
+      expect(sent.join()).not.toMatch(/stay|came|went|seen|offset/i);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("a connection that drops ends where it was last heard, not when it was missed, and a return is another stay", async () => {
+    const clock = standingClock();
+    const srv = await stayServer({
+      actorOptions: { flushIntervalMs: 600_000, stayFlushMs: 5000 },
+    });
+    try {
+      const { ana, bo, gameId } = await twoSeats();
+      const came = Date.now();
+      const a = (await connectAndHelloOn(srv, gameId, ana)).client;
+      const b = (await connectAndHelloOn(srv, gameId, bo)).client;
+      const beat = async (...clients: TestClient[]): Promise<void> => {
+        for (const c of clients) c.sendJson({ type: "heartbeat" });
+        await Promise.all(clients.map((c) => c.handled()));
+      };
+      await clock.advance(15_000);
+      await beat(a, b);
+      // Bo's phone loses its signal here. Nobody closes anything, and 45 s later the server lets go.
+      await clock.advance(30_000);
+      await beat(a);
+      await clock.advance(15_000);
+      await a.waitForType("playerDisconnected");
+      const back = Date.now();
+      const again = (await connectAndHelloOn(srv, gameId, bo)).client;
+      again.close();
+      await clock.until(() => a.ofType("playerDisconnected").length === 2);
+      await clock.advance(5000);
+      vi.useRealTimers();
+      const rows = await staysOnce(
+        gameId,
+        (r) => r.filter((x) => x.went_at !== null).length === 2,
+      );
+      const bos = rows.filter((r) => r.user_id === bo);
+      expect(
+        bos.map((r) => [r.came_at.getTime(), r.went_at!.getTime()]),
+      ).toEqual([
+        [came, came + 15_000],
+        [back, back],
+      ]);
+      expect(rows.find((r) => r.user_id === ana)!.went_at).toBeNull();
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("a deploy ends everyone's stay, and the next server begins another", async () => {
+    // Never written by the timer: the stop has to do it.
+    const first = await stayServer({
+      actorOptions: { flushIntervalMs: 600_000, stayFlushMs: 600_000 },
+    });
+    const { ana, bo, gameId } = await twoSeats();
+    const a = (await connectAndHelloOn(first, gameId, ana)).client;
+    await connectAndHelloOn(first, gameId, bo);
+    await first.drain();
+    expect((await a.waitForClose()).code).toBe(1001);
+    const ended = await staysIn(gameId);
+    expect(ended).toHaveLength(2);
+    expect(allGone(ended)).toBe(true);
+
+    const next = await stayServer();
+    try {
+      await connectAndHelloOn(next, gameId, ana);
+      const rows = await staysOnce(gameId, (r) => r.length === 3);
+      expect(rows.filter((r) => r.went_at === null)).toHaveLength(1);
+      expect(rows[2]!.came_at.getTime()).toBeGreaterThanOrEqual(
+        ended[0]!.went_at!.getTime(),
+      );
+    } finally {
+      await next.close();
+    }
+  });
+
+  it("a crash leaves a row with no end that says when its person was last seen, and no later server touches it", async () => {
+    // From the crash on, nothing the first server asks of the database is ever done.
+    let dead = false;
+    const dying = new Proxy(sessionPool, {
+      get: (pool, key) => {
+        if (key === "query" && dead) return () => new Promise(() => undefined);
+        const value = Reflect.get(pool, key) as unknown;
+        return typeof value === "function"
+          ? (value.bind(pool) as unknown)
+          : value;
+      },
+    });
+    const crashed = await stayServer({ pool: dying });
+    const { ana, gameId } = await twoSeats();
+    await connectAndHelloOn(crashed, gameId, ana);
+    const [open] = await staysOnce(gameId, (rows) => rows.length === 1);
+    dead = true;
+    await crashed.close();
+
+    const next = await stayServer();
+    try {
+      const again = (await connectAndHelloOn(next, gameId, ana)).client;
+      again.close();
+      const rows = await staysOnce(
+        gameId,
+        (r) => r.length === 2 && r[1]!.went_at !== null,
+      );
+      expect(rows[0]).toEqual(open);
+      expect(rows[0]!.went_at).toBeNull();
+      expect(rows[0]!.seen_at.getTime()).toBeLessThan(
+        rows[1]!.came_at.getTime(),
+      );
+    } finally {
+      await next.close();
+    }
+  });
+
+  it("with no table to write to, people come in, letters land and the puzzle finishes", async () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await adminPool.query('revoke insert on room_stays from "crossy_session"');
+    const srv = await stayServer();
+    try {
+      const { ana, gameId } = await twoSeats();
+      const a = (await connectAndHelloOn(srv, gameId, ana)).client;
+      await vi.waitFor(() =>
+        expect(said.mock.calls.flat().join()).toMatch(/stay write failed/),
+      );
+      for (const [cell, letter] of ["A", "B", "C"].entries())
+        a.sendJson(placeLetter(cell, letter));
+      await a.waitForType("gameCompleted");
+      expect((await loadGameState(adminPool, gameId))?.status).toBe(
+        "completed",
+      );
+      expect(await staysIn(gameId)).toEqual([]);
+      // Nothing is lost by it: the stay is written once it can be.
+      await adminPool.query('grant insert on room_stays to "crossy_session"');
+      await staysOnce(gameId, (rows) => rows.length === 1);
+    } finally {
+      said.mockRestore();
+      await adminPool.query('grant insert on room_stays to "crossy_session"');
+      await srv.close();
+    }
+  });
+
+  it("an open stay of somebody whose account was deleted, or who was removed, does not come back", async () => {
+    const srv = await stayServer();
+    try {
+      const { ana, bo, gameId } = await twoSeats();
+      const a = (await connectAndHelloOn(srv, gameId, ana)).client;
+      const b = (await connectAndHelloOn(srv, gameId, bo)).client;
+      await staysOnce(gameId, (rows) => rows.length === 2);
+      // What the API does for both. Bo's socket is still open when it does.
+      await adminPool.query(
+        "delete from memberships where game_id = $1 and user_id = $2",
+        [gameId, bo],
+      );
+      expect((await staysIn(gameId)).map((r) => r.user_id)).toEqual([ana]);
+      b.close();
+      await a.waitForType("playerDisconnected");
+      a.close();
+      // Ana's end is written, so Bo's was offered with it or before, and is not there.
+      const rows = await staysOnce(gameId, allGone);
+      expect(rows.map((r) => r.user_id)).toEqual([ana]);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it("somebody who is gone before the handshake is done is never here", async () => {
+    // The first read of the handshake waits until the socket has closed.
+    let closed!: () => void;
+    const gone = new Promise<void>((resolve) => (closed = resolve));
+    const slowAuth = {
+      verify: async (token: string) => {
+        await gone;
+        return auth.verify(token);
+      },
+    };
+    const srv = await stayServer({
+      authPort: slowAuth,
+      passivateAfterMs: 50,
+      passivateSweepIntervalMs: 25,
+    });
+    try {
+      const { ana, gameId } = await twoSeats();
+      const a = await TestClient.connect(srv.url, gameId);
+      const token = await auth.mint({ sub: ana });
+      a.sendJson({ type: "hello", protocolVersion: 1, token });
+      await a.handled();
+      a.close();
+      await a.waitForClose();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      closed();
+      // The room it woke goes back to sleep, which it never does with somebody in it.
+      await vi.waitFor(() => expect(srv.liveActorCount()).toBe(1), {
+        interval: 1,
+      });
+      await vi.waitFor(() => expect(srv.liveActorCount()).toBe(0), {
+        timeout: 5000,
+      });
+      expect(await staysIn(gameId)).toEqual([]);
+    } finally {
+      await srv.close();
+    }
+  });
+});
+
 describe("live_activity_tokens read under the session SELECT grant (0007, §12a)", () => {
   /** Insert a token row as the API would (admin pool), with an explicit created_at for the TTL test. */
   async function seedToken(

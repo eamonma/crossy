@@ -33,6 +33,7 @@ import {
   type VoteRejectionCode,
 } from "@crossy/engine";
 import type {
+  AskedNotice,
   CastCheckVoteMessage,
   CheckPuzzleMessage,
   CheckVoteView,
@@ -75,6 +76,7 @@ import { ScreensFold } from "./party/seat";
 import { ReactionRecorder } from "./reactions/recorder";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
 import { createInertEmitter } from "./push/emitter";
+import { StayRecorder, stayWindowEnds } from "./stays/recorder";
 import type {
   CheckEventRow,
   GamePersistence,
@@ -108,6 +110,12 @@ export const FLUSH_INTERVAL_MS = 5_000;
  * actor's memory. A game's caps make it unreachable in health: it only bites when writes stall.
  */
 export const REACTION_BACKLOG_MAX = 500;
+
+/**
+ * How long after a connection last did something its person is still taken to be at it (PROTOCOL.md §12h),
+ * and their phones are left alone.
+ */
+export const AT_HAND_MS = 2 * 60_000;
 
 /** Human-readable text for each engine rejection, including the vote gates (PROTOCOL.md §11; D32). */
 const REJECTION_MESSAGE: Record<RejectionCode | VoteRejectionCode, string> = {
@@ -219,6 +227,11 @@ export interface ActorOptions {
    * letters' cadence. Tests inject a small value.
    */
   readonly reactionFlushMs?: number;
+  /**
+   * How often stays are written (D41), in ms; defaults to FLUSH_INTERVAL_MS, the letters' cadence.
+   * Tests inject a small value.
+   */
+  readonly stayFlushMs?: number;
 }
 
 export class GameActor {
@@ -261,6 +274,11 @@ export class GameActor {
    * sequenced: both off with a fresh actor, so passivation turns them off.
    */
   private readonly screenOptions = new ScreenOptionsRoom();
+  /**
+   * When each open connection last did something, epoch milliseconds: it came in, or sent any frame but a
+   * heartbeat (PROTOCOL.md §12h). Who is only connected may have walked away from the screen.
+   */
+  private readonly actedAt = new WeakMap<Connection, number>();
   /** The room's screen seat sockets (PROTOCOL.md §12b), apart from the members' connections. */
   private readonly seats = new Set<SeatConnection>();
   /** `board.screens` over `seats` (PROTOCOL.md §12b). In memory only, like presence. */
@@ -298,6 +316,15 @@ export class GameActor {
   /** Records handed to `reactionWrites` and not yet settled, for REACTION_BACKLOG_MAX. */
   private reactionBacklog = 0;
   private readonly reactionFlushMs: number;
+  /**
+   * When people were in the room (D41), written on a lane of its own like the reactions. Null with a
+   * port that keeps no stays (a test, the simulation).
+   */
+  private readonly stays: StayRecorder | null;
+  private stayTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The write under way. There is never a second one, so writes that hang cannot pile up. */
+  private stayWrite: Promise<void> | null = null;
+  private readonly stayFlushMs: number;
   private readonly flushEventThreshold: number;
   private readonly flushIntervalMs: number;
   private readonly checkVoteTtlMs: number;
@@ -371,6 +398,11 @@ export class GameActor {
       undefined,
       hydrated.reactionsRecorded,
     );
+    this.stayFlushMs = options.stayFlushMs ?? FLUSH_INTERVAL_MS;
+    this.stays =
+      persistence.writeStays === undefined
+        ? null
+        : new StayRecorder(this.stayWindowEnds());
     this.pushEmitter = pushEmitter ?? createInertEmitter();
     this.analytics = analytics ?? createNoopAnalytics();
     this.reconcileHydratedVote();
@@ -455,8 +487,26 @@ export class GameActor {
     if (this.evicted) return { attached: false };
     const first = !this.hasUserConnection(connection.userId);
     this.connections.add(connection);
+    this.acted(connection);
     this.idleSince = null;
+    if (first) {
+      this.stays?.come(connection.userId, this.now().getTime());
+      this.armStayTimer();
+    }
     return { attached: true, firstForUser: first };
+  }
+
+  /**
+   * A frame arrived on a member's socket, so its person is there now (D41). In memory only: it is what
+   * their stay ends at if nothing more is heard.
+   */
+  heard(connection: Connection): void {
+    this.stays?.heard(connection.userId, this.now().getTime());
+  }
+
+  /** A connection did something that a person does, or an app for them: any frame but a heartbeat. */
+  acted(connection: Connection): void {
+    this.actedAt.set(connection, this.now().getTime());
   }
 
   /**
@@ -472,7 +522,10 @@ export class GameActor {
     const last = !this.hasUserConnection(connection.userId);
     // The user's cursor is presence, tied to their liveness: drop it on the last socket so the
     // next snapshot and the `playerDisconnected` agree the departed user has no cursor (§9).
-    if (last) this.cursors.delete(connection.userId);
+    if (last) {
+      this.cursors.delete(connection.userId);
+      this.stays?.go(connection.userId);
+    }
     return last;
   }
 
@@ -616,6 +669,7 @@ export class GameActor {
     if (held) this.markIdleIfEmpty();
     // A kicked user leaves no presence behind (§9): drop their cursor so no snapshot carries it.
     this.cursors.delete(userId);
+    this.stays?.go(userId);
     // Live Activity (PROTOCOL.md "Live Activity push"): the kicked member's own tokens get an
     // `end` (their island must not keep ticking a room they were removed from), everyone else a
     // presence update. Fire-and-forget. Emitted once, only when the user actually held a socket
@@ -640,6 +694,28 @@ export class GameActor {
       // Their puck on the lock screen too. The policy drops a frame that changes nothing.
       this.pushEmitter.onPresence(this.gameId, this.boardFacts());
     });
+  }
+
+  /**
+   * Send one person something that is theirs alone, on every connection they hold (PROTOCOL.md §12h). Never
+   * a seat's: a screen is not a person. `told` says whether they hold one, and `atHand` whether any of them
+   * did something in the last two minutes, so that they will see it there.
+   */
+  tellPerson(
+    userId: string,
+    notice: AskedNotice,
+  ): { readonly told: boolean; readonly atHand: boolean } {
+    const now = this.now().getTime();
+    let told = false;
+    let atHand = false;
+    for (const connection of this.connections) {
+      if (connection.userId !== userId) continue;
+      connection.send(notice);
+      told = true;
+      // Every open connection acted when it came in.
+      atHand ||= now - this.actedAt.get(connection)! < AT_HAND_MS;
+    }
+    return { told, atHand };
   }
 
   /** Update the cached role for a user's live sockets after a re-verified role change (INV-8). */
@@ -799,6 +875,49 @@ export class GameActor {
       .finally(() => {
         this.reactionBacklog -= rows.length;
       });
+  }
+
+  /** When this room's stays stop being kept, as its game stands (D41). */
+  private stayWindowEnds(): number {
+    return stayWindowEnds(
+      this.state.status,
+      this.completedAt === null ? null : Date.parse(this.completedAt),
+    );
+  }
+
+  /** Keep the stay lane's timer running while anybody has a stay open or one is still to be written. */
+  private armStayTimer(): void {
+    if (this.stayTimer !== null || this.stays?.busy !== true) return;
+    this.stayTimer = setTimeout(() => {
+      this.stayTimer = null;
+      this.stays?.endIfOver(this.now().getTime());
+      if (this.stayWrite === null) void this.writeStays();
+      this.armStayTimer();
+    }, this.stayFlushMs);
+    this.stayTimer.unref?.();
+  }
+
+  /**
+   * Write the stays that are waiting (D41). Never awaited by a join or a letter, and never inside the
+   * letters' transaction. It does not reject: a write that fails is logged, and its stays go with the next.
+   */
+  async writeStays(): Promise<void> {
+    if (this.stayWrite !== null) await this.stayWrite;
+    const batch = this.stays?.waiting();
+    if (batch === undefined || batch.stays.length === 0) return;
+    this.stayWrite = Promise.resolve()
+      .then(() => this.persistence.writeStays?.(this.gameId, batch.stays))
+      .then(batch.wrote)
+      .catch((error: unknown) => {
+        console.error(
+          `stay write failed for game ${this.gameId} (${batch.stays.length} stays):`,
+          error,
+        );
+      })
+      .finally(() => {
+        this.stayWrite = null;
+      });
+    await this.stayWrite;
   }
 
   /** How many events are buffered but not yet flushed (drain and tests read this). */
@@ -1193,6 +1312,7 @@ export class GameActor {
     by: string,
   ): Promise<void> {
     this.completedAt = at;
+    this.stays?.closesAt(this.stayWindowEnds());
     const events = this.pending;
     const checks = this.pendingChecks;
     const voteEvents = this.pendingVoteEvents;
@@ -1252,7 +1372,8 @@ export class GameActor {
    */
   private async doAbandon(by: string): Promise<void> {
     if (this.state.status !== "ongoing") return; // INV-4: a terminal state is final
-    const at = this.now().toISOString();
+    const nowMs = this.now().getTime();
+    const at = new Date(nowMs).toISOString();
     // Close an open vote first, so the ordering is checkVoteClosed(TERMINAL), then gameAbandoned.
     const vote = this.state.checkVote;
     if (vote !== undefined && vote !== null) {
@@ -1272,6 +1393,8 @@ export class GameActor {
     const seq = this.state.seq + 1;
     this.state = { ...this.state, status: "abandoned", seq };
     this.abandonedAt = at;
+    this.stays?.closesAt(nowMs);
+    this.stays?.endIfOver(nowMs);
     const events = this.pending;
     await this.persistence.flush(
       this.gameId,
@@ -1358,7 +1481,8 @@ export class GameActor {
 
   /**
    * Drain to durability (DESIGN.md §6, INV-5): used on SIGTERM and passivation. Posts a
-   * final flush behind any in-flight mutation on the mailbox, so nothing accepted is lost.
+   * final flush behind any in-flight mutation on the mailbox, so nothing accepted is lost. Stays are not
+   * in it (`writeStays`, `endStays`), so no letter waits behind one.
    */
   async drain(): Promise<void> {
     this.cancelFlushTimer();
@@ -1370,6 +1494,15 @@ export class GameActor {
     }
     this.writeReactions("all");
     await this.reactionWrites;
+  }
+
+  /**
+   * The server is stopping with people in the room (SIGTERM, a deploy): end every stay at once where its
+   * person was last heard, and write them (D41). They come back to the next server and begin another there.
+   */
+  endStays(): Promise<void> {
+    this.stays?.shut();
+    return this.writeStays();
   }
 
   /** Build the game_state snapshot to persist, with optional terminal stats. */

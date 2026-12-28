@@ -58,10 +58,12 @@ phone keyboard Crossy draws: iOS, Android and the web's phone keys. Never behind
 layout. Its legend is `solve.rebus.legend`, its spoken label `solve.rebus.start`. On the web's
 phone keys it takes the slot pencil held; pencil keeps its toggle in the room's bar.
 
-**R2 Hold a square.** On a touch screen, a press held about 450 ms on a playable square opens an
-entry there, moving the cursor to it (direction unchanged). A finger that moves more than a few
-points first is a pan or a swipe, not a hold. The lift after a hold does nothing more: it never
-also turns the cursor.
+**R2 Hold a square, on Android.** A press held about 450 ms on a
+playable square opens an entry there, moving the cursor to it (direction unchanged). A finger that
+moves more than a few points first is a pan or a swipe, not a hold. The lift after a hold does
+nothing more: it never also turns the cursor. On an iPhone and the website a held square asks somebody about its
+clue instead (`ASKING.md` A1), and R1's key opens an entry on any square, one that holds a rebus
+already included.
 
 **R3 The keyboard.** With a hardware keyboard, Escape and Insert open an entry on the cursor's
 square. Escape keeps its topmost-first duty: it closes an open fan, clue list or reaction ring
@@ -240,7 +242,7 @@ Return write and advance as a letter; Escape cancels, sending nothing, the squar
 unchanged), R13 (a move writes, then moves, no advance), R14 and R16 (unchanged and
 empty entries write nothing; an accidental start sends nothing), R15, R17, R20 to R22 (the ladder's
 rungs, breaks and fit), R1 (the key's place and its Done face), R2 (a hold opens, a moving finger
-does not, the lift does nothing more), R3 (Escape and Insert open), and R25 (the line
+does not, the lift does nothing more; on an iPhone and the website, no hold), R3 (Escape and Insert open), and R25 (the line
 shows until the first write).
 
 ## Open questions for the owner

@@ -6,7 +6,8 @@
 //     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving | making | slop
 //     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish | settings
 //     --es with    room and finish: who else is in it, by id (maya,theo,priya)
-//     --es came    room: started (default) | joined; finish: late, after the puzzle was solved
+//     --es came    room: started (default) | joined, which has it under way; finish: late, after the puzzle was solved
+//     --es colour  room: taken or failed, for what a change of colour comes to
 //     --es crew    the crew whose page opens (sun), or new
 //     --es phone   crew and settings: off, as somebody with notifications off sees the page; ask, as one not asked yet
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
@@ -17,6 +18,7 @@
 //     --es at ask | wait | slopLink, --ei pace 6 (seconds to a stage), --es slopCrew sun, --es slopLinkState waiting | on | solved | closed | neverMade | none
 //     --es no closed|dayFull|busy|words|offline, --ei left 1, --es as friend, --ei size 15, --es kept kept|name
 //     --ei people 4, --es name long|none, --ez hard true   the first crew
+//     --ei floor 25   how many puzzles a crew of four or more has laid; without it the server has no floor
 
 package crossy.app
 
@@ -34,6 +36,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +58,7 @@ import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
 import crossy.ui.SettingsScreen
 import crossy.ui.SolvingPrefs
+import crossy.ui.around.AroundRoom
 import crossy.ui.copy.CopyRuntime
 import crossy.ui.RoomLanding
 import crossy.ui.RoomScreen
@@ -69,6 +73,8 @@ import crossy.ui.crews.CrewsScreen
 import crossy.ui.crews.NewGameSheet
 import crossy.ui.crews.NextGame
 import crossy.ui.crews.hasChoice
+import crossy.ui.floor.CrewFloorScreen
+import crossy.ui.floor.FloorStage
 import crossy.ui.groundFor
 import crossy.ui.plan.PlanCardPlace
 import crossy.ui.plan.PlanModel
@@ -100,6 +106,7 @@ class CrewsLabActivity : ComponentActivity() {
             count = intent.getIntExtra("people", 4),
             name = intent.getStringExtra("name"),
             hardNames = intent.getBooleanExtra("hard", false),
+            laid = intent.getIntExtra("floor", 0),
         )
         val at = intent.getStringExtra("at") ?: "rooms"
         val opens = intent.getStringExtra("crew") ?: "sun"
@@ -114,8 +121,10 @@ class CrewsLabActivity : ComponentActivity() {
         val isSignedOut = intent.getBooleanExtra("signedOut", false)
 
         val people = (intent.getStringExtra("with") ?: "maya,theo,priya").split(",")
-        val room = if (at == "room" || at == "finish") CrewsLabRoom(assets, people, fixture, isFinished = at == "finish", isLate = intent.getStringExtra("came") == "late") else null
-        val arrival = if (intent.getStringExtra("came") == "joined") CrewsArrival.JOINED else CrewsArrival.STARTED
+        val came = intent.getStringExtra("came")
+        val room = if (at == "room" || at == "finish") {
+            CrewsLabRoom(assets, people, fixture, isFinished = at == "finish", isLate = came == "late", isUnderWay = came == "joined")
+        } else null
 
         setContent {
             val ground = groundFor(rememberThemeSettingsStore().choice)
@@ -136,6 +145,7 @@ class CrewsLabActivity : ComponentActivity() {
             var slopLink by remember { mutableStateOf(SlopToken.of(FixtureSlop.TOKEN).takeIf { at == "slopLink" }) }
             var tab by remember { mutableStateOf(if (at == "ask" || at == "puzzles" || at == "newGame") ShellTab.PUZZLES else ShellTab.ROOMS) }
             var page by remember { mutableStateOf(opens.takeIf { at == "crew" }) }
+            var floor by remember { mutableStateOf<Pair<String, FloorStage>?>(null) }
             var next by remember { mutableStateOf<NextGame?>(null) }
             var choosing by remember { mutableStateOf<PuzzleSummary?>(null) }
             var link by remember { mutableStateOf(token.takeIf { at == "link" }) }
@@ -186,7 +196,7 @@ class CrewsLabActivity : ComponentActivity() {
                 CrewsAround(crews) {
                     Box(
                         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-                            .then(if (asking || waiting) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))),
+                            .then(if (asking || waiting || floor != null) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))),
                     ) {
                         if (waiting) {
                             SystemBarsFollow(isDark = true)
@@ -218,7 +228,7 @@ class CrewsLabActivity : ComponentActivity() {
                             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
                                 RoomScreen(
                                     store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame, fetchAnalysis = { room.analysis },
-                                    crewArrival = remember { if (at == "room") arrival.inRoom(fixture.sunday, FixtureCrews.YOU) else null },
+                                    around = remember { AroundRoom(opensAs = "lab".takeIf { at == "room" }, colours = FixtureColours(room.store, intent.getStringExtra("colour")).port) },
                                     crewFinish = remember {
                                         CrewFinishRoom(
                                             crews, "lab", crew = null,
@@ -253,8 +263,12 @@ class CrewsLabActivity : ComponentActivity() {
                         }
                         BackHandler(enabled = page != null) { page = null }
                         val shown = page
-                        if (shown != null) {
-                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")))
+                        val laid = floor
+                        if (laid != null) {
+                            CrewFloorScreen(laid.first, crews, laid.second, onRoom = {}, onBack = { floor = null })
+                            DisposableEffect(laid) { onDispose { laid.second.close() } }
+                        } else if (shown != null) {
+                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")), onFloor = { floor = it to FloorStage(this@CrewsLabActivity) })
                         } else ShellFrame(tab, { tab = it }, crews, plan, PlanCardPlace.stands(stands, crews.standing)) { selected ->
                             if (selected == ShellTab.ROOMS) {
                                 RoomsListScreen(

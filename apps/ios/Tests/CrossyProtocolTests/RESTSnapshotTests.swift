@@ -80,6 +80,10 @@ final class RESTSnapshotTests: XCTestCase {
             "SLOP_BUSY": 503,
             "SLOP_CLOSED": 503,
             "COLOUR_TAKEN": 409,
+            // Asks (§12h).
+            "CLUE_NOT_FOUND": 404,
+            "ASK_ENDED": 409,
+            "CANNOT_ASK": 422,
         ]
         XCTAssertEqual(Set(APIErrorCode.allCases.map(\.rawValue)), Set(table.keys))
         for code in APIErrorCode.allCases {
@@ -343,6 +347,26 @@ final class RESTSnapshotTests: XCTestCase {
         // beside `puzzle`, which stays exactly `ClientPuzzle` (no solution, INV-6).
         XCTAssertEqual(view.puzzleTitle, "Sunday Themeless No. 42")
         XCTAssertEqual(view.puzzleAuthor, "Robyn Weintraub")
+        XCTAssertEqual(view.ending, .completed(at: "2026-07-08T20:11:47.000Z"))
+        XCTAssertEqual(view.members.map(\.displayName), ["Ana", "Someone"])
+        XCTAssertEqual(view.members.map(\.color), ["#7F77DD", "#1D9E75"])
+    }
+
+    func test_gameViewSaysWhetherTheGameIsOver_andSilenceIsNotOngoing_additive14() throws {
+        func ending(_ change: (inout [String: Any]) -> Void) throws -> GameEnding {
+            var view = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: fixtureData(.rest, "game-view")) as? [String: Any])
+            change(&view)
+            return try JSONDecoder().decode(
+                GameView.self, from: JSONSerialization.data(withJSONObject: view)
+            ).ending
+        }
+        let at = "2026-07-08T20:11:47.000Z"
+        XCTAssertEqual(try ending { $0["completedAt"] = NSNull() }, .ongoing)
+        XCTAssertEqual(
+            try ending { $0["completedAt"] = NSNull(); $0["abandonedAt"] = at }, .abandoned(at: at))
+        XCTAssertEqual(
+            try ending { $0["completedAt"] = nil; $0["abandonedAt"] = nil }, .unsaid)
     }
 
     func test_gameViewTitleAndAuthorReadAbsenceAsNull_additive14() throws {
@@ -368,6 +392,9 @@ final class RESTSnapshotTests: XCTestCase {
         let view = try JSONDecoder().decode(GameView.self, from: legacy)
         XCTAssertNil(view.puzzleTitle)
         XCTAssertNil(view.puzzleAuthor)
+        XCTAssertEqual(view.ending, .unsaid)
+        XCTAssertEqual(
+            try JSONDecoder().decode(GameView.self, from: JSONEncoder().encode(view)), view)
     }
 
     // MARK: - Share links (§12: POST /games/{id}/share)

@@ -8,7 +8,8 @@
 #
 # Voice: a name is a kind of solver with a or an in front, since The belongs to the ceremony's
 # titles. A line is one counted sentence with no subject, so the same words serve you and everyone
-# else. A person of any gender can be any of them.
+# else. A person of any gender can be any of them. No name or line says only: someone with one square
+# looks as good as everyone. personalityKeys.test.ts holds this, since one button here does say the word.
 #
 # A count that stands alone is a word under ten: count selects the plural and is not printed,
 # amount is the same number written out (endgame.numeral). A part of a whole is digits, 9 of 14.
@@ -18,7 +19,6 @@
 surface: personality
 platforms: [web, ios, android, server]
 banned:
-  only: Someone with one square looks as good as everyone (PERSONALITIES.md, the words).
   just: Someone with one square looks as good as everyone (PERSONALITIES.md, the words).
   most: Nobody is ranked. Say what the person did (PERSONALITIES.md, the words).
   best: Nobody is ranked. Say what the person did (PERSONALITIES.md, the words).
@@ -55,7 +55,11 @@ messages:
   personality.everyone:
     text: Everyone
     platforms: [web, ios, android]
-    note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+    note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
+  personality.onlyYou:
+    text: Only you
+    platforms: [web, ios, android]
+    note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
   personality.everyoneName:
     text: What everyone was like
     platforms: [web, ios, android]

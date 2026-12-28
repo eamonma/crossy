@@ -7,6 +7,7 @@
 
 import CrossyCopy
 import CrossyProtocol
+import Observation
 import SwiftUI
 
 /// The replay's moment, for the room's time pill: the playhead's solve clock in whole seconds,
@@ -57,6 +58,13 @@ public struct EndgameReplayClock: Equatable, Sendable {
             ? Copy.endgame.play.left(time: EndgameSentences.clockDigits(left.rounded(.up)))
             : Copy.endgame.play.length(time: EndgameSentences.clockDigits(length.rounded(.up)))
     }
+}
+
+/// The replay's moment as the room holds it. It changes on most frames of a play or a scroll through the log,
+/// and the pill alone reads it, so the pill alone is drawn again.
+@MainActor @Observable
+final class EndgameReplayReading {
+    var now: EndgameReplayClock?
 }
 
 /// The replay's moment, from the endgame up to the room's time pill.

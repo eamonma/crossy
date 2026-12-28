@@ -33,6 +33,24 @@ final class AroundMotionTests: XCTestCase {
         XCTAssertTrue(m.isAtBoard)
     }
 
+    /// Somebody came or went while the board was at its own size, and nothing was drawn meanwhile. Nobody is
+    /// seen walking to their new place as the board steps back.
+    func test_aPlaceThatChangedAtTheBoard_isTakenAtOnce() {
+        var m = AroundMotion()
+        m.stand(["you": 0.42, "maya": 2.42])
+        m.stand(["you": 0.42, "maya": 1.42, "theo": 3.42])
+        XCTAssertEqual(m.walk("maya"), 1.42)
+        m.go(toBoard: false, still: false, at: 0)
+        _ = m.step(to: 0.01)
+        XCTAssertEqual(m.walk("maya"), 1.42, "still, as the board goes")
+        let t = settle(&m, from: 0.01)
+        // With everybody in sight they walk there.
+        m.stand(["you": 0.42, "maya": 2.42])
+        XCTAssertEqual(m.walk("maya"), 1.42)
+        _ = settle(&m, from: t)
+        XCTAssertEqual(m.walk("maya") ?? 0, 2.42, accuracy: 1e-9)
+    }
+
     func test_itTurnsRoundFromWhereItStands() {
         var m = AroundMotion()
         m.go(toBoard: false, still: false, at: 0)
@@ -117,12 +135,14 @@ final class AroundMotionTests: XCTestCase {
     func test_somebodyWhosePlaceChangedWalksTheShortWay() throws {
         var m = AroundMotion()
         m.stand(["a": 0.2, "b": 2])
+        m.go(toBoard: false, still: false, at: 0)
+        let t = settle(&m, from: 0)
         XCTAssertEqual(m.walk("a"), 0.2)
         m.stand(["a": 3.8, "c": 1])
         XCTAssertNil(m.walk("b"))
         XCTAssertEqual(m.walk("c"), 1, "somebody new stands where they stand")
-        _ = m.step(to: 0)
-        for i in 1...4 { _ = m.step(to: Double(i) / 60) }
+        _ = m.step(to: t)
+        for i in 1...4 { _ = m.step(to: t + Double(i) / 60) }
         let on = try XCTUnwrap(m.walk("a"))
         XCTAssertLessThan(on, 0.2)
         XCTAssertGreaterThan(on, -0.2)

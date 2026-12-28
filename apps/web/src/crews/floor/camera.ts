@@ -1,7 +1,8 @@
 // The one camera over a crew's puzzles: a reader leaning a little toward them, so the near ones are a
-// touch larger. The shader (shaders.ts, VIEW) does the same sums for drawing; these are for fingers and
-// for fitting the view. Pure. One unit is one puzzle's place.
+// touch larger. The eye that draws (math.ts, `Eye`) stands where this one does; these sums are for fingers
+// and for fitting the view. Pure. One unit is a daily puzzle's width.
 import type { TilePlace } from "@crossy/protocol";
+import { clamp } from "./math";
 
 /** What is in the middle, and how many pixels one place is there. */
 export interface Camera {
@@ -35,9 +36,6 @@ const LARGEST = 0.36;
 /** The closest a reader can come, in pixels a place. */
 const CLOSEST = 330;
 
-export const clamp = (v: number, least: number, most: number): number =>
-  Math.min(most, Math.max(least, v));
-
 /** How far the eye is, in pixels. Far, so the lean is slight. */
 export const focal = ({ w, h }: Pick<Frame, "w" | "h">): number =>
   3.4 * Math.max(w, h);
@@ -58,32 +56,21 @@ export function toScreen(
   };
 }
 
-/** Where a point of the screen is on the floor. */
+/** Where a point of the screen is on the floor, or on something level that is `z` high. */
 export function toFloor(
   frame: Frame,
   cam: Camera,
   px: number,
   py: number,
+  z = 0,
 ): TilePlace {
   const [sin, cos] = LEAN;
   const f = focal(frame);
   const right = (px - frame.w / 2) / f;
   const up = -(py - frame.h / 2) / f;
-  const depth = f / cam.s;
-  const dy = (-up * depth) / (cos - up * sin);
+  const depth = f / cam.s - z * cos;
+  const dy = (z * sin - up * depth) / (cos - up * sin);
   return { x: cam.x + right * (depth - dy * sin), y: cam.y + dy };
-}
-
-/** The floor's edges: every puzzle and the table with its chairs, which stand out past its own place. */
-export function edgesOf(places: readonly TilePlace[]): Box {
-  let [x0, x1, y0, y1] = [-0.56, 0.56, -0.56, 0.56];
-  for (const { x, y } of places) {
-    x0 = Math.min(x0, x - 0.52);
-    x1 = Math.max(x1, x + 0.52);
-    y0 = Math.min(y0, y - 0.56);
-    y1 = Math.max(y1, y + 0.56);
-  }
-  return { x0, y0, x1, y1 };
 }
 
 const roomIn = ({ w, h, inset }: Frame) => ({
@@ -91,10 +78,10 @@ const roomIn = ({ w, h, inset }: Frame) => ({
   h: Math.max(1, h - inset.t - inset.b),
 });
 
-/** The view with all of it in sight. */
-export function fit(frame: Frame, { x0, y0, x1, y1 }: Box): Camera {
+/** The view with all of it in sight. `grain` is how large the puzzles are, 1 for dailies (ground.ts). */
+export function fit(frame: Frame, { x0, y0, x1, y1 }: Box, grain = 1): Camera {
   const room = roomIn(frame);
-  const most = Math.min(frame.w, frame.h) * LARGEST;
+  const most = (Math.min(frame.w, frame.h) * LARGEST) / grain;
   let cam: Camera = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, s: 50 };
   // The lean makes the near edge wider than the far one, so the fit is found by trying.
   for (let i = 0; i < 8; i += 1) {
@@ -137,8 +124,10 @@ export function moveTo(
   px: number,
   py: number,
   held: TilePlace,
+  grain = 1,
 ): Camera {
-  const near = { ...cam, s: clamp(s, whole.s, Math.max(CLOSEST, whole.s)) };
+  const most = Math.max(CLOSEST / grain, whole.s);
+  const near = { ...cam, s: clamp(s, whole.s, most) };
   const now = toFloor(frame, near, px, py);
   // As far as the view may go: at the whole nowhere, and closer in as far as the edges.
   const span = (from: number, to: number, mid: number, seen: number) => {
@@ -156,19 +145,4 @@ export function moveTo(
         x: clamp(cam.x + held.x - now.x, xl, xr),
         y: clamp(cam.y + held.y - now.y, yl, yr),
       };
-}
-
-/** How many places fit in the view, of those there are. */
-export const inView = (frame: Frame, cam: Camera, count: number): number => {
-  const room = roomIn(frame);
-  return clamp((room.w * room.h) / (cam.s * cam.s), 1, Math.max(1, count));
-};
-
-/**
- * How much of its colour a puzzle keeps at rest, from how many are in view: all of it up to about thirty,
- * and past fifty or so a breath. It follows the view and not age, so none fades for being old.
- */
-export function colourAtRest(count: number): number {
-  const far = clamp(Math.log(count / 30) / Math.log(56 / 30), 0, 1);
-  return 1 - 0.94 * far * far * (3 - 2 * far);
 }

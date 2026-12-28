@@ -109,9 +109,12 @@ public struct RoomsScreen: View {
     /// The account's crews and invitations, over the rooms (PROTOCOL.md section 12d). Nil, or an
     /// account without the feature, draws the page as it was before crews.
     private let crews: CrewsOnRooms?
+    /// What somebody asked this account about (design/solve/ASKING.md A20).
+    private let asks: AskHomeModel?
 
     @Environment(\.gridGround) private var ground
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var list = PagedList<RoomCardModel>()
     @State private var front = ReturnToFront()
     /// What the first load draws before the rooms land, planned once when the screen is
@@ -131,9 +134,11 @@ public struct RoomsScreen: View {
         listShapes: ListShapeStore = ListShapeStore(),
         account: AccountIdentity? = nil,
         onOpenSettings: (() -> Void)? = nil,
-        crews: CrewsOnRooms? = nil
+        crews: CrewsOnRooms? = nil,
+        asks: AskHomeModel? = nil
     ) {
         self.crews = crews
+        self.asks = asks
         self.loadPage = loadPage
         self.onOpenRoom = onOpenRoom
         self.onJoinWithCode = onJoinWithCode
@@ -223,11 +228,16 @@ public struct RoomsScreen: View {
                 .padding(.top, 8)
                 .padding(.bottom, 8)
 
-                if let crews {
+                // Asks come after invitations and before the rest, so where there are crews their section
+                // has them between the two.
+                if let crews, crews.model.isOn || (crews.model.blanks ?? 0) > 0 {
                     CrewsSection(
                         crews: crews.model, zoom: roomZoomSource, onOpenCrew: crews.onOpenCrew,
                         onOpenPuzzle: crews.onOpenPuzzle, onOpenMaking: crews.onOpenMaking,
-                        onStart: crews.onStart)
+                        onStart: crews.onStart, asked: askedCards)
+                        .environment(\.avatarImageCache, avatarCache)
+                } else if let askedCards {
+                    VStack(spacing: Self.shelfSpacing) { askedCards }
                         .environment(\.avatarImageCache, avatarCache)
                 }
 
@@ -273,7 +283,17 @@ public struct RoomsScreen: View {
             await reload()
             await crews?.model.reload()
         }
-        .modifier(CrewsHomeWatch(crews: crews?.model))
+        .modifier(CrewsHomeWatch(crews: crews?.model, asks: asks))
+        .animation(reduceMotion ? .easeOut(duration: 0.15) : .crossyChrome, value: asks?.rooms)
+    }
+
+    private var asked: AskedOnHome {
+        AskedOnHome(asks?.rooms ?? [], shelf: list.loaded ? Set(list.rows.map(\.gameId)) : nil)
+    }
+
+    private var askedCards: AskedCards? {
+        guard let asks, !asked.own.isEmpty else { return nil }
+        return AskedCards(asks: asks, rooms: asked.own, zoom: roomZoomSource)
     }
 
     /// The gap between the shelf's cards and sections, loaded or loading.
@@ -363,22 +383,15 @@ public struct RoomsScreen: View {
     private func card(_ slot: ShelfSlot, featured: Bool, terminal: Bool = false) -> some View {
         switch slot {
         case .room(let room):
-            roomTap(room) {
-                if featured {
-                    FeaturedRoomCard(model: room, ground: ground)
-                } else {
-                    RoomCard(model: room, ground: ground)
+            VStack(spacing: 0) {
+                roomCard(room, featured: featured).zIndex(1)
+                // A note left at this person's place, tucked under the room's own card.
+                if let asks, let note = asked.onCards[room.gameId] {
+                    AskedNote(room: note, asks: asks)
+                        .environment(\.avatarImageCache, avatarCache)
+                        .transition(.opacity)
                 }
             }
-            #if os(iOS)
-            .overlay(alignment: .bottomTrailing) {
-                if let link = room.inviteLink {
-                    CopyRoomInvite(url: link, ground: ground)
-                        .padding(.trailing, 8)
-                        .padding(.bottom, featured ? 1 : 0)
-                }
-            }
-            #endif
         case .blank:
             if featured {
                 FeaturedRoomCard.loading(ground: ground)
@@ -388,10 +401,30 @@ public struct RoomsScreen: View {
         }
     }
 
+    private func roomCard(_ room: RoomCardModel, featured: Bool) -> some View {
+        roomTap(room) {
+            if featured {
+                FeaturedRoomCard(model: room, ground: ground)
+            } else {
+                RoomCard(model: room, ground: ground)
+            }
+        }
+        #if os(iOS)
+        .overlay(alignment: .bottomTrailing) {
+            if let link = room.inviteLink {
+                CopyRoomInvite(url: link, ground: ground)
+                    .padding(.trailing, 8)
+                    .padding(.bottom, featured ? 1 : 0)
+            }
+        }
+        #endif
+    }
+
     /// Two flexible columns for the featured wall, the web's card grid at phone width.
     private static let featuredColumns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12),
+        // From the top: a note under one card leaves the other where it is.
+        GridItem(.flexible(), spacing: 12, alignment: .top),
+        GridItem(.flexible(), spacing: 12, alignment: .top),
     ]
 
     private func roomTap<Label: View>(
@@ -536,6 +569,7 @@ public struct CrewsOnRooms {
 /// the page under a finger (`placeInvitations`, vectors/crews/placement.json).
 private struct CrewsHomeWatch: ViewModifier {
     let crews: CrewsModel?
+    let asks: AskHomeModel?
 
     func body(content: Content) -> some View {
         #if os(iOS)
@@ -546,8 +580,12 @@ private struct CrewsHomeWatch: ViewModifier {
                         page.contentOffset.y + page.contentInsets.top <= 1
                     } action: { _, isAtTop in
                         crews.homeAtTop = isAtTop
+                        asks?.isAtTop = isAtTop
                     }
-                    .crewTouchDown { crews.pressed() }
+                    .crewTouchDown {
+                        crews.pressed()
+                        asks?.pressed()
+                    }
             } else {
                 content
             }

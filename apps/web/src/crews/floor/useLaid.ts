@@ -20,10 +20,11 @@ export function useLaid(
       do {
         const answer = await api.tiles(crewId, before);
         if (!live) return;
-        if (!answer.ok) return setFailed(true);
-        held.current = withPage(held.current, answer.value);
-        setLaid(held.current);
-        before = pageAfter(held.current, answer.value);
+        const next = answer.ok ? withPage(held.current, answer.value) : null;
+        if (!answer.ok || next === null) return setFailed(true);
+        held.current = next;
+        setLaid(next);
+        before = pageAfter(next, answer.value);
       } while (live && before !== null);
       if (live) setFailed(false);
     })();
@@ -31,5 +32,5 @@ export function useLaid(
       live = false;
     };
   }, [api, crewId, epoch]);
-  return { laid, failed: failed && laid.places.length === 0 };
+  return { laid, failed: failed && laid.stones.length === 0 };
 }

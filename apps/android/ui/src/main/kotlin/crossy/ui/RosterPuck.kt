@@ -1,6 +1,6 @@
 // The roster puck, the one participant mark the whole app shares (twin of iOS RosterPuck.swift): a
 // colored circle in the person's roster color, their initial in the paper's cell tone, and, when it
-// has resolved, their avatar image clipped to the circle over the top (PROTOCOL.md §4). The initial
+// has resolved, their avatar image over the top, inside a rim of the colour (PROTOCOL.md §4). The initial
 // is always the floor: a null url, a url still loading, and a url that failed all render as the
 // initial, and the image returns the moment it arrives.
 //
@@ -36,6 +36,13 @@ import androidx.compose.ui.unit.dp
 import crossy.design.IdentityColor
 import crossy.design.IdentityRoster
 import crossy.protocol.DisplayName
+
+/** A photo keeps a rim of its person's colour on every small face, so it never hides whose colour is whose
+ *  (docs/design/brand.md, the people's colours). The room's faces, the crews' and the board's all keep it. */
+internal object PersonRim {
+    /** Of a face this wide, in dp. */
+    fun width(diameter: Float): Float = maxOf(2.5f, diameter * 0.09f)
+}
 
 /**
  * The puck as pixels: a circle in the person's roster color, the initial in the paper's `cell`
@@ -100,7 +107,7 @@ fun RosterPuck(
                 bitmap = avatar,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(diameter).clip(CircleShape),
+                modifier = Modifier.size(diameter - PersonRim.width(diameter.value).dp * 2).clip(CircleShape),
             )
         }
     }

@@ -62,6 +62,14 @@ public final class RoomChromeModel {
     /// both paths.
     public var seeded = false
 
+    /// The account this phone is signed in to, which the welcome confirms. With it a finished room's page can
+    /// say what it says to its reader before the welcome. The composition root's fact; nil where none is known.
+    public var me: String?
+
+    /// The first answer did not say whether the game is over (an older server), so nobody knows before the
+    /// welcome, and the room is its board alone until then (FinishedOpening). The composition root's fact.
+    public var endingUnsaid = false
+
     /// How the push opened the room (RoomOpening): Watch replay asks the endgame to play its
     /// replay from the top as it first stands. The composition root's fact, like `seeded`; the
     /// endgame reads it once through `takeOpening()`.
@@ -198,6 +206,9 @@ public final class RoomChromeModel {
         endgameScriptRequest += 1
     }
 
+    /// What has come of the script (EndgamePageState).
+    public internal(set) var endgamePage = EndgamePageState()
+
     /// A room intent a rig can script around the endgame (evidence only, never set in
     /// production): the bar's clue list, or the share menu's Share… row, as its tap would.
     public enum RoomScriptAction: Equatable, Sendable {
@@ -225,6 +236,20 @@ public final class RoomChromeModel {
     public func scriptRoom(_ action: RoomScriptAction) {
         roomScriptAction = action
         roomScriptRequest += 1
+    }
+
+    /// A square held with no finger, and an item of its menu pressed (design/solve/ASKING.md A1, A6, A7). The
+    /// menu between the two is the system's, and a test has neither.
+    struct ScriptedHold: Equatable {
+        let id: Int
+        let cell: Int
+        let choice: AskMenu.Choice?
+    }
+
+    private(set) var heldSquare: ScriptedHold?
+
+    func holdSquare(_ cell: Int, choosing choice: AskMenu.Choice? = nil) {
+        heldSquare = ScriptedHold(id: (heldSquare?.id ?? 0) + 1, cell: cell, choice: choice)
     }
 
     /// Bumped by every scripted deck touch (the demo's `-demoHoldBackspace`; evidence

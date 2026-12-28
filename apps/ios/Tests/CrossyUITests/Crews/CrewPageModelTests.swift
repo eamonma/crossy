@@ -141,6 +141,49 @@ final class CrewPageModelTests: XCTestCase {
         XCTAssertNil(crews.message)
     }
 
+    // MARK: The floor
+
+    private func tiles(_ stones: [CrewStone]?) -> CrewsAnswer<CrewTiles> {
+        .success(CrewTiles(tiles: [], stones: stones, nextBefore: nil))
+    }
+    private static let stone = CrewStone(number: 1, x: 12, y: -7, cols: 15, rows: 15)
+
+    func test_thereIsAWayToTheFloor_onlyWhenThereIsOne_PROTOCOL12d() async {
+        let solved = Sample.crew(lastSolvedAt: "2026-12-22T19:41:00.000Z")
+        server.tiles[nil] = tiles(nil)
+        let older = await open(solved)
+        XCTAssertNil(older.floor)
+        server.tiles[nil] = tiles([Self.stone])
+        let newer = await open(solved)
+        XCTAssertEqual(newer.floor?.stones, [Self.stone])
+    }
+
+    func test_aCrewThatHasSolvedNothing_isNotAskedAfter() async {
+        let model = await open(Sample.crew())
+        XCTAssertNil(model.floor)
+        XCTAssertEqual(server.calls("tiles"), [])
+    }
+
+    func test_theFloorIsAskedForOnce_andAgainAfterAnotherSolve() async {
+        server.tiles[nil] = tiles([Self.stone])
+        let model = await open(Sample.crew(lastSolvedAt: "2026-12-22T19:41:00.000Z"))
+        await model.reload()
+        await model.reload()
+        XCTAssertEqual(server.calls("tiles").count, 1)
+        server.page = page(Sample.crew(lastSolvedAt: "2026-12-23T19:41:00.000Z"))
+        await model.reload()
+        XCTAssertEqual(server.calls("tiles").count, 2)
+    }
+
+    func test_aFloorThatDidNotCome_isAskedForWithTheNextReading() async {
+        server.tiles[nil] = .failure(CrewsFailure(.offline))
+        let model = await open(Sample.crew(lastSolvedAt: "2026-12-22T19:41:00.000Z"))
+        XCTAssertNil(model.floor)
+        server.tiles[nil] = tiles([Self.stone])
+        await model.reload()
+        XCTAssertNotNil(model.floor)
+    }
+
     // MARK: A puzzle being made
 
     func test_intoAPuzzleBeingMade_isTheWaitingRoom_orTheGameItHasBecome_PROTOCOL12d() async {

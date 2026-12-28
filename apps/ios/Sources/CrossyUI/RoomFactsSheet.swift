@@ -228,7 +228,7 @@ enum RoomFactsSheetLayout {
     /// sheet clips). Both flags are inert when no rows stand.
     static func height(
         hasDetail: Bool, hasCheckedLine: Bool, operationRows: Int,
-        holdCheckRow: Bool = false, holdHint: Bool = false
+        holdCheckRow: Bool = false, holdHint: Bool = false, notify: CGFloat = 0
     ) -> CGFloat {
         let rowBlock: CGFloat
         if operationRows > 0 {
@@ -245,7 +245,12 @@ enum RoomFactsSheetLayout {
             + (hasDetail ? detailGap + detailHeight : 0)
             + (hasCheckedLine ? checkedLineGap + checkedLineHeight : 0)
             + rowBlock
+            + (notify > 0 ? notifyGap + notify : 0)
     }
+
+    /// The room's switch for being told about clues (design/solve/ASKING.md A21), under everything else. It
+    /// has two lines that follow the text size, so its height is measured and not reckoned.
+    static let notifyGap: CGFloat = 14
 }
 
 /// The facts sheet: a short system sheet in the ShareQRSheet register (a fixed
@@ -275,8 +280,11 @@ struct RoomFactsSheet: View {
     /// the vote (PROTOCOL.md §10, D32; Wave 15.5). Defaults true so existing callers are
     /// unchanged.
     var soloRoom: Bool = true
+    /// The reader's own switch, on when the room is muted. Nil offers none.
+    var muted: Binding<Bool>? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var muteHeight: CGFloat = 0
     @State private var confirmingCheck = false
     @State private var confirmingEnd = false
 
@@ -295,7 +303,8 @@ struct RoomFactsSheet: View {
                             // The multiplayer check row is the 48 pt hold control, counted
                             // honestly with its hint (R7; the Wave 15.10 clip fix).
                             holdCheckRow: !soloRoom && operations.check != nil,
-                            holdHint: !soloRoom && operations.check?.hint != nil))
+                            holdHint: !soloRoom && operations.check?.hint != nil,
+                            notify: muted == nil ? 0 : max(muteHeight, 60)))
                 ])
                 .presentationDragIndicator(.visible)
             #endif
@@ -330,6 +339,11 @@ struct RoomFactsSheet: View {
             facts(time: time)
             if operations.hasAny {
                 operationBlock()
+            }
+            if let muted {
+                Color.clear.frame(height: RoomFactsSheetLayout.notifyGap)
+                muteSwitch(muted)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { muteHeight = $0 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -384,6 +398,21 @@ struct RoomFactsSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: content.spokenLine(time: time)))
+    }
+
+    private func muteSwitch(_ isOn: Binding<Bool>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: isOn) {
+                Text(verbatim: Copy.asking.mute.mute)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(ink)
+            }
+            .toggleStyle(.ink)
+            Text(verbatim: Copy.asking.mute.footer)
+                .font(.footnote)
+                .foregroundStyle(quiet)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Operations (only what the API already supports, §12)

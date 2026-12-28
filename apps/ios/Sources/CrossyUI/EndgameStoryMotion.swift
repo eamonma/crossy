@@ -8,6 +8,7 @@
 
 import CoreGraphics
 import Foundation
+import SwiftUI
 
 enum EndgameStoryDrag {
     enum Axis: Equatable { case across, down }
@@ -149,6 +150,9 @@ enum EndgameStoryPull {
 struct EndgameSheetSpring: Equatable {
     /// The spring's response, in seconds: there in about 0.35 s, settled by 0.45.
     static let response = 0.35
+
+    /// The same spring for what SwiftUI lays out again, so that the two go together.
+    static let layout = Animation.spring(response: response, dampingFraction: 1)
 
     let from: CGFloat
     let to: CGFloat

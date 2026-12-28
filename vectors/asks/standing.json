@@ -1,0 +1,385 @@
+{
+  "purpose": "Whether an ask stands and is listed, what an ask keeps of its clue, when having been on the clue ends one, and what pressing one does (PROTOCOL.md section 12h). Standing and listed are read each time and never stored.",
+  "asks": [
+    {
+      "name": "the person asked is in the room",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": false,
+        "wasFilled": false
+      },
+      "then": {
+        "stands": true,
+        "listed": true
+      }
+    },
+    {
+      "name": "the person asked is outside the room, in a crew with whoever asked",
+      "given": {
+        "askerIn": true,
+        "inRoom": false,
+        "sharesCrew": true,
+        "barred": false,
+        "over": false,
+        "filled": false,
+        "wasFilled": false
+      },
+      "then": {
+        "stands": true,
+        "listed": true
+      }
+    },
+    {
+      "name": "they no longer share a crew, and the person asked never came in",
+      "given": {
+        "askerIn": true,
+        "inRoom": false,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": false,
+        "wasFilled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "the clue has been filled in since: the ask stands and nobody is shown it",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": true,
+        "wasFilled": false
+      },
+      "then": {
+        "stands": true,
+        "listed": false
+      }
+    },
+    {
+      "name": "filled in since, for somebody outside the room",
+      "given": {
+        "askerIn": true,
+        "inRoom": false,
+        "sharesCrew": true,
+        "barred": false,
+        "over": false,
+        "filled": true,
+        "wasFilled": false
+      },
+      "then": {
+        "stands": true,
+        "listed": false
+      }
+    },
+    {
+      "name": "whoever asked has gone from the room",
+      "given": {
+        "askerIn": false,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": false,
+        "wasFilled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "the host removed the person asked",
+      "given": {
+        "askerIn": true,
+        "inRoom": false,
+        "sharesCrew": true,
+        "barred": true,
+        "over": false,
+        "filled": false,
+        "wasFilled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "the puzzle is over",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": true,
+        "filled": false,
+        "wasFilled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "over, with the clue empty and everybody still there",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": true,
+        "barred": false,
+        "over": true,
+        "filled": false,
+        "wasFilled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "filled in when it was asked about, and still: it waits all the same",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": true,
+        "wasFilled": true
+      },
+      "then": {
+        "stands": true,
+        "listed": true
+      }
+    },
+    {
+      "name": "filled in when it was asked about, and a square cleared since: no matter",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": false,
+        "wasFilled": true
+      },
+      "then": {
+        "stands": true,
+        "listed": true
+      }
+    },
+    {
+      "name": "filled in when it was asked about, for somebody outside the room",
+      "given": {
+        "askerIn": true,
+        "inRoom": false,
+        "sharesCrew": true,
+        "barred": false,
+        "over": false,
+        "filled": true,
+        "wasFilled": true
+      },
+      "then": {
+        "stands": true,
+        "listed": true
+      }
+    },
+    {
+      "name": "filled in when it was asked about, and the puzzle is over",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": true,
+        "filled": true,
+        "wasFilled": true
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "filled in when it was asked about, and whoever asked has gone",
+      "given": {
+        "askerIn": false,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": true,
+        "wasFilled": true
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    }
+  ],
+  "wasFilled": [
+    {
+      "name": "an app that says nothing: the board as it was last written",
+      "given": {
+        "said": null,
+        "board": true
+      },
+      "then": {
+        "wasFilled": true
+      }
+    },
+    {
+      "name": "and an open clue there is an open clue",
+      "given": {
+        "said": null,
+        "board": false
+      },
+      "then": {
+        "wasFilled": false
+      }
+    },
+    {
+      "name": "the last letter was typed a moment ago: the app has the live board",
+      "given": {
+        "said": true,
+        "board": false
+      },
+      "then": {
+        "wasFilled": true
+      }
+    },
+    {
+      "name": "a square was cleared a moment ago",
+      "given": {
+        "said": false,
+        "board": true
+      },
+      "then": {
+        "wasFilled": false
+      }
+    }
+  ],
+  "visited": [
+    {
+      "name": "the ask that was on the screen",
+      "given": {
+        "wasFilled": true,
+        "askedAt": "2026-12-28T20:00:00.000Z",
+        "visited": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": true
+      }
+    },
+    {
+      "name": "one from before it",
+      "given": {
+        "wasFilled": true,
+        "askedAt": "2026-12-28T19:59:00.000Z",
+        "visited": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": true
+      }
+    },
+    {
+      "name": "one that came as the person was leaving the clue waits",
+      "given": {
+        "wasFilled": true,
+        "askedAt": "2026-12-28T20:00:00.001Z",
+        "visited": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": false
+      }
+    },
+    {
+      "name": "an ask about a clue that was open is not over for having been looked at",
+      "given": {
+        "wasFilled": false,
+        "askedAt": "2026-12-28T20:00:00.000Z",
+        "visited": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": false
+      }
+    },
+    {
+      "name": "the same time, written another way",
+      "given": {
+        "wasFilled": true,
+        "askedAt": "2026-12-28T21:00:00+01:00",
+        "visited": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": true
+      }
+    }
+  ],
+  "join": [
+    {
+      "name": "somebody asked comes in",
+      "given": {
+        "inRoom": false,
+        "barred": false,
+        "asked": true
+      },
+      "then": {
+        "join": "in"
+      }
+    },
+    {
+      "name": "somebody in the room already is in, asked or not",
+      "given": {
+        "inRoom": true,
+        "barred": false,
+        "asked": false
+      },
+      "then": {
+        "join": "already"
+      }
+    },
+    {
+      "name": "no ask of theirs stands: the puzzle is over, whoever asked has gone, or nobody asked",
+      "given": {
+        "inRoom": false,
+        "barred": false,
+        "asked": false
+      },
+      "then": {
+        "join": "ended"
+      }
+    },
+    {
+      "name": "the host removed them: the same refusal as at any other door",
+      "given": {
+        "inRoom": false,
+        "barred": true,
+        "asked": true
+      },
+      "then": {
+        "join": "denied"
+      }
+    },
+    {
+      "name": "removed, and no ask stands",
+      "given": {
+        "inRoom": false,
+        "barred": true,
+        "asked": false
+      },
+      "then": {
+        "join": "denied"
+      }
+    }
+  ]
+}

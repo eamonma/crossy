@@ -5711,7 +5711,9 @@
     },
     "then": {
       "status": 200,
-      "inviteCode": null
+      "inviteCode": null,
+      "completedAt": "2026-12-15T19:00:00.000Z",
+      "abandonedAt": null
     }
   },
   {
@@ -5881,7 +5883,9 @@
     },
     "then": {
       "status": 200,
-      "inviteCode": null
+      "inviteCode": null,
+      "completedAt": null,
+      "abandonedAt": null
     }
   },
   {
@@ -6051,7 +6055,9 @@
     },
     "then": {
       "status": 200,
-      "inviteCode": "R8V3YE7L"
+      "inviteCode": "R8V3YE7L",
+      "completedAt": null,
+      "abandonedAt": null
     }
   },
   {
@@ -6221,7 +6227,9 @@
     },
     "then": {
       "status": 200,
-      "inviteCode": null
+      "inviteCode": null,
+      "completedAt": null,
+      "abandonedAt": "2026-12-15T19:00:00.000Z"
     }
   },
   {

@@ -29,6 +29,7 @@ import type {
   SlopWait,
   SlopWall,
 } from "./slop";
+import type { Asks, RoomAsks } from "./asks";
 import type { Usage } from "./plans";
 import {
   toFill,
@@ -104,6 +105,9 @@ function structuralProof(): void {
   const slopWall: IsFalse<ContainsAnswers<SlopWall>> = true;
   const slopOfGame: IsFalse<ContainsAnswers<GameSlop>> = true;
   const slopError: IsFalse<ContainsAnswers<SlopErrorBody>> = true;
+  // What someone asked about a clue is sent (PROTOCOL.md section 12h), its room joined or not.
+  const asks: IsFalse<ContainsAnswers<Asks>> = true;
+  const roomAsks: IsFalse<ContainsAnswers<RoomAsks>> = true;
   // An account's own puzzles in `GET /me/usage` (PROTOCOL.md section 12f), which it may not have solved.
   const usage: IsFalse<ContainsAnswers<Usage>> = true;
   // INV-S10: a maker's letter cannot ride out in a string field such as a clue's text.
@@ -140,6 +144,8 @@ function structuralProof(): void {
     slopWall,
     slopOfGame,
     slopError,
+    asks,
+    roomAsks,
     usage,
     text,
     fill,

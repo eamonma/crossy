@@ -215,11 +215,21 @@ frame, so in forward play the flash (section 4) always plays.
   glides forward (2.3).
 - **Scrolling the log** takes over at once and pauses play. The board follows the
   scroll: keystrokes land as rows pass the line, with no fade while the finger drives.
-  When scrolling settles on a row, its squares light. The log snaps to rows.
+  When scrolling settles on a row, its squares light. The log snaps to rows. Past the end row the
+  page goes on (ENDGAME.md 5.10): it does not snap there, and the board stays finished.
+- **iOS scrolls as every page on the phone does.** The page is one length, from the first row to the end
+  of what follows the last, and a clear `UIScrollView` over it (`EndgamePageScroll.swift`) says how far
+  down it is. So the finger's speed carries on when it lets go and through the join between the log and
+  what follows, both ways; an end stretches and springs back; and a touch catches the page in flight and
+  presses nothing. Letting go sets only where the system stops: on the nearest row in the log, on Finished
+  board one row down from the top, and past that wherever it was going. While the page moves past the last
+  row nothing on it is set again, and the board is not drawn. A press, a step or a screen reader moves the
+  page on one critically damped spring, which a finger takes over where it is.
 - **The log takes one gesture.** A drag scrolls wherever it starts: on a word's
   squares, a time, a clue tag, a sentence or a gap. A touch becomes a drag at 6 pt of
   travel, and a touch that became a drag never opens a word or moves the position on
-  release. Only a clear tap acts: under 10 pt of travel and lifted within 250 ms. Nothing
+  release (on iOS the system says when a drag begins, and past 6 pt a touch is no tap). Only a clear tap
+  acts: under 10 pt of travel and lifted within 250 ms. Nothing
   on a row takes the touch for itself, since a control under the finger owns the touch and
   swallows the drag on a phone (the owner found it on an iPhone; the simulator does not
   show it). **The web** follows a press itself (`logTouch.ts`); a mouse never drags the log
@@ -866,6 +876,10 @@ other looks and are rejected.
   at the sentence's size.
 - **Ink.** The row on the line is in full ink; rows away from it fall to QUIET over
   40 pt.
+- **After the last row** come what everyone was like (`PERSONALITIES.md`), a square in the margin where a
+  row has its time and a hairline between two people, and then the next puzzle. The type is the page's: a
+  headline at SENTENCE, everything after it at 17, and buttons at 15 semibold in capsules 44 pt tall. One
+  button is filled with ink, the first of the next puzzle's.
 - **Edges.** The page runs under the running line with a fade, and on under the bar.
 - **The one bar** (owner ruling 2026-12-12). The bar belongs to the room, not to a view:
   full width inside 16 pt margins, two points over the home indicator's band, 52 pt tall at

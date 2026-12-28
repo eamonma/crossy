@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   json,
@@ -580,6 +581,50 @@ export const reactionEvents = pgTable(
     check(
       "reaction_events_emoji_shape",
       sql`octet_length(${t.emoji}) BETWEEN 1 AND 32`,
+    ),
+  ],
+);
+
+/**
+ * `room_stays` (writer: session). When people were in a room (DESIGN.md section 9, D41): a row for each time
+ * somebody was there while its puzzle was being solved, or in the ten minutes after. Known by its person
+ * and when it began, since nobody is in one room twice at once.
+ *
+ * `went_at` is null while the person is there, and stays null if the server stopped without a word. Those
+ * two are told apart by `seen_at`, which moves about once a minute while they are there: a row with no
+ * `went_at` whose `seen_at` is more than a few minutes old was cut off, and is to be read as ending there.
+ *
+ * A stay belongs to a seat, so its key into `memberships` cascades: it goes when an account is deleted, when
+ * somebody is removed from the room, and with the room. The database does that, so the API that deletes
+ * the seat needs no grant here, and a stay can be written for nobody who has no seat.
+ *
+ * Nobody is sent this. The API has no grant on the table, not even to read it.
+ */
+export const roomStays = pgTable(
+  "room_stays",
+  {
+    gameId: uuid("game_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    // Their first socket in.
+    cameAt: timestamp("came_at", { withTimezone: true }).notNull(),
+    // The last moment they were heard from, as last written; `went_at` once they have gone.
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+    // The last moment they were heard from before their last socket closed. Never later than that.
+    wentAt: timestamp("went_at", { withTimezone: true }),
+    // How far their clock was from UTC, in minutes, east positive. Nothing writes it yet.
+    utcOffsetMinutes: smallint("utc_offset_minutes"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.userId, t.cameAt] }),
+    foreignKey({
+      columns: [t.gameId, t.userId],
+      foreignColumns: [memberships.gameId, memberships.userId],
+    }).onDelete("cascade"),
+    check("room_stays_seen_after_came", sql`${t.seenAt} >= ${t.cameAt}`),
+    check("room_stays_went_after_came", sql`${t.wentAt} >= ${t.cameAt}`),
+    check(
+      "room_stays_utc_offset",
+      sql`${t.utcOffsetMinutes} BETWEEN -840 AND 840`,
     ),
   ],
 );
@@ -1271,6 +1316,73 @@ export const crewTiles = pgTable(
       sql`(${t.stoneX} IS NULL) = (${t.stoneY} IS NULL)`,
     ),
   ],
+);
+
+/**
+ * `clue_asks` (writer: API). One person asked another about one clue (D45, PROTOCOL.md section 12h). The
+ * five columns of the key are what an ask is, so asking again renews the one row: the API takes it out and
+ * writes it again, and nothing changes a row in place.
+ *
+ * Whether it stands and whether the clue is filled in are read each time (`askStands` and `isFilledIn` in
+ * packages/protocol, pinned by vectors/asks). A row is deleted when its puzzle ends, and when either person
+ * is removed from the room or deletes their account, so nothing is kept of who asked whom after that. One
+ * about a clue that was filled in when it was asked goes sooner, once the person asked has been on the clue.
+ *
+ * The person asked may have no seat in the room, so there is no key into `memberships`.
+ *
+ * INV-6: a clue's number and direction. No letter, and not the clue's words, which are the puzzle's.
+ */
+export const clueAsks = pgTable(
+  "clue_asks",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    // The person asked. Only they are ever told of the row.
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    askedBy: uuid("asked_by")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    clueNumber: smallint("clue_number").notNull(),
+    clueDirection: text("clue_direction").notNull(),
+    // The last time they asked it.
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull(),
+    // The clue was filled in when they asked, so the ask waits until the person has been on it.
+    wasFilled: boolean("was_filled").notNull().default(false),
+  },
+  (t) => [
+    primaryKey({
+      name: "clue_asks_pk",
+      columns: [t.gameId, t.userId, t.askedBy, t.clueNumber, t.clueDirection],
+    }),
+    check("clue_asks_direction", sql`${t.clueDirection} IN ('across', 'down')`),
+    check("clue_asks_not_oneself", sql`${t.userId} <> ${t.askedBy}`),
+    // Everything that waits for one person, which home asks for.
+    index("clue_asks_user_id_idx").on(t.userId),
+  ],
+);
+
+/**
+ * `clue_ask_mutes` (writer: API). A person wants no notifications about one room's clues (PROTOCOL.md
+ * section 12h, "Mute"). That the row is there is the whole of it: taking the mute back deletes it, and so
+ * does the end of the puzzle. Private to its person, like `crew_members.muted_at`.
+ *
+ * A table of its own because somebody asked from outside a room can mute it with no seat to keep it on.
+ */
+export const clueAskMutes = pgTable(
+  "clue_ask_mutes",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    mutedAt: timestamp("muted_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.userId] })],
 );
 
 /**

@@ -2,7 +2,8 @@
 // name and its link; what these people have solved together; and what the reader can change. The table
 // stands beside the words where there is room and between them where there is not (crews.css). Once the
 // crew has solved something, and where the browser can draw it, the table stands among those puzzles, each
-// laid out in the colours of whoever solved it (floor/CrewFloor.tsx), and the list of them is a press away.
+// as large as it is and in the colours of whoever solved it (floor/CrewFloor.tsx). A press gives them the
+// whole screen, and the list of them is a press away too.
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import { SquareIcon } from "../ui/SquareIcon";
@@ -99,7 +100,9 @@ export function crewPageLine(crew: Crew, you: string): string {
 export function CrewScreen({
   desk,
   crewId,
+  laid,
   onKept,
+  onLaid,
   onRoom,
   onWait,
   onHome,
@@ -110,6 +113,9 @@ export function CrewScreen({
   crewId: string;
   /** The new crew was made, and this page is that crew's from here on. */
   onKept: (crewId: string) => void;
+  /** Its solved puzzles have the whole screen, which has an address of its own. */
+  laid: boolean;
+  onLaid: (open: boolean) => void;
   onRoom: (gameId: string) => void;
   /** Into the waiting room of a puzzle being made. Resolves to why it did not open, or null. */
   onWait: (waitingRoomId: string) => Promise<string | null>;
@@ -144,7 +150,19 @@ export function CrewScreen({
     };
   }, []);
 
-  if (state.phase === "loading") return <CrewLoading />;
+  // The address of the solved puzzles, where there are none or they cannot be drawn, is the crew's page.
+  const nothingLaid =
+    laid &&
+    state.phase === "ready" &&
+    (flat || state.page.crew.lastSolvedAt === null);
+  const close = useRef(onLaid);
+  close.current = onLaid;
+  useEffect(() => {
+    if (nothingLaid) close.current(false);
+  }, [nothingLaid]);
+
+  if (state.phase === "loading")
+    return laid && !flat ? <LaidWaits /> : <CrewLoading />;
   if (state.phase === "missing") return <CrewMissing onHome={onHome} />;
   if (state.phase === "failed")
     return (
@@ -349,12 +367,14 @@ export function CrewScreen({
 
           {laidOut ? (
             <div className="crew-page-table" data-laid>
-              <Suspense fallback={null}>
+              <Suspense fallback={laid ? <LaidWaits /> : null}>
                 <CrewFloor
                   crew={crew}
                   you={you}
                   api={api}
                   epoch={`${crew.lastSolvedAt} ${state.page.games[0]?.gameId}`}
+                  full={laid}
+                  onFull={onLaid}
                   onRoom={onRoom}
                   onFlat={() => setFlat(true)}
                 />
@@ -564,6 +584,16 @@ function TableMiddle({
     </>
   );
 }
+
+/** The solved puzzles' own address, before there is anything to see at it. */
+const LaidWaits = () => (
+  <div
+    className="crew-laid-waits"
+    role="status"
+    aria-busy
+    aria-label={C.page.loading}
+  />
+);
 
 function CrewLoading() {
   return (

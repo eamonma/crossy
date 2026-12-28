@@ -5,100 +5,87 @@ import XCTest
 
 @testable import CrossyUI
 
-// Where the sentence stands (design/post-game/PERSONALITIES.md, Where they show): between the running
-// line and the room's bar, on every iPhone, with the finish's offer under them. It never covers the
-// board or the bar, it steps down the type scale before it runs over, and what still runs over is
-// drawn along by the finger that would otherwise bring the log back.
+// Pressing what everyone was like (design/post-game/PERSONALITIES.md): each person is a row a finger tall and
+// as wide as the page, with nothing dead between two of them. What is seen and what is pressed agree.
 
-final class PersonalityPlaceTests: XCTestCase {
-    func test_itStandsUnderTheRunningLineAndStopsShortOfTheBar() {
-        let p = PersonalityPlace(glassTop: 222, band: 44, bandIsCredits: true, least: 100)
-        XCTAssertEqual(p.top, 44)
-        XCTAssertEqual(p.top + p.height, 222 - PersonalityPlace.air)
-        XCTAssertTrue(p.keepsCredits)
+final class PersonalityPressTests: XCTestCase {
+    /// Two rows and the button under the line about whoever is lit, as they are drawn.
+    private let targets: [PersonalityTarget.Kind: CGRect] = [
+        .person("a"): CGRect(x: 0, y: 0, width: 340, height: 44),
+        .person("b"): CGRect(x: 0, y: 44, width: 340, height: 60),
+        .everyone: CGRect(x: 0, y: 160, width: 90, height: 44),
+    ]
+
+    private func hit(_ x: CGFloat, _ y: CGFloat, floor: CGFloat = .infinity) -> PersonalityTarget.Kind? {
+        PersonalityTarget.hit(CGPoint(x: x, y: y), in: targets, floor: floor)
     }
 
-    func test_withNothingInTheRunningLineItTakesThatSpaceToo() {
-        let p = PersonalityPlace(glassTop: 222, band: 0, bandIsCredits: false, least: 100)
-        XCTAssertEqual(p.top, PersonalityPlace.air)
-    }
-
-    func test_onAPageTooShortForBothTheCreditsStepAside_andACaptionNever() {
-        func place(least: CGFloat, isCredits: Bool = true) -> PersonalityPlace {
-            PersonalityPlace(glassTop: 130, band: 44, bandIsCredits: isCredits, least: least)
+    func test_aRowIsPressedAnywhereOnIt_theMarginIncluded() {
+        for x in [-70, 0, 170, 360] as [CGFloat] {
+            for y in stride(from: 0, to: 44, by: 1) as StrideTo<CGFloat> { XCTAssertEqual(hit(x, y), .person("a")) }
+            for y in stride(from: 44, to: 104, by: 1) as StrideTo<CGFloat> { XCTAssertEqual(hit(x, y), .person("b")) }
         }
-        XCTAssertFalse(place(least: 100).keepsCredits)
-        XCTAssertEqual(place(least: 100).top, PersonalityPlace.air)
-        XCTAssertTrue(place(least: 60).keepsCredits, "both fit")
-        XCTAssertEqual(place(least: 100, isCredits: false).top, 44, "a finish caption stays")
     }
 
-    func test_theLargestSizeThatFits_andTheSmallestWhereNoneDoes() {
-        XCTAssertEqual(PersonalityPlace.size([120, 100, 80], in: 130), 0)
-        XCTAssertEqual(PersonalityPlace.size([120, 100, 80], in: 100), 1)
-        XCTAssertEqual(PersonalityPlace.size([120, 100, 80], in: 40), 2)
-        XCTAssertEqual(PersonalityPlace.size([], in: 40), 0)
+    func test_theButtonIsItsOwn_andTheLineOverItNobodys() {
+        XCTAssertEqual(hit(20, 180), .everyone)
+        XCTAssertEqual(hit(100, 161), .everyone)
+        XCTAssertNil(hit(300, 180), "beside the button")
+        XCTAssertNil(hit(20, 130), "the line that says why")
+        XCTAssertNil(hit(20, 220))
+        XCTAssertNil(PersonalityTarget.hit(.zero, in: [:]))
     }
 
-    // MARK: - One drag, the sentence and then the log
-
-    func test_aDragDownBringsTheLogBackAtOnce_whereTheSentenceFits() {
-        let d = PersonalityPlace.drag(30, from: 0, over: 0)
-        XCTAssertEqual(d.pan, 0)
-        XCTAssertEqual(d.log, 30)
-    }
-
-    func test_aLongSentenceIsDrawnAlongFirst_andTheLogTakesWhatIsLeft() {
-        XCTAssertEqual(PersonalityPlace.drag(-50, from: 0, over: 120).pan, 50)
-        XCTAssertEqual(PersonalityPlace.drag(-50, from: 0, over: 120).log, 0)
-        XCTAssertEqual(PersonalityPlace.drag(-500, from: 0, over: 120).pan, 120, "and stops at its end")
-        XCTAssertEqual(PersonalityPlace.drag(-500, from: 0, over: 120).log, 0, "with no log past the finish")
-        let back = PersonalityPlace.drag(70, from: 50, over: 120)
-        XCTAssertEqual(back.pan, 0)
-        XCTAssertEqual(back.log, 20)
-    }
-
-    // MARK: - The hit
-
-    func test_aTapTakesTheNearestPart_withinAFingersReach() {
-        let targets: [PersonalityTarget.Kind: [CGRect]] = [
-            .person("a"): [CGRect(x: 0, y: 0, width: 100, height: 20), CGRect(x: 0, y: 30, width: 40, height: 20)],
-            .person("b"): [CGRect(x: 50, y: 30, width: 60, height: 20)],
-            .everyone: [CGRect(x: 0, y: 60, width: 80, height: 20)],
-        ]
-        func hit(_ x: CGFloat, _ y: CGFloat) -> PersonalityTarget.Kind? {
-            PersonalityTarget.hit(CGPoint(x: x, y: y), in: targets)
-        }
-        XCTAssertEqual(hit(10, 10), .person("a"))
-        XCTAssertEqual(hit(20, 40), .person("a"), "a part that runs onto a second line is one part")
-        XCTAssertEqual(hit(60, 40), .person("b"))
-        XCTAssertEqual(hit(60, 27), .person("b"), "between two lines, the nearer")
-        XCTAssertEqual(hit(40, 90), .everyone, "a finger's reach past the words")
-        XCTAssertNil(hit(300, 10))
+    func test_aRowInTheFadeOverTheBarTakesNoPress_norDoesTheOneOverIt_inItsPlace() {
+        XCTAssertEqual(hit(100, 80, floor: 84), .person("b"))
+        XCTAssertNil(hit(100, 80, floor: 80), "its letters are in the fade")
+        XCTAssertEqual(hit(100, 20, floor: 80), .person("a"))
+        XCTAssertNil(hit(20, 180, floor: 185))
+        XCTAssertEqual(hit(20, 180, floor: 192), .everyone)
     }
 }
 
-// MARK: - Set in type, on the phones the app supports
+// MARK: - The next puzzle's row
+
+final class FinishNextTargetTests: XCTestCase {
+    private let row = CGRect(x: 0, y: 200, width: 300, height: 66)
+
+    func test_withOneThingToPressTheWholeRowIsIt() {
+        let one: [(press: FinishNext.Press, frame: CGRect)] = [(.next, CGRect(x: 0, y: 222, width: 150, height: 44))]
+        for at in [CGPoint(x: 280, y: 205), CGPoint(x: 5, y: 260), CGPoint(x: 290, y: 262)] {
+            XCTAssertEqual(FinishNextTarget.hit(at, row: row, choices: one), .next)
+        }
+        XCTAssertNil(FinishNextTarget.hit(CGPoint(x: 5, y: 180), row: row, choices: one))
+    }
+
+    func test_theQuestionIsNoPressWhileWhatItWouldDoIsOutOfSight() {
+        let one: [(press: FinishNext.Press, frame: CGRect)] = [(.next, CGRect(x: 0, y: 222, width: 150, height: 44))]
+        XCTAssertNil(FinishNextTarget.hit(CGPoint(x: 50, y: 208), row: row, choices: one, floor: 230))
+        XCTAssertEqual(FinishNextTarget.hit(CGPoint(x: 50, y: 208), row: row, choices: one, floor: 260), .next)
+    }
+
+    func test_withMoreTheNearestIs_andTheQuestionIsTheFirsts() {
+        let two: [(press: FinishNext.Press, frame: CGRect)] = [
+            (.make, CGRect(x: 0, y: 222, width: 90, height: 44)), (.next, CGRect(x: 114, y: 222, width: 150, height: 44)),
+        ]
+        XCTAssertEqual(FinishNextTarget.hit(CGPoint(x: 200, y: 208), row: row, choices: two), .make)
+        XCTAssertEqual(FinishNextTarget.hit(CGPoint(x: 95, y: 240), row: row, choices: two), .make)
+        XCTAssertEqual(FinishNextTarget.hit(CGPoint(x: 290, y: 240), row: row, choices: two), .next)
+    }
+}
+
+// MARK: - Set in type
 
 @MainActor
 final class PersonalitySetTests: XCTestCase {
-    /// iPhone SE, 12 mini, 15, 17 Pro and 17 Pro Max: the screen and its bars.
-    private static let phones: [(name: String, layout: SolveLayout)] = [
-        ("SE", 375.0, 667.0, 64.0, 0.0), ("mini", 375, 812, 94, 34), ("15", 393, 852, 103, 34),
-        ("Pro", 402, 874, 106, 34), ("Pro Max", 440, 956, 106, 34),
-    ].map {
-        (
-            $0.0,
-            SolveLayout.make(
-                screen: CGSize(width: $0.1, height: $0.2), safeArea: SolveSafeArea(top: $0.3, bottom: $0.4))
-        )
-    }
+    /// The columns of an iPhone SE and a 17 Pro Max.
+    private static let columns: [CGFloat] = [282, 347]
 
-    private func height(_ view: some View, width: CGFloat) -> CGFloat {
+    private func image(_ view: some View, width: CGFloat) -> CGSize {
         let renderer = ImageRenderer(content: view.frame(width: width, alignment: .leading))
         renderer.proposedSize = ProposedViewSize(width: width, height: nil)
         renderer.scale = 1
-        return CGFloat(renderer.cgImage?.height ?? 0)
+        return CGSize(width: renderer.cgImage?.width ?? 0, height: renderer.cgImage?.height ?? 0)
     }
 
     private func told(_ count: Int, name: (Int) -> String = { "Person \($0)" }) -> (PersonalitiesTold, EndgamePeople) {
@@ -116,99 +103,87 @@ final class PersonalitySetTests: XCTestCase {
         )
     }
 
-    private func page(_ layout: SolveLayout, offer: CGFloat) -> EndgamePaperPage {
-        let page = EndgameSurface.page(in: layout)
-        return EndgamePaperPage(
-            width: page.frame.width, height: page.frame.height - offer,
-            safeBottom: offer > 0 ? 0 : page.safeBottom, margin: 60, textScale: 1, wideTags: false)
+    private func page(_ width: CGFloat, _ scale: CGFloat) -> EndgamePaperPage {
+        EndgamePaperPage(
+            width: width + 60 + EndgamePaperNumbers.ios.gutter + EndgamePaperNumbers.ios.trailing, height: 300,
+            safeBottom: 34, margin: 60, textScale: scale, wideTags: false)
     }
 
-    private func heights(
-        _ told: PersonalitiesTold, _ people: EndgamePeople, open: Bool, lit: String?, width: CGFloat,
-        scale: CGFloat = 1
-    ) -> [CGFloat] {
-        PersonalitySizes.of(open: open).map { size in
-            height(
-                PersonalityWordsView(
-                    told: told, open: open, lit: lit, people: people, ground: .studio, size: size, scale: scale),
-                width: width)
+    private func words(
+        _ told: PersonalitiesTold, _ people: EndgamePeople, open: Bool, lit: String? = nil, scale: CGFloat = 1,
+        width: CGFloat = 282, onTargets: (([PersonalityTarget.Kind: CGRect]) -> Void)? = nil
+    ) -> some View {
+        PersonalityWordsView(
+            told: told, open: open, lit: lit, people: people, ground: .studio, page: page(width, scale),
+            onTargets: onTargets
+        )
+        .coordinateSpace(.named(TailSpace.name))
+    }
+
+    func test_everyRowIsAFingerTallAndMeetsTheNext_atEveryTextSize() {
+        let (told, people) = told(6)
+        for width in Self.columns {
+            for scale in [0.85, 1, 1.2, 1.35] as [CGFloat] {
+                var found: [PersonalityTarget.Kind: CGRect] = [:]
+                _ = image(words(told, people, open: true, scale: scale, width: width) { found = $0 }, width: width)
+                let rows = (0..<6).compactMap { found[.person("u\($0)")] }
+                XCTAssertEqual(rows.count, 6)
+                for row in rows { XCTAssertGreaterThanOrEqual(row.height, 44, "\(width) at \(scale)") }
+                for (a, b) in zip(rows, rows.dropFirst()) { XCTAssertEqual(a.maxY, b.minY, accuracy: 0.01) }
+            }
         }
     }
 
-    /// The offer as a short page has it (FinishOfferCard.isTight), at its tallest: a question of two
-    /// lines, its buttons, its padding and the space round it.
-    private func offer(_ layout: SolveLayout) -> CGFloat {
-        let page = EndgameSurface.page(in: layout)
-        let card: CGFloat = FinishOfferCard.isTight(page: page, says: true) ? 18 + 40 + 8 + 34 : 24 + 56 + 10 + 34
-        return card + FinishOfferCard.above(isTight: true) + max(12, page.safeBottom)
-    }
-
-    func test_theReadersOwnFitsOnEveryPhone_withTheOfferUp() {
+    func test_everybodyAndTheButtonReportWhereTheyStand_openAndClosed() throws {
         let (told, people) = told(4)
-        for (name, layout) in Self.phones {
-            let p = page(layout, offer: offer(layout))
-            let sizes = heights(told, people, open: false, lit: nil, width: p.column)
-            let place = PersonalityPlace(
-                glassTop: p.glassTop, band: p.numbers.runningLine, bandIsCredits: true, least: sizes.last ?? 0)
-            XCTAssertLessThanOrEqual(sizes.last ?? .infinity, place.height, "\(name): \(sizes) in \(place.height)")
-        }
-    }
-
-    func test_fourPeopleFitWithNoOffer_onEveryPhone() {
-        for (name, layout) in Self.phones {
-            let p = page(layout, offer: 0)
-            let (told, people) = told(4)
-            let sizes = heights(told, people, open: true, lit: "u2", width: p.column)
-            let place = PersonalityPlace(
-                glassTop: p.glassTop, band: p.numbers.runningLine, bandIsCredits: true, least: sizes.last ?? 0)
-            XCTAssertLessThanOrEqual(sizes.last ?? .infinity, place.height, "\(name): \(sizes) in \(place.height)")
-        }
-    }
-
-    func test_twelvePeopleAreSeenThroughAWindow_withWhoeverIsLitInSightUnderIt() {
-        let measured = PersonalityMeasured(line: 40)
-        let window = measured.window(least: 300, in: 150, open: true, reserved: 40, pan: 500)
-        XCTAssertEqual(window?.height, 150 - 40 - PersonalityWordsView.gap)
-        XCTAssertEqual(window?.over, 300 - 40 - PersonalityWordsView.gap - 104)
-        XCTAssertEqual(window?.pan, window?.over, "drawn no further than its end")
-        XCTAssertNil(measured.window(least: 150, in: 150, open: true, reserved: 40, pan: 0))
-        XCTAssertEqual(
-            PersonalityMeasured(line: 0).window(least: 300, in: 150, open: true, reserved: 40, pan: 0)?.height, 150,
-            "with nobody lit the sentence has it all")
-    }
-
-    func test_longNamesAndLargeTextStayInTheirColumn() {
-        let (told, people) = told(3) { _ in "Maximiliana Oyelaran-Whitcombe" }
-        for scale in [1, 1.35] as [CGFloat] {
-            let renderer = ImageRenderer(
-                content: PersonalityWordsView(
-                    told: told, open: true, lit: "u1", people: people, ground: .studio, size: 17, scale: scale))
-            renderer.proposedSize = ProposedViewSize(width: 282, height: nil)
-            renderer.scale = 1
-            XCTAssertLessThanOrEqual(renderer.cgImage?.width ?? .max, 284, "at \(scale)")
-        }
-    }
-
-    func test_everyPartAndTheWayToEveryoneReportWhereTheyStand() throws {
-        guard #available(macOS 15, iOS 18, *) else { throw XCTSkip("the parts are found from iOS 18") }
-        let (told, people) = told(4)
-        var found: [PersonalityTarget.Kind: [CGRect]] = [:]
+        var found: [PersonalityTarget.Kind: CGRect] = [:]
         for open in [false, true] {
-            _ = height(
-                PersonalityWordsView(
-                    told: told, open: open, lit: nil, people: people, ground: .studio, size: 17, scale: 1,
-                    onTargets: { found = $0 }), width: 282)
+            _ = image(words(told, people, open: open) { found = $0 }, width: 282)
             let want: Set<PersonalityTarget.Kind> =
                 open
                 ? [.person("u0"), .person("u1"), .person("u2"), .person("u3"), .everyone]
                 : [.person("u0"), .everyone]
             XCTAssertEqual(Set(found.keys), want)
-            for rects in found.values {
-                for r in rects {
-                    XCTAssertGreaterThan(r.width, 4)
-                    XCTAssertTrue(CGRect(x: -6, y: -6, width: 294, height: 400).contains(r), "\(r)")
-                }
-            }
+            let button = try XCTUnwrap(found[.everyone])
+            XCTAssertGreaterThanOrEqual(button.height, 44)
+            XCTAssertGreaterThanOrEqual(button.width, 44)
+            XCTAssertEqual(button.minX, 0, "it stands at the start of the column, under the rows")
+            for (kind, row) in found where kind != .everyone { XCTAssertLessThan(row.maxY, button.minY) }
+        }
+    }
+
+    /// One person's line is on the page at a time: the reader's until somebody is lit, and then theirs.
+    func test_theLineIsUnderWhoeverIsLit_andNobodyElse() {
+        let (told, people) = told(4)
+        func rows(_ open: Bool, _ lit: String?) -> [CGFloat] {
+            var found: [PersonalityTarget.Kind: CGRect] = [:]
+            _ = image(words(told, people, open: open, lit: lit) { found = $0 }, width: 282)
+            return (0..<4).compactMap { found[.person("u\($0)")]?.height.rounded() }
+        }
+        let nobody = rows(true, nil)
+        XCTAssertEqual(rows(true, "u0"), nobody, "the reader's is there already")
+        let lit = rows(true, "u2")
+        XCTAssertLessThan(lit[0], nobody[0])
+        XCTAssertGreaterThan(lit[2], nobody[2])
+        XCTAssertEqual([lit[1], lit[3]], [nobody[1], nobody[3]])
+        XCTAssertEqual(rows(false, "u2"), rows(false, nil), "with everyone put away the reader's stays")
+    }
+
+    func test_somebodyWhoPlacedNothingHasNoButton() throws {
+        let (_, people) = told(3)
+        let said = (0..<3).map { PersonalitySaid(userId: "u\($0)", name: "a homebody", line: "Placed 2 squares.") }
+        let told = try XCTUnwrap(PersonalitiesTold(said, me: "watcher", tonight: false))
+        var found: [PersonalityTarget.Kind: CGRect] = [:]
+        _ = image(words(told, people, open: false) { found = $0 }, width: 282)
+        XCTAssertEqual(Set(found.keys), [.person("u0"), .person("u1"), .person("u2")])
+    }
+
+    func test_longNamesAndLargeTextStayInTheirColumn() {
+        let (told, people) = told(3) { _ in "Maximiliana Oyelaran-Whitcombe" }
+        for scale in [1, 1.35] as [CGFloat] {
+            var found: [PersonalityTarget.Kind: CGRect] = [:]
+            _ = image(words(told, people, open: true, lit: "u1", scale: scale) { found = $0 }, width: 282)
+            for row in found.values { XCTAssertLessThanOrEqual(row.maxX, 283, "at \(scale)") }
         }
     }
 }

@@ -184,6 +184,8 @@ public final class CrewsModel {
 
     @ObservationIgnored private let unmade = NewCrew()
     @ObservationIgnored private let leavings: CrewLeavings
+    /// The floors that have been looked at, so that going back to one has it as it was.
+    @ObservationIgnored private var floors: [String: CrewFloorModel] = [:]
     /// Something to say that came while the app was behind another.
     @ObservationIgnored private var owed: String?
     /// What the reader is called, and their picture, for the chair of a crew that is not made yet.
@@ -247,7 +249,7 @@ public final class CrewsModel {
         lessMotion: @escaping () -> Bool = { false },
         stands: @escaping (Double) -> Duration = { .seconds($0) },
         stayAwake: @escaping () -> () -> Void = { {} },
-        sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        sleep: (@MainActor (Duration) async throws -> Void)? = nil,
         announce: @escaping @MainActor (_ text: String, _ isUrgent: Bool) -> Void = { _, _ in },
         shelf: CrewsShelfStore = CrewsShelfStore()
     ) {
@@ -256,6 +258,7 @@ public final class CrewsModel {
         self.now = now
         self.lessMotion = lessMotion
         self.stands = stands
+        let sleep = sleep ?? { try await Task.sleep(for: $0) }
         self.sleep = sleep
         self.announce = announce
         leavings = CrewLeavings(undoFor: { stands(8) }, stayAwake: stayAwake, sleep: sleep) { await port.leave($0) }
@@ -265,6 +268,14 @@ public final class CrewsModel {
             // What is on screen is ahead of the list the server last sent.
             self?.feed(.acted)
         }
+    }
+
+    /// A crew's solved puzzles where they lie round its table.
+    public func floor(of crewId: String) -> CrewFloorModel {
+        if let known = floors[crewId] { return known }
+        let floor = CrewFloorModel(crewId: crewId, port: port)
+        floors[crewId] = floor
+        return floor
     }
 
     // MARK: - The account
@@ -328,6 +339,7 @@ public final class CrewsModel {
         (me, owed) = ((nil, nil), nil)
         announced = []
         unmade.forget()
+        floors = [:]
         leavings.forget()
         reading += 1
     }
@@ -732,6 +744,9 @@ public final class CrewsModel {
         timeMessage()
         announce(text, true)
     }
+
+    /// One line for something the crews had no part in: a press on an ask that led nowhere.
+    public func say(_ line: String, isFailure: Bool) { say(line, as: isFailure ? .failure : .plain) }
 
     private func timeMessage() {
         quiet?.cancel()

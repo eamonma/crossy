@@ -55,12 +55,12 @@ public final class PlanModel {
 
     public init(
         port: any PlanPort, shelf: UserDefaults = .standard, now: @escaping () -> Date = { Date() },
-        sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        sleep: (@MainActor (Duration) async throws -> Void)? = nil
     ) {
         self.port = port
         self.shelf = shelf
         self.now = now
-        self.sleep = sleep
+        self.sleep = sleep ?? { try await Task.sleep(for: $0) }
     }
 
     // MARK: What is true

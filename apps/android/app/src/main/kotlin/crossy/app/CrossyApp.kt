@@ -20,6 +20,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -147,6 +148,7 @@ import crossy.ui.AccountIdentity
 import crossy.ui.AccountProvider
 import crossy.ui.AppVersion
 import crossy.ui.displayNameErrorCopy
+import crossy.ui.around.AroundRoom
 import crossy.ui.copy.Copy
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -169,6 +171,8 @@ import crossy.ui.crews.NextGame
 import crossy.ui.crews.NotificationAskSheet
 import crossy.ui.crews.NotificationReason
 import crossy.ui.crews.hasChoice
+import crossy.ui.floor.CrewFloorScreen
+import crossy.ui.floor.FloorStage
 import crossy.ui.plan.LocalPageFoot
 import crossy.ui.plan.PlanCard
 import crossy.ui.plan.PlanCardPlace
@@ -250,6 +254,10 @@ internal sealed interface Screen {
     /** A crew's page, over Rooms. */
     data class Crew(val crewId: String) : Screen
 
+    /** A crew's solved puzzles round its table, over the crew's page. The floor itself is in [stage], and is as it was
+     *  when somebody comes back from a room opened over it. */
+    data class CrewFloor(val crewId: String, val stage: FloorStage) : Screen
+
     /** Slop's poster, over Puzzles, with what is typed on it. */
     data class SlopAsk(val prompt: SlopPrompt) : Screen
 
@@ -260,8 +268,17 @@ internal sealed interface Screen {
 /** How long the bar for a held invite stands, before the reader's own accessibility timeout lengthens it. */
 private const val INVITE_SAID_MS = 10_000L
 
-/** Slop's pages are painted to the edges, and read the insets of the system bars themselves. */
-private val Screen.isPainted: Boolean get() = this is Screen.SlopAsk || this is Screen.SlopWait
+/** Slop's pages and a crew's floor are painted to the edges, and read the insets of the system bars themselves. */
+private val Screen.isPainted: Boolean get() = this is Screen.SlopAsk || this is Screen.SlopWait || this is Screen.CrewFloor
+
+/** The floor somebody will come back to, from here or from the rooms opened over it. */
+internal val Screen.floor: FloorStage?
+    get() = when (this) {
+        is Screen.CrewFloor -> stage
+        is Screen.Room -> from.floor
+        is Screen.SlopWait -> from.floor
+        else -> null
+    }
 
 /** Where system back goes from this screen, or null when back is the system's (the gates and the
  *  shell home, where leaving the app is the platform's call). A room, Join and New game sit over the
@@ -271,6 +288,7 @@ internal fun Screen.backDestination(): Screen? = when (this) {
     is Screen.Room -> from
     is Screen.Settings -> from
     is Screen.SlopWait -> from
+    is Screen.CrewFloor -> Screen.Crew(crewId)
     Screen.Create, is Screen.Crew, is Screen.SlopAsk -> Screen.Shell
     Screen.SignIn, Screen.Arrival, is Screen.Onboarding, Screen.Shell -> null
 }
@@ -323,13 +341,14 @@ fun CrossyApp(
         mutableStateOf<Screen>(if (session.isSignedIn) Screen.Arrival else Screen.SignIn)
     }
     // Slop's pages are dark behind the status bar whatever the theme is, and the poster down to its foot.
-    SystemBarsFollow(ground.isDark || screen is Screen.SlopAsk, isDarkAbove = ground.isDark || screen.isPainted)
+    SystemBarsFollow(ground.isDark || screen is Screen.SlopAsk, isDarkAbove = ground.isDark || (screen.isPainted && screen !is Screen.CrewFloor))
     // The selected shell tab, held here (not inside the shell) so a room round trip returns to the
     // tab it was opened from: opening a room sets screen = Room (the shell leaves composition), and
     // the exit sets screen = Shell with this tab still standing (iOS's per-tab return). Reset to
     // Rooms on sign-out, so the next sign-in lands home.
     var tab by remember { mutableStateOf(ShellTab.ROOMS) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val reader = LocalAccessibilityManager.current
     // The caller's personal reaction set (Wave 8.5; D25), held at the shell root so it survives across
     // screens: seeded from GET /me at arrival (null = the default five), updated when Settings saves,
@@ -498,13 +517,22 @@ fun CrossyApp(
     fun openGame(gameId: String, arrival: CrewsArrival = CrewsArrival.JOINED) {
         // Already in: its notification was still up.
         if ((screen as? Screen.Room)?.gameId == gameId) return
-        val from = screen.takeIf { it is Screen.Crew } ?: Screen.Shell
+        val from = screen.takeIf { it is Screen.Crew || it is Screen.CrewFloor } ?: Screen.Shell
         scope.launch {
             runCatching { session.api.game(gameId) }
                 .onSuccess { openRoom(it, completedAt = null, abandonedAt = null, from = from, arrival = arrival) }
-                .onFailure { if (it !is CancellationException) crews.say(it.arrivalFailure().sentence) }
+                .onFailure {
+                    from.floor?.comeBack()
+                    if (it !is CancellationException) crews.say(it.arrivalFailure().sentence)
+                }
         }
     }
+    fun openFloor(crewId: String) {
+        screen = Screen.CrewFloor(crewId, FloorStage(context))
+    }
+    // Nobody can come back to it any more, so what it is drawn with goes.
+    val floor = screen.floor
+    DisposableEffect(floor) { onDispose { floor?.close() } }
     fun openCrew(crewId: String) {
         joinPrefill = null
         tab = ShellTab.ROOMS
@@ -603,6 +631,10 @@ fun CrossyApp(
                 // A waiting room lifts off the room it has become, whose board stands in the same place.
                 if (initialState is Screen.SlopWait && targetState is Screen.Room) {
                     ContentTransform(EnterTransition.None, fadeOut(tween(160)), targetContentZIndex = -1f)
+                } else if (initialState is Screen.CrewFloor || targetState is Screen.CrewFloor) {
+                    // The floor is drawn under the page and not in it, so it cannot be faded or made smaller. What
+                    // comes is faded in over what was, which stands until then.
+                    ContentTransform(fadeIn(tween(220)), ExitTransition.KeepUntilTransitionsFinished, targetContentZIndex = 1f, sizeTransform = null)
                 } else {
                     (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.96f)) togetherWith
                         (fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.98f))
@@ -732,6 +764,11 @@ fun CrossyApp(
                         onStart = { choosePuzzle(NextGame(crewId = it)) },
                         onHome = { screen = Screen.Shell },
                         notifications = phone.onCrewPage(turnOnNotifications),
+                        onFloor = ::openFloor,
+                    )
+
+                    is Screen.CrewFloor -> CrewFloorScreen(
+                        s.crewId, crews, s.stage, onRoom = { openGame(it) }, onBack = { screen = Screen.Crew(s.crewId) },
                     )
 
                     is Screen.SlopAsk -> SlopAskScreen(
@@ -1965,7 +2002,9 @@ private fun RoomHost(
             swipeTuning = navPrefs.swipeSensitivity.tuning,
             markStyle = navPrefs.boardMarkStyle,
             makesRoom = navPrefs.makesRoom,
-            crewArrival = remember(crew, arrival, selfUserId) { arrival?.inRoom(crew, selfUserId) },
+            around = remember(gameId, crew, session, landing) {
+                gameId?.let { AroundRoom(opensAs = it.takeIf { landing == null }, colours = roomColours(session.api, it, crew)) }
+            },
             crewFinish = crewFinish,
             landing = landing,
             haptics = haptics,

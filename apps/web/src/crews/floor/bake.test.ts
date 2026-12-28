@@ -1,14 +1,6 @@
 // A puzzle as the numbers the shader reads. INV-6: whose square and when, and nothing of what is in it.
 import { describe, expect, it } from "vitest";
-import {
-  BLOCKS,
-  FIELD,
-  NO_SLOT,
-  blocksOf,
-  fieldOf,
-  fillOf,
-  squaresOf,
-} from "./bake";
+import { BLOCKS, FIELD, NO_SLOT, blocksOf, fieldOf, squaresOf } from "./bake";
 import type { Rgb } from "./bake";
 import { tile } from "./floor.test-util";
 
@@ -100,10 +92,4 @@ describe("its black squares", () => {
     const mean = all.reduce((a, b) => a + b, 0) / 255 / BLOCKS ** 2;
     expect(mean).toBeCloseTo(share, 2);
   });
-});
-
-it("a daily fills its slab, and a mini is set into it", () => {
-  expect(fillOf(15)).toBe(1);
-  expect(fillOf(21)).toBe(1);
-  expect(fillOf(5)).toBeLessThan(0.5);
 });

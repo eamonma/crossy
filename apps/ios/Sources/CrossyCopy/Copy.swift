@@ -195,6 +195,130 @@ public enum Copy {
         }
     }
 
+    public enum asking {
+        public enum menu {
+            /// Show everyone here
+            /// Note: First item in the menu of a held clue. It calls the room to the clue, which lights the clue up for everybody who is in the room now. The heading over it is the clue's name and text.
+            public static var everyone: String { CopyTable.string("asking.menu.everyone", "Asking") }
+
+            /// Ask one person
+            /// Note: Heading in the same menu over the faces and names of the other people of the room, those who are away first. Left out when the reader is alone in the room. Pressing a name asks that person about the clue.
+            public static var people: String { CopyTable.string("asking.menu.people", "Asking") }
+
+            /// Ask {name} about {label}
+            /// Note: Spoken label of one person in that menu, on the list of people from the reader's crews, and on a face beside the line that says the room was called. Pressing asks the person. name is the person's, label the clue's name, like "36 Down".
+            public static func person(name: String, label: String) -> String {
+                CopyTable.format("asking.menu.person", "Asking", name, label)
+            }
+
+            /// Ask someone from your crews
+            /// Note: Last item in the menu of a held clue. It opens a list of people who share a crew with the reader and are not in the room. Left out when there is nobody.
+            public static var crews: String { CopyTable.string("asking.menu.crews", "Asking") }
+
+            /// Ask about {label}
+            /// Note: Names the action that opens the menu of a clue without holding, for VoiceOver, TalkBack and the keyboard, and the heading of the list of people from the reader's crews. label is the clue's name, like "36 Down".
+            public static func ask(label: String) -> String {
+                CopyTable.format("asking.menu.ask", "Asking", label)
+            }
+        }
+
+        public enum crews {
+            /// Whomever you ask can join the room.
+            /// Note: One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link.
+            public static var note: String { CopyTable.string("asking.crews.note", "Asking") }
+        }
+
+        /// Asked {name} about {label}
+        /// Note: One quiet line for the person who asked, for a couple of seconds. The same words whatever becomes of the question, and nothing follows. name is the person asked, label the clue's name, like "36 Down".
+        public static func sent(name: String, label: String) -> String {
+            CopyTable.format("asking.sent", "Asking", name, label)
+        }
+
+        public enum failed {
+            /// You just asked {name}. Give {name} a minute.
+            /// Note: Shown in place of the line that says who was asked, when the reader asked the same person less than a minute ago. name is that person.
+            public static func soon(name: String) -> String {
+                CopyTable.format("asking.failed.soon", "Asking", name)
+            }
+
+            /// Give everyone a minute.
+            /// Note: Shown when the reader asked many people in one minute, and the last one was not the same person as before.
+            public static var often: String { CopyTable.string("asking.failed.often", "Asking") }
+
+            /// {name} isn't in the room or in your crews.
+            /// Note: Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person.
+            public static func person(name: String) -> String {
+                CopyTable.format("asking.failed.person", "Asking", name)
+            }
+        }
+
+        /// {names} asked you about {label}
+        /// Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
+        public static func asked(names: String, label: String) -> String {
+            CopyTable.format("asking.asked", "Asking", names, label)
+        }
+
+        /// {names} asked you about {label}: {clue}
+        /// Note: Spoken by a screen reader, quietly and never over the person's own typing, when somebody asks while the reader is in the room. names and label as in asking.asked; clue is the clue's text.
+        public static func askedClue(names: String, label: String, clue: String) -> String {
+            CopyTable.format("asking.askedClue", "Asking", names, label, clue)
+        }
+
+        /// {names} asked you
+        /// Note: Short form on the clue itself, where the clue's name stands beside the line already. names as in asking.asked. Leave out the words and keep the faces when there is no room.
+        public static func tag(names: String) -> String {
+            CopyTable.format("asking.tag", "Asking", names)
+        }
+
+        /// Go to {label}
+        /// Note: Spoken label of the line that says who asked, when the reader's cursor is on another clue. It moves the reader's own cursor. label is the clue's name, like "36 Down".
+        public static func goTo(label: String) -> String {
+            CopyTable.format("asking.goTo", "Asking", label)
+        }
+
+        public enum arrived {
+            /// {label} is filled in now.
+            /// Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter, put in since the question. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
+            public static func filledIn(label: String) -> String {
+                CopyTable.format("asking.arrived.filledIn", "Asking", label)
+            }
+        }
+
+        /// Too late. The puzzle is over, or whoever asked has left.
+        /// Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.
+        public static var ended: String { CopyTable.string("asking.ended", "Asking") }
+
+        public enum home {
+            /// {count, plural, one {{names} asked you about {count} clue} other {{names} asked you about {count} clues}}
+            /// Note: On a room's card on home, when more than one clue waits for the reader in the room. One clue is asking.asked, which names the clue. names is everybody who asked, joined with common.list; count is how many clues.
+            public static func many(names: String, count: Int) -> String {
+                CopyTable.format("asking.home.many", "Asking", names, count)
+            }
+
+            /// Join
+            /// Note: Button on the card of a room the reader is asked in and not in yet. It brings the reader into the room, on the clue. The card names the room.
+            public static var join: String { CopyTable.string("asking.home.join", "Asking") }
+        }
+
+        public enum mute {
+            /// No notifications when someone asks you about a clue.
+            /// Note: One quiet line under Mute this room where that is a switch in a room's menu, on when the room is muted.
+            public static var footer: String { CopyTable.string("asking.mute.footer", "Asking") }
+
+            /// Mute this room
+            /// Note: Button under the notification of an iPhone and an Android phone, on a room's card on home, and on web in a room's menu. On a phone also the name of a switch in the room's menu, over asking.mute.footer. No phone is sent anything more about the clues of the room. The question stays in the room and on home, and whoever asked is not told.
+            public static var mute: String { CopyTable.string("asking.mute.mute", "Asking") }
+
+            /// Unmute this room
+            /// Note: Takes the place of Mute this room once the room is muted, on the room's card and in the room's menu.
+            public static var unmute: String { CopyTable.string("asking.mute.unmute", "Asking") }
+
+            /// Room muted
+            /// Note: One quiet line after Mute this room was pressed inside Crossy, for a couple of seconds.
+            public static var muted: String { CopyTable.string("asking.mute.muted", "Asking") }
+        }
+    }
+
     public enum check {
         /// Check puzzle
         /// Note: The control that checks the puzzle, in the room's actions (web) or facts sheet (iOS, Android). Alone in the room, a tap opens a confirmation; with others, a hold asks the room. It stays off until every square is filled.
@@ -727,6 +851,116 @@ public enum Copy {
             public static var startFirst: String { CopyTable.string("crews.page.startFirst", "Crews") }
         }
 
+        public enum laid {
+            /// {count, plural, one {See # puzzle} other {See all # puzzles}}
+            /// Note: Button over the picture of a crew's solved puzzles on its page. It gives the picture the whole screen. count is how many puzzles the crew has solved.
+            public static func see(count: Int) -> String {
+                CopyTable.format("crews.laid.see", "Crews", count)
+            }
+
+            /// Back to {name}
+            /// Note: Spoken label of the button that leads from the whole screen back to a crew's page. On screen it has the crew's name alone. name is the crew's.
+            public static func leave(name: String) -> String {
+                CopyTable.format("crews.laid.leave", "Crews", name)
+            }
+
+            /// {date}, in {time}
+            /// Note: Line under a solved puzzle's name. date is the day it was solved, as "22 December 2026", and time how long it took, as "41 minutes".
+            public static func solvedOn(date: String, time: String) -> String {
+                CopyTable.format("crews.laid.solvedOn", "Crews", date, time)
+            }
+
+            /// {placed} of {count} squares
+            /// Note: The same line while a puzzle is played back. placed is how many squares are filled in so far.
+            public static func squares(placed: Int, count: Int) -> String {
+                CopyTable.format("crews.laid.squares", "Crews", placed, count)
+            }
+
+            /// No. {number}
+            /// Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
+            public static func number(number: Int) -> String {
+                CopyTable.format("crews.laid.number", "Crews", number)
+            }
+
+            /// Only people who were there can open this puzzle.
+            /// Note: On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle.
+            public static var closed: String { CopyTable.string("crews.laid.closed", "Crews") }
+
+            /// Put the puzzle back
+            /// Note: Button while a solved puzzle is held up large.
+            public static var back: String { CopyTable.string("crews.laid.back", "Crews") }
+
+            /// Turn the puzzle over
+            /// Note: Button beside that. The puzzle's back has a record on it, with who was there round it.
+            public static var turn: String { CopyTable.string("crews.laid.turn", "Crews") }
+
+            /// How much of the puzzle is filled in
+            /// Note: Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square.
+            public static var play: String { CopyTable.string("crews.laid.play", "Crews") }
+
+            /// Play every puzzle
+            /// Note: Button that plays all of a crew's solved puzzles, one after another in the order they were solved.
+            public static var playAll: String { CopyTable.string("crews.laid.playAll", "Crews") }
+
+            /// Show all puzzles
+            /// Note: Button while only some of a crew's solved puzzles are in view.
+            public static var showAll: String { CopyTable.string("crews.laid.showAll", "Crews") }
+
+            /// Sound
+            /// Note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
+            public static var sound: String { CopyTable.string("crews.laid.sound", "Crews") }
+
+            /// Sound on
+            /// Note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
+            public static var soundOn: String { CopyTable.string("crews.laid.soundOn", "Crews") }
+
+            /// Sound off
+            /// Note: The same when it turned the sound off.
+            public static var soundOff: String { CopyTable.string("crews.laid.soundOff", "Crews") }
+
+            /// {title}, {date}
+            /// Note: Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day.
+            public static func earned(title: String, date: String) -> String {
+                CopyTable.format("crews.laid.earned", "Crews", title, date)
+            }
+
+            /// Go back to an earlier puzzle
+            /// Note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
+            public static var goBack: String { CopyTable.string("crews.laid.goBack", "Crews") }
+
+            /// Turn the rim to go back.
+            /// Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
+            public static var turnBack: String { CopyTable.string("crews.laid.turnBack", "Crews") }
+
+            /// Today
+            /// Note: Said in place of a date when every solved puzzle is shown.
+            public static var today: String { CopyTable.string("crews.laid.today", "Crews") }
+
+            /// Before the first puzzle
+            /// Note: The same when the picture has been taken back past the first puzzle and none is shown.
+            public static var before: String { CopyTable.string("crews.laid.before", "Crews") }
+
+            /// {count, plural, one {# puzzle} other {# puzzles}}
+            /// Note: Under that date. count is how many puzzles the crew had solved by then.
+            public static func shown(count: Int) -> String {
+                CopyTable.format("crews.laid.shown", "Crews", count)
+            }
+
+            /// {title} was the newest.
+            /// Note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
+            public static func newest(title: String) -> String {
+                CopyTable.format("crews.laid.newest", "Crews", title)
+            }
+
+            /// Show a list of solved puzzles
+            /// Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
+            public static var list: String { CopyTable.string("crews.laid.list", "Crews") }
+
+            /// Hide the list
+            /// Note: The same button while the list is shown.
+            public static var hideList: String { CopyTable.string("crews.laid.hideList", "Crews") }
+        }
+
         public enum time {
             /// under a minute
             /// Note: How long a puzzle took, inside a sentence. "Solved 2 days ago, in under a minute."
@@ -748,6 +982,24 @@ public enum Copy {
             /// Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
             public static func hoursMinutes(hours: String, minutes: String) -> String {
                 CopyTable.format("crews.time.hoursMinutes", "Crews", hours, minutes)
+            }
+
+            public enum brief {
+                /// under 1 min
+                /// Note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+                public static var underMinute: String { CopyTable.string("crews.time.brief.underMinute", "Crews") }
+
+                /// {count} min
+                /// Note: The same as crews.time.minutes, there.
+                public static func minutes(count: Int) -> String {
+                    CopyTable.format("crews.time.brief.minutes", "Crews", count)
+                }
+
+                /// {count} hr
+                /// Note: The same as crews.time.hours, there.
+                public static func hours(count: Int) -> String {
+                    CopyTable.format("crews.time.brief.hours", "Crews", count)
+                }
             }
         }
 
@@ -1397,7 +1649,7 @@ public enum Copy {
 
         public enum finish {
             /// Make a crew with {names}?
-            /// Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+            /// Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
             public static func title(names: String) -> String {
                 CopyTable.format("crews.finish.title", "Crews", names)
             }
@@ -1467,10 +1719,6 @@ public enum Copy {
             /// Make a crew
             /// Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
             public static var keep: String { CopyTable.string("crews.finish.keep", "Crews") }
-
-            /// Hide offer
-            /// Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
-            public static var close: String { CopyTable.string("crews.finish.close", "Crews") }
 
             public enum name {
                 /// Make a crew
@@ -2995,8 +3243,12 @@ public enum Copy {
         }
 
         /// Everyone
-        /// Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+        /// Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
         public static var everyone: String { CopyTable.string("personality.everyone", "Personality") }
+
+        /// Only you
+        /// Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
+        public static var onlyYou: String { CopyTable.string("personality.onlyYou", "Personality") }
 
         /// What everyone was like
         /// Note: Spoken name of the part of a finished room that says what each person was like. Not visible.
@@ -3686,7 +3938,7 @@ public enum Copy {
             }
 
             /// See everyone round the board
-            /// Note: VoiceOver action on the faces at the top of a room, where a press without VoiceOver steps back from the board to everyone round it. Not visible.
+            /// Note: Screen reader action on the faces at the top of a room, where a press without a screen reader steps back from the board to everyone round it. Not visible.
             public static var step: String { CopyTable.string("room.around.step", "Room") }
         }
 
