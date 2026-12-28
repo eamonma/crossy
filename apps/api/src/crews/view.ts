@@ -1,7 +1,7 @@
 // A crew as one person in it sees it (PROTOCOL.md section 12d). Nothing here says anything about
 // another person but what `CrewPerson` holds: not that they muted the crew, nor that it is quiet for
 // them, nor that they pressed Not now.
-import { longestIn } from "@crossy/protocol";
+import { longestIn, mayRemovePuzzle } from "@crossy/protocol";
 import type {
   Crew,
   CrewBrief,
@@ -9,6 +9,7 @@ import type {
   CrewPage,
   CrewPuzzleSolved,
   CrewSolve,
+  RoomCrew,
 } from "@crossy/protocol";
 import type { AppDeps } from "../context";
 import type { Db } from "../db/client";
@@ -20,13 +21,14 @@ import {
   chairsIn,
   chairsOf,
   crewsWithSwitch,
+  keptIn,
   lastSolved,
   liveToken,
   personOf,
   roomsOn,
   roomsSolved,
 } from "./repository";
-import type { Chair, SolveFacts } from "./repository";
+import type { Chair, KeptFacts, SolveFacts } from "./repository";
 import { makingIn, roomsMaking } from "./wait-rows";
 
 /** Solved puzzles on one page. */
@@ -49,6 +51,20 @@ export function solveOf(
   const by = chairs.map((c) => c.userId).filter((id) => seated.includes(id));
   return { seconds, by, others: seated.length - by.length };
 }
+
+/** Whether somebody may take one of a crew's puzzles out (`mayRemovePuzzle`). */
+export const canRemovePuzzle = (
+  chairs: readonly Chair[],
+  you: string,
+  { startedBy, withCrew, solved }: KeptFacts,
+): boolean =>
+  mayRemovePuzzle({
+    you,
+    crew: chairs.flatMap((c) => (c.joinedAt === null ? [] : c.userId)),
+    startedBy,
+    withCrew,
+    solved,
+  });
 
 /** The crews a person is in, or those of `crewIds` they are in, most recently played first. */
 export async function crewsSeenBy(
@@ -164,6 +180,7 @@ export async function crewGames(
       ...solveOf(chairs, room),
       completedAt: room.completedAt,
       open: room.open,
+      canRemovePuzzle: canRemovePuzzle(chairs, viewer, room),
       slop: slops.get(room.puzzleId) ?? null,
     })),
     nextBefore:
@@ -196,4 +213,24 @@ export async function crewBriefFor(
   if (crew === undefined) return null;
   const chairs = await chairsIn(db, crewId);
   return { crewId, name: crew.name, people: chairs.map(personOf) };
+}
+
+/** The crew a room is of, with whether this reader may take it out. Null for a room of none, and for
+ * someone who is not in it. */
+export async function roomCrewFor(
+  db: Db,
+  gameId: string,
+  viewer: string,
+): Promise<RoomCrew | null> {
+  const kept = await keptIn(db, gameId);
+  if (kept === null || kept.crewId === null) return null;
+  const [crew] = await crewsWithSwitch(db, viewer, [kept.crewId]);
+  if (crew === undefined) return null;
+  const chairs = await chairsIn(db, kept.crewId);
+  return {
+    crewId: kept.crewId,
+    name: crew.name,
+    people: chairs.map(personOf),
+    canRemovePuzzle: canRemovePuzzle(chairs, viewer, kept),
+  };
 }

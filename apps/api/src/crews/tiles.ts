@@ -1,11 +1,15 @@
 // A crew's solved puzzles laid out round its table, for everyone in it (PROTOCOL.md section 12d, "Puzzles
 // laid out"). A puzzle is laid the first time anyone asks after it is solved: its place is chosen, who
-// placed each square is worked out from the room's log, and both are kept for good (`crew_tiles`). So a
+// placed each square is worked out from the room's log, and both are kept (`crew_tiles`). So a
 // page reads fifty rows, and a crew that opens its page for the first time with a year behind it waits
 // once.
 //
 // A place is kept twice: as one square of a grid, for apps from before stones, and as a stone of the
 // puzzle's own size. One laid before there were stones is given its own the next time anyone asks.
+//
+// A puzzle that is taken out of the crew gives its place up and leaves a gap in the stored numbers. What is
+// sent counts from 1 with none left out, in the same order: every app, the ones already installed too,
+// takes a number for the puzzle's place in the order laid.
 //
 // The rarest title of each room comes from its stored picks (archive/picks.ts), which are chosen once too.
 //
@@ -54,9 +58,17 @@ export async function crewTiles(
   if (!chairs.some((c) => c.userId === viewer && c.joinedAt !== null))
     return null;
   const places = await layWhatIsNew(deps.db, crewId);
-  // One more than a page, to know whether there is another.
-  const laid = await tilesOf(deps.db, crewId, viewer, before, TILES_A_PAGE + 1);
-  const page = laid.slice(0, TILES_A_PAGE);
+  /** Each puzzle's number as it is sent, by the one it is stored under. */
+  const sent = new Map(places.map((one, i) => [one.number, i + 1]));
+  // Past the last there is nothing to leave out, as for the first page.
+  const from =
+    before === null ? null : (places[Math.max(before, 1) - 1]?.number ?? null);
+  // One laid since `places` was read waits for the next look.
+  const page = (
+    await tilesOf(deps.db, crewId, viewer, from, TILES_A_PAGE)
+  ).filter((tile) => sent.has(tile.number));
+  const last = page.at(-1);
+  const lastSent = last === undefined ? 1 : sent.get(last.number)!;
   const crew = chairs.map((chair) => chair.userId);
   const titles = await rarestTitles(
     deps.db,
@@ -73,7 +85,7 @@ export async function crewTiles(
         ...tile.face,
         ...solveOf(chairs, tile),
         ...paintingFor(painting, crew),
-        number: tile.number,
+        number: sent.get(tile.number)!,
         at: tile.at,
         stone: tile.stone,
         completedAt: tile.completedAt,
@@ -82,8 +94,8 @@ export async function crewTiles(
       };
     }),
     places: places.map(placeOf),
-    stones: places.map((one) => ({ number: one.number, ...stoneOf(one) })),
-    nextBefore: laid.length > TILES_A_PAGE ? page.at(-1)!.number : null,
+    stones: places.map((one, i) => ({ number: i + 1, ...stoneOf(one) })),
+    nextBefore: lastSent > 1 ? lastSent : null,
   };
 }
 

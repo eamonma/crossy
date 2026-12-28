@@ -158,6 +158,15 @@ messages:
   crews.page.together.more:
     text: Show older puzzles
     note: Button under a crew's solved puzzles. It adds ten more to the list.
+  crews.page.removePuzzle:
+    text: Remove puzzle from crew…
+    opensConfirmation: true
+    note: Button that takes a solved puzzle out of its crew, in the finished room and in the crew's list of solved puzzles. It opens a question before anything happens. Only somebody who may do it has the button.
+  crews.page.removePuzzleNamed:
+    text: "Remove {puzzle} from crew…"
+    args: { puzzle: string }
+    opensConfirmation: true
+    note: Spoken label of the same button in the list, where each puzzle has one. puzzle is the puzzle's title.
   # A crew's solved puzzles laid out round its table, each in the colours of whoever solved it, with a crystal on
   # the table to look at them by. No text here calls them tiles, a table or a floor.
   crews.laid.see:
@@ -430,6 +439,24 @@ messages:
     text: "Remove {name}"
     args: { name: string }
     note: Button that removes the person.
+  crews.confirm.removePuzzle.title:
+    text: "Remove {puzzle} from {crew}?"
+    args: { puzzle: string, crew: string }
+    note: Heading of the question before taking a solved puzzle out of a crew. puzzle is its title, crew the crew's name.
+  crews.confirm.removePuzzle.titleUnnamed:
+    text: "Remove {puzzle} from your crew with {crew}?"
+    args: { puzzle: string, crew: string }
+    note: The same heading for a crew nobody has named. crew is its people's names.
+  crews.confirm.removePuzzle.titleAlone:
+    text: "Remove {puzzle} from your crew?"
+    args: { puzzle: string }
+    note: The same heading for a crew nobody has named with nobody else in it now.
+  crews.confirm.removePuzzle.body:
+    text: Everyone who solved the puzzle keeps the room. Nobody is notified.
+    note: Under Remove the puzzle from the crew?
+  crews.confirm.removePuzzle.yes:
+    text: Remove puzzle
+    note: Button that takes the puzzle out of the crew.
   crews.confirm.takeBack.title:
     text: "Withdraw the invitation to {name}?"
     args: { name: string }
@@ -470,6 +497,10 @@ messages:
     text: "{name} was removed from the crew."
     args: { name: string }
     note: Toast after removing a person from a crew.
+  crews.said.puzzleRemoved:
+    text: "{puzzle} was removed from the crew."
+    args: { puzzle: string }
+    note: Toast after taking a solved puzzle out of a crew, in the finished room or in the crew's list.
   crews.said.takenBack:
     text: "Invitation to {name} withdrawn."
     args: { name: string }
@@ -480,6 +511,10 @@ messages:
 
   # Failures
 
+  crews.error.removePuzzle:
+    text: "Couldn't remove {puzzle} from the crew."
+    args: { puzzle: string }
+    note: Shown when Undo, or removing a puzzle from a crew, did not work and nothing says why.
   crews.error.limit:
     text: You're in 20 crews, the most anyone can be in. Leave a crew first.
     note: Shown when making or joining a crew is refused because the reader is in too many.
@@ -746,7 +781,7 @@ messages:
     note: Toast after Not now, with Undo for six seconds.
   crews.said.undo:
     text: Undo
-    note: Button on that toast, and on the line that says the reader left a crew. The invitation goes back to the top of home, or the reader is back in the crew.
+    note: Button on that toast, on the line that says the reader left a crew, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, or the puzzle is taken out of the crew.
   crews.error.withdrawn:
     text: The invitation was withdrawn.
     note: Shown when answering an invitation that is no longer there for the reader.
@@ -814,7 +849,7 @@ messages:
     note: Under Make a crew with these people. What a crew is for.
   crews.finish.again:
     text: Solve another puzzle?
-    note: Heading of the same place in a crew's room, for someone alone in a crew nobody has named.
+    note: Heading of the same place in a crew's room, for someone alone in a crew nobody has named. Also where the reader shares a crew with some of the people who solved this puzzle, and these people are not that crew.
   crews.finish.againWith:
     text: "Solve another puzzle with {crew}?"
     args: { crew: string }
@@ -851,6 +886,62 @@ messages:
     text: "Couldn't invite {names} to the crew."
     args: { names: string }
     note: Shown at the finish when someone could not be added to the crew. It gives no reason, because the reason may be private.
+
+  # Adding the puzzle that was just solved to a crew. A row of its own above the next puzzle, for as long as no
+  # crew has the puzzle. puzzle is the puzzle's title.
+
+  crews.finish.puzzle.title:
+    text: "Add {puzzle} to {crew}?"
+    args: { puzzle: string, crew: string }
+    note: Heading of the row when the reader has one crew that this puzzle can be added to. crew is its name. Pressing the button adds the puzzle at once.
+  crews.finish.puzzle.titleUnnamed:
+    text: "Add {puzzle} to your crew with {crew}?"
+    args: { puzzle: string, crew: string }
+    note: The same heading for a crew nobody has named. crew is its people's names, as in "Add Tuesday Mini to your crew with Theo and Priya?"
+  crews.finish.puzzle.titleMany:
+    text: "Add {puzzle} to a crew?"
+    args: { puzzle: string }
+    note: The same heading when there is more than one crew, each with a button of its own.
+  crews.finish.puzzle.body:
+    text: "{names} will see who solved which squares. No letters."
+    args: { names: string }
+    note: Under Add the puzzle to the crew? names is the people in the crew who did not solve this puzzle with the reader. Left out when everyone in the crew did. They see each square in the colour of whoever filled it, and never a letter.
+  crews.finish.puzzle.bodyMany:
+    text: People in the crew will see who solved which squares. No letters.
+    note: The same line when there is more than one crew. Left out when nobody in any of them was missing.
+  crews.finish.puzzle.add:
+    text: "Add puzzle to {crew}"
+    args: { crew: string }
+    note: Button that adds the puzzle to the crew. With more than one crew, each has this button. crew is its name.
+  crews.finish.puzzle.addUnnamed:
+    text: "Add puzzle to crew with {crew}"
+    args: { crew: string }
+    note: The same button for a crew nobody has named. crew is its people's names.
+  crews.finish.puzzle.joined:
+    text: "{puzzle} is in {crew}."
+    args: { puzzle: string, crew: string }
+    note: The row once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
+  crews.finish.puzzle.joinedUnnamed:
+    text: "{puzzle} is in your crew with {crew}."
+    args: { puzzle: string, crew: string }
+    note: The same for a crew nobody has named. crew is its people's names.
+  crews.finish.puzzle.joinedAlone:
+    text: "{puzzle} is in your crew."
+    args: { puzzle: string }
+    note: The same for a crew nobody has named with nobody else in it now.
+  crews.finish.puzzle.first:
+    text: "Someone else added {puzzle} first."
+    args: { puzzle: string }
+    note: Under the line above, for somebody who pressed a moment later and had chosen another crew. Only said when the reader is in the crew that has the puzzle.
+  crews.finish.puzzle.failed:
+    text: "Couldn't add {puzzle} to {crew}."
+    args: { puzzle: string, crew: string }
+    note: Shown when the puzzle was not added. It gives no reason, because another crew may have the puzzle and the reader may not be in that crew. crew is its name.
+  crews.finish.puzzle.failedUnnamed:
+    text: "Couldn't add {puzzle} to your crew with {crew}."
+    args: { puzzle: string, crew: string }
+    note: The same for a crew nobody has named. crew is its people's names.
+
   crews.finish.pick:
     text: Choose next puzzle
     note: Second button at the finish. It opens New game with everyone from this puzzle chosen, and starting that game makes the crew too.

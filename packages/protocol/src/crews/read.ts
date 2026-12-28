@@ -56,6 +56,7 @@ import type {
   NameCrewRequest,
   PassedInvitation,
   PuzzleInvitation,
+  RoomCrew,
   WaitInvitation,
   WaitingInvitation,
 } from "./wire";
@@ -113,6 +114,15 @@ function solve(o: Fields): CrewSolve {
   };
 }
 
+/** A server from before puzzles could be taken out does not say, and has no way to. */
+const mayRemove = (o: Fields): boolean =>
+  check(o.canRemovePuzzle, optional(isFlag)) ?? false;
+
+function roomCrew(value: unknown): RoomCrew {
+  const o = fields(value);
+  return { ...brief(o), canRemovePuzzle: mayRemove(o) };
+}
+
 function puzzleSolved(value: unknown): CrewPuzzleSolved {
   const o = fields(value);
   return {
@@ -121,6 +131,7 @@ function puzzleSolved(value: unknown): CrewPuzzleSolved {
     completedAt: check(o.completedAt, isTime),
     open: check(o.open, isFlag),
     slop: slopOf(o),
+    canRemovePuzzle: mayRemove(o),
   };
 }
 
@@ -244,9 +255,24 @@ export function readCrewGames(value: unknown): CrewGames | null {
   return attempt(() => games(fields(value)));
 }
 
-/** The `crew` of `POST /crews`, `PATCH /crews/{id}` and `POST /crews/{id}/people`. */
+/** The `crew` of `PATCH /crews/{id}`. */
 export function readCrewAnswer(value: unknown): Crew | null {
   return attempt(() => crew(fields(value).crew));
+}
+
+/** `POST /crews` and `POST /crews/{id}/people`. `puzzleIn` is undefined where the server does not say. */
+export function readCrewAndPuzzle(
+  value: unknown,
+): { readonly crew: Crew; readonly puzzleIn?: RoomCrew | null } | null {
+  return attempt(() => {
+    const o = fields(value);
+    return {
+      crew: crew(o.crew),
+      ...(o.puzzleIn !== undefined && {
+        puzzleIn: o.puzzleIn === null ? null : roomCrew(o.puzzleIn),
+      }),
+    };
+  });
 }
 
 /** The `link` of `POST /crews/{id}/link`. */

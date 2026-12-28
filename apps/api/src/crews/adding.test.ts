@@ -194,7 +194,7 @@ describe("adding people to a crew (PROTOCOL.md section 12d)", () => {
     const res = await add(theo!, crewId, gameId, oskar!, guest, lena!);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { crew: Crew };
-    expect(Object.keys(body)).toEqual(["crew"]);
+    expect(Object.keys(body)).toEqual(["crew", "puzzleIn"]);
     expect(body.crew.people.map((p) => p.name)).toEqual([
       "Maya",
       "Theo",
