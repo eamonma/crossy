@@ -68,6 +68,10 @@ messages:
     text: Lights the squares on the board.
     platforms: [web, ios, android]
     note: Spoken hint on a person's part of the sentence. Pressing it lights the squares that person placed, and pressing it again puts the board back. Not visible.
+    overrides:
+      android:
+        text: Light the squares on the board
+        why: TalkBack puts Double-tap to in front of the label, so it starts with a verb and takes no full stop.
 
   personality.cameo.name:
     text: a cameo

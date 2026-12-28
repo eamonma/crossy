@@ -165,9 +165,10 @@ object TitleWords {
      * argument the key does not declare, one it declares and the sentence lacks, or a value that is
      * not the declared type. A person (`user`) is in the contract's value types but in no title key,
      * and a name never passes through a format, so a title that names one in its words is not said.
+     * [keys] is the table it is looked up in: the personalities have their own ([PersonalityWords]).
      */
-    fun say(sentence: WireSentence, catalog: TitleCatalog): String? {
-        val types = KEYS[sentence.key] ?: return null
+    fun say(sentence: WireSentence, catalog: TitleCatalog, keys: Map<String, Map<String, TitleValue>> = KEYS): String? {
+        val types = keys[sentence.key] ?: return null
         if (sentence.args.keys.any { it !in types }) return null
         val args = HashMap<String, Any>()
         for ((name, type) in types) {

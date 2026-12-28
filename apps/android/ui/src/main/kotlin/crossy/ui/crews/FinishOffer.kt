@@ -97,7 +97,7 @@ class CrewFinishRoom(
 
 /** Whatever the finish offers, coming up from the actions and going down again. */
 @Composable
-internal fun FinishFoot(offer: FinishOffer?, reduceMotion: Boolean, card: @Composable (FinishOffer) -> Unit) {
+internal fun FinishFoot(offer: FinishOffer?, reduceMotion: Boolean, isTight: Boolean = false, card: @Composable (FinishOffer) -> Unit) {
     // The last offer is drawn while it leaves.
     var drawn by remember { mutableStateOf(offer) }
     if (offer != null) drawn = offer
@@ -106,12 +106,16 @@ internal fun FinishFoot(offer: FinishOffer?, reduceMotion: Boolean, card: @Compo
         enter = if (reduceMotion) fadeIn() else fadeIn() + slideInVertically { it / 2 },
         exit = if (reduceMotion) fadeOut() else fadeOut() + slideOutVertically { it / 2 },
     ) {
-        drawn?.let { Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { card(it) } }
+        drawn?.let { Box(Modifier.padding(horizontal = 12.dp, vertical = if (isTight) 4.dp else 8.dp)) { card(it) } }
     }
 }
 
+/** [isTight]: the page says what everyone was like over this. The crew's table and the air round the words go,
+ *  and every word stays. */
 @Composable
-internal fun FinishOfferCard(room: FinishedRoom, finish: CrewFinishRoom, model: FinishOfferModel, offer: FinishOffer, modifier: Modifier = Modifier) {
+internal fun FinishOfferCard(
+    room: FinishedRoom, finish: CrewFinishRoom, model: FinishOfferModel, offer: FinishOffer, modifier: Modifier = Modifier, isTight: Boolean = false,
+) {
     val ground = currentGround()
     val scope = rememberCoroutineScope()
     var isMaking by remember { mutableStateOf(false) }
@@ -122,13 +126,14 @@ internal fun FinishOfferCard(room: FinishedRoom, finish: CrewFinishRoom, model: 
     ) {
         Box {
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = if (isTight) 8.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTight) 2.dp else 6.dp),
             ) {
                 Row(
-                    Modifier.padding(end = 36.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically,
+                    Modifier.padding(end = 36.dp).heightIn(min = if (isTight) 0.dp else 56.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (!isLargeText()) CrewMark(model.chairs(offer, room), model.crews.you, 56.dp)
+                    if (!isLargeText() && !isTight) CrewMark(model.chairs(offer, room), model.crews.you, 56.dp)
                     Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
                         Text(said.title, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
                         (model.problem ?: said.line)?.let { Text(it, fontSize = 14.sp, lineHeight = 19.sp, color = CrewColors.quiet(ground)) }

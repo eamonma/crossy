@@ -15,7 +15,17 @@
 
 package crossy.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.calculateTargetValue
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -55,6 +65,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -95,6 +106,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -129,6 +141,11 @@ import crossy.store.endgame.wordsInOrder
 import crossy.store.endgame.StoryParts
 import crossy.store.endgame.WordRing
 import crossy.ui.copy.Copy
+import crossy.ui.personalities.PersonalitiesRoom
+import crossy.ui.personalities.PersonalitiesView
+import crossy.ui.personalities.PersonalityPlace
+import crossy.ui.personalities.PersonalityScroll
+import crossy.ui.personalities.rememberPersonalityPress
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -216,6 +233,10 @@ internal class PlayController(
         private set
 
     val playing: Boolean get() = frame.playing
+
+    /** The board rests on the finished room: no play, no drag, no glide. */
+    var atFinish by mutableStateOf(false)
+        private set
 
     /** The word in the detail, or null when the log has the bay. */
     var detail by mutableStateOf<RowWord?>(null)
@@ -310,6 +331,7 @@ internal class PlayController(
         player.tick(t)
         frame = f
         running = player.motion is Player.Motion.Playing || player.motion is Player.Motion.Gliding
+        atFinish = laidOut && player.motion == Player.Motion.Still && player.atRestOnFinish(t)
         // An open word owns the board: the log goes on settling under it (a pause's glide), but
         // draws nothing there until the word closes.
         if (detail != null) return
@@ -406,6 +428,8 @@ internal class PlayController(
         player.drag(dragged)
         refresh()
     }
+
+    val dragging: Boolean get() = player.motion is Player.Motion.Dragging
 
     /** Let go: the log carries on `coast` pixels by the finger's momentum and snaps to a row. */
     fun release(coast: Double) {
@@ -530,6 +554,10 @@ internal fun PlayBay(
     follower: RoomFollower? = null,
     // The speed control's choice (section 2.6); the room keeps it and remembers it.
     onChooseSpeed: (Double) -> Unit = {},
+    // What everyone was like, while the board rests on the finished room (personalities/), and where.
+    said: PersonalitiesRoom? = null,
+    wordsPlace: PersonalityPlace? = null,
+    onHeadHeight: (Dp) -> Unit = {},
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -601,6 +629,26 @@ internal fun PlayBay(
         } else {
             null
         }
+        // The sentence stands while the board rests. Playing, a drag, a step or a word takes it away, and
+        // its light with it.
+        val wordsUp = said != null && wordsPlace != null && detail == null && !quiet && controller.atFinish
+        val wordsOver = wordsUp && wordsPlace?.overControls == true
+        val wordsScroll = remember(controller) { PersonalityScroll() }
+        val stood = remember(controller) { booleanArrayOf(false) }
+        LaunchedEffect(controller, wordsUp) {
+            if (stood[0] && !wordsUp) {
+                said?.release()
+                wordsScroll.toStart()
+            }
+            stood[0] = wordsUp
+        }
+        val pressWords = rememberPersonalityPress(said, wordsScroll)
+        val wordsWidth = maxWidth - WORDS_INSET * 2
+        val sentence: @Composable (Boolean) -> Unit = { up ->
+            if (said != null && wordsPlace != null) {
+                PersonalitiesView(said, people, ground, wordsWidth, wordsPlace.room.dp, wordsScroll, enabled = up, onPress = pressWords)
+            }
+        }
         // The log stays composed beneath the detail, hidden and inert.
         Column(
             modifier = Modifier
@@ -608,8 +656,21 @@ internal fun PlayBay(
                 .graphicsLayer { alpha = if (detail == null) 1f else 0f }
                 .then(if (detail == null) Modifier else Modifier.clearAndSetSemantics {}),
         ) {
-            // The phone strip: the moment up, one line under the board (section 2.8, rule 7).
-            if (lift != null && follower != null) {
+            // The phone strip: the moment up, one line under the board (section 2.8, rule 7). At rest it is
+            // empty, and where the log's place is too small for the sentence, the sentence has it.
+            AnimatedContent(
+                wordsOver,
+                transitionSpec = {
+                    fadeIn(tween(WORDS_FADE_MS)) togetherWith fadeOut(tween(WORDS_FADE_MS / 2)) using SizeTransform(clip = false) { _, _ -> tween(WORDS_FADE_MS) }
+                },
+                contentAlignment = Alignment.TopStart,
+                label = "",
+            ) { over -> if (over) {
+                Box(
+                    Modifier.padding(horizontal = WORDS_INSET)
+                        .scrollable(rememberScrollableState { wordsScroll.drag(it); it }, Orientation.Vertical, enabled = wordsOver),
+                ) { sentence(wordsOver) }
+            } else if (lift != null && follower != null) {
                 Box(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
                     val control = follower.wordControl(lift.tvWord()) ?: WordControl.SHOW
                     TvWordAction(
@@ -623,18 +684,23 @@ internal fun PlayBay(
                 }
             } else {
                 CaptionStrip(controller, people, ink)
-            }
+            } }
+            val density = LocalDensity.current
             PlayHead(
                 controller, ground, playable,
                 onToggle = { if (controller.detail == null) controller.toggle() },
                 onStep = { dir, travel -> if (controller.detail == null) step(dir, travel) },
                 onChooseSpeed = onChooseSpeed,
+                modifier = Modifier.onSizeChanged { onHeadHeight(with(density) { it.height.toDp() }) },
             )
             PlayLogView(
                 controller, people, ground, ink, muted,
                 pageHeight = pageHeight,
                 onStep = { step(it, true) },
                 enabled = detail == null && !quiet,
+                wordsUp = wordsUp && !wordsOver,
+                wordsScroll = wordsScroll,
+                words = { sentence(wordsUp && !wordsOver) },
                 modifier = Modifier
                     .weight(1f)
                     // Less than a row of the log is nothing to read.
@@ -694,12 +760,13 @@ private fun PlayHead(
     onToggle: () -> Unit,
     onStep: (Int, Boolean) -> Unit,
     onChooseSpeed: (Double) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
     val frame = controller.frame
     val scope = rememberCoroutineScope()
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = PlayFeel.READER_STRIP_DP.dp, bottom = 2.dp),
+        modifier = modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = PlayFeel.READER_STRIP_DP.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The speed leads the transport (section 2.6), reading the doubled speed while a finger holds.
@@ -719,19 +786,33 @@ private fun PlayHead(
         )
         HoldRepeatControl(Glyph.PREVIOUS, Copy.endgame.step.previous, ground, scope) { travel -> onStep(-1, travel) }
         HoldRepeatControl(Glyph.NEXT, Copy.endgame.step.next, ground, scope) { travel -> onStep(1, travel) }
-        Spacer(Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(clockDigits(frame.clock), style = EndgameType.clock, color = tokens.ink.toColor())
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    Copy.endgame.play.placed(placed = frame.placed, total = playable),
-                    style = EndgameType.small,
-                    color = tokens.number.toColor(),
-                    modifier = Modifier.padding(bottom = 3.dp),
-                )
+        // At a large text size the time and the count grow as far as the room beside the controls lets them.
+        BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            val density = LocalDensity.current
+            val measurer = rememberTextMeasurer()
+            val scale = remember(controller, playable, maxWidth, density) {
+                val plain = Density(density.density)
+                fun wide(text: String, style: TextStyle) = with(plain) { measurer.measure(text, style, density = plain, softWrap = false).size.width.toDp() }
+                val whole = wide(clockDigits(controller.log.toSeconds(controller.log.count.toDouble())), EndgameType.clock) + CLOCK_GAP +
+                    wide(Copy.endgame.play.placed(placed = playable, total = playable), EndgameType.small)
+                minOf(density.fontScale, (maxWidth - 2.dp - CLOCK_GAP) / (whole - CLOCK_GAP))
             }
-            Text(playLeftLine(frame, controller.player.length), style = EndgameType.small, color = tokens.number.toColor())
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(clockDigits(frame.clock), style = EndgameType.clock, color = tokens.ink.toColor(), softWrap = false)
+                        Spacer(Modifier.width(CLOCK_GAP))
+                        Text(
+                            Copy.endgame.play.placed(placed = frame.placed, total = playable),
+                            style = EndgameType.small,
+                            color = tokens.number.toColor(),
+                            softWrap = false,
+                            modifier = Modifier.padding(bottom = 3.dp),
+                        )
+                    }
+                    Text(playLeftLine(frame, controller.player.length), style = EndgameType.small, color = tokens.number.toColor(), softWrap = false)
+                }
+            }
         }
     }
 }
@@ -791,7 +872,9 @@ private fun HoldRepeatControl(
     }
 }
 
-/** The log: its rows on a float translation past the fixed line, and the caption room above it. */
+/** The log: its rows on a float translation past the fixed line, and the caption room above it. At rest on
+ *  the finished board what everyone was like stands in its place ([wordsUp]): a drag there draws a long
+ *  sentence along, and what the sentence has no use for brings the log back. */
 @Composable
 private fun PlayLogView(
     controller: PlayController,
@@ -802,18 +885,32 @@ private fun PlayLogView(
     pageHeight: Dp,
     onStep: (Int) -> Unit,
     enabled: Boolean,
+    wordsUp: Boolean,
+    wordsScroll: PersonalityScroll,
+    words: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
     val density = LocalDensity.current
     val decay = rememberSplineBasedDecay<Float>()
+    val standing = rememberUpdatedState(wordsUp)
     val scrollable = rememberScrollableState { delta ->
-        controller.drag(delta.toDouble())
+        val left = if (standing.value && !controller.dragging) wordsScroll.drag(delta) else delta
+        if (left != 0f) controller.drag(left.toDouble())
         delta
     }
     val fling = remember(controller, decay) {
         object : FlingBehavior {
             override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+                if (!controller.dragging) {
+                    // The sentence carries on by the finger's momentum and stops at its ends.
+                    var last = 0f
+                    AnimationState(0f, initialVelocity).animateDecay(decay) {
+                        wordsScroll.drag(value - last)
+                        last = value
+                    }
+                    return 0f
+                }
                 controller.release(decay.calculateTargetValue(0f, initialVelocity).toDouble())
                 return 0f
             }
@@ -856,6 +953,8 @@ private fun PlayLogView(
                         }
                     }
                     val up = lift ?: return@awaitEachGesture
+                    // The words read their own press (PersonalitiesView), and the log under them is away.
+                    if (standing.value) return@awaitEachGesture
                     if (!isLogTap(moved.toDp().value.toDouble(), up.uptimeMillis - down.uptimeMillis)) return@awaitEachGesture
                     when (val target = drawn.target(up.position, controller)) {
                         is LogTarget.Word -> (controller.rows[target.row] as LogRow.Word).words.getOrNull(target.word)
@@ -902,6 +1001,11 @@ private fun PlayLogView(
         val lineY = PlayFeel.logLine(viewport.toDouble(), above.toDouble(), captionFloor.toDouble(), drawn.rowTail).toFloat()
         val roomFootPx = (lineY - clearPx).coerceAtLeast(0f)
         val veilFootPx = with(density) { PlayFeel.VEIL_FOOT_DP.dp.toPx() }
+        val logShown by animateFloatAsState(if (wordsUp) 0f else 1f, tween(WORDS_FADE_MS))
+        Box(
+            Modifier.fillMaxSize().graphicsLayer { alpha = logShown }
+                .then(if (wordsUp) Modifier.clearAndSetSemantics {} else Modifier),
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -970,8 +1074,19 @@ private fun PlayLogView(
                     drawRoundRect(tick, Offset(size.width - len, lineY - w / 2), Size(len, w), androidx.compose.ui.geometry.CornerRadius(w / 2))
                 },
         )
+        }
+        AnimatedVisibility(wordsUp, enter = fadeIn(tween(WORDS_FADE_MS)), exit = fadeOut(tween(WORDS_FADE_MS / 2))) {
+            Box(Modifier.padding(start = WORDS_INSET, end = WORDS_INSET, top = PersonalityPlace.AIR.dp)) { words() }
+        }
     }
 }
+
+/** The sentence stands in the log's own margins, and gives way to the log over this. */
+private val WORDS_INSET = 20.dp
+private const val WORDS_FADE_MS = 200
+
+/** Between the play's time and the squares in place. */
+private val CLOCK_GAP = 10.dp
 
 /** The keys the play answers to, by Compose's names. */
 private fun endgameKey(key: Key): EndgameKey? = when (key) {

@@ -30,7 +30,8 @@ Status: six files and the `picks/`, `titles/` and `personalities/` folders, each
   who placed a square was like over the game. Its readers are
   `packages/endgame/src/personalities.test.ts` and `packages/copy/src/personalityKeys.test.ts`.
   A device reads `keys.json`, `lines.json`, `names.json` and `tonight.json`: iOS in
-  `apps/ios/Tests/CrossyUITests/Personalities/PersonalityVectorTests.swift`.
+  `apps/ios/Tests/CrossyUITests/Personalities/PersonalityVectorTests.swift`, Android in
+  `PersonalityVectorTests` (`:store`) and `PersonalityCopyTests` (`:ui`).
 - `log-rows.json` pins `logRows`, the order of the play's log on a device: its rows and
   their fingerprint, built from the two route bodies alone. It is written ahead of its
   readers, the web's `logRows`, iOS's `EndgameRows` and Android's `LogRows`.
@@ -559,7 +560,7 @@ personalities reach the wire is `picks/stored.json`'s.
 
 `tonight.json` is a device's, `{ purpose, rule, cases }` as `titles/rest-spots.json` is: whether the
 reader's own sentence says tonight, from two times on their own wall clock. Its readers are the web's
-`endgame/personalities/tonight.test.ts` and, when they come, the iOS and Android ports.
+`endgame/personalities/tonight.test.ts` and the iOS and Android tests named above.
 
 ## Why a separate family, not under `v1/`
 
