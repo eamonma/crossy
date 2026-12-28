@@ -17,7 +17,6 @@ final class FloorSight {
     var looking: Looking?
     /// The puzzle in the hand, or on its way there.
     var held: Int?
-    var isOver = false
     /// How many of its squares are in, while it is played.
     var placed: Int?
     /// It is being pressed.

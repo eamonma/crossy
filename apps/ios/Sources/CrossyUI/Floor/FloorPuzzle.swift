@@ -74,8 +74,6 @@ struct FloorLook: Equatable {
     let seat: SIMD3<Float>
     /// The bell's, matt: the only metal here, with today's stop on the table.
     let brass: SIMD3<Float>
-    /// Words pressed into clay.
-    let pressed: SIMD3<Float>
     /// The roster's twelve on this ground, and last somebody nobody remembers.
     let people: [SIMD3<Float>]
 
@@ -94,7 +92,6 @@ struct FloorLook: Equatable {
             notch = SIMD3(0.42, 0.45, 0.55)
             seat = SIMD3(0.47, 0.5, 0.6)
             brass = SIMD3(0.86, 0.74, 0.52)
-            pressed = SIMD3(0.15, 0.17, 0.22)
             people = roster + [SIMD3(0.41, 0.43, 0.47)]
         } else {
             // A step down from the page, so that the white glaze stands off it.
@@ -108,7 +105,6 @@ struct FloorLook: Equatable {
             notch = SIMD3(0.73, 0.66, 0.55)
             seat = SIMD3(0.69, 0.66, 0.59)
             brass = SIMD3(0.84, 0.7, 0.45)
-            pressed = SIMD3(0.42, 0.37, 0.29)
             people = roster + [SIMD3(0.55, 0.55, 0.53)]
         }
     }
