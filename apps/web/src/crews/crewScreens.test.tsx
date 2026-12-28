@@ -318,6 +318,7 @@ describe("a crew's page", () => {
       open: over,
       completedAt: "2026-12-20T10:00:00.000Z",
       slop: null,
+      canRemovePuzzle: false,
     });
     const { screen } = await openCrew(crew(), {
       "GET /crews/c1": pageOf(crew(), [

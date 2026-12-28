@@ -1,0 +1,137 @@
+{
+  "purpose": "Who may take a puzzle out of a crew (PROTOCOL.md section 12d, \"Taking a puzzle out\"). Shapes and rules: README.md.",
+  "mayRemove": [
+    {
+      "name": "added, and the reader solved it",
+      "given": {
+        "you": "maya",
+        "crew": ["maya", "theo", "priya"],
+        "startedBy": "maya",
+        "withCrew": false,
+        "solved": ["maya", "theo"]
+      },
+      "then": true
+    },
+    {
+      "name": "added, and somebody else started the room",
+      "given": {
+        "you": "maya",
+        "crew": ["maya", "theo", "priya"],
+        "startedBy": "theo",
+        "withCrew": false,
+        "solved": ["theo", "maya"]
+      },
+      "then": true
+    },
+    {
+      "name": "added, and somebody outside the crew started the room",
+      "given": {
+        "you": "maya",
+        "crew": ["maya", "theo", "priya"],
+        "startedBy": "oskar",
+        "withCrew": false,
+        "solved": ["oskar", "theo", "maya"]
+      },
+      "then": true
+    },
+    {
+      "name": "added, and the reader was not there",
+      "given": {
+        "you": "maya",
+        "crew": ["maya", "theo", "priya"],
+        "startedBy": "theo",
+        "withCrew": false,
+        "solved": ["theo", "priya"]
+      },
+      "then": false
+    },
+    {
+      "name": "added, and the reader solved it and is not in the crew",
+      "given": {
+        "you": "maya",
+        "crew": ["theo", "priya"],
+        "startedBy": "theo",
+        "withCrew": false,
+        "solved": ["maya", "theo", "priya"]
+      },
+      "then": false
+    },
+    {
+      "name": "added, and the reader started the room and is not in the crew",
+      "given": {
+        "you": "maya",
+        "crew": ["theo", "priya"],
+        "startedBy": "maya",
+        "withCrew": false,
+        "solved": ["maya", "theo", "priya"]
+      },
+      "then": false
+    },
+    {
+      "name": "started with the crew, by the reader",
+      "given": {
+        "you": "maya",
+        "crew": ["maya", "theo", "priya"],
+        "startedBy": "maya",
+        "withCrew": true,
+        "solved": ["maya", "theo"]
+      },
+      "then": true
+    },
+    {
+      "name": "started with the crew, and the reader solved it and did not start it",
+      "given": {
+        "you": "maya",
+        "crew": ["maya", "theo", "priya"],
+        "startedBy": "theo",
+        "withCrew": true,
+        "solved": ["maya", "theo"]
+      },
+      "then": false
+    },
+    {
+      "name": "started with the crew by the reader, who has left the crew",
+      "given": {
+        "you": "maya",
+        "crew": ["theo", "priya"],
+        "startedBy": "maya",
+        "withCrew": true,
+        "solved": ["maya", "theo"]
+      },
+      "then": false
+    },
+    {
+      "name": "started with the crew by the reader, and not solved yet",
+      "given": {
+        "you": "maya",
+        "crew": ["maya", "theo", "priya"],
+        "startedBy": "maya",
+        "withCrew": true,
+        "solved": []
+      },
+      "then": true
+    },
+    {
+      "name": "started with the crew by somebody else, and not solved yet",
+      "given": {
+        "you": "maya",
+        "crew": ["maya", "theo", "priya"],
+        "startedBy": "theo",
+        "withCrew": true,
+        "solved": []
+      },
+      "then": false
+    },
+    {
+      "name": "started with the crew by the reader, and solved by the others alone",
+      "given": {
+        "you": "maya",
+        "crew": ["maya", "theo", "priya"],
+        "startedBy": "maya",
+        "withCrew": true,
+        "solved": ["theo", "priya"]
+      },
+      "then": true
+    }
+  ]
+}
