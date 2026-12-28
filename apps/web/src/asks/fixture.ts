@@ -1,6 +1,6 @@
 // People, crews and asks for the tests in this folder. Test support only.
 import { wireColorForSlot } from "@crossy/protocol";
-import type { ClueAsk, Crew, CrewPerson } from "@crossy/protocol";
+import type { AskedRoom, ClueAsk, Crew, CrewPerson } from "@crossy/protocol";
 import type { StackMember } from "../ui/primitives";
 
 export const member = (
@@ -64,4 +64,22 @@ export const askBy = (
   },
   askedAt,
   wasFilled,
+});
+
+/** A room somebody asked the reader in, with their seat in it. */
+export const roomOf = (
+  gameId: string,
+  asks: AskedRoom["asks"],
+  over: Partial<AskedRoom> = {},
+): AskedRoom => ({
+  gameId,
+  name: null,
+  title: `Puzzle ${gameId}`,
+  rows: 3,
+  cols: 3,
+  mask: ["..#", "...", "#.."],
+  inRoom: true,
+  muted: false,
+  asks,
+  ...over,
 });

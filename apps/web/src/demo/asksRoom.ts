@@ -75,6 +75,10 @@ export interface AsksOptions {
   readonly role: "solver" | "spectator" | null;
   /** The code every ask is refused with. */
   readonly refuse: string | null;
+  /** Who has asked the reader in another room as well. */
+  readonly also: string | null;
+  /** A crew's invitation waits too, until it is put aside. */
+  readonly invite: boolean;
 }
 
 interface KeptAsk extends ClueRef {
@@ -389,6 +393,25 @@ export function asksRoom(o: AsksOptions): AsksRoom {
       puzzle.blocks.has(r * puzzle.cols + c) ? "#" : ".",
     ).join(""),
   );
+  let toasts = true;
+  const invitation = () => ({
+    invitationId: "lab-invitation",
+    kind: "puzzle",
+    askedAt: STARTED,
+    toast: toasts,
+    fromGameId: null,
+    askedBy: { userId: "wen", name: known("wen").name, inCrew: true },
+    crew: { crewId: "lab-1", name: null, people: crews()[0]!.people },
+    game: {
+      gameId: "lab-invited",
+      title: "Friday five",
+      rows: puzzle.rows,
+      cols: puzzle.cols,
+      mask,
+      here: ["wen"],
+    },
+    wait: null,
+  });
   const isMember = ROOM.some((p) => p.userId === self.userId);
   const muted = (): boolean => read().muted.includes(self.userId);
 
@@ -402,13 +425,59 @@ export function asksRoom(o: AsksOptions): AsksRoom {
     sent,
     answer(method, path, body) {
       if (path === "/crews") return json({ crews: o.crews ? crews() : [] });
+      if (path === "/crews/lab-1")
+        return json({
+          crew: crews()[0],
+          link: "https://crossy.party/c/lab",
+          games: [],
+          nextBefore: null,
+        });
+      if (path === "/invitations")
+        return json({
+          waiting: o.invite ? [invitation()] : [],
+          passed: [],
+          ended: [],
+          notices: [],
+        });
+      if (path === "/invitations/lab-invitation") {
+        toasts = false;
+        return new Response(null, { status: 204 });
+      }
       if (path === "/asks") {
         const asks = waiting();
+        const also =
+          o.also === null
+            ? []
+            : [
+                {
+                  gameId: "lab-other",
+                  name: null,
+                  title: "Slow Burn",
+                  rows: puzzle.rows,
+                  cols: puzzle.cols,
+                  mask,
+                  inRoom: true,
+                  muted: false,
+                  asks: [
+                    {
+                      clue: {
+                        number: 4,
+                        direction: "across",
+                        text: "Letters at the end of a list",
+                      },
+                      by: asker(o.also),
+                      askedAt: STARTED,
+                      wasFilled: false,
+                    },
+                  ],
+                },
+              ];
         return json({
           rooms:
             asks.length === 0
-              ? []
+              ? also
               : [
+                  ...also,
                   {
                     gameId: ASKS_GAME,
                     name: null,

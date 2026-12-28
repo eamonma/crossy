@@ -6,17 +6,19 @@ import type { AskedRoom } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { usePress } from "../crews/InvitationsProvider";
+import type { InvitationsDesk } from "../crews/InvitationsProvider";
 import { Silhouette } from "../ui/Silhouette";
-import { AskFaces, askers } from "./AskFaces";
+import { AskFaces } from "./AskFaces";
 import type { HomeAsks as Asks } from "./useHomeAsks";
 import { clueKey } from "./marks";
-import { askedLine, askersNames } from "./words";
+import { sayAsked } from "./sayAsked";
 
 /** The clues a card names, before the number in its sentence says the rest. */
 const CLUES = 3;
 
 export function HomeAsks({ asks }: { asks: Asks }) {
-  if (asks.rooms.length === 0) return null;
+  const { desk } = asks;
+  if (desk === null || asks.rooms.length === 0) return null;
   return (
     <ul className="ask-cards">
       {asks.rooms.map((room) => (
@@ -24,7 +26,7 @@ export function HomeAsks({ asks }: { asks: Asks }) {
           key={room.gameId}
           data-arrived={asks.arrived(room.gameId) || undefined}
         >
-          <AskCard room={room} asks={asks} />
+          <AskCard room={room} desk={desk} />
         </li>
       ))}
     </ul>
@@ -36,19 +38,13 @@ const titleOf = (room: AskedRoom): string =>
   room.title?.trim() ||
   Copy.common.untitledRoom({ cols: room.cols, rows: room.rows });
 
-function AskCard({ room, asks }: { room: AskedRoom; asks: Asks }) {
+function AskCard({ room, desk }: { room: AskedRoom; desk: InvitationsDesk }) {
   const said = useId();
   const title = useId();
-  const [busy, open] = usePress(() => asks.open(room));
-  const clues = [
-    ...new Map(room.asks.map((ask) => [clueKey(ask.clue), ask.clue])).values(),
-  ];
-  const names = askersNames(room.asks);
+  const [busy, open] = usePress(() => desk.openAsked(room));
+  const { people, clues, title: line } = sayAsked([room]);
   const [clue] = clues;
   if (clue === undefined) return null;
-  const people = askers(room.asks).filter(
-    (one, i, all) => all.findIndex((p) => p.userId === one.userId) === i,
-  );
   return (
     <article className="ask-card" data-ask-card aria-labelledby={said}>
       {/* The whole card is the way in, under the two buttons that stand on it. */}
@@ -65,11 +61,7 @@ function AskCard({ room, asks }: { room: AskedRoom; asks: Asks }) {
       <div className="ask-card-words">
         <p id={said} className="ask-card-said">
           <AskFaces people={people} px={24} />
-          <span>
-            {clues.length === 1
-              ? askedLine(names, clue)
-              : Copy.asking.home.many({ names, count: clues.length })}
-          </span>
+          <span>{line}</span>
         </p>
         {clues.length === 1 ? (
           <p className="ask-card-clue">{clue.text}</p>
@@ -96,7 +88,7 @@ function AskCard({ room, asks }: { room: AskedRoom; asks: Asks }) {
             variant="ghost"
             size="sm"
             aria-describedby={title}
-            onClick={() => asks.mute(room, !room.muted)}
+            onClick={() => desk.muteRoom(room, !room.muted)}
           >
             {room.muted ? Copy.asking.mute.unmute : Copy.asking.mute.mute}
           </Button>

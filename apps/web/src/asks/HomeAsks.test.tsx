@@ -10,28 +10,13 @@ import { standing } from "../domain/ending";
 import { SidebarProvider } from "../components/ui/sidebar";
 import { Toaster, dismissToasts } from "../components/ui/sonner";
 import { ThemeProvider } from "../ui/useTheme";
+import { InvitationsProvider } from "../crews/InvitationsProvider";
 import { Home } from "../ui/Home";
 import type { GameSummary } from "../ui/homeData";
-import { askBy } from "./fixture";
+import { askBy, roomOf } from "./fixture";
 import { roomsShown } from "./useHomeAsks";
 
 const API = "https://api.test";
-const roomOf = (
-  gameId: string,
-  asks: AskedRoom["asks"],
-  over: Partial<AskedRoom> = {},
-): AskedRoom => ({
-  gameId,
-  name: null,
-  title: `Puzzle ${gameId}`,
-  rows: 3,
-  cols: 3,
-  mask: ["..#", "...", "#.."],
-  inRoom: true,
-  muted: false,
-  asks,
-  ...over,
-});
 const game = (gameId: string): GameSummary => ({
   gameId,
   name: null,
@@ -104,25 +89,39 @@ async function home(games: GameSummary[]) {
     root.render(
       <ThemeProvider>
         <SidebarProvider>
-          <Home
-            surface="games"
+          <InvitationsProvider
+            you="me"
+            guest={false}
             apiBase={API}
             bearer={BEARER}
-            session={{
-              userId: "me",
-              displayName: "Me",
-              isAnonymous: false,
-              avatarUrl: null,
-            }}
-            games={{ phase: "ready", data: games }}
-            reloadGames={() => {}}
-            onOpenGame={() => {}}
-            onNewGame={() => {}}
-            onCreate={() => {}}
+            epoch="home"
+            board={false}
+            open={null}
+            rooms={null}
+            onRoom={() => {}}
             onCrew={() => {}}
-            onAllCrews={() => {}}
+            onWait={() => Promise.resolve(null)}
             onAsked={(gameId, clue) => opened.push([gameId, clue])}
-          />
+          >
+            <Home
+              surface="games"
+              apiBase={API}
+              bearer={BEARER}
+              session={{
+                userId: "me",
+                displayName: "Me",
+                isAnonymous: false,
+                avatarUrl: null,
+              }}
+              games={{ phase: "ready", data: games }}
+              reloadGames={() => {}}
+              onOpenGame={() => {}}
+              onNewGame={() => {}}
+              onCreate={() => {}}
+              onCrew={() => {}}
+              onAllCrews={() => {}}
+            />
+          </InvitationsProvider>
         </SidebarProvider>
         <Toaster />
       </ThemeProvider>,

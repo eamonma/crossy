@@ -1,10 +1,7 @@
 // The count of what waits at home: in the sidebar, as a row or on its icon; in a phone's header; and on
 // a room's way out, the one thing about crews that shows while a board is on screen.
-import { Copy } from "@crossy/copy/web";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { useWaitingCount } from "./InvitationsProvider";
-
-const C = Copy.crews.waiting;
+import { useWaiting } from "./InvitationsProvider";
 
 /** A table seen from above, and the chair kept for you pulled out from it, in gold. */
 function ChairIcon() {
@@ -20,14 +17,13 @@ function ChairIcon() {
 }
 
 export function SidebarWaiting({ onHome }: { onHome: () => void }) {
-  const count = useWaitingCount();
+  const { count, title, label } = useWaiting();
   if (count === 0) return null;
-  const label = C.count({ count });
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton tooltip={C.one} aria-label={label} onClick={onHome}>
+      <SidebarMenuButton tooltip={title} aria-label={label} onClick={onHome}>
         <ChairIcon />
-        <span className="flex-1">{C.one}</span>
+        <span className="flex-1">{title}</span>
         <span className="crew-count">{count}</span>
       </SidebarMenuButton>
       {/* The rail shows icons alone, so the count stands on this one. */}
@@ -40,13 +36,13 @@ export function SidebarWaiting({ onHome }: { onHome: () => void }) {
 
 /** A phone's header, where the sidebar is shut. */
 export function HeaderWaiting({ onHome }: { onHome: () => void }) {
-  const count = useWaitingCount();
+  const { count, label } = useWaiting();
   if (count === 0) return null;
   return (
     <button
       type="button"
       className="crew-header-count"
-      aria-label={C.count({ count })}
+      aria-label={label}
       onClick={onHome}
     >
       <ChairIcon />
@@ -57,7 +53,7 @@ export function HeaderWaiting({ onHome }: { onHome: () => void }) {
 
 /** On a room's back button. At a width with the sidebar's rail the rail has the count already. */
 export function BackCount() {
-  const count = useWaitingCount();
+  const { count } = useWaiting();
   if (count === 0) return null;
   return (
     <span className="crew-count crew-back-count" aria-hidden>

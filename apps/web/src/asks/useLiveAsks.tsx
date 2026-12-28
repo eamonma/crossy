@@ -15,6 +15,7 @@ import type { Direction } from "@crossy/engine";
 import { Copy } from "@crossy/copy/web";
 import { toast } from "@/components/ui/sonner";
 import { useCrewsDesk } from "../crews/desk";
+import { useAsksOnScreen } from "../crews/InvitationsProvider";
 import type { Clue, Puzzle } from "../domain/types";
 import { firstEmpty, flareWord, mayFlare } from "../flare/target";
 import type { LiveFlare } from "../flare/useLiveFlare";
@@ -155,6 +156,24 @@ export function useLiveAsks({
         }),
       ),
     [waiting, members],
+  );
+
+  // What the room shows is seen, and is told of nowhere else (A24).
+  useAsksOnScreen(
+    useMemo(
+      () =>
+        waiting.size === 0
+          ? null
+          : [
+              {
+                gameId,
+                inRoom: true,
+                muted: muted === true,
+                asks: [...waiting.values()].flat(),
+              },
+            ],
+      [waiting, gameId, muted],
+    ),
   );
 
   // A13: on a clue is the cursor in its word, in its own direction. Leaving the room leaves it too.

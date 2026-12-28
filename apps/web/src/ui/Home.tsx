@@ -10,7 +10,6 @@ import { copyWithToast } from "./copyToast";
 import { Face, SelfSquare } from "./roomFaces";
 import { identityColor } from "./identityRoster";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import type { Headed } from "../asks/useHomeAsks";
 import { HomeAsks } from "../asks/HomeAsks";
 import { useHomeAsks } from "../asks/useHomeAsks";
 import { Copy } from "@crossy/copy/web";
@@ -57,7 +56,7 @@ import {
   PassedInvitations,
   useStandAtHome,
 } from "../crews/HomeInvitations";
-import { useWaitingCount } from "../crews/InvitationsProvider";
+import { useWaiting } from "../crews/InvitationsProvider";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
@@ -84,7 +83,6 @@ export function Home({
   onCreate,
   onCrew,
   onAllCrews,
-  onAsked,
   making,
 }: {
   surface: HomeSurface;
@@ -106,7 +104,6 @@ export function Home({
   onCrew: (crewId: string) => void;
   onAllCrews: () => void;
   /** Into a room somebody asked the reader in, on the clue. */
-  onAsked: (gameId: string, clue: Headed) => void;
   /** The card of a puzzle being made, or nothing (slop/HomeSlop.tsx). */
   making?: React.ReactNode;
 }) {
@@ -124,7 +121,6 @@ export function Home({
           onCreate={onCreate}
           onCrew={onCrew}
           onAllCrews={onAllCrews}
-          onAsked={onAsked}
           making={making}
         />
       ) : (
@@ -227,7 +223,6 @@ function GamesPanel({
   onCreate,
   onCrew,
   onAllCrews,
-  onAsked,
   making,
 }: {
   apiBase: string;
@@ -240,7 +235,6 @@ function GamesPanel({
   onCreate: () => void;
   onCrew: (crewId: string) => void;
   onAllCrews: () => void;
-  onAsked: (gameId: string, clue: Headed) => void;
   making: React.ReactNode;
 }) {
   const empty = state.phase === "ready" && state.data.length === 0;
@@ -257,7 +251,7 @@ function GamesPanel({
   const page = useRef<HTMLDivElement>(null);
   useStandAtHome(page);
   // Rooms somebody asked the reader in, which are drawn here and not again below.
-  const asks = useHomeAsks({ apiBase, bearer, page, onAsked });
+  const asks = useHomeAsks(page);
   const askedIn = useMemo(
     () => new Set(asks.rooms.map((room) => room.gameId)),
     [asks.rooms],
@@ -270,7 +264,7 @@ function GamesPanel({
     [state, askedIn],
   );
   // Join is the page's one gold button while something waits.
-  const waits = useWaitingCount() > 0;
+  const waits = useWaiting().invitations > 0;
   return (
     <PanelShell
       title={welcome(session)}

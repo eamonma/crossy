@@ -169,9 +169,9 @@ import { useTheme } from "./ui/useTheme";
 import { useLiveFlare } from "./flare/useLiveFlare";
 import { ClueAsksProvider } from "./asks/clueAsks";
 import { useLiveAsks } from "./asks/useLiveAsks";
+import type { Headed } from "./crews/InvitationsProvider";
 import { clueFilled, clueKey } from "./asks/marks";
 import { clueName } from "./asks/words";
-import type { Headed } from "./asks/useHomeAsks";
 import { firstEmpty } from "./flare/target";
 import { toast } from "./components/ui/sonner";
 

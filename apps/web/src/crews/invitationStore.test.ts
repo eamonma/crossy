@@ -2,12 +2,15 @@
 // each thing shows is vectors/crews/placement.json; this holds the store to passing it the truth.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  AskedRoom,
   EndedInvitation,
   Invitations,
   Place,
   WaitingInvitation,
 } from "@crossy/protocol";
 import type { Moment } from "../net/moments";
+import { askBy, roomOf } from "../asks/fixture";
+import { askId } from "../asks/waiting";
 import {
   FAST_FOR_MS,
   FAST_MS,
@@ -55,6 +58,16 @@ let clock: number;
 let tell: ((moment: Moment) => void) | null;
 let paces: number[];
 let left: ReadonlySet<string>;
+let rooms: readonly AskedRoom[];
+let hidden: boolean;
+let tellHidden: (() => void) | null;
+let mayRead: boolean;
+let full: boolean;
+let quiet: ReadonlySet<string>;
+let couldAsk: boolean;
+let seen: Set<string>;
+let sawElsewhere: (() => void) | null;
+let crews: boolean;
 const ok = <T>(value: T) => Promise.resolve({ ok: true as const, value });
 const api = {
   invitations: vi.fn(() => ok({ list: answer, tag: '"1"' })),
@@ -62,13 +75,35 @@ const api = {
   mark: vi.fn(() => ok(true as const)),
   me: vi.fn(() => ok(true as const)),
 };
+const asks = {
+  all: vi.fn((_tag: string | null) => ok({ asks: { rooms }, tag: '"a"' })),
+  mute: vi.fn((_gameId: string, _muted: boolean) => ok(true as const)),
+};
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 5; i += 1) await Promise.resolve();
 };
 const marks = () => api.mark.mock.calls.map((call) => call.join(" "));
 const make = () =>
   new InvitationStore({
-    api: api as never,
+    api: () => (crews ? (api as never) : null),
+    asks: asks as never,
+    seen: {
+      has: (id) => seen.has(id),
+      add: (ids) => ids.forEach((id) => seen.add(id)),
+      subscribe: (to) => {
+        sawElsewhere = to;
+        return () => (sawElsewhere = null);
+      },
+    },
+    quiet: (room) => room.muted || quiet.has(room.gameId),
+    hidden: () => hidden,
+    hiddenMoments: (to) => {
+      tellHidden = to;
+      return () => (tellHidden = null);
+    },
+    tabs: { read: vi.fn(), mayRead: () => mayRead },
+    mayAskHidden: () => full,
+    couldAsk: () => couldAsk,
     moments: (to, every) => {
       tell = to;
       paces.push(every);
@@ -89,6 +124,14 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   answer = list();
+  rooms = [];
+  hidden = false;
+  mayRead = true;
+  full = true;
+  couldAsk = true;
+  crews = true;
+  quiet = new Set();
+  seen = new Set();
   left = new Set();
   clock = NOW;
   paces = [];
@@ -259,5 +302,196 @@ describe("answers", () => {
     store.settle();
     expect(store.getSnapshot().list?.waiting).toHaveLength(2);
     expect(store.getSnapshot().placement?.count).toBe(2);
+  });
+});
+
+describe("A24 somebody asked, anywhere on the site", () => {
+  const greg = askBy("greg", 36, "down");
+  const ana = askBy("ana", 4, "across");
+  const asked = (store: InvitationStore) =>
+    store.getSnapshot().asks.toast?.map((room) => room.gameId) ?? null;
+  const invited = (store: InvitationStore) =>
+    store.getSnapshot().placement?.toast ?? null;
+  const started = async () => {
+    const store = make();
+    store.start();
+    await flush();
+    return store;
+  };
+
+  it("A24: is read at the same moments as invitations, with a tag of its own", async () => {
+    await started();
+    tell!("tick");
+    expect(asks.all.mock.calls).toEqual([[null], ['"a"']]);
+    expect(api.invitations).toHaveBeenCalledTimes(2);
+  });
+
+  it("A24: an account without crews is told all the same, and asks for no invitations", async () => {
+    crews = false;
+    rooms = [roomOf("g1", [greg])];
+    const store = await started();
+    expect(asked(store)).toEqual(["g1"]);
+    expect(api.invitations).not.toHaveBeenCalled();
+  });
+
+  it("A24: on an ordinary page one message stands, over a board none, and at home none", async () => {
+    rooms = [roomOf("g1", [greg])];
+    const store = await started();
+    expect(asked(store)).toEqual(["g1"]);
+    store.on("board", null);
+    expect(asked(store)).toBeNull();
+    expect(store.getSnapshot().asks.count).toBe(1);
+    store.on("elsewhere", null);
+    expect(asked(store)).toEqual(["g1"]);
+    const leave = store.stand(home());
+    expect(asked(store)).toBeNull();
+    leave();
+    expect(asked(store)).toEqual(["g1"]);
+  });
+
+  it("A24: the room that is open is not counted, and what it shows is seen", async () => {
+    rooms = [roomOf("g1", [greg]), roomOf("g2", [ana])];
+    const store = await started();
+    store.on("board", "g1");
+    expect(store.getSnapshot().asks.count).toBe(1);
+    const leave = store.onScreen([roomOf("g1", [greg])]);
+    leave();
+    store.on("elsewhere", null);
+    expect(asked(store)).toEqual(["g2"]);
+  });
+
+  it("A21: a muted room is quiet: no message, no count and nothing for the tab", async () => {
+    rooms = [roomOf("g1", [greg], { muted: true }), roomOf("g2", [ana])];
+    quiet = new Set(["g2"]);
+    const store = await started();
+    expect(asked(store)).toBeNull();
+    expect(store.getSnapshot().asks.count).toBe(0);
+    expect(store.getSnapshot().unseen).toBe(false);
+    // Home has its cards.
+    expect(store.getSnapshot().asks.rooms).toHaveLength(2);
+  });
+
+  it("A24: put away once is put away, and asking again says so again", async () => {
+    rooms = [roomOf("g1", [greg])];
+    const store = await started();
+    store.putAsksAside(store.getSnapshot().asks.toast!);
+    expect(asked(store)).toBeNull();
+    store.ask();
+    await flush();
+    expect(asked(store)).toBeNull();
+    // After a reload.
+    expect(asked(await started())).toBeNull();
+    const again = askBy("greg", 36, "down", "2026-12-28T09:00:00.000Z");
+    rooms = [roomOf("g1", [again, ana])];
+    store.ask();
+    await flush();
+    expect(store.getSnapshot().asks.toast?.[0]?.asks).toEqual([again, ana]);
+  });
+
+  it("A24: seen in another tab goes from this one", async () => {
+    rooms = [roomOf("g1", [greg])];
+    const store = await started();
+    seen.add(askId("g1", greg));
+    sawElsewhere!();
+    expect(asked(store)).toBeNull();
+    expect(store.getSnapshot().unseen).toBe(false);
+  });
+
+  it("A24: takes turns with an invitation: whichever stands stays until it is put away", async () => {
+    answer = list({ waiting: [row("p1")] });
+    rooms = [roomOf("g1", [greg])];
+    const store = await started();
+    expect(invited(store)).toEqual({ id: "p1" });
+    expect(asked(store)).toBeNull();
+    store.putAside(["p1"]);
+    expect(asked(store)).toEqual(["g1"]);
+    answer = list({ waiting: [row("p2"), row("p1", { toast: false })] });
+    store.ask();
+    await flush();
+    expect(asked(store)).toEqual(["g1"]);
+    expect(invited(store)).toBeNull();
+    store.putAsksAside(store.getSnapshot().asks.toast!);
+    expect(invited(store)).toEqual({ id: "p2" });
+  });
+
+  it("A21: muting a room is said at once, and taken back when it did not go through", async () => {
+    rooms = [roomOf("g1", [greg])];
+    const store = await started();
+    void store.muteRoom("g1", true);
+    expect(asked(store)).toBeNull();
+    asks.mute.mockImplementationOnce(
+      () => Promise.resolve({ ok: false, why: "offline" }) as never,
+    );
+    await flush();
+    await store.muteRoom("g1", false);
+    expect(store.getSnapshot().asks.rooms?.[0]?.muted).toBe(true);
+  });
+});
+
+describe("A24 while the tab is hidden", () => {
+  const greg = askBy("greg", 36, "down");
+  const hide = async () => {
+    const store = make();
+    store.start();
+    await flush();
+    vi.clearAllMocks();
+    hidden = true;
+    return store;
+  };
+
+  it("A24: reads both, and what comes is not seen until somebody looks", async () => {
+    const store = await hide();
+    store.onScreen([]);
+    rooms = [roomOf("g1", [greg])];
+    tellHidden!();
+    await flush();
+    expect(asks.all).toHaveBeenCalledTimes(1);
+    expect(api.invitations).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot().unseen).toBe(true);
+  });
+
+  it("A24: an ask in the open room is unseen while hidden, and seen on looking", async () => {
+    const store = await hide();
+    store.on("board", "g1");
+    store.onScreen([roomOf("g1", [greg])]);
+    expect(store.getSnapshot().unseen).toBe(true);
+    hidden = false;
+    store.settle();
+    expect(store.getSnapshot().unseen).toBe(false);
+    expect(seen.has(askId("g1", greg))).toBe(true);
+  });
+
+  it("A24: a card that home draws while hidden is marked once somebody looks", async () => {
+    const store = await hide();
+    store.stand(home());
+    answer = list({ waiting: [row("p1")] });
+    tellHidden!();
+    await flush();
+    expect(drawn(store)).toEqual(["p1"]);
+    expect(marks()).toEqual([]);
+    expect(store.getSnapshot().unseen).toBe(true);
+    hidden = false;
+    store.settle();
+    expect(marks()).toEqual(["p1 aside"]);
+    expect(store.getSnapshot().unseen).toBe(false);
+  });
+
+  it("A24: nothing for a guest, nor while another tab reads", async () => {
+    await hide();
+    full = false;
+    tellHidden!();
+    full = true;
+    mayRead = false;
+    tellHidden!();
+    expect(asks.all).not.toHaveBeenCalled();
+    expect(api.invitations).not.toHaveBeenCalled();
+  });
+
+  it("A24: no asks while muted rooms are all that could answer", async () => {
+    await hide();
+    couldAsk = false;
+    tellHidden!();
+    expect(asks.all).not.toHaveBeenCalled();
+    expect(api.invitations).toHaveBeenCalledTimes(1);
   });
 });

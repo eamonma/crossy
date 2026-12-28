@@ -58,7 +58,6 @@ describe("the page titles take the masthead", () => {
           onCreate={() => {}}
           onCrew={() => {}}
           onAllCrews={() => {}}
-          onAsked={() => {}}
         />
       </SidebarProvider>,
     );

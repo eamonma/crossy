@@ -69,7 +69,7 @@ import { ShowOnTv, ShowOnTvDialog } from "../party/remote/ShowOnTv";
 import { copyWithToast } from "./copyToast";
 import { useCommands } from "../commands/CommandMenuProvider";
 import { BackCount } from "../crews/WaitingCount";
-import { useWaitingCount } from "../crews/InvitationsProvider";
+import { useWaiting } from "../crews/InvitationsProvider";
 import { joinSeries } from "./listJoin";
 import { useOpenShortcuts } from "../shortcuts/opener";
 import { PlacePictures } from "../solveLayout/PlacePictures";
@@ -1372,7 +1372,7 @@ export function GameToolbar({
   const isDark = theme === "dark";
   const openShortcuts = useOpenShortcuts();
   const remove = useRemove(admin);
-  const waiting = useWaitingCount();
+  const waiting = useWaiting();
   const hostHere = isHost(members, selfId);
   // One link per room link and mint (solvedShare.ts), which the share panels and the command
   // menu's rows all carry, so the mint survives a panel closing and reopening.
@@ -1429,12 +1429,9 @@ export function GameToolbar({
         data-part="back"
         onClick={onBack}
         aria-label={
-          waiting === 0
+          waiting.count === 0
             ? Copy.room.back
-            : joinSeries([
-                Copy.room.back,
-                Copy.crews.waiting.count({ count: waiting }),
-              ])
+            : joinSeries([Copy.room.back, waiting.label])
         }
         className="hit-target-y"
       >

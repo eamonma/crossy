@@ -14,6 +14,7 @@ import { dealOf } from "./looks/pick";
 import { stepOf } from "./looks/scenes";
 import { Mascot } from "./Mascot";
 import { isOver, sayLine, typeset } from "./say";
+import { pageTitle } from "../ui/tabTitle";
 import { sayMaking, sayNothing, sayReady } from "./tabTitle";
 import { usePlayed, useWait } from "./useWait";
 import type { SlopWait } from "@crossy/protocol";
@@ -97,7 +98,7 @@ export default function MakingCard({
     sayMaking();
     // Ready has said its own by the time this is undone.
     return () => {
-      if (document.title === Copy.slop.tab.making) sayNothing();
+      if (pageTitle() === Copy.slop.tab.making) sayNothing();
     };
   }, [making]);
 

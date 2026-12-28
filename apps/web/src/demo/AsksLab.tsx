@@ -1,10 +1,11 @@
 // Asking one person about a clue on a synthetic room, behind `?demo=asks` in development only (App.tsx):
-// the production room (LiveApp's LiveGame), or home with `view=home`, over the stand-in for the server in
-// asksRoom.ts. Two tabs of one browser are two people: open `as=greg` in one and `as=leon` in the other.
+// the production room (LiveApp's LiveGame), home with `view=home` or a crew's page with `view=crew`, over
+// the stand-in for the server in asksRoom.ts. Two tabs of one browser are two people: open `as=greg` in one and `as=leon` in the other.
 //
 //   as=greg            greg (host), leon, mara, ana, theo or bart in the room; priya, wen, tomasz or noor in
 //                      a crew with everybody and not in it
-//   view=home          home, with what waits
+//   view=home|crew     home, with what waits, or a crew's page, where one message says so
+//   also=ana           ana has asked in another room too    invite=1   and a crew's invitation waits
 //   people=all|here|none|crowd   crews=0   hard=1 (the names a layout has to bear)   role=spectator
 //   asked=ana:2D,greg:2D         who has asked about what before the page opens
 //   refuse=CANNOT_ASK            every ask is refused: RATE_LIMITED or CANNOT_ASK
@@ -13,9 +14,12 @@
 // `window.asksLab` is the room: `.ask("ana", "2D")` asks the reader, `.call("mara", "2D")` calls the
 // room, `.fill("2D")` and `.clear("2D")` write, `.here("leon", true)` brings somebody in.
 import { useMemo, useState } from "react";
-import type { Headed } from "../asks/useHomeAsks";
-import { SidebarProvider } from "@/components/ui/sidebar";
 import { CrewsDeskProvider } from "../crews/desk";
+import { CrewsRoute } from "../crews/CrewsRoute";
+import { InvitationsProvider } from "../crews/InvitationsProvider";
+import type { Headed } from "../crews/InvitationsProvider";
+import type { Route } from "../nav";
+import { AppShell } from "../ui/AppShell";
 import { Home } from "../ui/Home";
 import type { GameSummary } from "../ui/homeData";
 import { createMockIdentity } from "../identity";
@@ -43,6 +47,8 @@ function roomFor(params: URLSearchParams): AsksRoom {
     hardNames: params.get("hard") === "1",
     role: params.get("role") as "spectator" | null,
     refuse: params.get("refuse"),
+    also: params.get("also"),
+    invite: params.get("invite") === "1",
   });
   for (const one of (params.get("asked") ?? "").split(",")) {
     const [by, tag] = one.split(":");
@@ -82,7 +88,10 @@ export default function AsksLab({ params }: { params: URLSearchParams }) {
       }),
     [room],
   );
-  const [home, setHome] = useState(params.get("view") === "home");
+  const [view, setView] = useState<"room" | "home" | "crew">(() => {
+    const asked = params.get("view");
+    return asked === "home" || asked === "crew" ? asked : "room";
+  });
   const [headed, setHeaded] = useState<Headed | undefined>(undefined);
   const role =
     room.store.participants.find((p) => p.userId === room.selfId)?.role ??
@@ -113,42 +122,46 @@ export default function AsksLab({ params }: { params: URLSearchParams }) {
     }),
     [room, role],
   );
-  const place = home ? (
-    <SidebarProvider>
-      <div className="hidden w-60 shrink-0 md:block" />
-      <main className="h-svh min-w-0 flex-1">
-        <Home
-          surface="games"
-          apiBase=""
-          bearer={BEARER}
-          session={identity.getSession()}
-          games={{ phase: "ready", data: labGames(room) }}
-          reloadGames={() => {}}
-          onOpenGame={() => {
-            setHeaded(undefined);
-            setHome(false);
-          }}
-          onNewGame={() => {}}
-          onCreate={() => {}}
-          onCrew={() => {}}
-          onAllCrews={() => {}}
-          onAsked={(_, clue) => {
-            setHeaded(clue);
-            setHome(false);
-          }}
-        />
-      </main>
-    </SidebarProvider>
-  ) : (
-    <LiveGame
-      ready={ready}
-      identity={identity}
-      navigate={() => setHome(true)}
-      inShell={false}
-      params={params}
-      headed={headed}
-    />
-  );
+  const games = { phase: "ready", data: labGames(room) } as const;
+  const route: Route =
+    view === "crew"
+      ? { kind: "crews", crewId: "lab-1" }
+      : view === "home"
+        ? { kind: "home" }
+        : { kind: "game", gameId: ASKS_GAME };
+  const enter = (clue?: Headed): void => {
+    setHeaded(clue);
+    setView("room");
+  };
+  const page =
+    view === "home" ? (
+      <Home
+        surface="games"
+        apiBase=""
+        bearer={BEARER}
+        session={identity.getSession()}
+        games={games}
+        reloadGames={() => {}}
+        onOpenGame={() => enter()}
+        onNewGame={() => {}}
+        onCreate={() => {}}
+        onCrew={() => setView("crew")}
+        onAllCrews={() => {}}
+      />
+    ) : (
+      <CrewsRoute
+        crewId="lab-1"
+        laid={false}
+        identity={identity}
+        onCrew={() => {}}
+        onKept={() => {}}
+        onLaid={() => {}}
+        onRoom={() => enter()}
+        onWait={() => Promise.resolve(null)}
+        onHome={() => setView("home")}
+        onStart={() => {}}
+      />
+    );
   return (
     <CrewsDeskProvider
       identity={identity}
@@ -156,7 +169,46 @@ export default function AsksLab({ params }: { params: URLSearchParams }) {
       bearer={BEARER}
       epoch="lab"
     >
-      {place}
+      <InvitationsProvider
+        you={room.selfId}
+        guest={false}
+        apiBase=""
+        bearer={BEARER}
+        epoch={view}
+        board={view === "room"}
+        open={view === "room" ? ASKS_GAME : null}
+        rooms={null}
+        onRoom={() => enter()}
+        onCrew={() => setView("crew")}
+        onWait={() => Promise.resolve(null)}
+        onAsked={(_, clue) => enter(clue)}
+      >
+        {view === "room" ? (
+          <LiveGame
+            ready={ready}
+            identity={identity}
+            navigate={() =>
+              setView(params.get("view") === "crew" ? "crew" : "home")
+            }
+            inShell={false}
+            params={params}
+            headed={headed}
+          />
+        ) : (
+          <AppShell
+            route={route}
+            params={params}
+            navigate={(to) =>
+              setView(to.startsWith("/crews/") ? "crew" : "home")
+            }
+            identity={identity}
+            games={games}
+            reloadGames={() => {}}
+          >
+            {page}
+          </AppShell>
+        )}
+      </InvitationsProvider>
     </CrewsDeskProvider>
   );
 }
