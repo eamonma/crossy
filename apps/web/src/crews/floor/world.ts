@@ -1,11 +1,13 @@
 // A crew's puzzles as heavy slabs of glazed clay. One tips when something lands on it and its neighbours
-// rock; it can be taken up, played square by square and set down again, where it lands once, hard. Nothing
-// here waits for anything to finish, and no slab ever leaves its place. No canvas and no clock: a page
+// rock; it can be taken up, played square by square and set down again (home.ts), where it lands once, softly.
+// Nothing here waits for anything to finish, and no slab ever leaves its place. No canvas and no clock: a page
 // steps it. Pure.
 import type { CrewStone, CrewTile } from "@crossy/protocol";
 import { Ground, awayFrom, grainOf, lotOf } from "./ground";
 import { Herd } from "./herd";
 import type { HerdTold, SpotOf } from "./herd";
+import { Home, SOFTLY } from "./home";
+import type { FromHand } from "./home";
 import { clamp } from "./math";
 import { ease, spring } from "./motion";
 import { Table } from "./table";
@@ -15,6 +17,8 @@ import type { Slab, Under } from "./things";
 const LINGER = 0.05;
 /** Seconds a puzzle takes to go when the table is turned back past it, and to come again. */
 const GOES_IN = 0.25;
+/** Held level, with its front to the reader and nothing pressing it. */
+const FLAT = { turn: 0, turnV: 0, tip: 0, tipV: 0, effort: 0 };
 /** How far off a slab's edge its neighbours are, in places. */
 const NEXT_TO = 0.2;
 
@@ -41,6 +45,8 @@ export class World implements Under {
   slabs: Slab[] = [];
   /** The one that is up, or null. */
   up: Slab | null = null;
+  /** The one on its way back to its place, and how it goes, or null. */
+  falling: { readonly slab: Slab; readonly home: Home } | null = null;
   /** The last one laid. */
   newest: Slab | null = null;
   /** One whose colour stays up for as long as this says so. */
@@ -137,10 +143,13 @@ export class World implements Under {
     this.awake = LINGER;
   }
 
-  /** Take a slab up off the floor. */
+  /** Take a slab up off the floor. One on its way back to that turns round where it is. */
   take(slab: Slab): void {
     if (this.up === slab) return;
     this.setDown();
+    if (this.falling?.slab === slab) this.falling = null;
+    // There is one hand: whatever else was on its way is in its place.
+    else this.lies();
     this.up = slab;
     slab.held = true;
     slab.player = null;
@@ -148,13 +157,28 @@ export class World implements Under {
     this.tell({ what: "lift", slab });
     this.wake();
   }
-  setDown(): void {
+  /** Back to its place. `turned` is how the hand has it, for whoever has it turned. */
+  setDown(turned: Omit<FromHand, "up" | "upV" | "at" | "settle"> = FLAT): void {
     if (this.up === null) return;
     const slab = this.up;
     this.up = null;
     this.letPlay(slab);
     slab.held = false;
+    const { up, upV, at, settle } = slab;
+    this.falling = {
+      slab,
+      home: new Home({ ...turned, up, upV, at, settle }),
+    };
     this.wake();
+  }
+  /** What was on its way to its place is there. */
+  private lies(): void {
+    if (this.falling === null) return;
+    const { slab, home } = this.falling;
+    this.falling = null;
+    slab.up = slab.upV = 0;
+    slab.at = slab.settle = 1;
+    if (!home.touched) this.tell({ what: "land", slab, force: SOFTLY });
   }
 
   /** Show a slab's puzzle as far as `to`. */
@@ -303,25 +327,24 @@ export class World implements Under {
     return moves;
   }
 
-  /** Up off the floor, or on its way home, where it lands once. */
+  /** Up off the floor and into the hand, or on its way home. */
   private carries(slab: Slab, dt: number): boolean {
-    const { held } = slab;
-    if (!held && slab.up <= 0) return false;
-    [slab.up, slab.upV] = spring(
-      slab.up,
-      slab.upV,
-      held ? 1 : 0,
-      held ? 3.2 : 2.5,
-      this.still ? 1 : held ? 0.78 : 0.72,
-      dt,
-    );
-    if (!held && slab.up <= 0.001) {
-      const force = clamp(-slab.upV / 9, 0, 1);
-      slab.up = slab.upV = 0;
-      this.lands(slab, force);
+    if (this.falling?.slab === slab) {
+      const { home } = this.falling;
+      const touches = home.step(dt, this.still);
+      slab.up = home.up;
+      slab.upV = home.upV;
+      slab.at = home.at;
+      slab.settle = home.settle;
+      // It is heard as it touches, which is before the last hair of the way.
+      if (touches) this.tell({ what: "land", slab, force: SOFTLY });
+      if (home.down) this.lies();
       return true;
     }
-    return !held || Math.abs(slab.upV) > 0.004 || Math.abs(slab.up - 1) > 0.002;
+    if (!slab.held) return false;
+    const damp = this.still ? 1 : 0.78;
+    [slab.up, slab.upV] = spring(slab.up, slab.upV, 1, 3.2, damp, dt);
+    return Math.abs(slab.upV) > 0.004 || Math.abs(slab.up - 1) > 0.002;
   }
   private lands(slab: Slab, force: number): void {
     this.tell({ what: "land", slab, force });
@@ -332,6 +355,8 @@ export class World implements Under {
   }
 
   private plays(slab: Slab, dt: number): boolean {
+    // On its way home its squares come on by the same clock as the rest of it.
+    if (this.falling?.slab === slab) return true;
     if (slab.player !== null) {
       const goes = Math.abs(slab.to - slab.at) > 0.001 || slab.settle > 0.001;
       slab.at = ease(slab.at, slab.to, 26, dt);

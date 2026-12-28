@@ -17,14 +17,26 @@ import { Bell, bellAt } from "./bell";
 import { Crystal } from "./crystal";
 import type { CrystalTold, Sizes } from "./crystal";
 import { loadFigure, spotOn } from "./figures";
-import { HIGH } from "./glass";
+import { HIGH, MIDDLE } from "./glass";
 import { Glow } from "./glow";
 import { edgesOf } from "./ground";
-import { lifted } from "./lift";
+import { frontHalf, lifted, shareOf } from "./lift";
 import type { Hand } from "./lift";
 import { poseOf, sunk } from "./lying";
 import type { FloorChair, Look } from "./look";
-import { Eye, LEVEL, add, clamp, mix, smooth, times, turn } from "./math";
+import {
+  Eye,
+  LEVEL,
+  add,
+  after,
+  between,
+  clamp,
+  mix,
+  smooth,
+  spin,
+  times,
+  turn,
+} from "./math";
 import type { Pose, V3 } from "./math";
 import { THICK } from "./measures";
 import { ease } from "./motion";
@@ -79,8 +91,9 @@ export interface StageEvents {
 /** One finger, or the mouse while it is down. */
 interface Grip {
   readonly id: number;
-  readonly x0: number;
-  readonly y0: number;
+  /** Where it came down, or took hold of what it turns. */
+  x0: number;
+  y0: number;
   readonly since: number;
   x: number;
   y: number;
@@ -105,6 +118,12 @@ const BELL_LEANS = 0.76;
 const PLATE_HIGH = 90;
 /** Seconds the back of a puzzle takes to come up on its clay, where it was not ready. */
 const COMES = NUMBERS.hand.comes;
+/** How far up what is in the glass has come for the puzzle that lay under it, and between where that goes. */
+const COMES_BY = 0.06;
+const GOES = 0.35;
+const GONE = 0.5;
+/** The crystal stands this far over what it stands on. */
+const UNDER_GLASS = 0.004;
 /** Seconds what a press said stays to be read. */
 const READ = 0.9;
 /** How much of its colour a board keeps away from the light, by day and by night. */
@@ -141,8 +160,6 @@ export class Stage {
   private full: boolean;
   private teaches: boolean;
   private playing: Performance | null = null;
-  /** The slab on its way down, which the crystal goes down with. */
-  private falls: Slab | null = null;
   /** Seconds left of the light going over the floor. */
   private arriving = 0;
   /** Seconds the floor has been at rest since somebody came; null once there is no hint to give. */
@@ -235,7 +252,7 @@ export class Stage {
     this.look = look;
     this.world.atRest = look.dark ? RESTS.night : RESTS.day;
     this.painter.dress(look);
-    const inHand = (this.world.up ?? this.falls)?.tile ?? null;
+    const inHand = this.inGlass?.tile ?? null;
     if (inHand !== null) this.bakeBack(inHand);
     this.wake();
   }
@@ -442,12 +459,15 @@ export class Stage {
     this.arrived();
     this.crystal.standOn(slab);
     this.top.raise(false);
-    this.falls = null;
-    this.push.end();
+    // One caught on its way home turns round there, as it is.
+    if (this.world.falling?.slab !== slab) {
+      this.push.end();
+      this.tilt.level();
+      this.bakeBack(slab.tile);
+    }
     this.tilt.arrives();
     this.world.take(slab);
     this.world.kept = null;
-    this.bakeBack(slab.tile);
     this.lookAt(slab);
   }
   /**
@@ -476,13 +496,29 @@ export class Stage {
     this.top.raise(false);
     const slab = this.world.up;
     if (slab === null || this.through !== null) return;
-    this.falls = slab;
-    this.push.end();
-    this.tilt.right();
-    this.world.setDown();
+    const { tilt, push } = this;
+    push.by = null;
+    tilt.right();
+    this.world.setDown({
+      ...{ turn: tilt.a, turnV: tilt.va, tip: tilt.b, tipV: tilt.vb },
+      effort: push.effort,
+    });
     this.world.kept = slab;
     this.lookAt(slab);
     this.wake();
+  }
+  /** On its way home it is turned, and lets go of what pressed it, as that goes. */
+  private goesHome(): void {
+    const { tilt, push } = this;
+    const { up, falling } = this.world;
+    if (falling !== null) {
+      const { turn, turnV, tip, tipV, effort } = falling.home;
+      Object.assign(tilt, { a: turn, va: turnV, b: tip, vb: tipV });
+      push.eases(effort);
+    } else if (up === null) {
+      tilt.level();
+      push.end();
+    }
   }
   private crystalSays(told: CrystalTold): void {
     switch (told.what) {
@@ -573,14 +609,18 @@ export class Stage {
   private lies(sizes = this.sizes()): Pose {
     const { crystal } = this;
     return {
-      at: [crystal.x, -crystal.y, crystal.z + 0.004],
+      at: [crystal.x, -crystal.y, crystal.z + UNDER_GLASS],
       q: LEVEL,
       k: crystal.size(sizes),
     };
   }
+  /** The puzzle the crystal has, in the hand or on its way down. */
+  private get inGlass(): Slab | null {
+    return this.world.up ?? this.world.falling?.slab ?? null;
+  }
   /** How far up it is. */
   private get up(): number {
-    return Math.max(0, this.world.up?.up ?? this.falls?.up ?? 0);
+    return Math.max(0, this.inGlass?.up ?? 0);
   }
 
   // Fingers, a mouse and a wheel
@@ -677,6 +717,14 @@ export class Stage {
     }
     return best;
   }
+  /** On a puzzle that is on its way home, which a finger can catch. */
+  private onFalling(x: number, y: number): boolean {
+    if (this.world.falling === null) return false;
+    const { at, q, k } = this.held(this.lies());
+    const middle = this.eye.see(add(at, spin(q, [0, 0, MIDDLE * k])));
+    const far = Math.hypot(x - middle.x, y - middle.y);
+    return far < Math.max(34, k * middle.s * 1.06);
+  }
   /** What this point of the screen has hold of. The crystal is in the table's middle. */
   private whatIsAt(x: number, y: number): Grip["on"] {
     if (this.onBell(x, y)) return "bell";
@@ -685,6 +733,7 @@ export class Stage {
       const far = Math.hypot(x - hand.x, y - hand.y);
       return far < hand.r * 1.06 ? "hand" : "off";
     }
+    if (this.onFalling(x, y)) return "hand";
     if (this.onCrystal(x, y)) return "crystal";
     return this.onTable(x, y) ? "table" : "floor";
   }
@@ -720,9 +769,12 @@ export class Stage {
     else if (on === "table") {
       this.rim.take(x, y);
       this.tellNear();
+    } else if (on === "hand" && this.world.falling !== null) {
+      // Caught, it comes up again by itself, and is turned once the finger goes anywhere.
+      this.takeUp(this.world.falling.slab);
     } else if (on === "hand") {
       this.push.by = "hold";
-      this.tilt.take();
+      this.tilt.take(this.world.up?.at);
     } else if (on === "crystal") {
       const at = this.view.floorAt(x, y);
       this.crystal.grab(at.x, at.y);
@@ -788,6 +840,10 @@ export class Stage {
     const slab = this.world.up;
     if (slab === null) return;
     if (this.push.by === "hold") this.push.by = null;
+    if (!this.tilt.held) {
+      this.tilt.take(slab.at);
+      Object.assign(grip, { x0: grip.x, y0: grip.y });
+    }
     this.tilt.drag(grip.x - grip.x0, grip.y - grip.y0, this.hand.r);
     const { shows } = this.tilt;
     if (shows !== null) {
@@ -860,14 +916,15 @@ export class Stage {
   }
   private leavesHand(grip: Grip, tap: boolean): void {
     const slab = this.world.up;
-    if (slab === null) return;
+    if (slab === null || !this.tilt.held) return;
     if (tap) {
       this.tilt.held = false;
       if (this.tilt.over) this.turnOver();
       else this.push.kick();
       return;
     }
-    this.tilt.letGo(grip.moved ? grip.vx : 0, this.hand.r);
+    const { vx, vy } = grip.moved ? grip : { vx: 0, vy: 0 };
+    this.tilt.letGo(vx, vy, this.hand.r);
     if (slab.player === "hand") {
       this.world.letPlay(slab);
       this.lookAt(slab);
@@ -1053,19 +1110,13 @@ export class Stage {
     busy = this.rim.step(dt) || busy;
     world.covered = this.top.up > 0.02;
     busy = this.bell.step(dt, world.still) || busy;
-    if (this.falls !== null) {
-      if (this.falls.up <= 0.001) this.falls = null;
-      busy = true;
-    }
     busy = this.crystal.step(dt, this.sizes()) || busy;
     const up = world.up;
-    if (up !== null || this.falls !== null) {
-      busy = this.tilt.step(dt, up?.at ?? 1, world.still) || busy;
-      busy = this.stepBack(dt) || busy;
-    }
+    if (up !== null) busy = this.tilt.step(dt, up.at, world.still) || busy;
+    if (this.inGlass !== null) busy = this.stepBack(dt) || busy;
     const under = this.crystal.home
       ? null
-      : (up ?? world.slabAt(this.crystal.x, this.crystal.y));
+      : (this.inGlass ?? world.slabAt(this.crystal.x, this.crystal.y));
     const wide =
       this.arriving > 0 || (this.playing !== null && !this.playing.stopped);
     const tone = under?.tile == null ? null : this.painter.toneOf(under.tile);
@@ -1078,6 +1129,7 @@ export class Stage {
     } else this.figuresHere = here;
     world.scale = view.cam.s;
     const moves = world.step(dt) || view.moves || this.arriving > 0;
+    this.goesHome();
     busy = this.hint(dt, moves) || moves || busy;
     this.paint();
     this.placePlate();
@@ -1151,14 +1203,16 @@ export class Stage {
     eye.look(add([cam.x, -cam.y, 0], z, eye.f / cam.s), z, [0, 1, 0]);
     const sizes = this.sizes();
     const low = this.lies(sizes);
-    const { up } = this;
+    const { up, inGlass } = this;
+    const glass = this.held(low);
     const picture = playing?.picture ?? 0;
     const slabs: SlabNow[] = [];
     for (const slab of world.slabs) {
       if (slab.here < 0.01) continue;
-      // The crystal has it, and draws it.
-      if (slab.up > 0.02 && (slab === world.up || slab === this.falls))
+      if (slab === inGlass && up > 0) {
+        if (up < GONE) slabs.push(this.onFoot(slab, glass, sizes));
         continue;
+      }
       if (playing === null) slabs.push(this.slabNow(slab, this.poseNow(slab)));
       else {
         const as = playing.slab(slab.number - 1, this.top.up);
@@ -1186,7 +1240,7 @@ export class Stage {
             sounds: this.bell.sounds,
           }
         : null,
-      gem: this.gem(low, up),
+      gem: this.gem(low, glass, up, sizes),
       picture:
         picture > 0
           ? { on: picture, kind: this.star(), at: this.pictureAt() }
@@ -1220,9 +1274,38 @@ export class Stage {
     };
   }
 
-  private gem(low: Pose, up: number): GemNow {
-    const slab = this.world.up ?? this.falls;
-    const pose = lifted(this.eye, low, this.hand, up, this.tilt);
+  /** How the crystal is, wherever it is. */
+  private held(low: Pose): Pose {
+    return lifted(this.eye, low, this.hand, this.up, this.tilt);
+  }
+  /** Half the longer side of the front as that stands on the crystal's foot, in the crystal's radii. */
+  private frontHalf(slab: Slab, sizes: Sizes): number {
+    const { eye, hand } = this;
+    const { at, k } = this.lies(sizes);
+    return frontHalf(slab, { r: k, s: eye.see(at).s }, hand.r, slab.up);
+  }
+  /**
+   * It is the same thing on the crystal's foot as on the floor, as it lay and as large as it was, and its shade stays
+   * where it lay. Further up what is in the glass has come for it.
+   */
+  private onFoot(slab: Slab, glass: Pose, sizes: Sizes): SlabNow {
+    const lay = this.poseNow(slab);
+    const own = between(lay.q, LEVEL, smooth(0, 0.3, slab.up));
+    const q = after(glass.q, own);
+    const half = this.frontHalf(slab, sizes) * glass.k;
+    return {
+      ...this.slabNow(slab, {
+        at: add(glass.at, spin(q, [0, 0, UNDER_GLASS]), -1),
+        q,
+        k: (2 * half) / Math.max(slab.w, slab.h),
+      }),
+      fade: 1 - clamp((slab.up - GOES) / (GONE - GOES), 0, 1),
+      lay: { pose: lay, shade: 1 - smooth(0, 0.3, slab.up) },
+    };
+  }
+
+  private gem(low: Pose, pose: Pose, up: number, sizes: Sizes): GemNow {
+    const slab = this.inGlass;
     const { glow, tilt } = this;
     const strong =
       glow.strength *
@@ -1235,7 +1318,7 @@ export class Stage {
         (1 - smooth(0, 0.25, up)) *
         (1 - smooth(0.12, 0.5, this.crystal.z / Math.max(0.2, low.k))),
       holds:
-        slab !== null && up > 0.02
+        slab !== null && up > 0
           ? {
               ...this.slabNow(slab, pose),
               colour: 1,
@@ -1250,6 +1333,11 @@ export class Stage {
               ],
             }
           : null,
+      shows: smooth(0, COMES_BY, up),
+      front:
+        slab === null
+          ? null
+          : { half: this.frontHalf(slab, sizes), share: shareOf(up) },
       back: tilt.backs,
       half: this.backHalf(slab),
       under: this.itsBack,

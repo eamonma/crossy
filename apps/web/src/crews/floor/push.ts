@@ -25,6 +25,11 @@ export class Push {
     this.by = by;
     this.effort = Math.min(1, Math.max(0, effort));
   }
+  /** It goes home, and lets go of what pressed it. */
+  eases(effort: number): void {
+    this.end();
+    this.effort = effort;
+  }
   end(): void {
     this.effort = this.speed = 0;
     this.by = null;
