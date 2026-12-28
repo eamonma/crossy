@@ -108,6 +108,27 @@ messages:
   asking.home.join:
     text: Join
     note: Button on the card of a room the reader is asked in and not in yet. It brings the reader into the room, on the clue. The card names the room.
+  asking.home.show:
+    text: Show clues
+    platforms: [web]
+    note: Button on the message that stays on other pages when people asked about clues in several rooms. It opens home, where each room has a card. The message is asking.home.many, about all of the rooms together.
+  asking.home.putAside:
+    text: Hide. The clue stays on your home page.
+    platforms: [web]
+    note: Spoken label of the × on the message that stays on other pages after somebody asked about a clue. Nobody is told.
+  asking.home.waiting:
+    text: Waiting for you
+    platforms: [web]
+    note: The row in the sidebar that leads home, beside a count, when rooms with clues for the reader are in the count. With invitations alone the row is crews.waiting.one.
+  asking.home.count:
+    text: "{count} waiting for you on your home page"
+    args: { count: number }
+    platforms: [web]
+    note: Spoken label of that count, in the sidebar, in a phone's header and on a room's back button. It counts invitations and rooms with clues for the reader together.
+  asking.tab:
+    text: Waiting for you · Crossy
+    platforms: [web]
+    note: The browser tab's title while the page is hidden and an invitation or a clue somebody asked about has not been seen. Never holds a name, a clue or a title.
 
   # The room's own switch
 

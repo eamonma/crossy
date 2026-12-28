@@ -14,6 +14,7 @@ import {
 } from "./chords";
 import { CALL_KEY } from "../flare/callKey";
 import { STEP_KEY } from "../around/stepKey";
+import { ASK_KEY } from "../asks/askKey";
 
 /** Where a shortcut works. */
 export type Scope = "anywhere" | "board" | "endgame";
@@ -189,6 +190,14 @@ export const SHORTCUTS: readonly Shortcut[] = [
     scopes: ["board"],
     chords: [{ key: CALL_KEY, held: true }],
     label: Copy.room.flare.button,
+  },
+  {
+    // The menu of the current clue (design/solve/ASKING.md A5), which a hold opens on any clue.
+    id: "askAbout",
+    group: "reactions",
+    scopes: ["board"],
+    chords: keys(ASK_KEY),
+    label: Copy.asking.menu.shortcut,
   },
 
   {

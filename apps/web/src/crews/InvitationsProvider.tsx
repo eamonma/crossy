@@ -1,6 +1,6 @@
-// The invitations for the signed-in app: one store, asked while an account with crews is looking. A
-// screen says where the person is with `useStandAt`; every other screen is "elsewhere", where one toast
-// stands until it is pressed.
+// What waits for the signed-in reader, from their crews and from whoever asked about a clue: one store,
+// asked while somebody is looking, and seldom while a tab is hidden. A screen says where the person is with
+// `useStandAt`; every other screen is "elsewhere", where one toast stands until it is pressed.
 import {
   createContext,
   useCallback,
@@ -12,15 +12,21 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
-import type { Invitations, Place } from "@crossy/protocol";
+import type { AskedRoom, ClueRef, Invitations, Place } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { toast } from "@/components/ui/sonner";
-import { pageMoments } from "../net/moments";
+import { asksApi } from "../asks/api";
+import type { WhyNot } from "../asks/api";
+import { seenAsks } from "../asks/seen";
+import { couldAsk, isQuiet } from "../asks/waiting";
+import type { Bearer } from "../net/authedFetch";
+import { hiddenMoments, oneTab, pageMoments } from "../net/moments";
+import { sayWaiting } from "../ui/tabTitle";
 import type { Answer } from "./api";
 import { useCrewsDesk } from "./desk";
 import { leavings } from "./leaving";
 import { InvitationStore } from "./invitationStore";
-import type { InvitationsView } from "./invitationStore";
+import type { AsksOnScreen, InvitationsView } from "./invitationStore";
 import { crewName, sayWhyNot } from "./words";
 
 export interface InvitationsDesk {
@@ -35,44 +41,104 @@ export interface InvitationsDesk {
     notice: Invitations["notices"][number],
     keepShowing: boolean,
   ) => void;
+  /** Come into a room the reader was asked in, on its newest clue. Resolves once it is settled. */
+  readonly openAsked: (room: AskedRoom) => Promise<void>;
+  /** Stop, or start again, what is said about a room outside it. */
+  readonly muteRoom: (room: AskedRoom, muted: boolean) => void;
 }
 
+/** The clue a room opens on, and whether it was filled in when it was asked about (ASKING.md A19). */
+export type Headed = ClueRef & { readonly wasFilled: boolean };
+
 const Desk = createContext<InvitationsDesk | null>(null);
-/** Null for an account without crews. */
+/** Null outside the signed-in app. */
 export const useInvitationsDesk = (): InvitationsDesk | null =>
   useContext(Desk);
 
 const UNDO_MS = 6000;
 
+/** Why a room somebody was asked in did not open (ASKING.md A19). */
+const whyShut = ({ why }: WhyNot): string => {
+  switch (why) {
+    case "ASK_ENDED":
+      return Copy.asking.ended;
+    case "DENIED":
+      return Copy.common.removedByHost;
+    case "offline":
+      return Copy.common.errors.network;
+    default:
+      return Copy.common.errors.unknown;
+  }
+};
+const isHidden = (): boolean => document.visibilityState === "hidden";
+
 export function InvitationsProvider({
+  you,
+  guest,
+  apiBase,
+  bearer,
   epoch,
   board,
+  open,
+  rooms,
   onRoom,
   onCrew,
   onWait,
+  onAsked,
   children,
 }: {
+  /** The reader, or null when only the server knows. */
+  you: string | null;
+  /** Somebody without a full account, whose hidden tab asks nothing. */
+  guest: boolean;
+  apiBase: string;
+  bearer: Bearer;
   /** Changes with the screen, when the invitations are asked for again. */
   epoch: string;
   /** This page is a board, which nothing may cover. */
   board: boolean;
+  /** The room that is open. */
+  open: string | null;
+  /** The rooms the reader is in that are being solved, or null while that is not known. */
+  rooms: readonly string[] | null;
   onRoom: (gameId: string) => void;
   onCrew: (crewId: string) => void;
   /** Into the waiting room of a puzzle being made. Resolves to why it did not open, or null. */
   onWait: (waitingRoomId: string) => Promise<string | null>;
+  /** Into a room, on a clue somebody asked about. */
+  onAsked: (gameId: string, clue: Headed) => void;
   children: ReactNode;
 }) {
   const crews = useCrewsDesk();
-  const api = crews?.api ?? null;
-  const you = crews?.you ?? null;
-  const go = useRef({ onRoom, onCrew, onWait, reload: crews?.reload });
-  go.current = { onRoom, onCrew, onWait, reload: crews?.reload };
+  const theirs = crews?.api ?? null;
+  const known = crews?.crews.phase === "ready" ? crews.crews.data : null;
+  const go = useRef({ onRoom, onCrew, onWait, onAsked, reload: crews?.reload });
+  go.current = { onRoom, onCrew, onWait, onAsked, reload: crews?.reload };
+  const now = useRef({ theirs, crews, known, rooms, guest });
+  now.current = { theirs, crews, known, rooms, guest };
 
-  const desk = useMemo<InvitationsDesk | null>(() => {
-    if (api === null || you === null) return null;
+  const desk = useMemo<InvitationsDesk>(() => {
+    const me = you ?? "";
+    const asks = asksApi(apiBase, bearer);
     const store = new InvitationStore({
-      api,
+      api: () => now.current.theirs,
+      asks,
+      seen: seenAsks(me),
+      // Until the crews are known, one of them may be muted.
+      quiet: (room) =>
+        now.current.crews?.crews.phase === "loading" ||
+        isQuiet(room, now.current.known ?? []),
       moments: pageMoments,
+      hidden: isHidden,
+      hiddenMoments,
+      tabs: oneTab("waiting", me),
+      mayAskHidden: () => !now.current.guest,
+      couldAsk: (muted) =>
+        couldAsk({
+          rooms: now.current.rooms,
+          muted,
+          crews: now.current.crews === null ? [] : now.current.known,
+        }),
       now: Date.now,
       left: leavings.hidden,
       lessMotion: () =>
@@ -85,7 +151,7 @@ export function InvitationsProvider({
     };
     return {
       store,
-      you,
+      you: me,
       join: async (id) => {
         const row = store.getSnapshot().rows.get(id);
         const crew = row?.crew;
@@ -110,7 +176,7 @@ export function InvitationsProvider({
           toast({
             id: "crew",
             tone: "success",
-            message: Copy.crews.said.joined({ crew: crewName(crew, you) }),
+            message: Copy.crews.said.joined({ crew: crewName(crew, me) }),
           });
         go.current.onCrew(answer.value.crewId);
       },
@@ -129,24 +195,77 @@ export function InvitationsProvider({
       },
       answerNotice: (notice, keepShowing) =>
         void store.answerNotice(notice, keepShowing).then(said),
+      openAsked: async (room) => {
+        const answer = await asks.join(room.gameId);
+        const newest = room.asks[0];
+        if (answer.ok && newest !== undefined) {
+          const { number, direction } = newest.clue;
+          store.putAsksAside([room]);
+          return go.current.onAsked(room.gameId, {
+            number,
+            direction,
+            wasFilled: newest.wasFilled,
+          });
+        }
+        if (answer.ok) return;
+        toast({ id: "ask", tone: "neutral", message: whyShut(answer) });
+        store.askAsks();
+      },
+      muteRoom: (room, muted) =>
+        void store.muteRoom(room.gameId, muted).then((answer) => {
+          if (answer.ok && !muted) return;
+          toast({
+            id: "mute",
+            tone: "neutral",
+            message: answer.ok ? Copy.asking.mute.muted : whyShut(answer),
+          });
+        }),
     };
-  }, [api, you]);
+  }, [apiBase, bearer, you]);
 
-  useEffect(() => desk?.store.start(), [desk]);
+  useEffect(() => desk.store.start(), [desk]);
+  // An account's crews are known a moment after the account is. Starting has asked for the rest.
+  const asked = useRef<unknown>(undefined);
+  useEffect(() => {
+    if (asked.current !== undefined && asked.current !== theirs)
+      desk.store.askInvitations();
+    asked.current = theirs;
+  }, [desk, theirs]);
+  const crewsAre = crews?.crews;
+  useEffect(() => desk.store.settle(), [desk, crewsAre]);
+  // The tab's title, while nobody looks.
+  useEffect(() => {
+    const say = (): void =>
+      sayWaiting(isHidden() && desk.store.getSnapshot().unseen);
+    const turned = (): void => {
+      desk.store.settle();
+      say();
+    };
+    const stop = desk.store.subscribe(say);
+    document.addEventListener("visibilitychange", turned);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", turned);
+      sayWaiting(false);
+    };
+  }, [desk]);
   const left = crews?.left;
   const was = useRef(left);
   useEffect(() => {
     if (left === was.current) return;
     was.current = left;
-    desk?.store.settle();
-    desk?.store.ask();
+    desk.store.settle();
+    desk.store.ask();
   }, [desk, left]);
-  useEffect(() => desk?.store.on(board ? "board" : "elsewhere"), [desk, board]);
+  useEffect(
+    () => desk.store.on(board ? "board" : "elsewhere", open),
+    [desk, board, open],
+  );
   const first = useRef(true);
   useEffect(() => {
     // Starting has asked already.
     if (first.current) first.current = false;
-    else desk?.store.ask();
+    else desk.store.ask();
   }, [desk, epoch]);
 
   return <Desk.Provider value={desk}>{children}</Desk.Provider>;
@@ -156,6 +275,8 @@ const NOTHING: InvitationsView = {
   list: null,
   placement: null,
   rows: new Map(),
+  asks: { rooms: null, read: 0, toast: null, count: 0 },
+  unseen: false,
 };
 const never = (): (() => void) => () => {};
 
@@ -181,9 +302,40 @@ export function useStandAt(place: () => Place, when: string | null): void {
   );
 }
 
-/** How many are waiting, or 0. */
-export function useWaitingCount(): number {
-  return useInvitationsView(useInvitationsDesk()).placement?.count ?? 0;
+/** Say which asks this screen shows, which is seeing them. Null shows none. */
+export function useAsksOnScreen(rooms: readonly AsksOnScreen[] | null): void {
+  const store = useInvitationsDesk()?.store;
+  useEffect(
+    () => (rooms === null ? undefined : store?.onScreen(rooms)),
+    [store, rooms],
+  );
+}
+
+/** What waits at home. */
+export interface Waiting {
+  readonly count: number;
+  /** How many of them are invitations. */
+  readonly invitations: number;
+  readonly title: string;
+  readonly label: string;
+}
+export function useWaiting(): Waiting {
+  const { placement, asks } = useInvitationsView(useInvitationsDesk());
+  const invitations = placement?.count ?? 0;
+  const count = invitations + asks.count;
+  return asks.count === 0
+    ? {
+        count,
+        invitations,
+        title: Copy.crews.waiting.one,
+        label: Copy.crews.waiting.count({ count }),
+      }
+    : {
+        count,
+        invitations,
+        title: Copy.asking.home.waiting,
+        label: Copy.asking.home.count({ count }),
+      };
 }
 
 /** A press that is answered once: the button is down until the answer. */

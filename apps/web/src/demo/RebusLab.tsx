@@ -213,11 +213,6 @@ export default function RebusLab({ params }: { params: URLSearchParams }) {
     if (next !== null) setSelection(next);
   };
 
-  const onCellHold = (cell: number) => {
-    board.current?.focus();
-    room.hold(cell);
-  };
-
   const clue = clueOf(selection);
   const clueText =
     clue === undefined ? "" : (CLUE_TEXT[clue.number % CLUE_TEXT.length] ?? "");
@@ -273,7 +268,6 @@ export default function RebusLab({ params }: { params: URLSearchParams }) {
                   : null
               }
               onCellClick={onCellClick}
-              onCellHold={onCellHold}
               onFlashEnd={() => {}}
             />
             {entry !== null && direction === "lens" && (

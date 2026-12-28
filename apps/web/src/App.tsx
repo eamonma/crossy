@@ -67,7 +67,7 @@ import { DisplayNameOnboarding } from "./ui/DisplayNameOnboarding";
 import { Copy } from "@crossy/copy/web";
 import { useBearer, useResource } from "./ui/useResource";
 import type { Resource } from "./ui/useResource";
-import { ROOMS_PAGE, fetchGames } from "./ui/homeData";
+import { ROOMS_PAGE, fetchGames, roomState } from "./ui/homeData";
 import type { GameSummary, Rooms } from "./ui/homeData";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -94,6 +94,7 @@ import { CrewLinkPage } from "./crews/CrewLinkPage";
 import { CrewsRoute } from "./crews/CrewsRoute";
 import { CrewsDeskProvider } from "./crews/desk";
 import { InvitationsProvider } from "./crews/InvitationsProvider";
+import type { Headed } from "./crews/InvitationsProvider";
 import { useFeature } from "./hooks/useFeature";
 import { useReturns } from "./hooks/useReturns";
 import { PlanProvider } from "./plan/PlanProvider";
@@ -121,6 +122,10 @@ const StudioGridLab = import.meta.env.DEV
 // A crew's page with its solved puzzles laid out, behind `?demo=crew-floor`. Development only.
 const CrewFloorLab = import.meta.env.DEV
   ? lazy(() => import("./demo/CrewFloorLab"))
+  : null;
+// Asking one person about a clue on a synthetic room, behind `?demo=asks`. Development only.
+const AsksLab = import.meta.env.DEV
+  ? lazy(() => import("./demo/AsksLab"))
   : null;
 
 // The Studio, for making crosswords, at `/studio`. It loads only when opened, so the solving product
@@ -246,6 +251,16 @@ function Router({
     !(route.kind === "game" && route.gameId === arrival.gameId)
   )
     setArrival(null);
+  // The clue somebody asked about, for the room it opens (design/solve/ASKING.md A18). Once, the same.
+  const [headed, setHeaded] = useState<{
+    readonly gameId: string;
+    readonly clue: Headed;
+  } | null>(null);
+  if (
+    headed !== null &&
+    !(route.kind === "game" && route.gameId === headed.gameId)
+  )
+    setHeaded(null);
 
   // The recents read (GET /games) backs both the sidebar and the home panel, so it lives
   // here and is fetched once. It re-reads on every surface change (routeEpoch) so a game
@@ -276,6 +291,16 @@ function Router({
   const games = useMemo<Resource<GameSummary[]>>(
     () =>
       rooms.phase === "ready" ? { ...rooms, data: rooms.data.games } : rooms,
+    [rooms],
+  );
+  // Where somebody could ask the reader about a clue. Not known while there are older rooms to read.
+  const solving = useMemo(
+    () =>
+      rooms.phase === "ready" && !rooms.data.more
+        ? rooms.data.games
+            .filter((game) => roomState(game) === "live")
+            .map((game) => game.gameId)
+        : null,
     [rooms],
   );
   const olderRooms: OlderRooms | null =
@@ -368,6 +393,14 @@ function Router({
     );
   }
 
+  if (route.kind === "asks-lab" && AsksLab !== null) {
+    return (
+      <Suspense fallback={null}>
+        <AsksLab params={params} />
+      </Suspense>
+    );
+  }
+
   if (route.kind === "crosstopher-lab") {
     return (
       <Suspense fallback={null}>
@@ -451,6 +484,12 @@ function Router({
         epoch={`${routeEpoch} ${returns}`}
       >
         <InvitationsProvider
+          you={account?.userId ?? null}
+          guest={account === null || account.isAnonymous}
+          apiBase={apiBase}
+          bearer={bearer}
+          open={route.kind === "game" ? route.gameId : null}
+          rooms={solving}
           epoch={routeEpoch}
           board={
             route.kind === "game" ||
@@ -460,6 +499,10 @@ function Router({
           onRoom={(gameId) => navigate(gameHref(gameId, params))}
           onCrew={(crewId) => navigate(crewHref(crewId, params))}
           onWait={toWait}
+          onAsked={(gameId, clue) => {
+            setHeaded({ gameId, clue });
+            navigate(gameHref(gameId, params));
+          }}
         >
           <AppShell
             route={route}
@@ -558,6 +601,7 @@ function Router({
         onWontOpen={onWontOpen}
         party={party}
         arrival={arrival?.gameId === route.gameId ? arrival : undefined}
+        headed={headed?.gameId === route.gameId ? headed.clue : undefined}
       />
     );
     return signedIn && !party ? shell(live) : live;

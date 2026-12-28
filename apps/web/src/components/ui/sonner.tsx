@@ -10,6 +10,7 @@
 import { useEffect, useId, useRef } from "react";
 import { CheckIcon, CrossCircledIcon } from "@radix-ui/react-icons";
 import { Toaster as Sonner, toast as sonner } from "sonner";
+import type { ReactNode } from "react";
 import type { ToasterProps } from "sonner";
 import { useTheme } from "@/ui/useTheme";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,8 @@ export interface ToastMessage {
   tone: ToastTone;
   /** A catalog string. */
   message: string;
+  /** Drawn in the message's place, by a toast with more to it than a line. */
+  body?: ReactNode;
   /** How long it stays, in ms. Defaults by tone: a confirmation is brief, an error stays longer. */
   duration?: number;
   /** One thing to press, which puts the toast away: Undo. Give the toast long enough to be read. */
@@ -107,6 +110,7 @@ function ToastCard({ toast: t }: { toast: ToastMessage }) {
     <div
       className="toast-card"
       data-tone={t.tone}
+      data-body={t.body === undefined ? undefined : ""}
       onPointerEnter={() => hold("pointer", true)}
       onPointerLeave={() => hold("pointer", false)}
       // Focus that a mouse led here is not somebody at the keyboard, and would hold the toast for good.
@@ -114,9 +118,11 @@ function ToastCard({ toast: t }: { toast: ToastMessage }) {
       onBlur={() => hold("keyboard", false)}
     >
       <ToneIcon tone={t.tone} />
-      <span id={message} className="min-w-0">
-        {t.message}
-      </span>
+      {t.body ?? (
+        <span id={message} className="min-w-0">
+          {t.message}
+        </span>
+      )}
       {t.action && (
         <button
           ref={action}

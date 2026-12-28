@@ -9,7 +9,9 @@ import { RoomJoin } from "./RoomJoin";
 import { copyWithToast } from "./copyToast";
 import { Face, SelfSquare } from "./roomFaces";
 import { identityColor } from "./identityRoster";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { HomeAsks } from "../asks/HomeAsks";
+import { useHomeAsks } from "../asks/useHomeAsks";
 import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
 import { cx, CapsLabel } from "./primitives";
@@ -54,7 +56,7 @@ import {
   PassedInvitations,
   useStandAtHome,
 } from "../crews/HomeInvitations";
-import { useWaitingCount } from "../crews/InvitationsProvider";
+import { useWaiting } from "../crews/InvitationsProvider";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
@@ -101,6 +103,7 @@ export function Home({
   onCreate: () => void;
   onCrew: (crewId: string) => void;
   onAllCrews: () => void;
+  /** Into a room somebody asked the reader in, on the clue. */
   /** The card of a puzzle being made, or nothing (slop/HomeSlop.tsx). */
   making?: React.ReactNode;
 }) {
@@ -247,8 +250,21 @@ function GamesPanel({
     !empty || (desk?.crews.phase === "ready" && desk.crews.data.length > 0);
   const page = useRef<HTMLDivElement>(null);
   useStandAtHome(page);
+  // Rooms somebody asked the reader in, which are drawn here and not again below.
+  const asks = useHomeAsks(page);
+  const askedIn = useMemo(
+    () => new Set(asks.rooms.map((room) => room.gameId)),
+    [asks.rooms],
+  );
+  const games = useMemo(
+    () =>
+      state.phase === "ready"
+        ? state.data.filter((game) => !askedIn.has(game.gameId))
+        : null,
+    [state, askedIn],
+  );
   // Join is the page's one gold button while something waits.
-  const waits = useWaitingCount() > 0;
+  const waits = useWaiting().invitations > 0;
   return (
     <PanelShell
       title={welcome(session)}
@@ -270,6 +286,11 @@ function GamesPanel({
         </div>
       }
     >
+      {asks.rooms.length > 0 && (
+        <div className="px-3 pt-3 md:px-5 md:pt-4">
+          <HomeAsks asks={asks} />
+        </div>
+      )}
       <div className="slop-home px-3 pt-3 empty:hidden md:px-5 md:pt-4">
         {making}
       </div>
@@ -292,18 +313,16 @@ function GamesPanel({
           onRetry={reload}
         />
       )}
-      {empty ? (
-        <QuietAlcove onStart={onCreate} />
-      ) : (
-        state.phase !== "error" && (
-          <GamesList
-            games={state.phase === "ready" ? state.data : null}
-            selfId={session?.userId}
-            onOpen={onOpen}
-            older={older}
-          />
-        )
-      )}
+      {empty
+        ? asks.rooms.length === 0 && <QuietAlcove onStart={onCreate} />
+        : state.phase !== "error" && (
+            <GamesList
+              games={games}
+              selfId={session?.userId}
+              onOpen={onOpen}
+              older={older}
+            />
+          )}
       {!crewsLead && crews}
       {desk !== null && (
         <div className="px-3 pt-2 md:px-5">

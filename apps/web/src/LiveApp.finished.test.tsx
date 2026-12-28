@@ -3,6 +3,7 @@
 // page's reads go out beside the socket, and the letters wait for their colours. The welcome wins wherever
 // it disagrees. A finish is played once, for whoever saw it happen (INV-3), and never for this early word.
 import { act } from "react";
+import type { ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -137,7 +138,7 @@ const still = () =>
   act(async () => {
     await new Promise((done) => setTimeout(done, 120));
   });
-const open = () =>
+const open = (headed?: ComponentProps<typeof LiveApp>["headed"]) =>
   act(async () =>
     root.render(
       <ThemeProvider>
@@ -154,6 +155,7 @@ const open = () =>
             },
           })}
           navigate={() => {}}
+          headed={headed}
         />
       </ThemeProvider>,
     ),
@@ -491,5 +493,23 @@ describe("a room a list has spoken for", () => {
     await open();
     expect(solveChrome()).toEqual([]);
     expect(host.querySelector("[data-place=story]")).not.toBeNull();
+  });
+});
+
+describe("a room opened on a clue somebody asked about (ASKING A18)", () => {
+  const HEADED = { number: 1, direction: "across", wasFilled: false } as const;
+
+  it("A18: counts as being solved from the first frame, and where the server does not say", async () => {
+    await open(HEADED);
+    expect(solveChrome()).not.toEqual([]);
+    await answer("", VIEW);
+    expect(host.querySelector(".keys")).not.toBeNull();
+    expect(solveChrome()).not.toEqual([]);
+  });
+
+  it("A18: but one that is known to be over opens finished", async () => {
+    noteEnding("g1", { completedAt: AT, abandonedAt: null });
+    await open(HEADED);
+    expect(solveChrome()).toEqual([]);
   });
 });

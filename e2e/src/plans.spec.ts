@@ -68,7 +68,11 @@ test("a puzzle takes a place, and pressing the place opens its room", async () =
   const context = await signedIn(browser, harness, ivo, errors);
   const page = await context.newPage();
   await page.goto(`${harness.webUrl}/slop`);
-  const left = page.locator("main").getByRole("status");
+  // Home, for the moment before the account's features are known, has statuses of its own.
+  const left = page
+    .locator("main")
+    .getByRole("status")
+    .filter({ hasText: "Slop puzzle" });
   await expect(left).toHaveText("2 Slop puzzles left.");
   await askOnPoster(page, { words: "a quiet farm in the hills" });
   await page.waitForURL(/\/game\/[0-9a-f-]{36}$/, { timeout: 120_000 });

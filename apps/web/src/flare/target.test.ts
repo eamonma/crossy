@@ -9,7 +9,7 @@
 // Square 5 has no across word (a run of one), only 1 Down; square 18 has no down word, only
 // 15 Across's row.
 import { describe, expect, it } from "vitest";
-import { flareTarget, flareWord, mayFlare } from "./target";
+import { clueTarget, flareTarget, flareWord, mayFlare } from "./target";
 import { fixturePuzzle } from "./fixture";
 
 const puzzle = fixturePuzzle();
@@ -72,5 +72,27 @@ describe("F2 who has the button", () => {
     expect(
       mayFlare({ role: "solver", status: "ongoing", sync: "connecting" }),
     ).toBe(false);
+  });
+});
+
+describe("ASKING A7 what the menu of a held clue sends", () => {
+  const across4 = puzzle.acrossClues.find((c) => c.number === 4)!;
+
+  it("A7: the sender's own square, when the held clue's word holds it, with the clue's direction", () => {
+    expect(
+      clueTarget(across4, { cell: 8, direction: "down" }, new Set()),
+    ).toEqual({ cell: 8, direction: "across" });
+  });
+
+  it("A7: for a clue that is not current, the word's first empty square", () => {
+    expect(
+      clueTarget(across4, { cell: 0, direction: "across" }, new Set([7, 9])),
+    ).toEqual({ cell: 8, direction: "across" });
+  });
+
+  it("A7: and its first square when none is empty", () => {
+    expect(
+      clueTarget(across4, { cell: 0, direction: "across" }, new Set([7, 8, 9])),
+    ).toEqual({ cell: 7, direction: "across" });
   });
 });

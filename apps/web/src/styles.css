@@ -127,16 +127,16 @@
   width: 100%;
   height: auto;
   touch-action: manipulation;
+  /* A held square opens its clue's menu (ui/CrosswordGrid.tsx), and a phone selects nothing under it. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .board text,
 .board circle,
 .board path {
   pointer-events: none;
-}
-
-.board text {
-  user-select: none;
 }
 
 /*

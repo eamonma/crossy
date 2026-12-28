@@ -2,15 +2,16 @@
 // stays until the person looks. It never holds the words or the puzzle's title: a tab's title goes with
 // every page view (ANALYTICS.md, "Slop").
 import { Copy } from "@crossy/copy/web";
+import { pageTitle, setPageTitle } from "../ui/tabTitle";
 
 let before: string | null = null;
 
 function put(title: string): void {
-  before ??= document.title;
-  document.title = title;
+  before ??= pageTitle();
+  setPageTitle(title);
 }
 function back(): void {
-  if (before !== null) document.title = before;
+  if (before !== null) setPageTitle(before);
   before = null;
 }
 

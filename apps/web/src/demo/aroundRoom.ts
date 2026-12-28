@@ -63,7 +63,7 @@ export interface AroundRoom {
 
 /* eslint-disable shadcn/no-raw-colors -- a drawn photograph's own colours, which no theme changes. */
 /** A photo with a lot in it, since a rim has to read beside a busy one. */
-function photo(i: number): string {
+export function photo(i: number): string {
   const [a, b, c] = [
     ["#6b4f3a", "#d9b48f", "#2f5d50"],
     ["#c9d3d9", "#8a5a44", "#20303c"],
