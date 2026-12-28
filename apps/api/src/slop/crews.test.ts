@@ -1028,6 +1028,35 @@ describe("races", () => {
   });
 });
 
+describe("a puzzle taken out of the crew once it is made (section 12d)", () => {
+  it("stays out, and the waiting room's own link is a seat and nothing more", async () => {
+    const wait = await askCrew();
+    const [ivos, zoes] = [await first(ivo), await first(zoe)];
+    const gameId = await landed(wait);
+    // Whoever asked is whoever started it.
+    const remove = (who: Person) =>
+      h.call(who, "DELETE", `/crews/${crewId}/games/${gameId}`);
+    await joinInvitation(ivo, ivos.invitationId);
+    expect((await remove(ivo)).status).toBe(403);
+    expect((await remove(mara)).status).toBe(204);
+    const crewOfGame = () =>
+      h.rows("select crew_id from games where game_id = $1", [gameId]);
+    await land();
+    expect(await crewOfGame()).toEqual([{ crew_id: null }]);
+
+    expect(
+      await errorOf(await joinInvitation(zoe, zoes.invitationId)),
+    ).toMatchObject({ status: 409, how: "withdrawn" });
+    expect((await joinOnPage(zoe, wait.waitingRoomId)).status).toBe(404);
+    const counting = await switchOf(zoe);
+    h.wait(MINUTE);
+    await h.ok(zoe, "POST", `/slop/link/${tokenOf(wait)}/join`);
+    expect(await switchOf(zoe)).toEqual(counting);
+    expect(await seated(gameId)).toEqual([mara.id, ivo.id, zoe.id]);
+    expect(await crewOfGame()).toEqual([{ crew_id: null }]);
+  });
+});
+
 describe("rows that code from before wrote", () => {
   it("a waiting room of no crew lands as it did, and says no crew", async () => {
     const wait = await h.ask(mara);

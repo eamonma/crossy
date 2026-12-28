@@ -13,6 +13,7 @@ import {
   wholeName,
 } from "@crossy/protocol";
 import type {
+  CrewAndPuzzle,
   CrewAnswer,
   CrewLink,
   CrewLinkView,
@@ -49,6 +50,7 @@ import type { Refusal } from "./errors";
 import { invitationsFor } from "./invitations";
 import { makeCrew } from "./making";
 import { joinByLink, leaveCrew, removePerson } from "./people";
+import { removePuzzle } from "./removing";
 import { chairsIn, crewOfLink, isFull } from "./repository";
 import {
   nameCrew,
@@ -57,7 +59,13 @@ import {
   setInvitations,
 } from "./settings";
 import { crewTiles } from "./tiles";
-import { crewGames, crewPage, crewSeenBy, crewsSeenBy } from "./view";
+import {
+  crewGames,
+  crewPage,
+  crewSeenBy,
+  crewsSeenBy,
+  roomCrewFor,
+} from "./view";
 
 const MINUTE_MS = 60_000;
 const fullAccounts = fullAccount("crews need a full account");
@@ -159,7 +167,14 @@ function crewRoutes(
       });
     const crew = await crewSeenBy(deps, maker, made.crewId);
     if (crew === null) return refuse(c, noCrew);
-    return c.json({ crew } satisfies CrewAnswer, made.made ? 201 : 200);
+    const puzzleIn =
+      fromGameId === undefined
+        ? null
+        : await roomCrewFor(deps.db, fromGameId, maker);
+    return c.json(
+      { crew, puzzleIn } satisfies CrewAndPuzzle,
+      made.made ? 201 : 200,
+    );
   });
 
   app.post("/join", limitJoins, async (c) => {
@@ -228,7 +243,25 @@ function crewRoutes(
     return c.json(joined satisfies JoinedGame);
   });
 
-  // The same for a puzzle Slop is making for the crew, or has made since.
+  // Take a puzzle out. One that is not this crew's is out already, so nothing is said of where it is.
+  app.delete(
+    "/:id/games/:gameId",
+    limit(30, 60 * MINUTE_MS, byUser),
+    async (c) => {
+      const crewId = readId(c.req.param("id"));
+      if (crewId === null) return refuse(c, noCrew);
+      const refusal = await removePuzzle(
+        deps.db,
+        crewId,
+        readId(c.req.param("gameId")) ?? NOBODY,
+        byUser(c),
+        now(),
+      );
+      return refusal === null ? c.body(null, 204) : refuse(c, refusal);
+    },
+  );
+
+  // Come into a puzzle Slop is making for the crew, or has made since.
   app.post("/:id/slop/:waitingRoomId/join", limitJoins, async (c) => {
     const crewId = readId(c.req.param("id"));
     if (crewId === null) return refuse(c, noCrew);
@@ -292,13 +325,14 @@ function crewRoutes(
     if (request === null)
       return fail(c, "VALIDATION", "fromGameId and people are required");
     if (crewId === null) return refuse(c, noCrew);
+    // An id nobody could have is one nobody shared a room with.
+    const fromGameId = readId(request.fromGameId) ?? NOBODY;
     const added = await addPeople(
       deps.db,
       crewId,
       byUser(c),
       {
-        // An id nobody could have is one nobody shared a room with.
-        fromGameId: readId(request.fromGameId) ?? NOBODY,
+        fromGameId,
         people: [...new Set(request.people.map((id) => readId(id) ?? NOBODY))],
       },
       now(),
@@ -307,7 +341,8 @@ function crewRoutes(
     deps.invitationNotifier?.written(added.asked);
     const crew = await crewSeenBy(deps, byUser(c), crewId);
     if (crew === null) return refuse(c, noCrew);
-    return c.json({ crew } satisfies CrewAnswer);
+    const puzzleIn = await roomCrewFor(deps.db, fromGameId, byUser(c));
+    return c.json({ crew, puzzleIn } satisfies CrewAndPuzzle);
   });
 
   app.delete("/:id/people/:userId", async (c) => {
