@@ -16,16 +16,16 @@
 "asking.menu.ask" = "Ask about %1$@";
 
 /* One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link. */
-"asking.crews.note" = "Whoever you ask can join the room and solve with you.";
+"asking.crews.note" = "Whomever you ask can join the room.";
 
 /* One quiet line for the person who asked, for a couple of seconds. The same words whatever becomes of the question, and nothing follows. name is the person asked, label the clue's name, like "36 Down". */
 "asking.sent" = "Asked %1$@ about %2$@";
 
 /* Shown in place of the line that says who was asked, when the reader asked the same person less than a minute ago. name is that person. */
-"asking.failed.soon" = "You just asked %1$@. Wait a minute to ask again.";
+"asking.failed.soon" = "You just asked %1$@. Give %1$@ a minute.";
 
 /* Shown when the reader asked many people in one minute, and the last one was not the same person as before. */
-"asking.failed.often" = "You asked a lot in a short time. Wait a minute to ask again.";
+"asking.failed.often" = "Give everyone a minute.";
 
 /* Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person. */
 "asking.failed.person" = "%1$@ isn't in the room or in your crews.";
@@ -46,18 +46,15 @@
 "asking.arrived.filledIn" = "%1$@ is filled in now.";
 
 /* Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which. */
-"asking.ended" = "The puzzle is over, or the person who asked has left the room.";
+"asking.ended" = "Too late. The puzzle is over, or whoever asked has left.";
 
 /* Button on the card of a room the reader is asked in and not in yet. It brings the reader into the room, on the clue. The card names the room. */
 "asking.home.join" = "Join";
 
-/* Switch in a room's menu. On, a phone is sent a notification when somebody asks the reader about a clue in the room. Off, the clue is still marked in the room and on home, and nobody is told. */
-"asking.mute.title" = "Notify me about clues in this room";
+/* One quiet line under Mute this room where that is a switch in a room's menu, on when the room is muted. */
+"asking.mute.footer" = "No notifications when someone asks you about a clue.";
 
-/* One quiet line under the switch. */
-"asking.mute.footer" = "When off, clues are still marked in the room and on home. Nobody is told.";
-
-/* Button under the notification of an iPhone and an Android phone, on a room's card on home, and on web in a room's menu. No phone is sent anything more about the clues of the room. The question stays in the room and on home, and whoever asked is not told. */
+/* Button under the notification of an iPhone and an Android phone, on a room's card on home, and on web in a room's menu. On a phone also the name of a switch in the room's menu, over asking.mute.footer. No phone is sent anything more about the clues of the room. The question stays in the room and on home, and whoever asked is not told. */
 "asking.mute.mute" = "Mute this room";
 
 /* Takes the place of Mute this room once the room is muted, on the room's card and in the room's menu. */

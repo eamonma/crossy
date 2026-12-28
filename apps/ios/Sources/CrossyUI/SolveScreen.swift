@@ -1540,15 +1540,15 @@ public struct SolveScreen: View {
             // hold-to-propose control, opening the vote for the room (PROTOCOL.md §10, D32;
             // Wave 15.5). Solo is the only connected host/solver (the electorate of one).
             soloRoom: isSoloRoom,
-            notifies: asksNotify)
+            muted: asksMuted)
     }
 
-    /// Whether this person's phones are told about clues here (design/solve/ASKING.md A21).
-    private var asksNotify: Binding<Bool>? {
+    /// Whether this person has muted the room's clues (design/solve/ASKING.md A21).
+    private var asksMuted: Binding<Bool>? {
         guard let askRoom, askRoom.hasPhone, let isMuted = askRoom.isMuted, roomStatus == .ongoing else {
             return nil
         }
-        return Binding(get: { !isMuted }, set: { isOn in Task { await askRoom.mute(!isOn) } })
+        return Binding(get: { isMuted }, set: { isOn in Task { await askRoom.mute(isOn) } })
     }
 
     // MARK: - Everyone round the board (Around/)

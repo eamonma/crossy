@@ -280,11 +280,11 @@ struct RoomFactsSheet: View {
     /// the vote (PROTOCOL.md §10, D32; Wave 15.5). Defaults true so existing callers are
     /// unchanged.
     var soloRoom: Bool = true
-    /// The reader's own switch for being told about clues here. Nil offers none.
-    var notifies: Binding<Bool>? = nil
+    /// The reader's own switch, on when the room is muted. Nil offers none.
+    var muted: Binding<Bool>? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var notifyHeight: CGFloat = 0
+    @State private var muteHeight: CGFloat = 0
     @State private var confirmingCheck = false
     @State private var confirmingEnd = false
 
@@ -304,7 +304,7 @@ struct RoomFactsSheet: View {
                             // honestly with its hint (R7; the Wave 15.10 clip fix).
                             holdCheckRow: !soloRoom && operations.check != nil,
                             holdHint: !soloRoom && operations.check?.hint != nil,
-                            notify: notifies == nil ? 0 : max(notifyHeight, 60)))
+                            notify: muted == nil ? 0 : max(muteHeight, 60)))
                 ])
                 .presentationDragIndicator(.visible)
             #endif
@@ -340,10 +340,10 @@ struct RoomFactsSheet: View {
             if operations.hasAny {
                 operationBlock()
             }
-            if let notifies {
+            if let muted {
                 Color.clear.frame(height: RoomFactsSheetLayout.notifyGap)
-                notifySwitch(notifies)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { notifyHeight = $0 }
+                muteSwitch(muted)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { muteHeight = $0 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -400,10 +400,10 @@ struct RoomFactsSheet: View {
         .accessibilityLabel(Text(verbatim: content.spokenLine(time: time)))
     }
 
-    private func notifySwitch(_ isOn: Binding<Bool>) -> some View {
+    private func muteSwitch(_ isOn: Binding<Bool>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: isOn) {
-                Text(verbatim: Copy.asking.mute.title)
+                Text(verbatim: Copy.asking.mute.mute)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(ink)
             }
