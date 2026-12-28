@@ -5,9 +5,16 @@ import type { AskedNotice, ClueAsk } from "@crossy/protocol";
 import type { Clue, Puzzle } from "../domain/types";
 import type { GameStore } from "../store/gameStore";
 import type { AsksApi } from "./api";
-import { clueKey, putAsk, readOver } from "./marks";
+import { clueKey, latestVisit, notVisited, putAsk, readOver } from "./marks";
+import type { ClueKey } from "./marks";
 
 const NONE: readonly ClueAsk[] = [];
+
+/** A clue the reader has been on, and the last ask about it that they had. */
+interface Visit {
+  readonly clue: Clue;
+  readonly askedAt: string;
+}
 
 /** The notice says who by id; the room knows the rest of them. */
 function askOf(notice: AskedNotice, clue: Clue, store: GameStore): ClueAsk {
@@ -21,6 +28,7 @@ function askOf(notice: AskedNotice, clue: Clue, store: GameStore): ClueAsk {
       slot: null,
     },
     askedAt: notice.askedAt,
+    wasFilled: notice.wasFilled,
   };
 }
 
@@ -45,6 +53,36 @@ export function useRoomAsks({
   const [muted, setMuted] = useState<boolean | null>(null);
   const told = useRef(onAsked);
   told.current = onAsked;
+  const held = useRef(asks);
+  held.current = asks;
+  // The clues the reader has been on, and those of them the server has not answered for (A13).
+  const visits = useRef(new Map<ClueKey, string>());
+  const unsent = useRef(new Map<ClueKey, Visit>());
+  const visit = useCallback(
+    async (one: Visit): Promise<void> => {
+      unsent.current.set(clueKey(one.clue), one);
+      const answer = await api.visited(gameId, one.clue, one.askedAt);
+      if (
+        (answer.ok || (answer.why !== "offline" && answer.why !== "busy")) &&
+        unsent.current.get(clueKey(one.clue)) === one
+      )
+        unsent.current.delete(clueKey(one.clue));
+    },
+    [api, gameId],
+  );
+  /** The reader's cursor has left a clue, or they have left the room from it. */
+  const leave = useCallback(
+    (clue: Clue): void => {
+      if (store.status !== "ongoing") return;
+      const askedAt = latestVisit(held.current, clue);
+      if (askedAt === null) return;
+      visits.current.set(clueKey(clue), askedAt);
+      held.current = notVisited(held.current, visits.current);
+      setAsks(held.current);
+      void visit({ clue, askedAt });
+    },
+    [store, visit],
+  );
 
   useEffect(() => {
     if (!ongoing) {
@@ -60,11 +98,18 @@ export function useRoomAsks({
       heard = [];
       void api.room(gameId).then((answer) => {
         if (!live || mine !== turn || !answer.ok) return;
-        setAsks(readOver(answer.value.asks, heard));
+        setAsks(notVisited(readOver(answer.value.asks, heard), visits.current));
         setMuted(answer.value.muted);
       });
     };
-    const offWelcome = store.subscribeWelcome(read);
+    const offWelcome = store.subscribeWelcome(() => {
+      // Once more, and no more than once.
+      const again = [...unsent.current.values()];
+      unsent.current.clear();
+      for (const { clue, askedAt } of again)
+        void api.visited(gameId, clue, askedAt);
+      read();
+    });
     const offAsked = store.subscribeAsked((notice) => {
       const key = clueKey(notice.clue);
       const clue = [...puzzle.acrossClues, ...puzzle.downClues].find(
@@ -94,5 +139,5 @@ export function useRoomAsks({
     },
     [api, gameId],
   );
-  return { asks: ongoing ? asks : NONE, muted, mute };
+  return { asks: ongoing ? asks : NONE, muted, mute, leave };
 }

@@ -4,12 +4,15 @@
 // in one room: what each does reaches the other over a channel, and what is asked and written is kept in
 // this browser's storage until the lab is opened with `fresh=1`. Fixture only, no real game data.
 import {
+  askGone,
   askJoin,
   askListed,
   askOutcome,
+  askWasFilled,
   isFilledIn,
   readAskRequest,
   readMuteAsks,
+  readVisitedAsk,
   wireColorForSlot,
 } from "@crossy/protocol";
 import type {
@@ -78,6 +81,7 @@ interface KeptAsk extends ClueRef {
   readonly by: string;
   readonly to: string;
   readonly at: string;
+  readonly wasFilled: boolean;
 }
 interface Kept {
   letters: Record<string, string | null>;
@@ -309,7 +313,7 @@ export function asksRoom(o: AsksOptions): AsksRoom {
               sharesCrew: true,
               barred: false,
             },
-            isFilled(clue),
+            { filled: isFilled(clue), wasFilled: a.wasFilled },
           )
         );
       })
@@ -322,8 +326,14 @@ export function asksRoom(o: AsksOptions): AsksRoom {
         },
         by: asker(a.by),
         askedAt: a.at,
+        wasFilled: a.wasFilled,
       }));
-  const put = (by: string, to: string, clue: ClueRef): void => {
+  const put = (
+    by: string,
+    to: string,
+    clue: ClueRef,
+    wasFilled: boolean,
+  ): void => {
     const at = new Date().toISOString();
     keep((kept) => {
       kept.asks = kept.asks.filter(
@@ -341,9 +351,10 @@ export function asksRoom(o: AsksOptions): AsksRoom {
         number: clue.number,
         direction: clue.direction,
         at,
+        wasFilled,
       });
     });
-    const frame = { type: "asked", by, clue, askedAt: at };
+    const frame = { type: "asked", by, clue, askedAt: at, wasFilled };
     if (to === self.userId) receive(frame);
     else tell(to, frame);
   };
@@ -422,6 +433,23 @@ export function asksRoom(o: AsksOptions): AsksRoom {
           ? json({ error: "ASK_ENDED", message: "" }, 409)
           : json({ gameId: ASKS_GAME, role: "solver" });
       }
+      if (path === `/games/${ASKS_GAME}/asks/visited`) {
+        const visit = readVisitedAsk(body);
+        if (visit === null) return json({ error: "VALIDATION" }, 400);
+        keep((kept) => {
+          kept.asks = kept.asks.filter(
+            (a) =>
+              a.to !== self.userId ||
+              a.number !== visit.clue.number ||
+              a.direction !== visit.clue.direction ||
+              !askGone(
+                { wasFilled: a.wasFilled, askedAt: a.at },
+                visit.askedAt,
+              ),
+          );
+        });
+        return new Response(null, { status: 204 });
+      }
       if (path !== `/games/${ASKS_GAME}/asks`) return null;
       if (method === "GET") return json({ muted: muted(), asks: waiting() });
       if (method === "PATCH") {
@@ -458,7 +486,15 @@ export function asksRoom(o: AsksOptions): AsksRoom {
       });
       if ("error" in outcome)
         return json({ error: outcome.error, message: "" }, 409);
-      put(self.userId, request.userId, request.clue);
+      put(
+        self.userId,
+        request.userId,
+        request.clue,
+        askWasFilled(
+          request.filled ?? null,
+          clue !== undefined && isFilled(clue),
+        ),
+      );
       return new Promise((then) =>
         setTimeout(() => then(new Response(null, { status: 204 })), 90),
       );
@@ -466,10 +502,12 @@ export function asksRoom(o: AsksOptions): AsksRoom {
     ask(by, tag) {
       const clue = tagged(tag);
       if (clue !== undefined)
-        put(by, self.userId, {
-          number: clue.number,
-          direction: clue.direction,
-        });
+        put(
+          by,
+          self.userId,
+          { number: clue.number, direction: clue.direction },
+          isFilled(clue),
+        );
     },
     call(by, tag) {
       const clue = tagged(tag);

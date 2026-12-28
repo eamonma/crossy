@@ -8,7 +8,7 @@
 // overrides (smoke and dogfood) stay query params on any route. Navigation is pushState so
 // the app never full-reloads between screens, and the identity session survives.
 import { initialOf } from "@crossy/protocol";
-import type { ClueRef } from "@crossy/protocol";
+import type { Headed } from "./asks/useHomeAsks";
 import {
   Suspense,
   lazy,
@@ -254,7 +254,7 @@ function Router({
   // The clue a card on home leads to, for the room it opens (design/solve/ASKING.md A18). Once, the same.
   const [headed, setHeaded] = useState<{
     readonly gameId: string;
-    readonly clue: ClueRef;
+    readonly clue: Headed;
   } | null>(null);
   if (
     headed !== null &&

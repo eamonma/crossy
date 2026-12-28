@@ -10,7 +10,7 @@ import { copyWithToast } from "./copyToast";
 import { Face, SelfSquare } from "./roomFaces";
 import { identityColor } from "./identityRoster";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import type { ClueRef } from "@crossy/protocol";
+import type { Headed } from "../asks/useHomeAsks";
 import { HomeAsks } from "../asks/HomeAsks";
 import { useHomeAsks } from "../asks/useHomeAsks";
 import { Copy } from "@crossy/copy/web";
@@ -106,7 +106,7 @@ export function Home({
   onCrew: (crewId: string) => void;
   onAllCrews: () => void;
   /** Into a room somebody asked the reader in, on the clue. */
-  onAsked: (gameId: string, clue: ClueRef) => void;
+  onAsked: (gameId: string, clue: Headed) => void;
   /** The card of a puzzle being made, or nothing (slop/HomeSlop.tsx). */
   making?: React.ReactNode;
 }) {
@@ -240,7 +240,7 @@ function GamesPanel({
   onCreate: () => void;
   onCrew: (crewId: string) => void;
   onAllCrews: () => void;
-  onAsked: (gameId: string, clue: ClueRef) => void;
+  onAsked: (gameId: string, clue: Headed) => void;
   making: React.ReactNode;
 }) {
   const empty = state.phase === "ready" && state.data.length === 0;

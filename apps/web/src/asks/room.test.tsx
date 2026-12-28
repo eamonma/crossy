@@ -22,7 +22,6 @@ import { createMockIdentity } from "../identity";
 import type { WsTransport } from "../net/wsTransport";
 import { CrewsDeskProvider } from "../crews/desk";
 import { fixturePuzzle } from "../flare/fixture";
-import { HOLD_MS } from "../grid/gestures";
 import { ASK_KEY } from "./askKey";
 import { askBy, crewOf, seat } from "./fixture";
 
@@ -34,6 +33,9 @@ let root: Root;
 let store: GameStore;
 let frames: ClientMessage[];
 let asked: { userId: string; clue: object }[];
+let visited: { clue: object; askedAt: string }[];
+/** What the server says to a visit. */
+let visitAnswer: () => Response;
 /** What the server says to an ask. */
 let answer: () => Response;
 let waiting: { muted: boolean; asks: ClueAsk[] };
@@ -85,6 +87,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   frames = [];
   asked = [];
+  visited = [];
+  visitAnswer = () => new Response(null, { status: 204 });
   reads = 0;
   desk = true;
   waiting = { muted: false, asks: [] };
@@ -119,6 +123,10 @@ beforeEach(() => {
           return new Response(null, { status: 204 });
         reads += 1;
         return Response.json(waiting);
+      }
+      if (url === `${API}/games/g1/asks/visited`) {
+        visited.push(body);
+        return visitAnswer();
       }
       return new Response("{}", { status: 404 });
     }),
@@ -163,7 +171,11 @@ async function open(
     letters?: Record<number, string>;
     people?: Participant[];
     role?: "host" | "solver" | "spectator";
-    headed?: { number: number; direction: "across" | "down" };
+    headed?: {
+      number: number;
+      direction: "across" | "down";
+      wasFilled: boolean;
+    };
   } = {},
 ) {
   welcome(opts.letters, opts.people);
@@ -233,7 +245,9 @@ const row = (label: string) =>
   [
     ...document.querySelectorAll<HTMLButtonElement>(".clue-column li button"),
   ].find((b) => b.getAttribute("aria-label")?.startsWith(label))!;
-const menu = () => document.querySelector<HTMLElement>("[data-clue-menu]");
+const square = (cell: number) =>
+  document.querySelector(`[data-testid=grid] rect[data-square="${cell}"]`)!;
+const menu = () => document.querySelector<HTMLElement>("[data-ask-menu]");
 const items = () =>
   [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].map(
     (i) => i.getAttribute("aria-label") ?? i.textContent,
@@ -242,42 +256,32 @@ const item = (label: string) =>
   [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((i) =>
     (i.getAttribute("aria-label") ?? i.textContent)?.includes(label),
   )!;
-const press = (el: Element, at = { x: 10, y: 10 }) =>
-  act(async () => {
+/** A right click. Its answer is whether the browser's own menu was held back. */
+async function rightClick(el: Element): Promise<boolean> {
+  const event = new MouseEvent("contextmenu", {
+    bubbles: true,
+    cancelable: true,
+    button: 2,
+  });
+  await act(async () => {
     el.dispatchEvent(
       new PointerEvent("pointerdown", {
         bubbles: true,
-        button: 0,
-        isPrimary: true,
-        pointerType: "touch",
-        clientX: at.x,
-        clientY: at.y,
+        button: 2,
+        pointerType: "mouse",
       }),
     );
+    el.dispatchEvent(event);
   });
-const move = (x: number, y: number) =>
-  act(async () => {
-    window.dispatchEvent(
-      new PointerEvent("pointermove", { clientX: x, clientY: y }),
-    );
-  });
-const lift = (el: Element) =>
-  act(async () => {
-    window.dispatchEvent(new PointerEvent("pointerup", {}));
-    el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
-  });
+  await wait(300);
+  return event.defaultPrevented;
+}
 const click = async (el: Element) => {
   await act(async () => {
-    (el as HTMLElement).click();
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
   });
   await wait(20);
 };
-async function hold(el: Element) {
-  await press(el);
-  await wait(HOLD_MS + 10);
-  await lift(el);
-  await wait(400);
-}
 const type = (key: string, over: KeyboardEventInit = {}) =>
   act(async () => {
     document.querySelector("[data-testid=grid]")!.dispatchEvent(
@@ -292,13 +296,19 @@ const type = (key: string, over: KeyboardEventInit = {}) =>
 const says = (text: string) => document.body.textContent?.includes(text);
 const cursor = () =>
   frames.filter((f) => f.type === "moveCursor").at(-1) ?? null;
-const notice = (by: string, number: number, direction: "across" | "down") =>
+const notice = (
+  by: string,
+  number: number,
+  direction: "across" | "down",
+  wasFilled = false,
+) =>
   act(async () =>
     store.receive({
       type: "asked",
       by,
       clue: { number, direction },
       askedAt: new Date().toISOString(),
+      wasFilled,
     }),
   );
 let seq = 1;
@@ -318,76 +328,69 @@ beforeEach(() => {
   seq = 1;
 });
 
-describe("A1, A2, A5 the menu opens on a held clue", () => {
-  it("A1: holding a row opens its clue's menu, headed by the clue in full, and moves no cursor", async () => {
+describe("A1, A2, A5 the menu of a square", () => {
+  it("A1: a right click opens the menu of the clue in the cursor's direction, and the cursor moves there", async () => {
     await open();
-    await hold(row("4 Across"));
+    expect(await rightClick(square(8))).toBe(true);
     expect(menu()!.textContent).toContain("4 Across");
     expect(menu()!.textContent).toContain("Harbor sight at dawn");
-    expect(cursor()).toBeNull();
+    expect(cursor()).toMatchObject({ cell: 8, direction: "across" });
     expect(asked).toEqual([]);
   });
 
-  it("A2: a tap on a row still goes to the clue, and a press that moves is a scroll", async () => {
+  it("A1: a square with no word that way is about the only one it has", async () => {
     await open();
-    await press(row("4 Across"));
-    await wait(80);
-    await lift(row("4 Across"));
-    await wait(200);
-    expect(menu()).toBeNull();
-    expect(cursor()).toMatchObject({ cell: 7, direction: "across" });
-    await press(row("5 Across"));
-    await move(10, 60);
-    await wait(HOLD_MS * 2);
-    expect(menu()).toBeNull();
+    await rightClick(square(5));
+    expect(menu()!.textContent).toContain("1 Down");
+    expect(cursor()).toMatchObject({ cell: 5, direction: "down" });
   });
 
-  it("A5: a right click opens the same menu, and sends nothing", async () => {
-    await open();
-    await act(async () => {
-      row("4 Across").dispatchEvent(
-        new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
-      );
-    });
-    await wait(20);
+  it("A1: a filled-in clue has the menu as any other", async () => {
+    await open({ letters: { 7: "A", 8: "B", 9: "C" } });
+    await rightClick(square(8));
     expect(menu()!.textContent).toContain("4 Across");
-    expect(asked).toEqual([]);
   });
 
-  it("A5: a right click on another clue opens that one in its place", async () => {
+  it("A1, A2: a clue in the list opens nothing of ours, and a tap on one still goes there", async () => {
     await open();
-    for (const label of ["4 Across", "5 Across"]) {
-      await act(async () => {
-        document.body.dispatchEvent(
-          new PointerEvent("pointerdown", { bubbles: true, button: 2 }),
-        );
-        row(label).dispatchEvent(
-          new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
-        );
-      });
-      await wait(400);
-    }
-    expect(document.querySelectorAll("[data-clue-menu]")).toHaveLength(1);
-    expect(menu()!.textContent).toContain("5 Across");
+    expect(await rightClick(row("4 Across"))).toBe(false);
+    expect(menu()).toBeNull();
+    await click(row("4 Across"));
+    await wait(150);
+    expect(cursor()).toMatchObject({ cell: 7, direction: "across" });
   });
 
-  it("A5: the key opens the current clue's, and a named action stands by each row", async () => {
+  it("A5: a right click on another square opens that one's in its place", async () => {
+    await open();
+    await rightClick(square(8));
+    await rightClick(square(16));
+    expect(document.querySelectorAll("[data-ask-menu]")).toHaveLength(1);
+    expect(menu()!.textContent).toContain("7 Across");
+  });
+
+  it("A5: the key opens the current clue's and moves nothing", async () => {
     await open();
     await type(ASK_KEY, { shiftKey: true });
-    await wait(20);
+    await wait(100);
     expect(menu()!.textContent).toContain("1 Across");
-    expect(
-      [...document.querySelectorAll(".clue-column button")].some(
-        (b) => b.textContent === "Ask about 4 Across",
-      ),
-    ).toBe(true);
+    expect(cursor()).toBeNull();
+  });
+
+  it("A5: each clue has a named action, which opens the same menu and moves nothing", async () => {
+    await open();
+    const action = [
+      ...document.querySelectorAll<HTMLElement>(".clue-column button"),
+    ].find((b) => b.textContent === "Ask about 4 Across")!;
+    await click(action);
+    expect(menu()!.textContent).toContain("4 Across");
+    expect(cursor()).toBeNull();
   });
 });
 
 describe("A3 what is in the menu", () => {
   it("A3: the call, everybody else with those away first, then the crews", async () => {
     await open();
-    await hold(row("4 Across"));
+    await rightClick(square(8));
     expect(items()).toEqual([
       expect.stringContaining("Show everyone here"),
       "Ask Leon about 4 Across",
@@ -397,8 +400,9 @@ describe("A3 what is in the menu", () => {
     ]);
     expect(says("Ask one person")).toBe(true);
     await click(item("Ask someone from your crews"));
+    await wait(100);
     expect(items()).toContain("Ask Theo about 4 Across");
-    expect(items().join()).not.toContain("Leon");
+    expect(items().filter((i) => i?.includes("Leon"))).toHaveLength(1);
     expect(says("Whoever you ask can join the room and solve with you.")).toBe(
       true,
     );
@@ -406,40 +410,29 @@ describe("A3 what is in the menu", () => {
 
   it("A3, A7: with nobody connected there is no call, and nobody in the room leaves out its heading", async () => {
     await open({ people: [PEOPLE[0]!, participant("leon", false)] });
-    await hold(row("4 Across"));
+    await rightClick(square(8));
     expect(items().join()).not.toContain("Show everyone here");
     await act(async () => root.render(null));
   });
 
   it("A3: alone but for the crews, only they are there", async () => {
     await open({ people: [PEOPLE[0]!] });
-    await hold(row("4 Across"));
+    await rightClick(square(8));
     expect(items()).toEqual(["Ask someone from your crews"]);
     expect(says("Ask one person")).toBe(false);
   });
 });
 
 describe("A4 who has it", () => {
-  it("A4: not a spectator, and not on a clue that is filled in", async () => {
+  it("A4: not a spectator, whose right click is the browser's", async () => {
     await open({ role: "spectator" });
-    await hold(row("4 Across"));
-    expect(menu()).toBeNull();
-  });
-
-  it("A4: a clue that is filled in opens nothing, and an open menu closes as it is filled", async () => {
-    await open({ letters: { 7: "A", 8: "B" } });
-    await hold(row("4 Across"));
-    expect(menu()).not.toBeNull();
-    await letter(9, "C");
-    await wait(300);
-    expect(menu()).toBeNull();
-    await hold(row("4 Across"));
+    expect(await rightClick(square(8))).toBe(false);
     expect(menu()).toBeNull();
   });
 
   it("A4: the game ending closes it", async () => {
     await open();
-    await hold(row("4 Across"));
+    await rightClick(square(8));
     await act(async () =>
       store.receive({
         type: "gameAbandoned",
@@ -456,10 +449,14 @@ describe("A4 who has it", () => {
 describe("A6, A9, A10, A22 asking", () => {
   it("A6, A9: one press is one request and one line, and nothing more", async () => {
     await open();
-    await hold(row("4 Across"));
+    await rightClick(square(8));
     await click(item("Ask Leon"));
     expect(asked).toEqual([
-      { userId: "leon", clue: { number: 4, direction: "across" } },
+      {
+        userId: "leon",
+        clue: { number: 4, direction: "across" },
+        filled: false,
+      },
     ]);
     await wait(300);
     expect(menu()).toBeNull();
@@ -470,18 +467,25 @@ describe("A6, A9, A10, A22 asking", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("A6: the request says that the clue is filled in on the asker's own board", async () => {
+    await open({ letters: { 7: "A", 8: "B", 9: "C" } });
+    await rightClick(square(8));
+    await click(item("Ask Leon"));
+    expect(asked).toMatchObject([{ userId: "leon", filled: true }]);
+  });
+
   it("A22: whoever is asked, connected or away, the asker's screen says the same", async () => {
     await open();
     const seen: string[] = [];
     for (const who of ["Leon", "Mara"]) {
-      await hold(row("4 Across"));
+      await rightClick(square(8));
       await click(item(`Ask ${who}`));
       await wait(300);
       seen.push(
         document.querySelector(".toast-card")!.outerHTML.replaceAll(who, "X"),
       );
       await wait(5000);
-      await hold(row("4 Across"));
+      await rightClick(square(8));
       // A10: nobody is greyed out for having been asked.
       expect(item(`Ask ${who}`).getAttribute("aria-disabled")).toBeNull();
       await type("Escape");
@@ -498,7 +502,6 @@ describe("A6, A9, A10, A22 asking", () => {
   });
 
   it.each([
-    ["CLUE_FILLED", 409, "4 Across is filled in."],
     ["CANNOT_ASK", 422, Copy.asking.failed.person({ name: "Leon" })],
     [
       "RATE_LIMITED",
@@ -510,7 +513,7 @@ describe("A6, A9, A10, A22 asking", () => {
     async (error, status, line) => {
       answer = () => Response.json({ error, message: "" }, { status });
       await open();
-      await hold(row("4 Across"));
+      await rightClick(square(8));
       await click(item("Ask Leon"));
       expect(says(line)).toBe(true);
       await wait(4000);
@@ -520,12 +523,12 @@ describe("A6, A9, A10, A22 asking", () => {
 
   it("A10: the same person within a minute is asking.failed.soon", async () => {
     await open();
-    await hold(row("4 Across"));
+    await rightClick(square(8));
     await click(item("Ask Leon"));
     await wait(5000);
     answer = () =>
       Response.json({ error: "RATE_LIMITED", message: "" }, { status: 429 });
-    await hold(row("5 Across"));
+    await rightClick(square(11));
     await click(item("Ask Leon"));
     expect(says("You just asked Leon. Wait a minute to ask again.")).toBe(true);
   });
@@ -534,15 +537,19 @@ describe("A6, A9, A10, A22 asking", () => {
 describe("A7, A8 everyone here, and the faces after", () => {
   const flares = () => frames.filter((f) => f.type === "flare");
 
-  it("A7: calls the room to the held clue at once, moves nobody's cursor, and rests with the button", async () => {
+  it("A7: calls the room to a clue the cursor is not on, at once, moves nobody's cursor, and rests with the button", async () => {
     await open({ letters: { 7: "A" } });
-    await hold(row("4 Across"));
+    await click(
+      [...document.querySelectorAll(".clue-column button")].find(
+        (b) => b.textContent === "Ask about 4 Across",
+      )!,
+    );
     await click(item("Show everyone here"));
     expect(flares()).toEqual([{ type: "flare", cell: 8, direction: "across" }]);
     expect(cursor()).toBeNull();
     expect(says("Called the room to 4 Across")).toBe(true);
     await wait(300);
-    await hold(row("5 Across"));
+    await rightClick(square(11));
     expect(item("Show everyone here").getAttribute("aria-disabled")).toBe(
       "true",
     );
@@ -552,7 +559,7 @@ describe("A7, A8 everyone here, and the faces after", () => {
 
   it("A8: with somebody away the line keeps their faces about 6 seconds, and a press asks that person", async () => {
     await open();
-    await hold(row("4 Across"));
+    await rightClick(square(8));
     await click(item("Show everyone here"));
     await wait(4000);
     const face = document.querySelector<HTMLElement>(
@@ -561,14 +568,18 @@ describe("A7, A8 everyone here, and the faces after", () => {
     expect(face).not.toBeNull();
     await click(face);
     expect(asked).toEqual([
-      { userId: "ana", clue: { number: 4, direction: "across" } },
+      {
+        userId: "ana",
+        clue: { number: 4, direction: "across" },
+        filled: false,
+      },
     ]);
     expect(says("Asked Ana about 4 Across")).toBe(true);
   });
 
   it("A8: it leaves after about 6 seconds, but not under a pointer", async () => {
     await open();
-    await hold(row("4 Across"));
+    await rightClick(square(8));
     await click(item("Show everyone here"));
     const card = document.querySelector(".toast-card")!;
     await wait(3000);
@@ -591,7 +602,7 @@ describe("A7, A8 everyone here, and the faces after", () => {
 
   it("A8: without anybody away it is F5's line and goes in 2.5 seconds", async () => {
     await open({ people: PEOPLE.slice(0, 2) });
-    await hold(row("4 Across"));
+    await rightClick(square(8));
     await click(item("Show everyone here"));
     expect(document.querySelector(".toast-card button")).toBeNull();
     await wait(3000);
@@ -628,6 +639,59 @@ describe("A11 to A15 being asked", () => {
     expect(marked()).toHaveLength(0);
     await letter(9, null);
     expect(marked()).toHaveLength(1);
+  });
+
+  it("A13: asked about while it was filled in, the mark stays until the reader has been on the clue and left it", async () => {
+    waiting.asks = [
+      askBy("mara", 4, "across", "2026-12-27T20:00:00.000Z", true),
+    ];
+    await open({ letters: { 7: "A", 8: "B", 9: "C" } });
+    expect(marked()).toHaveLength(1);
+    // In the word, but the other way: not on the clue.
+    await click(row("2 Down"));
+    await click(square(8));
+    await wait(150);
+    expect(cursor()).toMatchObject({ cell: 8, direction: "down" });
+    await click(row("4 Across"));
+    expect(marked()).toHaveLength(1);
+    expect(visited).toEqual([]);
+    await click(row("7 Across"));
+    expect(marked()).toHaveLength(0);
+    expect(visited).toEqual([
+      {
+        clue: { number: 4, direction: "across" },
+        askedAt: "2026-12-27T20:00:00.000Z",
+      },
+    ]);
+    // A read that was on its way does not bring it back.
+    await act(async () => welcome({ 7: "A", 8: "B", 9: "C" }));
+    await wait(10);
+    expect(marked()).toHaveLength(0);
+    await notice("mara", 4, "across", true);
+    expect(marked()).toHaveLength(1);
+  });
+
+  it("A13: leaving the room is leaving the clue, and one that did not arrive goes once more after a welcome", async () => {
+    waiting.asks = [
+      askBy("mara", 1, "across", "2026-12-27T20:00:00.000Z", true),
+    ];
+    visitAnswer = () => new Response("{}", { status: 503 });
+    await open({ letters: { 0: "A", 1: "B" } });
+    await click(row("4 Across"));
+    expect(visited).toHaveLength(1);
+    await act(async () => welcome());
+    await wait(10);
+    expect(visited).toHaveLength(2);
+    await act(async () => welcome());
+    await wait(10);
+    expect(visited).toHaveLength(2);
+
+    await notice("mara", 4, "across", true);
+    await act(async () => root.render(null));
+    expect(visited).toHaveLength(3);
+    expect(visited[2]).toMatchObject({
+      clue: { number: 4, direction: "across" },
+    });
   });
 
   it("A14: a notice marks the clue and says so for 5 seconds; no cursor moves and a key types", async () => {
@@ -697,7 +761,7 @@ describe("A18, A19 arriving by an ask", () => {
   it("A18: the room opens on the clue's first empty square, in its direction, and says so to the room", async () => {
     await open({
       letters: { 7: "A" },
-      headed: { number: 4, direction: "across" },
+      headed: { number: 4, direction: "across", wasFilled: false },
     });
     expect(cursor()).toMatchObject({ cell: 8, direction: "across" });
     expect(document.querySelector(".toast-card")).toBeNull();
@@ -706,11 +770,28 @@ describe("A18, A19 arriving by an ask", () => {
   it("A19: filled in meanwhile, it opens on the first square and says so once", async () => {
     await open({
       letters: { 7: "A", 8: "B", 9: "C" },
-      headed: { number: 4, direction: "across" },
+      headed: { number: 4, direction: "across", wasFilled: false },
     });
     expect(cursor()).toMatchObject({ cell: 7, direction: "across" });
     expect(says("4 Across is filled in now.")).toBe(true);
     expect(document.querySelector("[data-ask-mark]")).toBeNull();
+  });
+});
+
+describe("A19 arriving on a clue that was filled in when it was asked about", () => {
+  it("A19: it opens there, marked, and says nothing more", async () => {
+    waiting.asks = [
+      askBy("mara", 4, "across", "2026-12-27T20:00:00.000Z", true),
+    ];
+    await open({
+      letters: { 7: "A", 8: "B", 9: "C" },
+      headed: { number: 4, direction: "across", wasFilled: true },
+    });
+    expect(cursor()).toMatchObject({ cell: 7, direction: "across" });
+    expect(document.querySelector(".toast-card")).toBeNull();
+    expect(
+      document.querySelectorAll(".clue-column [data-ask-mark]"),
+    ).toHaveLength(1);
   });
 });
 

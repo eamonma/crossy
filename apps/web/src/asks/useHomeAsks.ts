@@ -27,6 +27,9 @@ export function roomsShown(
 const sameRooms = (a: readonly AskedRoom[], b: readonly AskedRoom[]): boolean =>
   a.length === b.length && a.every((room, i) => room.gameId === b[i]?.gameId);
 
+/** The clue a room opens on, and whether it was filled in when it was asked about (A19). */
+export type Headed = ClueRef & { readonly wasFilled: boolean };
+
 /** Why pressing a card did not open its room (A19). */
 const whyNot = ({ why }: WhyNot): string => {
   switch (why) {
@@ -60,7 +63,7 @@ export function useHomeAsks({
   bearer: Bearer;
   /** What scrolls. */
   page: RefObject<HTMLElement | null>;
-  onAsked: (gameId: string, clue: ClueRef) => void;
+  onAsked: (gameId: string, clue: Headed) => void;
 }): HomeAsks {
   const api = useMemo(() => asksApi(apiBase, bearer), [apiBase, bearer]);
   const [shown, setShown] = useState<readonly AskedRoom[] | null>(null);
@@ -134,8 +137,14 @@ export function useHomeAsks({
     async (room: AskedRoom): Promise<void> => {
       const answer = await api.join(room.gameId);
       const newest = room.asks[0];
-      if (answer.ok && newest !== undefined)
-        return go.current(room.gameId, newest.clue);
+      if (answer.ok && newest !== undefined) {
+        const { number, direction } = newest.clue;
+        return go.current(room.gameId, {
+          number,
+          direction,
+          wasFilled: newest.wasFilled,
+        });
+      }
       if (answer.ok) return;
       toast({ id: "ask", tone: "neutral", message: whyNot(answer) });
       read.current();

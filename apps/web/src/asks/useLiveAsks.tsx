@@ -1,5 +1,5 @@
 // Asking one person about a clue in a live room (design/solve/ASKING.md), one seam for LiveApp: the menu of
-// a held clue, the marks the clue surfaces draw, the line when somebody asks, the faces after a call and
+// a square's clue, the marks the clue surfaces draw, the line when somebody asks, the faces after a call and
 // the room's own mute. LiveApp places what this returns and moves its own cursor only when the reader goes
 // or comes back.
 import {
@@ -16,7 +16,7 @@ import { Copy } from "@crossy/copy/web";
 import { toast } from "@/components/ui/sonner";
 import { useCrewsDesk } from "../crews/desk";
 import type { Clue, Puzzle } from "../domain/types";
-import { firstEmpty, mayFlare } from "../flare/target";
+import { firstEmpty, flareWord, mayFlare } from "../flare/target";
 import type { LiveFlare } from "../flare/useLiveFlare";
 import type { Bearer } from "../net/authedFetch";
 import type { GameStore } from "../store/gameStore";
@@ -25,15 +25,14 @@ import { asksApi } from "./api";
 import { askers } from "./AskFaces";
 import { takesAskKey } from "./askKey";
 import { AskLine } from "./AskLine";
-import { ClueMenu } from "./ClueMenu";
+import { AskMenu } from "./AskMenu";
+import type { AskMenuAt, OpenedBy } from "./AskMenu";
 import type { ClueAsks, ClueMark } from "./clueAsks";
-import { askMarks, clueFilled, clueKey } from "./marks";
+import { askMarks, askWaits, clueFilled, clueKey } from "./marks";
 import type { ClueKey } from "./marks";
 import { awayLately, whoToAsk } from "./people";
 import { useAsking } from "./useAsking";
 import { useAskLine } from "./useAskLine";
-import { useCluePress } from "./useCluePress";
-import type { HeldClue } from "./useCluePress";
 import { useRoomAsks } from "./useRoomAsks";
 import { askedLine, askedSpoken, askersNames } from "./words";
 
@@ -43,6 +42,10 @@ export interface LiveAsks {
   /** For the clue surfaces, or null once the game is over. */
   readonly clues: ClueAsks | null;
   readonly menu: ReactNode;
+  /** A held or right clicked square opens its clue's menu (A1). Undefined for somebody who has none, whose
+   * press and whose browser's own menu are left alone. */
+  readonly onSquare:
+    ((cell: number, by: OpenedBy, box: DOMRect) => void) | undefined;
   /** The line over the reaction row, or null. */
   readonly line: ReactNode;
   readonly covered: boolean;
@@ -82,7 +85,7 @@ export function useLiveAsks({
   reduced,
   moveTo,
   focusBoard,
-  band,
+  squareBox,
 }: {
   readonly store: GameStore;
   readonly puzzle: Puzzle;
@@ -106,8 +109,8 @@ export function useLiveAsks({
   /** Move the reader's own cursor, as if they had put it there. */
   readonly moveTo: (cursor: Cursor) => void;
   readonly focusBoard: () => void;
-  /** Where the current clue is drawn, for the key. */
-  readonly band: () => HTMLElement | null;
+  /** Where a square is on screen, for the key. */
+  readonly squareBox: (cell: number) => DOMRect | null;
 }): LiveAsks {
   const ongoing = store.status === "ongoing";
   const api = useMemo(() => asksApi(apiBase, bearer), [apiBase, bearer]);
@@ -120,14 +123,14 @@ export function useLiveAsks({
     reduced,
   });
   const [announce, setAnnounce] = useState("");
-  const { asks, muted, mute } = useRoomAsks({
+  const { asks, muted, mute, leave } = useRoomAsks({
     store,
     puzzle,
     api,
     gameId,
     ongoing,
     onAsked: (clue, one) => {
-      if (clueFilled(clue, filled)) return;
+      if (!askWaits(one, clueFilled(clue, filled))) return;
       line.hear(clue, one);
       setAnnounce(askedSpoken(askersNames([one]), clue));
     },
@@ -154,6 +157,21 @@ export function useLiveAsks({
     [waiting, members],
   );
 
+  // A13: on a clue is the cursor in its word, in its own direction. Leaving the room leaves it too.
+  const on = word === undefined ? null : clueKey(word);
+  const here = useRef(word);
+  here.current = word;
+  useEffect(() => {
+    const clue = here.current;
+    if (on === null || clue === undefined) return;
+    const gone = (): void => leave(clue);
+    window.addEventListener("pagehide", gone);
+    return () => {
+      window.removeEventListener("pagehide", gone);
+      gone();
+    };
+  }, [on, leave]);
+
   // ---- Asking
   const may = mayFlare({ role, status: store.status, sync: store.sync });
   const desk = useCrewsDesk();
@@ -163,28 +181,21 @@ export function useLiveAsks({
     [members, selfId, crews],
   );
   const anyone = who.here.length + who.room.length + who.crews.length > 0;
-  const opens = useCallback(
-    (clue: Clue): boolean => may && anyone && !clueFilled(clue, filled),
-    [may, anyone, filled],
-  );
-  const [menu, setMenu] = useState<{ held: HeldClue; open: boolean } | null>(
+  const has = may && anyone;
+  const [menu, setMenu] = useState<{ at: AskMenuAt; open: boolean } | null>(
     null,
-  );
-  const open = useCallback(
-    (held: HeldClue) => setMenu({ held, open: true }),
-    [],
   );
   const close = useCallback(
     () => setMenu((was) => (was === null ? null : { ...was, open: false })),
     [],
   );
-  const { press, wasHeld } = useCluePress(open);
-  // A4: the game ended, or the clue was filled in under the menu.
-  const stale = menu !== null && menu.open && !opens(menu.held.clue);
+  // A4: the game ended, or everybody left, under the menu.
   useEffect(() => {
-    if (stale) close();
-  }, [stale, close]);
+    if (!has) close();
+  }, [has, close]);
 
+  const live = useRef(filled);
+  live.current = filled;
   // When this page saw each person go, for who was here most recently (A8).
   const leftAt = useRef(new Map<string, number>());
   useEffect(
@@ -197,15 +208,34 @@ export function useLiveAsks({
 
   const clues = useMemo(
     (): ClueAsks | null =>
-      ongoing ? { marks, opens, press, open, wasHeld } : null,
-    [ongoing, marks, opens, press, open, wasHeld],
+      ongoing
+        ? {
+            marks,
+            open: has
+              ? (clue, beside) =>
+                  setMenu({
+                    at: {
+                      clue,
+                      by: "key",
+                      box: beside.getBoundingClientRect(),
+                    },
+                    open: true,
+                  })
+              : null,
+          }
+        : null,
+    [ongoing, marks, has],
   );
 
   const { shown } = line;
-  // Filled in before it was looked at, the clue needs nobody any more (A13).
+  // Filled in before it was looked at, a clue asked about open needs nobody any more (A13).
   const over =
     shown !== null &&
-    (!ongoing || (shown.went === null && clueFilled(shown.clue, filled)));
+    (!ongoing ||
+      (shown.went === null &&
+        !shown.asks.some((one) =>
+          askWaits(one, clueFilled(shown.clue, filled)),
+        )));
   const { dismiss } = line;
   useEffect(() => {
     if (over) dismiss();
@@ -243,41 +273,44 @@ export function useLiveAsks({
   return {
     clues,
     menu: (
-      <ClueMenu
-        held={menu?.held ?? null}
-        open={menu?.open === true && !stale}
+      <AskMenu
+        at={menu?.at ?? null}
+        open={menu?.open === true && has}
+        overSheet={!boardShown}
         onClose={close}
         who={who}
+        you={selfId}
         crew={crews?.find((one) => one.people.length > 1)}
-        current={(clue) =>
-          word !== undefined && clueKey(word) === clueKey(clue)
-        }
-        self={members.find((m) => m.userId === selfId)}
         resting={flare.resting}
-        onEveryone={(held) => flare.toClue(held.clue, filled)}
-        onAsk={(person, held) => void ask(person, held.clue)}
+        onEveryone={(clue) => flare.toClue(clue, filled)}
+        onAsk={(person, clue) =>
+          void ask(person, clue, clueFilled(clue, filled))
+        }
         focusBoard={focusBoard}
       />
     ),
+    onSquare: has
+      ? (cell, by, box) => {
+          const clue = flareWord(puzzle, cell, cursor.direction);
+          if (clue === null) return;
+          moveTo({ cell, direction: clue.direction });
+          setMenu({ at: { clue, by, box }, open: true });
+        }
+      : undefined,
     line: drawn,
     covered: drawn !== null && shown?.phase === "on",
     announce,
     keyDown: (e) => {
       if (!takesAskKey(e)) return false;
-      const element = band();
-      if (word !== undefined && element !== null && opens(word))
-        open({
-          clue: word,
-          on: element.dataset["press"] === "bar" ? "bar" : "band",
-          by: "key",
-          element,
-        });
+      const box = squareBox(cursor.cell);
+      if (word !== undefined && box !== null && has)
+        setMenu({ at: { clue: word, by: "key", box }, open: true });
       return true;
     },
     called: (clue) => {
       const away = awayLately(members, selfId, leftAt.current);
-      if (away.length === 0 || clueFilled(clue, filled)) return false;
-      called(clue, away);
+      if (away.length === 0) return false;
+      called(clue, away, () => clueFilled(clue, live.current));
       return true;
     },
     mute:

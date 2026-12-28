@@ -6,6 +6,7 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AskedRoom } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
+import { standing } from "../domain/ending";
 import { SidebarProvider } from "../components/ui/sidebar";
 import { Toaster, dismissToasts } from "../components/ui/sonner";
 import { ThemeProvider } from "../ui/useTheme";
@@ -173,8 +174,10 @@ describe("A20 home", () => {
     await home([]);
     await press(Copy.asking.home.join);
     expect(calls).toContain("POST /games/g2/asks/join");
+    // The room it opens is one being solved, before the room has said so.
+    expect(standing("g2")).toBe("ongoing");
     expect(opened).toEqual([
-      ["g2", expect.objectContaining({ number: 36, direction: "down" })],
+      ["g2", { number: 36, direction: "down", wasFilled: false }],
     ]);
   });
 

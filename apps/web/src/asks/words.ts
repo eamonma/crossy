@@ -44,8 +44,6 @@ export function askOutcomeLine(
     case "RATE_LIMITED":
     case "busy":
       return soon ? A.failed.soon({ name }) : A.failed.often;
-    case "CLUE_FILLED":
-      return A.failed.filledIn({ label });
     case "CANNOT_ASK":
       return A.failed.person({ name });
     case "offline":

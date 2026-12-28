@@ -107,7 +107,7 @@ describe("board output: identical bytes, whoever owns the grid maths", () => {
         pencil={new Set([6, 16])}
         pencilMode
         onCellClick={noop}
-        onCellHold={noop}
+        onCellMenu={noop}
         onFlashEnd={noop}
       />,
     ));

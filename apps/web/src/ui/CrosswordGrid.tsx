@@ -21,6 +21,7 @@ import { yieldOf } from "./salience";
 import type { BoardSalience } from "./useBoardSalience";
 import { SquareValue } from "../grid/parts/SquareValue";
 import { LETTER_STEP, PLACE } from "../grid/corners";
+import { HOLD_MS, SLOP_PX } from "../grid/gestures";
 import { UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
 
 // A stable default for the optional xref prop, so read-only surfaces (party view, demo) omit it.
@@ -118,9 +119,10 @@ interface Props {
   /** One person's squares lit (around/); null at the board's own size. */
   lit?: BoardLit | null;
   onCellClick: (cell: number) => void;
-  /** A press held on a square (REBUS.md R2): opens a rebus entry there. Absent on read-only
-   * boards, where a hold is nothing. */
-  onCellHold?: ((cell: number) => void) | undefined;
+  /** A finger held on a square, or a right click (design/solve/ASKING.md A1): `at` is the square on screen,
+   * or the pointer's point. Absent where a square has no menu, and there both are left to the browser. */
+  onCellMenu?:
+    ((cell: number, by: "touch" | "pointer", at: DOMRect) => void) | undefined;
   onFlashEnd: (cell: number, nonce: number) => void;
 }
 
@@ -236,26 +238,24 @@ function PresenceStack({
   );
 }
 
-/** How long a press must rest on a square to open a rebus entry there (REBUS.md R2): the
- * platforms' long press, near enough. */
-export const HOLD_MS = 450;
-
-/** How far a pressed finger may drift, in CSS pixels, and still be holding the square. */
-const HOLD_SLOP_PX = 8;
-
 /**
- * Press and hold on a square (REBUS.md R2). A press that rests HOLD_MS without moving fires
- * `onHold`; the click its lift then makes is swallowed, so a hold never also turns the cursor. A
- * move past the slop, a lift, or a cancel before then leaves a plain tap.
+ * The menu of a square (design/solve/ASKING.md A1, A2). A finger that rests HOLD_MS without moving asks for
+ * it, and the click its lift then makes is swallowed, so a hold never also turns the cursor. A move, a lift
+ * or a second finger before then leaves a pan, a tap or a pinch. A right click asks at once.
+ *
+ * What browsers do by themselves on a long press: Android raises `contextmenu` for it, a moment before ours
+ * or after, which counts as the one hold and is held back; iOS Safari raises none, and would select text or
+ * show its callout, which `.board` turns off (styles.css).
  */
-function useSquareHold(onHold: ((cell: number) => void) | undefined) {
+function useSquareMenu(onMenu: Props["onCellMenu"]) {
   const press = useRef<{
-    cell: number;
     x: number;
     y: number;
     timer: ReturnType<typeof setTimeout>;
   } | null>(null);
   const held = useRef<number | null>(null);
+  // Safari and Firefox send a right click that does not say what pressed.
+  const finger = useRef(false);
 
   const end = () => {
     if (press.current !== null) clearTimeout(press.current.timer);
@@ -263,34 +263,44 @@ function useSquareHold(onHold: ((cell: number) => void) | undefined) {
   };
 
   return {
-    handlers: (cell: number) =>
-      onHold === undefined
-        ? {}
-        : {
-            onPointerDown: (e: PointerEvent<SVGRectElement>) => {
-              if (e.button !== 0) return;
-              end();
-              held.current = null;
-              const timer = setTimeout(() => {
-                press.current = null;
-                held.current = cell;
-                onHold(cell);
-              }, HOLD_MS);
-              press.current = { cell, x: e.clientX, y: e.clientY, timer };
-            },
-            onPointerMove: (e: PointerEvent<SVGRectElement>) => {
-              const p = press.current;
-              if (p === null) return;
-              if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > HOLD_SLOP_PX)
-                end();
-            },
-            onPointerUp: end,
-            onPointerCancel: end,
-            onPointerLeave: end,
-            // A long press on a phone would otherwise raise the system's own menu.
-            onContextMenu: (e: MouseEvent<SVGRectElement>) =>
-              e.preventDefault(),
-          },
+    handlers: (cell: number) => {
+      if (onMenu === undefined) return {};
+      const hold = (square: Element): void => {
+        end();
+        if (held.current === cell) return;
+        held.current = cell;
+        onMenu(cell, "touch", square.getBoundingClientRect());
+      };
+      return {
+        onPointerDown: (e: PointerEvent<SVGRectElement>) => {
+          end();
+          finger.current = e.pointerType !== "mouse";
+          held.current = null;
+          if (!finger.current || !e.isPrimary || e.button !== 0) return;
+          const square = e.currentTarget;
+          const timer = setTimeout(() => hold(square), HOLD_MS);
+          press.current = { x: e.clientX, y: e.clientY, timer };
+        },
+        onPointerMove: (e: PointerEvent<SVGRectElement>) => {
+          const p = press.current;
+          if (p === null) return;
+          if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLOP_PX.touch)
+            end();
+        },
+        onPointerUp: end,
+        onPointerCancel: end,
+        onPointerLeave: end,
+        onContextMenu: (e: MouseEvent<SVGRectElement>) => {
+          e.preventDefault();
+          const { pointerType } = e.nativeEvent as globalThis.PointerEvent;
+          const byFinger = pointerType
+            ? pointerType !== "mouse"
+            : finger.current;
+          if (byFinger) return hold(e.currentTarget);
+          onMenu(cell, "pointer", new DOMRect(e.clientX, e.clientY, 0, 0));
+        },
+      };
+    },
     /** True once, for the click that ends a hold on `cell`. */
     swallow: (cell: number): boolean => {
       if (held.current !== cell) return false;
@@ -325,11 +335,11 @@ export function CrosswordGrid({
   rebus = null,
   lit = null,
   onCellClick,
-  onCellHold,
+  onCellMenu,
   onFlashEnd,
 }: Props) {
   const { cols, rows } = puzzle;
-  const hold = useSquareHold(onCellHold);
+  const menu = useSquareMenu(onCellMenu);
   const grid: Grid = { cols, rows, blocks: puzzle.blocks };
   const activeWord = activeWordCells(grid, selection);
   const teammateCells = new Set(presence.keys());
@@ -456,11 +466,11 @@ export function CrosswordGrid({
             isBlock
               ? undefined
               : () => {
-                  if (hold.swallow(cell)) return;
+                  if (menu.swallow(cell)) return;
                   onCellClick(cell);
                 }
           }
-          {...(isBlock ? {} : hold.handlers(cell))}
+          {...(isBlock ? {} : menu.handlers(cell))}
           style={{
             cursor: isBlock ? "default" : "pointer",
             // A friend's square wears their own colour at --teammate-coat over --cell-teammate;

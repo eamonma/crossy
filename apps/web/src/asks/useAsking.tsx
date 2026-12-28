@@ -20,10 +20,10 @@ const AFTER_HOLD_MS = 1000;
 export function useAsking(api: AsksApi, gameId: string) {
   const lately = useRef(new Map<string, number>());
   const ask = useCallback(
-    async (person: Askable, clue: Clue): Promise<void> => {
+    async (person: Askable, clue: Clue, filled: boolean): Promise<void> => {
       const before = lately.current.get(person.userId);
       const soon = before !== undefined && Date.now() - before < MINUTE_MS;
-      const answer = await api.ask(gameId, person.userId, clue);
+      const answer = await api.ask(gameId, person.userId, clue, filled);
       if (answer.ok) {
         lately.current.set(person.userId, Date.now());
         if ("vibrate" in navigator) navigator.vibrate(10);
@@ -49,7 +49,12 @@ export function useAsking(api: AsksApi, gameId: string) {
   );
   /** The line after a call, with these faces. */
   const called = useCallback(
-    (clue: Clue, people: readonly Askable[]): void => {
+    (
+      clue: Clue,
+      people: readonly Askable[],
+      /** By the board as it stands when a face is pressed. */
+      isFilled: () => boolean,
+    ): void => {
       const away = (): void => {
         clearTimeout(timer.current);
         timer.current = undefined;
@@ -71,7 +76,7 @@ export function useAsking(api: AsksApi, gameId: string) {
             onAsk={(person) => {
               away();
               dismissToast(SENT_TOAST);
-              void ask(person, clue);
+              void ask(person, clue, isFilled());
             }}
           />
         ),

@@ -105,10 +105,6 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "The Studio's clue field: italic, and the puzzle's own undo and redo in place of the browser's.",
   },
-  "asks/ClueMenu.tsx": {
-    widget:
-      "The menu of a held clue: right and left go into the reader's crews and back, as in any menu.",
-  },
   "asks/useHomeAsks.ts": {
     widget:
       "When a key was last pressed, never which: a card that arrives on home waits for the page to be still.",

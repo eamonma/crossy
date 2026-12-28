@@ -4,17 +4,16 @@ import { readAsks, readRoomAsks } from "@crossy/protocol";
 import type { Asks, ClueRef, RoomAsks } from "@crossy/protocol";
 import { answersWith, nothing, WAIT_MS } from "../net/answers";
 import type { Answer as AnswerOf, WhyNotOf } from "../net/answers";
+import { noteOngoing } from "../domain/ending";
 import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
 
-type Code =
-  "RATE_LIMITED" | "CLUE_FILLED" | "CANNOT_ASK" | "ASK_ENDED" | "DENIED";
+type Code = "RATE_LIMITED" | "CANNOT_ASK" | "ASK_ENDED" | "DENIED";
 export type WhyNot = WhyNotOf<Code, object>;
 export type Answer<T> = AnswerOf<T, WhyNot>;
 
 const { of: answerOf, refusalOf } = answersWith<Code, object>([
   "RATE_LIMITED",
-  "CLUE_FILLED",
   "CANNOT_ASK",
   "ASK_ENDED",
   "DENIED",
@@ -26,8 +25,20 @@ export interface AsksRead {
 }
 
 export interface AsksApi {
-  /** Ask one person about one clue. The answer says nothing about the person. */
-  ask(gameId: string, userId: string, clue: ClueRef): Promise<Answer<true>>;
+  /** Ask one person about one clue. The answer says nothing about the person. `filled` is whether the clue
+   * is filled in on the asker's own board. */
+  ask(
+    gameId: string,
+    userId: string,
+    clue: ClueRef,
+    filled: boolean,
+  ): Promise<Answer<true>>;
+  /** The reader has been on a clue and left it. The request outlives the page. */
+  visited(
+    gameId: string,
+    clue: ClueRef,
+    askedAt: string,
+  ): Promise<Answer<true>>;
   /** What waits for the reader in one room. */
   room(gameId: string): Promise<Answer<RoomAsks>>;
   mute(gameId: string, muted: boolean): Promise<Answer<true>>;
@@ -45,8 +56,14 @@ const joined = (body: unknown): { gameId: string } | null => {
 export function asksApi(apiBase: string, bearer: Bearer): AsksApi {
   const of = (gameId: string): string =>
     `${apiBase}/games/${encodeURIComponent(gameId)}/asks`;
-  const send = (method: string, url: string, body?: unknown) =>
+  const send = (
+    method: string,
+    url: string,
+    body?: unknown,
+    how?: RequestInit,
+  ) =>
     authedFetch(bearer, url, {
+      ...how,
       method,
       signal: AbortSignal.timeout(WAIT_MS),
       ...(body !== undefined && {
@@ -55,9 +72,23 @@ export function asksApi(apiBase: string, bearer: Bearer): AsksApi {
       }),
     });
   return {
-    ask: (gameId, userId, { number, direction }) =>
+    ask: (gameId, userId, { number, direction }, filled) =>
       answerOf(
-        send("POST", of(gameId), { userId, clue: { number, direction } }),
+        send("POST", of(gameId), {
+          userId,
+          clue: { number, direction },
+          filled,
+        }),
+        nothing,
+      ),
+    visited: (gameId, { number, direction }, askedAt) =>
+      answerOf(
+        send(
+          "POST",
+          `${of(gameId)}/visited`,
+          { clue: { number, direction }, askedAt },
+          { keepalive: true },
+        ),
         nothing,
       ),
     room: (gameId) => answerOf(send("GET", of(gameId)), readRoomAsks),
@@ -76,6 +107,8 @@ export function asksApi(apiBase: string, bearer: Bearer): AsksApi {
         if (response.status === 304) return { ok: true, value: null };
         if (!response.ok) return { ok: false, ...(await refusalOf(response)) };
         const asks = readAsks(await response.json());
+        // An ask waits only while its puzzle is being solved, so each of these rooms opens as one that is.
+        for (const { gameId } of asks?.rooms ?? []) noteOngoing(gameId);
         return asks === null
           ? { ok: false, why: "unknown" }
           : { ok: true, value: { asks, tag: response.headers.get("etag") } };

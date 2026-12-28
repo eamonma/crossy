@@ -1,5 +1,5 @@
-/* Asking one person about a clue (design/solve/ASKING.md): the menu of a held clue, the faces that mark
-   one, and the faces after a call. Tokens only (TOKENS.md). */
+/* Asking one person about a clue (design/solve/ASKING.md): the faces that mark one, the faces after a call,
+   and home's card. Its menu is the site's own (AskMenu.tsx). Tokens only (TOKENS.md). */
 
 /* ---- Faces ---- */
 /* Whoever asked, the latest in front. */
@@ -32,7 +32,7 @@
   box-shadow: 0 0 0 1.5px var(--faces-on, var(--color-panel));
 }
 /* On a row it is the row's own colour. */
-[data-press="row"]:hover,
+[data-ground="plain"]:hover,
 [data-ground="crossing"] {
   --faces-on: var(--color-amber-3);
 }
@@ -46,201 +46,6 @@
   font-weight: var(--font-weight-semibold);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-
-/* ---- What can be held ---- */
-[data-press] {
-  -webkit-touch-callout: none;
-}
-button[data-press] {
-  user-select: none;
-  -webkit-user-select: none;
-}
-@media (pointer: coarse) {
-  [data-press] {
-    user-select: none;
-    -webkit-user-select: none;
-  }
-}
-
-/* ---- The menu ---- */
-.clue-menu-point {
-  position: fixed;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.clue-menu-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: calc(var(--z-dialog) + 1);
-  background: color-mix(
-    in srgb,
-    var(--color-cell-block, black) 22%,
-    transparent
-  );
-  animation: clue-menu-fade 150ms var(--ease-out) both;
-}
-[data-clue-menu][data-slot="dropdown-menu-content"] {
-  z-index: calc(var(--z-dialog) + 2);
-  display: flex;
-  flex-direction: column;
-  max-height: min(var(--radix-dropdown-menu-content-available-height), 34rem);
-  overflow: hidden;
-  padding: 0;
-  border-radius: var(--radius-5);
-  background: var(--color-panel);
-  box-shadow: var(--shadow-xl);
-}
-/* It opens from the line that was held, up and down at once: the words are there from the first frame. */
-[data-clue-menu][data-slot="dropdown-menu-content"][data-state="open"] {
-  animation: clue-menu-open 220ms var(--ease-out) both;
-}
-[data-clue-menu][data-slot="dropdown-menu-content"][data-state="closed"] {
-  animation: clue-menu-leave 120ms ease-in both;
-}
-@keyframes clue-menu-open {
-  from {
-    clip-path: inset(
-      calc(var(--words) - 4px) 0 calc(100% - var(--words) - 1.5rem) 0 round
-        var(--radius-3)
-    );
-  }
-  to {
-    clip-path: inset(-64px -64px -64px -64px round var(--radius-5));
-  }
-}
-@keyframes clue-menu-leave {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes clue-menu-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-/* The slip of paper the clue is on: the colour its row takes under a pointer, and its row's own where the
-   cursor is on it. */
-.clue-menu-head {
-  flex: none;
-  padding: var(--spacing-2) var(--spacing-3) 10px var(--gutter);
-  border-bottom: 1px dashed var(--color-border-dashed);
-  background: var(--color-amber-3);
-}
-[data-clue-menu][data-current] .clue-menu-head {
-  background: var(--color-amber-5);
-}
-.clue-menu-name {
-  margin: 0 0 4px;
-  color: var(--color-text);
-  font-size: var(--text-caption);
-  font-weight: var(--font-weight-bold);
-  line-height: 1rem;
-}
-.clue-menu-words {
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--text-ui);
-  line-height: 1.25rem;
-  overflow-wrap: anywhere;
-}
-[data-clue-menu]:is([data-clue-menu="band"], [data-by="touch"])
-  .clue-menu-words {
-  font-size: var(--text-body);
-  line-height: 1.375rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.clue-menu-list {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding-block: 5px;
-}
-[data-clue-menu] [data-slot="dropdown-menu-item"] {
-  flex: none;
-  gap: 0;
-  min-height: 2rem;
-  margin-inline: 5px;
-  padding: 3px 7px 3px 0;
-  border-radius: 7px;
-  color: var(--color-text);
-  font-size: var(--text-ui);
-}
-[data-clue-menu][data-by="touch"] [data-slot="dropdown-menu-item"] {
-  min-height: 3rem;
-  font-size: var(--text-body);
-}
-.clue-menu-face {
-  display: flex;
-  flex: none;
-  justify-content: center;
-  width: calc(var(--gutter) - 5px);
-}
-.clue-menu-label {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.clue-menu-note {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-  line-height: 1rem;
-}
-/* The one part that scrolls. */
-.clue-menu-people {
-  flex: 0 1 auto;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  list-style: none;
-}
-@media (hover: hover) {
-  .clue-menu-people.edge-fade > li:hover {
-    background: var(--color-panel);
-  }
-}
-.clue-menu-heading {
-  margin: 0;
-  flex: none;
-  padding: 8px var(--spacing-3) 4px var(--gutter);
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-  line-height: 1rem;
-}
-.clue-menu-face .crew-glyph {
-  width: 1.375rem;
-  height: 1.375rem;
-}
-[data-clue-menu][data-by="touch"] .clue-menu-face .crew-glyph {
-  width: 1.875rem;
-  height: 1.875rem;
-}
-/* One step further out: people who are not in the room. */
-[data-clue-menu] .clue-menu-people + [data-slot="dropdown-menu-item"] {
-  margin-top: 11px;
-}
-.clue-menu-people + [data-slot="dropdown-menu-item"]::before {
-  position: absolute;
-  top: -6px;
-  right: -5px;
-  left: -5px;
-  border-top: 1px dashed var(--color-border-dashed);
-  content: "";
-}
-.clue-menu-foot {
-  flex: none;
-  margin: 0;
-  padding: 8px var(--spacing-3) 8px var(--gutter);
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-  line-height: 1.125rem;
 }
 
 /* ---- The line after a call ---- */
@@ -305,9 +110,6 @@ button[data-press] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-clue-menu][data-slot="dropdown-menu-content"][data-state="open"] {
-    animation: clue-menu-fade 120ms ease-out both;
-  }
   .called-line-face {
     transition: none;
   }
@@ -482,6 +284,11 @@ button[data-press] {
 }
 @media (prefers-reduced-motion: reduce) {
   .ask-cards > li[data-arrived] {
-    animation: clue-menu-fade 150ms ease-out both;
+    animation: ask-card-fade 150ms ease-out both;
+  }
+}
+@keyframes ask-card-fade {
+  from {
+    opacity: 0;
   }
 }

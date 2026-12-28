@@ -4,7 +4,14 @@ import { describe, expect, it } from "vitest";
 import { decodeServerMessage } from "@crossy/protocol";
 import { fixturePuzzle } from "../flare/fixture";
 import { askBy } from "./fixture";
-import { askMarks, clueFilled, putAsk, readOver } from "./marks";
+import {
+  askMarks,
+  clueFilled,
+  latestVisit,
+  notVisited,
+  putAsk,
+  readOver,
+} from "./marks";
 
 const puzzle = fixturePuzzle();
 const names = (marks: ReturnType<typeof askMarks>, key: string) =>
@@ -46,6 +53,35 @@ describe("A11, A12 the marks", () => {
     expect(askMarks(asks, puzzle, new Set(cells.slice(1))).size).toBe(1);
     expect(askMarks(asks, puzzle, new Set(cells)).size).toBe(0);
     expect(askMarks(asks, puzzle, new Set(cells.slice(0, 2))).size).toBe(1);
+  });
+
+  it("A13: asked about while it was filled in, the mark stays whatever becomes of the squares", () => {
+    const filled = new Set(
+      puzzle.acrossClues.find((c) => c.number === 4)!.cells,
+    );
+    const was = askBy("ana", 4, "across", "2026-12-27T20:05:00.000Z", true);
+    const wasNot = askBy("greg", 4, "across");
+    expect(names(askMarks([was, wasNot], puzzle, filled), "across-4")).toEqual([
+      "ana",
+    ]);
+    expect(
+      names(askMarks([was, wasNot], puzzle, new Set()), "across-4"),
+    ).toEqual(["ana", "greg"]);
+  });
+
+  it("A13: having been on a clue ends what was asked while it was filled in, up to the latest the app had", () => {
+    const early = askBy("ana", 4, "across", "2026-12-27T20:05:00.000Z", true);
+    const open = askBy("greg", 4, "across", "2026-12-27T20:06:00.000Z");
+    const other = askBy("ana", 2, "down", "2026-12-27T20:01:00.000Z", true);
+    const asks = [open, early, other];
+    const visit = latestVisit(asks, { number: 4, direction: "across" });
+    expect(visit).toBe("2026-12-27T20:06:00.000Z");
+    expect(latestVisit([open], { number: 4, direction: "across" })).toBeNull();
+    const visits = new Map([["across-4", visit!]]);
+    expect(notVisited(asks, visits)).toEqual([open, other]);
+    // One that came as they left still waits.
+    const late = askBy("mara", 4, "across", "2026-12-27T20:07:00.000Z", true);
+    expect(notVisited([late, early], visits)).toEqual([late]);
   });
 
   it("A15: an ask whose clue the puzzle does not have shows nothing", () => {

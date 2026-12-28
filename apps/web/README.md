@@ -92,7 +92,8 @@ repo's, never anything else on those ports.
   everyone stands, as numbers; `camera.ts` moves the board and them a frame at a time, straight onto the
   elements, and is nothing at all while the board is at its own size.
 - `src/asks/` - asking one person about a clue (`design/solve/ASKING.md`, PROTOCOL.md section 12h).
-  `useLiveAsks.tsx` is its one seam with the room: the menu of a held clue (`ClueMenu.tsx`), the marks
+  `useLiveAsks.tsx` is its one seam with the room: the menu of a held or right clicked square
+  (`AskMenu.tsx`, the site's own `DropdownMenu`), the marks
   (`marks.ts`), the line when somebody asks and the faces after a call. The clue surfaces read
   `clueAsks.ts`, a context that is null outside a room being solved, and there they are as they were.
   `useHomeAsks.ts` and `HomeAsks.tsx` are home's card. See every state at `?demo=asks` in development

@@ -149,7 +149,7 @@ import {
   togglePartyHref,
 } from "./nav";
 import { readGameSlop, initialOf } from "@crossy/protocol";
-import type { ClueRef, CrewBrief, ErrorCode } from "@crossy/protocol";
+import type { CrewBrief, ErrorCode } from "@crossy/protocol";
 import type { Arrival } from "./slop/arrival";
 import { FinishOffer, maskOf, useStandAtFinish } from "./crews/FinishOffer";
 import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
@@ -171,6 +171,7 @@ import { ClueAsksProvider } from "./asks/clueAsks";
 import { useLiveAsks } from "./asks/useLiveAsks";
 import { clueFilled, clueKey } from "./asks/marks";
 import { clueName } from "./asks/words";
+import type { Headed } from "./asks/useHomeAsks";
 import { firstEmpty } from "./flare/target";
 import { toast } from "./components/ui/sonner";
 
@@ -329,7 +330,7 @@ export function LiveApp({
   arrival?: Arrival | undefined;
   /** The clue somebody asked about, for a room opened by pressing home's card (design/solve/ASKING.md
    * A18). */
-  headed?: ClueRef | undefined;
+  headed?: Headed | undefined;
 }) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   // Goes up when the room has to be opened again for who is here. "refreshed" is the same person with more
@@ -576,10 +577,11 @@ export function LiveApp({
         <LoadingGameShell
           inShell={inShell}
           form={
-            known === null
-              ? "board"
-              : known === "ongoing"
-                ? "solving"
+            // An ask waits only in a room being solved (design/solve/ASKING.md A18).
+            known === "ongoing" || (known === null && headed !== undefined)
+              ? "solving"
+              : known === null
+                ? "board"
                 : "finished"
           }
         />
@@ -892,7 +894,7 @@ export function LiveGame({
   params: URLSearchParams;
   arrival?: Arrival | undefined;
   /** The clue to open on, which somebody asked the reader about. */
-  headed?: ClueRef | undefined;
+  headed?: Headed | undefined;
   /** The room opens stepped back, with everyone round the board (around/), while it is being solved. Off in the labs, and over a
    * waiting room's board, where everybody has been looking at each other. */
   opens?: boolean;
@@ -988,7 +990,8 @@ export function LiveGame({
   const bare =
     awaitingFirstSync &&
     arrival === undefined &&
-    (ready.unsaid === true || (store.status === "completed" && !endgameOn));
+    ((ready.unsaid === true && headed === undefined) ||
+      (store.status === "completed" && !endgameOn));
   // Who is who: from the welcome, or from the first answer for a room that is over.
   const whoIsKnown = !awaitingFirstSync || store.participants.length > 0;
   // The time of a room that is over, or may be, comes with the welcome.
@@ -1033,7 +1036,8 @@ export function LiveGame({
   );
 
   // Opened by pressing home's card (design/solve/ASKING.md A18, A19): once the letters are here, the
-  // cursor is on the clue's first empty square, or its first with a word that the clue is filled in.
+  // cursor is on the clue's first empty square, or its first, with a word that the clue is filled in where it
+  // was not when it was asked about.
   const arrived = useRef(asked === undefined);
   useLayoutEffect(() => {
     if (awaitingFirstSync || arrived.current || asked === undefined) return;
@@ -1046,13 +1050,13 @@ export function LiveGame({
       cell: firstEmpty(asked, letters),
       direction: asked.direction,
     });
-    if (clueFilled(asked, letters))
+    if (headed?.wasFilled !== true && clueFilled(asked, letters))
       toast({
         id: "ask",
         tone: "neutral",
         message: Copy.asking.arrived.filledIn({ label: clueName(asked) }),
       });
-  }, [awaitingFirstSync, asked, store]);
+  }, [awaitingFirstSync, asked, headed, store]);
 
   // Broadcast the local cursor to the room whenever the selection (cell or direction) changes in
   // the live game (PROTOCOL.md §9). Leading send plus a coalesced trailing send caps it at 10/s;
@@ -1328,7 +1332,7 @@ export function LiveGame({
   );
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
-    // The menu of the current clue (design/solve/ASKING.md A5). Before the gate below, since some
+    // The menu of the clue the cursor is on (design/solve/ASKING.md A5). Before the gate below, since some
     // keyboards make the character with Option or AltGr.
     if (asks.keyDown(e)) {
       e.preventDefault();
@@ -1374,12 +1378,6 @@ export function LiveGame({
     rebus.leave();
     const next = cellClick(grid, selection, cell);
     if (next !== null) setSelection(next);
-  }
-
-  function onCellHold(cell: number): void {
-    if (around.pinching()) return;
-    gridRef.current?.focus();
-    rebus.hold(cell);
   }
 
   // The completed mosaic's click path: identical selection logic to onCellClick (blocks return null,
@@ -1638,12 +1636,10 @@ export function LiveGame({
       setSelection(next);
     },
     focusBoard: () => gridRef.current?.focus({ preventScroll: true }),
-    band: () =>
-      [
-        ...(frameRef.current?.querySelectorAll<HTMLElement>(
-          "[data-part=clue-band] [data-press]",
-        ) ?? []),
-      ].find((el) => el.getClientRects().length > 0) ?? null,
+    squareBox: (cell) =>
+      gridRef.current
+        ?.querySelector(`[data-square="${cell}"]`)
+        ?.getBoundingClientRect() ?? null,
   });
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
@@ -2262,7 +2258,14 @@ export function LiveGame({
                         rebus={rebus.entry}
                         lit={litBoard}
                         onCellClick={onCellClick}
-                        onCellHold={onCellHold}
+                        onCellMenu={
+                          asks.onSquare === undefined
+                            ? undefined
+                            : (...pressed) => {
+                                if (!around.pinching())
+                                  asks.onSquare?.(...pressed);
+                              }
+                        }
                         onFlashEnd={onFlashEnd}
                       />
                       {/* The rebus entry, beside its square, off the word (REBUS.md R6). */}

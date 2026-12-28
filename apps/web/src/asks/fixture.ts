@@ -53,6 +53,7 @@ export const askBy = (
   number: number,
   direction: "across" | "down",
   askedAt = "2026-12-27T20:00:00.000Z",
+  wasFilled = false,
 ): ClueAsk => ({
   clue: { number, direction, text: "Harbor sight at dawn" },
   by: {
@@ -62,4 +63,5 @@ export const askBy = (
     slot: 4,
   },
   askedAt,
+  wasFilled,
 });

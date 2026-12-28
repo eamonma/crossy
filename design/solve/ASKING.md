@@ -36,23 +36,26 @@ Each rule is a pass/fail test. A-numbers are stable; cite them in tests and revi
 
 ### Asking
 
-**A1 Hold a square, or a clue.** Holding opens a menu for one clue. Its heading is the clue's name and its
-text, in full.
+**A1 Hold a square.** Holding opens a menu for one clue. Its heading is the clue's name and its text, in full.
 
 - **On an iPhone** a held square of the board opens it, and the whole of the hold and the menu is the system's:
   the length, the haptic, the lift, sliding on to an item, the submenu and the way out. The word of the clue is
   what lifts, its squares as they stand. The clue is the one the cursor's direction gives the held square, or
   the only one the square has, filled in or not. As the menu opens the cursor moves there. Holding a clue, in
   the clue bar or in the clue list, does nothing of its own.
-- **On the website and Android,** until they follow the iPhone, a held clue opens it: in the clue bar, or on its
-  row in the clue list, for the platform's own long press. The clue held need not be the one the cursor is on,
-  and opening the menu moves no cursor and changes no selection.
+- **On the website** a right click on a square opens it, or a finger held on one for about 450 ms, and the menu
+  is the site's own menu, with its submenu. The browser's own menu, selection and callout stay away from the
+  square. Which clue it is about, and where the cursor goes, are the iPhone's. A clue held or right clicked in
+  the clue bar or the clue list is the browser's.
+- **On Android,** until it follows, a held clue opens it: in the clue bar, or on its row in the clue list, for the
+  platform's own long press. The clue held need not be the one the cursor is on, and opening the menu moves no
+  cursor and changes no selection.
 
-**A2 What still works.** On an iPhone a tap, a pan, a pinch and a flick on the board do what they did. A finger
-that moves first pans or flicks, and the menu never opens during a pan or a pinch. A square is no longer held
-for a rebus there: the Rebus key and the keyboard open one (`REBUS.md` R1, R3). On the website and Android a
-tap and a flick on the clue bar and a tap on a row do what they did, a flick that starts before the hold is a
-flick, and holding a square still opens a rebus. Everywhere, holding the call button still calls the room (F3).
+**A2 What still works.** On an iPhone and the website a tap, a pan, a pinch and a flick on the board do what they
+did, and so does a tap on a clue. A finger that moves first pans or flicks, and the menu never opens during a
+pan or a pinch. A square is no longer held for a rebus there: the Rebus key and the keyboard open one
+(`REBUS.md` R1, R3). On Android a tap and a flick on the clue bar and a tap on a row do what they did, a flick
+that starts before the hold is a flick, and holding a square still opens a rebus. Everywhere, holding the call button still calls the room (F3).
 
 **A3 What is in the menu,** in this order, and nothing else of this feature's:
 
@@ -69,13 +72,13 @@ in the list. An app works all of this out from the room's roster and `GET /crews
 nothing new.
 
 **A4 Who has it.** A host or a solver, while the game is `ongoing`, for any of its clues, filled in or not.
-On an iPhone there is no menu for anyone else, in a finished room or on a black square. On the website and
-Android a hold then does what it did before this existed. A menu that is open when the game ends closes.
+On an iPhone and the website there is no menu for anyone else, in a finished room or on a black square, and a
+right click there is the browser's. On Android a hold then does what it did before this existed. A menu that is open when the game ends closes.
 
 **A5 Without holding.** A clue has a named action, `asking.menu.ask`, for VoiceOver, TalkBack, Switch Control
 and Voice Control, on the clue bar and on each row of the clue list. It opens the same choices in the
-platform's own menu, moves no cursor and sends nothing. On a computer a right click opens the menu on the same
-clues, and a key opens the menu of the current clue, found against the shortcut catalog
+platform's own menu, moves no cursor and sends nothing. On a computer a right click on a square is the hold
+(A1), and a key opens the menu of the current clue and moves no cursor, found against the shortcut catalog
 (`apps/web/src/shortcuts/catalog.ts`) by the rules F6 gives: outside the letters and digits, `/`, `?` and `!`,
 and not the call key. It is listed as `asking.menu.shortcut`.
 
@@ -201,7 +204,7 @@ fade of 150 ms or less. Nothing here pulses, at any setting.
 
 ## Tests each platform owes
 
-Each platform pins, by A-number, at least: A1 (which clue a held square is about, on an iPhone), A2 (a tap and
+Each platform pins, by A-number, at least: A1 (which clue a held square is about, on an iPhone and the website), A2 (a tap and
 a flick are unchanged), A3 (the parts left out, and who is in each), A4, A7 (the square sent for a clue that is not current),
 A8 (the faces, and the longer life only with them), A9 (one request for one press, and one line), A12 and A13
 (join, clear and return, and one that waits to be visited), A14 (no cursor moved and a key typed normally), A18 and A19 (each answer of Join), and

@@ -7,13 +7,13 @@
 //   view=home          home, with what waits
 //   people=all|here|none|crowd   crews=0   hard=1 (the names a layout has to bear)   role=spectator
 //   asked=ana:2D,greg:2D         who has asked about what before the page opens
-//   refuse=CLUE_FILLED           every ask is refused: RATE_LIMITED, CANNOT_ASK, CLUE_FILLED
+//   refuse=CANNOT_ASK            every ask is refused: RATE_LIMITED or CANNOT_ASK
 //   fresh=1            forget what was asked and written before
 //
 // `window.asksLab` is the room: `.ask("ana", "2D")` asks the reader, `.call("mara", "2D")` calls the
 // room, `.fill("2D")` and `.clear("2D")` write, `.here("leon", true)` brings somebody in.
 import { useMemo, useState } from "react";
-import type { ClueRef } from "@crossy/protocol";
+import type { Headed } from "../asks/useHomeAsks";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CrewsDeskProvider } from "../crews/desk";
 import { Home } from "../ui/Home";
@@ -83,7 +83,7 @@ export default function AsksLab({ params }: { params: URLSearchParams }) {
     [room],
   );
   const [home, setHome] = useState(params.get("view") === "home");
-  const [headed, setHeaded] = useState<ClueRef | undefined>(undefined);
+  const [headed, setHeaded] = useState<Headed | undefined>(undefined);
   const role =
     room.store.participants.find((p) => p.userId === room.selfId)?.role ??
     "solver";
