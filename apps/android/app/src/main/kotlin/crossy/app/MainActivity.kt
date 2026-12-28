@@ -18,6 +18,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import crossy.api.TurnstileMintPolicy
 import crossy.app.liveroom.LiveRoomPress
 import crossy.app.liveroom.LiveRoomsInApp
+import crossy.app.notifications.AskPress
 import crossy.app.notifications.InvitationPress
 import crossy.app.notifications.NotificationsInApp
 import crossy.ui.copy.CopyRuntime
@@ -108,7 +109,8 @@ class MainActivity : ComponentActivity() {
      *  the URI: an invite carries a code, a magic link, a crew's link or a waiting room's a token (type-only logging, the
      *  standing policy). */
     private fun dispatchDeepLink(intent: Intent?) {
-        InvitationPress.of(intent)?.let(app.notifications::pressed)
+        InvitationPress.of(intent)?.let { app.notifications.pressed(it) }
+        AskPress.of(intent)?.let { app.notifications.pressed(it) }
         LiveRoomPress.of(intent)?.let { app.liveRooms.pressed(it) }
         deliverAuthRedirect(intent)
         deliverPendingLink(intent)

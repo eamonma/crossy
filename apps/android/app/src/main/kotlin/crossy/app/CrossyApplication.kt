@@ -20,6 +20,7 @@ import crossy.app.notifications.AndroidNotifications
 import crossy.app.notifications.FirebaseSetup
 import crossy.app.notifications.PhoneNotifications
 import crossy.app.notifications.PrefsPushLedger
+import crossy.app.notifications.RealAskNotices
 import crossy.app.notifications.RealInvitations
 import crossy.ui.copy.CopyRuntime
 import java.lang.ref.WeakReference
@@ -57,6 +58,7 @@ class CrossyApplication : Application() {
                 scope, PrefsPushLedger(this), register = { session.api.registerDevice(it) }, forget = { session.api.forgetDevice(it) },
             ),
             invitations = RealInvitations(session.api),
+            asks = RealAskNotices(session.api),
             isInFront = { front.isOn },
         )
     }
