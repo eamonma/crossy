@@ -526,6 +526,8 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
   would do. One the reader had no seat in gives a little and stops, hard.
 - **A puzzle taken up swings sixteen degrees past flat** as it comes to the hand, so that it is seen to have
   another side. A finger takes it over at any moment.
+- **How it turns, tips and goes home** is `PUZZLE-IN-HAND.md`'s, for every platform. The iPhone does all of it, and the
+  others are to follow.
 - **Its back is the evening as a record** (`back/`, `LONG-PLAYER.md`): one line winding in, every square in the order it
   was placed, in the colour of whoever placed it, and who was there round it. It is baked in a worker as the puzzle leaves
   the floor, and is the clay alone until that is done.

@@ -21,7 +21,7 @@ enum FloorShaders {
         float4 gem;                      // its foot's middle, and its radius
         float4 glow;                     // the light in it, and how much it throws on the floor
         float4 turn;                     // how it is turned
-        float4 holds;                    // whether a puzzle is in it, and which way that faces; how dark the floor is; and
+        float4 holds;                    // how much of a puzzle is in it, and which way that faces; how dark the floor is; and
                                          // which size of the picture of that to look at
         float4 picture;                  // the one all the squares make: its middle and size on the screen
         float4 shows;                    // how much of it there is, and its layer; the front's picture over the back's in
@@ -588,9 +588,10 @@ enum FloorShaders {
     }
     // The puzzle it holds stands on its foot, and is seen from there.
     static float4 held(constant Page& page, texture2d<float> board, float2 q) {
-        if (page.holds.x < 0.5) return 0;
+        if (page.holds.x <= 0) return 0;
         float2 u = float2(q.x * page.holds.y, -q.y) * page.shows.z / 0.655 * 0.5 + 0.5;
-        return any(u < 0) || any(u > 1) ? float4(0) : board.sample(far_s, u, level(page.holds.w));
+        if (any(u < 0) || any(u > 1)) return 0;
+        return board.sample(far_s, u, level(page.holds.w)) * float4(1, 1, 1, page.holds.x);
     }
     // The light inside: a small bright seed, and the glass round that filled with it.
     static float3 seed(constant Page& page, float3 p, float3 d, float far) {

@@ -529,7 +529,7 @@
 
         private struct Grip {
             /// What it has hold of. `spent` is for one that has done what it came for.
-            enum On { case crystal, rim, bell, floor, hand, off, spent }
+            enum On { case crystal, rim, bell, floor, hand, off, falling, spent }
             let touch: UITouch
             let from: CGPoint
             let since: TimeInterval
@@ -588,7 +588,11 @@
             let stops = world!.playing != nil && world!.playing?.isStopped == false
             if let held = world!.held {
                 world!.touch()
-                grip.on = held.isReleased || held.through > 0 ? .spent : world!.pressHand(at: at) ? .hand : .off
+                if held.isReleased {
+                    grip.on = world!.isFalling(at: at) ? .falling : .spent
+                } else {
+                    grip.on = held.through > 0 ? .spent : world!.pressHand(at: at) ? .hand : .off
+                }
                 return
             }
             if stops, !world!.takesCrystal(at: at) {
@@ -721,6 +725,8 @@
                 setSound(!speaker.sounds.isOn)
             case .hand: world!.letGoHand(speed: speed, wasTap: isTap)
             case .off: if isTap { world!.putBack() }
+            // Caught on its way down, or just as it was down.
+            case .falling: if isTap, let slab = world!.plan.closest(to: world!.crystal.at) { takeUp(slab) }
             case .floor: if isTap { presses(point(grip.at)) }
             case .spent: break
             }
