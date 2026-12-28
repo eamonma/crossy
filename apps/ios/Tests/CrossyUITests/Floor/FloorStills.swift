@@ -280,14 +280,8 @@
         private func draw(_ still: Still, to folder: URL) async throws {
             let (renderer, made) = try await ready(still)
             var world = made
-            let look = FloorLook(still.isDark ? .observatory : .studio)
             still.pose(&world)
             if Self.all.contains(where: { $0.name == still.name }) { for _ in 0..<1200 where world.step(1 / 120) {} }
-            renderer.press(
-                FloorPicture.words(
-                    FloorPressed(date: "November 30, 2026", names: ["You", "Ivo", "Sena Aydın", "Tomas"], foot: "189 squares"),
-                    look: look))
-
             let image = await FloorGlimpse.image(of: world, by: renderer, scale: 2)
             try write(image, still.name, folder)
         }

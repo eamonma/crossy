@@ -2,6 +2,7 @@
 // is turned under a finger: one way over, to its back, and the other way takes its squares off again in the
 // order they were placed. Pressed and kept pressed it gives, and that is the way into its room. Pure.
 
+import CrossyLongPlayer
 import Foundation
 import simd
 
@@ -51,12 +52,20 @@ public struct FloorHeld: Sendable {
 
     /// Somebody has its squares coming off or going on.
     public var isBeingPlayed: Bool { isPlayed }
+    /// How far what is on its back has come up on the clay.
+    public internal(set) var back: Float = 0
+
     /// Its back is to the reader.
     public var isOver: Bool { cos(turn) < 0 }
 
     /// How far it is turned for all of a puzzle's squares to be off, and past where it goes over.
     static let takes: Float = 1.05
     static let over: Float = 0.8
+    /// How far a finger turns it past its back, whose sheen is to be played with, and tips it either way; and the
+    /// seconds its back takes to come up where it was not ready.
+    static let past = Float(LongPlayer.numbers.hand.past)
+    static let tips = Float(LongPlayer.numbers.hand.tips)
+    static let comes = Float(LongPlayer.numbers.hand.comes)
     /// How far past flat it swings, after how many seconds, and how quickly it comes back.
     static let swings: (radians: Float, seconds: Float, homeHz: Float) = (16 * .pi / 180, 0.24, 1.8)
     mutating func swing() { if !isReleased { (arriving, arrivedFrom, isSwinging) = (0, turn, false) } }
@@ -152,8 +161,8 @@ extension FloorWorld {
         let radius = hand.radius
         held!.isPressed = false
         // Its skin goes with the finger.
-        held!.turn = clamp(from.x + far.x / (radius * 0.92), -FloorHeld.takes - 0.12, .pi + 0.3)
-        held!.tip = clamp(from.y + far.y / (radius * 1.5), -0.5, 0.5)
+        held!.turn = clamp(from.x + far.x / (radius * 0.92), -FloorHeld.takes - 0.12, .pi + FloorHeld.past)
+        held!.tip = clamp(from.y + far.y / (radius * 1.5), -FloorHeld.tips, FloorHeld.tips)
         (held!.turnSpeed, held!.tipSpeed) = (0, 0)
         held!.isPlayed = held!.turn < -0.04
         held!.alongTo = held!.isPlayed ? clamp(1 + (held!.turn + 0.04) / (FloorHeld.takes - 0.04), 0, 1) : 1
@@ -205,6 +214,7 @@ extension FloorWorld {
         var isBusy = go(dt)
         isBusy = swing(dt) || isBusy
         isBusy = play(dt) || isBusy
+        isBusy = comeUp(dt) || isBusy
         isBusy = isPressed || isBusy
         return rise(dt) || isBusy
     }
@@ -300,14 +310,22 @@ extension FloorWorld {
             now.turn = min(now.turn + dt * 3, -(1 - now.along) * (FloorHeld.takes - 0.04) - 0.04)
             now.turnSpeed = 0
         } else {
-            spring(&now.turn, &now.turnSpeed, to: now.turnsTo, hz: now.isSwinging ? FloorHeld.swings.homeHz : 1.5, damp: isCalm ? 1 : 0.62,
-                dt)
+            let hz: Float = now.isSwinging ? FloorHeld.swings.homeHz : 1.5
+            spring(&now.turn, &now.turnSpeed, to: now.turnsTo, hz: hz, damp: isCalm ? 1 : 0.62, dt)
         }
         spring(&now.tip, &now.tipSpeed, to: 0, hz: 1.6, damp: isCalm ? 1 : 0.5, dt)
         let left = abs(now.turnSpeed) + abs(now.tipSpeed) + abs(now.turn - now.turnsTo) + abs(now.tip)
         if left > 0.005 { return true }
         (now.turn, now.turnSpeed, now.tip, now.tipSpeed, now.isSwinging) = (now.turnsTo, 0, 0, 0, false)
         return false
+    }
+    /// What is on its back comes up on the clay, where it was not ready before that was seen.
+    private mutating func comeUp(_ dt: Float) -> Bool {
+        let to: Float = backReady == held!.slab ? 1 : 0
+        guard held!.back != to else { return false }
+        let isSeen = held!.isOver && !isCalm && to > 0
+        held!.back = isSeen ? min(1, held!.back + dt / FloorHeld.comes) : to
+        return true
     }
     private mutating func play(_ dt: Float) -> Bool {
         if held!.isPlayed {
@@ -349,6 +367,23 @@ extension FloorWorld {
         // In the hand it is turned about its middle, and not about its foot.
         let back = turn.act(SIMD3(0, 0, FloorShapes.crystalHigh * 0.42 * size * clamp(u, 0, 1)))
         return FloorPose(at: camera.eye(in: frame) + (ray - axes.near) * away - back, turn: turn, size: size)
+    }
+    /// Half the sides of its back as that lies on the crystal's foot, in the crystal's radii: at rest as large on the
+    /// screen as the front is through the glass, and coming to that by the angle of the turn alone.
+    public var backHalf: SIMD2<Float> {
+        guard let held else { return .zero }
+        let size = plan.slabs[held.slab].size
+        let sides = LongPlayer.sides(rows: Double(size.y), cols: Double(size.x))
+        let half = LongPlayer.heldHalf(sides, eye: Double(frame.focal / hand.radius), turn: Double(held.turn))
+        return SIMD2(Float(half.wide), Float(half.tall))
+    }
+    /// Where its corners are on the screen.
+    public var backCorners: [SIMD2<Float>] {
+        let (pose, half) = (crystalPose, backHalf)
+        return [SIMD2<Float>(-1, -1), SIMD2(1, -1), SIMD2(1, 1), SIMD2(-1, 1)].map { corner in
+            let on = pose.turn.act(SIMD3(corner * half, 0)) * pose.size
+            return camera.see(pose.at + on, in: frame).at
+        }
     }
     /// The crystal's light behind the puzzle it holds: how strong, and where that is brightest, across and down.
     public var behind: SIMD3<Float> {

@@ -71,23 +71,6 @@
 			<string>See all %1$lld puzzles</string>
 		</dict>
 	</dict>
-	<!-- Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter. -->
-	<key>crews.laid.all</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>%1$lld square</string>
-			<key>other</key>
-			<string>%1$lld squares</string>
-		</dict>
-	</dict>
 	<!-- Under that date. count is how many puzzles the crew had solved by then. -->
 	<key>crews.laid.shown</key>
 	<dict>

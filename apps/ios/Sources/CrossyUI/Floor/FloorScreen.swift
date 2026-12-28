@@ -51,7 +51,9 @@
                     floor: floor, laid: laid, chairs: chairs, look: FloorLook(ground), isCalm: reducesMotion || isCalmed,
                     // Room for the card under it.
                     insets: UIEdgeInsets(top: max(safe.top + 8, 116), left: 12, bottom: safe.bottom + CGFloat(FloorBell.strip), right: 12),
-                    backOf: { index in tile(index).map(words.pressed(into:)) },
+                    backOf: { index, isDark in
+                        tile(index).map { FloorBackKey(gameId: $0.face.gameId, isDark: isDark, facts: words.back(of: $0)) }
+                    },
                     onOpen: { index in if let tile = tile(index) { onOpen(tile) } },
                     onThree: { showsTimes.toggle() }, onTimes: showsTimes ? { (times, drawnAt) = ($0, $1) } : nil
                 )
@@ -151,10 +153,6 @@
                         Button(Copy.crews.laid.turn) { floor.turnOver() }
                         Button(Copy.crews.laid.back) { floor.putBack() }
                     }
-                if sight.isOver {
-                    let back = words.pressed(into: tile)
-                    Text(verbatim: ([back.date] + back.names + [back.foot]).joined(separator: ". "))
-                }
                 Text(verbatim: Copy.crews.laid.play)
                     .accessibilityValue(Text(verbatim: FloorWords.squares(tile, sight.placed ?? tile.order.count)))
                     .accessibilityAdjustableAction { way in
@@ -196,7 +194,7 @@
         let look: FloorLook
         let isCalm: Bool
         let insets: UIEdgeInsets
-        let backOf: (Int) -> FloorPressed?
+        let backOf: (Int, Bool) -> FloorBackKey?
         let onOpen: (Int) -> Void
         let onThree: () -> Void
         let onTimes: ((FloorTimes.Told, CGFloat) -> Void)?
@@ -239,7 +237,7 @@
             // Another still has the floor, and needs these.
             guard view.seats.allObjects.isEmpty else { return }
             // Each of these holds the screen, which holds the view.
-            (view.backOf, view.onOpen, view.onThree) = ({ _ in nil }, { _ in }, {})
+            (view.backOf, view.onOpen, view.onThree) = ({ _, _ in nil }, { _ in }, {})
         }
     }
 #endif
