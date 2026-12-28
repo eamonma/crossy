@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { toFirefoxManifest } from "./firefox-manifest";
+import { PUZZLE_SITE_ORIGINS } from "./settings";
 
 const read = (path: string): string =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -16,6 +17,8 @@ const manifest = JSON.parse(read("../public/manifest.json")) as {
   description: string;
   default_locale?: string;
   key: unknown;
+  permissions: readonly string[];
+  host_permissions?: readonly string[];
   background: unknown;
   icons: unknown;
   action: { default_icon: unknown; default_title: string };
@@ -32,11 +35,51 @@ describe("manifest", () => {
     expect(manifest.background).toEqual({ service_worker: "background.js" });
   });
 
-  it("keeps pill surfaces top-level: only the AmuseLabs frame adapter runs all_frames (D22)", () => {
+  it("keeps pill surfaces top-level: only the adapters with no pill run all_frames (D22)", () => {
     const byEntry = new Map(manifest.content_scripts.map((s) => [s.js[0], s]));
     expect(byEntry.get("content.js")?.all_frames).toBeUndefined();
     expect(byEntry.get("nyt/content.js")?.all_frames).toBeUndefined();
     expect(byEntry.get("amuselabs/content.js")?.all_frames).toBe(true);
+    expect(byEntry.get("cells-words/content.js")?.all_frames).toBe(true);
+  });
+
+  it("runs the cells-words script in every frame from document_start, on one host's games", () => {
+    const entry = manifest.content_scripts.find(
+      (s) => s.js[0] === "cells-words/content.js",
+    );
+    expect(entry).toEqual({
+      matches: ["https://www.washingtonpost.com/games/*"],
+      js: ["cells-words/content.js"],
+      all_frames: true,
+      run_at: "document_start",
+    });
+  });
+
+  it("asks for no more permissions than before the cells-words adapter", () => {
+    expect(manifest.permissions).toEqual([
+      "activeTab",
+      "storage",
+      "identity",
+      "alarms",
+    ]);
+    expect(manifest.host_permissions).toBeUndefined();
+  });
+
+  it("bundles every content script it names", () => {
+    const { scripts } = JSON.parse(read("../package.json")) as {
+      scripts: { bundle: string };
+    };
+    for (const { js } of manifest.content_scripts)
+      for (const file of js)
+        expect(scripts.bundle).toContain(`src/${file.replace(/js$/, "ts")}`);
+  });
+
+  it("offers site access for every publisher host a content script matches", () => {
+    const hosts = manifest.content_scripts
+      .flatMap((s) => s.matches)
+      .map((match) => match.replace(/^(https:\/\/[^/]+)\/.*$/, "$1/*"))
+      .filter((origin) => origin !== "https://crossy.party/*");
+    expect(new Set(PUZZLE_SITE_ORIGINS)).toEqual(new Set(hosts));
   });
 
   it("matches the crossy.party web-signal script to the real host only, at document_idle", () => {
