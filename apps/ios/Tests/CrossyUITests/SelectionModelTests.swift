@@ -351,8 +351,6 @@ final class SelectionModelTests: XCTestCase {
         harness.frozen = true
         harness.model.press(.rebus)
         XCTAssertFalse(harness.model.isRebusActive)
-        harness.model.openRebus(at: 8)
-        XCTAssertFalse(harness.model.isRebusActive)
     }
 
     func test_R18_aTapOnTheComposingSquareKeepsTheValue_neverTurnsTheCursor() {
@@ -387,39 +385,17 @@ final class SelectionModelTests: XCTestCase {
         XCTAssertEqual(harness.model.rebus?.seed, "")
     }
 
-    func test_R2_aHoldOpensAnEntryThere_movingTheCursor_directionUnchanged() {
+    /// With no hold for a rebus on an iPhone, the key is the way back into a square that has one.
+    func test_R1_R2_R5_theKeyOpensASquareThatHoldsARebusAlready_withItsValueSelected() {
         let harness = Harness(puzzle: puzzle)
         harness.values = [8: "HEART"]
-        harness.model.swipe(.toggleDirection)
-        harness.model.openRebus(at: 8)
-        XCTAssertEqual(harness.model.selection, GridSelection(cell: 8, isAcross: false))
+        harness.model.tap(cell: 8)
+        harness.model.press(.rebus)
         XCTAssertEqual(harness.model.rebus, RebusEntry.open(cell: 8, value: "HEART"))
-    }
-
-    func test_R2_aHoldOnABlockOpensNothing() {
-        let harness = Harness(puzzle: puzzle)
-        harness.model.openRebus(at: 2)
-        XCTAssertFalse(harness.model.isRebusActive)
-        XCTAssertEqual(harness.model.selection, GridSelection(cell: 0, isAcross: true))
-    }
-
-    func test_R2_R13_aHoldElsewhereWritesTheOpenEntryFirst() {
-        let harness = Harness(puzzle: puzzle)
-        harness.model.press(.rebus)
-        harness.model.press(.letter("A"))
-        harness.model.press(.letter("B"))
-        harness.model.openRebus(at: 8)
-        XCTAssertEqual(harness.places.map(\.cell), [0])
-        XCTAssertEqual(harness.model.rebus?.cell, 8)
-    }
-
-    func test_R2_aHoldOnTheComposingSquareKeepsTheEntry() {
-        let harness = Harness(puzzle: puzzle)
-        harness.model.press(.rebus)
-        harness.model.press(.letter("A"))
-        harness.model.openRebus(at: 0)
-        XCTAssertEqual(harness.model.rebus?.letters, "A")
-        XCTAssertTrue(harness.places.isEmpty)
+        XCTAssertEqual(harness.model.rebus?.selected, true)
+        harness.model.press(.letter("L"))
+        harness.model.press(.letter("O"))
+        XCTAssertEqual(harness.model.rebus?.letters, "LO")
     }
 
     func test_R25_onlyAWriteCountsTowardRetiringTheFirstTimeLine() {

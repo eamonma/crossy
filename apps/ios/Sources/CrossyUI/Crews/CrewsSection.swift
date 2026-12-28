@@ -18,6 +18,8 @@ struct CrewsSection: View {
     /// Into the waiting room of a puzzle being made for a crew.
     let onOpenMaking: (Crew, CrewMaking) -> Void
     let onStart: (String) -> Void
+    /// What somebody asked the reader about, after the invitations (design/solve/ASKING.md A20).
+    var asked: AskedCards? = nil
     @Environment(\.gridGround) private var ground
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -42,6 +44,7 @@ struct CrewsSection: View {
                 heading
                 ForEach(crews.notices, id: \.id) { CrewNoticeCard(notice: $0, crews: crews) }
                 invitations
+                asked
                 body(of: crews.crews)
             }
             .animation(CrewMotion.settle(reduceMotion), value: crews.home)
@@ -50,6 +53,7 @@ struct CrewsSection: View {
         } else if let blanks = crews.blanks, blanks > 0 {
             VStack(alignment: .leading, spacing: 10) {
                 heading.disabled(true)
+                asked
                 blank(blanks)
             }
             .padding(.bottom, 8)

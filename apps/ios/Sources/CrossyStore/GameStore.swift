@@ -261,6 +261,16 @@ public final class GameStore {
     /// moves no cursor, so it never touches `cursors`. Set by the composition root.
     @ObservationIgnored public var onFlare: (@MainActor (FlareNotice) -> Void)?
 
+    /// Somebody asked this person about a clue (PROTOCOL.md section 12h). The onFlare pattern: no snapshot
+    /// carries one, so the room's view layer holds what waits (design/solve/ASKING.md A14, A15).
+    @ObservationIgnored public var onAsked: (@MainActor (AskedNotice) -> Void)?
+
+    /// How many times a `welcome` has landed. What a snapshot does not carry is read again after each.
+    public private(set) var welcomes = 0
+
+    /// Who has left since this phone has been listening, whoever left last first. Nobody who is back.
+    @ObservationIgnored public private(set) var departed: [String] = []
+
     /// The seat the welcome named, for the gates that need it before any roster lands.
     @ObservationIgnored private var welcomeRole: Role?
 
@@ -463,7 +473,7 @@ public final class GameStore {
     ///
     /// A later seed never blanks what an earlier one knew: the tapped card seeds true names,
     /// and the REST view then seeds the same members with no name, no colour and maybe no
-    /// avatar (its membership row carries none of them). The REST seed decides who belongs,
+    /// avatar (its membership row carries a name and a colour only once the game is over). The REST seed decides who belongs,
     /// in its order, with its roles; for a member already held, a blank name or colour or a
     /// missing avatar keeps the one held. A finished room's endgame can build before the
     /// welcome, so a name the store already had stays in its sentences.
@@ -497,6 +507,16 @@ public final class GameStore {
         guard sync == .connecting else { return }
         status = .completed
         self.completedAt = completedAt
+    }
+
+    /// Seed what an answer that came before the socket's says of the game's end. Ongoing and unsaid seed
+    /// nothing: the store is born ongoing, and an end already seeded is final (INV-4).
+    public func seed(_ ending: GameEnding) {
+        switch ending {
+        case .completed(let at): seedCompleted(at: at)
+        case .abandoned(let at): seedAbandoned(at: at)
+        case .ongoing, .unsaid: break
+        }
     }
 
     /// Seed a known-abandoned status before the socket answers, the terminal twin of
@@ -644,6 +664,7 @@ public final class GameStore {
             welcomeRole = welcome.selfIdentity.role
             applySnapshot(welcome.board)
             resendCursor(role: welcome.selfIdentity.role)
+            welcomes += 1
         case .sync(let snapshot):
             applySnapshot(snapshot.board)
         case .cellSet(let event):
@@ -677,6 +698,7 @@ public final class GameStore {
                 removeOverlayEntry(commandId)
             }
         case .playerConnected(let notice):
+            departed.removeAll { $0 == notice.userId }
             let joined = Participant(
                 userId: notice.userId,
                 displayName: notice.displayName,
@@ -700,6 +722,8 @@ public final class GameStore {
                     role: present.role,
                     connected: false)
                 cursors[notice.userId] = nil
+                departed.removeAll { $0 == notice.userId }
+                departed.insert(notice.userId, at: 0)
             }
         case .cursor(let notice):
             cursors[notice.userId] = Cursor(
@@ -717,6 +741,10 @@ public final class GameStore {
             // Pure fan-out (PROTOCOL.md §9): no snapshot carries a flare, so the store keeps
             // nothing to reconcile. Hand the notice to the room (design/solve/FLARE.md).
             onFlare?(notice)
+            return
+        case .asked(let notice):
+            // Pure fan-out (PROTOCOL.md section 12h), as a flare is.
+            onAsked?(notice)
             return
         case .playback, .screens:
             // The room's replay is not the store's (PROTOCOL.md §9a, §12b): CrossySession hands

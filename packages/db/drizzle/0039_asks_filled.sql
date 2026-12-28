@@ -1,0 +1,13 @@
+-- Expand-only (DESIGN.md section 9, single writer: API; section 11 expand/contract; D45). A clue that is
+-- filled in can be asked about (PROTOCOL.md section 12h). `clue_asks.was_filled` says that the clue was filled
+-- in when it was asked about, so its being filled in now does not hide the ask, which waits until the person
+-- asked has been on the clue.
+--
+-- Written with the row, and with it again when somebody asks again, so nothing changes a row in place and the
+-- API's grants are as they were. No other role has any. Code from before this leaves the default, which is
+-- true of what it writes: it asks about no clue that is filled in.
+--
+-- INV-6: whether every square of a clue held something, once. No letter, and nothing of whether one is right.
+--
+-- This is additive: one column with a constant default, so there is no rewrite.
+ALTER TABLE "clue_asks" ADD COLUMN "was_filled" boolean DEFAULT false NOT NULL;

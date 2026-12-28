@@ -2,7 +2,7 @@
 // case, and answers. What `POST /games/{id}/asks` answers when it has asked is `204` and not a byte more, and
 // the person asked is told after it, so nothing about them reaches whoever asked.
 import { Hono } from "hono";
-import { readAskRequest, readMuteAsks } from "@crossy/protocol";
+import { readAskRequest, readMuteAsks, readVisitedAsk } from "@crossy/protocol";
 import type { JoinedGame } from "@crossy/protocol";
 import { authMiddleware } from "../auth/middleware";
 import type { ApiEnv, AppDeps } from "../context";
@@ -15,7 +15,7 @@ import {
   readBody,
   readId,
 } from "../http/request";
-import { askAbout, joinByAsk, setMuted } from "./asking";
+import { askAbout, haveVisited, joinByAsk, setMuted } from "./asking";
 import { refuse } from "./errors";
 import { asksFor, roomAsksFor } from "./reading";
 
@@ -59,7 +59,7 @@ export function askRoutes(deps: AppDeps): {
         return fail(c, "VALIDATION", "userId and clue are required");
       const gameId = readId(c.req.param("id"));
       if (gameId === null) return refuse(c, { error: "GAME_NOT_FOUND" });
-      const { clue } = request;
+      const { clue, filled } = request;
       const askedBy = byUser(c);
       // An id nobody could have is nobody.
       const userId = readId(request.userId) ?? NOBODY;
@@ -67,7 +67,7 @@ export function askRoutes(deps: AppDeps): {
         deps.db,
         gameId,
         askedBy,
-        { userId, clue },
+        { userId, clue, ...(filled === undefined ? {} : { filled }) },
         again,
         now(),
       );
@@ -93,6 +93,16 @@ export function askRoutes(deps: AppDeps): {
     if (gameId === null) return refuse(c, { error: "GAME_NOT_FOUND" });
     const muted = request.notifications === "muted";
     const refusal = await setMuted(deps.db, gameId, byUser(c), muted, now());
+    return refusal === null ? c.body(null, 204) : refuse(c, refusal);
+  });
+
+  inRooms.post("/:id/asks/visited", noStore, auth, async (c) => {
+    const request = readVisitedAsk(await readBody(c));
+    if (request === null)
+      return fail(c, "VALIDATION", "clue and askedAt are required");
+    const gameId = readId(c.req.param("id"));
+    if (gameId === null) return refuse(c, { error: "GAME_NOT_FOUND" });
+    const refusal = await haveVisited(deps.db, gameId, byUser(c), request);
     return refusal === null ? c.body(null, 204) : refuse(c, refusal);
   });
 

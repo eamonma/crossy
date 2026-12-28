@@ -68,10 +68,6 @@ messages:
   asking.failed.often:
     text: You asked a lot in a short time. Wait a minute to ask again.
     note: Shown when the reader asked many people in one minute, and the last one was not the same person as before.
-  asking.failed.filledIn:
-    text: "{label} is filled in."
-    args: { label: string }
-    note: Shown when every square of the clue got a letter before the question was sent, so nobody was asked. label is the clue's name, like "36 Down".
   asking.failed.person:
     text: "{name} isn't in the room or in your crews."
     args: { name: string }
@@ -98,7 +94,7 @@ messages:
   asking.arrived.filledIn:
     text: "{label} is filled in now."
     args: { label: string }
-    note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
+    note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter, put in since the question. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
   asking.ended:
     text: The puzzle is over, or the person who asked has left the room.
     note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.

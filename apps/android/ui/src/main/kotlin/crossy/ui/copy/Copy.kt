@@ -262,12 +262,6 @@ object Copy {
             val often: String get() = CopyRuntime.string(R.string.asking_failed_often)
 
             /**
-             * {label} is filled in.
-             * Note: Shown when every square of the clue got a letter before the question was sent, so nobody was asked. label is the clue's name, like "36 Down".
-             */
-            fun filledIn(label: String): String = CopyRuntime.string(R.string.asking_failed_filled_in, label)
-
-            /**
              * {name} isn't in the room or in your crews.
              * Note: Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person.
              */
@@ -301,7 +295,7 @@ object Copy {
         object arrived {
             /**
              * {label} is filled in now.
-             * Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
+             * Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter, put in since the question. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
              */
             fun filledIn(label: String): String = CopyRuntime.string(R.string.asking_arrived_filled_in, label)
         }

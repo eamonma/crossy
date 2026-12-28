@@ -31,6 +31,7 @@ const ASK: AskToTell = {
     body: "SECRET turn",
     sounds: true,
   },
+  wasFilled: false,
   devices: [iphone, droid],
 };
 const NOTICE = {
@@ -38,6 +39,7 @@ const NOTICE = {
   by: GREG,
   clue: { number: 36, direction: "down" },
   askedAt: "2026-12-27T20:00:00.000Z",
+  wasFilled: false,
 };
 const NOBODY = { told: false, sent: 0, failed: 0, dead: [] };
 
@@ -255,6 +257,11 @@ describe("the API's request, read", () => {
 
   it("is one ask, its words and up to ten phones, or none", () => {
     expect(readAskToTell(gameId, body)).toEqual(ASK);
+    // `body` is what an API from before a filled clue could be asked about sends.
+    expect(readAskToTell(gameId, { ...body, wasFilled: true })).toEqual({
+      ...ASK,
+      wasFilled: true,
+    });
     expect(readAskToTell(gameId, { ...body, body: null, devices: [] })).toEqual(
       { ...ASK, ask: { ...ASK.ask, body: null }, devices: [] },
     );
@@ -270,6 +277,7 @@ describe("the API's request, read", () => {
       { ...body, title: "" },
       { ...body, body: 7 },
       { ...body, sounds: "on" },
+      { ...body, wasFilled: "yes" },
       { ...body, devices: undefined },
       { ...body, devices: [{ token: "../x", environment: "sandbox" }] },
       { ...body, devices: Array.from({ length: 11 }, () => iphone) },

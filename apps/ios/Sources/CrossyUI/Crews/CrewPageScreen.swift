@@ -13,6 +13,8 @@ public struct CrewPageScreen: View {
     private let zoom: RoomZoomSource?
     /// Into a room, growing out of the page's picture of the puzzle.
     private let onRoom: (String) -> Void
+    /// Into a solved puzzle's room, by its game and when it was solved.
+    private let onSolved: (_ gameId: String, _ completedAt: String) -> Void
     /// Into the waiting room of a puzzle being made for the crew.
     private let onWait: (String) -> Void
     private let onStart: (String) -> Void
@@ -35,6 +37,7 @@ public struct CrewPageScreen: View {
 
     public init(
         crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
+        onSolved: @escaping (_ gameId: String, _ completedAt: String) -> Void,
         onWait: @escaping (String) -> Void, onStart: @escaping (String) -> Void,
         onShare: @escaping (_ link: @escaping () async -> URL?) -> Void, onHome: @escaping () -> Void,
         onFloor: ((String) -> Void)? = nil, onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
@@ -42,6 +45,7 @@ public struct CrewPageScreen: View {
         _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
         self.zoom = zoom
         self.onRoom = onRoom
+        self.onSolved = onSolved
         self.onWait = onWait
         self.onStart = onStart
         self.onShare = onShare
@@ -325,7 +329,7 @@ public struct CrewPageScreen: View {
                 way(crew)
                 ForEach(games.games, id: \.face.gameId) { game in
                     if game.open {
-                        Button { onRoom(game.face.gameId) } label: { CrewSolvedRow(game: game, people: crew.people) }
+                        Button { onSolved(game.face.gameId, game.completedAt) } label: { CrewSolvedRow(game: game, people: crew.people) }
                             .buttonStyle(.plain)
                     } else {
                         CrewSolvedRow(game: game, people: crew.people)

@@ -932,6 +932,10 @@ final class ArrivalModel {
     /// The account's crews and invitations (PROTOCOL.md section 12d). It asks for nothing until
     /// `/me` names the feature.
     let crews: CrewsModel
+    /// What somebody asked this account about, on home (PROTOCOL.md section 12h).
+    let asks: AskHomeModel
+    /// The room on the screen, for a notification that is about it.
+    let openRoom = OpenRoom()
     /// Slop for this account (PROTOCOL.md section 12e). It asks for nothing until `/me` names the feature or
     /// this phone is in a waiting room.
     let slop: SlopModel
@@ -967,6 +971,7 @@ final class ArrivalModel {
         puzzles: any PuzzlesProviding,
         profile: (any ProfileProviding)?,
         crews: any CrewsPort,
+        asks: any AskHomePort,
         slop: any SlopPort,
         plan: any PlanPort,
         liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?,
@@ -995,6 +1000,7 @@ final class ArrivalModel {
                 spoken.accessibilitySpeechAnnouncementPriority = isUrgent ? .high : .default
                 AccessibilityNotification.Announcement(spoken).post()
             })
+        self.asks = AskHomeModel(port: asks)
         self.slop = SlopModel(port: slop)
         self.plan = PlanModel(port: plan)
         self.slop.onAsked = { [plan = self.plan] in Task { await plan.refresh() } }
@@ -1019,6 +1025,7 @@ final class ArrivalModel {
                 puzzles: FixturePuzzles(),
                 profile: FixtureProfile(userId: FixtureArrivalSession.fixtureUserId),
                 crews: FixtureCrews(),
+                asks: FixtureAsks(),
                 slop: FixtureSlop(),
                 plan: FixturePlan(),
                 liveRoomFacts: nil,
@@ -1035,6 +1042,7 @@ final class ArrivalModel {
                 puzzles: FixturePuzzles(),
                 profile: FixtureProfile(userId: FixtureArrivalSession.fixtureUserId),
                 crews: FixtureCrews(),
+                asks: FixtureAsks(),
                 slop: FixtureSlop(),
                 plan: FixturePlan(),
                 liveRoomFacts: nil,
@@ -1079,6 +1087,7 @@ final class ArrivalModel {
             puzzles: RealPuzzles(api: api),
             profile: RealProfile(api: api),
             crews: RealCrews(api: api),
+            asks: RealAsks(api: api),
             slop: RealSlop(api: api),
             plan: RealPlan(api: api),
             liveRoomFacts: (config.apiBaseURL, config.sessionBaseURL),

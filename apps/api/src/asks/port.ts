@@ -16,7 +16,11 @@ export interface WrittenAsk {
 /** The port to the session. Never rejects. `sent` is 0 for somebody who is at the room, told there alone. */
 export interface AskCarrier {
   tell(
-    ask: AskToSend & { readonly userId: string; readonly by: string },
+    ask: AskToSend & {
+      readonly userId: string;
+      readonly by: string;
+      readonly wasFilled: boolean;
+    },
     devices: readonly Device[],
   ): Promise<Pushed>;
 }
