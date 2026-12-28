@@ -661,9 +661,9 @@ extension DemoRoom {
         }
     }
 
-    /// The rebus entry's states (design/solve/REBUS.md; evidence only, simctl cannot tap or
-    /// hold): every step is the selection model's own path, the one the Rebus key, the letter
-    /// keys and a hold take, and friends' squares arrive as delivered sequenced cellSets.
+    /// The rebus entry's states (design/solve/REBUS.md; evidence only, simctl cannot
+    /// tap): every step is the selection model's own path, the one the Rebus key and the letter
+    /// keys take, and friends' squares arrive as delivered sequenced cellSets.
     ///   two, five, ten   open an entry on the cursor's square and type that many letters
     ///   full             type ten, then an eleventh, which is refused (R9)
     ///   edit             write HEART, come back and open it again: the value selected (R5)

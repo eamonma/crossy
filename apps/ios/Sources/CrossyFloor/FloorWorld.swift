@@ -96,6 +96,8 @@ public struct FloorWorld: Sendable {
     /// The puzzle up in the crystal, and the one it is on its way to.
     public internal(set) var held: FloorHeld?
     public internal(set) var takes: Int?
+    /// The puzzle whose back has been made.
+    public var backReady: Int?
 
     /// The table turned back in time, and how much of each slab is there now.
     public internal(set) var turning: FloorTurning
@@ -488,14 +490,6 @@ public struct FloorWorld: Sendable {
     // MARK: - The slabs
 
     /// It comes on to a slab from here: that tips, and the ones beside it rock.
-    /// It lands in its place, and the ones round it rock.
-    mutating func rock(_ index: Int, force: Float) {
-        let k = force * (isCalm ? 0.12 : 1)
-        push(index, by: SIMD2(lot(plan.slabs[index].middle, 7), lot(plan.slabs[index].middle, 8)), force: k * 5)
-        for next in plan.neighbours[index] {
-            push(next, by: plan.slabs[index].middle - plan.slabs[next].middle, force: k * 2.4)
-        }
-    }
     private mutating func strike(_ index: Int, from p: SIMD2<Float>, force: Float) {
         let k = force * (isCalm ? 0.12 : 1)
         push(index, by: (p - plan.slabs[index].middle), force: k * 7)

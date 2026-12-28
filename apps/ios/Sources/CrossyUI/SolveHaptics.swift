@@ -55,6 +55,8 @@ public enum SolveHaptic: Equatable, Sendable {
     /// You called the room (design/solve/FLARE.md F5): one light impact as the call leaves,
     /// the reaction send's weight. Receiving a call plays nothing: it is easily ignored.
     case flareSent
+    /// Somebody was asked (A9): the call's weight.
+    case asked
 }
 
 /// Starting values for the I2e device tuning pass (DESIGN.md §7: tuned on
@@ -228,7 +230,7 @@ public final class SolveHaptics {
             case .checkVotePassed:
                 // The vote's own pass, timed to the mark wash: the completion success two-beat.
                 pattern.notificationOccurred(.success)
-            case .flareSent:
+            case .flareSent, .asked:
                 tick.impactOccurred(intensity: SolveHapticTuning.flareSentIntensity)
                 tick.prepare()
             case .checkVoteFailed:

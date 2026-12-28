@@ -29,10 +29,13 @@
         let sight = FloorSight()
         /// Into a puzzle's room, by the puzzle's place in the plan.
         var onOpen: (Int) -> Void = { _ in }
-        /// The words for the back of a puzzle.
-        var backOf: (Int) -> FloorPressed? = { _ in nil }
-        /// The puzzle whose words are on the back now.
-        private var written: Int?
+        /// What the back of a puzzle is made from, by day or by night.
+        var backOf: (_ index: Int, _ isDark: Bool) -> FloorBackKey? = { _, _ in nil }
+        /// The puzzle whose back was last asked for.
+        private var backed: Int?
+        private lazy var baker = FloorBaker<FloorBack>(
+            bake: { [device = renderer?.device] key in device.flatMap { FloorBack(key.bake(), on: $0) } },
+            out: { [weak self] in self?.keep($0, $1) })
         private var link: CADisplayLink?
         private var last: CFTimeInterval?
         /// The tip of the phone the last frame was drawn for.
@@ -93,7 +96,7 @@
                 renderer?.lay(laid.puzzles, chairs: chairs)
                 fetchAnimals(laid)
             }
-            written = nil
+            backed = nil
             if window == nil { seats.allObjects.first { $0.window != nil }?.take() }
             if window != nil { makeLink() }
             fit()
@@ -184,7 +187,7 @@
             start.set(.look, true)
             world?.isDark = look.isDark
             world?.tones = laid?.puzzles.map { $0?.tone(look.people) } ?? []
-            written = nil
+            backed = nil
             wake()
         }
         func lay(_ laid: FloorLaid, chairs: [FloorChair]) {
@@ -203,7 +206,7 @@
                 world.setSound(speaker.sounds.isOn)
                 self.world = world
                 grips.removeAll()
-                written = nil
+                backed = nil
                 fit()
                 let isNew = !isCalm && !UserDefaults.standard.bool(forKey: Self.hintedKey)
                 self.world!.arrive(hints: isNew)
@@ -360,7 +363,7 @@
             if let opened = world!.takeOpened() { onOpen(opened) }
             let held = now.held.flatMap { $0.isReleased ? nil : $0 }
             sight.set(\.held, held?.slab)
-            sight.set(\.isOver, held?.isOver ?? false)
+            if let index = now.held?.slab ?? now.takes { bake(index) } else { backed = nil }
             sight.set(\.isPlaying, now.playing != nil && now.playing?.isStopped == false)
             sight.set(\.isNear, now.isNear)
             // A press says what going on would do, and says it a moment longer than it lasts.
@@ -371,7 +374,6 @@
             sight.set(\.isPressed, held != nil && CACurrentMediaTime() - pressedAt < 0.9)
             if let held {
                 look(.puzzle(held.slab))
-                write(held.slab)
                 let count = laid?.puzzles[held.slab]?.order.count ?? 0
                 let placed = held.along < 1 ? Int((held.along * Float(count)).rounded()) : nil
                 if let placed, placed != sight.placed, let puzzle = laid?.puzzles[held.slab], held.isBeingPlayed {
@@ -415,18 +417,22 @@
             sight.looking = at
             sight.set(\.hasRung, false)
         }
-        /// The words on a puzzle's back, before it is turned to them.
-        private func write(_ index: Int) {
-            guard written != index, let look else { return }
-            written = index
-            let words = backOf(index)
-            renderer?.press(nil)
-            Task { [weak self] in
-                let picture = await Task.detached { words.flatMap { FloorPicture.words($0, look: look) } }.value
-                guard let self, self.written == index else { return }
-                self.renderer?.press(picture)
-                self.wake()
-            }
+        /// Its back is baked from the moment it is to leave the floor, and is there by the time a hand has turned it.
+        /// Where it is not, the back is the clay it is made of and what is on it comes up.
+        private func bake(_ index: Int) {
+            guard backed != index, let look, let renderer else { return }
+            backed = index
+            let key = backOf(index, look.isDark)
+            renderer.back = key
+            let isThere = key.map(renderer.backs.has) ?? false
+            world?.backReady = isThere ? index : nil
+            if let key, !isThere { baker.want(key) }
+        }
+        private func keep(_ key: FloorBackKey, _ back: FloorBack) {
+            renderer?.backs.keep(key, back)
+            guard let backed, renderer?.back == key else { return }
+            world?.backReady = backed
+            wake()
         }
 
         // MARK: - For whoever does not touch it
@@ -523,7 +529,7 @@
 
         private struct Grip {
             /// What it has hold of. `spent` is for one that has done what it came for.
-            enum On { case crystal, rim, bell, floor, hand, off, spent }
+            enum On { case crystal, rim, bell, floor, hand, off, falling, spent }
             let touch: UITouch
             let from: CGPoint
             let since: TimeInterval
@@ -582,7 +588,11 @@
             let stops = world!.playing != nil && world!.playing?.isStopped == false
             if let held = world!.held {
                 world!.touch()
-                grip.on = held.isReleased || held.through > 0 ? .spent : world!.pressHand(at: at) ? .hand : .off
+                if held.isReleased {
+                    grip.on = world!.isFalling(at: at) ? .falling : .spent
+                } else {
+                    grip.on = held.through > 0 ? .spent : world!.pressHand(at: at) ? .hand : .off
+                }
                 return
             }
             if stops, !world!.takesCrystal(at: at) {
@@ -715,6 +725,8 @@
                 setSound(!speaker.sounds.isOn)
             case .hand: world!.letGoHand(speed: speed, wasTap: isTap)
             case .off: if isTap { world!.putBack() }
+            // Caught on its way down, or just as it was down.
+            case .falling: if isTap, let slab = world!.plan.closest(to: world!.crystal.at) { takeUp(slab) }
             case .floor: if isTap { presses(point(grip.at)) }
             case .spent: break
             }

@@ -41,8 +41,9 @@ enum RoomMapping {
     /// a `Member` names who belongs (`userId`, `role`, `avatarUrl`), but liveness is the
     /// socket's to report, so each seeded participant holds the not-yet-heard-from state
     /// (`connected: false`) until the `welcome` speaks the live roster (GameStore
-    /// .seedRoster). The `displayName` and `color` the wire's `Participant` carries are
-    /// the welcome's to supply (the REST membership row does not carry them); the seed
+    /// .seedRoster). The `displayName` and `color` the wire's `Participant` carries come
+    /// with the view once the game is over (§12), which is what draws a finished board before
+    /// the welcome; while it is being solved they are the welcome's to supply, and the seed
     /// leaves them blank, so a puck stands at true count and register from frame one and
     /// its initial and color land the instant the welcome rebuilds the roster. An empty
     /// wire color still resolves to a stable per-user color (GridPresence.rosterColor's
@@ -53,8 +54,8 @@ enum RoomMapping {
     static func roster(_ view: GameView) -> [Participant] {
         view.members.map {
             Participant(
-                userId: $0.userId, displayName: "", avatarUrl: $0.avatarUrl,
-                color: "", role: $0.role, connected: false)
+                userId: $0.userId, displayName: $0.displayName ?? "", avatarUrl: $0.avatarUrl,
+                color: $0.color ?? "", role: $0.role, connected: false)
         }
     }
 

@@ -36,7 +36,8 @@ public enum RoomStatus: Equatable, Sendable {
 /// applies snapshots atomically, so the view never observes a transient
 /// ongoing-live pair inside a welcome-into-completed.
 public struct CelebrationGate: Equatable, Sendable {
-    private var wasLiveOngoing = false
+    /// The room has been seen being solved, so its finish is one to play.
+    private(set) var wasLiveOngoing = false
     private var fired = false
 
     public init() {}
@@ -392,6 +393,9 @@ public final class CompletionModel {
     public private(set) var confettiStartedAt: TimeInterval?
 
     @ObservationIgnored private var gate = CelebrationGate()
+    /// This phone has seen the room being solved. A finished room it has not was opened finished: it has no
+    /// ceremony (INV-3), and its board waits for its colours (FinishedOpening).
+    var sawSolve: Bool { gate.wasLiveOngoing }
     @ObservationIgnored private var celebrationTask: Task<Void, Never>?
     @ObservationIgnored private var confettiTask: Task<Void, Never>?
     /// The mosaic arms exactly once per completion (the ready or the absent

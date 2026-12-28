@@ -183,7 +183,7 @@ messages:
   crews.laid.all:
     text: "{count, plural, one {# square} other {# squares}}"
     args: { count: number }
-    platforms: [ios, android]
+    platforms: [android]
     note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
   crews.laid.number:
     text: "No. {number}"

@@ -231,6 +231,10 @@ struct ClueListSection: View {
     let ground: GridGround
     let title: String
     let rows: [ClueBrowserList.Row]
+    /// Whoever asked the reader about a clue, by the clue's id (design/solve/ASKING.md A11).
+    var marks: [String: AskMark] = [:]
+    /// The named action that opens a clue's menu, for VoiceOver (A5). Nil where nobody can be asked.
+    var asking: ClueAsking? = nil
     let onChoose: (ClueEntry) -> Void
 
     var body: some View {
@@ -245,7 +249,7 @@ struct ClueListSection: View {
             .accessibilityLabel(Text(verbatim: title))
             .accessibilityAddTraits(.isHeader)
         ForEach(rows) { row in
-            ClueListRow(ground: ground, row: row, onChoose: onChoose)
+            ClueListRow(ground: ground, row: row, mark: marks[row.id], asking: asking, onChoose: onChoose)
         }
     }
 }
@@ -255,7 +259,13 @@ struct ClueListSection: View {
 struct ClueListRow: View {
     let ground: GridGround
     let row: ClueBrowserList.Row
+    var mark: AskMark? = nil
+    var asking: ClueAsking? = nil
     let onChoose: (ClueEntry) -> Void
+
+    private var asked: String {
+        mark.map { Copy.asking.asked(names: $0.names, label: row.clue.spokenName) } ?? ""
+    }
 
     var body: some View {
         Button {
@@ -272,11 +282,14 @@ struct ClueListRow: View {
                 // the .font below, so italic and bold stay relative to this row's font
                 // and sub/sup shrink within it; sub/sup line-height containment lives in
                 // the mapper, so a tight list row never grows.
-                Text(clueProse: row.clue, size: 14, weight: row.isCurrent ? .semibold : .regular)
-                    .font(.system(size: 14, weight: row.isCurrent ? .semibold : .regular))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(clueProse: row.clue, size: 14, weight: row.isCurrent ? .semibold : .regular)
+                        .font(.system(size: 14, weight: row.isCurrent ? .semibold : .regular))
+                        .foregroundStyle(Color(rgb: ground.tokens.ink))
+                        .multilineTextAlignment(.leading)
+                    if let mark { AskRowNote(mark: mark) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -294,6 +307,8 @@ struct ClueListRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .modifier(AsksByName(clue: row.clue, asking: asking))
         .accessibilityLabel(Text(verbatim: ClueSpeech.listRow(row)))
+        .accessibilityValue(Text(verbatim: asked))
     }
 }

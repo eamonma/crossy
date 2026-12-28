@@ -209,20 +209,6 @@ public final class SelectionModel {
         rebus = RebusEntry.open(cell: selection.cell, value: renderValue(selection.cell))
     }
 
-    /// A hold on a playable square (R2): the cursor moves there, its direction unchanged,
-    /// and an entry opens on it. An entry open elsewhere is written first (R13); a hold on
-    /// the composing square keeps it.
-    public func openRebus(at cell: Int) {
-        guard cell >= 0, cell < puzzle.cellCount, !puzzle.blocks.contains(cell), !isFrozen()
-        else { return }
-        if let entry = rebus {
-            if entry.cell == cell { return }
-            leaveRebus()
-        }
-        selection = GridSelection(cell: cell, isAcross: selection.isAcross)
-        openRebus()
-    }
-
     /// A tap on the lens or the composing square (R18): keep the value and add to it.
     public func keepRebus() {
         rebus = rebus?.kept()

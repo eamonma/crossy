@@ -79,6 +79,11 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
     case slopClosed = "SLOP_CLOSED"
     // Colours (§12g): carries the caller's own and the free ones, `slot` and `free`.
     case colourTaken = "COLOUR_TAKEN"
+    // Asking about a clue (§12h). `GAME_ENDED` is above, and `RATE_LIMITED` carries Retry-After.
+    case clueNotFound = "CLUE_NOT_FOUND"
+    case askEnded = "ASK_ENDED"
+    case clueFilled = "CLUE_FILLED"
+    case cannotAsk = "CANNOT_ASK"
 
     /// The HTTP status the §12 tables pair with each code.
     public var httpStatus: Int {
@@ -91,7 +96,9 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
         case .crewLinkReplaced: return 410
         case .slopNotFound, .slopLinkNotFound: return 404
         case .slopRunning, .slopOver, .colourTaken: return 409
-        case .slopWords: return 422
+        case .slopWords, .cannotAsk: return 422
+        case .clueNotFound: return 404
+        case .askEnded, .clueFilled: return 409
         case .slopDayFull: return 429
         case .slopBusy, .slopClosed: return 503
         case .notTogether, .crewFull, .crewLimit: return 422
@@ -756,12 +763,21 @@ public struct GameView: Sendable, Equatable, Codable {
         /// throws, and encode omits it when nil, so a pre-avatar `GET /games/{id}`
         /// still decodes and re-encodes byte-for-byte.
         public let avatarUrl: String?
+        /// Who they are on a finished board, once the game is over: what the welcome says of them (§12). Both
+        /// absent while it is being solved, and always from an older server; then the welcome alone says.
+        public let displayName: String?
+        public let color: String?
 
-        public init(userId: String, role: Role, joinedAt: String, avatarUrl: String? = nil) {
+        public init(
+            userId: String, role: Role, joinedAt: String, avatarUrl: String? = nil, displayName: String? = nil,
+            color: String? = nil
+        ) {
             self.userId = userId
             self.role = role
             self.joinedAt = joinedAt
             self.avatarUrl = avatarUrl
+            self.displayName = displayName
+            self.color = color
         }
     }
 
@@ -797,6 +813,9 @@ public struct GameView: Sendable, Equatable, Codable {
     public let puzzleAuthor: String?
     public let members: [Member]
     public let session: SessionEndpoint
+    /// Whether the game is over (`completedAt` and `abandonedAt`, §12). Additive (§14): an older server
+    /// sends neither key, which is `unsaid` and never ongoing.
+    public let ending: GameEnding
     /// The room's crew with its people, under the row's rule (`GameSummary.crew`, §12d).
     public let crew: CrewBrief?
 
@@ -811,6 +830,7 @@ public struct GameView: Sendable, Equatable, Codable {
         puzzleAuthor: String? = nil,
         members: [Member],
         session: SessionEndpoint,
+        ending: GameEnding = .unsaid,
         crew: CrewBrief? = nil
     ) {
         self.gameId = gameId
@@ -823,6 +843,7 @@ public struct GameView: Sendable, Equatable, Codable {
         self.puzzleAuthor = puzzleAuthor
         self.members = members
         self.session = session
+        self.ending = ending
         self.crew = crew
     }
 
@@ -837,6 +858,8 @@ public struct GameView: Sendable, Equatable, Codable {
         case puzzleAuthor
         case members
         case session
+        case completedAt
+        case abandonedAt
         case crew
     }
 
@@ -854,6 +877,12 @@ public struct GameView: Sendable, Equatable, Codable {
         puzzleAuthor = try container.decodeIfPresent(String.self, forKey: .puzzleAuthor)
         members = try container.decode([Member].self, forKey: .members)
         session = try container.decode(SessionEndpoint.self, forKey: .session)
+        ending =
+            container.contains(.completedAt) && container.contains(.abandonedAt)
+            ? GameEnding(
+                completedAt: try container.decode(String?.self, forKey: .completedAt),
+                abandonedAt: try container.decode(String?.self, forKey: .abandonedAt))
+            : .unsaid
         crew = try? container.decode(CrewBrief.self, forKey: .crew)
     }
 
@@ -871,6 +900,10 @@ public struct GameView: Sendable, Equatable, Codable {
         try container.encode(puzzleAuthor, forKey: .puzzleAuthor)
         try container.encode(members, forKey: .members)
         try container.encode(session, forKey: .session)
+        if ending != .unsaid {
+            try container.encode(ending.completedAt, forKey: .completedAt)
+            try container.encode(ending.abandonedAt, forKey: .abandonedAt)
+        }
         try container.encodeIfPresent(crew, forKey: .crew)
     }
 }
