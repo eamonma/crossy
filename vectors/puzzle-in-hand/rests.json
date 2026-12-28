@@ -1,0 +1,125 @@
+{
+  "purpose": "Where a puzzle that is turned in the crystal comes to rest when it is let go (README.md).",
+  "rests": [
+    {
+      "name": "not quite over, it comes home",
+      "given": {
+        "from": "front",
+        "turned": 0.75,
+        "speed": 0
+      },
+      "then": {
+        "rests": "front",
+        "by": null
+      }
+    },
+    {
+      "name": "past where it goes over",
+      "given": {
+        "from": "front",
+        "turned": 0.85,
+        "speed": 0
+      },
+      "then": {
+        "rests": "back",
+        "by": null
+      }
+    },
+    {
+      "name": "thrown over",
+      "given": {
+        "from": "front",
+        "turned": 0.5,
+        "speed": 2
+      },
+      "then": {
+        "rests": "back",
+        "by": null
+      }
+    },
+    {
+      "name": "drawn over and thrown home",
+      "given": {
+        "from": "front",
+        "turned": 0.9,
+        "speed": -1
+      },
+      "then": {
+        "rests": "front",
+        "by": null
+      }
+    },
+    {
+      "name": "its back is played with and it comes home to that",
+      "given": {
+        "from": "back",
+        "turned": 0.95,
+        "speed": 0
+      },
+      "then": {
+        "rests": "back",
+        "by": null
+      }
+    },
+    {
+      "name": "further than that it is turned over, and goes on round",
+      "given": {
+        "from": "back",
+        "turned": 1.05,
+        "speed": 0
+      },
+      "then": {
+        "rests": "front",
+        "by": "on"
+      }
+    },
+    {
+      "name": "thrown on round",
+      "given": {
+        "from": "back",
+        "turned": 0.5,
+        "speed": 3.5
+      },
+      "then": {
+        "rests": "front",
+        "by": "on"
+      }
+    },
+    {
+      "name": "the same the way it came",
+      "given": {
+        "from": "back",
+        "turned": -1.05,
+        "speed": 0
+      },
+      "then": {
+        "rests": "front",
+        "by": "back"
+      }
+    },
+    {
+      "name": "thrown back",
+      "given": {
+        "from": "back",
+        "turned": -0.5,
+        "speed": -3.5
+      },
+      "then": {
+        "rests": "front",
+        "by": "back"
+      }
+    },
+    {
+      "name": "drawn on round and thrown back",
+      "given": {
+        "from": "back",
+        "turned": 1.2,
+        "speed": -2
+      },
+      "then": {
+        "rests": "back",
+        "by": null
+      }
+    }
+  ]
+}
