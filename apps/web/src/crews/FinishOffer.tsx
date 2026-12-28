@@ -1,13 +1,13 @@
 // The last row of a finished room's log once its titles have played (PROTOCOL.md section 12d, "Where an
 // invitation shows"; endgame/Tail.tsx). It is set as the log sets its rows, with the crew's table where a
-// row has its time, and it covers nothing, so there is nothing to put away. It says the invitation that follows this finish, if somebody has asked, or else
+// row has its time and the crew pages' own buttons under it, and it covers nothing, so there is nothing to
+// put away. It says the invitation that follows this finish, if somebody has asked, or else
 // the crew these people are or nearly are, with whoever is extra to add and its next puzzle, or else a
 // crew to make of them. Nothing of it shows while the titles run.
 import { useEffect, useId, useRef, useState } from "react";
 import { assignRoomSlots, crewTitle, initialOf } from "@crossy/protocol";
 import type { CrewBrief } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
-import { ChevronRightIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -214,6 +214,7 @@ export function FinishOffer({
         refused={refused}
       >
         <Way
+          main
           onClick={() => {
             setRefused(null);
             setKeeping(true);
@@ -365,15 +366,15 @@ function CrewOffer({
       refused={refused ?? late}
     >
       {count > 0 && (
-        <Way ref={add} disabled={busy} onClick={() => void addThem()}>
+        <Way main ref={add} disabled={busy} onClick={() => void addThem()}>
           {C.addPeople({ names: say(toAdd), count })}
         </Way>
       )}
-      <Way ref={next} disabled={busy} onClick={choose}>
+      <Way main={count === 0} ref={next} disabled={busy} onClick={choose}>
         {C.next}
       </Way>
       {(count > 0 || not.size > 0) && (
-        <Way quiet disabled={busy} onClick={onNewCrew}>
+        <Way disabled={busy} onClick={onNewCrew}>
           {C.newCrew}
         </Way>
       )}
@@ -439,22 +440,13 @@ function Offer({
   );
 }
 
-/** One way on from here, as plain as the log's own words. Alone, it has the whole row to press. */
+/** One way on from here: the first is the main one. */
 function Way({
-  quiet = false,
-  children,
+  main = false,
   ...button
-}: React.ComponentProps<"button"> & { quiet?: boolean }) {
+}: React.ComponentProps<"button"> & { main?: boolean }) {
   return (
-    <button
-      type="button"
-      className="crew-way"
-      data-quiet={quiet || undefined}
-      {...button}
-    >
-      {children}
-      {!quiet && <ChevronRightIcon aria-hidden />}
-    </button>
+    <Button variant={main ? "inverse" : "secondary"} size="lg" {...button} />
   );
 }
 
