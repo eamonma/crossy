@@ -30,6 +30,7 @@ import type {
   Stats,
 } from "@crossy/protocol";
 import { SCREEN_OPTIONS_OFF } from "@crossy/protocol";
+import type { Ending } from "../domain/ending";
 import type { GameTransport } from "./transport";
 
 /** The four non-fatal vote errors (PROTOCOL.md §11): they clear the optimistic intent, no drama. */
@@ -252,6 +253,22 @@ export class GameStore {
     this.statusValue = init.initial?.status ?? "ongoing";
     this.cellsValue = new Map(init.initial?.cells ?? []);
     this.overlayValue = [...(init.initial?.overlay ?? [])];
+  }
+
+  /** The room is over, by an answer that came before the socket's (domain/ending.ts), so the page can open
+   * finished. Only while `connecting`: the welcome decides, and an end nobody here saw is never a finish
+   * to play (INV-3), which needs a board that was live and ongoing. `people` is who is who in it, where the
+   * answer said. */
+  seedEnding(
+    ending: Ending,
+    people: readonly Participant[] | null = null,
+  ): void {
+    if (this.syncValue !== "connecting") return;
+    this.participantsValue = [...(people ?? [])];
+    this.statusValue = ending.status;
+    this.completedAtValue = ending.status === "completed" ? ending.at : null;
+    this.abandonedAtValue = ending.status === "abandoned" ? ending.at : null;
+    this.bump();
   }
 
   // --- Read surface (views subscribe, then read getters) ---

@@ -7,7 +7,8 @@
 //   play      both routes answered: the board, the column (Paper and Story) and its one bar
 //   list      a person without the keystrokes: the picks as a list on the finished board
 //   rest      neither route answered: the finished board, an empty column, no notice
-//   loading   the answers are on their way: the finished board, the column's name
+//   loading   the answers are on their way: the board as the solve left it, or, in a room opened
+//             finished, the board waiting for its letters; the column's name
 //
 // Nothing the solve placed moves (EndgameRoom.tsx). The device decides no moment and chooses no
 // sentence. It looks up, formats, draws and paces.

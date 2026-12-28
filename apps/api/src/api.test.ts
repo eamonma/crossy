@@ -23,6 +23,8 @@ import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
 import type { Hono } from "hono";
+import { Copy } from "@crossy/copy/server";
+import { assignRoomColors } from "@crossy/protocol";
 import { createFakeFeatureFlags } from "./analytics/fake-feature-flags";
 import { buildApp } from "./app";
 import { createDb } from "./db/client";
@@ -2081,6 +2083,155 @@ describe("GET /games/{id} (PROTOCOL.md §12; INV-6)", () => {
     // still served, and it reads ongoing.
     const { gameId: unopened } = await createGame(host, puzzleId);
     expect(await endings(unopened)).toEqual(ongoing);
+  });
+
+  describe("who is who in a game that is over (PROTOCOL.md §12)", () => {
+    const AT = "2026-06-01T12:00:00.000Z";
+    interface Person {
+      userId: string;
+      displayName?: string;
+      color?: string;
+    }
+
+    /** A room of three, one of whom never gave a name, as the host's row and the others' joins made it. */
+    async function room() {
+      const ids = [randomUUID(), randomUUID(), randomUUID()] as const;
+      const host = await auth.mintUpgraded({
+        sub: ids[0],
+        userMetadata: { full_name: "Ada" },
+      });
+      const { gameId, inviteCode } = await createGame(
+        host,
+        await ingestFixture(host),
+      );
+      for (const [sub, name] of [
+        [ids[1], "Grace"],
+        [ids[2], null],
+      ] as const) {
+        const token = await auth.mintUpgraded({
+          sub,
+          ...(name !== null && { userMetadata: { full_name: name } }),
+        });
+        await postJson(`/games/${gameId}/join`, token, { code: inviteCode });
+      }
+      return { ids, host, gameId, inviteCode };
+    }
+    const members = async (gameId: string, token: string) =>
+      (
+        (await (await get(`/games/${gameId}`, token)).json()) as {
+          members: Person[];
+        }
+      ).members;
+
+    /** What the session's `welcome` says, from the rows it reads (apps/session/src/server.ts). */
+    async function welcomed(gameId: string): Promise<Map<string, Person>> {
+      const { rows } = await adminPool.query<{
+        user_id: string;
+        joined_at: Date;
+        slot: number | null;
+        display_name: string | null;
+        crew_slots: Record<string, number> | null;
+      }>(
+        `select m.user_id, m.joined_at, m.slot, u.display_name, g.crew_slots
+           from memberships m join users u using (user_id) join games g using (game_id)
+          where m.game_id = $1
+          order by m.joined_at, m.user_id`,
+        [gameId],
+      );
+      const colors = assignRoomColors(
+        rows.map((r) => ({
+          userId: r.user_id,
+          joinedAt: r.joined_at.toISOString(),
+          slot: r.slot,
+        })),
+        rows[0]!.crew_slots ?? {},
+      );
+      return new Map(
+        rows.map((r) => [
+          r.user_id,
+          {
+            userId: r.user_id,
+            displayName: r.display_name ?? Copy.common.someone,
+            color: colors.get(r.user_id)!,
+          },
+        ]),
+      );
+    }
+    const said = (people: Person[]) =>
+      new Map(
+        people.map(({ userId, displayName, color }) => [
+          userId,
+          { userId, displayName, color },
+        ]),
+      );
+
+    it.each([
+      ["completed", AT, null],
+      ["abandoned", null, AT],
+    ] as const)(
+      "%s: everyone's name and colour, as the welcome says them",
+      async (_, completedAt, abandonedAt) => {
+        const { host, gameId, ids } = await room();
+        await seedGameState(gameId, completedAt, abandonedAt);
+        const people = said(await members(gameId, host));
+        expect(people).toEqual(await welcomed(gameId));
+        // In its order as well.
+        expect([...people.keys()]).toEqual([
+          ...(await welcomed(gameId)).keys(),
+        ]);
+        expect(people.get(ids[0])!.displayName).toBe("Ada");
+        expect(people.get(ids[2])!.displayName).toBe(Copy.common.someone);
+        expect(new Set([...people.values()].map((p) => p.color)).size).toBe(3);
+      },
+    );
+
+    it("a room from before slots were kept, and a crew's colours given first, are coloured as the welcome colours them", async () => {
+      const { host, gameId, ids } = await room();
+      await seedGameState(gameId, AT);
+      await adminPool.query(
+        "update memberships set slot = null where game_id = $1",
+        [gameId],
+      );
+      expect(said(await members(gameId, host))).toEqual(await welcomed(gameId));
+
+      await adminPool.query(
+        "update games set crew_slots = $2::jsonb where game_id = $1",
+        [gameId, JSON.stringify({ [ids[1]]: 7, [randomUUID()]: 3 })],
+      );
+      const people = said(await members(gameId, host));
+      expect(people).toEqual(await welcomed(gameId));
+      expect(
+        Number.parseInt(people.get(ids[1])!.color!.slice(1), 16) % 12,
+      ).toBe(7);
+    });
+
+    it("somebody who joined after the finish is told them too, and somebody removed is told of to nobody", async () => {
+      const { host, gameId, inviteCode, ids } = await room();
+      await seedGameState(gameId, AT);
+      const late = await auth.mintUpgraded({ sub: randomUUID() });
+      await postJson(`/games/${gameId}/join`, late, { code: inviteCode });
+      const before = said(await members(gameId, late));
+      expect(before).toEqual(await welcomed(gameId));
+
+      const gone = await del(`/games/${gameId}/members/${ids[1]}`, host);
+      expect(gone.status).toBeLessThan(300);
+      const after = said(await members(gameId, late));
+      before.delete(ids[1]);
+      expect(after).toEqual(before);
+    });
+
+    it("says neither while the game is being solved, opened or not", async () => {
+      const { host, gameId } = await room();
+      for (const person of await members(gameId, host)) {
+        expect(person).not.toHaveProperty("displayName");
+        expect(person).not.toHaveProperty("color");
+      }
+      await seedGameState(gameId, null);
+      for (const person of await members(gameId, host)) {
+        expect(person).not.toHaveProperty("displayName");
+        expect(person).not.toHaveProperty("color");
+      }
+    });
   });
 
   it("says a game is over to a member who joined after it completed (PROTOCOL.md §12)", async () => {
