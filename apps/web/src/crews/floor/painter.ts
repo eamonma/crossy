@@ -1,7 +1,6 @@
 // Draws the floor: one WebGL 2 canvas and no library. What each puzzle shows is baked as numbers (bake.ts), the
 // shapes are mesh.ts, how light falls is shaders.ts and what the crystal does with it is glass.ts. Given what
 // is to be seen (`Scene`) it draws that and keeps nothing of it.
-import { NUMBERS } from "@crossy/long-player";
 import type { CrewTile } from "@crossy/protocol";
 import { BLOCKS, FIELD, NO_SLOT, blocksOf, fieldOf, squaresOf } from "./bake";
 import type { Rgb } from "./bake";
@@ -79,6 +78,11 @@ export interface SlabNow {
   readonly fade?: number;
   /** Light through it, and where it is brightest. */
   readonly glow?: readonly [number, number, number] | undefined;
+  /**
+   * Up off the floor on the crystal's foot, how it lay, and how much of its shade is there. The lamp has gone up with
+   * it, so it is lit as it was there, and it is no darker for being behind what is in the hand.
+   */
+  readonly lay?: { readonly pose: Pose; readonly shade: number };
 }
 export interface FigureNow {
   readonly kind: string;
@@ -97,6 +101,10 @@ export interface GemNow {
   readonly lies: number;
   /** The slab held in it, and which side of that faces the reader. */
   readonly holds: SlabNow | null;
+  /** How far that has come in the glass, 0 to 1. */
+  readonly shows: number;
+  /** Half the longer side of its front, in the crystal's radii, and how much of the picture of it that takes. */
+  readonly front: { readonly half: number; readonly share: number } | null;
   readonly back: boolean;
   /** Half the sides of its back, in the crystal's radii. */
   readonly half: readonly [number, number];
@@ -391,7 +399,7 @@ export class Painter {
         this.undersides.draw(
           ...([gem.under, gem.half, gem.pose, eye, look.dark] as const),
         );
-      else this.drawBoard(gem.holds, scene);
+      else this.drawBoard(gem.holds, scene, gem.front?.share ?? 1);
     }
     this.lightThrough(scene.light.sun);
     const { view } = eye;
@@ -484,12 +492,16 @@ export class Painter {
   ): void {
     const { gl } = this;
     const rows: number[] = [];
-    for (const { pose, size, fade = 1 } of slabs) {
-      const high = clamp(1 - pose.at[2] * 1.6, 0, 1) * fade;
+    for (const { pose: at, size, fade = 1, lay } of slabs) {
+      const pose = lay?.pose ?? at;
+      const there = lay?.shade ?? fade;
+      const high = clamp(1 - pose.at[2] * 1.6, 0, 1) * there;
+      // Its shade comes and goes soft.
+      const soft = 0.045 + (lay === undefined ? 0 : 0.2 * (1 - there));
       // Slabs only ever turn about what stands up out of the floor, so the turn is the last part of it.
       rows.push(
         ...[pose.at[0] + 0.02, pose.at[1] - 0.035, GROUND],
-        ...[2 * Math.atan2(pose.q[2], pose.q[3]), 0.045],
+        ...[2 * Math.atan2(pose.q[2], pose.q[3]), soft],
         ...[(look.dark ? 0.7 : 0.42) * high, 0.06, 0, ...size, 0, 0],
       );
     }
@@ -576,13 +588,15 @@ export class Painter {
       to[i + 15] = tile?.rows ?? 1;
       to[i + 16] = tile?.order.length ?? 0;
       to[i + 18] = s.only;
-      to[i + 19] = 1;
+      to[i + 19] = s.lay === undefined ? 1 : 0;
       to[i + 20] = glow?.[0] ?? 0;
       to[i + 21] = glow?.[1] ?? 0;
       to[i + 22] = glow?.[2] ?? 0;
       to[i + 23] = s.fade ?? 1;
       to[i + 24] = size[0];
       to[i + 25] = size[1];
+      to[i + 26] = s.lay?.pose.at[0] ?? 0;
+      to[i + 27] = s.lay?.pose.at[1] ?? 0;
       i += ROW;
     }
     return slabs.length;
@@ -654,7 +668,7 @@ export class Painter {
   }
 
   /** The front of the slab in the crystal, square on, for the crystal to look at. */
-  private drawBoard(slab: SlabNow, scene: Scene): void {
+  private drawBoard(slab: SlabNow, scene: Scene, share: number): void {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.boardFb.many);
     gl.viewport(0, 0, BOARD, BOARD);
@@ -662,7 +676,7 @@ export class Painter {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     const eye = new Eye();
-    [eye.w, eye.h, eye.f] = [1, 1, 30 / 0.95];
+    [eye.w, eye.h, eye.f] = [1, 1, 30 * share];
     eye.look([0, 0, 30], [0, 0, 1], [0, 1, 0]);
     const { light } = scene;
     const dark = this.look!.dark;
@@ -749,11 +763,15 @@ export class Painter {
     ]);
     gl.uniform3fv(at["uGemAt"]!, floats(gem.pose.at));
     gl.uniform1f(at["uGemK"]!, k);
-    gl.uniform1f(at["uHolds"]!, gem.holds === null ? 0 : 1);
+    gl.uniform1f(at["uHolds"]!, gem.holds === null ? 0 : gem.shows);
+    // The puzzle itself is against the foot, and not on the floor under that.
+    gl.uniform1f(at["uOnFoot"]!, gem.holds === null || gem.back ? 0 : 1);
     gl.uniform1f(at["uFront"]!, gem.back ? -1 : 1);
     gl.uniform1f(
       at["uHalf"]!,
-      gem.back ? Undersides.across(gem.half) : NUMBERS.held.half,
+      gem.back || gem.front === null
+        ? Undersides.across(gem.half)
+        : gem.front.half / gem.front.share,
     );
     gl.uniform2f(at["uBall"]!, CAP.z, CAP.r);
     gl.uniform1f(at["uWall"]!, WALL);
@@ -781,8 +799,11 @@ export class Painter {
     const { vao, n } = this.shapes.plate;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    // The puzzle itself is on this side of it, for as long as that is drawn.
+    gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, n);
+    gl.enable(gl.DEPTH_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.disable(gl.BLEND);
   }

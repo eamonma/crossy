@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { spring } from "./motion";
 import { Tilt } from "./tilt";
@@ -17,7 +19,7 @@ describe("a puzzle turned in the glass", () => {
     expect(tilt.shows).toBeLessThan(0.8);
     tilt.drag(-R * 1.1, 0, R);
     expect(tilt.shows).toBe(0);
-    tilt.letGo(0, R);
+    tilt.letGo(0, 0, R);
     // It waits for the squares, and comes round with them.
     tilt.step(1 / 60, 0.2, false);
     expect(tilt.a).toBeLessThan(-0.7);
@@ -29,34 +31,172 @@ describe("a puzzle turned in the glass", () => {
     const tilt = new Tilt();
     tilt.take();
     tilt.drag(R * 0.4, 0, R);
-    tilt.letGo(0, R);
+    tilt.letGo(0, 0, R);
     expect(tilt.over).toBe(false);
     tilt.take();
     tilt.drag(R * 0.4, 0, R);
-    tilt.letGo(900, R);
+    tilt.letGo(900, 0, R);
     settle(tilt);
     expect([tilt.over, tilt.backs, tilt.a]).toEqual([true, true, Math.PI]);
     expect(tilt.shows).toBeNull();
     tilt.take();
     tilt.drag(-R * 1.4, 0, R);
-    tilt.letGo(0, R);
+    tilt.letGo(0, 0, R);
     settle(tilt);
     expect([tilt.over, tilt.a]).toEqual([false, 0]);
   });
 });
 
+/** One with its back to the reader, at rest. */
+const over = (): Tilt => {
+  const tilt = new Tilt();
+  tilt.turnOver();
+  settle(tilt);
+  expect([tilt.over, tilt.a]).toEqual([true, Math.PI]);
+  return tilt;
+};
+const REACH = R * 0.92;
+
 describe("a puzzle's back in the light", () => {
-  it("goes as far past flat one way as it does the other before it turns, so that its sheen can be played with", () => {
+  it("stays with the finger past that, and comes home to it from as far as one", () => {
+    for (const past of [0.7, -0.7, 0.95, -0.95]) {
+      const tilt = over();
+      tilt.take();
+      tilt.drag(past * REACH, R * 3, R);
+      expect(tilt.a).toBeCloseTo(Math.PI + past, 9);
+      expect(tilt.b).toBeCloseTo(0.5, 9);
+      tilt.letGo(0, 0, R);
+      settle(tilt);
+      expect([tilt.over, tilt.a, tilt.b]).toEqual([true, Math.PI, 0]);
+    }
+  });
+});
+
+describe("round, either way (vectors/puzzle-in-hand)", () => {
+  const folder = resolve(
+    import.meta.dirname,
+    "../../../../../vectors/puzzle-in-hand",
+  );
+  interface Case {
+    readonly name: string;
+    readonly given: {
+      readonly from: "front" | "back";
+      readonly turned: number;
+      readonly speed: number;
+    };
+    readonly then: {
+      readonly rests: "front" | "back";
+      readonly by: "back" | "on" | null;
+    };
+  }
+  const { rests } = JSON.parse(
+    readFileSync(resolve(folder, "rests.json"), "utf-8"),
+  ) as { rests: Case[] };
+  it("has no file there that is not read", () => {
+    expect(readdirSync(folder).sort()).toEqual(["README.md", "rests.json"]);
+    expect(rests).toHaveLength(10);
+  });
+  it.each(rests.map((c) => [c.name, c] as const))(
+    "%s",
+    (_, { given, then }) => {
+      const tilt = given.from === "back" ? over() : new Tilt();
+      tilt.take();
+      tilt.drag(given.turned * REACH, 0, R);
+      const was = tilt.a;
+      tilt.letGo(given.speed * R, 0, R);
+      // The same turn said by another number: it is on the far side of the front then, and goes on to that.
+      expect(tilt.a).toBeCloseTo(then.by === "on" ? was - 2 * Math.PI : was, 9);
+      settle(tilt);
+      expect(tilt.a).toBe(then.rests === "back" ? Math.PI : 0);
+      expect(tilt.over).toBe(then.rests === "back");
+    },
+  );
+  it("rests nowhere halfway", () => {
+    for (let turned = 0.1; turned < 2.3; turned += 0.2)
+      for (const speed of [-900, -200, 0, 200, 900])
+        for (const tilt of [new Tilt(), over()]) {
+          tilt.take();
+          tilt.drag(turned * REACH, 0, R);
+          tilt.letGo(speed, 0, R);
+          settle(tilt);
+          expect([0, Math.PI]).toContain(tilt.a);
+        }
+  });
+  it("goes on at the speed of the hand, both ways", () => {
     const tilt = new Tilt();
+    tilt.take();
+    tilt.drag(0.9 * REACH, 0, R);
+    tilt.letGo(5 * REACH, 2 * R * 1.5, R);
+    const was = { a: tilt.a, b: tilt.b };
+    tilt.step(1 / 240, 1, false);
+    expect((tilt.a - was.a) * 240).toBeGreaterThan(4.2);
+    expect((tilt.b - was.b) * 240).toBeGreaterThan(1.7);
+  });
+  it("from the far side its front is the front, and to the left of that the squares come off as ever", () => {
+    const tilt = over();
+    tilt.take();
+    tilt.drag(1.4 * REACH, 0, R);
+    tilt.letGo(0, 0, R);
+    settle(tilt);
+    tilt.take();
+    tilt.drag(-R * 0.5, 0, R);
+    expect(tilt.shows).toBeGreaterThan(0.2);
+    expect(tilt.shows).toBeLessThan(0.8);
+  });
+  it("taken again before it is still, a little to the left of flat, it has all its squares until it is turned further", () => {
+    const tilt = over();
+    tilt.take();
+    tilt.drag(1.4 * REACH, 0, R);
+    tilt.letGo(0, 0, R);
+    while (tilt.a < -0.5) tilt.step(1 / 120, 1, false);
+    tilt.take();
+    tilt.drag(1, 0, R);
+    expect(tilt.shows).toBeNull();
+    tilt.drag(-R * 0.5, 0, R);
+    expect(tilt.shows).toBeLessThan(0.8);
+  });
+  it("caught on its way round the far side it stays where it is under the finger, with all its squares", () => {
+    const tilt = over();
+    tilt.take();
+    tilt.drag(1.05 * REACH, 0, R);
+    tilt.letGo(0, 0, R);
+    tilt.step(1 / 60, 1, false);
+    const was = tilt.a + 2 * Math.PI;
+    tilt.take();
+    tilt.drag(-0.3 * REACH, 0, R);
+    expect(tilt.a).toBeCloseTo(was - 0.3, 9);
+    expect(tilt.shows).toBeNull();
+    tilt.letGo(0, 0, R);
+    settle(tilt);
+    expect(tilt.a).toBe(Math.PI);
+  });
+  it("by a button it goes the shortest way, and back as it came", () => {
+    const tilt = over();
+    tilt.turnOver();
+    tilt.step(1 / 60, 1, false);
+    expect(tilt.a).toBeLessThan(Math.PI);
+    settle(tilt);
+    // On its way round the far side it is nearer its back that way.
     tilt.turnOver();
     settle(tilt);
     tilt.take();
-    tilt.drag(R * 3, R * 3, R);
-    expect(tilt.a - Math.PI).toBeCloseTo(0.7, 6);
-    expect(tilt.b).toBeCloseTo(0.5, 6);
-    tilt.letGo(0, R);
+    tilt.drag(1.05 * REACH, 0, R);
+    tilt.letGo(0, 0, R);
+    tilt.turnOver();
+    expect(tilt.a).toBeCloseTo(Math.PI + 1.05, 9);
     settle(tilt);
-    expect([tilt.over, tilt.a, tilt.b]).toEqual([true, Math.PI, 0]);
+    expect(tilt.a).toBe(Math.PI);
+  });
+});
+
+describe("its squares and its turn", () => {
+  it("let go before the squares have come as far as it has been turned back, it does not jump out to them", () => {
+    const tilt = new Tilt();
+    tilt.take();
+    tilt.drag(-0.3 * REACH, 0, R);
+    tilt.letGo(0, 0, R);
+    tilt.step(1 / 60, 0.2, false);
+    expect(tilt.a).toBeGreaterThan(-0.31);
   });
 });
 
@@ -98,7 +238,7 @@ describe("a puzzle on its way to the hand", () => {
       expect(tilt.a).toBe(a);
       tilt.drag(17, 0, R);
       expect(tilt.a).toBeCloseTo(a + 17 / (R * 0.92), 9);
-      tilt.letGo(0, R);
+      tilt.letGo(0, 0, R);
       settle(tilt);
       expect(tilt.a).toBe(0);
     }

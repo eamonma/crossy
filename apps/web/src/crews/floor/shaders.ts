@@ -65,9 +65,9 @@ layout(location=3) in vec4 iAt;    // place, scale
 layout(location=4) in vec4 iTurn;
 layout(location=5) in vec4 iShows; // how far in, at rest, colour, how far alone and 2 more when ringed
 layout(location=6) in vec4 iPuzzle; // layer, first square, columns, rows
-layout(location=7) in vec4 iMore;  // squares placed, nothing, whose alone, part of a picture
+layout(location=7) in vec4 iMore;  // squares placed, nothing, whose alone, on the floor
 layout(location=8) in vec4 iGlow;  // light through it, where that is brightest, how much of it is there
-layout(location=9) in vec4 iSize;  // wide, high
+layout(location=9) in vec4 iSize;  // wide, high, and where it lay
 uniform mat4 uView;
 ${TURN}
 out vec2 vL; out vec3 vNor; out vec3 vAt;
@@ -76,7 +76,7 @@ float cut(float v, float w){ float a=abs(v); return sign(v)*(a <= .45 ? a/.45*(w
 void main(){
   vL = vec2(cut(aPos.x,iSize.x), cut(aPos.y,iSize.y));
   vec3 p = spin(iTurn, vec3(vL, aPos.z)*iAt.w)+iAt.xyz;
-  vNor = spin(iTurn,aNor); vAt = p; vScale = iAt.w; vSize = iSize.xy;
+  vNor = spin(iTurn,aNor); vAt = mix(vec3(iSize.zw,0.)+vec3(vL,aPos.z), p, iMore.w); vScale = iAt.w; vSize = iSize.xy;
   vX = spin(iTurn,vec3(1.,0.,0.)); vY = spin(iTurn,vec3(0.,1.,0.)); vO = iAt.xyz;
   vShows = iShows; vPuzzle = iPuzzle; vMore = iMore; vGlow = iGlow; vFace = aFace;
   gl_Position = uView*vec4(p,1.);
@@ -312,13 +312,16 @@ uniform mat4 uView, uModel; out vec3 vP, vN, vAt; out float vFace;
 void main(){ vP=aPos; vN=aNor; vFace=aFace; vec4 p=uModel*vec4(aPos,1.); vAt=p.xyz; gl_Position=uView*p; }`;
 export const GEM_FS = `${HEAD}
 in vec3 vP, vN, vAt; in float vFace;
-uniform mat4 uView; uniform mat3 uIn; uniform vec3 uGemAt; uniform float uGemK, uHolds, uFront, uHalf, uWall, uSeed; uniform vec2 uBall; uniform vec3 uGlow; uniform sampler2D uScene, uBoard;
+uniform mat4 uView; uniform mat3 uIn; uniform vec3 uGemAt; uniform float uGemK, uHolds, uOnFoot, uFront, uHalf, uWall, uSeed; uniform vec2 uBall; uniform vec3 uGlow; uniform sampler2D uScene, uBoard;
 ${LIGHT}
 out vec4 o;
 vec3 behind(vec3 p, vec3 d){ // out of the glass and on to the floor, as it is on the screen
   float t = d.z < -.02 ? -p.z/d.z : 4.; t = clamp(t,0.,30.);
   vec4 s = uView*vec4(p+d*t,1.); vec2 u = s.xy/s.w*.5+.5;
   vec3 c = texture(uScene, clamp(u,.002,.998)).rgb; return c*c;
+}
+vec3 here(vec3 p){ // what lies on the foot itself, as it is on the screen
+  vec4 s = uView*vec4(p,1.); vec3 c = texture(uScene, clamp(s.xy/s.w*.5+.5,.002,.998)).rgb; return c*c;
 }
 vec4 board(vec2 q){ vec2 u=q/uHalf*.5+.5; vec2 e=step(abs(u-.5),vec2(.5)); return texture(uBoard,u)*e.x*e.y; }
 // the light inside it: a small bright seed, and the glass round that filled with it
@@ -339,7 +342,7 @@ vec3 go(vec3 p, vec3 n, vec3 v, float ior){
       if (left < .02) break;
       vec3 out2 = refract(d, vec3(0.,0.,1.), ior);
       vec3 world = uGemAt + (transpose(uIn)*at)*uGemK;
-      if (dot(out2,out2) > .01) { c += left*behind(world, transpose(uIn)*out2)*vec3(.95,.965,.96); break; }
+      if (dot(out2,out2) > .01) { c += left*mix(behind(world, transpose(uIn)*out2), here(world), uOnFoot*s.a)*vec3(.95,.965,.96); break; }
       d = reflect(d, vec3(0.,0.,1.)); at += d*1e-3;
     } else if (side > 9e4) break;
     else {
@@ -357,7 +360,7 @@ void main(){
   bool under = dot(n,v) > 0.; if (under) n = -n;
   vec3 c; float there = 1.;
   if (vFace > 1.5) { // the slab's back, on the foot and larger than that: its corners go out over the rim
-    vec4 b4 = board(p.xy*vec2(uFront,1.)); c = b4.rgb*b4.rgb; there = b4.a;
+    vec4 b4 = board(p.xy*vec2(uFront,1.)); c = b4.rgb*b4.rgb; there = uHolds*b4.a;
   } else if (vFace > .5) { // from beneath: the foot, ground flat
     vec4 b4 = board(p.xy*vec2(uFront,1.)); float on = uHolds*b4.a*step(0.,uFront); vec3 s = b4.rgb; vec3 d = refract(v,n,1./1.5);
     c = mix(behind(vAt, transpose(uIn)*normalize(v+d*.35))*.86+vec3(.03), s*s, on);

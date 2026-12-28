@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { NUMBERS, heldHalf, sidesOf } from "@crossy/long-player";
 import { CAP, HIGH, MIDDLE } from "./glass";
-import { lifted } from "./lift";
-import { Eye, LEVEL, add, spin } from "./math";
+import { IN_HAND, frontHalf, lifted, shareOf } from "./lift";
+import { Eye, LEVEL, add, spin, turn } from "./math";
 import type { Pose } from "./math";
 
 const eye = new Eye();
@@ -26,6 +26,48 @@ describe("on its way to the hand", () => {
       expect(middle.y).toBeCloseTo(hand.y, 3);
       expect(k * middle.s).toBeCloseTo(hand.r, 3);
     }
+  });
+});
+
+describe("a front on the crystal's foot", () => {
+  const low = { r: 0.66, s: 90 };
+  it("is as large as the puzzle was as it leaves the floor, and in the hand as large as ever", () => {
+    const size = { w: 1, h: 0.8 };
+    expect(frontHalf(size, low, 180, 0) * low.r).toBeCloseTo(0.5, 9);
+    expect(frontHalf(size, low, 180, 1)).toBeCloseTo(0.655 / 0.95, 9);
+    // Swinging a little past the hand it is no larger there.
+    expect(frontHalf(size, low, 180, 1.05)).toBe(IN_HAND);
+    expect(IN_HAND / shareOf(1)).toBeCloseTo(0.655, 9);
+    // With the edge of it seen where it lies.
+    expect(shareOf(0)).toBeLessThan(1);
+  });
+  it("goes from the one to the other evenly on the screen", () => {
+    const seen = (up: number) =>
+      frontHalf({ w: 1, h: 1 }, low, 180, up) *
+      (low.r * low.s * (1 - up) + 180 * up);
+    const step = seen(0.1) - seen(0);
+    for (let i = 1; i < 10; i += 1)
+      expect(seen((i + 1) / 10) - seen(i / 10)).toBeCloseTo(step, 6);
+  });
+});
+
+describe("tipped", () => {
+  it("goes with the finger whichever side is seen, and all the way round: about the reader's own level line", () => {
+    for (const up of [0.4, 1])
+      for (let a = 0; a <= 2 * Math.PI; a += 0.2)
+        for (const b of [-0.4, 0.3]) {
+          const level = lifted(eye, low, hand, up, { a, b: 0 }).q;
+          const { q } = lifted(eye, low, hand, up, { a, b });
+          for (const v of [
+            [1, 0, 0],
+            [0, 0, 1],
+          ] as const) {
+            const wanted = spin(turn(eye.x, b), spin(level, v));
+            const got = spin(q, v);
+            for (const k of [0, 1, 2] as const)
+              expect(got[k]).toBeCloseTo(wanted[k], 6);
+          }
+        }
   });
 });
 

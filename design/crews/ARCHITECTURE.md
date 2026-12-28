@@ -508,8 +508,8 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
 - **The crystal is the one thing to learn** (`crystal.ts`). Pressed in its place on the table, the table comes up
   large, and its rim is there to be turned. Slid off the table it goes
   where it is put and lights what is there; let go fast it slides on. A pressed puzzle is taken up into it.
-  Turned to the left that plays back, turned to the right it shows its back, and pressed until
-  it gives it opens. Set back on the table the light goes out over all of them and every puzzle plays.
+  Turned to the left that plays back, turned to the right it shows its back and on round its front again, and
+  pressed until it gives it opens. Set back on the table the light goes out over all of them and every puzzle plays.
 - **The rim takes the floor back** (`table.ts`, `rim.ts`), twelve puzzles a turn, until it is let go. Under a
   finger the only thing that answers at once is the table's own angle. The view does not move while the table is
   turned, so the point the finger is measured from never depends on what the finger does; it did once, and the
@@ -526,11 +526,14 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
   would do. One the reader had no seat in gives a little and stops, hard.
 - **A puzzle taken up swings sixteen degrees past flat** as it comes to the hand, so that it is seen to have
   another side. A finger takes it over at any moment.
-- **How it turns, tips and goes home** is `PUZZLE-IN-HAND.md`'s, for every platform. The iPhone does all of it, and the
-  others are to follow.
+- **How it turns, tips and goes home** is `PUZZLE-IN-HAND.md`'s, for every platform. The iPhone and the web do all
+  of it, and Android is to follow.
 - **Its back is the evening as a record** (`back/`, `LONG-PLAYER.md`): one line winding in, every square in the order it
   was placed, in the colour of whoever placed it, and who was there round it. It is baked in a worker as the puzzle leaves
   the floor, and is the clay alone until that is done.
+- **It goes home in one movement** (`home.ts`), and a press on the way takes it up again. In the glass it is the same
+  puzzle as on the floor, as large and lit as it was where it lay, and the one comes for the other a hair above that place
+  (`lift.ts`, `stage.ts`). The crystal goes nowhere else until it lies there.
 - **A chair kept for somebody** who has been asked is the same chair in frosted glass of their colour.
 - **It hides nothing it does not have to.** In its place the crystal is no larger than its seat, and the table with
   its chairs keeps to the ground the first puzzle leaves it. Among minis all of it is smaller.

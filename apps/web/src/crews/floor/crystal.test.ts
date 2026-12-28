@@ -183,3 +183,26 @@ describe("the animals it meets", () => {
     expect(Math.hypot(closer.x - was.x, closer.y - was.y)).toBeGreaterThan(0.2);
   });
 });
+
+describe("the crystal, with a puzzle on its way down in it", () => {
+  it.each([false, true])(
+    "goes home once that lies where it lay, and not before (less motion: %s)",
+    (still) => {
+      const { world, crystal, run } = floor(9);
+      world.still = still;
+      const slab = world.of(5)!;
+      crystal.send(slab);
+      run();
+      expect(world.up).toBe(slab);
+      world.setDown();
+      crystal.goHome();
+      while (world.falling !== null) {
+        expect([crystal.x, crystal.y]).toEqual([slab.x, slab.y]);
+        crystal.step(1 / 60, SIZES);
+        world.step(1 / 60);
+      }
+      run();
+      expect([crystal.x, crystal.y]).toEqual([0, 0]);
+    },
+  );
+});

@@ -5,8 +5,9 @@ status: normative
 # A puzzle in the hand: how it turns, tips and goes home
 
 Companions: `ARCHITECTURE.md` section 10 is the floor, and `LONG-PLAYER.md` is what is on a puzzle's back. The iPhone does
-all of this (`apps/ios/Sources/CrossyFloor/FloorHeld.swift` and `FloorHome.swift`). The web and Android still tip the older
-way while a puzzle is turned over, stop short past its back, and set it down with a spring; they are to follow.
+all of this (`apps/ios/Sources/CrossyFloor/FloorHeld.swift` and `FloorHome.swift`). So does the web
+(`apps/web/src/crews/floor/tilt.ts` and `home.ts`). Android still tips the older way while a puzzle is turned over, stops short
+past its back, and sets it down with a spring; it is to follow.
 
 Angles are radians. A _radius_ is the crystal's on the screen while it is in the hand. Speeds of a finger are in radii a second,
 so that a throw is the same throw on every screen.
@@ -67,8 +68,7 @@ These hold it. The speed is in radii a second and `turned` is how far from where
 
 Taken hold of while it goes on round, it is still the far side that the finger has: it does not jump, and its squares stay on.
 
-They are to be a file of `vectors/long-player/` once all three can read it. A reader there fails on a file it does not know, so
-it cannot come before them.
+They are `vectors/puzzle-in-hand/rests.json`. The web's test reads the file, and the iPhone's has the same ten.
 
 ## Home to the floor
 
