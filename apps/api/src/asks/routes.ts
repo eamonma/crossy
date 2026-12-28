@@ -102,19 +102,25 @@ export function askRoutes(deps: AppDeps): {
     return refusal === null ? c.body(null, 204) : refuse(c, refusal);
   });
 
-  for (const [path, end] of [
-    ["/:id/asks/visited", haveVisited],
-    ["/:id/asks/dismissed", dismissClue],
-  ] as const)
-    inRooms.post(path, noStore, auth, async (c) => {
-      const request = readEndAsks(await readBody(c));
-      if (request === null)
-        return fail(c, "VALIDATION", "clue and askedAt are required");
-      const gameId = readId(c.req.param("id"));
-      if (gameId === null) return refuse(c, { error: "GAME_NOT_FOUND" });
-      const refusal = await end(deps.db, gameId, byUser(c), request);
-      return refusal === null ? c.body(null, 204) : refuse(c, refusal);
-    });
+  inRooms.post("/:id/asks/visited", noStore, auth, async (c) => {
+    const request = readEndAsks(await readBody(c));
+    if (request === null)
+      return fail(c, "VALIDATION", "clue and askedAt are required");
+    const gameId = readId(c.req.param("id"));
+    if (gameId === null) return refuse(c, { error: "GAME_NOT_FOUND" });
+    const refusal = await haveVisited(deps.db, gameId, byUser(c), request);
+    return refusal === null ? c.body(null, 204) : refuse(c, refusal);
+  });
+
+  inRooms.post("/:id/asks/dismissed", noStore, auth, async (c) => {
+    const request = readEndAsks(await readBody(c));
+    if (request === null)
+      return fail(c, "VALIDATION", "clue and askedAt are required");
+    // An id no room could have is answered as one that no room has.
+    const gameId = readId(c.req.param("id"));
+    if (gameId !== null) await dismissClue(deps.db, gameId, byUser(c), request);
+    return c.body(null, 204);
+  });
 
   inRooms.post(
     "/:id/asks/join",

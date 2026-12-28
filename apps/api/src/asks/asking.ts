@@ -115,21 +115,17 @@ export async function haveVisited(
 }
 
 /**
- * The caller is done with what they were asked about a clue. Null when that is done, whether or not anything
- * waited, so a second device that says the same is not refused. Nothing is kept of it, and whoever asked is
- * told nothing. Somebody asked from outside the room has no seat in it, and the rows are the caller's own.
+ * The caller is done with what they were asked about a clue. It is never refused: the rows are the caller's
+ * own, so with none to delete there is nothing to say, not even that the room is not there. A second device
+ * that says the same is answered the same. Nothing is kept of it, and whoever asked is told nothing.
  */
-export async function dismissClue(
+export const dismissClue = (
   db: Db,
   gameId: string,
   userId: string,
   { clue, askedAt }: EndAsksRequest,
-): Promise<Refusal | null> {
-  if ((await placeIn(db, gameId, userId)) === null)
-    return { error: "GAME_NOT_FOUND" };
-  await dropAsksAbout(db, gameId, userId, clue, new Date(askedAt), "all");
-  return null;
-}
+): Promise<void> =>
+  dropAsksAbout(db, gameId, userId, clue, new Date(askedAt), "all");
 
 /** Turn one room's notifications off or on for the caller. Null when it is done, or was already. */
 export async function setMuted(

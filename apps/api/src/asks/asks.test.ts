@@ -655,12 +655,19 @@ describe("dismissing a clue", () => {
     const none = { number: 1e15, direction: "down" };
     expect((await dismiss(leon!, gameId, undefined, none)).status).toBe(204);
     expect(await waits(leon!)).toEqual([36]);
+    // One answer for a room that is there and one that is not, so it says nothing of a room to anyone.
     const unknown = "6a2f41a3-c54c-4d2e-9f0e-0a7d1c1f0000";
-    for (const id of [unknown, "x"])
-      expect(await errorOf(await dismiss(leon!, id)), id).toEqual([
-        404,
-        "GAME_NOT_FOUND",
-      ]);
+    const answers = await Promise.all(
+      [gameId, unknown, "x"].map(async (id) => {
+        const res = await dismiss(other!, id);
+        return [res.status, await res.text()];
+      }),
+    );
+    expect(answers).toEqual([
+      [204, ""],
+      [204, ""],
+      [204, ""],
+    ]);
     expect(await errorOf(await dismiss(leon!, gameId, "yesterday"))).toEqual([
       400,
       "VALIDATION",
