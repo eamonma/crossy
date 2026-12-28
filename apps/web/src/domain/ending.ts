@@ -1,6 +1,8 @@
 // Whether a game is over, before its socket says so. `GET /games/{id}` says it (PROTOCOL.md section 12),
 // and so does every list a game is pressed in, a moment sooner. The welcome decides wherever they disagree.
 
+import type { Participant } from "@crossy/protocol";
+
 export interface Ending {
   readonly status: "completed" | "abandoned";
   /** The server's time, ISO. */
@@ -20,6 +22,36 @@ export function readEnding(answer: {
   if (typeof abandonedAt === "string")
     return { status: "abandoned", at: abandonedAt };
   return completedAt === null && abandonedAt === null ? "ongoing" : null;
+}
+
+/** A person of the first answer, as `GET /games/{id}` lists them. */
+export interface Member {
+  readonly userId: string;
+  readonly role: Participant["role"];
+  readonly avatarUrl?: string | null;
+  /** Said once the game is over, and not by an older server. */
+  readonly displayName?: string;
+  readonly color?: string;
+}
+/** Who is who in a game that is over, as the welcome will say it but for who is here now. Null where the
+ * answer leaves out anybody's name or colour: then the welcome is waited for. */
+export function peopleSaid(
+  members: readonly Member[],
+): readonly Participant[] | null {
+  const people: Participant[] = [];
+  for (const { userId, role, avatarUrl, displayName, color } of members) {
+    if (typeof displayName !== "string" || typeof color !== "string")
+      return null;
+    people.push({
+      userId,
+      displayName,
+      avatarUrl: avatarUrl ?? null,
+      color,
+      role,
+      connected: false,
+    });
+  }
+  return people.length === 0 ? null : people;
 }
 
 const said = new Map<string, Standing>();

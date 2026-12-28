@@ -1,7 +1,8 @@
 // A finished game opens finished, from every way in: Home's list, a crew's page, its table of solved
 // puzzles, and an address. The network is slow here, and the page is watched on every frame it draws
 // from the press to the finished board. No keys, no clue, no clock that has yet to be told the time,
-// and no letter before its colour. A game in progress opens as it does.
+// and no letter before its colour. The first answer says who is who, so the board is up before the socket
+// has answered, and nothing on it changes when it does. A game in progress opens as it does.
 //
 // No backend: the built client, the API and the session's socket answered from this file.
 // OPENS_STRIPS=<dir> also keeps a picture of each moment, for review.
@@ -136,13 +137,15 @@ const PEOPLE = [
 interface Opts {
   /** The view says neither time, as an older server does. */
   readonly unsaid?: boolean;
+  /** The view says the game is over and not who is who, as a server between the two does. */
+  readonly nameless?: boolean;
   /** This person came after the finish, and is not told who typed what. */
   readonly late?: boolean;
 }
 
 const isDone = (id: string): boolean => id === DONE;
 
-function viewOf(id: string, { unsaid }: Opts) {
+function viewOf(id: string, { unsaid, nameless }: Opts) {
   return {
     gameId: id,
     createdBy: MAYA,
@@ -152,11 +155,14 @@ function viewOf(id: string, { unsaid }: Opts) {
     puzzle: PUZZLE,
     puzzleTitle: "Second Breakfast",
     puzzleAuthor: "Wren Ellery",
-    members: PEOPLE.map(({ userId, role }) => ({
+    members: PEOPLE.map(({ userId, role, displayName, color }) => ({
       userId,
       role,
       joinedAt: START,
       avatarUrl: null,
+      ...(isDone(id) &&
+        unsaid !== true &&
+        nameless !== true && { displayName, color }),
     })),
     session: { ws: `${WS}/${id}` },
     crew: null,
@@ -331,6 +337,10 @@ interface Seen {
   /** Letters on the board, and how many of them are in a person's colour. */
   readonly letters: number;
   readonly coloured: number;
+  /** Every square's colour, as one word. */
+  readonly paint: string;
+  /** The socket has answered. */
+  readonly answered: boolean;
 }
 
 /** A page of somebody signed in, watched from its first frame. */
@@ -484,6 +494,17 @@ async function visitor(
               Number(wash.style.opacity) * 0.98
           );
         }).length,
+        paint: Array.from(
+          board?.querySelectorAll("[data-letter]") ?? [],
+          (el) =>
+            board!
+              .querySelector(
+                `[data-wash="${(el as HTMLElement).dataset["letter"]}"]`,
+              )
+              ?.getAttribute("fill") ?? "",
+        ).join(),
+        answered:
+          (window.__crossy?.store.sync ?? "connecting") !== "connecting",
       };
       const key = JSON.stringify(now);
       if (key === last) return;
@@ -518,12 +539,20 @@ async function strip(page: Page, name: string): Promise<void> {
 
 /** The room came up finished: nothing of a solve on any frame, and the letters all at once with their
  * colours. */
-async function cameFinished(page: Page): Promise<void> {
+async function cameFinished(page: Page, before: boolean): Promise<void> {
   await live(page);
   await expect
     .poll(async () => (await watched(page)).at(-1)?.coloured)
     .toBe(WHITE.length);
   const seen = await watched(page);
+  const lettered = seen.filter((s) => s.letters > 0);
+  expect(lettered[0]!.answered, "drawn with the welcome, or before it").toBe(
+    !before,
+  );
+  expect(
+    new Set(lettered.map((s) => s.paint)).size,
+    "a colour changed when the welcome came",
+  ).toBe(1);
   expect(seen.filter((s) => s.keys)).toEqual([]);
   expect(seen.filter((s) => s.clueList)).toEqual([]);
   expect(
@@ -591,15 +620,22 @@ for (const [size, options] of [
       const page = await visitor(options);
       await go(page);
       await strip(page, `${way}-${size}`);
-      await cameFinished(page);
+      await cameFinished(page, true);
       await page.context().close();
     });
+
+test("a server that does not say who is who: the finished board waits for the welcome", async () => {
+  const page = await visitor(PHONE, { nameless: true });
+  await page.goto(`${web.url}/game/${DONE}`, { waitUntil: "commit" });
+  await cameFinished(page, false);
+  await page.context().close();
+});
 
 test("a server that does not say: the board alone, until the room is known", async () => {
   const page = await visitor(PHONE, { unsaid: true });
   await page.goto(`${web.url}/game/${DONE}`, { waitUntil: "commit" });
   await strip(page, "unsaid-phone");
-  await cameFinished(page);
+  await cameFinished(page, false);
   await page.context().close();
 });
 

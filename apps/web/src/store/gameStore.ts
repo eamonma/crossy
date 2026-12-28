@@ -257,9 +257,14 @@ export class GameStore {
 
   /** The room is over, by an answer that came before the socket's (domain/ending.ts), so the page can open
    * finished. Only while `connecting`: the welcome decides, and an end nobody here saw is never a finish
-   * to play (INV-3), which needs a board that was live and ongoing. */
-  seedEnding(ending: Ending): void {
+   * to play (INV-3), which needs a board that was live and ongoing. `people` is who is who in it, where the
+   * answer said. */
+  seedEnding(
+    ending: Ending,
+    people: readonly Participant[] | null = null,
+  ): void {
     if (this.syncValue !== "connecting") return;
+    this.participantsValue = [...(people ?? [])];
     this.statusValue = ending.status;
     this.completedAtValue = ending.status === "completed" ? ending.at : null;
     this.abandonedAtValue = ending.status === "abandoned" ? ending.at : null;

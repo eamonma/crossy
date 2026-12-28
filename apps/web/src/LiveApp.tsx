@@ -31,7 +31,8 @@ import type { Bearer } from "./net/authedFetch";
 import { mintShareLink } from "./net/shareLink";
 import { puzzleOfView } from "./domain/puzzleView";
 import type { ViewPuzzle } from "./domain/puzzleView";
-import { readEnding, standing } from "./domain/ending";
+import { peopleSaid, readEnding, standing } from "./domain/ending";
+import type { Member } from "./domain/ending";
 import {
   buildAppLink,
   buildIosAppUrl,
@@ -108,6 +109,7 @@ import { Endgame } from "./endgame/Endgame";
 import { PartyRemote } from "./party/remote/PartyRemote";
 import { endgameOptedOut } from "./endgame/optOut";
 import { ENDGAME_LOADING, useEndgameData } from "./endgame/useEndgameData";
+import { lettersLeft } from "./endgame/playLog";
 import { useTvInRoom } from "./party/remote/useTvInRoom";
 import { caughtUpAt } from "./endgame/titles/scene";
 import { useRoomPicks } from "./endgame/useRoomPicks";
@@ -168,9 +170,7 @@ import { useLiveFlare } from "./flare/useLiveFlare";
 
 type Role = "host" | "solver" | "spectator";
 
-interface GameMember {
-  userId: string;
-  role: Role;
+interface GameMember extends Member {
   joinedAt: string;
 }
 
@@ -478,6 +478,7 @@ export function LiveApp({
       connection = connectToGame({
         // The projector's page is a TV's, which draws a finish of its own (party/tv/).
         ending: party || ending === "ongoing" ? null : ending,
+        people: peopleSaid(view.members),
         url: wsUrl,
         getToken: bearer.getToken,
         onRefused: (refusal) => {
@@ -559,8 +560,7 @@ export function LiveApp({
   );
 
   if (state.phase === "loading") {
-    // A room somebody was asked into about a clue is being solved.
-    const known = headed === undefined ? standing(gameId) : "ongoing";
+    const known = standing(gameId);
     return (
       arrival?.still ?? (
         <LoadingGameShell
@@ -852,6 +852,13 @@ function LayoutCommands({ heading }: { heading: string }) {
   );
 }
 
+const NOBODY: readonly StackMember[] = [];
+const sameLetters = (
+  a: ReadonlyMap<number, string>,
+  b: ReadonlyMap<number, string>,
+): boolean =>
+  a.size === b.size && [...a].every(([cell, value]) => b.get(cell) === value);
+
 /** The interactive room, once its store is ready. Exported for the flare lab (demo/FlareLab.tsx),
  * which mounts it on a synthetic store. */
 export function LiveGame({
@@ -957,6 +964,8 @@ export function LiveGame({
     awaitingFirstSync &&
     arrival === undefined &&
     (ready.unsaid === true || (store.status === "completed" && !endgameOn));
+  // Who is who: from the welcome, or from the first answer for a room that is over.
+  const whoIsKnown = !awaitingFirstSync || store.participants.length > 0;
   // The time of a room that is over, or may be, comes with the welcome.
   const timeUnknown = bare || (awaitingFirstSync && frozen);
   // The status pill renders only after a non-live sync state has held past the grace window, so a
@@ -1571,7 +1580,7 @@ export function LiveGame({
   const completedAt = store.completedAt;
   const finished = useMemo(
     () =>
-      showEndgame && inShell && completedAt !== null && !awaitingFirstSync
+      showEndgame && inShell && completedAt !== null && whoIsKnown
         ? {
             gameId,
             completedAt,
@@ -1584,7 +1593,7 @@ export function LiveGame({
       showEndgame,
       inShell,
       completedAt,
-      awaitingFirstSync,
+      whoIsKnown,
       gameId,
       puzzle,
       members,
@@ -1597,6 +1606,18 @@ export function LiveGame({
     source: analysisSource,
     enabled: showEndgame,
   });
+  // The board the play log ends on, which is the one the welcome brings. One map for both, so nothing drawn
+  // from it is drawn again when the welcome comes.
+  const lastLetters = useMemo(
+    () =>
+      endgame.kind === "play" ? lettersLeft(endgame.keystrokes.events) : null,
+    [endgame],
+  );
+  const endgameLetters =
+    lastLetters !== null &&
+    (awaitingFirstSync || sameLetters(lastLetters, fills))
+      ? lastLetters
+      : fills;
   // A TV showing the room stages the titles; this page stays quiet (endgame/titles/scene.ts).
   const tvInRoom = useTvInRoom(store);
   // The endgame's clock in the toolbar's time pill: the solve time of the moment its board
@@ -1871,14 +1892,15 @@ export function LiveGame({
         <GameToolbar
           title={title}
           timer={
-            timeUnknown
+            timeUnknown && endgameClock === null
               ? null
               : formatDuration(
                   showEndgame && endgameClock !== null ? endgameClock : elapsed,
                 )
           }
           done={store.status === "completed"}
-          members={members}
+          // Who is here now is the welcome's to say.
+          members={awaitingFirstSync ? NOBODY : members}
           selfId={ready.selfId}
           shareUrl={shareUrl}
           inviteCode={code}
@@ -1935,12 +1957,16 @@ export function LiveGame({
           // On a finish seen live the solve as it stood hands over to it, and today's completion
           // drawing plays on its board. A room opened finished opens at rest.
           <Endgame
-            // Everyone's names and colours come with the welcome, and so may a TV's: until then there is
-            // nothing to draw with, whatever has answered.
-            data={awaitingFirstSync ? ENDGAME_LOADING : endgame}
+            // Without the play log the letters come with the welcome, and without everyone's names and
+            // colours from the first answer, so do those: until then there is nothing to draw with.
+            data={
+              whoIsKnown && (endgame.kind === "play" || !awaitingFirstSync)
+                ? endgame
+                : ENDGAME_LOADING
+            }
             puzzle={puzzle}
             members={members}
-            letters={fills}
+            letters={endgameLetters}
             reactions={reactions}
             reactionSet={reactionSet}
             clue={activeClue}

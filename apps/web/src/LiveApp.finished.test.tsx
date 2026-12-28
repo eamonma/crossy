@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "./ui/useTheme";
 import { createMockIdentity } from "./identity";
 import { forgetEndings, noteEnding, noteOngoing } from "./domain/ending";
+import { UNKNOWN_COLOR } from "./endgame/people";
 import { LiveApp } from "./LiveApp";
 
 const API = "https://api.test";
@@ -131,6 +132,11 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+/** Until the player has drawn its frames and stands. */
+const still = () =>
+  act(async () => {
+    await new Promise((done) => setTimeout(done, 120));
+  });
 const open = () =>
   act(async () =>
     root.render(
@@ -223,6 +229,14 @@ const finish = async () => {
 };
 
 const DONE = { ...VIEW, completedAt: AT, abandonedAt: null };
+/** The same from a server that says who is who. */
+const NAMED = {
+  ...DONE,
+  members: [
+    { ...VIEW.members[0], displayName: "Ada", color: "#3e63dd" },
+    { ...VIEW.members[1], displayName: "Grace", color: "#e5484d" },
+  ].map((m) => ({ ...m, avatarUrl: null })),
+};
 const ENDED = { ...VIEW, completedAt: null, abandonedAt: AT };
 const ONGOING = { ...VIEW, completedAt: null, abandonedAt: null };
 
@@ -320,6 +334,103 @@ describe("a room opened finished", () => {
     expect(asked).not.toContain("/keystrokes");
     await welcome("abandoned");
     expect(clock()).toBe("21:40");
+  });
+});
+
+describe("a finished room whose first answer says who is who", () => {
+  const drawn = async () => {
+    await open();
+    await answer("", NAMED);
+    expect(letters().join("")).toBe("");
+    await answer("/keystrokes", LOG);
+    await answer("/picks", PICKS);
+    await still();
+  };
+  const fills = () =>
+    [...host.querySelectorAll("[data-wash]")].map((el) =>
+      el.getAttribute("fill"),
+    );
+
+  it("INV-3: is drawn whole before the welcome, and plays nothing", async () => {
+    await drawn();
+    expect(letters()).toEqual(["H", "I"]);
+    expect(coloured()).toEqual([true, true]);
+    expect(new Set(fills()).size).toBe(2);
+    expect(ceremony()).toBe(false);
+    // Its time and who is here now are the welcome's.
+    expect(clock()).toBeNull();
+    expect(host.querySelector("[data-part=presence]")).toBeNull();
+  });
+
+  it("INV-3: does not change in any way when the welcome comes", async () => {
+    await drawn();
+    const before = endgame()!.innerHTML;
+    const board = host.querySelector(".eg-board");
+    await welcome("completed");
+    await still();
+    expect(endgame()!.innerHTML).toBe(before);
+    expect(host.querySelector(".eg-board")).toBe(board);
+    expect(ceremony()).toBe(false);
+    expect(clock()).toBe("21:40");
+    expect(host.querySelector("[data-part=presence]")).not.toBeNull();
+  });
+
+  it("takes the welcome's word where the two differ", async () => {
+    await open();
+    const [ada, grace] = NAMED.members;
+    await answer("", {
+      ...NAMED,
+      members: [ada, { ...grace, color: "#3e63dd" }],
+    });
+    await answer("/keystrokes", LOG);
+    await answer("/picks", PICKS);
+    await still();
+    expect(new Set(fills()).size).toBe(1);
+    await welcome("completed");
+    await still();
+    expect(new Set(fills()).size).toBe(2);
+  });
+
+  it("draws somebody it does not name in a neutral, as the welcome leaves them", async () => {
+    await open();
+    await answer("", NAMED);
+    await answer("/keystrokes", {
+      ...LOG,
+      events: [LOG.events[0], { ...LOG.events[1], userId: "gone" }],
+    });
+    await answer("/picks", PICKS);
+    await still();
+    expect(fills()[1]).toBe(UNKNOWN_COLOR);
+    const before = endgame()!.innerHTML;
+    await welcome("completed");
+    await still();
+    expect(endgame()!.innerHTML).toBe(before);
+  });
+
+  it("for somebody who came after the finish still waits for the welcome, which has the letters", async () => {
+    await open();
+    await answer("", NAMED);
+    await answer("/keystrokes", { error: "NOT_PARTICIPANT" }, 403);
+    await answer("/picks", PICKS);
+    expect(endgame()?.dataset["form"]).toBe("loading");
+    await welcome("completed");
+    await still();
+    expect(letters()).toEqual(["H", "I"]);
+  });
+
+  it("waits for the welcome where anybody is not said", async () => {
+    await open();
+    const [ada, grace] = NAMED.members;
+    await answer("", {
+      ...NAMED,
+      members: [ada, { ...grace, color: undefined }],
+    });
+    await answer("/keystrokes", LOG);
+    await answer("/picks", PICKS);
+    expect(letters().join("")).toBe("");
+    await welcome("completed");
+    await still();
+    expect(coloured()).toEqual([true, true]);
   });
 });
 
