@@ -12,7 +12,7 @@ import {
   isFilledIn,
   readAskRequest,
   readMuteAsks,
-  readVisitedAsk,
+  readEndAsks,
   wireColorForSlot,
 } from "@crossy/protocol";
 import type {
@@ -503,7 +503,7 @@ export function asksRoom(o: AsksOptions): AsksRoom {
           : json({ gameId: ASKS_GAME, role: "solver" });
       }
       if (path === `/games/${ASKS_GAME}/asks/visited`) {
-        const visit = readVisitedAsk(body);
+        const visit = readEndAsks(body);
         if (visit === null) return json({ error: "VALIDATION" }, 400);
         keep((kept) => {
           kept.asks = kept.asks.filter(
