@@ -34,10 +34,12 @@ const state = (page: Page) =>
     };
   });
 
-/** Wait for the play on this page to come to that moment. Looked for every frame, since each is short. */
-const reach = (page: Page, moment: Moment): Promise<unknown> =>
+/** Wait for the play on this page to come to that moment. Looked for every frame, since each is short. The
+ * end is within `near` pixels of the last row: a page that follows a TV and runs behind is taken to the
+ * finish without playing the last of the way. */
+const reach = (page: Page, moment: Moment, near = 2): Promise<unknown> =>
   page.waitForFunction(
-    (m) => {
+    ({ m, near }) => {
       const log = document.querySelector<HTMLElement>(".ec-page")!;
       if (document.querySelector(".er-board[data-playing]") === null)
         return false;
@@ -47,12 +49,12 @@ const reach = (page: Page, moment: Moment): Promise<unknown> =>
       const tick = log.querySelector(".ec-tick")!.getBoundingClientRect();
       const row = last.getBoundingClientRect();
       // The last row stands on the line, or above it where the page can go no further.
-      const over = row.top - tick.top < 2;
+      const over = row.top - tick.top < near;
       if (m === "start") return log.scrollTop < 1;
       if (m === "end") return over;
       return log.scrollTop > 60 && row.top - tick.top > 60;
     },
-    moment,
+    { m: moment, near },
     { polling: "raf", timeout: 60_000 },
   );
 
@@ -68,6 +70,7 @@ type Act = (page: Page, at: { x: number; y: number }) => Promise<void>;
 const HANDS: Readonly<Record<string, Act>> = {
   "a small wheel down": (page) => page.mouse.wheel(0, 20),
   "a small wheel up": (page) => page.mouse.wheel(0, -20),
+  "one turn of a wheel": (page) => page.mouse.wheel(0, 120),
   "a mouse's small drag": async (page, { x, y }) => {
     await page.mouse.move(x, y);
     await page.mouse.down();
@@ -197,6 +200,20 @@ test.describe("in a room with a TV", () => {
       await expect(page.locator(".er-play")).toBeVisible({ timeout: 30_000 });
     const mover = tv.locator(".tv-mover");
     const at = await overLog(bo);
+    // What the room heard, as Ada's page hears it: whose, and how.
+    type Heard = { by: string; via: string };
+    await ada.evaluate(() => {
+      const heard: Heard[] = [];
+      (window as unknown as { __heard: Heard[] }).__heard = heard;
+      window.__crossy!.store.subscribeRoomFeed((f) => {
+        if (f.type === "playback" && f.via !== "cue")
+          heard.push({ by: f.by ?? "", via: f.via ?? "" });
+      });
+    });
+    const heard = () =>
+      ada.evaluate(() =>
+        (window as unknown as { __heard: Heard[] }).__heard.splice(0),
+      );
 
     for (const [name, act] of Object.entries(HANDS))
       for (const moment of MOMENTS) {
@@ -208,17 +225,24 @@ test.describe("in a room with a TV", () => {
         }).toPass();
         if (moment === "end") await ada.keyboard.press("ArrowLeft");
         await atRest(bo, async () => (await state(bo)).at);
+        await heard();
         await ada.locator(".er-play").click();
         await expect(mover).toHaveText("Ada pressed play");
-        await reach(bo, moment);
+        await reach(bo, moment, 110);
         await act(bo, at);
         const says =
           name === "a step key" ? "Bo paused" : "Bo moved the replay";
         await expect(mover, `${name}, ${moment}`).toHaveText(says, {
           timeout: 8_000,
         });
-        // And nobody else's page takes the pause for a hand of its own.
         await staysAt(async () => mover.textContent(), says, 900);
+        // One hand, let go once, and nobody else's page takes the pause for a hand of its own.
+        const [first, ...then] = await heard();
+        expect(
+          then.filter((h) => h.via !== "scrub").map((h) => h.via),
+          `${name}, ${moment}`,
+        ).toEqual([name === "a step key" ? "press" : "release"]);
+        expect(then.some((h) => h.by === first!.by)).toBe(false);
         await expect(tvRoot(tv)).toHaveAttribute("data-screening", "paused");
         for (const page of [ada, bo])
           expect((await state(page)).playing, `${name}, ${moment}`).toBe(false);

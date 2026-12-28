@@ -145,6 +145,9 @@ function makeLog(
   /** The player took it from a throw, and nobody has touched it since. */
   let taken = false;
   let timer = 0;
+  let turn = 0;
+  /** Where the page stood when a wheel or a key asked for a scroll that it has room for and has not begun. */
+  let owed: number | null = null;
 
   let up = 0;
   let speed = 0;
@@ -188,6 +191,17 @@ function makeLog(
     if (!engine.atRestOnFinish()) take();
     if (by === "hand") quiet();
   };
+  /** A hand that asks the browser to scroll, `down` the page or up. */
+  const ask = (down: boolean) => {
+    const el = box();
+    if (el === null) return;
+    asked = performance.now();
+    const room = down
+      ? el.scrollHeight - el.clientHeight - el.scrollTop
+      : el.scrollTop;
+    owed = room > 1 ? el.scrollTop : null;
+    hand();
+  };
   /** The log is where the page is: under the hand, or on its finished board. */
   const follow = () => {
     const at = box()?.scrollTop ?? 0;
@@ -204,14 +218,24 @@ function makeLog(
     inLog ? engine.frame().instant : engine.atRestOnFinish();
   const quiet = () => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(over, QUIET_MS);
+    const mine = ++turn;
+    // A busy page may come to this before it has heard of a scroll that is still running. It hears by the
+    // next frame, and a scroll starts the wait again.
+    timer = window.setTimeout(
+      () => requestAnimationFrame(() => mine === turn && over()),
+      QUIET_MS,
+    );
   };
 
   /** The page has come to rest under a hand. */
   const over = () => {
     window.clearTimeout(timer);
+    turn++;
     const el = box();
     if (el === null || by !== "hand" || fingers > 0 || dragging) return;
+    // Let go before the browser has begun, and the hand would be told of twice: where it was, and where it went.
+    if (owed !== null && performance.now() - asked < ASKED_MS) return quiet();
+    owed = null;
     const at = el.scrollTop;
     const rest = restOf(p, at);
     // The snap has done this already, but for a page taken from the player on its way, or let go by a mouse.
@@ -233,6 +257,7 @@ function makeLog(
     const el = box();
     if (el === null) return;
     const at = el.scrollTop;
+    if (owed !== null && Math.abs(at - owed) >= 1) owed = null;
     if (by === "player") {
       // What the player wrote comes back as a scroll of its own.
       if (Math.abs(at - Math.round(last)) <= 1.5) return;
@@ -366,6 +391,8 @@ function makeLog(
       loose = false;
       last = NaN;
       window.clearTimeout(timer);
+      turn++;
+      owed = null;
       taken = true;
       asked = -Infinity;
       el.style.overflowY = "hidden";
@@ -405,15 +432,12 @@ function makeLog(
       if (el === null) return;
       // Before the browser scrolls for either: a page on its way under the player stops where it is.
       const wheel = (e: WheelEvent) => {
-        if (e.ctrlKey || e.deltaY === 0) return;
-        asked = performance.now();
-        hand();
+        if (!e.ctrlKey && e.deltaY !== 0) ask(e.deltaY > 0);
       };
       const key = (e: KeyboardEvent) => {
         if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-        if (!/^(Page(Up|Down)|Home|End)$/.test(e.key)) return;
-        asked = performance.now();
-        hand();
+        if (/^(PageDown|End)$/.test(e.key)) ask(true);
+        else if (/^(PageUp|Home)$/.test(e.key)) ask(false);
       };
       const down = (e: TouchEvent) => (fingers = e.touches.length);
       const lift = (e: TouchEvent) => {
@@ -430,6 +454,7 @@ function makeLog(
       el.addEventListener("touchcancel", lift, passive);
       return () => {
         window.clearTimeout(timer);
+        turn++;
         el.removeEventListener("scroll", scrolled);
         el.removeEventListener("scrollend", over);
         el.removeEventListener("wheel", wheel);

@@ -1484,9 +1484,16 @@ export class EndgamePlayer {
    * handle call it is only `act`. */
   private gesture(act: () => void, touch: () => Touch | null): void {
     if (this.depth > 0) return act();
-    this.quietly(act);
+    this.depth++;
+    try {
+      act();
+    } finally {
+      this.depth--;
+    }
+    // Whose it was goes first. A row that changed is play's own to a listener that has heard of no hand.
     const t = touch();
     if (t) for (const l of [...this.handleListeners]) l(t);
+    this.tellMoved();
   }
 
   /** `act` with no touch, and its row or state change told once at the end. */

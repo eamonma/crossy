@@ -9,6 +9,8 @@ interface RoomFrame {
   readonly type: string;
   readonly row?: number;
   readonly playback?: { readonly row: number } | null;
+  readonly by?: string;
+  readonly via?: string;
 }
 export interface RoomStore {
   readonly sync: string;

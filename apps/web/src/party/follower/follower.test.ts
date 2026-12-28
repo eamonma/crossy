@@ -390,6 +390,28 @@ describe("following", () => {
     expect(r.engine.handle.state).toBe("paused");
   });
 
+  it("§9a: a hand that stops the log further down than it was going is a hand, and not play reaching a pick", () => {
+    const r = rig();
+    const pick = r.log.rows.indexOf("pick", 1);
+    r.feed.push(snapshot(null, 1));
+    run(1);
+    // From the end row, on its way up to where the room plays from.
+    r.feed.push(r.notice({ row: 0, state: "playing" }));
+    run(WEB_TIMING.glideMs / 1000 + 0.2);
+    r.feed.push(r.notice({ row: pick + 4, state: "paused" }));
+    run(1);
+    r.feed.push(r.notice({ row: pick - 1, state: "playing" }));
+    run(0.1);
+    const { y } = r.engine.frame();
+    expect(y).toBeGreaterThan(r.told(pick));
+    r.engine.dragTo(y);
+    expect(r.engine.frame()).toMatchObject({ y, instant: true });
+    r.engine.release();
+    run(0.5);
+    expect(r.feed.sent.map((m) => m.via)).toEqual(["scrub", "release"]);
+    expect(r.feed.sent.at(-1)!.row).toBe(r.log.toShared[Math.round(y)]);
+  });
+
   it("§9a: a hand that takes the replay to its end moves the room there, and stays in it", () => {
     const r = rig();
     r.feed.push(snapshot(null, 1));

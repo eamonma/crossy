@@ -12,7 +12,8 @@
 //                      already: nothing. With a word open, the log plays when the word closes.
 //   pause()            pause, as the play button does. With a word open: take that back.
 //   subscribe(fn)      fn(null) when row or state changed (play reports each row it passes, not
-//                      each frame); fn(touch) when the person did something. Returns a cancel.
+//                      each frame); fn(touch) when the person did something, before the fn(null)
+//                      for what it changed. Returns a cancel.
 //
 // Calls through the handle never emit touches, so a player that follows someone never echoes
 // them. Only the person's gestures do, each exactly one (the web's mapping):
