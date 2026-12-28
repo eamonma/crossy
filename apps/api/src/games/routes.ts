@@ -7,10 +7,12 @@
 // live board is still not part of any view here: it arrives on the WebSocket `welcome`
 // (PROTOCOL.md §2), and this module never selects the board column.
 import { Hono } from "hono";
-import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { Copy } from "@crossy/copy/server";
 import {
+  assignRoomColors,
+  colorForUser,
   deriveMask,
   isAndroid,
   isSlot,
@@ -178,6 +180,12 @@ export interface GameView {
      * and the live roster cannot drift. Never an email; no client can derive one (INV-6 spirit).
      */
     readonly avatarUrl: string | null;
+    /**
+     * Who they are on a finished board, once the game is over and for a member alone: what `welcome` says
+     * of them, by the same rules over the same rows (PROTOCOL.md section 12).
+     */
+    readonly displayName?: string;
+    readonly color?: string;
   }[];
   readonly session: { readonly ws: string };
   /**
@@ -365,6 +373,7 @@ export async function loadGameView(
       madeBy: schema.puzzles.madeBy,
       completedAt: schema.gameState.completedAt,
       abandonedAt: schema.gameState.abandonedAt,
+      crewSlots: schema.games.crewSlots,
     })
     .from(schema.games)
     .innerJoin(
@@ -380,7 +389,7 @@ export async function loadGameView(
   if (found.length === 0) return null;
   const game = found[0]!;
 
-  // Join users for the avatar URL only (INV-6-safe display field). The inner join on user_id
+  // Join users for the avatar URL and the name only (INV-6-safe display fields). The inner join on user_id
   // drops no member row: every membership references a users row that the JIT upsert has
   // materialized. avatar is the resolved URL, never an email (the port hashed it), so this view
   // exposes no email.
@@ -389,17 +398,36 @@ export async function loadGameView(
       userId: schema.memberships.userId,
       role: schema.memberships.role,
       joinedAt: schema.memberships.joinedAt,
+      slot: schema.memberships.slot,
       avatarUrl: schema.users.avatar,
+      displayName: schema.users.displayName,
     })
     .from(schema.memberships)
     .innerJoin(schema.users, eq(schema.users.userId, schema.memberships.userId))
-    .where(eq(schema.memberships.gameId, gameId));
+    .where(eq(schema.memberships.gameId, gameId))
+    // The order `welcome` has them in, so a client that drew from this has nothing to put in another.
+    .orderBy(asc(schema.memberships.joinedAt), asc(schema.memberships.userId));
 
   // INV-6: project the server snapshot to its client shape. `puzzle` is typed
   // `ClientPuzzle`, so no solution can be attached; the type is the guarantee, not a strip.
   const puzzle: ClientPuzzle = toClientPuzzle(
     game.puzzleSnapshot as ServerPuzzle,
   );
+
+  // The colours the session gives the same people (packages/protocol, D28, D37, D40), so the board a
+  // client paints from this is the one it has when `welcome` comes. A seat reads the view with no viewer.
+  const isOver = game.completedAt !== null || game.abandonedAt !== null;
+  const colors =
+    isOver && viewer !== null
+      ? assignRoomColors(
+          members.map(({ userId, joinedAt, slot }) => ({
+            userId,
+            joinedAt: joinedAt.toISOString(),
+            slot,
+          })),
+          game.crewSlots ?? {},
+        )
+      : null;
 
   const view: GameView = {
     gameId: game.gameId,
@@ -415,6 +443,10 @@ export async function loadGameView(
       role: m.role,
       joinedAt: m.joinedAt.toISOString(),
       avatarUrl: m.avatarUrl,
+      ...(colors !== null && {
+        displayName: m.displayName ?? Copy.common.someone,
+        color: colors.get(m.userId) ?? colorForUser(m.userId),
+      }),
     })),
     session: { ws: `${deps.sessionWsBase}/games/${game.gameId}/ws` },
     completedAt: game.completedAt?.toISOString() ?? null,

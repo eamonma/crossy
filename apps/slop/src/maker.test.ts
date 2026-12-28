@@ -170,6 +170,9 @@ const over = (askId: string): Promise<Job> =>
     const job = await db.job(askId);
     return job !== undefined && job.finished_at !== null && job;
   });
+/** The log has it, or soon does: a job is over in the table a moment before the maker says why. */
+const told = (what: string | RegExp): Promise<void> =>
+  vi.waitFor(() => expect(lines.join("\n")).toMatch(what), 5000);
 const tick = (ms = 100): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -439,7 +442,7 @@ describe("a maker that goes, and another that carries on", () => {
       failed: "unfinished",
     });
     expect(starts).toBe(2);
-    expect(lines.join("\n")).toContain("why=tooOften");
+    await told("why=tooOften");
     expect(lines.join("\n")).not.toContain("PIGEON");
   });
 });
@@ -574,7 +577,7 @@ describe("what ends a puzzle", () => {
     });
     expect(await over(askId)).toMatchObject({ state: "failed" });
     expect(tasks()).toEqual([]);
-    expect(lines.join("\n")).toContain("in=pay");
+    await told("in=pay");
     expect(lines.join("\n")).not.toContain("PIGEON");
   });
 
@@ -607,7 +610,7 @@ describe("what ends a puzzle", () => {
       failed: "unfinished",
     });
     expect(tasks()).toEqual([]);
-    expect(lines.join("\n")).toContain("slop spending code=monthFull");
+    await told("slop spending code=monthFull");
   });
 
   it("the most it may use: no call past it", async () => {
@@ -620,7 +623,7 @@ describe("what ends a puzzle", () => {
       document: null,
     });
     expect(tasks()).toEqual(["words", "pick"]);
-    expect(lines.join("\n")).toContain("why=overBudget");
+    await told("why=overBudget");
   });
 
   it("three minutes, wherever they went: in the line, in a call, or with a maker that died", async () => {
@@ -637,10 +640,8 @@ describe("what ends a puzzle", () => {
       });
     expect(await db.calls(waited)).toEqual([]);
     expect(tasks()).toEqual(["words", "pick"]);
-    expect(lines.join("\n")).toContain(`ask=${waited} why=outOfTime`);
-    expect(lines.join("\n")).toMatch(
-      new RegExp(`ask=${nearly} step=pick .*why=outOfTime`),
-    );
+    await told(`ask=${waited} why=outOfTime`);
+    await told(new RegExp(`ask=${nearly} step=pick .*why=outOfTime`));
   });
 
   it("the model will not take the words: refused, and nothing of them is told", async () => {

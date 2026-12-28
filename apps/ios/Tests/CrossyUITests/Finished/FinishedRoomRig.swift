@@ -190,15 +190,21 @@
 
         // MARK: - What a server sends
 
-        private static func welcome(_ fixture: EndgameFixture, here: Int) -> WelcomeMessage {
+        static let completedAt = "2026-07-07T19:32:11Z"
+
+        /// The room as its socket first says it. Not finished, it wants its last letter.
+        static func welcome(_ fixture: EndgameFixture, here: Int, finished: Bool = true) -> WelcomeMessage {
             let byCell = Dictionary(
                 fixture.keystrokes.events.map { ($0.cell, $0.userId) }, uniquingKeysWith: { $1 })
+            let last = fixture.keystrokes.events.last?.cell
             return WelcomeMessage(
                 protocolVersion: 1, selfIdentity: .init(userId: fixture.members.first?.userId ?? "you", role: .host),
                 board: Board(
-                    seq: fixture.letters.count, status: .completed, firstFillAt: "2026-07-07T19:02:11Z",
-                    completedAt: "2026-07-07T19:32:11Z", abandonedAt: nil,
-                    cells: (0..<fixture.puzzle.cellCount).map { Cell(v: fixture.letters[$0], by: byCell[$0]) },
+                    seq: fixture.letters.count, status: finished ? .completed : .ongoing,
+                    firstFillAt: "2026-07-07T19:02:11Z", completedAt: finished ? completedAt : nil, abandonedAt: nil,
+                    cells: (0..<fixture.puzzle.cellCount).map {
+                        !finished && $0 == last ? Cell(v: nil, by: nil) : Cell(v: fixture.letters[$0], by: byCell[$0])
+                    },
                     participants: fixture.members.enumerated().map { i, m in
                         Participant(
                             userId: m.userId, displayName: m.name, avatarUrl: nil, color: m.wireColor,
@@ -206,7 +212,7 @@
                     }, cursors: [], recentCommandIds: [], stats: nil))
         }
 
-        private static func json(_ k: EndgameKeystrokes) -> Data {
+        static func json(_ k: EndgameKeystrokes) -> Data {
             let body: [String: Any] = [
                 "durationSeconds": k.durationSeconds,
                 "events": k.events.map { e -> [String: Any] in
@@ -222,7 +228,7 @@
             return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
         }
 
-        private static func json(_ picks: [EndgamePick], titles: [EndgameTitle], people: [EndgamePersonality]) -> Data {
+        static func json(_ picks: [EndgamePick], titles: [EndgameTitle], people: [EndgamePersonality]) -> Data {
             func value(_ json: EndgameJSON) -> Any {
                 switch json {
                 case .string(let s): return s

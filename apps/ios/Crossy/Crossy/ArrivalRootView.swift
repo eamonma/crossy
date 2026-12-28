@@ -119,6 +119,9 @@ struct ArrivalRootView: View {
     /// pushes can be staged in the two navigating tabs, and a stale seed must never
     /// dress the wrong room.
     @State private var roomSeeds: [String: RoomArrivalSeed] = [:]
+    /// Whether each game was over, as whatever was pressed to go in said it: a card, a crew's row, a puzzle
+    /// on its table. A game nothing here has spoken of has none.
+    @State private var roomEndings: [String: GameEnding] = [:]
     /// A code-join staged for after the sheet melts back into the Join capsule
     /// (slice 2): join success dismisses the sheet, and the room pushes only when
     /// the sheet's dismissal completes (the sheet's .onDisappear), so the read is
@@ -383,6 +386,7 @@ struct ArrivalRootView: View {
                 roomZoomSourceID = nil
                 roomSeeds.removeAll()
                 askedAbout = nil
+                roomEndings.removeAll()
                 pendingJoinGameId = nil
                 // Onboarding is per sign-in: drop the sheet and re-arm the one-shot so the
                 // next sign-in (possibly a different, nameless account) checks /me afresh.
@@ -597,9 +601,9 @@ struct ArrivalRootView: View {
                             // frame and the goo plays on live data. Keyed by gameId,
                             // read at construction, cleared on sign-out.
                             roomSeeds[room.gameId] = RoomArrivalSeed(
-                                members: room.members, inviteCode: room.inviteCode,
-                                completedAt: room.completedAt,
-                                abandonedAt: room.abandonedAt)
+                                members: room.members, inviteCode: room.inviteCode)
+                            roomEndings[room.gameId] = GameEnding(
+                                completedAt: room.completedAt, abandonedAt: room.abandonedAt)
                             arrival = nil
                             path.append(roomRoute(for: room.gameId, opening: opening))
                         },
@@ -912,7 +916,9 @@ struct ArrivalRootView: View {
                     // deep link or a code-join (no card), which keeps the one-beat
                     // arrival. RealRoom seeds the store's roster and the share
                     // payload from it before the REST fetch.
+                    me: model.session.userId,
                     seed: roomSeeds[gameId],
+                    ending: roomEndings[gameId] ?? .unsaid,
                     opening: opening,
                     askedAbout: askedAbout?.gameId == gameId ? askedAbout?.clue : nil,
                     navigationPrefs: { typingPrefs.navigationPrefs },
@@ -1087,7 +1093,8 @@ struct ArrivalRootView: View {
         let turnOn: (() -> Void)? = notifications.canAsk ? { notifications.ask() } : nil
         return CrewPageScreen(
             crewId: crewId, crews: model.crews, zoom: RoomZoomSource(namespace: roomZoom),
-            onRoom: openCrewRoom(_:), onWait: openCrewWait(_:), onStart: startPuzzle(for:),
+            onRoom: { openCrewRoom($0) }, onSolved: { openCrewRoom($0, solvedAt: $1) },
+            onWait: openCrewWait(_:), onStart: startPuzzle(for:),
             onShare: shareCrewLink(_:), onHome: { path.removeAll() },
             onFloor: { path.append(.crewFloor($0)) }, onNotificationSettings: settings, onTurnOnNotifications: turnOn
         )
@@ -1098,7 +1105,7 @@ struct ArrivalRootView: View {
     }
 
     private func crewFloor(_ crewId: String) -> some View {
-        CrewFloorScreen(crewId: crewId, crews: model.crews, onRoom: openCrewRoom(_:))
+        CrewFloorScreen(crewId: crewId, crews: model.crews, onSolved: { openCrewRoom($0, solvedAt: $1) })
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .background(FloorPopHold())
@@ -1118,8 +1125,9 @@ struct ArrivalRootView: View {
     }
 
     /// Into a crew's room, out of the picture that was pressed where there is one on screen.
-    private func openCrewRoom(_ gameId: String) {
+    private func openCrewRoom(_ gameId: String, solvedAt: String? = nil) {
         sheets.close()
+        if let solvedAt { roomEndings[gameId] = .completed(at: solvedAt) }
         // Already in: its notification was still on the lock screen.
         if openGame == gameId { return }
         arrival = CrewsArrival(

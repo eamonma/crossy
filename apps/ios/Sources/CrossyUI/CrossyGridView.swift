@@ -100,6 +100,7 @@ public struct CrossyGridView: View {
     private var hold: BoardHold?
     /// Stepping back from the board to everyone round it (Around/). Nil where there is no room to.
     private var around: AroundBoard?
+    private var isBare = false
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -206,6 +207,13 @@ public struct CrossyGridView: View {
         _camera = State(initialValue: initialCamera)
     }
 
+    /// The squares and their numbers, with nothing in them (FinishedOpening).
+    func bare(_ isBare: Bool) -> CrossyGridView {
+        var view = self
+        view.isBare = isBare
+        return view
+    }
+
     /// The same board, with everyone round it to step back to.
     func around(_ around: AroundBoard?) -> CrossyGridView {
         var view = self
@@ -236,10 +244,15 @@ public struct CrossyGridView: View {
             let picture = aroundPicture(camera)
             let drawn = picture.map { camera.steppedBack($0.back, depth: $0.motion.depth, cols: puzzle.cols) } ?? camera
             let light = around?.model.light
-            let stored = GridFrame(
-                store: store, puzzle: puzzle,
-                selection: selection, ground: ground,
-                crossReference: crossReference, pencilOn: pencilOn)
+            let stored =
+                isBare
+                ? GridFrame(
+                    puzzle: puzzle, values: [:], selection: nil, cursors: [], participants: [],
+                    selfUserId: nil, ground: ground)
+                : GridFrame(
+                    store: store, puzzle: puzzle,
+                    selection: selection, ground: ground,
+                    crossReference: crossReference, pencilOn: pencilOn)
             // An open rebus entry previews in its square (design/solve/REBUS.md R7).
             let frame: GridFrame =
                 rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored
@@ -253,7 +266,7 @@ public struct CrossyGridView: View {
             // falling back to the sequenced event log's last writer otherwise. ID-1
             // gated inside GridMosaic. Snapshotted in body like GridFrame so
             // @Observable registers the reads.
-            let mosaic: MosaicWash? = mosaicStartedAt.flatMap { startedAt -> MosaicWash? in
+            let mosaic: MosaicWash? = (isBare ? nil : mosaicStartedAt).flatMap { startedAt -> MosaicWash? in
                 let wash = MosaicWash(
                     colors: GridMosaic.colors(
                         writers: mosaicOwners
