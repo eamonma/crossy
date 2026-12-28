@@ -225,6 +225,12 @@ frame, so in forward play the flash (section 4) always plays.
   board one row down from the top, and past that wherever it was going. While the page moves past the last
   row nothing on it is set again, and the board is not drawn. A press, a step or a screen reader moves the
   page on one critically damped spring, which a finger takes over where it is.
+- **The web scrolls as the browser does.** Paper is a scroll box of one length (`useLogScroll.ts`), and a
+  wheel, a trackpad and a finger are the browser's own. Scroll snapping puts a row on the line in the log
+  and Finished board one row down from the top. What follows is one snap area taller than the page, so it
+  rests anywhere. Play, a step and a key write the scroll position frame by frame with snapping off, and
+  any hand takes the page from them. Going past the last row sets no style and lays nothing out. The page
+  keeps what it cannot scroll (`overscroll-behavior: contain`), so the window never moves.
 - **The log takes one gesture.** A drag scrolls wherever it starts: on a word's
   squares, a time, a clue tag, a sentence or a gap. A touch becomes a drag at 6 pt of
   travel, and a touch that became a drag never opens a word or moves the position on
@@ -902,13 +908,12 @@ board keeps its place. Paper, Story and the clue page are one column in one fram
 - A header line, set only by Story and the clue page. Paper's rows and margin rule run to
   the column's top; its name is spoken only.
 - The margin rule, with the times hung right-aligned before it and the content past it.
-- Under the column, once the titles are over and only for an account with crews, stands what
-  comes next: the invitation that follows this finish, or the next puzzle for the same people
-  (`crews/FinishOffer.tsx`, PROTOCOL.md section 12d). The column's own frame is measured without
-  it, so the rows keep their line. On a phone it is there only while the room rests on its
-  finished board, as the titles' row is.
+- After Finished board, once the titles are over, come what everyone was like and, only for an
+  account with crews, what comes next: the invitation that follows this finish, or the next puzzle
+  for the same people (`crews/FinishOffer.tsx`, PROTOCOL.md section 12d). Both are rows of the log
+  (ENDGAME.md 5.10).
 - The tick: a short ink stroke out of the column's edge at the line, at about half the
-  page's height. It never moves.
+  page's height. It stands still through the log, and goes up with Finished board past it.
 - The caption room over the top of the page (2.5) on a desktop; on a phone the one-line
   strip over the column's top (2.8).
 - One row rhythm for moments and goes: 52 px rows on a desktop, 48 on a phone. Sentences at

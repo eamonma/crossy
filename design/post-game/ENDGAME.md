@@ -1180,7 +1180,7 @@ away.
   lets the end run on below.
 - **Scrolling past Finished board changes nothing on the board**, which stays finished with whoever is lit.
   Scrolling up from it goes back through the solve. The two are one page under one finger, and a throw
-  down stops at the end of the page, a throw up at Finished board.
+  goes from either into the other.
 - **Off the finish** what follows waits under the last row and takes no press or focus of its own. A
   press on it goes to the finish.
 - **The next puzzle is a row**: the crew's table where a row has its time, the words where a row's start,
@@ -1188,15 +1188,18 @@ away.
   takes its place.
 - **The order for a screen reader** is Finished board, the words, the next puzzle, then the controls.
 
-On an iPhone the system's own scroll view moves the page, so the finger's speed goes on through the join
-between the log and what follows, and the end of the page stretches and springs back
-(`EndgamePageScroll.swift`, ENDGAME-SURFACE section 2.4). The next puzzle there has its question at the
-rows' size in semibold and the crew pages' buttons under it: the first filled with ink, the rest quiet
-capsules, each a finger tall. It has no picture.
+The device's own scrolling moves the page, so the finger's speed goes on through the join between the log
+and what follows (ENDGAME-SURFACE section 2.4). The next puzzle has its question at the rows' size and the
+buttons of the crew pages under it: the first filled with ink, the rest quiet, each a finger tall.
 
-On the web this is `logScroll.ts` (the arithmetic) and `Tail.tsx`. The picks' list goes on the same way
-and opens at the same place. On a phone's page shorter than the room needs, the board gives up height at
-rest and scrolls, and takes it back once the log has been left alone somewhere else.
+On an iPhone that is `EndgamePageScroll.swift`. The end of the page stretches and springs back, and the
+next puzzle has no picture.
+
+On the web it is `logScroll.ts` (the arithmetic), `useLogScroll.ts` (the scroll box and who has it) and
+`Tail.tsx` (what follows, and a pressed row held in its place). The picks' list goes on the same way and
+opens at the same place. On a phone's page shorter than the room needs, the board gives up height at rest
+and scrolls. It takes the height back once the page is still somewhere else, never while a hand or a throw
+is moving it.
 
 ## 6. Sentences
 
