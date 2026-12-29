@@ -7,8 +7,11 @@ import crossy.api.DeviceOutcome
 import crossy.api.PushLedger
 import crossy.api.PushLedgerStore
 import crossy.api.PushRegistrar
+import crossy.protocol.AskNotification
+import crossy.protocol.ClueName
 import crossy.protocol.CrewNotification
 import crossy.protocol.CrewNotification.Answer
+import crossy.protocol.Direction
 import crossy.protocol.PushToken
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +50,28 @@ class PhoneNotificationsTests {
         }
         override fun shown() = up.keys.toList()
         override fun takeAway(ids: Collection<String>) = ids.forEach { up.remove(it) }
+
+        var asks = true
+        val asked = linkedMapOf<String, AskNotification>()
+        var drawn = 0
+        override fun takesAsks() = asks
+        override fun show(ask: AskNotification) {
+            asked[ask.gameId] = ask
+            drawn += 1
+        }
+        override fun shownAsks() = asked.mapValues { it.value.at }
+        override fun takeAwayAsks(gameIds: Collection<String>) = gameIds.forEach { asked.remove(it) }
+    }
+
+    private class Asks : AsksPort {
+        var waits: Set<String>? = emptySet()
+        var writes = true
+        val muted = mutableListOf<String>()
+        override suspend fun rooms() = waits
+        override suspend fun mute(gameId: String): Boolean {
+            muted += gameId
+            return writes
+        }
     }
 
     private class Server : InvitationsPort {
@@ -69,6 +94,7 @@ class PhoneNotificationsTests {
 
     private val phone = Phone()
     private val server = Server()
+    private val asks = Asks()
 
     private fun started(): PhoneNotifications {
         val scope = CoroutineScope(Dispatchers.Unconfined)
@@ -77,7 +103,7 @@ class PhoneNotificationsTests {
             register = { server.account = user.value; DeviceOutcome.DONE },
             forget = { server.account = null; DeviceOutcome.DONE },
         )
-        return PhoneNotifications(scope, user, phone, registrar, server) { front }.also { it.start() }
+        return PhoneNotifications(scope, user, phone, registrar, server, asks) { front }.also { it.start() }
     }
 
     private fun PhoneNotifications.toFront() {
@@ -140,13 +166,16 @@ class PhoneNotificationsTests {
 
     /** Android has a switch for each kind of notification. */
     @Test
-    fun withInvitationsAloneTurnedOff_theAccountLetsThePhoneGo_andItCanStillFollowARoom_PROTOCOL12d() = run {
+    fun withInvitationsAndQuestionsTurnedOff_theAccountLetsThePhoneGo_andItCanStillFollowARoom_PROTOCOL12d() = run {
         val it = started()
         it.toFront()
         it.gave(token)
         phone.invitations = false
         it.toFront()
         assertTrue(it.isRefused)
+        assertEquals("maya", server.account, "somebody may still ask about a clue")
+        phone.asks = false
+        it.toFront()
         assertNull(server.account)
         assertEquals(token, it.token)
         phone.invitations = true
@@ -248,6 +277,100 @@ class PhoneNotificationsTests {
         server.waits = setOf("i-2", "i-9")
         it.toFront()
         assertEquals(listOf("i-2"), phone.shown())
+    }
+
+    // MARK: Somebody asked about a clue
+
+    private fun ask(gameId: String = "g-1", number: Int = 36, at: String = "2026-12-27T20:00:00.000Z", sound: String = "on") = mapOf(
+        "about" to "ask", "gameId" to gameId, "number" to "$number", "direction" to "down", "at" to at, "sound" to sound,
+        "title" to "Greg Olsen asked you about $number Down", "body" to "Sharp turn",
+    )
+
+    @Test
+    fun oneForEachRoom_theLastAsked_A17_PROTOCOL12h(): Unit = runBlocking {
+        val it = started()
+        it.arrived(ask())
+        it.arrived(ask("g-2"))
+        it.arrived(ask(number = 6, at = "2026-12-27T20:00:09.000Z", sound = "off"))
+        assertEquals(setOf("g-1", "g-2"), phone.asked.keys)
+        assertEquals(6, phone.asked.getValue("g-1").clue.number)
+        it.arrived(ask(number = 7, at = "2026-12-27T20:00:05.000Z"))
+        assertEquals(6, phone.asked.getValue("g-1").clue.number, "Firebase does not keep them in order")
+        assertEquals(3, phone.drawn)
+        user.value = null
+        assertTrue(phone.asked.isEmpty())
+        it.arrived(ask())
+        assertTrue(phone.asked.isEmpty())
+    }
+
+    @Test
+    fun theRoomThatIsOpenShowsNone_andAnotherDoes_A17_PROTOCOL12h(): Unit = runBlocking {
+        val it = started()
+        it.arrived(ask())
+        it.toFront()
+        it.roomOpened("g-1")
+        assertTrue(phone.asked.isEmpty(), "its person has opened the room")
+        it.arrived(ask(at = "2026-12-27T20:01:00.000Z"))
+        assertTrue(phone.asked.isEmpty())
+        it.arrived(ask("g-2"))
+        assertEquals(setOf("g-2"), phone.asked.keys)
+        // Behind another app, the room is not being looked at.
+        front = false
+        it.arrived(ask(at = "2026-12-27T20:02:00.000Z"))
+        assertEquals(setOf("g-1", "g-2"), phone.asked.keys)
+        asks.waits = setOf("g-1", "g-2")
+        it.toFront()
+        assertEquals(setOf("g-2"), phone.asked.keys)
+        it.roomLeft("g-1")
+        it.arrived(ask(at = "2026-12-27T20:03:00.000Z"))
+        assertEquals(setOf("g-1", "g-2"), phone.asked.keys)
+    }
+
+    @Test
+    fun aPressWaitsForAScreen_andIsTakenOnce_A18(): Unit = runBlocking {
+        val it = started()
+        it.arrived(ask())
+        val pressed = AskPressed("g-1", ClueName(36, Direction.DOWN))
+        it.pressed(pressed)
+        assertTrue(phone.asked.isEmpty())
+        assertEquals(pressed, it.pendingAsk)
+        it.took(pressed)
+        assertNull(it.pendingAsk)
+        it.pressed(pressed)
+        user.value = null
+        assertNull(it.pendingAsk, "a press is not for whoever signs in next")
+    }
+
+    @Test
+    fun mutingIsDoneWithTheAppClosed_andWhateverIsOpenHearsOfIt_A21(): Unit = runBlocking {
+        val heard = mutableListOf<String>()
+        val it = started()
+        it.onMuted = heard::add
+        it.arrived(ask())
+        it.muteRoom("g-1")
+        assertEquals(listOf("g-1"), asks.muted)
+        assertTrue(phone.asked.isEmpty())
+        assertEquals(listOf("g-1"), heard)
+        asks.writes = false
+        it.muteRoom("g-2")
+        assertEquals(listOf("g-1"), heard, "nothing was written")
+    }
+
+    @Test
+    fun aRoomWhereNothingWaitsLeavesTheLockScreen_A17_PROTOCOL12h(): Unit = runBlocking {
+        val it = started()
+        it.arrived(ask())
+        it.arrived(ask("g-2"))
+        asks.waits = null
+        it.toFront()
+        assertEquals(2, phone.asked.size, "nobody could say")
+        // One that is shown for a room not in home's read may have come since, so the question is put again.
+        asks.waits = setOf("g-1", "g-2")
+        it.asksWait(setOf("g-1"))
+        assertEquals(2, phone.asked.size)
+        asks.waits = setOf("g-1")
+        it.asksWait(setOf("g-1"))
+        assertEquals(setOf("g-1"), phone.asked.keys)
     }
 
     // MARK: What the source may not do

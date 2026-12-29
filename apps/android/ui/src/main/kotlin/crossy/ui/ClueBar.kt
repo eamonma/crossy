@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -67,6 +68,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.asks.AskBarMark
+import crossy.ui.asks.AskMark
+import crossy.ui.asks.AskRowNote
+import crossy.ui.asks.BAR_FACE
 import crossy.ui.copy.Copy
 
 /** The active clue in plain values: its number, its direction and its prose. A null clue renders an
@@ -91,8 +96,9 @@ internal fun clueBarSpeech(clue: ActiveClue?): String = Copy.solve.speech.clue(
  *  the current clue names says so, which its tint says to everyone else (design/solve/SALIENCE.md Y20). */
 internal fun clueRowSpeech(row: ClueBrowserRow): String {
     val label = Copy.solve.clueName(number = row.number, direction = directionCode(row.isAcross))
-    return if (row.isReferenced) Copy.solve.speech.linkedClue(label = label, clue = row.text)
+    val said = if (row.isReferenced) Copy.solve.speech.linkedClue(label = label, clue = row.text)
     else Copy.solve.speech.clue(label = label, clue = row.text)
+    return row.mark?.let { "$said. ${Copy.asking.asked(names = it.names, label = label)}" } ?: said
 }
 
 /** A clue list row's spoken state: the clue the cursor is in, a filled clue, or nothing. */
@@ -128,40 +134,54 @@ fun ClueSlot(
     onBrowserOpenChange: (Boolean) -> Unit = {},
     // Jump the cursor to a browser row (the room sets the selection; the list closes).
     onJump: (ClueBrowserRow) -> Unit = {},
+    // Whoever asked the reader about this clue (design/solve/ASKING.md A11), and their pictures.
+    mark: AskMark? = null,
+    avatars: RosterAvatars = RosterAvatars.none,
+    // Opens the menu of a row's clue, by name (A5). Null where nobody can be asked.
+    onAsk: ((ClueBrowserRow) -> Unit)? = null,
 ) {
     val hasBrowser = acrossRows.isNotEmpty() || downRows.isNotEmpty()
     val open by rememberUpdatedState(onBrowserOpenChange)
-    Box(
-        modifier
-            .clip(RoundedCornerShape(SLOT_CORNER_RADIUS.dp))
-            .background(ground.tokens.cell.toColor()),
-    ) {
+    Box(modifier) {
         Box(
             Modifier
                 .fillMaxSize()
-                // The whole slot is the list's door: one element reads the clue's spoken name and prose,
-                // a button that shows all clues where one opens.
-                .then(
-                    if (hasBrowser) {
-                        Modifier.semantics(mergeDescendants = true) {
-                            contentDescription = clueBarSpeech(clue)
-                            role = Role.Button
-                            stateDescription = Copy.solve.clueList.show
-                            onClick { open(true); true }
-                            if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
-                        }
-                    } else {
-                        Modifier.semantics(mergeDescendants = true) {
-                            contentDescription = clueBarSpeech(clue)
-                            if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
-                        }
-                    },
-                )
-                .pointerInput(hasBrowser) {
-                    if (hasBrowser) detectTapGestures { open(true) }
-                },
+                .clip(RoundedCornerShape(SLOT_CORNER_RADIUS.dp))
+                .background(ground.tokens.cell.toColor()),
         ) {
-            ClueSlotWords(clue, ground, layout, maxClueNumber)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    // The whole slot is the list's door: one element reads the clue's spoken name and prose,
+                    // a button that shows all clues where one opens.
+                    .then(
+                        if (hasBrowser) {
+                            Modifier.semantics(mergeDescendants = true) {
+                                contentDescription = clueBarSpeech(clue)
+                                role = Role.Button
+                                stateDescription = Copy.solve.clueList.show
+                                onClick { open(true); true }
+                                if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
+                            }
+                        } else {
+                            Modifier.semantics(mergeDescendants = true) {
+                                contentDescription = clueBarSpeech(clue)
+                                if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
+                            }
+                        },
+                    )
+                    .pointerInput(hasBrowser) {
+                        if (hasBrowser) detectTapGestures { open(true) }
+                    },
+            ) {
+                ClueSlotWords(clue, ground, layout, maxClueNumber)
+            }
+        }
+        if (mark != null && clue != null) {
+            AskBarMark(
+                mark, FlareClue(clue.number, clue.isAcross, clue.text, emptyList()), ground, avatars,
+                Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = BAR_FACE * -0.5f),
+            )
         }
     }
 
@@ -172,6 +192,8 @@ fun ClueSlot(
             ground = ground,
             onJump = { row -> onJump(row); open(false) },
             onDismiss = { open(false) },
+            avatars = avatars,
+            onAsk = onAsk,
         )
     }
 }
@@ -318,6 +340,8 @@ internal fun ClueBrowserSheet(
     onJump: (ClueBrowserRow) -> Unit,
     onDismiss: () -> Unit,
     endgameClues: Boolean = false,
+    avatars: RosterAvatars = RosterAvatars.none,
+    onAsk: ((ClueBrowserRow) -> Unit)? = null,
 ) {
     val tokens = ground.tokens
     val sheetState = rememberModalBottomSheetState()
@@ -334,8 +358,8 @@ internal fun ClueBrowserSheet(
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 24.dp),
         ) {
-            ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump, endgameClues)
-            ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = false)), downRows, ground, onJump, endgameClues)
+            ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump, endgameClues, avatars, onAsk)
+            ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = false)), downRows, ground, onJump, endgameClues, avatars, onAsk)
         }
     }
 }
@@ -347,6 +371,8 @@ private fun ClueBrowserSection(
     ground: GridGround,
     onJump: (ClueBrowserRow) -> Unit,
     endgameClues: Boolean,
+    avatars: RosterAvatars,
+    onAsk: ((ClueBrowserRow) -> Unit)?,
 ) {
     if (rows.isEmpty()) return
     val tokens = ground.tokens
@@ -360,7 +386,7 @@ private fun ClueBrowserSection(
             .semantics { heading() },
     )
     for (row in rows) {
-        ClueBrowserRowItem(row, ground, onJump, endgameClues)
+        ClueBrowserRowItem(row, ground, onJump, endgameClues, avatars, onAsk)
     }
 }
 
@@ -370,6 +396,8 @@ private fun ClueBrowserRowItem(
     ground: GridGround,
     onJump: (ClueBrowserRow) -> Unit,
     endgameClues: Boolean,
+    avatars: RosterAvatars,
+    onAsk: ((ClueBrowserRow) -> Unit)?,
 ) {
     val tokens = ground.tokens
     // Achromatic emphasis (DESIGN.md §3): the current word leans on a quiet ink wash, the crossing word
@@ -383,6 +411,7 @@ private fun ClueBrowserRowItem(
     // One spoken row (iOS browserList row label): the clue's spoken name and prose merge, and the
     // active/filled state rides as a state word.
     val rowState = clueRowState(row)
+    val strength = if (row.isDimmed) 0.4f else 1f
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -395,10 +424,13 @@ private fun ClueBrowserRowItem(
                 role = Role.Button
                 if (rowState != null) stateDescription = rowState
                 onClick { onJump(row); true }
+                if (onAsk != null) {
+                    val ask = Copy.asking.menu.ask(label = Copy.solve.clueName(number = row.number, direction = directionCode(row.isAcross)))
+                    customActions = listOf(CustomAccessibilityAction(ask) { onAsk(row); true })
+                }
             }
             .pointerInput(row) { detectTapGestures { onJump(row) } }
-            .padding(horizontal = 8.dp, vertical = 8.dp)
-            .alpha(if (row.isDimmed) 0.4f else 1f),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -408,15 +440,18 @@ private fun ClueBrowserRowItem(
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             style = TextStyle.Default.withTabularNumerals(),
-            modifier = Modifier.size(width = 26.dp, height = 20.dp),
+            modifier = Modifier.size(width = 26.dp, height = 20.dp).alpha(strength),
             textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
-        Text(
-            row.text,
-            color = tokens.ink.toColor(),
-            fontSize = 14.sp,
-            fontWeight = if (row.isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                row.text,
+                color = tokens.ink.toColor(),
+                fontSize = 14.sp,
+                fontWeight = if (row.isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.alpha(strength),
+            )
+            row.mark?.let { AskRowNote(it, ground, avatars) }
+        }
     }
 }

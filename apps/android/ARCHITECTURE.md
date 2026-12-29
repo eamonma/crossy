@@ -155,7 +155,7 @@ Android main looper (it is JVM-pure), so confinement is the composition root's j
 - **AAD-5 Identity.** `applicationId` is `party.crossy.app`; the Kotlin packages stay `crossy.*`.
   A release is signed with a key read from the environment or an uncommitted file
   (`app/build.gradle.kts`), and unsigned without one. The app takes the https links of
-  crossy.party and crossy.ing once that key's fingerprint is in the hosts' `assetlinks.json`
+  crossy.party and crossy.ing because that key's fingerprint is in the hosts' `assetlinks.json`
   (`apps/api/src/well-known/android.ts`).
 - **AAD-7 One session in the process, and no Google-services plugin.** `CrossyApplication` holds the
   account's session and this phone's notifications, since a message from Firebase and a press on Not now run
