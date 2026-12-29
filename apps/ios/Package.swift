@@ -108,8 +108,10 @@ let package = Package(
         .target(name: "CrossySlop", dependencies: ["CrossyProtocol"]),
         // domain: a crew's solved puzzles laid round its table (PROTOCOL.md §12d, "Puzzles laid out"), pure:
         // where each lies, what is under a point, and how the crystal, the slabs and the animals move and
-        // are lit. It is stepped with the time passed in, and draws nothing.
-        .target(name: "CrossyFloor", dependencies: ["CrossyLongPlayer"]),
+        // are lit. It is stepped with the time passed in, and draws nothing. Hockey/ is air hockey with the crystal
+        // (design/crews/AIR-HOCKEY.md), pinned by vectors/air-hockey. Resources/air-hockey.json is
+        // packages/air-hockey's own file, copied whole, and a test holds the copy to it.
+        .target(name: "CrossyFloor", dependencies: ["CrossyLongPlayer"], resources: [.copy("Resources/air-hockey.json")]),
         // domain: the back of a solved puzzle (design/crews/LONG-PLAYER.md), pure: where its line, its names and
         // its words stand, and the two pictures a shader lights, by arithmetic alone. The twin of
         // packages/long-player, pinned by vectors/long-player. Resources/long-player.json is that package's own

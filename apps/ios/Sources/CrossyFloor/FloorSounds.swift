@@ -14,7 +14,7 @@ public struct FloorSounds: Sendable {
     }
 
     public enum Kind: CaseIterable, Sendable {
-        case slab, heavy, tick, small, bell
+        case slab, heavy, tick, small, bell, puck, brass
 
         /// A tone of a struck plate: how many times the note, how loud, and seconds to fade.
         private typealias Tone = (times: Double, loud: Double, fade: Double)
@@ -25,17 +25,27 @@ public struct FloorSounds: Sendable {
             // An animal, which is small and hollow.
             case .small: (2, 0.16, [(1, 1, 0.035), (1.61, 0.4, 0.02), (2.7, 0.16, 0.012)], 0.2, 2600)
             case .tick: (1.5, 0.07, [(1, 1, 0.014), (2.1, 0.25, 0.008)], 0.1, 2200)
+            // A mallet on the glass is the lowest thing here, and a post the brightest but for the bell.
+            case .puck: (0.63, 0.3, [(1, 1, 0.06), (1.52, 0.55, 0.045), (2.35, 0.26, 0.03)], 0.5, 1100)
+            case .brass: (3, 0.5, [(1, 1, 0.14), (2.74, 0.34, 0.07)], 0.1, 3200)
             case .bell: (3, 0.95, [(1, 1, 0.24), (1.004, 0.6, 0.2), (2.74, 0.34, 0.1), (5.2, 0.12, 0.04)], 0.12, 3200)
             }
         }
         private static let scale = [523.25, 587.33, 659.26, 783.99, 880]
-        /// The bell has one note.
-        public var notes: Int { self == .bell ? 1 : Self.scale.count }
+        /// The bell has one note, and so have a mallet and a post.
+        public var notes: Int { note == nil ? Self.scale.count : 1 }
+        private var note: Int? {
+            switch self {
+            case .bell, .brass: 3
+            case .puck: 0
+            default: nil
+            }
+        }
 
         /// One struck piece of clay: its tones, and the knock of the thing that struck it.
         public func wave(_ note: Int, rate: Double) -> [Float] {
             let made = made
-            let pitch = Self.scale[self == .bell ? 3 : note % Self.scale.count] * made.times
+            let pitch = Self.scale[self.note ?? note % Self.scale.count] * made.times
             let count = Int(made.seconds * rate)
             let open = 1 - exp(-2 * .pi * made.dull / rate)
             var (low, dice) = (0.0, UInt64(note + 1) &* 0x9E37_79B9_7F4A_7C15)
@@ -74,6 +84,11 @@ public struct FloorSounds: Sendable {
         case .plays: play(.tick, note, 0.16, time, apart: 0.045)
         case .button: play(.tick, 0, 0.3, time, apart: 0)
         case .still: nil
+        case .puck(let force, _): play(.puck, 0, 0.12 + 0.6 * force, time, apart: 0.02)
+        // Each side of the rink has a note of its own.
+        case .rink(let force, let side): play(.slab, side + 1, 0.08 + 0.42 * force, time)
+        case .post(let force): play(.brass, 0, 0.2 + 0.4 * force, time, apart: 0)
+        case .goal: play(.bell, 0, 0.6, time, apart: 0)
         }
     }
     /// One square goes in. Each person in a puzzle has a note of their own.
