@@ -1,6 +1,6 @@
 // Where everyone stands when the board steps back: the board gets smaller about its middle and the people in the
 // room stand at its edges, the reader in the middle of the near one. Free colours come out in the gaps between
-// them. The twin of apps/web/src/around/places.ts. Pure: sizes in, numbers out, in dp.
+// them, smaller than a person. The twin of apps/web/src/around/places.ts. Pure: sizes in, numbers out, in dp.
 //
 // A place is a number from 0 to 4, a walk round the board: 0 to 1 is the near edge from right to left and the
 // corner after it, then the left edge, the far one and the right one. So somebody can go round a corner on their
@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -27,6 +28,8 @@ internal data class AroundBack(
     /** Names on one line, where there is little room. */
     val isTight: Boolean,
 ) {
+    /** How big a free colour's place is. A finger has more round it ([AroundPlaces.touch]). */
+    val free: Float get() = place * 0.68f
     val frame: Rect get() = Rect(middle - Offset(size.width / 2, size.height / 2), size)
 }
 
@@ -44,7 +47,15 @@ internal object AroundPlaces {
     private const val REACH_NAMED = 1.65f
 
     /** The share of each quarter of the walk that is the edge. The rest is the corner after it. */
-    private const val SHARE = 0.84f
+    const val SHARE = 0.84f
+
+    /** What a finger needs to hit one place among others, which is what the free colours are spaced for, and the
+     *  least that Android asks for, which each has where that is under nobody else's finger. */
+    const val FINGER = 44f
+    const val TOUCH = 48f
+
+    /** A name under a person: one line of it where there is little room, else two and what they are doing. */
+    private fun name(isTight: Boolean): Float = if (isTight) 18f else 36f
 
     /** How many stand at each edge: near, left, far, right. */
     private val sides = listOf(
@@ -64,7 +75,7 @@ internal object AroundPlaces {
     fun stepBack(board: Rect, room: Rect, people: Int): AroundBack? {
         if (people !in 1..MOST || board.width <= 0 || board.height <= 0) return null
         val isTight = room.height < 420 || room.width < 600
-        val name = if (isTight) 18f else 36f
+        val name = name(isTight)
         val tall = board.height / board.width
         // A place is about a fifth of the board, and never less than a finger asks for on a phone.
         val wide = room.width / (1 + 2 * REACH_NAMED * 0.19f)
@@ -78,6 +89,20 @@ internal object AroundPlaces {
         place = minOf(place, SHARE * min(w, w * tall) / crowd, w * 0.24f)
         if (w < LEAST_BOARD || w * tall < LEAST_BOARD || place < LEAST_PLACE) return null
         return AroundBack(room.center, Size(w, w * tall), place, isTight)
+    }
+
+    /** How many of those still to come have a place as well. People come first: an outline never makes the board or
+     *  anybody's place smaller, and is never why the board cannot step back. */
+    fun outlines(board: Rect, room: Rect, people: Int, toCome: Int): Int {
+        val alone = stepBack(board, room, people) ?: return 0
+        return (toCome downTo 1).firstOrNull { stepBack(board, room, people + it)?.place == alone.place } ?: 0
+    }
+
+    /** Whether there is room for a name between two people at one side of the board. */
+    fun namedAtSides(people: Int, back: AroundBack): Boolean {
+        val (_, left, _, right) = edges(people)
+        val beside = max(left, right)
+        return beside < 2 || back.size.height * SHARE / beside >= back.place + if (back.isTight) 14f else name(false)
     }
 
     /** From the middle of the board: right and down are positive. [turn] is how far somebody here is turned, in
@@ -134,28 +159,78 @@ internal object AroundPlaces {
     /** Round the colour wheel, so that the free colours stand in an order the eye knows. */
     val WHEEL = listOf(10, 1, 4, 6, 2, 9, 5, 0, 8, 3, 7, 11)
 
-    private class Gap(val start: Double, val long: Double, val worth: Double, var holds: Int = 0)
+    /** Where a free colour stands and how it comes there. */
+    data class Colour(
+        val walk: Double,
+        /** When it comes: 0 for the nearest to the reader, 1 for the farthest. */
+        val after: Double,
+        /** Which way round from the reader it is: 1 the way the walk goes, -1 the other. */
+        val side: Int,
+    )
 
-    /** Where this many free colours come out between people who stand at [between]: in the widest gap first, and
-     *  evenly within each. In order round the board. */
-    fun gaps(count: Int, between: List<Double>): List<Double> {
+    /** What is left of an edge between two people, or a person and a corner. */
+    private class Gap(val edge: Int, val start: Float, val room: Float) {
+        var holds = 0
+
+        /** What is left between fingers with this many colours in it. */
+        fun slack(many: Int): Float = (room - many * FINGER) / (many + 1)
+    }
+
+    /**
+     * Where this many free colours come out between people who stand at [taken], the reader first. Each person keeps
+     * their own length of the edge they stand at, with their name's where it is under them, and the colours go where
+     * the gaps between fingers stay widest, clear of the corners. In order from the reader round the board.
+     */
+    fun colours(count: Int, taken: List<Double>, back: AroundBack): List<Colour> {
         if (count <= 0) return emptyList()
-        if (between.isEmpty()) return List(count) { 4 * (it + 0.5) / count }
-        val at = between.map(::round).sorted()
-        val gaps = at.indices.map { i ->
-            val next = if (i + 1 < at.size) at[i + 1] else at[0] + 4
-            val apart = round(next - at[i])
-            val long = if (apart == 0.0) 4.0 else apart
-            // Two at one side have a name under each, so little room between them.
-            val side = at[i].toInt()
-            Gap(at[i], long, long * if (side % 2 == 1 && next.toInt() == side) 0.45 else 1.0)
+        fun long(edge: Int) = if (edge % 2 == 0) back.size.width else back.size.height
+        val half = max(back.place, FINGER) / 2
+        // Under a name goes what is seen of a colour, and a finger may lie over the name.
+        val named = if (namedAtSides(taken.size, back)) max(half, back.place / 2 + name(back.isTight) - (FINGER - back.free) / 2) else half
+        // What is left of each edge, in its own length from where the walk comes to it.
+        val gaps = (0 until 4).flatMap { edge ->
+            var start = 0f
+            val people = taken.filter { edge(it) == edge }.map { (round(it) - edge).toFloat() / SHARE * long(edge) }.sorted()
+            // A name is down the page from its place: back along the left side, and on along the right.
+            people.map { at ->
+                Gap(edge, start, room = at - (if (edge == 1) named else half) - start).also { start = at + if (edge == 3) named else half }
+            } + Gap(edge, start, room = long(edge) - start)
         }
         repeat(count) {
             var best = gaps[0]
-            for (gap in gaps.drop(1)) if (gap.worth / (gap.holds + 1) > best.worth / (best.holds + 1) + 1e-6) best = gap
+            for (gap in gaps.drop(1)) if (gap.slack(gap.holds + 1) > best.slack(best.holds + 1) + 1e-4f) best = gap
             best.holds += 1
         }
-        return gaps.flatMap { gap -> List(gap.holds) { round(gap.start + gap.long * (it + 1) / (gap.holds + 1)) } }
+
+        /** How far round the board a walk is from the near right corner, along its edges. */
+        fun length(walk: Double): Float {
+            val edge = edge(walk)
+            return (0 until edge).map(::long).sum() + min(1f, (round(walk) - edge).toFloat() / SHARE) * long(edge)
+        }
+        val whole = 2 * (back.size.width + back.size.height)
+        val reader = taken.firstOrNull()?.let(::length) ?: 0f
+        val all = gaps.flatMap { gap ->
+            List(gap.holds) { i ->
+                val at = gap.start + gap.slack(gap.holds) * (i + 1) + FINGER * (i + 0.5f)
+                val walk = gap.edge + (at / long(gap.edge) * SHARE).toDouble()
+                walk to (length(walk) - reader).mod(whole)
+            }
+        }.sortedBy { it.second }
+        val far = all.map { (_, on) -> min(on, whole - on) }
+        val near = far.min()
+        val span = far.max() - near
+        return all.mapIndexed { i, (walk, on) ->
+            Colour(walk, after = if (span < 1) 0.0 else ((far[i] - near) / span).toDouble(), side = if (on <= whole / 2) 1 else -1)
+        }
+    }
+
+    /** How wide a finger may land on each of the places at [free], from the middle of the board: as wide as Android
+     *  asks for where that touches nobody's beside it, [people] being the middles of theirs, and [FINGER] if not. */
+    fun touch(free: List<Offset>, people: List<Offset>, back: AroundBack): List<Float> = free.mapIndexed { i, one ->
+        fun apart(other: Offset) = max(abs(one.x - other.x), abs(one.y - other.y))
+        val isClear = free.withIndex().all { (j, other) -> i == j || apart(other) >= TOUCH } &&
+            people.all { apart(it) >= (TOUCH + back.place) / 2 }
+        if (isClear) TOUCH else FINGER
     }
 
     /** The free colours in the order they stand in, from the order they stood in before. A colour that was taken

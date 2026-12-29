@@ -3,7 +3,9 @@
 
 package crossy.ui.around
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import crossy.design.IdentityRoster
 import crossy.ui.GridGround
@@ -28,7 +30,7 @@ class AroundModelTests {
             onSettledAway = { ticks += 1 }
             leave = { left += 1 }
             back = this@AroundModelTests.back
-            stand(people.map(::here), free = 0)
+            stand(people.map(::here), free = emptyList())
         }
     }
 
@@ -103,7 +105,7 @@ class AroundModelTests {
         m.pick("me")
         assertNull(m.picked)
         m.pick("bee")
-        m.stand(listOf(here("me"), here("cat")), free = 0)
+        m.stand(listOf(here("me"), here("cat")), free = emptyList())
         assertNull(m.picked, "they left")
         m.pick("me")
         m.close()
@@ -133,7 +135,117 @@ class AroundModelTests {
         m.settle()
         m.back = null
         assertFalse(m.isShown)
-        assertFalse(model("me").canStep, "with nobody else there is nobody to see")
+    }
+
+    @Test
+    fun `alone it steps back by a press and by a pinch, and stays when the others leave`() {
+        val alone = model("me")
+        assertTrue(alone.takesPinch(smaller = true, fromWholeBoard = true))
+        alone.toggle()
+        alone.settle()
+        assertTrue(alone.isOpen)
+        assertEquals(1, ticks)
+        val left = model()
+        left.toggle()
+        left.settle()
+        left.stand(listOf(here("me")), free = emptyList())
+        assertTrue(left.isOpen, "being left alone does not bring the board back")
+        assertEquals(1, left.here)
+    }
+
+    /** Whoever of the crew has not come stands there as an outline, and is nobody's company. */
+    @Test
+    fun `an outline is pressed like anybody, and counts for nobody`() {
+        val m = model("me")
+        m.stand(listOf(here("me"), AroundOne("bee", AroundOne.Stands.ToCome)), free = emptyList())
+        assertEquals(1, m.here)
+        assertEquals(2, m.people.size)
+        val walk = m.motion.walk("bee")
+        m.toggle()
+        m.settle()
+        m.pick("bee")
+        assertEquals("bee", m.picked)
+        m.stand(listOf(here("me"), here("bee")), free = emptyList())
+        assertEquals("bee", m.picked, "they came in while they were pressed")
+        assertEquals(walk, m.motion.walk("bee"), "where their outline stood")
+        assertEquals(2, m.here)
+    }
+
+    /** Twenty-four of them with room for fewer: the people first, and the board steps back all the same. */
+    @Test
+    fun `outlines give way to people, and never hold the board`() {
+        val m = AroundModel(clock = { 0.0 })
+        val board = Rect(4f, 116f, 364f, 476f)
+        val everybody = List(13) { here("here $it") } + List(11) { AroundOne("later $it", AroundOne.Stands.ToCome) }
+        m.measure(board, Rect(0f, 98f, 368f, 502f), everybody, free = emptyList())
+        assertTrue(m.canStep)
+        assertEquals(13, m.here)
+        assertTrue(m.people.size < 24)
+        assertEquals("later ${m.people.size - 14}", m.people.last().id, "in the crew's order")
+        m.measure(board, Rect(0f, 0f, 368f, 120f), everybody, free = emptyList())
+        assertFalse(m.canStep)
+    }
+
+    /** The colours are known before they are asked for, come once your own place is pressed, and are there to press
+     *  only then. */
+    @Test
+    fun `your own place brings the colours out, and anything else puts them back`() {
+        val m = model()
+        m.stand(m.people, free = listOf(4, 7, 9))
+        m.toggle()
+        m.settle()
+        assertTrue(m.fan.isIn)
+        assertFalse(m.offers)
+        m.pick("me")
+        assertTrue(m.offers)
+        m.settle()
+        fun picture() = AroundPicture(m.motion, back.frame, back, m.colours)
+        assertEquals(1f, picture().shows(1, m.fan))
+        val point = picture().spot(1, m.fan)!!.let { Offset(it.x + 15, it.y - 15) }
+        assertEquals("free 1", picture().hit(point, m.standing, m.fan))
+        assertNull(picture().hit(point, m.standing), "none to press while none is offered")
+        m.pick("bee")
+        assertFalse(m.offers)
+        assertFalse(m.fan.isIn, "on their way back")
+        m.settle()
+        assertTrue(m.fan.isIn)
+        assertEquals(listOf(4, 7, 9), m.free, "for the next press")
+        m.pick("me")
+        repeat(12) { m.tick() }
+        m.close()
+        m.settle()
+        assertFalse(m.isShown)
+        assertTrue(m.fan.isIn)
+    }
+
+    /** What is drawn is drawn again for a state it read. While only the colours move, one state is written, and
+     *  neither the board nor anybody round it reads that one. */
+    @Test
+    fun `the colours move without the board`() {
+        val m = model()
+        m.stand(m.people, free = listOf(4, 7, 9))
+        m.toggle()
+        m.settle()
+        m.pick("me")
+        repeat(3) { m.tick() }
+        Snapshot.sendApplyNotifications()
+        val written = HashSet<Any>()
+        val observer = Snapshot.registerApplyObserver { changed, _ -> written.addAll(changed) }
+        try {
+            val was = m.fan.way(m.colours[0])
+            repeat(10) { assertTrue(m.tick()) }
+            assertTrue(m.fan.way(m.colours[0]) > was)
+            Snapshot.sendApplyNotifications()
+        } finally {
+            observer.dispose()
+        }
+        val read = HashSet<Any>()
+        Snapshot.observe(readObserver = { read += it }) { listOf(m.motion, m.light, m.isShown, m.isOpen, m.back, m.picked, m.standing, m.isMoving) }
+        assertEquals(1, written.size)
+        assertEquals(emptySet<Any>(), written intersect read)
+        val fan = HashSet<Any>()
+        Snapshot.observe(readObserver = { fan += it }) { m.fan }
+        assertEquals(written, fan)
     }
 
     @Test
@@ -157,13 +269,14 @@ class AroundModelTests {
     @Test
     fun `a press takes the person or the colour under it, or the board`() {
         val m = model()
-        m.stand(listOf(here("me"), here("bee")), free = 3)
+        m.stand(listOf(here("me"), here("bee")), free = listOf(4, 7, 9))
         m.toggle()
+        m.pick("me")
         m.settle()
-        val picture = AroundPicture(m.motion, back.frame, back)
-        for (one in m.standing) {
-            val spot = picture.spot(one)!!
-            assertEquals(one.id, picture.hit(Offset(spot.x, spot.y), m.standing))
+        val picture = AroundPicture(m.motion, back.frame, back, m.colours)
+        for ((i, one) in m.standing.withIndex()) {
+            val spot = (picture.spot(one) ?: picture.spot(i - 2, m.fan))!!
+            assertEquals(one.id, picture.hit(Offset(spot.x, spot.y), m.standing, m.fan))
         }
         assertNull(picture.hit(back.middle, m.standing), "the board")
         assertNull(picture.hit(Offset(5f, 5f), m.standing), "beside everybody")
@@ -172,9 +285,9 @@ class AroundModelTests {
     // MARK: How a room opens
 
     private fun opens(
-        live: Boolean = true, clear: Boolean = true, over: Boolean = false, can: Boolean = true, looked: Boolean = false,
-        host: Boolean = false, started: Boolean = true, allowed: Boolean = true,
-    ) = AroundOpening.of(live, clear, over, can, looked, host, started, allowed)
+        live: Boolean = true, clear: Boolean = true, over: Boolean = false, can: Boolean = true, company: Boolean = true,
+        looked: Boolean = false, host: Boolean = false, started: Boolean = true, allowed: Boolean = true,
+    ) = AroundOpening.of(live, clear, over, can, company, looked, host, started, allowed)
 
     @Test
     fun `a room with company is looked round once`() {
@@ -183,7 +296,8 @@ class AroundModelTests {
         assertEquals(AroundOpening.WAIT, opens(host = true, started = false), "whoever started it, until their first press")
         assertEquals(AroundOpening.LOOK, opens(started = false))
         assertEquals(AroundOpening.NEVER, opens(looked = true))
-        assertEquals(AroundOpening.NEVER, opens(can = false), "alone, or with no room to")
+        assertEquals(AroundOpening.NEVER, opens(can = false), "with no room to")
+        assertEquals(AroundOpening.NEVER, opens(company = false), "alone, whoever is still to come")
         assertEquals(AroundOpening.NEVER, opens(allowed = false))
     }
 
