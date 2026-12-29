@@ -979,7 +979,7 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     });
   });
 
-  it("titles stored under another version of their rule are not read: the row is served without them", async () => {
+  it("titles a newer build stored are not read: the row is served without them", async () => {
     const { gameId, host } = await completedGame();
     await gamePicks(db, gameId);
     const [row] = await storedRow(gameId);
