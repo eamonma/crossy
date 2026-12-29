@@ -138,6 +138,22 @@ describe("manifest", () => {
     }
   });
 
+  it("draws each icon at its named size on a transparent ground, so one set serves light and dark toolbars", () => {
+    for (const size of [16, 32, 48, 128]) {
+      const png = readFileSync(
+        fileURLToPath(
+          new URL(`../public/icons/icon-${size}.png`, import.meta.url),
+        ),
+      );
+      // IHDR: width, height, then bit depth and colour type (6 is RGBA).
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
+        size,
+        size,
+      ]);
+      expect(png[25], `icon-${size}.png has an alpha channel`).toBe(6);
+    }
+  });
+
   // The browser reads these itself, so no script can set them: they come from _locales, which
   // packages/copy generates from the catalog (docs/design/copy-catalog.md §8).
   it("names the extension, describes it and titles its button through the catalog's _locales", () => {
