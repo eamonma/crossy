@@ -1,5 +1,5 @@
-// The one thing that moves when the board steps back: how far back it is, and where round it each person is on their
-// way to. The twin of apps/web/src/around/camera.ts. A clock in, numbers out, so a finger or a press can take over
+// What moves when the board steps back: how far back it is, and where round it each person is on their
+// way to, and apart from that how far the free colours are out from under it. The twin of apps/web/src/around/camera.ts. A clock in, numbers out, so a finger or a press can take over
 // at any moment and the tests can hold it at any.
 
 package crossy.ui.around
@@ -14,7 +14,13 @@ import kotlin.math.abs
 private class AroundSpring(var x: Double, seconds: Double) {
     var v = 0.0
     var to = x
-    private val speed = 2 * PI / seconds
+    private var speed = 2 * PI / seconds
+
+    /** Go somewhere from where it is, as fast as it is going. */
+    fun go(end: Double, seconds: Double) {
+        to = end
+        speed = 2 * PI / seconds
+    }
 
     /** One step. False once it has arrived. */
     fun step(dt: Double): Boolean {
@@ -75,13 +81,13 @@ internal class AroundMotion {
     /**
      * Where each of them stands now. Somebody whose place changed walks there the short way, if they are to be
      * seen. With the board at its own size no frame runs, so a walk begun there would wait for the next step back
-     * and be seen then.
+     * and be seen then. So is somebody who is [unseen] for another reason, a free colour under the board.
      */
-    fun stand(at: Map<String, Double>) {
+    fun stand(at: Map<String, Double>, unseen: Set<String> = emptySet()) {
         walks.keys.retainAll(at.keys)
         for ((id, walk) in at) {
             val here = walks[id]
-            if (here != null && board.x < HIDDEN) here.to = AroundPlaces.nearest(walk, to = here.x) else walks[id] = AroundSpring(walk, seconds = 0.5)
+            if (here != null && board.x < HIDDEN && id !in unseen) here.to = AroundPlaces.nearest(walk, to = here.x) else walks[id] = AroundSpring(walk, seconds = 0.5)
         }
     }
 
@@ -205,6 +211,71 @@ internal class AroundMotion {
         /** Past an end a finger moves the board less and less. */
         private fun rubber(x: Double, a: Double, b: Double): Double =
             if (x < a) a - (a - x) * 0.35 else if (x > b) b + (x - b) * 0.2 else x
+    }
+}
+
+/**
+ * How far the free colours are out from under the board. They come in one wave from the reader's own place, both ways
+ * round, and go back the way they came. One number, apart from the board's own, so that nothing but the colours is
+ * drawn while they move.
+ */
+internal class AroundFan {
+    /** 0 with every one under the board, 1 with every one in its place. */
+    private val out = AroundSpring(0.0, OUT_SECONDS)
+    private var last: Double? = null
+
+    /** Reduced motion: they fade where they stand. */
+    private var fades = false
+
+    /** Under the board, all of them, and staying there. */
+    val isIn: Boolean get() = out.x == 0.0 && out.to == 0.0
+
+    /** Out or back, from wherever they are. False where they are on their way there already. */
+    fun go(isOut: Boolean, still: Boolean): Boolean {
+        val end = if (isOut) 1.0 else 0.0
+        if (out.to == end && fades == still) return false
+        out.go(end, if (isOut) OUT_SECONDS else IN_SECONDS)
+        fades = still
+        return true
+    }
+
+    fun stop() {
+        out.rest(0.0)
+        last = null
+    }
+
+    /** On to [now], with the board this far from being stepped back. False once nothing moves. */
+    fun step(now: Double, depth: Double): Boolean {
+        val dt = (now - (last ?: now)).coerceIn(0.001, 0.032)
+        last = now
+        if (out.to != 0.0 && depth >= BACK_ENOUGH) return out.x != out.to
+        val moves = out.step(dt)
+        if (!moves) last = null
+        return moves
+    }
+
+    /** How far one is on its own way. */
+    fun way(colour: AroundPlaces.Colour): Float =
+        if (fades) 1f else (out.x * (1 + WAVE) - colour.after * WAVE).coerceIn(0.0, 1.0).toFloat()
+
+    /** How much of it shows. */
+    fun shows(colour: AroundPlaces.Colour): Float = if (fades) out.x.coerceIn(0.0, 1.0).toFloat() else if (way(colour) > 0) 1f else 0f
+
+    companion object {
+        const val OUT_SECONDS = 0.5
+        const val IN_SECONDS = 0.36
+
+        /** The last sets off this long after the first, in lengths of one's own way. */
+        private const val WAVE = 0.7
+
+        /** How far along the edge each comes from, toward the reader, in walks. */
+        const val LEAN = 0.1
+
+        /** How far in under the board each comes from, in its own size. */
+        const val UNDER = 1.15f
+
+        /** How far back the board is before they set off. */
+        private const val BACK_ENOUGH = 0.2
     }
 }
 
