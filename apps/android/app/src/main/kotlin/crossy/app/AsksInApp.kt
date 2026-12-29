@@ -4,6 +4,20 @@
 
 package crossy.app
 
+import crossy.ui.asks.AskUndoBar
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.runtime.rememberUpdatedState
+import crossy.ui.asks.AskDismissals
+import crossy.api.dismissAsk
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -78,7 +92,7 @@ internal class RealHomeAsks(private val api: CrossyApiClient) : AskHomePort {
 }
 
 /** What waits on home, and the room that is open, for as long as the app is. */
-internal class AsksInApp(val home: AskHomeModel, private val notifications: PhoneNotifications) {
+internal class AsksInApp(val home: AskHomeModel, private val notifications: PhoneNotifications, val dismissals: AskDismissals) {
     /** The room on the screen. */
     private var open: Pair<String, AskRoomModel>? = null
 
@@ -114,7 +128,14 @@ internal class AsksInApp(val home: AskHomeModel, private val notifications: Phon
 @Composable
 internal fun rememberAsksInApp(session: AppSession, notifications: PhoneNotifications, isHome: Boolean, isSignedIn: Boolean): AsksInApp {
     val scope = rememberCoroutineScope()
-    val asks = remember(session) { AsksInApp(AskHomeModel(RealHomeAsks(session.api), scope), notifications) }
+    val reader = rememberUpdatedState(LocalAccessibilityManager.current)
+    val asks = remember(session) {
+        val dismissals = AskDismissals(
+            scope, farewells,
+            undoFor = { AskDismissals.UNDO_MS.let { reader.value?.calculateRecommendedTimeoutMillis(it, containsText = true, containsControls = true) ?: it } },
+        ) { gameId, clue, askedAt -> orNull { session.api.dismissAsk(clue, askedAt, gameId) } != null }
+        AsksInApp(AskHomeModel(RealHomeAsks(session.api), scope, dismissals = dismissals), notifications, dismissals)
+    }
     SideEffect {
         asks.home.account(isSignedIn)
         asks.home.stand(isHome)
@@ -134,7 +155,7 @@ internal fun rememberRoomAsks(
 ): AskRoomModel? {
     val room = remember(gameId, session) {
         // Leaving the room is leaving the clue, so the server is told from outside the room.
-        gameId?.let { AskRoomModel(RealRoomAsks(session.api, it), scope, farewells).also { room -> room.say = notices::post } }
+        gameId?.let { AskRoomModel(RealRoomAsks(session.api, it), scope, farewells, gameId = it, dismissals = asks.dismissals).also { room -> room.say = notices::post } }
     }
     if (room == null || gameId == null) return null
     SideEffect {
@@ -148,3 +169,17 @@ internal fun rememberRoomAsks(
     }
     return room
 }
+
+/** The one message that a clue was dismissed (A26), over whatever page is up: under a room's bar, clear of the keys, and
+ *  anywhere else over the tab bar. */
+@Composable
+internal fun AskUndoOverPages(dismissals: AskDismissals, isRoom: Boolean) = Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    AskUndoBar(
+        dismissals,
+        // The bar has air of its own at its foot, and the board begins soon after.
+        if (isRoom) Modifier.align(Alignment.TopCenter).padding(top = (dismissals.under - 6.dp).coerceAtLeast(0.dp)) else Modifier.align(Alignment.BottomCenter).padding(bottom = TAB_BAR),
+    )
+}
+
+/** Material's own. */
+private val TAB_BAR = 80.dp

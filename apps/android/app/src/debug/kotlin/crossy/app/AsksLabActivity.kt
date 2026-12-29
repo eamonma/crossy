@@ -6,7 +6,7 @@
 //     --es at      room (default) | home | notice
 //     --es mode    light | dark
 //     --ez hard true     long names
-//     --es asked   room: marked, two clues wait; now, somebody asks after two seconds; filled, a clue that is filled in
+//     --es asked   room: marked, two clues wait; now, somebody asks after two seconds; many, two people about one clue and one about another; filled, a clue that is filled in
 //   In the room, hold a square.
 
 package crossy.app
@@ -48,7 +48,10 @@ import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
 import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
+import crossy.ui.asks.AskDismissals
 import crossy.ui.asks.AskHomeModel
+import crossy.ui.asks.LocalAskDismissals
+import androidx.compose.runtime.CompositionLocalProvider
 import crossy.ui.asks.AskHomePort
 import crossy.ui.asks.AskPort
 import crossy.ui.asks.AskRoomModel
@@ -88,6 +91,7 @@ class AsksLabActivity : ComponentActivity() {
             SystemBarsFollow(ground.isDark)
             val scope = rememberCoroutineScope()
             val crews = remember { CrewsModel(fixture, scope) }
+            val dismissals = remember { AskDismissals(scope) { _, _, _ -> true } }
             LaunchedEffect(Unit) {
                 crews.stand(CrewsScreen.Home)
                 crews.inFront(true)
@@ -106,18 +110,24 @@ class AsksLabActivity : ComponentActivity() {
                                 "filled" -> listOf(ask(open, "maya", "", wasFilled = true))
                                 else -> emptyList()
                             }
-                            val asks = remember { AskRoomModel(LabRoomAsks(waits), scope).also { it.say = notices::post } }
+                            val asks = remember { AskRoomModel(LabRoomAsks(waits), scope, gameId = "lab", dismissals = dismissals).also { it.say = notices::post } }
                             asks.crews = crews.known
                             LaunchedEffect(Unit) {
                                 for (id in listOf("maya", "priya")) room.store.receive(ServerMessage.PlayerDisconnected(PlayerDisconnectedMessage(id)))
                                 delay(2_000)
-                                if (intent.getStringExtra("asked") == "now") {
-                                    room.store.receive(ServerMessage.Asked(AskedNotice("maya", other, Instant.now().toString())))
+                                fun asks(by: String, clue: ClueName) = room.store.receive(ServerMessage.Asked(AskedNotice(by, clue, Instant.now().toString())))
+                                val asked = intent.getStringExtra("asked")
+                                if (asked == "many") {
+                                    asks("theo", ClueName(across[9].number, Direction.ACROSS))
+                                    asks("priya", other)
                                 }
+                                if (asked == "now" || asked == "many") asks("maya", other)
                             }
-                            RoomScreen(room.store, puzzle, "Loose Change", notices = notices, asks = asks, supportsRoomCheck = true)
+                            CompositionLocalProvider(LocalAskDismissals provides dismissals) {
+                                RoomScreen(room.store, puzzle, "Loose Change", notices = notices, asks = asks, supportsRoomCheck = true)
+                            }
                         } else if (at == "home") {
-                            val asks = remember { AskHomeModel(LabHomeAsks(homeAsks()), scope) }
+                            val asks = remember { AskHomeModel(LabHomeAsks(homeAsks()), scope, dismissals = dismissals) }
                             LaunchedEffect(Unit) {
                                 asks.account(isSignedIn = true)
                                 asks.stand(isHome = true)
@@ -130,6 +140,7 @@ class AsksLabActivity : ComponentActivity() {
                             )
                         }
                     }
+                    AskUndoOverPages(dismissals, isRoom = room != null)
                 }
             }
         }

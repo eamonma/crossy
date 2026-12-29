@@ -52,6 +52,9 @@ class AskRoomModel(
     /** Where a visit is sent from. It outlives the room, which may be closing. */
     private val farewells: CoroutineScope = scope,
     private val clock: () -> Double = ::reactionNow,
+    private val gameId: String = "",
+    /** What the reader is done with, here and on home (A26). */
+    private val dismissals: AskDismissals = AskDismissals(scope) { _, _, _ -> true },
 ) {
     /** The reader's crews, as home last had them (`GET /crews`). */
     var crews by mutableStateOf<List<Crew>>(emptyList())
@@ -66,8 +69,10 @@ class AskRoomModel(
     /** Where a pressed notification or home's card is to put the cursor (A18). */
     var landing by mutableStateOf<ClueName?>(null)
         private set
-    var book by mutableStateOf(AskBook())
-        private set
+
+    /** As it was read and added to, what the reader is done with included. */
+    private var all by mutableStateOf(AskBook())
+    val book: AskBook get() = all.without { dismissals.isDone(it, gameId) }
     var line by mutableStateOf(AskLine())
         private set
 
@@ -103,9 +108,6 @@ class AskRoomModel(
     private var arrivedFilled: ClueName? = null
     private var lineEnds: Job? = null
 
-    /** The line is nobody else's and the board is on the screen (A14). */
-    private var isLineFree = true
-
     // MARK: Asking
 
     /** One press, one request (A6). What comes of it is one line, the same whatever the person has done (A22). */
@@ -139,7 +141,7 @@ class AskRoomModel(
             return
         }
         hasRead = true
-        book = AskBook().replaced(answer.asks.filterNot { ask -> visits[ask.clue]?.let(ask::isGone) == true }, since = arrivedInRead)
+        all = AskBook().replaced(answer.asks.filterNot { ask -> visits[ask.clue]?.let(ask::isGone) == true }, since = arrivedInRead)
         isMuted = answer.muted
         sayIfFilledSince()
     }
@@ -152,8 +154,10 @@ class AskRoomModel(
         val left = isOn
         if (on == left) return
         isOn = on
-        val (rest, time) = left?.let(book::visited) ?: return
-        book = rest
+        line = line.stoodOn(on)
+        timeLine()
+        val (_, time) = left?.let(book::visited) ?: return
+        all = all.visited(left)?.first ?: all
         arrivedInRead = arrivedInRead.filterNot { it.clue == left && it.wasFilled }
         visits[left] = time
         unsent += left
@@ -171,11 +175,11 @@ class AskRoomModel(
     fun receive(notice: AskedNotice, room: AskContext): String? {
         val ask = notice.ask(room.roster)
         arrivedInRead = arrivedInRead + ask
-        book = book.added(ask)
+        all = all.added(ask)
         val clue = room.clues.of(notice.clue)
         if (!room.isOngoing || clue == null || (!notice.wasFilled && clue.isFilledIn(room.filled))) return null
         val person = ask.by.askFace(room.roster)
-        line = line.arrived(clue, person, isLineFree, clock())
+        line = line.arrived(clue, person, clock())
         timeLine()
         return Copy.asking.askedClue(names = person.displayName, label = clue.label, clue = clue.text)
     }
@@ -183,15 +187,52 @@ class AskRoomModel(
     /** The puzzle is over: every mark and line goes (A13). */
     fun end() {
         lineEnds?.cancel()
-        line = AskLine()
-        book = AskBook()
+        dismissals.send()
+        line = line.cleared()
+        all = AskBook()
+    }
+
+    // MARK: Dismissing (A26)
+
+    /** Done with a clue, answered or not. It is gone from everywhere at once, and the server hears once the message with
+     *  Undo has gone. */
+    fun dismiss(clue: ClueName) {
+        val asks = book.asks.filter { it.clue == clue }
+        val (rest, gone) = line.dismissed(clue)
+        line = rest
+        timeLine()
+        dismissals.dismiss(asks, gameId) {
+            line = line.restored(gone)
+            timeLine()
+        }
+    }
+
+    /** They leave the room. */
+    fun leave() {
+        stand(null)
+        dismissals.send()
     }
 
     // MARK: The line
 
     fun freeLine(isFree: Boolean) {
-        isLineFree = isFree
-        line = line.turned(isFree, clock())
+        line = line.seen(isFree, clock())
+        timeLine()
+    }
+
+    /** A key, or a press on the board (A25). */
+    fun act() {
+        line = line.acted(isOn, clock())
+        timeLine()
+    }
+
+    fun openLine() {
+        line = line.opened()
+    }
+
+    /** The marks as they stand on the board. */
+    fun keepLine(marks: Map<ClueName, AskMark>) {
+        line = line.kept(marks)
         timeLine()
     }
 
@@ -202,11 +243,6 @@ class AskRoomModel(
         line = next
         timeLine()
         return target
-    }
-
-    fun dismissLine() {
-        lineEnds?.cancel()
-        line = line.dismissed()
     }
 
     private fun timeLine() {

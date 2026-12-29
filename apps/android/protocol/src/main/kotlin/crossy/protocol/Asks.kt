@@ -43,9 +43,10 @@ public data class AskRequest(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val filled: Boolean? = null,
 )
 
-/** `POST /games/{id}/asks/visited`: the reader has been on a clue and left it, or left the room. */
+/** `POST /games/{id}/asks/visited`, the reader has been on a clue and left it, or left the room; and
+ *  `POST /games/{id}/asks/dismissed`, they are done with what they were asked about it. */
 @Serializable
-public data class VisitedAskRequest(
+public data class EndAsksRequest(
     val clue: ClueName,
     /** The latest ask about it that this app had. */
     val askedAt: String,
@@ -94,14 +95,21 @@ public data class ClueAsk(
 ) {
     public fun isGone(visited: String): Boolean = isGone(wasFilled, askedAt, visited)
 
+    /** Whether it is over because its reader dismissed the clue, [dismissed] being the latest ask they had. */
+    public fun isDismissed(dismissed: String): Boolean = isDismissed(askedAt, dismissed)
+
     public companion object {
+        /** Any ask as late as the last one this app had, its clue filled in or not (vectors/asks/standing.json,
+         *  `dismissed`). Another may have come since, and that one waits. */
+        public fun isDismissed(askedAt: String, dismissed: String): Boolean {
+            val asked = WireTime.milliseconds(askedAt) ?: return false
+            val last = WireTime.milliseconds(dismissed) ?: return false
+            return asked <= last
+        }
+
         /** Whether an ask is over because the reader has been on its clue (vectors/asks/standing.json, `visited`).
          *  Only one whose clue was filled in when they were asked, and only as late as the last one this app had. */
-        public fun isGone(wasFilled: Boolean, askedAt: String, visited: String): Boolean {
-            val asked = WireTime.milliseconds(askedAt) ?: return false
-            val last = WireTime.milliseconds(visited) ?: return false
-            return wasFilled && asked <= last
-        }
+        public fun isGone(wasFilled: Boolean, askedAt: String, visited: String): Boolean = wasFilled && isDismissed(askedAt, visited)
     }
 }
 

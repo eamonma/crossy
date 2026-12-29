@@ -17,7 +17,7 @@ import crossy.protocol.CrewPuzzleFace
 import crossy.protocol.Direction
 import crossy.protocol.RoomAsks
 import crossy.protocol.RoomColour
-import crossy.protocol.VisitedAskRequest
+import crossy.protocol.EndAsksRequest
 import crossy.ui.ArrivalFailure
 import crossy.ui.RosterMember
 
@@ -63,7 +63,7 @@ internal class AskStandIn(var waits: RoomAsks? = RoomAsks(muted = false, asks = 
     var mutes = true
     var takesVisits = true
     val asked = mutableListOf<AskRequest>()
-    val visited = mutableListOf<VisitedAskRequest>()
+    val visited = mutableListOf<EndAsksRequest>()
     val muted = mutableListOf<Boolean>()
     var reads = 0
 
@@ -82,7 +82,7 @@ internal class AskStandIn(var waits: RoomAsks? = RoomAsks(muted = false, asks = 
     }
 
     override suspend fun visited(clue: ClueName, askedAt: String): Boolean {
-        visited += VisitedAskRequest(clue, askedAt)
+        visited += EndAsksRequest(clue, askedAt)
         return takesVisits
     }
 

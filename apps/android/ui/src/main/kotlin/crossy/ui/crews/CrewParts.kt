@@ -3,6 +3,8 @@
 
 package crossy.ui.crews
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -139,28 +141,37 @@ fun CrewSaidBars(crews: CrewsModel) {
 
 /** A line for each crew just left, with the time to undo it. A finger or the keyboard on the line stops the
  *  time, and a line swiped away leaves nothing to undo. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrewLeftBars(crews: CrewsModel) {
     for (left in crews.left) key(left.crewId) {
-        val swipe = rememberSwipeToDismissBoxState(
-            confirmValueChange = { to -> (to != SwipeToDismissBoxValue.Settled).also { if (it) crews.putAway(left.crewId) } },
-        )
-        DisposableEffect(crews) { onDispose { crews.hold(left.crewId, false) } }
-        SwipeToDismissBox(
-            swipe, backgroundContent = {},
-            modifier = Modifier
-                .onFocusChanged { crews.hold(left.crewId, it.hasFocus) }
-                .pointerInput(crews) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        crews.hold(left.crewId, true)
-                        do { val fingers = awaitPointerEvent(PointerEventPass.Final).changes } while (fingers.any { it.pressed })
-                        crews.hold(left.crewId, false)
-                    }
-                },
-        ) { SaidBar(Copy.crews.said.left(crew = left.called), Copy.crews.said.undo, onAct = { crews.stay(left.crewId) }) }
+        UndoBar(
+            Copy.crews.said.left(crew = left.called), Copy.crews.said.undo, onHeld = { crews.hold(left.crewId, it) }, onAway = { crews.putAway(left.crewId) },
+        ) { crews.stay(left.crewId) }
     }
+}
+
+/** One line on a bar with the way to undo what it says. A finger or the focus on it stops its time ([onHeld]), and one
+ *  swiped away leaves nothing to undo. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun UndoBar(text: String, undo: String, onHeld: (Boolean) -> Unit, onAway: () -> Unit, modifier: Modifier = Modifier, onUndo: () -> Unit) {
+    val held by rememberUpdatedState(onHeld)
+    val away by rememberUpdatedState(onAway)
+    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { to -> (to != SwipeToDismissBoxValue.Settled).also { if (it) away() } })
+    DisposableEffect(Unit) { onDispose { held(false) } }
+    SwipeToDismissBox(
+        swipe, backgroundContent = {},
+        modifier = modifier
+            .onFocusChanged { held(it.hasFocus) }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    held(true)
+                    do { val fingers = awaitPointerEvent(PointerEventPass.Final).changes } while (fingers.any { it.pressed })
+                    held(false)
+                }
+            },
+    ) { SaidBar(text, undo, onAct = onUndo) }
 }
 
 /** One line on a bar, which a screen reader hears, and beside it the one thing to press when there is one. */
