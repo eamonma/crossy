@@ -62,6 +62,8 @@
         }
         private func has(_ crew: Crew) -> PuzzleIn { .crew(RoomCrew(brief: crew.brief, canRemovePuzzle: true)) }
 
+        private var shown: PlaceMessage? { rig.notice.places.heading(inRoom: "rig")?.said }
+
         // MARK: What the room says
 
         func test_theRoomsOwnPeople_sayWhichCrewsAreOffered() async {
@@ -74,7 +76,7 @@
         func test_thePuzzleSolvedInTheRoom_dropsAPressNobodyHasHeard() async {
             await open([Self.sun])
             model.act(.invite("sun"), in: place)
-            XCTAssertNotNil(rig.notice.shown)
+            XCTAssertNotNil(shown)
             let was = rig.last!
             rig.store.receive(
                 .welcome(
@@ -84,7 +86,7 @@
                             seq: 1, status: .completed, firstFillAt: was.board.firstFillAt,
                             completedAt: "2026-12-27T19:30:00Z", abandonedAt: nil, cells: was.board.cells,
                             participants: was.board.participants, cursors: [], recentCommandIds: [], stats: nil))))
-            await rig.until("the press is dropped") { rig.notice.shown == nil }
+            await rig.until("the press is dropped") { shown == nil }
             XCTAssertNil(model.menu(in: place))
             XCTAssertEqual(server.calls("invite"), [])
         }
@@ -95,8 +97,8 @@
             model.act(.invite("sun"), in: place)
             rig.leave()
             await rig.until("the server hears") { !server.calls("invite").isEmpty }
-            await rig.until("it is said over the tabs") {
-                crews.message?.text == Copy.crews.invite.invited(crew: "Sunday crew")
+            await rig.until("it is said in the heading of the page they are on") {
+                crews.said()?.text == Copy.crews.invite.invited(crew: "Sunday crew")
             }
         }
 
@@ -163,6 +165,37 @@
             (.se, .observatory, "small-dark"),
         ]
 
+        /// The five things an invitation comes to, in the clue bar.
+        func test_pictures_ofTheMessages() async throws {
+            try XCTSkipUnless(folder != nil)
+            for (phone, ground, look) in Self.looks {
+                func press(_ name: String, _ answer: CrewsAnswer<PuzzleIn>, _ list: [Crew] = [Self.sun]) async throws {
+                    await open(list, on: phone, ground: ground)
+                    server.invited = answer
+                    model.act(.invite(list[0].crewId), in: place)
+                    if name == "inviting" { return try await room("invite-1-inviting-\(look)") }
+                    if name == "undone" {
+                        rig.notice.places.pressUndo(.inviting("rig"))
+                    } else {
+                        await model.sendNow()?.value
+                    }
+                    try await room("invite-\(name == "undone" ? "3-undone" : name)-\(look)")
+                }
+                try await press("inviting", .success(has(Self.sun)))
+                try await press("2-invited", .success(has(Self.sun)))
+                try await press("undone", .success(has(Self.sun)))
+                try await press("4-failed", .failure(CrewsFailure(.unknown)))
+                try await press("5-first", .success(has(Self.film)), [Self.sun, Self.film])
+            }
+            for (phone, ground, look) in Self.looks {
+                await open([Self.sun, Self.long], on: phone, ground: ground, type: .accessibility5)
+                server.invited = .success(has(Self.long))
+                model.act(.invite("sun"), in: place)
+                await model.sendNow()?.value
+                try await room("invite-6-first-long-name-largest-text-\(look)")
+            }
+        }
+
         func test_pictures_ofTheRoom() async throws {
             try XCTSkipUnless(folder != nil)
             for (phone, ground, look) in Self.looks {
@@ -182,7 +215,7 @@
                     model.act(.invite("sun"), in: place)
                     try await room("05-pressed\(end)")
                     try await menu("06-pressed-menu\(end)", phone, ground, type)
-                    rig.notice.undoKept()
+                    rig.notice.places.pressUndo(.inviting("rig"))
                     try await room("07-undone\(end)")
                     server.invited = .failure(CrewsFailure(.unknown))
                     model.act(.invite("sun"), in: place)

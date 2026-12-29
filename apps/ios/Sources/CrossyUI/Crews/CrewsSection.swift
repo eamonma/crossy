@@ -24,13 +24,22 @@ struct CrewsSection: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsAll = false
+    /// The order things stood in, so that one that has gone says so where it was, and how tall each was.
+    @State private var crewOrder: [String] = []
+    @State private var cardOrder: [String] = []
+    @State private var noticeOrder: [String] = []
+    @State private var heights: [Place: CGFloat] = [:]
 
     /// The crews shown before All crews.
     private static let shown = 6
 
+    private var places: Places { crews.places }
+
     private var cards: [CrewInvitation] {
         (crews.home?.band?.groups ?? []).flatMap(\.cards).compactMap { crews.rows[$0.id] }
     }
+
+    private func height(_ place: Place, _ usual: CGFloat) -> CGFloat { heights[place] ?? usual }
 
     /// A crew with something to say stands beside what it says, and the rest stay pinned.
     private var pinned: [Crew] {
@@ -42,7 +51,7 @@ struct CrewsSection: View {
         if crews.isOn {
             VStack(alignment: .leading, spacing: 10) {
                 heading
-                ForEach(crews.notices, id: \.id) { CrewNoticeCard(notice: $0, crews: crews) }
+                notices
                 invitations
                 asked
                 body(of: crews.crews)
@@ -73,7 +82,7 @@ struct CrewsSection: View {
     /// The card for someone in no crew has New crew on it, so the heading has none until the card goes.
     private var showsCard: Bool {
         guard case .ready(let all) = crews.crews else { return false }
-        return all.isEmpty && !crews.hidesCard && cards.isEmpty
+        return all.isEmpty && !crews.hidesCard && cards.isEmpty && crews.left.isEmpty
     }
 
     private var title: some View {
@@ -93,25 +102,61 @@ struct CrewsSection: View {
         .buttonStyle(.plain)
     }
 
+    private var notices: some View {
+        let known = crews.notices
+        let order = Places.keeping(of: noticeOrder, in: known.map(\.id)) { places.said[.notice($0)] != nil }
+        return ForEach(order, id: \.self) { id in
+            if let notice = known.first(where: { $0.id == id }), places.said[.notice(id)] == nil {
+                CrewNoticeCard(notice: notice, crews: crews).measured(.notice(id), in: $heights)
+            } else {
+                turned(.notice(id), 100)
+            }
+        }
+        .onChange(of: order, initial: true) { noticeOrder = order }
+    }
+
+    private func turned(_ place: Place, _ usual: CGFloat) -> some View {
+        PlaceTurned(place: place, places: places, height: height(place, usual), cornerRadius: 20)
+    }
+
     // MARK: Invitations
 
     @ViewBuilder private var invitations: some View {
         let cards = cards
-        if cards.count == 1, let only = cards.first {
-            CrewInvitationBubble(row: only, crews: crews, zoom: zoom, onOpenCrew: openCrew(only))
-                .transition(arrival)
-        } else if cards.count > 1 {
-            VStack(spacing: 0) {
-                ForEach(cards) { row in
-                    if row.id != cards.first?.id { Divider().padding(.leading, 70) }
-                    CrewInvitationLine(row: row, crews: crews, zoom: zoom)
+        let known = Dictionary(cards.map { ($0.id, $0) }) { a, _ in a }
+        let order = Places.keeping(of: cardOrder, in: cards.map(\.id)) { places.stands(.invitation($0)) }
+        Group {
+            if order.count == 1, let only = order.first {
+                if let row = known[only], places.said[.invitation(only)] == nil {
+                    CrewInvitationBubble(row: row, crews: crews, zoom: zoom, onOpenCrew: openCrew(row))
+                        .measured(.invitation(only), in: $heights)
+                        .transition(arrival)
+                } else {
+                    turned(.invitation(only), 128).transition(.opacity)
+                }
+            } else if order.count > 1 {
+                several(order, known)
+            }
+        }
+        .onChange(of: order, initial: true) { cardOrder = order }
+    }
+
+    private func several(_ order: [String], _ known: [String: CrewInvitation]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(order, id: \.self) { id in
+                if id != order.first { Divider().padding(.leading, 70) }
+                if let row = known[id], places.said[.invitation(id)] == nil {
+                    CrewInvitationLine(row: row, crews: crews, zoom: zoom).measured(.invitation(id), in: $heights)
+                } else {
+                    PlaceTurned(
+                        place: .invitation(id), places: places, height: height(.invitation(id), 72), hasPaper: false)
                 }
             }
-            .background(ground.crewBubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(verbatim: Copy.crews.waiting.many(count: cards.count)))
-            .transition(arrival)
         }
+        .background(ground.crewBubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: Copy.crews.waiting.many(count: known.count)))
+        .transition(arrival)
     }
 
     private var arrival: AnyTransition {
@@ -138,7 +183,7 @@ struct CrewsSection: View {
                 CrewOtherButton(Copy.crews.retry, isWide: false) { Task { await crews.reload() } }
             }
         case .ready(let all):
-            if all.isEmpty {
+            if all.isEmpty, crewOrder.allSatisfy({ !places.stands(.crew($0)) }), crews.left.isEmpty {
                 // Somebody with an invitation to answer has something better to read.
                 if showsCard {
                     NoCrewsCard(onNew: crews.newCrew) { crews.hideCard() }
@@ -156,22 +201,42 @@ struct CrewsSection: View {
             count: type.isAccessibilitySize ? 2 : 3)
     }
 
+    /// The crews on the page, with any that was left where its picture was.
+    private var pinOrder: [String] {
+        let shown = (showsAll ? pinned[...] : pinned.prefix(Self.shown)).map(\.crewId)
+        let order = Places.keeping(of: crewOrder, in: shown) { id in
+            places.stands(.crew(id)) || crews.left.contains { $0.crewId == id }
+        }
+        // One that was left before the page ever stood.
+        return order + crews.left.map(\.crewId).filter { !order.contains($0) }
+    }
+
     @ViewBuilder private var pins: some View {
-        let pinned = pinned
-        let visible = showsAll ? pinned[...] : pinned.prefix(Self.shown)
+        let known = Dictionary(pinned.map { ($0.crewId, $0) }) { a, _ in a }
+        let visible = pinOrder
         if !visible.isEmpty {
             LazyVGrid(columns: columns, spacing: 14) {
-                ForEach(visible, id: \.crewId) { crew in
-                    CrewPin(
-                        crew: crew, you: crews.you, zoom: zoom, onOpen: { onOpenCrew(crew.crewId) },
-                        onOpenPuzzle: { onOpenPuzzle(crew, $0) },
-                        onOpenMaking: { onOpenMaking(crew, $0) }, onStart: { onStart(crew.crewId) })
+                ForEach(visible, id: \.self) { id in
+                    if let crew = known[id], places.said[.crew(id)] == nil {
+                        pin(crew).measured(.crew(id), in: $heights).transition(.opacity)
+                    } else {
+                        PlacePicture(place: .crew(id), places: places, height: height(.crew(id), 150))
+                            .transition(.opacity)
+                    }
                 }
             }
+            .onChange(of: visible, initial: true) { crewOrder = visible }
         }
-        if pinned.count > visible.count {
+        if pinned.count > Self.shown, !showsAll {
             CrewOtherButton(Copy.crews.all, isWide: false) { showsAll = true }
         }
+    }
+
+    private func pin(_ crew: Crew) -> some View {
+        CrewPin(
+            crew: crew, you: crews.you, zoom: zoom, onOpen: { onOpenCrew(crew.crewId) },
+            onOpenPuzzle: { onOpenPuzzle(crew, $0) }, onOpenMaking: { onOpenMaking(crew, $0) },
+            onStart: { onStart(crew.crewId) })
     }
 
     @ViewBuilder
@@ -187,6 +252,13 @@ struct CrewsSection: View {
             }
             .loadingRegion(Copy.crews.loading)
         }
+    }
+}
+
+extension View {
+    /// How tall this is, for what it turns into where it says something.
+    fileprivate func measured(_ place: Place, in heights: Binding<[Place: CGFloat]>) -> some View {
+        onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights.wrappedValue[place] = $0 }
     }
 }
 
@@ -589,6 +661,7 @@ struct CrewsPassed: View {
                         }
                         Spacer(minLength: 0)
                     }
+                    .says(.passed(row.id), in: crews.places)
                     .padding(.vertical, 8)
                 }
             } label: {

@@ -289,6 +289,8 @@ Account, then Privacy and Terms (in-app Safari sheets), and the version footer.
   XCTest (overlay reconciliation, gap-to-sync, crash rollback), exactly as the
   engine port passes the engine vectors. This is the drift fence; the UI renders
   sequenced state plus overlay and nothing else (INV-10).
+- **What a press came to.** Said where the press was, with Undo there where there is one,
+  and the page stays still (DESIGN.md §4, In place). Coming back within its time finds it.
 - **Errors.** Every surfaced error keys on the stable code (REST vocabulary,
   PROTOCOL.md section 12; WS codes, section 11), mapped to one human sentence each.
   No raw codes on screen, no prose keyed on message text.

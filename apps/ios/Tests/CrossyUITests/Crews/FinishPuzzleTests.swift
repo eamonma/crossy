@@ -218,7 +218,7 @@ final class FinishPuzzleTests: XCTestCase {
         try nextRow(model, room).act(.next)
         await settle()
         XCTAssertEqual(server.calls("add").count, 1)
-        XCTAssertNil(crews.message)
+        XCTAssertNil(crews.said())
     }
 
     func test_anUndoThatFailed_isSaid_andCanBePressedAgain() async throws {
@@ -344,7 +344,7 @@ final class FinishPuzzleTests: XCTestCase {
 
     // MARK: The other ways in
 
-    func test_exactlyACrew_choosingTheNextPuzzle_addsThisOne_andSaysSoOverTheTabs_withUndo() async throws {
+    func test_exactlyACrew_choosingTheNextPuzzle_addsThisOne_andSaysSoOnTheNextPage_withUndo() async throws {
         let model = await open([duo])
         let room = room(["maya", "theo"])
         let went = Went()
@@ -354,13 +354,14 @@ final class FinishPuzzleTests: XCTestCase {
         await settle()
         XCTAssertEqual(went.next, [NextGame(crewId: "duo", after: nil)])
         XCTAssertEqual(server.calls("add"), ["add duo "])
-        let message = try XCTUnwrap(crews.message)
+        let message = try XCTUnwrap(crews.said())
         XCTAssertEqual(message.text, Words.joined(puzzle: puzzle, crew: "Duo"))
         XCTAssertTrue(message.hasUndo)
-        await crews.undo(message)
+        crews.places.pressUndo(.heading)
+        await settle()
         XCTAssertEqual(server.calls("takeOut"), ["takeOut g duo"])
-        XCTAssertEqual(crews.message?.text, Copy.crews.said.puzzleRemoved(puzzle: puzzle))
-        XCTAssertEqual(crews.message?.hasUndo, false)
+        XCTAssertEqual(crews.said()?.text, Copy.crews.said.puzzleRemoved(puzzle: puzzle))
+        XCTAssertEqual(crews.said()?.hasUndo, false)
     }
 
     func test_exactlyACrew_choosingTheNextPuzzle_saysThatThisOneWasNotAdded() async throws {
@@ -368,8 +369,8 @@ final class FinishPuzzleTests: XCTestCase {
         server.made = .failure(CrewsFailure(.offline))
         try nextRow(model, room(["maya", "theo"])).act(.next)
         await settle()
-        XCTAssertEqual(crews.message?.text, Words.failed(puzzle: puzzle, crew: "Duo"))
-        XCTAssertEqual(crews.message?.hasUndo, false)
+        XCTAssertEqual(crews.said()?.text, Words.failed(puzzle: puzzle, crew: "Duo"))
+        XCTAssertEqual(crews.said()?.hasUndo, false)
     }
 
     func test_aPuzzleThatIsInACrew_isNotAddedAgain_byChoosingTheNext() async throws {
@@ -379,8 +380,8 @@ final class FinishPuzzleTests: XCTestCase {
         XCTAssertEqual(server.calls("add"), [])
     }
 
-    /// Whoever leaves with the press still out hears of it over the tabs, once, and it is not sent twice.
-    func test_whoeverHasGoneOnBeforeTheAnswer_isToldOverTheTabs() async throws {
+    /// Whoever leaves with the press still out hears of it in the heading of the page they are on, once, and it is not sent twice.
+    func test_whoeverHasGoneOnBeforeTheAnswer_isToldOnThePageTheyAreOn() async throws {
         let model = await open([duo])
         let room = room(["maya", "theo"])
         server.made = .success(duo)
@@ -391,8 +392,8 @@ final class FinishPuzzleTests: XCTestCase {
         try nextRow(model, room).act(.next)
         try? await Task.sleep(for: .milliseconds(120))
         XCTAssertEqual(server.calls("add").count, 1)
-        XCTAssertEqual(crews.message?.text, Words.joined(puzzle: puzzle, crew: "Duo"))
-        XCTAssertEqual(crews.message?.hasUndo, true)
+        XCTAssertEqual(crews.said()?.text, Words.joined(puzzle: puzzle, crew: "Duo"))
+        XCTAssertEqual(crews.said()?.hasUndo, true)
     }
 
     func test_addingAPerson_saysThatThePuzzleJoinedToo() async throws {
@@ -421,18 +422,18 @@ final class FinishPuzzleTests: XCTestCase {
         XCTAssertEqual(puzzleRow(model, room)?.title, Words.failed(puzzle: puzzle, crew: "Duo"))
     }
 
-    func test_makingACrew_saysWhereThePuzzleIs_overThePageItLeadsTo() async throws {
+    func test_makingACrew_saysWhereThePuzzleIs_onThePageItLeadsTo() async throws {
         _ = await open([])
         let made = Sample.crew("new", name: nil, [Sample.maya, Sample.person("wes", "Wes", asked: true)])
         server.made = .success(made)
         server.puzzleIn = has(made)
         _ = await MakeCrewModel(room: room(["maya", "wes"]), crews: crews).make()
-        XCTAssertEqual(crews.message?.text, Words.joinedUnnamed(puzzle: puzzle, crew: "Wes"))
-        XCTAssertEqual(crews.message?.hasUndo, true)
+        XCTAssertEqual(crews.said()?.text, Words.joinedUnnamed(puzzle: puzzle, crew: "Wes"))
+        XCTAssertEqual(crews.said()?.hasUndo, true)
 
         server.puzzleIn = .nowhere
         _ = await MakeCrewModel(room: room(["maya", "wes"]), crews: crews).make()
-        XCTAssertEqual(crews.message?.text, Words.failedUnnamed(puzzle: puzzle, crew: "Wes"))
+        XCTAssertEqual(crews.said()?.text, Words.failedUnnamed(puzzle: puzzle, crew: "Wes"))
     }
 
     /// The puzzle stays with the crew it was in, and nobody was first to anything.
@@ -443,8 +444,8 @@ final class FinishPuzzleTests: XCTestCase {
         server.puzzleIn = has(sun)
         let room = room(["maya", "theo"], in: RoomCrew(brief: sun.brief, canRemovePuzzle: true))
         _ = await MakeCrewModel(room: room, crews: crews).make()
-        XCTAssertEqual(crews.message?.text, Words.joined(puzzle: puzzle, crew: "Sunday crew"))
-        XCTAssertEqual(crews.message?.hasUndo, false)
+        XCTAssertEqual(crews.said()?.text, Words.joined(puzzle: puzzle, crew: "Sunday crew"))
+        XCTAssertEqual(crews.said()?.hasUndo, false)
     }
 
     // MARK: Who was there

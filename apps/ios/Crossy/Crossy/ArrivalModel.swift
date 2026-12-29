@@ -1000,7 +1000,7 @@ final class ArrivalModel {
                 spoken.accessibilitySpeechAnnouncementPriority = isUrgent ? .high : .default
                 AccessibilityNotification.Announcement(spoken).post()
             })
-        self.asks = AskHomeModel(port: asks)
+        self.asks = AskHomeModel(port: asks, places: self.crews.places)
         self.slop = SlopModel(port: slop)
         self.plan = PlanModel(port: plan)
         self.slop.onAsked = { [plan = self.plan] in Task { await plan.refresh() } }

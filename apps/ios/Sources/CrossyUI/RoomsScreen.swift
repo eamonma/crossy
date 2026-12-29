@@ -111,6 +111,10 @@ public struct RoomsScreen: View {
     private let crews: CrewsOnRooms?
     /// What somebody asked this account about (design/solve/ASKING.md A20).
     private let asks: AskHomeModel?
+    /// How tall each note is on the page, for what it turns into.
+    @State private var noteHeights: [String: CGFloat] = [:]
+    /// The cards of rooms the reader is not in, in the order they stand.
+    @State private var ownOrder: [String] = []
 
     @Environment(\.gridGround) private var ground
     @Environment(\.scenePhase) private var scenePhase
@@ -219,6 +223,7 @@ public struct RoomsScreen: View {
                         .font(.system(size: 32, weight: .bold))
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                         .accessibilityAddTraits(.isHeader)
+                        .pageTitle(places)
                     Spacer(minLength: 0)
                     if let account, let onOpenSettings {
                         AccountButton(identity: account, ground: ground, action: onOpenSettings)
@@ -284,16 +289,28 @@ public struct RoomsScreen: View {
             await crews?.model.reload()
         }
         .modifier(CrewsHomeWatch(crews: crews?.model, asks: asks))
+        // The account's picture stands at the end of the title's line.
+        .pageHeading(places, trailing: 68)
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .crossyChrome, value: asks?.rooms)
     }
+
+    /// Where what a press came to is said. The asks and the crews have it between them.
+    private var places: Places? { crews?.model.places ?? asks?.places }
 
     private var asked: AskedOnHome {
         AskedOnHome(asks?.rooms ?? [], shelf: list.loaded ? Set(list.rows.map(\.gameId)) : nil)
     }
 
     private var askedCards: AskedCards? {
-        guard let asks, !asked.own.isEmpty else { return nil }
-        return AskedCards(asks: asks, rooms: asked.own, zoom: roomZoomSource)
+        guard let asks else { return nil }
+        let shelf = Set(list.rows.map(\.gameId))
+        let own = asked.own
+        // A card that has just been dismissed is still where it was, and one under a room's card is there.
+        let kept = Places.keeping(of: ownOrder, in: own.map(\.face.gameId)) {
+            asks.places.stands(.note($0)) && !shelf.contains($0)
+        }
+        guard !kept.isEmpty else { return nil }
+        return AskedCards(asks: asks, rooms: own, order: kept, zoom: roomZoomSource) { ownOrder = kept }
     }
 
     /// The gap between the shelf's cards and sections, loaded or loading.
@@ -387,11 +404,7 @@ public struct RoomsScreen: View {
             VStack(spacing: 0) {
                 roomCard(room, featured: featured).zIndex(1)
                 // A note left at this person's place, tucked under the room's own card.
-                if let asks, let note = asked.onCards[room.gameId] {
-                    AskedNote(room: note, asks: asks, isNarrow: featured)
-                        .environment(\.avatarImageCache, avatarCache)
-                        .transition(.opacity)
-                }
+                if let asks { note(asks, under: room.gameId, isNarrow: featured) }
             }
         case .blank:
             if featured {
@@ -399,6 +412,24 @@ public struct RoomsScreen: View {
             } else {
                 RoomCard.loading(ground: ground, terminal: terminal)
             }
+        }
+    }
+
+    @ViewBuilder private func note(_ asks: AskHomeModel, under gameId: String, isNarrow: Bool) -> some View {
+        let note = asked.onCards[gameId]
+        if asks.places.said[.note(gameId)] != nil || note == nil && asks.places.isKept(.note(gameId)) {
+            PlaceTurned(
+                place: .note(gameId), places: asks.places, height: (noteHeights[gameId] ?? 60) + AskedNote.tuck,
+                under: AskedNote.tuck, isNarrow: isNarrow
+            )
+            .padding(.top, -AskedNote.tuck)
+            .padding(.horizontal, 2)
+            .transition(.opacity)
+        } else if let note {
+            AskedNote(room: note, asks: asks, isNarrow: isNarrow)
+                .environment(\.avatarImageCache, avatarCache)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { noteHeights[gameId] = $0 }
+                .transition(.opacity)
         }
     }
 

@@ -8,7 +8,7 @@
 //  simulator has no camera, so the window shows the debug stand-in frame (-demoCamera,
 //  CodeCameraStandIn): a drawing, never a camera's picture. Each sheet is taken with the camera
 //  looking, a code half typed, a code refused, a code on its way, a code accepted, and (for the
-//  TV) the room's notice once the sheet has closed itself and the camera refused.
+//  TV) the room's clue bar once the sheet has closed itself and the camera refused.
 //
 //  Evidence only: it asserts only that each step landed, and runs only when told where to write.
 //  The pass names the ground, pinned with the app's -appearance argument, so one run per ground:
@@ -65,7 +65,7 @@ final class CameraSheetStills: XCTestCase {
         XCTAssertTrue(text(containing: "Connecting").waitForExistence(timeout: 10), "never sent")
         sleep(1)
         save("tv-4-connecting")
-        // The sheet's line and, once it has closed, the room's notice say the same sentence.
+        // The sheet's line and, once it has closed, the room's clue bar say the same sentence.
         let moment = text(containing: "in a moment")
         XCTAssertTrue(moment.waitForExistence(timeout: 15), "the code was not accepted")
         sleep(1)
@@ -276,7 +276,7 @@ final class CameraSheetStills: XCTestCase {
     }
 
     private func text(containing fragment: String) -> XCUIElement {
-        // Any element: the room's notice is a capsule with a label, not a static text.
+        // Any element, wherever the words stand.
         app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@", fragment)
         ).firstMatch

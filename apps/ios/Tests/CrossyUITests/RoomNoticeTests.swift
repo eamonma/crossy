@@ -30,7 +30,7 @@ final class RoomNoticeTests: XCTestCase {
     }
 
     // The caller's own quiet line after calling the room, and the hint a plain tap earns
-    // (design/solve/FLARE.md F3, F5): the room's quiet line is where the phone says both.
+    // (design/solve/FLARE.md F3, F5): the clue bar is where the phone says both.
     func test_theCallsQuietLinesReadTheirCatalogLines_F3_F5() {
         XCTAssertEqual(
             RoomNotice.flareSent(label: "12 Across").text,
@@ -51,40 +51,28 @@ final class RoomNoticeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(RoomNotice.tvConnected.seconds, 3)
     }
 
-    // The person who tried it hears it too: posting shows the line and hands it to the
-    // screen reader in the same beat.
-    func test_postingShowsTheLineAndAnnouncesIt_ID5() {
+    // The clue bar says all of them but one: Join in is still there to say why it did nothing.
+    func test_eachIsSaidInTheRoomsOwnPlace_andJoinInOnItsButton() {
+        let model = RoomNoticeModel(places: Places(announce: { _ in }), gameId: "g")
+        model.post(.endGameFailed)
+        XCTAssertEqual(model.places.said[.room("g")]?.text, Copy.room.endGame.failed)
+        XCTAssertEqual(model.places.said[.room("g")]?.isFailure, true)
+        model.post(.joinInFailed(.offline))
+        XCTAssertEqual(model.places.said[.joinIn("g")]?.text, Copy.common.errors.network)
+        XCTAssertNotNil(model.places.said[.room("g")])
+    }
+
+    // A line says how long it stands (ID-5), and the person who tried it hears it too.
+    func test_aLineStandsForItsOwnTime_andIsAnnounced_ID5() async {
+        let hands = HandClock()
         var announced: [String] = []
         let model = RoomNoticeModel(
-            wait: { _ in try? await Task.sleep(for: .seconds(3600)) },
-            announce: { announced.append($0) })
-        XCTAssertNil(model.current)
-        model.post(.endGameFailed)
-        XCTAssertEqual(model.current, .endGameFailed)
-        XCTAssertEqual(announced, [Copy.room.endGame.failed])
-    }
-
-    // The line leaves on its own once its time is up.
-    func test_theLineClearsWhenItsTimeIsUp_ID5() async {
-        var waited: [Double] = []
-        let model = RoomNoticeModel(wait: { waited.append($0) }, announce: { _ in })
-        model.post(.removeFailed)
-        await model.settle()
-        XCTAssertNil(model.current)
-        XCTAssertEqual(waited, [RoomNotice.removeFailed.seconds])
-    }
-
-    // A newer notice replaces the standing one, and the older one's clock never takes the
-    // newer line down early.
-    func test_aNewerNoticeReplacesTheOldAndKeepsItsOwnClock_ID5() async {
-        let model = RoomNoticeModel(
-            wait: { _ in try? await Task.sleep(for: .seconds(3600)) }, announce: { _ in })
+            places: Places(sleep: hands.sleep, announce: { announced.append($0) }), gameId: "g")
         model.post(.linkCopied)
-        model.post(.shareCardFailed)
-        XCTAssertEqual(model.current, .shareCardFailed)
-        // Let the replaced notice's cancelled clock run out.
-        await Task.yield()
-        await Task.yield()
-        XCTAssertEqual(model.current, .shareCardFailed)
+        XCTAssertEqual(announced, [Copy.room.share.copied])
+        await hands.pass(.milliseconds(1_590))
+        XCTAssertNotNil(model.said)
+        await hands.pass(.milliseconds(20))
+        XCTAssertNil(model.said)
     }
 }

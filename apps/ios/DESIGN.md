@@ -235,8 +235,30 @@ One continuous material with two registers, used semantically:
 
 A message that passes is neither. It is read once, over whatever is behind it, so it lies
 on solid paper with a hairline and a soft shadow (`NoticePaper`), day and night, and does
-not clear with the chrome: the room's notice capsule, a vote's caption and result, the
-line that says who is calling, and the lines over the tabs.
+not clear with the chrome: a vote's caption and result, the line that says who is
+calling, and a heading that has come down to the top of its page (below).
+
+**In place.** What a press came to is said where the press was (`InPlace/`). Nothing on
+the page moves for a message or for its going, and no message is queued behind another.
+
+- **The place.** The thing that was pressed turns over: a note, an invitation, a crew's
+  picture, a row, a button. Where that has gone, or nothing was pressed, the heading of the
+  page says it: the title, and in a room the clue bar. A title that is scrolled away comes
+  down on paper; so does the word of a finished room, which has no clue bar.
+- **The time.** Eight seconds with Undo, five for a failure, three otherwise, and it stops
+  under a finger or the focus. Each message has its own Undo and its own time. The time
+  runs wherever the person goes, so coming back finds the message.
+- **The space.** A thing that has gone leaves its space blank until the page is scrolled or
+  left.
+- **The type.** A message is set as the words it stands in for: the note's 13 pt semibold,
+  a crew's name, the page's 14 pt sentence, the clue. Undo has the size and weight of its
+  message in the quiet ink, as Dismiss has, on 44 points.
+- **In a room** the next key gives the clue back. An Undo that is still open, or a failure,
+  stays small at the end of the bar. Somebody calling the room has the bar first.
+  The newest message has the words. A crew about to be invited waits under a newer one with
+  its time stopped, and is there again after it.
+- **Anything new** calls `Places.post` with a place. There is no line over the tabs and no
+  capsule under the room's bar to put it in.
 
 The standing pieces:
 
@@ -791,7 +813,7 @@ the squares, one line.
   progress word, the refusal, the result. It keeps its height, so nothing above it moves.
 - **Dismiss on success.** An accepted code is shown for a beat (0.9 s for a TV, 0.45 s for
   a join, whose confirmation is the room itself) and the sheet closes itself. For a TV the
-  room then says "The TV will show the room in a moment." in its notice capsule
+  room then says "The TV will show the room in a moment." in its clue bar
   (`RoomNotice.tvConnected`), so the result outlives the sheet; nothing ever blocks. The
   room's TVs and Disconnect are the share menu's alone (`ScreensMenu`), so the sheet holds
   the one act.

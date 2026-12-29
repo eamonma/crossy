@@ -120,10 +120,9 @@ public struct SolveScreen: View {
     /// the Solving page's switch (NavigationSettingsStore.makesRoom), threaded like the marks.
     /// A call to the room makes the board step back either way.
     private let makesRoom: Bool
-    /// The room's quiet line (RoomNotice), which the composition root stands under the bar:
-    /// the call's own "Called the room to 12 Across" and its hold hint say themselves there
-    /// (design/solve/FLARE.md F3, F5). A rig with no notice passes nothing.
-    private let onNotice: (RoomNotice) -> Void
+    /// What the room says of itself (RoomNotice), in the clue bar: what the composition root posts, and the call's
+    /// own "Called the room to 12 Across" and its hold hint (design/solve/FLARE.md F3, F5).
+    private let notice: RoomNoticeModel
     @State private var model: SelectionModel
     @State private var chrome: RoomChromeModel
     @State private var completion = CompletionModel()
@@ -239,6 +238,8 @@ public struct SolveScreen: View {
     @Environment(\.aroundRoom) private var aroundRoom
     /// Asking one person about one clue, and being asked (design/solve/ASKING.md). Nil offers neither.
     @Environment(\.askRoom) private var askRoom
+    /// Who has the clue bar's words (InPlace/ClueBarSays.swift).
+    @State private var clueBar = ClueBarState()
     /// A clue's menu asked for by name (A5).
     @State private var askByName: AskMenuRequest?
     /// Asks that have come in and not been read yet, as `arrivedFlares` are.
@@ -304,11 +305,11 @@ public struct SolveScreen: View {
         swipeTuning: SwipeTuning = .standard,
         prefersOutlinedMarks: Bool = false,
         makesRoom: Bool = true,
-        onNotice: @escaping (RoomNotice) -> Void = { _ in }
+        notice: RoomNoticeModel? = nil
     ) {
         self.prefersOutlinedMarks = prefersOutlinedMarks
         self.makesRoom = makesRoom
-        self.onNotice = onNotice
+        self.notice = notice ?? RoomNoticeModel()
         self.store = store
         self.puzzle = puzzle
         self.clues = clues
@@ -802,7 +803,7 @@ public struct SolveScreen: View {
                     .accessibilitySortPriority(1)
             }
 
-            if !opening, let person = aroundPicked, flareLine == nil {
+            if !opening, let person = aroundPicked, flareLine == nil, !isBarSaying {
                 aroundLine(person, layout: layout)
                     .accessibilitySortPriority(0.5)
             }
@@ -810,12 +811,14 @@ public struct SolveScreen: View {
             // Someone called the room (FLARE.md F11): the line in the slot's frame, outside
             // the board and the keys, moving nothing. VoiceOver reaches it right after the
             // slot (F18).
-            if !opening && keepsTheSlot, let line = flareLine {
+            if !opening && keepsTheSlot, let line = flareLine, !isBarSaying {
                 flareLineView(line, layout: layout)
                     .accessibilitySortPriority(0.5)
             }
 
             askLayer(layout: layout)
+
+            if !opening && keepsTheSlot { clueBarSays(layout: layout) }
 
             // The check vote (PROTOCOL.md §10, D32; Wave 15.10): the centered blocking card
             // over its scrim. Mounted ABOVE the clue chrome (a pending vote is never buried;
@@ -894,11 +897,45 @@ public struct SolveScreen: View {
             slotType: layout.slotType,
             labelColumn: clueLabelColumn(layout.slotType),
             slotAccessibility: slotAccessibility,
-            yieldsToLine: flareLine != nil || aroundPicked != nil || askLineShowing != nil,
+            yieldsToLine: flareLine != nil || aroundPicked != nil || askLineShowing != nil || isBarSaying,
             marks: askMarks(filled: filledCells),
             asking: clueAsking,
             onDismissAsk: { askRoom?.dismiss($0.ref) },
-            askReserve: askTile(layout: layout)?.reserve ?? 0)
+            askReserve: askReserve(layout: layout) + clueBar.tile)
+    }
+
+    private func askReserve(layout: SolveLayout) -> CGFloat { askTile(layout: layout)?.reserve ?? 0 }
+
+    /// The clue bar has a message in it and not the clue. As the heading of the clue list it has the clue.
+    private var isBarSaying: Bool { clueBar.isSaying && !isClueListOpen }
+
+    private var isClueListOpen: Bool { chrome.isBrowserOpen || chrome.meltProgress > 0 }
+
+    /// What the room has to say, in the bar (InPlace/ClueBarSays.swift). Somebody's line that arrives there, and one
+    /// the person asks for, has the words before it.
+    private func clueBarSays(layout: SolveLayout) -> some View {
+        let isOther = flareLine != nil || aroundPicked != nil
+        let isAside = isClueListOpen || clueBar.isSmall && isOther
+        return ClueBarSays(
+            places: notice.places, gameId: notice.gameId, bar: clueBar, slot: layout.clueSlot,
+            slotType: layout.slotType, end: askReserve(layout: layout)
+        ) { person, clue in
+            if let askRoom { Task { await askRoom.ask(person, about: clue) } }
+        }
+        .opacity(isAside ? 0 : 1)
+        .allowsHitTesting(!isAside)
+        .accessibilityHidden(isAside)
+        // Read right after the clue.
+        .accessibilitySortPriority(0.5)
+        .onChange(of: isOther) { _, isOther in if isOther { goOnFromMessage() } }
+        .onAppear { notice.hasBar = true }
+        .onDisappear { notice.hasBar = false }
+    }
+
+    /// The person went on with the puzzle, and has the clue.
+    private func goOnFromMessage() {
+        guard let now = notice.places.heading(inRoom: notice.gameId), clueBar.goOn(from: now.said) else { return }
+        notice.places.finish(now.place)
     }
 
     /// The clue slot as VoiceOver's hub (SlotAccessibility): the word as the value, the
@@ -2104,6 +2141,7 @@ public struct SolveScreen: View {
             chrome.pourBackMeltUnlessDragging(animated: !reduceMotion)
             return true
         default:
+            goOnFromMessage()
             dismissTransients()
             around.close()
             askRoom?.act()
@@ -2481,7 +2519,7 @@ public struct SolveScreen: View {
         }
         switch call.holdEnded(at: Date().timeIntervalSinceReferenceDate) {
         case .send: sendFlare()
-        case .hint: onNotice(.flareHoldHint)
+        case .hint: notice.post(.flareHoldHint)
         case .none: break
         }
     }
@@ -2519,9 +2557,9 @@ public struct SolveScreen: View {
         let away = AskPeople.away(
             roster: rosterMembers, departed: store.departed, selfUserId: store.selfUserId)
         if let clue = word.clue, canAsk, !away.isEmpty {
-            onNotice(.roomCalled(label: word.spokenName, clue: clue.ref, away: away))
+            notice.post(.roomCalled(label: word.spokenName, clue: clue.ref, away: away))
         } else {
-            onNotice(.flareSent(label: word.spokenName))
+            notice.post(.flareSent(label: word.spokenName))
         }
     }
 
@@ -2622,7 +2660,7 @@ public struct SolveScreen: View {
     /// The line once it is small (A25). It keeps its end of the bar while the list opens, so that the clue's
     /// words stay where they are.
     private func askTile(layout: SolveLayout) -> AskLineTile? {
-        guard roomStatus == .ongoing, flareLine == nil, aroundPicked == nil, let line = askRoom?.line,
+        guard roomStatus == .ongoing, flareLine == nil, aroundPicked == nil, !isBarSaying, let line = askRoom?.line,
             !line.isWhole, let showing = line.showing
         else { return nil }
         return AskLineTile(showing, more: line.more, slot: layout.clueSlot, type: layout.slotType)
@@ -2646,7 +2684,7 @@ public struct SolveScreen: View {
     }
 
     /// Nobody else's line is in the clue bar's place, and the board is on the screen.
-    private var isAskLineFree: Bool { flareLine == nil && aroundPicked == nil && boardOnScreen }
+    private var isAskLineFree: Bool { flareLine == nil && aroundPicked == nil && !clueBar.isSaying && boardOnScreen }
 
     private func askLineView(_ asked: AskLine.Showing, layout: SolveLayout) -> some View {
         let action = askRoom?.lineAction(selection: model.selection, filled: filledCells) ?? .none
@@ -2798,6 +2836,7 @@ public struct SolveScreen: View {
     /// at touch-down (the deck presses on first contact), the letter still lands.
     /// Backspace arms its repeat (17.6); any other key, a second finger, ends a held one.
     private func pressDeck(_ key: DeckKey) {
+        goOnFromMessage()
         dismissTransients()
         around.close()
         askRoom?.act()
@@ -2905,6 +2944,7 @@ public struct SolveScreen: View {
             }
             .buttonStyle(.plain)
             .modifier(ChromeGlassSurface(cornerRadius: 23))
+            .says(.joinIn(notice.gameId), in: notice.places)
         }
     }
 }

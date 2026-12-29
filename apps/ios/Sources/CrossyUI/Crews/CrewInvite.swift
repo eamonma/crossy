@@ -99,7 +99,7 @@ public final class CrewInviteModel {
     @ObservationIgnored private var hasLeft = false
     @ObservationIgnored private var isFront = true
     /// Something to say that came while the app was behind another.
-    @ObservationIgnored private var owed: String?
+    @ObservationIgnored private var owed: (text: String, isFailure: Bool)?
     /// Counts what is newer than a read that is out.
     @ObservationIgnored private var news = 0
     @ObservationIgnored private var openedAt: TimeInterval?
@@ -109,7 +109,7 @@ public final class CrewInviteModel {
         self.now = now
     }
 
-    /// The room's one line, which has the Undo.
+    /// The room's own place, which has the Undo.
     public func stand(in notice: RoomNoticeModel) { self.notice = notice }
     func stand(with crews: CrewsModel?) { if self.crews !== crews { self.crews = crews } }
     /// The room was read.
@@ -191,7 +191,7 @@ public final class CrewInviteModel {
         wait()
         // Last, since what stands over the line stops the time.
         notice?.keep(
-            .crewInviting(CrewWords.inviting(crew, you: crews.you), isSent: false), onUndo: { [weak self] in self?.undo() },
+            CrewWords.inviting(crew, you: crews.you), onUndo: { [weak self] in self?.undo() },
             onHeld: { [weak self] in self?.holdUndo($0) }, onAway: { [weak self] in self?.putAway() })
     }
 
@@ -208,11 +208,8 @@ public final class CrewInviteModel {
         if !isHeld { wait() }
     }
 
-    /// The line was swiped away, which leaves nothing to undo.
-    private func putAway() {
-        notice?.unkeep()
-        sendNow()
-    }
+    /// The message was swiped away, which leaves nothing to undo.
+    private func putAway() { sendNow() }
 
     private func wait() {
         guard let crews else { return }
@@ -236,7 +233,7 @@ public final class CrewInviteModel {
         guard case .held(let crew) = stage, let crews else { return nil }
         clock?.cancel()
         stage = .sending(crew)
-        notice?.keepSaying(.crewInviting(CrewWords.inviting(crew, you: crews.you), isSent: true))
+        notice?.keepTooLate()
         // Asked for here and not in the task, which may first run too late.
         let done = crews.stayAwake()
         return Task {
@@ -258,9 +255,9 @@ public final class CrewInviteModel {
             say(
                 isFirst
                     ? "\(CrewWords.isIn(puzzle, has.brief, you: crews.you)) \(Copy.crews.invite.first)"
-                    : CrewWords.invited(has.brief, you: crews.you), as: isFirst ? .plain : .done)
+                    : CrewWords.invited(has.brief, you: crews.you))
         case .not(let failure):
-            say(CrewWords.notInvited(crew, failure, you: crews.you), as: .failure)
+            say(CrewWords.notInvited(crew, failure, you: crews.you), isFailure: true)
             // Another crew may have the puzzle.
             Task { await readAgain() }
         }
@@ -279,9 +276,9 @@ public final class CrewInviteModel {
         if failure == nil {
             room = room.with(nil)
             pressed = nil
-            say(Copy.crews.said.puzzleRemoved(puzzle: puzzle), as: .plain)
+            say(Copy.crews.said.puzzleRemoved(puzzle: puzzle))
         } else {
-            say(Copy.crews.error.removePuzzle(puzzle: puzzle), as: .failure)
+            say(Copy.crews.error.removePuzzle(puzzle: puzzle), isFailure: true)
             await readAgain()
         }
         await crews.reload()
@@ -325,7 +322,7 @@ public final class CrewInviteModel {
             sendNow()
             return
         }
-        if let owed { notice?.post(.crew(owed)) }
+        if let owed { notice?.post(.crew(owed.text, isFailure: owed.isFailure)) }
         owed = nil
         if let place { opened(in: place) }
     }
@@ -340,9 +337,15 @@ public final class CrewInviteModel {
         notice?.unkeep()
     }
 
-    /// In the room, or over the tabs for somebody who has gone on.
-    private func say(_ text: String, as tone: CrewMessage.Tone) {
-        if hasLeft { crews?.sayOnceInFront(text, as: tone) } else if isFront { notice?.post(.crew(text)) } else { owed = text }
+    /// In the room's clue bar, or in the heading of the page for somebody who has gone on.
+    private func say(_ text: String, isFailure: Bool = false) {
+        if hasLeft {
+            crews?.sayOnceInFront(text, isFailure: isFailure)
+        } else if isFront {
+            notice?.post(.crew(text, isFailure: isFailure))
+        } else {
+            owed = (text, isFailure)
+        }
     }
 }
 
