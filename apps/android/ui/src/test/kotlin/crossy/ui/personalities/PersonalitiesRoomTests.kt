@@ -1,10 +1,21 @@
 // What everyone was like, on the finished room's own page (design/post-game/PERSONALITIES.md, Where they
 // show): a press lights a person's squares and a second puts the board back, playing does too, nothing is
-// said while the titles play, and the sentence, the play's controls and the finish's offer all stand on a
-// small phone, at the largest text too. Drawn for real under Robolectric's native graphics.
+// said while the titles play, and they are the timeline's own last rows: Finished board one row down with the row
+// before it in sight, one finger for them and the log, and the next puzzle after them. Drawn for real under Robolectric's native graphics.
 
 package crossy.ui.personalities
 
+import org.junit.Assert.assertFalse
+import crossy.ui.EndgameAfterRow
+import crossy.protocol.WirePick
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.input.key.Key
+import androidx.compose.foundation.clickable
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -79,6 +90,8 @@ import org.robolectric.annotation.GraphicsMode
 class PersonalitiesRoomTests {
     @get:Rule val compose = createEmptyComposeRule()
 
+    /** Presses on what stands for the next puzzle. */
+    private var taken = 0
     private var scenario: ActivityScenario<ComponentActivity>? = null
 
     @Before
@@ -95,7 +108,7 @@ class PersonalitiesRoomTests {
 
     private fun show(
         width: Dp = 411.dp, height: Dp = 760.dp, fontScale: Float = 1f, me: String? = "u1", live: Boolean = false, offer: Dp? = null,
-        data: EndgameData = PLAY, titles: TitlesStaging? = null, reduceMotion: Boolean = false, ground: GridGround = GridGround.STUDIO,
+        people: List<WirePersonality> = PEOPLE, data: EndgameData = PLAY, titles: TitlesStaging? = null, reduceMotion: Boolean = false, ground: GridGround = GridGround.STUDIO,
     ) {
         scenario?.close()
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
@@ -104,8 +117,8 @@ class PersonalitiesRoomTests {
                     CrossyTheme(ground) {
                         EndgameRoom(
                             PUZZLE, data, ROSTER, LETTERS, ground, reduceMotion, Modifier.size(width, height), owners = OWNERS, titles = titles,
-                            personalities = PersonalitiesStaging(PEOPLE, me, "2026-12-01T12:00:00Z", live),
-                            foot = { offer?.let { tall -> Box(Modifier.fillMaxWidth().height(tall).testTag("offer")) } },
+                            personalities = PersonalitiesStaging(people, me, "2026-12-01T12:00:00Z", live),
+                            after = listOfNotNull(offer?.let { tall -> EndgameAfterRow(EndgameAfterRow.Kind.NEXT) { Box(Modifier.fillMaxWidth().height(tall).testTag("offer").clickable { taken += 1 }) } }),
                         )
                     }
                 }
@@ -157,24 +170,49 @@ class PersonalitiesRoomTests {
     }
 
     @Test
-    fun everyoneOpensTheWholeSentence_andWhoeverIsPressedSaysWhy() {
+    fun everyoneOpensARowEach_andWhoeverIsPressedSaysWhy() {
         show()
-        part(Copy.personality.everyone).performClick()
-        val sena = part("Sena was a metronome")
+        part(Copy.personality.everyone).performScrollTo().performClick()
+        val sena = part("Sena was a metronome").performScrollTo()
         assertEquals(Copy.personality.light, sena.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.label)
-        // As TalkBack presses it: a part's box can hold another part's words where both run over a line.
-        sena.performSemanticsAction(SemanticsActions.OnClick)
-        sena.assertIsSelected()
-        part("Sena Placed at least four squares in every tenth of the solve.").assertIsDisplayed()
-        part("Ivo was a homebody").performSemanticsAction(SemanticsActions.OnClick)
-        part("Ivo Put all 8 squares in the same corner.").assertIsDisplayed()
-        part("Sena Placed at least four squares in every tenth of the solve.").assertDoesNotExist()
-        part(Copy.personality.everyone).performClick()
+        sena.performClick()
+        part("Sena was a metronome. Placed at least four squares in every tenth of the solve.").assertIsDisplayed().assertIsSelected()
+        part("You were a meddler in this puzzle.").assertExists()
+        part("Ivo was a homebody").performScrollTo().performClick()
+        part("Ivo was a homebody. Put all 8 squares in the same corner.").assertIsDisplayed()
+        part("Sena was a metronome").assertExists()
+        part(Copy.personality.everyone).assertDoesNotExist()
+        part(Copy.personality.onlyYou).performScrollTo().performClick()
+        compose.waitForIdle()
+        part("Ivo was a homebody").assertDoesNotExist()
         mine.assertIsDisplayed()
     }
 
     @Test
-    fun playingTakesTheSentenceAway() {
+    fun backClosesEveryonesRows_andLeavesTheRoomOpen() {
+        show()
+        part(Copy.personality.everyone).performScrollTo().performClick()
+        part("Ivo was a homebody").assertExists()
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        part("Ivo was a homebody").assertDoesNotExist()
+        scenario!!.onActivity { assertFalse(it.isFinishing) }
+    }
+
+    @Test
+    fun aPressedRowStaysUnderTheFinger_whileTheReadersLineClosesOverIt() {
+        show()
+        part(Copy.personality.everyone).performScrollTo().performClick()
+        val was = part("Sena was a metronome").performScrollTo().getBoundsInRoot().top
+        part("Sena was a metronome").performClick()
+        compose.waitForIdle()
+        val now = part("Sena was a metronome. Placed at least four squares in every tenth of the solve.").getBoundsInRoot()
+        assertTrue("$was $now", now.top <= was + 1.dp)
+        assertTrue("its line is in sight: $now", now.bottom <= 760.dp - ACTIONS)
+    }
+
+    @Test
+    fun nothingAfterTheFinishIsReadOrPressedWhileThePlayRuns() {
         show()
         mine.performClick()
         // The play runs on the wall clock, so it never ends under the test's.
@@ -186,14 +224,13 @@ class PersonalitiesRoomTests {
     }
 
     @Test
-    fun aDragOnTheSentenceBringsTheLogBack() {
+    fun aDragDownOnTheirRowsGoesBackIntoTheSolve() {
         show()
         mine.performClick()
         compose.mainClock.autoAdvance = false
         mine.performTouchInput {
             down(center)
-            moveBy(Offset(0f, 40f))
-            moveBy(Offset(0f, 60f))
+            repeat(12) { moveBy(Offset(0f, 16f)) }
             up()
         }
         compose.mainClock.advanceTimeBy(1000)
@@ -211,41 +248,109 @@ class PersonalitiesRoomTests {
         mine.assertIsDisplayed()
     }
 
+    @Test
+    fun theTitlesCreditsAndTheRowsShareThePage_onEveryPhoneAndInTheList() {
+        val title = WireTitle("sprinter", listOf("u1"), 3.0, listOf(0, 1), said("wanderer.name"), said("wanderer.name")).copy(
+            name = said("sprinter.name"), line = said("sprinter.line", "count" to WireValue.Count(2), "amount" to WireValue.Numeral(2), "span" to WireValue.Duration(3.0)),
+        )
+        val titles = TitlesStaging(WireTitles(listOf(title)), Reveal.Scene.REMOTE, "u1", 25.0, holdAt = 500.0)
+        for ((width, height) in PHONES) for (data in listOf(PLAY, EndgameData.List(emptyList()))) {
+            show(width, height, titles = titles, data = data)
+            val credit = compose.onAllNodes(hasContentDescription("sprinter", substring = true, ignoreCase = true)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+            val finish = if (data == PLAY) play.getBoundsInRoot().top else compose.onNode(hasContentDescription(Copy.endgame.log.finished, substring = true)).getBoundsInRoot().top
+            if (width != 360.dp) assertNotEquals("$width", null, credit)
+            credit?.let { assertTrue("$width $data: $it over $finish", it.bottom <= finish.value + 1 || it.top >= height.value - 56) }
+        }
+    }
+
     // MARK: On every phone
 
     @Test
-    fun withNoOfferTheControlsKeepTheirPlace_andTheSentenceIsUnderThem() {
+    fun atRestFinishedBoardStandsOneRowDown_andTheControlsKeepTheirPlace() {
         for ((width, height) in PHONES) {
             show(width, height)
-            assertTrue("$width", mine.getBoundsInRoot().top >= play.getBoundsInRoot().bottom)
-            part(Copy.personality.everyone).performClick()
-            assertTrue("$width", part("Dario was a late bloomer").getBoundsInRoot().bottom <= height - ACTIONS)
+            val controls = play.getBoundsInRoot()
+            assertTrue("$width", mine.getBoundsInRoot().top >= controls.bottom)
+            // Finished board's own row is over the words, and some of the row before is over that.
+            val over = mine.getBoundsInRoot().top - controls.bottom
+            assertTrue("$width: $over", over >= if (width == 360.dp) 48.dp else 60.dp)
+            assertTrue("$width: the words begin in sight", mine.getBoundsInRoot().top <= height - ACTIONS - 40.dp)
+            part(Copy.personality.everyone).performScrollTo().performClick()
+            part("Dario was a late bloomer").performScrollTo().assertIsDisplayed()
+            assertEquals(controls, play.getBoundsInRoot())
         }
     }
 
     @Test
-    fun theSentenceTheControlsAndTheOfferAllStand() {
-        for ((width, height) in PHONES) {
-            show(width, height, offer = OFFER)
-            val offer = compose.onNodeWithTag("offer").getBoundsInRoot()
-            assertEquals("$width: the offer is whole", height - ACTIONS - OFFER, offer.top)
-            val (words, controls) = mine.getBoundsInRoot() to play.getBoundsInRoot()
-            assertTrue("$width: $words over $controls", words.bottom <= controls.top)
-            assertTrue("$width: $controls over $offer", controls.bottom <= offer.top)
-            assertTrue("$width: the way to everyone is in sight", part(Copy.personality.everyone).getBoundsInRoot().bottom <= controls.top)
+    fun theNextPuzzleComesAfterThem_aDragAway_andTheBoardStaysFinished() {
+        show(offer = OFFER)
+        val before = square(24)
+        mine.performClick()
+        val lit = square(24)
+        assertNotEquals(before, lit)
+        mine.performTouchInput {
+            down(center)
+            repeat(12) { moveBy(Offset(0f, -20f)) }
+            up()
         }
+        compose.waitForIdle()
+        val offer = compose.onNodeWithTag("offer")
+        assertTrue("whole over the actions", offer.assertIsDisplayed().getBoundsInRoot().bottom <= 760.dp - ACTIONS)
+        assertEquals("the one lit stays lit", lit, square(24))
+        offer.performClick()
+        assertEquals(1, taken)
     }
 
     @Test
-    fun atTheLargestTextThePartsAreReached_withTheOfferUp() {
+    fun aThrowUpOutOfTheTailGoesOnThroughTheLastRowAndRestsOnARow() {
+        show(offer = OFFER)
+        val page = compose.onNodeWithTag("offer")
+        page.performScrollTo()
+        compose.onRoot().performTouchInput { swipe(Offset(200f, 545f), Offset(200f, 685f), durationMillis = 140) }
+        compose.waitForIdle()
+        // Past Finished board by its own speed: nothing after it is read any more, and the board is an earlier one.
+        mine.assertDoesNotExist()
+        page.assertDoesNotExist()
+        play.assertIsDisplayed()
+    }
+
+    @Test
+    fun aFingerThatCatchesThePagePressesNothing() {
+        show(offer = OFFER)
+        compose.mainClock.autoAdvance = false
+        val before = square(24)
+        compose.onRoot().performTouchInput { swipe(Offset(200f, 690f), Offset(200f, 640f), durationMillis = 40) }
+        compose.mainClock.advanceTimeBy(48)
+        compose.onRoot().performTouchInput { down(Offset(200f, 660f)); up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(before, square(24))
+        assertEquals(0, taken)
+    }
+
+    @Test
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    fun offTheFinishAPressOnWhatFollowsIsThePages() {
+        show(offer = 40.dp, people = emptyList())
+        play.performKeyInput { pressKey(Key.DirectionUp) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("offer").assertDoesNotExist()
+        // The log travels there on the wall clock, so it never arrives under the test's.
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { down(Offset(200f, 690f)); up() }
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals("the press was the page's", 0, taken)
+    }
+
+    @Test
+    fun atTheLargestTextTheRowsAreReached_andWhatComesAfterThem() {
         val (width, height) = PHONES.first()
         for (offer in listOf(null, 300.dp)) {
             show(width, height, fontScale = 2f, offer = offer)
-            mine.assertIsDisplayed()
             play.assertIsDisplayed()
-            mine.performClick()
+            mine.performScrollTo().performClick()
             mine.assertIsSelected()
-            offer?.let { compose.onNodeWithTag("offer").assertIsDisplayed() }
+            offer?.let { compose.onNodeWithTag("offer").performScrollTo().assertIsDisplayed() }
         }
     }
 
@@ -268,15 +373,34 @@ class PersonalitiesRoomTests {
         val before = square(24)
         part(Copy.personality.everyone).assertDoesNotExist()
         part("Mara was a meddler").assertIsDisplayed()
-        part("Dario was a late bloomer").performSemanticsAction(SemanticsActions.OnClick)
+        part("Dario was a late bloomer").performScrollTo().performClick()
         assertNotEquals(before, square(24))
+    }
+
+    @Test
+    fun theListEndsTheSameWay_withTheMomentBeforeInSight() {
+        show(me = "u9", data = EndgameData.List(List(9) { WirePick("run", "run", 6.0 + it, 5.0, listOf(4), emptyList()) }), offer = OFFER)
+        val finish = compose.onNode(hasContentDescription(Copy.endgame.log.finished, substring = true)).assertIsDisplayed().getBoundsInRoot()
+        assertTrue(part("Mara was a meddler").getBoundsInRoot().top >= finish.bottom)
+        part("0:14").assertIsDisplayed()
+        compose.onNodeWithTag("offer").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(1, taken)
+    }
+
+    /** Neither the keystrokes nor the picks came: nobody can be said, and the next puzzle is still there. */
+    @Test
+    fun withNothingToSayTheNextPuzzleStandsByItself() {
+        show(data = EndgameData.Rest, offer = OFFER, people = emptyList())
+        mine.assertDoesNotExist()
+        compose.onNodeWithTag("offer").assertIsDisplayed().performClick()
+        assertEquals(1, taken)
     }
 
     @Test
     fun theSteppedListHasItToo() {
         show(reduceMotion = true)
         val before = square(0)
-        mine.performClick()
+        mine.assertIsDisplayed().performClick()
         assertNotEquals(before, square(0))
         assertEquals(true, mine.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
     }
@@ -284,7 +408,7 @@ class PersonalitiesRoomTests {
     private companion object {
         val ACTIONS = 56.dp
 
-        /** The tight offer at its tallest: two lines of words, its button, its padding and the air round it. */
+        /** Two lines of words and a button. */
         val OFFER = 122.dp
 
         /** The room under its bar on a small phone, an ordinary one and a tall one. */

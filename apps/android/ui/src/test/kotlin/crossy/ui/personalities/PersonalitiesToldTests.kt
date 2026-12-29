@@ -1,5 +1,5 @@
 // What everyone was like as this phone says it (design/post-game/PERSONALITIES.md): the reader's own
-// sentence, everyone else's as one sentence with a part for each person, and whose squares are lit.
+// sentence, a row for everyone else, whose counted line stands, and whose squares are lit.
 
 package crossy.ui.personalities
 
@@ -29,7 +29,7 @@ class PersonalitiesToldTests {
     private val four = listOf(said("u2", "a metronome"), said("u1", "a meddler"), said("u3", "a homebody"), said("u4", "a late bloomer"))
 
     private fun told(people: List<SaidPersonality>, me: String?, tonight: Boolean = false) = PersonalitiesTold.of(people, me, tonight)!!
-    private fun text(told: PersonalitiesTold) = told.everyone(names::get).joinToString("") { it.text }
+    private fun rows(told: PersonalitiesTold) = told.others.map { told.theirs(it, names::get) }
 
     // MARK: The words
 
@@ -40,33 +40,21 @@ class PersonalitiesToldTests {
     }
 
     @Test
-    fun everyoneIsYouFirstAndThenTheOrderSent() {
-        val told = told(four, "u1", tonight = true)
-        assertEquals("You were a meddler tonight. Sena was a metronome, Ivo was a homebody, and Dario was a late bloomer.", text(told))
-        assertEquals(listOf("u1", "u2", "u3", "u4"), told.everyone(names::get).mapNotNull { it.userId })
+    fun everyoneElseIsARowEach_inTheOrderSent() {
+        assertEquals(listOf("Sena was a metronome", "Ivo was a homebody", "Dario was a late bloomer"), rows(told(four, "u1", tonight = true)))
     }
 
     @Test
     fun somebodyWhoPlacedNothingReadsEveryoneElsesAtOnce() {
         val told = told(four, "u9", tonight = true)
         assertNull(told.mine)
-        assertTrue(text(told).startsWith("Sena was a metronome, Mara was a meddler"))
+        assertEquals(listOf("Sena was a metronome", "Mara was a meddler"), rows(told).take(2))
         assertTrue(told.shows(open = false))
-        assertEquals("Sena was a wanderer and Ivo was a wanderer.", text(told(listOf(said("u2", "a wanderer"), said("u3", "a wanderer")), null)))
     }
 
     @Test
     fun somebodyWhoLeftIsSomeone() {
-        assertTrue(text(told(listOf(said("gone", "a cameo"), said("u1", "a wanderer")), "u1")).endsWith("Someone was a cameo."))
-    }
-
-    @Test
-    fun aNameThatLooksLikeAMarkOrAFormatIsSetAsWritten() {
-        val odd = told(listOf(said("u2", "a cameo"), said("u3", "a cameo")), null)
-        assertEquals(
-            "1 %s {people} was a cameo and 0, and 1 was a cameo.",
-            odd.everyone { if (it == "u2") "1 %s {people}" else "0, and 1" }.joinToString("") { it.text },
-        )
+        assertEquals(listOf("Someone was a cameo"), rows(told(listOf(said("gone", "a cameo"), said("u1", "a wanderer")), "u1")))
     }
 
     @Test
@@ -91,6 +79,25 @@ class PersonalitiesToldTests {
         assertEquals("Everyone", told(four, "u1").opens(names::get))
         assertNull(told(listOf(said("u1", "a cameo")), "u1").opens(names::get))
         assertNull(told(four, null).opens(names::get))
+    }
+
+    @Test
+    fun theSameButtonIsTheWayBack() {
+        assertEquals("Everyone", told(four, "u1").button(open = false, names::get))
+        assertEquals("Only you", told(four, "u1").button(open = true, names::get))
+        assertEquals("Only you", told(four.take(2), "u1").button(open = true, names::get))
+        assertNull(told(four, null).button(open = true, names::get))
+    }
+
+    @Test
+    fun onePersonsLineStandsAtATime_whoeverIsLit_andUntilThenTheReaders() {
+        val told = told(four, "u1")
+        assertEquals("u1", told.whose(open = false, lit = null))
+        assertEquals("u3", told.whose(open = true, lit = "u3"))
+        assertEquals("u1", told.whose(open = true, lit = null))
+        assertEquals("u1", told.whose(open = false, lit = "u3"), "the row that says it is closed")
+        assertNull(told(four, null).whose(open = false, lit = null))
+        assertEquals("u4", told(four, null).whose(open = false, lit = "u4"))
     }
 
     // MARK: Who is lit

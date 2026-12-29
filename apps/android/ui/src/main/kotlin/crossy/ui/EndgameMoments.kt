@@ -16,6 +16,20 @@
 
 package crossy.ui
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,7 +58,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -100,39 +113,50 @@ internal fun MomentsBay(
     onStep: (Int) -> Unit,
     wordForMoment: (Moment) -> RowWord? = { null },
     onOpenWord: (RowWord) -> Unit = {},
-    /** One line under the last moment, in sight while the finished board is what is chosen, as at first. */
+    /** One line under the last moment. */
     foot: String? = null,
-    /** What stands before the moments and scrolls with them; the moments then say what they are. */
-    head: (@Composable () -> Unit)? = null,
+    /** What follows the last moment and scrolls with the rest (EndgameTail). */
+    after: EndgameAfter,
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
     val muted = tokens.number.toColor()
     val scroll = rememberScrollState()
-    // What comes up under the list takes its room from below.
-    val atEnd = current == moments.lastOrNull()?.row
-    if (head == null && foot != null && atEnd) LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    if (head != null && atEnd) LaunchedEffect(Unit) { scroll.scrollTo(0) }
+    val host = remember(scroll) { ListTail(scroll) }
+    val end = moments.lastOrNull()?.row
+    val density = LocalDensity.current
+    // On the finished board the last moment stands one row down with the one before it in sight, and what follows
+    // under it.
+    var view by remember { mutableIntStateOf(0) }
+    var isOpening by remember { mutableStateOf(true) }
+    var isTouched by remember(current == end) { mutableStateOf(false) }
+    LaunchedEffect(scroll) { scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) isTouched = true } }
+    LaunchedEffect(Unit) {
+        delay(PlayFeel.OPENING_MS)
+        isOpening = false
+    }
+    val tops = remember(moments) { mutableStateMapOf<Int, Int>() }
+    val home = tops[end]?.let { top ->
+        val before = top - (tops[moments.getOrNull(moments.size - 2)?.row] ?: 0)
+        top - with(density) { minOf(before, 56.dp.roundToPx()) }
+    }
+    // Until a finger moves the list, or presses something in it, what comes after the finish comes into sight.
+    if (current == end && home != null) LaunchedEffect(home, view, scroll.maxValue) {
+        if (host.isPressed) isTouched = true
+        if (!isTouched) if (isOpening) scroll.scrollTo(home) else scroll.animateScrollTo(home)
+    }
     Column(modifier = modifier.semantics { isTraversalGroup = true }) {
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .onSizeChanged { view = it.height }
                 .verticalScroll(scroll)
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .padding(vertical = 6.dp)
                 .semantics { contentDescription = Copy.endgame.moments.name },
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            if (head != null) {
-                head()
-                if (moments.any { it.pick != null }) {
-                    Text(
-                        Copy.endgame.moments.name, style = EndgameType.time, color = muted,
-                        modifier = Modifier.padding(start = 8.dp, top = 14.dp).semantics { heading() },
-                    )
-                }
-            }
             for (moment in moments) {
                 val chosen = moment.row == current
                 val time = clockDigits(moment.seconds)
@@ -147,6 +171,8 @@ internal fun MomentsBay(
                             onClick { onChoose(moment); true }
                             if (word != null) customActions = listOf(momentWordAction(word, onOpenWord))
                         }
+                        .onPlaced { tops[moment.row] = it.positionInParent().y.roundToInt() }
+                        .padding(horizontal = 12.dp)
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
@@ -155,7 +181,7 @@ internal fun MomentsBay(
                         .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    Text(time, style = EndgameType.time, color = muted, modifier = Modifier.widthIn(min = 52.dp).padding(top = 3.dp))
+                    Text(time, style = EndgameType.time, color = muted, modifier = Modifier.widthIn(min = LOG_TIMES).padding(top = 3.dp, end = LOG_TIMES_GAP))
                     if (moment.pick == null) {
                         Text(Copy.endgame.log.finished.uppercase(), style = EndgameType.tag, color = ink, modifier = Modifier.padding(top = 3.dp))
                     } else {
@@ -164,7 +190,8 @@ internal fun MomentsBay(
                 }
             }
             // Under the sentences, past the column of times.
-            if (foot != null) Text(foot, style = EndgameType.small, color = muted, modifier = Modifier.padding(start = 60.dp, end = 8.dp, top = 8.dp, bottom = 8.dp))
+            if (foot != null) Text(foot, style = EndgameType.small, color = muted, modifier = Modifier.padding(start = LOG_MARGIN + LOG_TIMES, end = LOG_MARGIN, top = 8.dp, bottom = 8.dp))
+            if (!after.isEmpty) EndgameTailRows(after, moments.lastOrNull()?.seconds ?: 0.0, ground, host, rests = true, Modifier.padding(vertical = 8.dp))
         }
         if (steps) {
             Row(
@@ -178,6 +205,24 @@ internal fun MomentsBay(
             }
         }
     }
+}
+
+/** The list as it scrolls the rows after its last moment. */
+private class ListTail(private val scroll: ScrollState) : TailHost() {
+    /** Something is opening under a finger, and the list stays where it is for it. */
+    val isPressed: Boolean get() = held != null
+
+    override fun moved(was: TailEdges, now: TailEdges) {
+        scroll.dispatchRawDelta(now.head - was.head)
+    }
+}
+
+/** What follows the finish where there is no list to follow: neither the keystrokes nor the moments came. */
+@Composable
+internal fun AfterAlone(after: EndgameAfter, ground: GridGround, modifier: Modifier = Modifier) {
+    val scroll = rememberScrollState()
+    val host = remember(scroll) { ListTail(scroll) }
+    Box(modifier.verticalScroll(scroll).padding(vertical = 14.dp)) { EndgameTailRows(after, 0.0, ground, host, rests = true) }
 }
 
 /** A step announces its moment politely through the host view. */

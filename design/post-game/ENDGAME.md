@@ -1194,6 +1194,12 @@ between the log and what follows, and the end of the page stretches and springs 
 rows' size in semibold and the crew pages' buttons under it: the first filled with ink, the rest quiet
 capsules, each a finger tall. It has no picture.
 
+Android has the same rows and the same question, scrolled by the platform's own fling and stretch
+(`EndgamePage.kt`, ENDGAME-SURFACE section 2.4), with the play's controls over the page and never moved. A
+row that comes before the next puzzle goes in `EndgameRoom`'s `after`, before it. On a page too short for a
+log under the strip and the controls, the strip lies over the top of the log and the titles' credits step
+aside. Where neither the keystrokes nor the picks came, what follows stands under the board by itself.
+
 On the web this is `logScroll.ts` (the arithmetic) and `Tail.tsx`. The picks' list goes on the same way
 and opens at the same place. On a phone's page shorter than the room needs, the board gives up height at
 rest and scrolls, and takes it back once the log has been left alone somewhere else.
