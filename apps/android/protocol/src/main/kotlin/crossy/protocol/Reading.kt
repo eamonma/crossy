@@ -40,6 +40,9 @@ internal class JsonRead(private val body: JsonObject, private val at: String) {
 
     fun string(key: String): String = needed(key).text() ?: wrong(key, "not text")
     fun stringOrNull(key: String): String? = value(key)?.let { it.text() ?: wrong(key, "not text") }
+
+    /** For a field a newer server may send in another shape: null for anything that is not text. */
+    fun textIfAny(key: String): String? = value(key)?.text()
     fun int(key: String): Int = needed(key).number { intOrNull } ?: wrong(key, "not a whole number")
     fun intOrNull(key: String): Int? = value(key)?.let { it.number { intOrNull } ?: wrong(key, "not a whole number") }
     fun doubleOrNull(key: String): Double? = value(key)?.let { it.number { doubleOrNull } ?: wrong(key, "not a number") }
