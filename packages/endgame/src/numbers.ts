@@ -314,8 +314,24 @@ export const PICKER_NUMBERS: PickerNumbers = {
  * and never sent: a device reads a title the same whatever chose it. A retune raises it; a room's
  * titles, like its picks, are chosen once and kept. 2 is the catalogue of section 5.9: kinds by
  * family, bars set from real solves, up to five played rarest last.
+ *
+ * A kind and its facts are append-only: none is removed or redefined, so that titles kept by an older
+ * version are still read (`readsTitles`).
  */
 export const TITLES_VERSION = 2;
+
+/** The first version whose titles were ever stored. Version 1's had another shape. */
+const TITLES_FIRST_STORED = 2;
+
+/**
+ * Whether a build with the `running` version of the rules reads titles kept under `stored`: every one
+ * since the first, up to its own. A newer build's may hold kinds this one does not know.
+ */
+export const readsTitles = (
+  stored: number | undefined,
+  running: number,
+): boolean =>
+  stored !== undefined && stored >= TITLES_FIRST_STORED && stored <= running;
 
 /** The rules every kind shares (vectors/endgame/titles/kinds.json). */
 export interface TitleRules {
