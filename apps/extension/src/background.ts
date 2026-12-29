@@ -41,9 +41,10 @@ import {
 } from "./auth/store";
 import { warnDiagnostic } from "./diagnostic";
 import { buildEnvelope } from "./envelope";
-import { PLAY_REQUEST } from "./pill/messages";
+import { PILL_ASK, PILL_REPORT, PLAY_REQUEST } from "./pill/messages";
 import type { PlayReply, PlayRequest } from "./pill/messages";
 import { handlePlayRequest } from "./pill/play-handler";
+import { relayPill } from "./pill/relay";
 import { AUTH_CALLBACK_URL, loadBases, selectPlayUrl } from "./settings";
 
 // Firefox exposes the promise-based API on `browser`; Chrome promisifies `chrome`
@@ -292,6 +293,13 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (type === PLAY_REQUEST) {
     void playFromPill(message as PlayRequest).then(sendResponse);
+    return true;
+  }
+  if (type === PILL_REPORT || type === PILL_ASK) {
+    void relayPill(message, sender, ext.runtime.id, {
+      toFrame: (tabId, frameId, sent) =>
+        ext.tabs.sendMessage(tabId, sent, { frameId }),
+    }).then(sendResponse);
     return true;
   }
   if (type === AUTH_SIGN_IN) {

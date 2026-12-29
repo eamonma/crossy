@@ -21,11 +21,15 @@ const pillGuardianEl = document.getElementById(
   "pillGuardian",
 ) as HTMLInputElement;
 const pillNytEl = document.getElementById("pillNyt") as HTMLInputElement;
+const pillCellsWordsEl = document.getElementById(
+  "pillCellsWords",
+) as HTMLInputElement;
 
 async function initPillToggles(): Promise<void> {
   const disabled = await loadPillDisabled();
   pillGuardianEl.checked = disabled.guardian !== true;
   pillNytEl.checked = disabled.nyt !== true;
+  pillCellsWordsEl.checked = disabled["cells-words"] !== true;
 }
 
 pillGuardianEl.addEventListener("change", () => {
@@ -33,6 +37,9 @@ pillGuardianEl.addEventListener("change", () => {
 });
 pillNytEl.addEventListener("change", () => {
   void setPillDisabled("nyt", !pillNytEl.checked);
+});
+pillCellsWordsEl.addEventListener("change", () => {
+  void setPillDisabled("cells-words", !pillCellsWordsEl.checked);
 });
 
 void initPillToggles();

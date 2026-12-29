@@ -7,11 +7,7 @@
 // over" was in time.
 import type { Identity } from "@crossy/auth";
 import { askJoin, askOutcome, askStands, askWasFilled } from "@crossy/protocol";
-import type {
-  AskRequest,
-  JoinedGame,
-  VisitedAskRequest,
-} from "@crossy/protocol";
+import type { AskRequest, JoinedGame, EndAsksRequest } from "@crossy/protocol";
 import { comeIntoHeldRoom } from "../crews/rooms";
 import type { Db } from "../db/client";
 import { holdRoom } from "../games/colours";
@@ -20,7 +16,7 @@ import type { Refusal } from "./errors";
 import {
   askingFacts,
   asksOf,
-  dropVisitedAsks,
+  dropAsksAbout,
   holdGame,
   mute,
   placeIn,
@@ -109,14 +105,27 @@ export async function haveVisited(
   db: Db,
   gameId: string,
   userId: string,
-  { clue, askedAt }: VisitedAskRequest,
+  { clue, askedAt }: EndAsksRequest,
 ): Promise<Refusal | null> {
   const place = await placeIn(db, gameId, userId);
   if (place === null) return { error: "GAME_NOT_FOUND" };
   if (place.role === null) return { error: "NOT_PARTICIPANT" };
-  await dropVisitedAsks(db, gameId, userId, clue, new Date(askedAt));
+  await dropAsksAbout(db, gameId, userId, clue, new Date(askedAt), "filled");
   return null;
 }
+
+/**
+ * The caller is done with what they were asked about a clue. It is never refused: the rows are the caller's
+ * own, so with none to delete there is nothing to say, not even that the room is not there. A second device
+ * that says the same is answered the same. Nothing is kept of it, and whoever asked is told nothing.
+ */
+export const dismissClue = (
+  db: Db,
+  gameId: string,
+  userId: string,
+  { clue, askedAt }: EndAsksRequest,
+): Promise<void> =>
+  dropAsksAbout(db, gameId, userId, clue, new Date(askedAt), "all");
 
 /** Turn one room's notifications off or on for the caller. Null when it is done, or was already. */
 export async function setMuted(

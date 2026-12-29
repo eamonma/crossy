@@ -17,7 +17,10 @@ import { Copy } from "@crossy/copy/web";
 import { toast } from "@/components/ui/sonner";
 import { asksApi } from "../asks/api";
 import type { WhyNot } from "../asks/api";
+import { dismissals } from "../asks/dismissals";
+import { latestOfEach } from "../asks/marks";
 import { seenAsks } from "../asks/seen";
+import { heldBearer } from "../net/heldBearer";
 import { couldAsk, isQuiet } from "../asks/waiting";
 import type { Bearer } from "../net/authedFetch";
 import { hiddenMoments, oneTab, pageMoments } from "../net/moments";
@@ -45,6 +48,8 @@ export interface InvitationsDesk {
   readonly openAsked: (room: AskedRoom) => Promise<void>;
   /** Stop, or start again, what is said about a room outside it. */
   readonly muteRoom: (room: AskedRoom, muted: boolean) => void;
+  /** Be done with every clue the reader was asked about in a room, with a while to undo it. */
+  readonly dismissRoom: (room: AskedRoom) => void;
 }
 
 /** The clue a room opens on, and whether it was filled in when it was asked about (ASKING.md A19). */
@@ -124,6 +129,7 @@ export function InvitationsProvider({
       api: () => now.current.theirs,
       asks,
       seen: seenAsks(me),
+      dismissals,
       // Until the crews are known, one of them may be muted.
       quiet: (room) =>
         now.current.crews?.crews.phase === "loading" ||
@@ -211,6 +217,14 @@ export function InvitationsProvider({
         toast({ id: "ask", tone: "neutral", message: whyShut(answer) });
         store.askAsks();
       },
+      dismissRoom: ({ gameId, asks: waiting }) => {
+        const held = asksApi(apiBase, heldBearer(bearer));
+        dismissals.dismiss({
+          gameId,
+          clues: latestOfEach(waiting),
+          send: (one) => held.dismiss(gameId, one),
+        });
+      },
       muteRoom: (room, muted) =>
         void store.muteRoom(room.gameId, muted).then((answer) => {
           if (answer.ok && !muted) return;
@@ -224,6 +238,12 @@ export function InvitationsProvider({
   }, [apiBase, bearer, you]);
 
   useEffect(() => desk.store.start(), [desk]);
+  // Signing out, or reading as somebody else, leaves nothing to undo.
+  useEffect(() => {
+    if (you === null) return;
+    dismissals.belongTo(you);
+    return () => void dismissals.sendNow();
+  }, [you]);
   // An account's crews are known a moment after the account is. Starting has asked for the rest.
   const asked = useRef<unknown>(undefined);
   useEffect(() => {

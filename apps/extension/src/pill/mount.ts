@@ -1,7 +1,8 @@
 // The inline "Play in Crossy" pill (D22): an enhancement on top of the popup,
-// which stays the invariant path. Top-level publisher pages only (Guardian, NYT);
-// the AmuseLabs adapter runs inside the publisher's iframe and never grows pill
-// logic. The pill lives in an open shadow root on a body-appended host so page
+// which stays the invariant path. Top-level publisher pages only; where the puzzle
+// sits in the site's own frame, the top page still shows the pill
+// (cells-words/pill.ts). The AmuseLabs adapter runs inside an embedded player and
+// never grows pill logic. The pill lives in an open shadow root on a body-appended host so page
 // styles cannot bleed in and these cannot bleed out; the styles are inlined here
 // because ui.css must never be injected into the page. Every outcome renders ON
 // the pill, never as page-level UI. Decisions live in logic.ts; this file is the
@@ -176,26 +177,38 @@ const PILL_STYLES = `
 // The 3x3 brand mark at pill scale; currentColor tracks the label, gold is gold.
 const MARK_SVG = `<svg class="mark" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><rect x="16" width="8" height="8" fill="currentColor"/><rect x="8" y="8" width="8" height="8" fill="currentColor"/><rect y="16" width="8" height="8" fill="currentColor"/><rect x="16" y="16" width="8" height="8" fill="#978365"/><path d="M8 0v24M16 0v24M0 8h24M0 16h24" stroke="currentColor" stroke-width="1.25" fill="none"/></svg>`;
 
+/** For a page that can change its puzzle in place, so one pill never outlives its puzzle. */
+export interface PillLife {
+  /** Aborted when the page moves to another puzzle: the pill goes, or never mounts. */
+  readonly signal: AbortSignal;
+  /** The puzzle to send, asked for on each play click; null when it is gone, and so is the
+   *  pill. Rejects when it could not be asked for, which the solver can retry. */
+  readonly current: () => Promise<ExtractResponse | null>;
+}
+
 /**
- * The document_idle entry point for a top-level adapter: mount only after the
- * page's own extraction succeeds and only where the solver has not hidden the
- * pill (logic.ts). The extraction is captured once and rides the play click.
+ * An adapter's entry point, once its page has a puzzle to read (document_idle for
+ * most): mount only after the page's own extraction succeeds and only where the
+ * solver has not hidden the pill (logic.ts). The extraction is captured once and
+ * rides the play click.
  */
 export async function maybeMountPill(
   site: PillSite,
   extract: () => Promise<ExtractResponse>,
+  life?: PillLife,
 ): Promise<void> {
   const disabled = await loadPillDisabled();
-  if (disabled[site] === true) return;
+  if (disabled[site] === true || life?.signal.aborted) return;
   const extraction = await extract();
   if (!shouldMountPill(site, extraction, disabled)) return;
-  if (!document.body) return;
-  mountPill(site, extraction);
+  if (!document.body || life?.signal.aborted) return;
+  mountPill(site, extraction, life);
 }
 
 function mountPill(
   site: PillSite,
   extraction: ExtractResponse & { ok: true },
+  life?: PillLife,
 ): void {
   const host = document.createElement("div");
   // Inline host styles, not :host rules: page stylesheets outrank :host, and the
@@ -232,10 +245,15 @@ function mountPill(
     void (async () => {
       let reply: PlayReply;
       try {
+        const puzzle = life === undefined ? extraction : await life.current();
+        if (puzzle?.ok !== true || life?.signal.aborted) {
+          unmount();
+          return;
+        }
         reply = (await chrome.runtime.sendMessage({
           type: PLAY_REQUEST,
-          format: extraction.format,
-          document: extraction.document,
+          format: puzzle.format,
+          document: puzzle.document,
         } satisfies PlayRequest)) as PlayReply;
       } catch {
         // The worker was unreachable; same face as any transient failure.
@@ -286,11 +304,16 @@ function mountPill(
     }
   };
 
-  hide.addEventListener("click", () => {
+  const unmount = (): void => {
     stopObserving();
     host.remove();
+  };
+
+  hide.addEventListener("click", () => {
+    unmount();
     void setPillDisabled(site, true);
   });
+  life?.signal.addEventListener("abort", unmount);
 
   render(IDLE_VIEW);
   document.body.appendChild(host);

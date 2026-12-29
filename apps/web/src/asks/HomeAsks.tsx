@@ -47,7 +47,7 @@ function AskCard({ room, desk }: { room: AskedRoom; desk: InvitationsDesk }) {
   if (clue === undefined) return null;
   return (
     <article className="ask-card" data-ask-card aria-labelledby={said}>
-      {/* The whole card is the way in, under the two buttons that stand on it. */}
+      {/* The whole card is the way in, under the buttons that stand on it. */}
       <button
         type="button"
         className="ask-card-open"
@@ -91,6 +91,14 @@ function AskCard({ room, desk }: { room: AskedRoom; desk: InvitationsDesk }) {
             onClick={() => desk.muteRoom(room, !room.muted)}
           >
             {room.muted ? Copy.asking.mute.unmute : Copy.asking.mute.mute}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-describedby={title}
+            onClick={() => desk.dismissRoom(room)}
+          >
+            {Copy.asking.dismiss.button}
           </Button>
           {!room.inRoom && (
             <Button

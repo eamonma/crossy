@@ -9,7 +9,7 @@ asked you about 36 Down", with the clue under it. Pressing it opens the room on 
 notification never comes, Leon finds 36 Down marked with Greg's face when they next open the room, and home
 says so on the room's card. The mark is Leon's alone, and goes when the clue is filled in. Greg can ask about
 a clue that is filled in already, when the doubt is about the letters, and then the mark goes once Leon has
-been on it.
+been on it. Leon can dismiss either kind at any time, and Greg never hears of it.
 
 This document is the shared behaviour the web, iOS and Android build from. It owns what asking does and
 when; each platform owns its own look, and the web is not a visual spec for the phones. The wire is
@@ -26,6 +26,9 @@ seconds. An ask is a note left at one person's place. It waits, it is for them a
 is about. Two things follow. It is quiet for everybody else, so nobody at the table is told that a note was
 left. And it is quiet for whoever left it, who hears nothing back, because a note that reports whether it was
 read is a demand.
+
+A note at somebody's place is theirs to clear. So an ask never goes because time ran out, and never stays once
+its reader has dismissed it.
 
 One rule runs through every screen: hold a thing to see what can be done with that thing, in the platform's
 own way of holding. The clue is the thing here, and its squares are where a hand already is.
@@ -123,8 +126,8 @@ need. Its words are `asking.tag` where there is room for them; the row's spoken 
 first, three at most and then a number. The names are joined with `common.list`. Somebody asking the same
 again moves to the front and adds nothing.
 
-**A13 When it goes.** An ask keeps whether its clue was filled in when it was asked about, and the mark goes in
-one of two ways.
+**A13 When it goes.** The mark goes when its reader dismisses the clue (A26), with the game's end, or by itself.
+How it goes by itself depends on whether its clue was filled in when it was asked about, which an ask keeps.
 
 - **It was not.** The mark goes when every square of the word holds a value on the app's own live board, the
   instant it does, whatever the letters are. It comes back if a square is cleared while the ask still stands.
@@ -133,14 +136,13 @@ one of two ways.
   `POST /games/{id}/asks/visited`, once more after a `welcome` if that did not arrive, and their other devices
   follow at their next read. A clue asked about again as they leave is marked again.
 
-A clue asked about in both ways holds one mark, with the faces whose asks still wait. The mark is never
-dismissed: there is nothing to press to be rid of it, and nothing that looks like one. It goes with the game's
-end.
+A clue asked about in both ways holds one mark, with the faces whose asks still wait.
 
 **A14 Arriving while the room is open.** The `asked` notice adds the mark, and one quiet line outside the
-board says `asking.asked` for about 5 seconds, by F11's and F13's rules: it moves nothing, never moves the
-cursor, never takes the focus, never swallows a key, and can be dismissed. Pressing it goes to the clue
-(`asking.goTo`), on the word's first empty square or the first of a full one, and offers the way back as F12 does. Their phones are left
+board says `asking.asked`, by F11's and F13's rules: it moves nothing, never moves the cursor, never takes the
+focus and never swallows a key. Pressing it goes to the clue (`asking.goTo`), on the word's first empty square or
+the first of a full one, and offers the way back as F12 does. Its × dismisses the clue (A26) and is called
+`asking.dismiss.clue`. How long the line stays is A25. Their phones are left
 alone while they are using the room: until 2 minutes after any of their connections came in, or sent anything
 but a heartbeat. In a room left open and idle for longer they are told all the same, and on their phones as
 well. On the website what the room shows while its tab is looked at is seen (A24), and an ask that comes while
@@ -154,11 +156,52 @@ answer. An ask whose clue the puzzle does not have shows nothing. An asker with 
 **A16 Nobody else.** No other screen shows any of this: not another person's, not the asker's, not the room's
 TV. It is not in the replay. The reader's own other devices show it, since it is theirs.
 
+**A25 How long the line stays.** Until its reader does something about it.
+
+- **Whole** for at least 5 seconds, counted only while it can be seen. After that it stays whole for as long as
+  nobody touches the room.
+- **Shrunk** by the first key or press on the board after those 5 seconds. The key types and the press lands as if
+  the line were not there. Shrunk, it is the faces of A12 with the clue's tag (`solve.clueTag`, "36D"), so
+  that it is not taken for the mark of the clue the cursor is on. Its spoken label is `asking.asked`. It
+  stands where the line stood or on the clue bar, covers no letter, no clue and no key, and on a phone is a
+  finger wide to press and out of the way of a typing thumb.
+- **Opened again** by pressing the small one, which moves no cursor. The next key or press on the board shrinks it at once.
+- **Several clues** are one small thing: the latest asked about, and how many more (`room.overflow`). When the
+  latest goes, the next takes its place, small. A new ask is a whole line of its own again.
+- **Gone** with the ask (A13, A26), and once the reader has gone to the clue, by the line or by themselves. Then
+  the mark is where the clue is.
+- **A call goes first,** as in A14. The line is back when the call has gone.
+
+An ask that was waiting when the room opened has its mark, and no line.
+
+### Dismissing
+
+**A26 Dismiss, with Undo.** Whoever was asked says when they are done with a clue, answered or not.
+
+- **Where.** In the room, the × of the line, and a control on the clue's mark in the clue list: both are
+  `asking.dismiss.clue` and dismiss the one clue. On home, `asking.dismiss.button` on a room's card dismisses every
+  clue that waits in the room, for a room the reader is in and for one they are not.
+- **What goes.** Everything the reader was asked about the clue, by everybody, up to the latest ask the app has.
+  It goes at once from every place the app shows it: the mark, the line, home, the count, the website's
+  message and its tab. One that arrives later is a new ask, and does everything a new ask does. A square that is
+  cleared brings back nothing that was dismissed.
+- **Undo.** One quiet line says `asking.dismiss.done`, or `asking.dismiss.doneMany` for several clues, with
+  `asking.dismiss.undo`, for 8 seconds, and for as long as a pointer or the focus is on it. Undo brings
+  everything back as it was. The cursor, the focus and the keys are left alone.
+- **When the server hears.** Once that time is over, or at once when the line is put away, the room is left, or the
+  app or the page goes out of sight, since it may not be back. The app sends `POST /games/{id}/asks/dismissed` for
+  each clue. If the server does not hear, the ask is simply still there, and nothing says that anything failed.
+- **The other devices** follow at their next read, as with a visit.
+- **Put away is not dismissed.** A message on another page, a notification and the line about an Undo can be put
+  away: that is about the message. Dismissing is about the ask.
+
 ### Being asked, outside the room
 
 **A17 The notification.** On an iPhone Apple shows it as it comes; on Android the app draws it from the data
 (PROTOCOL.md section 12h, "On a phone"). Its one button is `asking.mute.mute`. It comes to somebody without the
-room open, and to somebody whose open room has been idle for 2 minutes (A14). The app in front shows no banner
+room open, and to somebody whose open room has been idle for 2 minutes (A14). Swiping it away puts the
+notification away and dismisses nothing (A26). It is taken away when its person opens the room, and at the
+phone's next read when nothing waits in the room any more, dismissed on another device or not. The app in front shows no banner
 for a room that is open, so nobody reading quietly is buzzed over the board. The website sends none: A24 is
 what it has instead.
 
@@ -177,7 +220,7 @@ finished room, with no line.
 under it, and `asking.home.many` for more. The asker's face stands with the words. The card of a room the
 reader is in is that room's card and no second one. A room they are not in has a card for as long as the ask is
 listed, with the puzzle's title, its pattern and `asking.home.join`. Pressing either card's line is A18, on the
-newest clue. `GET /asks` is the one read, asked with home's other reads. Asks come after invitations and before
+newest clue. `asking.dismiss.button` on either dismisses everything that waits in the room (A26). `GET /asks` is the one read, asked with home's other reads. Asks come after invitations and before
 the rest, and a card that arrives does not move the page under a finger, as section 12d has it for an
 invitation.
 
@@ -187,7 +230,8 @@ invitation shows"; `vectors/crews/placement.json`), from the same reads.
 - **On any page but home and a board,** one message stays until it is pressed: the faces, `asking.asked` and the
   clue's own words. Several clues of one room are `asking.home.many`. Its button is A18, `asking.goTo` for a room
   the reader is in and `asking.home.join` for one they are not in. Asks in several rooms are one message that
-  leads home (`asking.home.show`). The × puts it away, and home keeps the card.
+  leads home (`asking.home.show`). The × puts the message away and dismisses nothing (A26): home keeps the card
+  and the count, and its label says so (`asking.home.putAside`).
 - **In turn with invitations.** There is one message at a time. The one that is up stays up, and the other
   comes after it; when both are new the invitation is first.
 - **Over a board nothing comes.** An ask about another room is in the count on the way home, as an invitation is.
@@ -196,7 +240,7 @@ invitation shows"; `vectors/crews/placement.json`), from the same reads.
   ask, the tab's title is `asking.tab`. It is the page's own again when somebody looks. A hidden tab reads every 2
   minutes for its first hour, and then not until it is looked at (PROTOCOL.md section 12d, "When to ask").
 - **Seen once is seen,** in every tab of the browser and after a reload: on home's card, in the open room, or
-  by pressing the message or its ×. Asking again is a new ask. Another browser or device keeps its own account of it.
+  by pressing the message or its ×. Seen is not dismissed. Asking again is a new ask. Another browser or device keeps its own account of it.
 - **A muted room is quiet,** by its own switch or its crew's, as a phone is for it: no message, no title and no
   place in the count.
 
@@ -206,10 +250,11 @@ invitation shows"; `vectors/crews/placement.json`), from the same reads.
 `asking.mute.unmute` in its place once the room is muted. On a phone the room's menu has it as a switch of the same
 name, on when the room is muted, with `asking.mute.footer`. Muting changes nothing in the room or on home but the switch: every
 mark and every line of A11 to A16 stays, and so does home's card. The notification stops, and on the website the
-message, the count and the tab's title of A24. A muted crew mutes its rooms' asks too, and its switch is the
+message, the count and the tab's title of A24. Muting dismisses nothing, and dismissing mutes nothing. A muted crew mutes its rooms' asks too, and its switch is the
 crew's (`design/crews/ARCHITECTURE.md`); the room's switch then still reads as its own.
 
-**A22 Never told.** Nothing on the asker's side ever differs, before or after somebody has been on the clue. An app does not infer: it shows no "may not
+**A22 Never told.** Nothing on the asker's side ever differs, before or after somebody has been on the clue or
+has dismissed it: no answer, notice, count, limit or timing. An app does not infer: it shows no "may not
 see this", for anybody, for any reason.
 
 ### Motion
@@ -222,7 +267,8 @@ fade of 150 ms or less. Nothing here pulses, at any setting.
 - No message to type. The clue is the message.
 - No answer, no receipt, no count of who asked whom, no history. A room that has ended keeps none of it.
 - No reminder. Asking again is the asker's to do, once a minute at most.
-- No cap on how many clues wait for a person. The mark goes by itself, one clue at a time.
+- No cap on how many clues wait for a person.
+- No list of what was dismissed. The server keeps nothing of it.
 - Nothing about whether a letter is right. "Filled in" is all any of it ever says (INV-6).
 
 ## Tests each platform owes
@@ -233,7 +279,10 @@ A8 (the faces, and the longer life only with them), A9 (one request for one pres
 (join, clear and return, and one that waits to be visited), A14 (no cursor moved and a key typed normally), A18 and A19 (each answer of Join), and
 A22 (the asker's screen is the same for every `204`). The wire is the vectors': each platform reads
 `vectors/asks/receive.json` and `filled.json`, and a phone its own half of `notification.json`. The website also
-pins A24: when the message is up, what is seen, a muted room, and the hidden tab's interval, hour and stop.
+pins A24: when the message is up, what is seen, a muted room, and the hidden tab's interval, hour and stop. Each
+platform pins A26 (what goes at once, Undo, when the server hears, and one that arrives meanwhile), by the
+`dismissed` cases of `vectors/asks/standing.json`, and A25 (the 5 seconds, what shrinks the line, opening it
+again, and several clues).
 
 ## Left to each platform
 
