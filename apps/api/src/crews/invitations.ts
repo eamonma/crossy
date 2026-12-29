@@ -3,10 +3,16 @@
 //
 // INV-6: a row says a puzzle's name, its size and its black squares, and once it is solved who solved it
 // and how long it took. It never holds a letter, a clue or the room's invite code.
-import { PASSED_MAX, invitationLists, invitationState } from "@crossy/protocol";
+import {
+  PASSED_MAX,
+  filledPart,
+  invitationLists,
+  invitationState,
+} from "@crossy/protocol";
 import type {
   CrewBrief,
   CrewNotice,
+  CrewPuzzleFace,
   CrewQuestion,
   EndedInvitation,
   Invitations,
@@ -32,6 +38,10 @@ import {
 import type { Chair } from "./repository";
 import { hereOf, solveOf } from "./view";
 import { makingIn, waitingIn } from "./wait-rows";
+
+/** The squares of a pattern that hold a letter. */
+const squaresOf = ({ mask }: Pick<CrewPuzzleFace, "mask">): number =>
+  mask.join("").replaceAll("#", "").length;
 
 /** What one person's list holds now, by id, and the rows it was worked out from. */
 export async function listsFor(
@@ -119,16 +129,18 @@ export async function invitationsFor(
     }
     if (row.gameId === null)
       return { ...base, kind: "crew", game: null, wait: null };
+    const { face, filled } = puzzles.get(row.gameId)!;
     return {
       ...base,
       kind: "puzzle",
       wait: null,
       game: {
-        ...puzzles.get(row.gameId)!.face,
+        ...face,
         // Who is in a room that is over is not for somebody who was never in it.
         here: isOn(row)
           ? hereOf(people(row.crewId), presence.get(row.gameId))
           : null,
+        filled: isOn(row) ? filledPart(filled, squaresOf(face)) : null,
       },
     };
   };
