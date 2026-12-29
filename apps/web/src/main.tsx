@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { loadConfig } from "./config/config";
 import { bridgeIdentityToAnalytics, createAnalytics } from "./analytics";
+import { isExtensionEmailPath } from "./extensionEmail/route";
 import { createIdentity } from "./identity";
 import { isTvLocation } from "./party/tv/tvRoute";
 import "./styles.css";
@@ -26,6 +27,17 @@ async function boot(): Promise<void> {
     createRoot(rootEl as HTMLElement).render(
       <StrictMode>
         <TvApp config={config} />
+      </StrictMode>,
+    );
+    return;
+  }
+  // The page the browser extension opens for an email code. It routes here before the identity and the
+  // analytics are built, so it never opens the website's session and nothing records what is typed.
+  if (isExtensionEmailPath(window.location.pathname)) {
+    const { ExtensionEmail } = await import("./extensionEmail/ExtensionEmail");
+    createRoot(rootEl as HTMLElement).render(
+      <StrictMode>
+        <ExtensionEmail config={config} />
       </StrictMode>,
     );
     return;
