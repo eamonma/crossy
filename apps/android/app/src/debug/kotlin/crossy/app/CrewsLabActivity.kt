@@ -236,7 +236,10 @@ class CrewsLabActivity : ComponentActivity() {
                                 RoomScreen(
                                     store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame, fetchAnalysis = { room.analysis }, me = FixtureCrews.YOU,
                                     endingUnsaid = intent.getBooleanExtra("slow", false) && at == "room",
-                                    around = remember { AroundRoom(opensAs = "lab".takeIf { at == "room" }, colours = FixtureColours(room.store, intent.getStringExtra("colour")).port) },
+                                    around = remember {
+                                        val crew = fixture.brief("sun")?.takeIf { intent.hasExtra("puzzle") }
+                                        AroundRoom(opensAs = "lab".takeIf { at == "room" }, colours = FixtureColours(room.store, intent.getStringExtra("colour"), crew).port)
+                                    },
                                     crewFinish = remember {
                                         CrewFinishRoom(
                                             crews, "lab", title = if (intent.getStringExtra("title") == "long") "The Longest Tuesday Crossword Anybody Here Has Seen" else "Tuesday Mini",
