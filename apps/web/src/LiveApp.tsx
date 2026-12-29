@@ -135,6 +135,7 @@ import {
   sheetEntryTab,
   showsAbandonedNotice,
 } from "./ui/terminalRoom";
+import { roomName } from "./domain/roomName";
 import { connectionLine, roomTitle } from "./ui/roomLines";
 
 import { AbandonedNotice } from "./ui/AbandonedNotice";
@@ -148,7 +149,7 @@ import {
   settingsHref,
   togglePartyHref,
 } from "./nav";
-import { readGameSlop, initialOf } from "@crossy/protocol";
+import { initialOf } from "@crossy/protocol";
 import type { CrewBrief, ErrorCode } from "@crossy/protocol";
 import type { Arrival } from "./slop/arrival";
 import { FinishOffer, maskOf, useStandAtFinish } from "./crews/FinishOffer";
@@ -478,10 +479,10 @@ export function LiveApp({
       // Prefer the fields the API now returns (member-only invite code, game name), and fall
       // back to the URL query params so old invite links keep working (expand/contract).
       const resolvedCode = resolveInviteField(view.inviteCode, code);
-      // A room Slop opened has no name of its own, and everyone in it has been reading the title.
-      const resolvedName =
-        resolveInviteField(view.name, name) ??
-        (readGameSlop(view.slop) === null ? null : (view.puzzleTitle ?? null));
+      const resolvedName = roomName(
+        resolveInviteField(view.name, name),
+        view.puzzleTitle,
+      );
       // Resolve a fresh token before every hello (reconnects included) so an expired access token
       // never wedges the reconnect loop. The same bearer resolves it: the ?token= override feeds
       // its fixed string straight back, the identity port refreshes near expiry otherwise.

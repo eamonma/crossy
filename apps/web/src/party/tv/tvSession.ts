@@ -17,6 +17,7 @@
 // gone only if the leave then fails.
 import type { ClientMessage, ServerMessage } from "@crossy/protocol";
 import { puzzleOfView } from "../../domain/puzzleView";
+import { roomName } from "../../domain/roomName";
 import type { Puzzle } from "../../domain/types";
 import { GameStore } from "../../store/gameStore";
 import { fetchSeatView, leaveSeat, seatFetch } from "./seatApi";
@@ -171,7 +172,7 @@ export function createTvSession(deps: {
         seatId: seat.seatId,
         store,
         puzzle: puzzleOfView(view.puzzle),
-        name: view.name ?? null,
+        name: roomName(view.name, view.puzzleTitle),
         inviteCode: view.inviteCode ?? null,
         apiBase: deps.apiBase,
         fetch: seatFetch(seat.token, deps.fetch),
