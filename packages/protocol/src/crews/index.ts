@@ -8,6 +8,8 @@ export * from "./placement";
 export * from "./names";
 export * from "./nearest";
 export * from "./offered";
+export * from "./inviting";
+export * from "./filled";
 export * from "./removing";
 export * from "./notification";
 export * from "./table";

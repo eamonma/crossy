@@ -237,6 +237,19 @@ class CrewsWireTests {
         }
     }
 
+    /** A crew invited to a puzzle that is being solved sends an ordinary invitation, with how full the board is
+     *  beside it. A build that does not know the word reads the rest as it always did. */
+    @Test
+    fun anInvitationThatSaysHowFullTheBoardIs_isAnOrdinaryOne_PROTOCOL12d() {
+        val list = fixture("invitations")
+        val first = list.first("waiting")
+        for (filled in listOf("\"third\"", "\"sevenEighths\"", "null", "0.4", """{"part":"half"}""")) {
+            val game = first.getValue("game").jsonObject.with("filled" to json(filled))
+            val rows = listOf(first.with("game" to game)) + list.getValue("waiting").jsonArray.drop(1)
+            assertEquals(read(Invitations, "invitations"), read(Invitations, list.with("waiting" to JsonArray(rows))), filled)
+        }
+    }
+
     @Test
     fun aRowThatDoesNotReadIsDroppedAlone() {
         val list = fixture("invitations")
