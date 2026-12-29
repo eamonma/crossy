@@ -115,6 +115,141 @@
   }
 }
 
+/* ---- The line, once its reader goes on solving ---- */
+/* Beside the reaction row, where the line's faces were, and never in the flow. On a phone the clue's tag is
+   under the face, so the two are a finger wide in the room beside the row. */
+.ask-small {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  margin-right: 5px;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  background: var(--color-panel);
+  box-shadow: var(--shadow-sm);
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  translate: 0 -50%;
+  animation: ask-small-in 260ms var(--ease-out) both;
+}
+.ask-small > .ask-faces {
+  margin-block: 0;
+}
+.ask-small > .ask-faces > span + span:not(.ask-faces-more) {
+  margin-left: -7px;
+}
+.ask-small-tag {
+  display: flex;
+  gap: 3px;
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.875rem;
+  white-space: nowrap;
+}
+.ask-small-more {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+}
+.ask-small:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+@media (hover: hover) {
+  .ask-small:hover {
+    background: var(--color-fill-quiet);
+  }
+}
+@media (min-width: 48rem) {
+  .ask-small {
+    flex-direction: row;
+    gap: 7px;
+    height: 2.5rem;
+    margin-right: var(--spacing-2);
+    padding: 0 10px 0 8px;
+  }
+}
+/* A narrow phone has no room beside the row, so it keeps to the screen's edge, over the row's key hint. */
+@media (max-width: 25.99rem) {
+  .ask-small {
+    right: auto;
+    left: calc(4px - (100vw - 100%) / 2);
+  }
+}
+@keyframes ask-small-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-small {
+    animation: ask-card-fade 120ms ease-out both;
+  }
+}
+
+/* ---- Being done with a clue, on its row in the list ---- */
+.ask-row-dismiss {
+  position: absolute;
+  top: 0.1875rem;
+  right: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-2);
+  color: var(--color-text-subtle);
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ask-row-dismiss[data-dots] {
+  right: 1.125rem;
+}
+.ask-row-dismiss > svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+/* A thumb's reach, as far as the row allows. */
+.ask-row-dismiss::after {
+  position: absolute;
+  inset: -4px -12px -4px -8px;
+  content: "";
+}
+.ask-row-dismiss:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+@media (pointer: coarse) {
+  .ask-row-dismiss > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+/* With a pointer to show it, it waits for one. */
+@media (hover: hover) and (pointer: fine) {
+  .ask-row-dismiss {
+    opacity: 0;
+  }
+  li:hover > .ask-row-dismiss,
+  li:focus-within > .ask-row-dismiss {
+    opacity: 1;
+  }
+  .ask-row-dismiss:hover {
+    background: color-mix(in srgb, var(--color-text) 10%, transparent);
+    color: var(--color-text);
+  }
+}
+
 /* ---- On any other page: the message invitations have (crews.css) ---- */
 .crew-stay[data-asked] {
   --faces-on: var(--color-fill-waiting);
@@ -297,6 +432,23 @@
   .ask-card-foot {
     min-height: 1.75rem;
     padding-left: 2.25rem;
+  }
+}
+/* On a narrow one the buttons have a line of their own, and the room keeps its name. */
+@media (max-width: 25.99rem) {
+  .ask-card-foot {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: var(--spacing-2);
+    padding-left: 0;
+  }
+  .ask-card-title {
+    flex: 1 0 100%;
+    padding-left: 2.25rem;
+    line-height: 1.75rem;
+  }
+  .ask-card-puzzle {
+    bottom: calc(var(--spacing-2) + 1.75rem + var(--spacing-2));
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import type { Crew, CrewPage } from "@crossy/protocol";
 import type { Bearer } from "../net/authedFetch";
+import { heldBearer } from "../net/heldBearer";
 import type { Identity } from "../identity";
 import { deletingAccounts } from "../identity/deletingAccount";
 import { useFeature } from "../hooks/useFeature";
@@ -92,16 +93,7 @@ export function CrewsDeskProvider({
   const leave = ({ crew, link }: Pick<CrewPage, "crew" | "link">): void => {
     if (you === null) return;
     if (keptCrew(you)?.crewId === crew.crewId) forgetNewCrew();
-    // Taken now: a page that is closing cannot wait for a token, and one signed out of has none.
-    let token: string | null = null;
-    void bearer.getToken().then(
-      (it) => (token = it),
-      () => undefined,
-    );
-    const held = crewsApi(apiBase, {
-      getToken: async () => token ?? (await bearer.getToken()),
-      refresh: bearer.refresh,
-    });
+    const held = crewsApi(apiBase, heldBearer(bearer));
     leavings.leave({
       crewId: crew.crewId,
       called: crewName(crew, you),

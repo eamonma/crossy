@@ -5,6 +5,7 @@
 import { Copy } from "@crossy/copy/web";
 import { dismissToast, toast } from "@/components/ui/sonner";
 import type { Identity } from "../identity";
+import { pageEnds } from "../net/pageEnds";
 
 const C = Copy.crews;
 
@@ -193,22 +194,15 @@ export class Leavings {
       return;
     }
     if (this.stopWatching !== null) return;
-    // A phone may end a hidden page without another word, so hidden counts as closed.
-    const hide = (): void => {
-      if (document.visibilityState === "hidden") void this.sendNow();
-    };
-    const close = (): void => void this.sendNow();
     const you = waiting.identity.getSession()?.userId;
     const stopIdentity = waiting.identity.onChange((session) => {
       if (session?.userId === you) return;
       void this.sendNow();
       this.forgetAll();
     });
-    document.addEventListener("visibilitychange", hide);
-    window.addEventListener("pagehide", close);
+    const stopEnds = pageEnds(() => void this.sendNow());
     this.stopWatching = () => {
-      document.removeEventListener("visibilitychange", hide);
-      window.removeEventListener("pagehide", close);
+      stopEnds();
       stopIdentity();
     };
   }
