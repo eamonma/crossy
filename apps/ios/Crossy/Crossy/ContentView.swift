@@ -362,7 +362,7 @@ struct RealRoomView: View {
         room: RealRoom,
         arrival: CrewsArrival? = nil,
         landing: SlopLanding? = nil,
-        finish: ((_ crew: CrewBrief?) -> CrewFinishRoom?)? = nil,
+        finish: ((_ room: CrewRoom, _ title: String?) -> CrewFinishRoom?)? = nil,
         asking: RoomAsking = RoomAsking(),
         reactionSets: ReactionSetStore? = nil,
         onBack: @escaping () -> Void = {},
@@ -381,7 +381,7 @@ struct RealRoomView: View {
     private let asking: RoomAsking
 
     /// The crews' part of the room's finish, for an account that has them.
-    private let finish: ((_ crew: CrewBrief?) -> CrewFinishRoom?)?
+    private let finish: ((_ room: CrewRoom, _ title: String?) -> CrewFinishRoom?)?
 
     /// Everyone round the board, and your colour (PROTOCOL.md section 12g). A room that has grown out of
     /// a waiting room never opens that way: everybody there has been looking at each other.
@@ -565,7 +565,7 @@ struct RealRoomView: View {
                     onNotice: { room.notice.post($0) }
                 )
                 .environment(\.aroundRoom, aroundRoom)
-                .environment(\.crewFinish, ready ? finish?(room.crew) : nil)
+                .environment(\.crewFinish, ready ? finish?(room.crewRoom, room.puzzleTitle) : nil)
                 .environment(\.askRoom, room.asks)
                 // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
                 // member is once the welcome says. Only the endgame reads it.
@@ -617,6 +617,12 @@ struct RealRoomView: View {
             try? await Task.sleep(for: .milliseconds(900))
             if !Task.isCancelled { shareInvite = ShareInvitePayload(url: url, message: nil) }
         }
+        .task(id: ready) {
+            // Making the crew for this game put the last puzzle in it, and New game has gone.
+            guard ready, let line = arrival?.line else { return }
+            try? await Task.sleep(for: .milliseconds(900))
+            if !Task.isCancelled { room.notice.post(.lastPuzzle(line)) }
+        }
     }
 }
 
@@ -656,6 +662,8 @@ struct CrewsArrival: Equatable {
     let gameId: String
     let you: String
     let kind: Kind
+    /// Where the puzzle before this one is, for somebody whose start made a crew of its people.
+    var line: String? = nil
 }
 
 /// The heading and one honest sentence when a room cannot open (EXPERIENCE.md copy voice:

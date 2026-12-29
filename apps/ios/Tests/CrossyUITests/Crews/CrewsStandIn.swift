@@ -22,6 +22,12 @@ final class CrewsStandIn: CrewsPort {
     /// The pages of laid puzzles, by the number each is asked for before. With none the server has no stones.
     var tiles: [Int?: CrewsAnswer<CrewTiles>] = [:]
     var made: CrewsAnswer<Crew> = .failure(CrewsFailure(.notOpen))
+    /// Where `POST /crews` and `POST /crews/{id}/people` say the room's puzzle is.
+    var puzzleIn = PuzzleIn.nowhere
+    /// Runs before `POST /crews/{id}/people` answers.
+    var beforeAdded: () async -> Void = {}
+    var takenOut: CrewsAnswer<Void> = .success(())
+    var room: CrewsAnswer<CrewRoom> = .failure(CrewsFailure(.offline))
     var changed: CrewsAnswer<Void> = .success(())
     var joined: CrewsAnswer<JoinedInvitation> = .failure(CrewsFailure(.offline))
     var link: CrewsAnswer<CrewLinkView> = .failure(CrewsFailure(.offline))
@@ -54,14 +60,23 @@ final class CrewsStandIn: CrewsPort {
         note("tiles \(crewId) \(before.map(String.init) ?? "first")")
         return tiles[before] ?? .success(CrewTiles(tiles: [], stones: nil, nextBefore: nil))
     }
-    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> {
+    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<CrewAndPuzzle> {
         note("make \(body.people?.joined(separator: ",") ?? body.name ?? "alone")")
         await beforeMade()
-        return made
+        return made.map { CrewAndPuzzle(crew: $0, puzzleIn: puzzleIn) }
     }
-    func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<Crew> {
+    func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<CrewAndPuzzle> {
         note("add \(crewId) \(body.people.joined(separator: ","))")
-        return made
+        await beforeAdded()
+        return made.map { CrewAndPuzzle(crew: $0, puzzleIn: puzzleIn) }
+    }
+    func removePuzzle(_ gameId: String, from crewId: String) async -> CrewsAnswer<Void> {
+        note("takeOut \(gameId) \(crewId)")
+        return takenOut
+    }
+    func room(_ gameId: String) async -> CrewsAnswer<CrewRoom> {
+        note("room \(gameId)")
+        return room
     }
     func nameCrew(_ crewId: String, _ name: String?) async -> CrewsAnswer<Crew> {
         note("name \(name ?? "none")")

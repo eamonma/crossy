@@ -12,13 +12,16 @@ public final class CrewFloorModel {
     let crewId: String
     /// Every puzzle's place, in the order they were laid. Nil until it is known, and from a server with none.
     private(set) var stones: [CrewStone]?
-    /// The server has answered, if only to say that it has no floor.
-    @ObservationIgnored private(set) var isTold = false
+    /// The first page is wanted: it did not come, or a puzzle has joined the crew or left it since.
+    @ObservationIgnored var isStale = false
     /// The puzzles whose page has come, by number.
     private(set) var tiles: [Int: CrewTile] = [:]
     /// Numbers a page should have had. It had one this build cannot read, so there is no asking again.
     @ObservationIgnored private var unread: Set<Int> = []
     @ObservationIgnored private var isFilling = false
+    /// Counts the pages asked for, so that one asked for before another is not taken after it.
+    @ObservationIgnored private var asked = 0
+    @ObservationIgnored private var taken = 0
     @ObservationIgnored private let port: any CrewsPort
 
     init(crewId: String, port: any CrewsPort) {
@@ -31,8 +34,15 @@ public final class CrewFloorModel {
 
     /// The first page: what is laid now, and the colours of the last of it.
     func look() async {
-        guard case .success(let page) = await port.crewTiles(crewId, before: nil) else { return }
-        isTold = true
+        isStale = false
+        let page: CrewTiles
+        switch await read(before: nil) {
+        case .came(let read): page = read
+        case .overtaken: return
+        case .none:
+            isStale = true
+            return
+        }
         guard let stones = page.stones else {
             (self.stones, tiles) = (nil, [:])
             return
@@ -46,9 +56,13 @@ public final class CrewFloorModel {
         isFilling = true
         defer { isFilling = false }
         while !Task.isCancelled, let last = missing {
-            guard case .success(let page) = await port.crewTiles(crewId, before: last + 1), let stones = page.stones
-            else { return }
-            take(page, stones, before: last + 1)
+            switch await read(before: last + 1) {
+            case .came(let page):
+                guard let stones = page.stones else { return }
+                take(page, stones, before: last + 1)
+            case .overtaken: continue
+            case .none: return
+            }
         }
     }
     /// The last laid of those with no colours yet.
@@ -56,13 +70,53 @@ public final class CrewFloorModel {
         stones?.last { tiles[$0.number] == nil && !unread.contains($0.number) }?.number
     }
 
+    private enum Page {
+        case came(CrewTiles)
+        /// One asked for later is here already, and may say another number for each puzzle.
+        case overtaken
+        case none
+    }
+    private func read(before: Int?) async -> Page {
+        asked += 1
+        let mine = asked
+        guard case .success(let page) = await port.crewTiles(crewId, before: before) else { return .none }
+        guard mine > taken else { return .overtaken }
+        taken = mine
+        return .came(page)
+    }
+
     private func take(_ page: CrewTiles, _ stones: [CrewStone], before: Int?) {
         let sorted = stones.sorted { $0.number < $1.number }
-        if sorted != self.stones { self.stones = sorted }
+        if sorted != self.stones {
+            forget(sorted)
+            self.stones = sorted
+        }
         for tile in page.tiles where tiles[tile.number] != tile { tiles[tile.number] = tile }
         for stone in sorted
         where stone.number >= page.nextBefore ?? 0 && stone.number < before ?? .max && tiles[stone.number] == nil {
             unread.insert(stone.number)
         }
+    }
+
+    /// A puzzle taken out of the crew has each one after it counted one lower, so a number says nothing by
+    /// itself: what was read under one still holds while its stone lies where it did (PROTOCOL.md section 12d).
+    private func forget(_ next: [CrewStone]) {
+        let was = Dictionary((stones ?? []).map { ($0.number, $0) }, uniquingKeysWith: { $1 })
+        let now = Dictionary(next.map { ($0.number, $0) }, uniquingKeysWith: { $1 })
+        func holds(_ number: Int) -> Bool { now[number] != nil && now[number] == was[number] }
+        if !tiles.keys.allSatisfy(holds) { tiles = tiles.filter { holds($0.key) } }
+        unread = unread.filter(holds)
+    }
+}
+
+/// What of a floor its drawing is made from. As many puzzles as before are not always the same ones.
+struct FloorKey: Equatable {
+    let stones: [CrewStone]
+    /// The games whose colours have come, by number.
+    let games: [Int: String]
+
+    @MainActor init(_ floor: CrewFloorModel) {
+        stones = floor.stones ?? []
+        games = floor.tiles.mapValues(\.face.gameId)
     }
 }

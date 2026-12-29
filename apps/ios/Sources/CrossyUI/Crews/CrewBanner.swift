@@ -39,7 +39,7 @@ public struct CrewBanner: View {
 
     private func undo(of message: CrewMessage) -> (() -> Void)? {
         if message.lent != nil { return crews.undoLent }
-        return message.undo.map { id in { Task { await crews.undo(id) } } }
+        return message.hasUndo ? { Task { await crews.undo(message) } } : nil
     }
 
     @ViewBuilder

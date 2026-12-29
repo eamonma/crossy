@@ -20,9 +20,9 @@ final class CrewPageModelTests: XCTestCase {
 
     override func tearDown() async throws { crews.forget() }
 
-    private func page(_ crew: Crew) -> CrewsAnswer<CrewPage> {
+    private func page(_ crew: Crew, _ games: [CrewPuzzleSolved] = [], next: String? = nil) -> CrewsAnswer<CrewPage> {
         .success(
-            CrewPage(crew: crew, link: CrewLink(address: "https://crossy.party/crew/a"), games: [], nextBefore: nil))
+            CrewPage(crew: crew, link: CrewLink(address: "https://crossy.party/crew/a"), games: games, nextBefore: next))
     }
 
     private func open(_ crew: Crew, as you: String = "maya") async -> CrewPageModel {
@@ -182,6 +182,85 @@ final class CrewPageModelTests: XCTestCase {
         server.tiles[nil] = tiles([Self.stone])
         await model.reload()
         XCTAssertNotNil(model.floor)
+    }
+
+    // MARK: Taking a puzzle out
+
+    private func solved(_ id: String, _ at: String, may: Bool = true) -> CrewPuzzleSolved {
+        CrewPuzzleSolved(
+            face: Sample.face(id), solve: CrewSolve(seconds: 60, by: ["maya"], others: 0), completedAt: at, open: true,
+            canRemovePuzzle: may)
+    }
+
+    func test_takingAPuzzleOut_asksFirst_thenSaysSo_andTheListHasItNoLonger() async throws {
+        let crew = Sample.crew(lastSolvedAt: "2026-12-22T19:41:00.000Z")
+        let (new, old) = (solved("g2", "2026-12-22T19:41:00.000Z"), solved("g1", "2026-12-01T19:41:00.000Z"))
+        let model = await open(crew)
+        server.page = page(crew, [new], next: new.completedAt)
+        await model.reload()
+        server.older = .success(CrewGames(games: [old], nextBefore: nil))
+        await model.older()
+        XCTAssertEqual(model.games?.games, [new, old])
+
+        model.ask(to: .removePuzzle(gameId: "g1", puzzle: "Loose Change"))
+        let question = try XCTUnwrap(model.question)
+        XCTAssertEqual(
+            question.title, Copy.crews.confirm.removePuzzle.title(puzzle: "Loose Change", crew: "Sunday crew"))
+        XCTAssertEqual(server.calls("takeOut"), [])
+        let hasLeft = await model.confirm(question)
+        XCTAssertFalse(hasLeft)
+        XCTAssertEqual(server.calls("takeOut"), ["takeOut g1 sun"])
+        XCTAssertEqual(crews.message?.text, Copy.crews.said.puzzleRemoved(puzzle: "Loose Change"))
+        // The first page never had it, so only the press can have taken it off the list.
+        XCTAssertEqual(model.games?.games, [new])
+    }
+
+    func test_aPuzzleThatCouldNotBeTakenOut_isSaid_andStays() async throws {
+        let crew = Sample.crew(lastSolvedAt: "2026-12-22T19:41:00.000Z")
+        let model = await open(crew)
+        server.page = page(crew, [solved("g1", "2026-12-22T19:41:00.000Z")])
+        server.takenOut = .failure(CrewsFailure(.code(.forbidden)))
+        model.ask(to: .removePuzzle(gameId: "g1", puzzle: "Loose Change"))
+        _ = await model.confirm(try XCTUnwrap(model.question))
+        XCTAssertEqual(crews.message?.text, Copy.crews.error.removePuzzle(puzzle: "Loose Change"))
+        XCTAssertEqual(model.games?.games.map(\.face.gameId), ["g1"])
+    }
+
+    func test_whoeverMayNotTakeAPuzzleOut_isNotAskedAnything_PROTOCOL12d() {
+        XCTAssertFalse(solved("g1", "2026-12-22T19:41:00.000Z", may: false).canRemovePuzzle)
+        XCTAssertFalse(
+            CrewPuzzleSolved(
+                face: Sample.face(), solve: CrewSolve(seconds: nil, by: [], others: 0),
+                completedAt: "2026-12-22T19:41:00.000Z", open: true
+            ).canRemovePuzzle)
+    }
+
+    /// The crew's last solve is as it was when an older puzzle goes, and the floor is another all the same.
+    func test_theFloorIsAskedForAgain_whenAPuzzleWasTakenOutOrAdded() async throws {
+        let crew = Sample.crew(lastSolvedAt: "2026-12-22T19:41:00.000Z")
+        server.tiles[nil] = tiles([Self.stone])
+        let model = await open(crew)
+        XCTAssertEqual(server.calls("tiles").count, 1)
+        // From the finished room, over this page.
+        _ = await crews.takeOut("g9", of: "sun")
+        await model.reload()
+        XCTAssertEqual(server.calls("tiles").count, 2)
+        // By somebody else, seen in the list.
+        server.page = page(crew, [solved("g1", "2026-12-22T19:41:00.000Z")])
+        await model.reload()
+        XCTAssertEqual(server.calls("tiles").count, 3)
+        await model.reload()
+        XCTAssertEqual(server.calls("tiles").count, 3)
+    }
+
+    func test_theLastPuzzleTakenOut_leavesNoFloor() async throws {
+        server.tiles[nil] = tiles([Self.stone])
+        let model = await open(Sample.crew(lastSolvedAt: "2026-12-22T19:41:00.000Z"))
+        XCTAssertNotNil(model.floor)
+        server.tiles[nil] = tiles([])
+        server.page = page(Sample.crew())
+        await model.reload()
+        XCTAssertNil(model.floor)
     }
 
     // MARK: A puzzle being made

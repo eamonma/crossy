@@ -81,8 +81,8 @@ struct EndgameTail: Equatable {
 enum TailFocus: Hashable {
     case finished
     case word(PersonalityTarget.Kind)
-    /// What the next puzzle's row asks, and each thing to press in it.
-    case question
+    /// What one of the rows after that asks or says, and each thing to press in either.
+    case question(FinishPlace)
     case next(FinishNext.Press)
 }
 

@@ -362,8 +362,8 @@ public struct EndgameSurface: View {
     let personalities: [EndgamePersonality]
     let me: String?
     let finishedAt: Date?
-    /// The next puzzle, after what everyone was like; nil while there is nothing to offer.
-    let next: FinishNext?
+    /// This puzzle and the next, after what everyone was like; none while there is nothing to offer.
+    let next: [any FinishRow]
     /// Everyone round the finished board (Around/): the room's own, so its faces and a pinch are one
     /// thing. Nil where the board cannot be stepped back from now.
     let around: AroundBoard?
@@ -413,7 +413,7 @@ public struct EndgameSurface: View {
             viewport: viewport, occlusion: occlusion, bay: bay, page: page, takesBoard: takesBoard,
             reduceMotionOverride: reduceMotionOverride, command: command, reactions: reactions,
             takeOpening: takeOpening, titles: titles, liveFinishAt: liveFinishAt, owners: owners,
-            personalities: personalities, me: me, finishedAt: finishedAt, next: nil, around: nil)
+            personalities: personalities, me: me, finishedAt: finishedAt, next: [], around: nil)
     }
 
     /// The same in a room, which has a next puzzle to offer and people to stand round its board.
@@ -425,7 +425,7 @@ public struct EndgameSurface: View {
         reactions: EndgameReactionKey? = nil, takeOpening: (() -> RoomOpening)? = nil,
         titles: [EndgameTitle] = [], liveFinishAt: TimeInterval? = nil,
         owners: [Int: String]? = nil, personalities: [EndgamePersonality] = [], me: String? = nil,
-        finishedAt: Date? = nil, next: FinishNext?, around: AroundBoard?
+        finishedAt: Date? = nil, next: [any FinishRow], around: AroundBoard?
     ) {
         self.next = next
         self.around = around

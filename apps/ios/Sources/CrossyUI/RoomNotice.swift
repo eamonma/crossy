@@ -40,6 +40,8 @@ public enum RoomNotice: Equatable, Sendable {
     /// A pressed notification's clue is filled in already (A19).
     case clueFilledIn(label: String)
     case roomMuted
+    /// Which crew the puzzle before this one is in, or that it was not added.
+    case lastPuzzle(String)
     /// The reader is done with a clue they were asked about (A26), with Undo beside the line.
     case askDismissed(label: String)
     /// A plain tap on the call key sends nothing; this teaches the hold (F3).
@@ -61,6 +63,7 @@ public enum RoomNotice: Equatable, Sendable {
         case .notAsked(let why): return why
         case .clueFilledIn(let label): return Copy.asking.arrived.filledIn(label: label)
         case .roomMuted: return Copy.asking.mute.muted
+        case .lastPuzzle(let line): return line
         case .askDismissed(let label): return Copy.asking.dismiss.done(label: label)
         }
     }

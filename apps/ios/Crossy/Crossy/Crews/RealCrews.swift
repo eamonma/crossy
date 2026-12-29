@@ -31,11 +31,17 @@ struct RealCrews: CrewsPort {
     func crewTiles(_ crewId: String, before: Int?) async -> CrewsAnswer<CrewTiles> {
         await ask { try await api.crewTiles(crewId, before: before) }
     }
-    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> {
+    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<CrewAndPuzzle> {
         await ask { try await api.makeCrew(body) }
     }
-    func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<Crew> {
+    func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<CrewAndPuzzle> {
         await ask { try await api.addPeople(to: crewId, body) }
+    }
+    func removePuzzle(_ gameId: String, from crewId: String) async -> CrewsAnswer<Void> {
+        await ask { try await api.removePuzzle(gameId, from: crewId) }
+    }
+    func room(_ gameId: String) async -> CrewsAnswer<CrewRoom> {
+        await ask { CrewRoom(try await api.game(gameId)) }
     }
     func nameCrew(_ crewId: String, _ name: String?) async -> CrewsAnswer<Crew> {
         await ask { try await api.nameCrew(crewId, name) }

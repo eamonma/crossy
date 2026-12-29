@@ -52,26 +52,26 @@ extension CrossyAPIClient {
 
     /// `POST /crews`. Answers the crew these people already are, when there is one.
     /// `CREW_KEPT` carries the crew somebody has asked the caller into at this finish.
-    public func makeCrew(_ body: MakeCrewRequest) async throws -> Crew {
-        try await crewAnswer("POST", ["crews"], body)
+    public func makeCrew(_ body: MakeCrewRequest) async throws -> CrewAndPuzzle {
+        try await send(Endpoint(method: "POST", path: ["crews"], body: try encode(body)))
     }
 
-    /// `POST /crews/{id}/people`: ask people from a finished room into the crew.
-    public func addPeople(to crewId: String, _ body: AddPeopleRequest) async throws -> Crew {
-        try await crewAnswer("POST", ["crews", crewId, "people"], body)
+    /// `POST /crews/{id}/people`: ask people from a finished room into the crew, and with nobody named add its
+    /// puzzle alone.
+    public func addPeople(to crewId: String, _ body: AddPeopleRequest) async throws -> CrewAndPuzzle {
+        try await send(Endpoint(method: "POST", path: ["crews", crewId, "people"], body: try encode(body)))
     }
 
     /// `PATCH /crews/{id}`. Nil takes the name off.
     public func nameCrew(_ crewId: String, _ name: String?) async throws -> Crew {
-        try await crewAnswer("PATCH", ["crews", crewId], NameCrewRequest(name: name))
+        let answer: CrewAnswer = try await send(
+            Endpoint(method: "PATCH", path: ["crews", crewId], body: try encode(NameCrewRequest(name: name))))
+        return answer.crew
     }
 
-    private func crewAnswer(
-        _ method: String, _ path: [String], _ body: some Encodable
-    ) async throws -> Crew {
-        let answer: CrewAnswer = try await send(
-            Endpoint(method: method, path: path, body: try encode(body)))
-        return answer.crew
+    /// `DELETE /crews/{id}/games/{gameId}`: take a puzzle out of the crew. The same again when it is not in it.
+    public func removePuzzle(_ gameId: String, from crewId: String) async throws {
+        try await sendNoContent(Endpoint(method: "DELETE", path: ["crews", crewId, "games", gameId]))
     }
 
     /// `PATCH /crews/{id}/me`: the caller's own switch, or that home has said something.

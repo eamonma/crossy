@@ -13,6 +13,7 @@ struct CrewQuestion: Equatable {
         case leave
         case remove(CrewPerson)
         case newLink
+        case removePuzzle(gameId: String, puzzle: String)
     }
 
     let title: String
@@ -96,17 +97,22 @@ final class CrewPageModel {
         let floor = crews.floor(of: crewId)
         return floor.isThere ? floor : nil
     }
-    /// The last solve the floor was looked at after. A puzzle is laid when somebody asks after it is solved.
-    @ObservationIgnored private var lookedAfter: String?
+    /// What the crew had solved when the floor was last looked at: the last solve, and the page's puzzles, which
+    /// change when somebody adds an older one or takes one out. A puzzle is laid when somebody asks after it.
+    private struct Solved: Equatable {
+        let last: String?
+        let games: [String]
+    }
+    @ObservationIgnored private var lookedAfter: Solved?
+    @ObservationIgnored private var newest: [String] = []
 
-    /// Asks where the puzzles lie once, and again only when the crew has solved another.
+    /// Asks where the puzzles lie once, and again only when the crew has others.
     private func lookAtFloor() async {
-        guard let solved = read?.lastSolvedAt, solved != lookedAfter else { return }
-        lookedAfter = solved
         let floor = crews.floor(of: crewId)
+        let solved = Solved(last: read?.lastSolvedAt, games: newest)
+        guard solved.last != nil || floor.isThere, solved != lookedAfter || floor.isStale else { return }
+        lookedAfter = solved
         await floor.look()
-        // Not answered, or a server with no floor: the next reading asks again only for the first.
-        if floor.stones == nil, !floor.isTold { lookedAfter = nil }
     }
 
     /// Read the page. Answers why it could not be, or nil.
@@ -115,8 +121,10 @@ final class CrewPageModel {
         case .success(let page):
             read = page.crew
             link = page.link
-            let newest = CrewGames(games: page.games, nextBefore: page.nextBefore)
-            games = games.map { newest.readAgain(over: $0) } ?? newest
+            let first = CrewGames(games: page.games, nextBefore: page.nextBefore)
+            newest = page.games.map(\.face.gameId)
+            // An older page is not read again, and may have one that was taken out since.
+            games = games.map { first.readAgain(over: $0.without(crews.takenOut)) } ?? first
             load = .ready
             return nil
         case .failure(let failure):
@@ -219,6 +227,8 @@ final class CrewPageModel {
             question = CrewQuestion(
                 title: words.newLink.title(crew: name), body: words.newLink.body, yes: words.newLink.yes,
                 act: act)
+        case .removePuzzle(let gameId, let puzzle):
+            question = CrewWords.askToRemove(CrewPuzzle(gameId: gameId, name: puzzle), from: crew.brief, you: you)
         }
     }
 
@@ -254,6 +264,13 @@ final class CrewPageModel {
                     link = next
                     crews.say(Copy.crews.said.newLink, as: .done)
                 case .failure(let failure): crews.say(CrewWords.whyNot(failure), as: .failure)
+                }
+            case .removePuzzle(let gameId, let puzzle):
+                if await crews.takeOut(gameId, of: crewId) == nil {
+                    games = games?.without([gameId])
+                    crews.say(Copy.crews.said.puzzleRemoved(puzzle: puzzle), as: .done)
+                } else {
+                    crews.say(Copy.crews.error.removePuzzle(puzzle: puzzle), as: .failure)
                 }
             }
         }

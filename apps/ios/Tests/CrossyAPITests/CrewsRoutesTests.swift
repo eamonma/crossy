@@ -85,18 +85,19 @@ final class CrewsRoutesTests: XCTestCase {
     func test_makingNamingAndAdding_answerTheCrew_PROTOCOL12d() async throws {
         let client = makeStubbedClient()
         try answerWithACrew()
-        var crew = try await client.makeCrew(
+        var answer = try await client.makeCrew(
             MakeCrewRequest(fromGameId: "g-1", people: ["u-theo"]))
-        XCTAssertEqual(crew.name, "Sunday crew")
+        XCTAssertEqual(answer.crew.name, "Sunday crew")
+        XCTAssertEqual(answer.puzzleIn, .unsaid)
         try assertSent("POST /crews", ["fromGameId": "g-1", "people": ["u-theo"]])
 
         try answerWithACrew()
-        crew = try await client.addPeople(
+        answer = try await client.addPeople(
             to: "c-1", AddPeopleRequest(fromGameId: "g-1", people: ["u-oskar"]))
         try assertSent("POST /crews/c-1/people", ["fromGameId": "g-1", "people": ["u-oskar"]])
 
         try answerWithACrew()
-        crew = try await client.nameCrew("c-1", nil)
+        let crew = try await client.nameCrew("c-1", nil)
         try assertSent("PATCH /crews/c-1", ["name": NSNull()])
         XCTAssertEqual(crew.brief.people.count, 1)
     }
@@ -118,6 +119,12 @@ final class CrewsRoutesTests: XCTestCase {
         answer(204, "")
         try await client.removePerson("u-theo", from: "c-1")
         try assertSent("DELETE /crews/c-1/people/u-theo")
+    }
+
+    func test_takingAPuzzleOut_namesTheCrew_andAnswersNothing_PROTOCOL12d() async throws {
+        answer(204, "")
+        try await makeStubbedClient().removePuzzle("g-1", from: "c-1")
+        try assertSent("DELETE /crews/c-1/games/g-1")
     }
 
     func test_aNewLink_PROTOCOL12d() async throws {
