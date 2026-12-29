@@ -22,7 +22,7 @@ import crossy.ui.Stage
 /** What the reader has pressed. Just after the ceremony, before any press, their own are lit. */
 internal data class PersonalityPress(
     private val chosen: Chosen = Chosen.Untouched,
-    /** Everyone's sentence has been opened. */
+    /** Everyone's rows have been opened. */
     val isOpen: Boolean = false,
 ) {
     sealed interface Chosen {
@@ -102,7 +102,7 @@ internal fun rememberPersonalityLooks(light: PersonalityLight?): () -> Personali
     return { PersonalityLooks(before, now, arrived.value) }
 }
 
-/** A person's colour on a square of the board and on their part of the sentence, and the ink on it. By day a
+/** A person's colour on a square of the board and on the square in the margin of their row, and the ink on it. By day a
  *  lit one is a wash under the room's ink; the night's identity colours are light, so by night it is near
  *  solid under a dark one. */
 internal data class PersonalityPaint(val fill: RGBColor, val ink: RGBColor) {

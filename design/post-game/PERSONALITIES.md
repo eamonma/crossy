@@ -142,7 +142,7 @@ room is given its own the first time its row is read, by the rules of that day, 
   later visit, one notch under Finished board in the log and scrolling with it (`ENDGAME.md` 5.10).
   Yours is the sentence with its counted line. Everyone, or the other person's name in a room of two,
   opens the whole sentence: you, then everyone by first square, each part washed in that person's board
-  colour (on an iPhone a row each, below). A part is a button: it lights their squares and says their
+  colour (on the phones' apps a row each, below). A part is a button: it lights their squares and says their
   line. One person's line is on screen at a time.
 - **The way back** is the same button in the same place under the words. It says Only you while the
   sentence is open, and Escape on the web and Back on Android do the same. Under a sentence longer than
@@ -178,12 +178,11 @@ room is given its own the first time its row is read, by the rules of that day, 
     up only as far as the new line needs.
   - "Everyone" and "Only you" are one quiet capsule with a chevron, a finger tall, under the rows.
   - Later joiners, and everyone under Reduce Motion, have the same rows at the foot of the list.
-- **On Android** (`apps/android/ui/src/main/kotlin/crossy/ui/personalities/`) the play's controls keep
-  their place and the sentence stands under them, where the log is while the room plays, so Play never
-  moves from under a thumb. A drag there draws a long sentence along and then brings the log back. With
-  the finish's offer up the page is too short for that: the offer loses its picture, the sentence stands
-  straight under the board in the empty strip's place, and the titles' credits step aside while the
-  offer is up. Later joiners, and everyone under reduced motion, read the sentence at the head of the
+- **On Android** (`apps/android/ui/src/main/kotlin/crossy/ui/personalities/PersonalityRows.kt`) they are the
+  same rows as on an iPhone, a square of the board in the margin and all, in the log's own type and with
+  Material's press on a row. A counted line opens and closes over 200 ms, and the pressed row holds its
+  place through it. "Everyone" and "Only you" are the crew pages' quiet button with a chevron, and Back
+  closes what it opened. Later joiners, and everyone under reduced motion, have the rows at the end of the
   list.
 - **On the TV** each name in the strip gets one line, "a wanderer", once the names are up. No
   numbers and no sentence.

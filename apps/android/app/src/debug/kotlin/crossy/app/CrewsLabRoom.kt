@@ -48,7 +48,9 @@ internal class CrewsLabRoom(
     private val picks = root.getValue("picks").toString()
     val endgame = EndgameHost(
         keystrokes = { if (isLate) RouteResult.Forbidden else RouteResult.Ok(EndgameWire.readKeystrokes(keystrokes)!!) },
-        picks = { EndgameWire.readPicksResponse(picks)?.let { RouteResult.Ok(it) } ?: RouteResult.Absent },
+        picks = {
+            EndgameWire.readPicksResponse(picks)?.let { RouteResult.Ok(it.copy(personalities = FixturePersonalities.of(EndgameWire.readKeystrokes(keystrokes)!!.events))) } ?: RouteResult.Absent
+        },
     )
 
     /** Who put each square right first, as the server's analysis says. */

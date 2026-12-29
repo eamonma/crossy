@@ -171,20 +171,11 @@ class CrewRoomTests {
         assertEquals(listOf(NextGame("duo")), nexts)
     }
 
-    @Test
-    fun anOfferPutAwayGivesTheRecordItsRoomBack() {
-        finish("maya", "wes")
-        compose.onNodeWithContentDescription(Copy.crews.finish.close).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(Copy.crews.finish.title(names = "Wes")).assertDoesNotExist()
-    }
-
-    /** What everyone was like, the play's controls and the offer share the space under a small phone's board
-     *  (design/post-game/PERSONALITIES.md). */
+    /** Nothing stands over the timeline, however small the phone (design/post-game/ENDGAME.md section 5.10). */
     @Test
     @Config(qualifiers = "w360dp-h616dp-mdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun onASmallPhoneTheOfferAndWhatEveryoneWasLikeBothStand() {
+    fun onASmallPhoneTheNextPuzzleFollowsWhatEveryoneWasLike() {
         Settings.Global.putFloat(ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
         val key = WireSentence("wanderer.name", emptyMap())
         val line = WireSentence("wanderer.lineAll", emptyMap())
@@ -197,18 +188,22 @@ class CrewRoomTests {
             ),
         )
         val said = Copy.personality.yoursAnyTime(personality = Copy.personality.wanderer.name)
-        val words = compose.onNode(hasContentDescription(said, substring = true)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val play = compose.onNodeWithContentDescription(Copy.endgame.play.start).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val title = compose.onNodeWithText(Copy.crews.finish.title(names = "Wes and Dot")).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val keep = compose.onNodeWithText(Copy.crews.finish.keep).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue("$words, $play, $title, $keep", words.bottom <= play.top && play.bottom <= title.top && keep.bottom <= 616 - 56)
+        val words = compose.onNode(hasContentDescription(said, substring = true)).assertIsDisplayed()
+        val play = compose.onNodeWithContentDescription(Copy.endgame.play.start).assertIsDisplayed()
+        // One page: the next puzzle comes after what everyone was like, a scroll away, and the controls stay put.
+        val stood = play.fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText(Copy.crews.finish.keep).performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(stood, play.fetchSemanticsNode().boundsInRoot)
+        assertTrue(words.fetchSemanticsNode().positionInRoot.y < compose.onNodeWithText(Copy.crews.finish.title(names = "Wes and Dot")).fetchSemanticsNode().positionInRoot.y)
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.finish.name.body).assertExists()
     }
 
     /** The offer may take the bay at the largest text, and never the board. */
     @Test
     fun atTheLargestText_theOfferStaysOffTheBoard() {
         finish("maya", "wes", "dot", fontScale = 2f)
-        val offer = compose.onNodeWithContentDescription(Copy.crews.finish.close).fetchSemanticsNode().boundsInRoot
+        val offer = compose.onNodeWithText(Copy.crews.finish.title(names = "Wes and Dot")).fetchSemanticsNode().boundsInRoot
         val board = compose.onAllNodes(hasContentDescription("3", substring = true)).onFirst().fetchSemanticsNode().boundsInRoot
         assertTrue("$offer under $board", offer.top >= board.bottom)
         compose.onNodeWithText(Copy.crews.finish.pick).performScrollTo().assertIsDisplayed()

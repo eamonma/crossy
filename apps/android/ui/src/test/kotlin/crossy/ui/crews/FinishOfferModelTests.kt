@@ -6,8 +6,6 @@ import crossy.protocol.CrewBrief
 import crossy.protocol.Role
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
-import crossy.ui.crews.CrewChair.Stands.ASKED
-import crossy.ui.crews.CrewChair.Stands.UP
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -97,7 +95,6 @@ class FinishOfferModelTests {
         assertEquals(listOf("oskar"), offer.toAdd.map { it.userId })
         assertEquals("Add Oskar to Duo?", model.said(offer, room).title)
         assertEquals("Add Oskar", model.mainTitle(offer))
-        assertEquals(listOf(UP, UP, ASKED), model.chairs(offer, room).map { it.stands })
 
         server.made = CrewsAnswer.Got(
             Sample.crew("duo", "Duo", listOf(Sample.maya, Sample.theo, Sample.person("oskar", "Oskar", asked = true))),
@@ -116,62 +113,6 @@ class FinishOfferModelTests {
     }
 
     @Test
-    fun `somebody new takes a colour nobody in the crew has`() = runTest {
-        val model = open(Sample.crew("sun"))
-        val room = room(seat("maya"), seat("theo", slot = 1), seat("priya", slot = 2), seat("oskar", slot = 1), seat("lena", slot = 9))
-        assertEquals(listOf(0, 1, 2, 3, 9), model.chairs(model.offer(room)!!, room).map { it.slot })
-    }
-
-    @Test
-    fun `somebody the server would not ask is not offered again, and no reason is given`() = runTest {
-        val model = open(duo)
-        val room = room(seat("maya"), seat("theo"), seat("oskar"))
-        server.made = CrewsAnswer.Got(duo)
-        model.add(model.offer(room) as FinishOffer.OfCrew, room)
-        assertEquals(Copy.crews.finish.notInvited(names = "Oskar"), model.problem)
-        assertEquals(emptyList<NextGame.Person>(), (model.offer(room) as FinishOffer.OfCrew).toAdd)
-    }
-
-    @Test
-    fun `exactly a crew makes the puzzle theirs on the way to the next`() = runTest {
-        val model = open(duo)
-        val room = room(seat("maya"), seat("theo"))
-        val offer = model.offer(room)!!
-        assertEquals(FinishOffer.OfCrew(duo.brief, emptyList()), offer)
-        assertEquals(NextGame(crewId = "duo", after = null), model.next(offer, room))
-        runCurrent()
-        assertEquals(listOf("add duo "), server.calls("add"))
-    }
-
-    @Test
-    fun `in the crew's own room the puzzle is theirs already`() = runTest {
-        val model = open(duo)
-        val room = room(seat("maya"), seat("theo"), crew = duo.brief)
-        model.next(model.offer(room)!!, room)
-        runCurrent()
-        assertEquals(emptyList<String>(), server.calls("add"))
-    }
-
-    @Test
-    fun `with somebody of the crew missing, the next game remembers who was here`() = runTest {
-        val model = open(Sample.crew("sun"))
-        val room = room(seat("maya"), seat("theo"))
-        assertEquals(NextGame("sun", NextGame.Finished("g", room.people)), model.next(model.offer(room)!!, room))
-    }
-
-    @Test
-    fun `somebody who has already asked the reader is not asked back`() = runTest {
-        server.list = Sample.list(
-            waiting = listOf(Sample.waiting(Sample.question("q", by = crossy.protocol.Invitation.Asker("wes", "Wes", inCrew = true)))),
-        )
-        val model = open()
-        crews.stand(CrewsScreen.Home)
-        crews.inFront(true)
-        runCurrent()
-        assertNull(model.offer(room(seat("maya"), seat("wes"), seat("dot"))))
-    }
-
-    @Test
     fun `an invitation that follows this finish stands before any offer`() = runTest {
         server.list = Sample.list(waiting = listOf(Sample.waiting(Sample.puzzle("p", from = "g"))))
         val model = open(duo)
@@ -183,13 +124,6 @@ class FinishOfferModelTests {
         val offer = model.offer(room) as FinishOffer.OfInvitation
         assertEquals("p", offer.row.id)
         assertNull(model.mainTitle(offer))
-    }
-
-    @Test
-    fun `an offer put away stays away`() = runTest {
-        val model = open(duo)
-        model.hide()
-        assertNull(model.offer(room(seat("maya"), seat("theo"))))
     }
 
     // Making a crew

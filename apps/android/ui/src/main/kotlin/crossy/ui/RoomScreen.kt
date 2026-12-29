@@ -49,6 +49,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -131,8 +132,7 @@ import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.CrewsFinish
-import crossy.ui.crews.FinishFoot
-import crossy.ui.crews.FinishOfferCard
+import crossy.ui.crews.FinishNextRow
 import crossy.ui.personalities.PersonalitiesStaging
 import crossy.ui.crews.FinishOfferModel
 import kotlin.math.ceil
@@ -690,7 +690,6 @@ fun RoomScreen(
     val personalities = remember(endgamePeople, render.selfUserId, render.completedAt, celebrationFired) {
         PersonalitiesStaging(endgamePeople, render.selfUserId, render.completedAt, live = celebrationFired)
     }
-    val saysPeople = remember(personalities) { personalities.saysAnybody }
     // What the finish offers its people (crews/FinishOffer.kt), once the titles have been given. Every
     // change of the finish is told to the crews, so an invitation that follows it is asked for more often
     // and kept for this screen.
@@ -700,6 +699,9 @@ fun RoomScreen(
     val finishOffer = remember(crewFinish?.crews) { crewFinish?.let { FinishOfferModel(it.crews) } }
     var titlesRun by remember(puzzle) { mutableStateOf(true) }
     var titlesGiven by remember(puzzle) { mutableStateOf(false) }
+    val offered by remember(puzzle, finishOffer, finishedRoom) {
+        derivedStateOf { if (titlesGiven && finishedRoom != null) finishOffer?.offer(finishedRoom) else null }
+    }
     val knownCrews = crewFinish?.crews?.crews
     LaunchedEffect(finishedRoom, titlesRun, knownCrews) {
         val room = finishedRoom ?: return@LaunchedEffect
@@ -1504,14 +1506,12 @@ fun RoomScreen(
                 onCeremony = { held -> ceremony = held },
                 onTitles = { titlesRun = it },
                 personalities = personalities,
-                foot = {
-                    if (finishedRoom != null && finishOffer != null && crewFinish != null) {
-                        val offer = if (titlesGiven) finishOffer.offer(finishedRoom) else null
-                        FinishFoot(offer, reduceMotion, isTight = saysPeople) {
-                            FinishOfferCard(finishedRoom, crewFinish, finishOffer, it, isTight = saysPeople)
-                        }
-                    }
-                },
+                // A row that comes before the next puzzle stands before it here.
+                after = listOfNotNull(
+                    offered?.let { offer ->
+                        EndgameAfterRow(EndgameAfterRow.Kind.NEXT) { if (finishedRoom != null && finishOffer != null && crewFinish != null) FinishNextRow(finishedRoom, crewFinish, finishOffer, offer) }
+                    },
+                ),
                 bloomBoard = { boardModifier ->
                     // Fired late (owner ruling 2026-12-19): where the titles will play, or a TV in the
                     // room will stage them, the finish turns the board to bisque in place of the bloom.

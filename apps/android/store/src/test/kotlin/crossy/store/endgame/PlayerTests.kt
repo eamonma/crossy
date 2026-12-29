@@ -74,7 +74,7 @@ class PlayerTests {
         val g = p.frame(t)
         close(f.pos, g.pos, 1e-6)
         assertTrue(g.instant)
-        p.drag(-30.0)
+        p.dragTo(g.y + 30.0)
         assertTrue(p.frame(t).pos > g.pos)
     }
 }

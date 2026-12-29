@@ -59,7 +59,9 @@ class FinishOfferModel(val crews: CrewsModel) {
     /** Whoever the server would not ask. It does not say why, and they are not offered again. */
     private var refused by mutableStateOf<Set<String>>(emptySet())
     private var sent by mutableStateOf<String?>(null)
-    private var isHidden by mutableStateOf(false)
+
+    /** The form that makes a crew is up. */
+    var isMaking by mutableStateOf(false)
 
     private val you: String get() = crews.you
 
@@ -81,7 +83,7 @@ class FinishOfferModel(val crews: CrewsModel) {
     fun crewId(room: FinishedRoom): String? = near(room)?.first?.crewId ?: room.crew?.crewId
 
     fun offer(room: FinishedRoom): FinishOffer? {
-        if (!crews.isOn || isHidden) return null
+        if (!crews.isOn) return null
         crews.placement?.card?.let(crews.rows::get)?.let { return FinishOffer.OfInvitation(it) }
         // To offer a crew before it is known which ones there are could be to offer a second of the same.
         if (known(room) == null) return null
@@ -98,10 +100,6 @@ class FinishOfferModel(val crews: CrewsModel) {
                 others.any { it.userId == row.invitation.askedBy?.userId }
         }
         return if (isAsked) null else FinishOffer.Make
-    }
-
-    fun hide() {
-        isHidden = true
     }
 
     // Words
@@ -143,23 +141,6 @@ class FinishOfferModel(val crews: CrewsModel) {
         is FinishOffer.OfCrew -> if (offer.toAdd.isEmpty()) Copy.crews.finish.next else Copy.crews.finish.addPeople(
             names = CrewWords.people(offer.toAdd.map { it.userId }, called(offer.toAdd)), count = offer.toAdd.size,
         )
-    }
-
-    fun chairs(offer: FinishOffer, room: FinishedRoom): List<CrewChair> = when (offer) {
-        is FinishOffer.OfInvitation -> offer.row.chairs(you)
-        FinishOffer.Make -> CrewChair.of(room.solvers.map { it.inCrew() }, you, here = null)
-        is FinishOffer.OfCrew -> {
-            val people = offer.crew.people
-            val taken = people.mapTo(HashSet()) { it.slot }
-            // In their own colour from this room, where nobody in the crew has that one.
-            val new = room.solvers.filter { person -> person.userId !in refused && people.none { it.userId == person.userId } }
-                .map { person ->
-                    val slot = if (person.slot !in taken) person.slot else (0 until CrewLimits.CHAIRS).firstOrNull { it !in taken } ?: person.slot
-                    taken += slot
-                    person.inCrew(slot, asked = true)
-                }
-            CrewChair.of(if (people.size + new.size <= CrewLimits.CHAIRS) people + new else people, you, here = null)
-        }
     }
 
     // Presses
