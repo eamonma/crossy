@@ -122,6 +122,8 @@ export default tseslint.config(
       "apps/web/src/ui/AuthBar.tsx",
       "apps/web/src/ui/GuestSignIn.tsx",
       "apps/web/src/ui/ContinueAnotherWay.tsx",
+      "apps/web/src/ui/EmailFlow.tsx",
+      "apps/web/src/extensionEmail/**/*.tsx",
       "apps/web/src/ui/AuthConfirm.tsx",
       "apps/web/src/ui/DisplayNameOnboarding.tsx",
       "apps/web/src/ui/TopBar.tsx",

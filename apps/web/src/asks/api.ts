@@ -1,7 +1,7 @@
 // The asks routes from the browser (PROTOCOL.md section 12h). Each call answers with a value or with why
 // not, and never throws.
 import { readAsks, readRoomAsks } from "@crossy/protocol";
-import type { Asks, ClueRef, RoomAsks } from "@crossy/protocol";
+import type { Asks, ClueRef, EndAsksRequest, RoomAsks } from "@crossy/protocol";
 import { answersWith, nothing, WAIT_MS } from "../net/answers";
 import type { Answer as AnswerOf, WhyNotOf } from "../net/answers";
 import { noteOngoing } from "../domain/ending";
@@ -39,6 +39,8 @@ export interface AsksApi {
     clue: ClueRef,
     askedAt: string,
   ): Promise<Answer<true>>;
+  /** The reader is done with what they were asked about a clue. The request outlives the page. */
+  dismiss(gameId: string, one: EndAsksRequest): Promise<Answer<true>>;
   /** What waits for the reader in one room. */
   room(gameId: string): Promise<Answer<RoomAsks>>;
   mute(gameId: string, muted: boolean): Promise<Answer<true>>;
@@ -89,6 +91,11 @@ export function asksApi(apiBase: string, bearer: Bearer): AsksApi {
           { clue: { number, direction }, askedAt },
           { keepalive: true },
         ),
+        nothing,
+      ),
+    dismiss: (gameId, one) =>
+      answerOf(
+        send("POST", `${of(gameId)}/dismissed`, one, { keepalive: true }),
         nothing,
       ),
     room: (gameId) => answerOf(send("GET", of(gameId)), readRoomAsks),

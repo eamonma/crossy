@@ -42,8 +42,9 @@ serves several routes documented near their code rather than here:
   short-link domain to the web origin. A no-op pass-through unless the request hostname
   matches the configured `INVITE_HOST`.
 - Puzzle source adapters (`puzzles/`): `dispatch.ts` routes an ingest by source to the
-  AmuseLabs (`amuselabs.ts`), Guardian (`guardian.ts`), and NYT (`nyt.ts`) adapters, each
-  translating a vendor format into the internal `ServerPuzzle` at the boundary.
+  AmuseLabs (`amuselabs.ts`), Guardian (`guardian.ts`), NYT (`nyt.ts`), and `cells-words`
+  (`cells-words.ts`) adapters, each translating a vendor format into the internal
+  `ServerPuzzle` at the boundary.
 - Starter puzzles (`starter/`): a small seeded catalog so a fresh account has something to
   open.
 

@@ -1,78 +1,41 @@
 /*
- * Crossy extension chrome: the popup and the options page. Tokens mirror the web's
- * Sand neutral + one Gold accent (apps/web/src/styles.css); dark rides
- * prefers-color-scheme, and the HTML ships both mark treatments for ui.css to swap.
- * No webfonts here: the popup must paint instantly and offline, so type is the
- * system grotesque and the wordmark is the committed Harfang outlines.
+ * Crossy extension chrome: the popup and the options page. Every colour, size, radius and
+ * shadow is one of the web's design tokens (tokens.css, written by scripts/tokens.ts; roles in
+ * apps/web/TOKENS.md). Dark is Moonlight, on prefers-color-scheme. The controls are the web's
+ * own (apps/web/src/components/ui): heights are theirs, since a height is not a token.
+ * No webfonts here: the popup must paint instantly and offline, so type is the system
+ * grotesque and the wordmark is the committed Harfang outlines.
  */
 
 :root {
   color-scheme: light dark;
-  --bg: #fdfdfc; /* sand-1 */
-  --text: #21201c; /* sand-12 */
-  --text-muted: #63635e; /* sand-11 */
-  --text-subtle: #82827c; /* sand-10 */
-  --border: #dad9d6; /* sand-6 */
-  --border-strong: #cfceca; /* sand-7 */
-  --wash: #f1f0ef; /* sand-3: quiet hover */
-  --gold: #978365; /* gold-9, the single accent */
-  --gold-hover: #8c7a5e; /* gold-10 */
-  --gold-text: #71624b; /* gold-11: links */
-  --ring: #b9a88d; /* gold-8 */
-  --ring-halo: #e1dccf; /* gold-5 */
-  --danger: #ce2c31; /* red-11 */
-}
-
-.mark-plate {
-  display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111110;
-    --text: #eeeeec;
-    --text-muted: #b5b3ad;
-    --text-subtle: #7c7b74;
-    --border: #3b3a37;
-    --border-strong: #494844;
-    --wash: #222221;
-    --gold: #978365;
-    --gold-hover: #a89873;
-    --gold-text: #cbb990;
-    --ring: #5c5741;
-    --ring-halo: #333026;
-    --danger: #ff9592;
-  }
-
-  .mark-ink {
-    display: none;
-  }
-
-  .mark-plate {
-    display: inline;
-  }
 }
 
 * {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--color-background);
+  color: var(--color-text);
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: var(--text-ui);
+  line-height: var(--text-ui--line-height);
   -webkit-font-smoothing: antialiased;
 }
 
+/* The lockup's word is the logo's own ink and bone, not the text role. */
 .lockup {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--text);
+  color: #1d1b18;
 }
 
 .lockup .mark {
@@ -88,6 +51,24 @@ body {
   display: block;
 }
 
+.mark .night {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .lockup {
+    color: #edeae2;
+  }
+
+  .mark .day {
+    display: none;
+  }
+
+  .mark .night {
+    display: inline;
+  }
+}
+
 button {
   appearance: none;
   margin: 0;
@@ -96,9 +77,12 @@ button {
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 500;
-  border-radius: 6px;
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--radius-3);
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
 }
 
 button:disabled {
@@ -107,51 +91,66 @@ button:disabled {
 }
 
 button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
+/* The one gold action. */
 button.primary {
-  background: var(--gold);
-  color: #fff;
+  background: var(--color-solid);
+  color: var(--primary-foreground);
 }
 
 button.primary:hover:not(:disabled) {
-  background: var(--gold-hover);
+  background: var(--color-solid-hover);
 }
 
 button.quiet {
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
 }
 
 button.quiet:hover:not(:disabled) {
-  background: var(--wash);
+  background: var(--color-fill-quiet);
 }
 
+button.primary:active:not(:disabled),
+button.quiet:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* The web's quiet text action: muted, a dashed underline, ink on hover. */
 button.linklike {
-  font-size: inherit;
-  color: var(--text-muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  border-radius: 2px;
+  position: relative;
+  color: var(--color-text-muted);
+  text-decoration: underline dashed;
+  text-underline-offset: 4px;
+  border-radius: var(--radius-2);
 }
 
 button.linklike:hover:not(:disabled) {
-  color: var(--text);
+  color: var(--color-text);
 }
 
-a {
-  color: var(--gold-text);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  border-radius: 2px;
+/* A finger gets the full target; the words keep their size. */
+@media (pointer: coarse) {
+  button.linklike::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--grid-touch-target));
+    height: var(--grid-touch-target);
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* ---- Popup ---- */
 
 body.popup {
   width: 320px;
+  background: var(--color-panel);
 }
 
 /* iOS Safari presents the popup as a full tab-height bottom sheet that ignores the body's
@@ -177,19 +176,25 @@ body.popup {
 body.popup main {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4);
+}
+
+@media (min-width: 360px) {
+  body.popup main {
+    padding: var(--spacing-5);
+  }
 }
 
 body.popup #status {
   margin: 0;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 body.popup #actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--spacing-2);
 }
 
 body.popup #actions:empty {
@@ -199,18 +204,23 @@ body.popup #actions:empty {
 body.popup #actions button {
   width: 100%;
   height: 36px;
-  padding: 0 16px;
+  padding: 0 var(--spacing-3);
+}
+
+@media (pointer: coarse) {
+  body.popup #actions button {
+    height: var(--grid-touch-target);
+  }
 }
 
 body.popup #result {
   margin: 0;
-  font-size: 12px;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
 
 body.popup #result.error {
-  color: var(--danger);
+  color: var(--color-danger-text);
 }
 
 body.popup #result:empty {
@@ -225,18 +235,18 @@ body.popup #align-note.align-warn {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--spacing-2);
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: var(--ring-halo);
-  color: var(--text-muted);
-  font-size: 12px;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-3);
+  background: var(--color-fill-gold);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
 }
 
 body.popup #align-note.align-warn button {
   flex: none;
-  font-size: 12px;
 }
 
 body.popup #align-note:empty {
@@ -251,18 +261,18 @@ body.popup #site-access:not(:empty) {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--spacing-2);
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: var(--ring-halo);
-  color: var(--text-muted);
-  font-size: 12px;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-3);
+  background: var(--color-fill-gold);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
 }
 
 body.popup #site-access button {
   flex: none;
-  font-size: 12px;
 }
 
 body.popup #site-access:empty {
@@ -276,15 +286,15 @@ body.popup #pill-note {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--spacing-2);
   margin: 0;
-  font-size: 12px;
-  color: var(--text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  color: var(--color-text-muted);
 }
 
 body.popup #pill-note button {
   flex: none;
-  font-size: 12px;
 }
 
 body.popup #pill-note:empty {
@@ -296,12 +306,13 @@ body.popup #identity {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--spacing-2);
   margin: 0;
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-  font-size: 12px;
-  color: var(--text-subtle);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--spacing-3);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  color: var(--color-text-muted);
 }
 
 body.popup #identity span {
@@ -312,7 +323,6 @@ body.popup #identity span {
 
 body.popup #identity button {
   flex: none;
-  font-size: 12px;
 }
 
 body.popup #identity:empty {
@@ -323,101 +333,124 @@ body.popup #identity:empty {
 
 body.options main {
   max-width: 440px;
-  padding: 48px 32px 64px;
+  padding: var(--spacing-8) var(--spacing-5);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--spacing-4);
 }
 
 body.options .lede {
   margin: 0;
-  color: var(--text-muted);
-  max-width: 40ch;
+  color: var(--color-text-muted);
+  max-width: 44ch;
+  text-wrap: pretty;
 }
 
 body.options section {
-  margin-top: 32px;
+  margin-top: var(--spacing-5);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--spacing-4);
 }
 
-/* The web's caps micro-label (ACROSS / DOWN), reused as the section heading. */
+/* The web's section heading, over the line that explains it. */
 body.options h2 {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-subtle);
+  margin: 0 0 calc(-1 * var(--spacing-3));
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  font-weight: var(--font-weight-semibold);
 }
 
 body.options .field-row {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--spacing-1);
 }
 
-body.options label {
-  font-size: 12px;
-  color: var(--text-muted);
+body.options .field-row label {
+  color: var(--color-text-muted);
 }
 
-body.options input {
+body.options .field-row input {
   font: inherit;
   width: 100%;
   height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
+  padding: 0 var(--spacing-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-3);
   background: transparent;
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--color-text);
 }
 
-body.options input::placeholder {
-  color: var(--text-subtle);
+body.options .field-row input::placeholder {
+  color: var(--color-text-muted);
 }
 
-body.options input:focus-visible {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 1px var(--ring),
-    0 0 0 2px var(--ring-halo);
+body.options .field-row input:focus-visible {
+  outline: 3px solid
+    color-mix(in srgb, var(--color-focus-ring) 50%, transparent);
+  border-color: var(--color-focus-ring);
 }
 
 body.options .check-row {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spacing-2);
 }
 
 body.options .check-row input {
-  width: 14px;
-  height: 14px;
+  flex: none;
+  width: 16px;
+  height: 16px;
   margin: 0;
-  padding: 0;
-  box-shadow: none;
-  accent-color: var(--gold);
+  accent-color: var(--color-solid);
 }
 
 body.options .buttons {
-  margin: 8px 0 0;
+  margin: var(--spacing-2) 0 0;
   display: flex;
-  gap: 8px;
+  gap: var(--spacing-2);
 }
 
 body.options .buttons button {
-  height: 32px;
-  padding: 0 14px;
+  height: 28px;
+  padding: 0 var(--spacing-3);
+  font-size: var(--text-caption);
+}
+
+/* 16px in a field keeps iOS from zooming to it. */
+@media (pointer: coarse) {
+  body.options .field-row input {
+    height: var(--grid-touch-target);
+    font-size: var(--text-body);
+  }
+
+  body.options .check-row {
+    margin-block: calc(-1 * var(--spacing-2));
+  }
+
+  body.options .check-row input {
+    width: 20px;
+    height: 20px;
+  }
+
+  body.options .check-row label {
+    flex: 1;
+    padding-block: var(--spacing-3);
+  }
+
+  body.options .buttons button {
+    height: var(--grid-touch-target);
+    padding: 0 var(--spacing-4);
+    font-size: var(--text-ui);
+  }
 }
 
 body.options #status {
   margin: 0;
-  font-size: 12px;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 body.options #status:empty {

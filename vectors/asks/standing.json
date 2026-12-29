@@ -1,5 +1,5 @@
 {
-  "purpose": "Whether an ask stands and is listed, what an ask keeps of its clue, when having been on the clue ends one, and what pressing one does (PROTOCOL.md section 12h). Standing and listed are read each time and never stored.",
+  "purpose": "Whether an ask stands and is listed, what an ask keeps of its clue, when having been on the clue ends one, when dismissing the clue does, and what pressing one does (PROTOCOL.md section 12h). Standing and listed are read each time and never stored.",
   "asks": [
     {
       "name": "the person asked is in the room",
@@ -319,6 +319,74 @@
         "wasFilled": true,
         "askedAt": "2026-12-28T21:00:00+01:00",
         "visited": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": true
+      }
+    }
+  ],
+  "dismissed": [
+    {
+      "name": "the ask that was on the screen, its clue open when it was asked about",
+      "given": {
+        "wasFilled": false,
+        "askedAt": "2026-12-28T20:00:00.000Z",
+        "dismissed": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": true
+      }
+    },
+    {
+      "name": "one about a clue that was filled in",
+      "given": {
+        "wasFilled": true,
+        "askedAt": "2026-12-28T20:00:00.000Z",
+        "dismissed": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": true
+      }
+    },
+    {
+      "name": "one from before it",
+      "given": {
+        "wasFilled": false,
+        "askedAt": "2026-12-28T19:59:00.000Z",
+        "dismissed": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": true
+      }
+    },
+    {
+      "name": "one that came after the last the app had waits",
+      "given": {
+        "wasFilled": false,
+        "askedAt": "2026-12-28T20:00:00.001Z",
+        "dismissed": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": false
+      }
+    },
+    {
+      "name": "and so does one about a clue that was filled in",
+      "given": {
+        "wasFilled": true,
+        "askedAt": "2026-12-28T20:00:00.001Z",
+        "dismissed": "2026-12-28T20:00:00.000Z"
+      },
+      "then": {
+        "gone": false
+      }
+    },
+    {
+      "name": "the same time, written another way",
+      "given": {
+        "wasFilled": false,
+        "askedAt": "2026-12-28T21:00:00+01:00",
+        "dismissed": "2026-12-28T20:00:00.000Z"
       },
       "then": {
         "gone": true

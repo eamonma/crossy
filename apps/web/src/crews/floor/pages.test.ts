@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { laid, tile } from "./floor.test-util";
-import { NONE, beside, pageAfter, withPage } from "./pages";
+import { NONE, beside, pageAfter, tookOneOut, withPage } from "./pages";
 
 describe("pages of laid puzzles", () => {
   const all = laid(7);
@@ -25,6 +25,47 @@ describe("pages of laid puzzles", () => {
     const have = withPage(NONE, all)!;
     const again = page(0, 3, 5);
     expect(pageAfter(withPage(have, again)!, again)).toBeNull();
+  });
+});
+
+describe("a puzzle taken out of the crew", () => {
+  const all = laid(7);
+  /** What the server says once this one is gone: those laid after it are counted one lower. */
+  const without = (gone: number) => {
+    const lower = <T extends { readonly number: number }>(one: T): T =>
+      one.number > gone ? { ...one, number: one.number - 1 } : one;
+    return {
+      ...all,
+      stones: all.stones!.filter((stone) => stone.number !== gone).map(lower),
+      tiles: all.tiles.filter((t) => t.number !== gone).map(lower),
+    };
+  };
+
+  it("is gone from what is held, and every other one lies under its own colours", () => {
+    const have = withPage(NONE, all)!;
+    const after = without(3);
+    const now = withPage(have, after)!;
+    expect(now.tiles.map((t) => t.number)).toEqual([6, 5, 4, 3, 2, 1]);
+    expect(now.tiles).toEqual(after.tiles);
+  });
+
+  it("asks again for a puzzle of a later page whose number has changed", () => {
+    const have = withPage(NONE, all)!;
+    const after = without(3);
+    // The first page alone: 6 and 5 as they are counted now. 4 and 3 were 5 and 4, and are not known by those.
+    const first = { ...after, tiles: after.tiles.slice(0, 2), nextBefore: 5 };
+    const now = withPage(have, first)!;
+    expect(now.tiles.map((t) => t.number)).toEqual([6, 5, 2, 1]);
+    expect(pageAfter(now, first)).toBe(5);
+  });
+
+  it("is told from one that was laid", () => {
+    const have = withPage(NONE, laid(6))!;
+    expect(tookOneOut(NONE, all)).toBe(false);
+    expect(tookOneOut(have, all)).toBe(false);
+    expect(tookOneOut(withPage(NONE, all)!, all)).toBe(false);
+    for (const gone of [1, 3, 7])
+      expect(tookOneOut(withPage(NONE, all)!, without(gone))).toBe(true);
   });
 });
 

@@ -1,13 +1,19 @@
 // The last row of a finished room's log once its titles have played (PROTOCOL.md section 12d, "Where an
 // invitation shows"; endgame/Tail.tsx). It is set as the log sets its rows, with the crew's table where a
-// row has its time, and it covers nothing, so there is nothing to put away. It says the invitation that follows this finish, if somebody has asked, or else
-// the crew these people are or nearly are, with whoever is extra to add and its next puzzle, or else a
-// crew to make of them. Nothing of it shows while the titles run.
-import { useEffect, useId, useRef, useState } from "react";
-import { assignRoomSlots, crewTitle, initialOf } from "@crossy/protocol";
-import type { CrewBrief } from "@crossy/protocol";
+// row has its time, and it covers nothing, so there is nothing to put away. It says the invitation that follows
+// this finish, if somebody has asked, or else the crew these people are or nearly are, with whoever is extra to
+// add and its next puzzle, or else a crew to make of them. People who share a crew that is not near are asked
+// for the next puzzle, and only then for a crew of their own. Above it stands the puzzle they have just
+// solved, and the crew it is in or can be added to (PuzzleRow.tsx). Nothing of it shows while the titles run.
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  assignRoomSlots,
+  crewsToOffer,
+  crewTitle,
+  initialOf,
+} from "@crossy/protocol";
+import type { CrewBrief, RoomCrew } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
-import { ChevronRightIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,6 +32,7 @@ import { CrewTable } from "./CrewTable";
 import type { Chair } from "./CrewTable";
 import { useCrewsDesk } from "./desk";
 import type { CrewsDesk } from "./desk";
+import { Offer, Way } from "./FinishRow";
 import { InvitationCard } from "./InvitationCard";
 import {
   useInvitationsDesk,
@@ -34,7 +41,17 @@ import {
 } from "./InvitationsProvider";
 import { crewNear, crewsKnown } from "./nearCrew";
 import type { CrewAtFinish } from "./nearCrew";
-import { calledAtTable, crewName, sayPeople, sayWhyNot } from "./words";
+import { PuzzleRow } from "./PuzzleRow";
+import type { OfferedCrew } from "./PuzzleRow";
+import { PUZZLE_TOAST, toastJoined } from "./puzzleToast";
+import { sayNotAdded } from "./puzzleWords";
+import {
+  calledAtTable,
+  crewName,
+  puzzleName,
+  sayPeople,
+  sayWhyNot,
+} from "./words";
 
 const C = Copy.crews.finish;
 
@@ -46,15 +63,19 @@ export interface RoomPerson {
   /** Their wire colour in this room, which a crew made here keeps for them. */
   readonly color: string;
   readonly role: "host" | "solver" | "spectator";
+  /** They took their seat after the puzzle was solved. */
+  readonly late?: boolean;
 }
 
 export interface FinishedRoom {
   readonly gameId: string;
+  /** The puzzle's. Null for one with none. */
+  readonly title: string | null;
   readonly completedAt: string;
   readonly mask: readonly string[];
   readonly people: readonly RoomPerson[];
   /** The crew the room is of, for someone in it. */
-  readonly crew: CrewBrief | null;
+  readonly crew: RoomCrew | null;
 }
 
 /** The puzzle's pattern of black squares, from the board the room holds. */
@@ -69,6 +90,21 @@ export function maskOf(puzzle: {
       black.has(row * puzzle.cols + col) ? "#" : ".",
     ).join(""),
   );
+}
+
+/** The people of a room, with those who came once its puzzle was solved marked. `joined` is when each came,
+ * as the room's view says. Somebody it does not name is taken for one who was there. */
+export function withLate<T extends { readonly userId: string }>(
+  people: readonly T[],
+  joined: readonly { readonly userId: string; readonly joinedAt: string }[],
+  completedAt: string,
+): readonly (T & { readonly late: boolean })[] {
+  const at = new Map(joined.map((one) => [one.userId, one.joinedAt]));
+  const solved = Date.parse(completedAt);
+  return people.map((person) => {
+    const came = at.get(person.userId);
+    return { ...person, late: came !== undefined && Date.parse(came) > solved };
+  });
 }
 
 /** Say that the person is at this finish, titles and all, so the invitations are asked for more often
@@ -107,11 +143,14 @@ export function useStandAtFinish(
 export function FinishOffer({
   room,
   you,
+  onCrewIs,
   onNext,
   onCrew,
 }: {
   room: FinishedRoom;
   you: string;
+  /** The puzzle has joined a crew, or was taken out of one, by something pressed here. */
+  onCrewIs: (crew: RoomCrew | null) => void;
   /** To New game, with a crew chosen, the people of this room, or the first with the second beside it. */
   onNext: (withWhom: { crewId?: string; afterGameId?: string }) => void;
   onCrew: (crewId: string) => void;
@@ -121,22 +160,58 @@ export function FinishOffer({
   const { placement, rows, list } = useInvitationsView(invitations);
   const [keeping, setKeeping] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
+  /** What the reader last did with the puzzle here. One they took out is not added again by the way. */
+  const [did, setDid] = useState<"added" | "removed" | null>(null);
+  // To offer a crew before it is known which ones there are could be to offer a second of the same.
+  const crews = desk === null ? null : crewsKnown(desk, room.crew);
+  const offered = useMemo(
+    () => offeredTo(you, room.people, crews ?? []),
+    [you, room.people, crews],
+  );
   if (desk === null || invitations === null) return null;
+
+  const puzzle = puzzleName({
+    title: room.title,
+    rows: room.mask.length,
+    cols: room.mask[0]?.length ?? 0,
+  });
+  const inCrew = (crew: RoomCrew): void => {
+    onCrewIs(crew);
+    setDid("added");
+  };
+  const row = crews !== null && (
+    <PuzzleRow
+      desk={desk}
+      you={you}
+      gameId={room.gameId}
+      puzzle={puzzle}
+      mask={room.mask}
+      crew={room.crew}
+      offered={offered}
+      added={did === "added"}
+      onAdded={(crew, by) => (by === "you" ? inCrew(crew) : onCrewIs(crew))}
+      onRemoved={() => {
+        onCrewIs(null);
+        setDid("removed");
+      }}
+    />
+  );
 
   const asked = placement?.card == null ? undefined : rows.get(placement.card);
   if (asked !== undefined)
     return (
-      <section className="crew-finish" data-asks>
-        <InvitationCard
-          key={asked.invitationId}
-          row={asked}
-          desk={invitations}
-        />
-      </section>
+      <>
+        {row}
+        <section className="crew-finish" data-asks>
+          <InvitationCard
+            key={asked.invitationId}
+            row={asked}
+            desk={invitations}
+          />
+        </section>
+      </>
     );
 
-  // To offer a crew before it is known which ones there are could be to offer a second of the same.
-  const crews = crewsKnown(desk, room.crew);
   if (crews === null) return null;
   // A spectator's seat is a guest's, or somebody's who came to look: neither solved this.
   const solved = room.people.filter((person) => person.role !== "spectator");
@@ -148,6 +223,7 @@ export function FinishOffer({
       people={solved}
       crews={crews}
       you={you}
+      puzzle={puzzle}
       onClose={() => setKeeping(false)}
       onKept={onCrew}
       onLate={() => {
@@ -159,9 +235,40 @@ export function FinishOffer({
     />
   );
   const near = crewNear(you, room.people, crews, room.crew?.crewId);
-  if (near !== null)
+  // Exactly this crew solved a puzzle in a room of no crew, so the puzzle is one of theirs. Nobody is asked by
+  // it, and nothing here waits for it: the line about it stands wherever the reader has gone by then.
+  function addByTheWay(crew: CrewBrief): void {
+    const { api } = desk!;
+    void api
+      .addPeople(crew.crewId, { fromGameId: room.gameId, people: [] })
+      .then((answer) => {
+        const joined = answer.ok ? answer.value.puzzleIn : null;
+        if (joined !== null)
+          return toastJoined({
+            api,
+            crew: joined,
+            gameId: room.gameId,
+            puzzle,
+            you,
+            onUndone: () => desk!.reload(),
+          });
+        toast({
+          id: PUZZLE_TOAST,
+          tone: "error",
+          // Whatever went wrong. The reader is on another page by now, so what failed is what to say.
+          message: sayNotAdded(puzzle, crew, you),
+        });
+      });
+  }
+  if (near !== null) {
+    const theirs =
+      room.crew === null &&
+      near.same &&
+      did !== "removed" &&
+      offered.some(({ crewId }) => crewId === near.crewId);
     return (
       <>
+        {row}
         <CrewOffer
           key={near.crewId}
           desk={desk}
@@ -170,7 +277,11 @@ export function FinishOffer({
           solved={solved}
           you={you}
           late={refused}
-          onNext={onNext}
+          onAdded={inCrew}
+          onNext={(withWhom) => {
+            if (theirs) addByTheWay(near.crew);
+            onNext(withWhom);
+          }}
           onNewCrew={() => {
             setRefused(null);
             setKeeping(true);
@@ -179,9 +290,55 @@ export function FinishOffer({
         {dialog}
       </>
     );
+  }
 
   const others = solved.filter((person) => person.userId !== you);
-  if (others.length === 0 || others.length === solved.length) return null;
+  if (others.length === 0 || others.length === solved.length) return row;
+  // They share a crew that is not near. The next puzzle comes first, with that crew and these people to
+  // choose from, and a crew of their own is a second choice. Whether the reader was there does not matter.
+  const [shared] = offeredTo(
+    you,
+    room.people.map((person) => ({ ...person, late: false })),
+    crews,
+  );
+  if (shared !== undefined)
+    return (
+      <>
+        {row}
+        <Offer
+          title={C.again}
+          body=""
+          picture={
+            <CrewTable
+              you={you}
+              chairs={chairsOf(solved, you)}
+              middle={
+                <Silhouette mask={room.mask} className="crew-card-puzzle" />
+              }
+            />
+          }
+          refused={refused}
+        >
+          <Way
+            onClick={() =>
+              onNext({ crewId: shared.crewId, afterGameId: room.gameId })
+            }
+          >
+            {C.next}
+          </Way>
+          <Way
+            quiet
+            onClick={() => {
+              setRefused(null);
+              setKeeping(true);
+            }}
+          >
+            {C.newCrew}
+          </Way>
+        </Offer>
+        {dialog}
+      </>
+    );
   // One of them has asked the reader into a crew already, and the question is counted and at home. To
   // offer the reader a crew of the same people here would be a second answer to one question.
   const askedAlready = list?.waiting.some(
@@ -202,7 +359,7 @@ export function FinishOffer({
           ),
         })}
         body={C.body}
-        table={
+        picture={
           <CrewTable
             you={you}
             chairs={chairsOf(solved, you)}
@@ -228,6 +385,19 @@ export function FinishOffer({
   );
 }
 
+/** The crews the puzzle can be added to, by what the reader has: their own crews and who was here. */
+function offeredTo(
+  you: string,
+  people: readonly RoomPerson[],
+  crews: readonly CrewBrief[],
+): readonly OfferedCrew[] {
+  const byId = new Map(crews.map((crew) => [crew.crewId, crew]));
+  return crewsToOffer({ you, people, roomCrewId: null, crews }).map((one) => ({
+    ...one,
+    crew: byId.get(one.crewId)!,
+  }));
+}
+
 /**
  * The crew these people are, or nearly are. Whoever is extra can be added first; then the offer is the
  * crew's next puzzle, as it is when nobody is.
@@ -239,6 +409,7 @@ function CrewOffer({
   solved,
   you,
   late,
+  onAdded,
   onNext,
   onNewCrew,
 }: {
@@ -249,6 +420,8 @@ function CrewOffer({
   you: string;
   /** Why the dialog that makes a crew closed without one. */
   late: string | null;
+  /** Adding people put the puzzle in this crew, or another had it already. */
+  onAdded: (crew: RoomCrew) => void;
   onNext: (withWhom: { crewId?: string; afterGameId?: string }) => void;
   onNewCrew: () => void;
 }) {
@@ -314,7 +487,9 @@ function CrewOffer({
           : sayWhyNot(answer),
       );
     desk.reload();
-    const there = new Set(answer.value.people.map((person) => person.userId));
+    const { crew: now, puzzleIn } = answer.value;
+    if (room.crew === null && puzzleIn !== null) onAdded(puzzleIn);
+    const there = new Set(now.people.map((person) => person.userId));
     const went = toAdd.filter((person) => there.has(person.userId));
     const stayed = toAdd.filter((person) => !there.has(person.userId));
     setAsked(new Set([...asked, ...went.map((person) => person.userId)]));
@@ -324,10 +499,6 @@ function CrewOffer({
   }
 
   function choose(): void {
-    // Exactly this crew solved a puzzle in a room of no crew, so the puzzle is one of theirs. Adding
-    // somebody has said so already. Nobody is asked by it, and nothing here waits for it.
-    if (near.same && room.crew === null && asked.size === 0)
-      void desk.api.addPeople(crewId, { fromGameId: room.gameId, people: [] });
     // Where the crew is not everyone who was here, New game has them to choose as well.
     const everyone =
       near.missing.length === 0 &&
@@ -345,7 +516,7 @@ function CrewOffer({
             ? ""
             : C.invited({ names: sent })
       }
-      table={
+      picture={
         <CrewTable
           you={you}
           chairs={[
@@ -404,60 +575,6 @@ function newChairs(
   });
 }
 
-function Offer({
-  title,
-  body,
-  table,
-  refused = null,
-  children,
-}: {
-  title: string;
-  /** Empty when the title says all there is. */
-  body: string;
-  table: React.ReactNode;
-  refused?: string | null;
-  children: React.ReactNode;
-}) {
-  const heading = useId();
-  return (
-    <section className="crew-finish" aria-labelledby={heading}>
-      <div className="crew-ticket">
-        {table}
-        <div className="min-w-0">
-          <h2 id={heading} className="crew-ticket-title">
-            {title}
-          </h2>
-          {/* Always there, so what lands in it is announced. */}
-          <p className="crew-ticket-line" role="status">
-            {body}
-          </p>
-          {refused !== null && <ErrorLine role="alert">{refused}</ErrorLine>}
-        </div>
-        <div className="crew-ticket-buttons">{children}</div>
-      </div>
-    </section>
-  );
-}
-
-/** One way on from here, as plain as the log's own words. Alone, it has the whole row to press. */
-function Way({
-  quiet = false,
-  children,
-  ...button
-}: React.ComponentProps<"button"> & { quiet?: boolean }) {
-  return (
-    <button
-      type="button"
-      className="crew-way"
-      data-quiet={quiet || undefined}
-      {...button}
-    >
-      {children}
-      {!quiet && <ChevronRightIcon aria-hidden />}
-    </button>
-  );
-}
-
 function chairsOf(
   people: readonly RoomPerson[],
   you: string,
@@ -486,6 +603,7 @@ function KeepTable({
   people,
   crews,
   you,
+  puzzle,
   onClose,
   onKept,
   onLate,
@@ -497,6 +615,7 @@ function KeepTable({
   /** The reader's own, to say when these people are nearly one of them. */
   crews: readonly CrewBrief[];
   you: string;
+  puzzle: string;
   onClose: () => void;
   onKept: (crewId: string) => void;
   onLate: () => void;
@@ -527,12 +646,24 @@ function KeepTable({
     setBusy(false);
     if (answer.ok) {
       desk.reload();
-      toast({
-        id: "crew",
-        tone: "success",
-        message: Copy.crews.said.joined({ crew: crewName(answer.value, you) }),
-      });
-      return onKept(answer.value.crewId);
+      const { crew, puzzleIn } = answer.value;
+      // One line: that the puzzle is in the crew says that the reader is too.
+      if (puzzleIn?.crewId === crew.crewId)
+        toastJoined({
+          api: desk.api,
+          crew: puzzleIn,
+          gameId: room.gameId,
+          puzzle,
+          you,
+          onUndone: desk.reload,
+        });
+      else
+        toast({
+          id: "crew",
+          tone: "success",
+          message: Copy.crews.said.joined({ crew: crewName(crew, you) }),
+        });
+      return onKept(crew.crewId);
     }
     if (answer.why === "CREW_KEPT") return onLate();
     setRefused(sayWhyNot(answer));
