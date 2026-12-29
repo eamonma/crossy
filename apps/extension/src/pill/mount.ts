@@ -1,7 +1,8 @@
 // The inline "Play in Crossy" pill (D22): an enhancement on top of the popup,
-// which stays the invariant path. Top-level publisher pages only (Guardian, NYT);
-// the AmuseLabs adapter runs inside the publisher's iframe and never grows pill
-// logic. The pill lives in an open shadow root on a body-appended host so page
+// which stays the invariant path. Top-level publisher pages only; where the puzzle
+// sits in the site's own frame, the top page still shows the pill
+// (cells-words/pill.ts). The AmuseLabs adapter runs inside an embedded player and
+// never grows pill logic. The pill lives in an open shadow root on a body-appended host so page
 // styles cannot bleed in and these cannot bleed out; the styles are inlined here
 // because ui.css must never be injected into the page. Every outcome renders ON
 // the pill, never as page-level UI. Decisions live in logic.ts; this file is the
@@ -173,26 +174,38 @@ export const PILL_STYLES = `
 // generate.py fails if its numbers or fills drift.
 const MARK_SVG = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="13.7" y="6.5" width="18" height="18" rx="3.06" transform="rotate(4 22.7 15.5)" fill="#D9A43A"/><rect class="day" x="0.6" y="5.4" width="23.2" height="23.2" rx="3.944" transform="rotate(-5 12.2 17)" fill="#17161A"/><g class="night"><rect x="0.4747" y="4.2468" width="23.2" height="23.2" rx="3.944" transform="rotate(-6.2 12.0747 15.8468)" fill="#EDEAE2"/><rect x="0.6" y="5.4" width="23.2" height="23.2" rx="3.944" transform="rotate(-5 12.2 17)" fill="#0C0B10"/></g></svg>`;
 
+/** For a page that can change its puzzle in place, so one pill never outlives its puzzle. */
+export interface PillLife {
+  /** Aborted when the page moves to another puzzle: the pill goes, or never mounts. */
+  readonly signal: AbortSignal;
+  /** The puzzle to send, asked for on each play click; null when it is gone, and so is the
+   *  pill. Rejects when it could not be asked for, which the solver can retry. */
+  readonly current: () => Promise<ExtractResponse | null>;
+}
+
 /**
- * The document_idle entry point for a top-level adapter: mount only after the
- * page's own extraction succeeds and only where the solver has not hidden the
- * pill (logic.ts). The extraction is captured once and rides the play click.
+ * An adapter's entry point, once its page has a puzzle to read (document_idle for
+ * most): mount only after the page's own extraction succeeds and only where the
+ * solver has not hidden the pill (logic.ts). The extraction is captured once and
+ * rides the play click.
  */
 export async function maybeMountPill(
   site: PillSite,
   extract: () => Promise<ExtractResponse>,
+  life?: PillLife,
 ): Promise<void> {
   const disabled = await loadPillDisabled();
-  if (disabled[site] === true) return;
+  if (disabled[site] === true || life?.signal.aborted) return;
   const extraction = await extract();
   if (!shouldMountPill(site, extraction, disabled)) return;
-  if (!document.body) return;
-  mountPill(site, extraction);
+  if (!document.body || life?.signal.aborted) return;
+  mountPill(site, extraction, life);
 }
 
 function mountPill(
   site: PillSite,
   extraction: ExtractResponse & { ok: true },
+  life?: PillLife,
 ): void {
   const host = document.createElement("div");
   // Inline host styles, not :host rules: page stylesheets outrank :host, and the
@@ -229,10 +242,15 @@ function mountPill(
     void (async () => {
       let reply: PlayReply;
       try {
+        const puzzle = life === undefined ? extraction : await life.current();
+        if (puzzle?.ok !== true || life?.signal.aborted) {
+          unmount();
+          return;
+        }
         reply = (await chrome.runtime.sendMessage({
           type: PLAY_REQUEST,
-          format: extraction.format,
-          document: extraction.document,
+          format: puzzle.format,
+          document: puzzle.document,
         } satisfies PlayRequest)) as PlayReply;
       } catch {
         // The worker was unreachable; same face as any transient failure.
@@ -283,11 +301,16 @@ function mountPill(
     }
   };
 
-  hide.addEventListener("click", () => {
+  const unmount = (): void => {
     stopObserving();
     host.remove();
+  };
+
+  hide.addEventListener("click", () => {
+    unmount();
     void setPillDisabled(site, true);
   });
+  life?.signal.addEventListener("abort", unmount);
 
   render(IDLE_VIEW);
   document.body.appendChild(host);

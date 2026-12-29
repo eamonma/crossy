@@ -78,13 +78,22 @@ export const askWasFilled = (said: boolean | null, board: boolean): boolean =>
   said ?? board;
 
 /**
- * Whether an ask is over because the person asked has been on its clue. Only one whose clue was filled in when
- * they asked, and only as late as the last one their app had: another may have come since.
+ * Whether an ask is over because the person asked dismissed its clue: any that is as late as the last one their
+ * app had. Another may have come since, and that one waits.
+ */
+export const askDismissed = (
+  ask: { readonly askedAt: string },
+  dismissed: string,
+): boolean => at(ask.askedAt) <= at(dismissed);
+
+/**
+ * Whether an ask is over because the person asked has been on its clue: the same, and only one whose clue was
+ * filled in when they asked.
  */
 export const askGone = (
   ask: { readonly wasFilled: boolean; readonly askedAt: string },
   visited: string,
-): boolean => ask.wasFilled && at(ask.askedAt) <= at(visited);
+): boolean => ask.wasFilled && askDismissed(ask, visited);
 
 /**
  * Whether a clue is filled in, from whether each of its squares holds a value. INV-6: filled in is all it

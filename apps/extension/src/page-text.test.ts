@@ -64,6 +64,9 @@ describe("what each page reads", () => {
     expect(optionsText().pillNytLabel).toBe(
       Copy.browserExtension.options.pill.show({ site: "nyt" }),
     );
+    expect(optionsText().pillCellsWordsLabel).toBe(
+      "Show Play in Crossy on washingtonpost.com",
+    );
   });
 
   it("the local-development words are their own map, set only by a development build", () => {

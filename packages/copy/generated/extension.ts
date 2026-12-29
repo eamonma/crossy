@@ -83,6 +83,8 @@ export const browserExtension = {
             return "Show Play in Crossy on The Guardian";
           case "nyt":
             return "Show Play in Crossy on The New York Times";
+          case "cellsWords":
+            return "Show Play in Crossy on washingtonpost.com";
           default:
             return "Show Play in Crossy on this site";
         }

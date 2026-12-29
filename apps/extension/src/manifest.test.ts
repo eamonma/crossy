@@ -35,7 +35,7 @@ describe("manifest", () => {
     expect(manifest.background).toEqual({ service_worker: "background.js" });
   });
 
-  it("keeps pill surfaces top-level: only the adapters with no pill run all_frames (D22)", () => {
+  it("runs all_frames only where the puzzle sits in a frame (D22)", () => {
     const byEntry = new Map(manifest.content_scripts.map((s) => [s.js[0], s]));
     expect(byEntry.get("content.js")?.all_frames).toBeUndefined();
     expect(byEntry.get("nyt/content.js")?.all_frames).toBeUndefined();

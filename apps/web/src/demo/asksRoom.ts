@@ -4,6 +4,7 @@
 // in one room: what each does reaches the other over a channel, and what is asked and written is kept in
 // this browser's storage until the lab is opened with `fresh=1`. Fixture only, no real game data.
 import {
+  askDismissed,
   askGone,
   askJoin,
   askListed,
@@ -12,7 +13,7 @@ import {
   isFilledIn,
   readAskRequest,
   readMuteAsks,
-  readVisitedAsk,
+  readEndAsks,
   wireColorForSlot,
 } from "@crossy/protocol";
 import type {
@@ -502,20 +503,25 @@ export function asksRoom(o: AsksOptions): AsksRoom {
           ? json({ error: "ASK_ENDED", message: "" }, 409)
           : json({ gameId: ASKS_GAME, role: "solver" });
       }
-      if (path === `/games/${ASKS_GAME}/asks/visited`) {
-        const visit = readVisitedAsk(body);
-        if (visit === null) return json({ error: "VALIDATION" }, 400);
+      const end = /^\/games\/asks-lab\/asks\/(visited|dismissed)$/.exec(
+        path,
+      )?.[1];
+      if (end !== undefined) {
+        const to = readEndAsks(body);
+        if (to === null) return json({ error: "VALIDATION" }, 400);
         keep((kept) => {
-          kept.asks = kept.asks.filter(
-            (a) =>
+          kept.asks = kept.asks.filter((a) => {
+            if (
               a.to !== self.userId ||
-              a.number !== visit.clue.number ||
-              a.direction !== visit.clue.direction ||
-              !askGone(
-                { wasFilled: a.wasFilled, askedAt: a.at },
-                visit.askedAt,
-              ),
-          );
+              a.number !== to.clue.number ||
+              a.direction !== to.clue.direction
+            )
+              return true;
+            const ask = { wasFilled: a.wasFilled, askedAt: a.at };
+            return end === "visited"
+              ? !askGone(ask, to.askedAt)
+              : !askDismissed(ask, to.askedAt);
+          });
         });
         return new Response(null, { status: 204 });
       }
