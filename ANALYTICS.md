@@ -49,6 +49,9 @@ the board DOM converges on the solution. The web grid renders under `ph-no-captu
 (CrosswordGrid.tsx), so autocapture can never lift board content even by accident. A
 property that would break this posture does not ship, whatever its analytics value.
 
+The website drops the browser's time zone and clock offset, which posthog-js adds to every event by
+itself (`posthogAdapter.ts`). `posthogAdapter.sent.test.ts` reads what the installed library sends.
+
 ## The Studio
 
 The Studio (`/studio`) opens by its address for any full account. A guest and someone signed out are

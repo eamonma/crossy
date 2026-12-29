@@ -77,6 +77,9 @@ export function createPosthogAnalytics(deps: PosthogAnalyticsDeps): Analytics {
       // The SPA routes by pushState (App.tsx), so pageviews ride history changes.
       capture_pageview: "history_change",
       before_send: withoutSecretAddresses,
+      // The library puts the name of the browser's time zone on every event, which names a place, and its
+      // clock's offset. The privacy page says that we never ask where anybody is.
+      property_denylist: ["$timezone", "$timezone_offset"],
       // Features come from GET /me, never from here. PostHog's own flag request is not an event, so
       // before_send does not see it, and it carries the first address a person arrived at.
       advanced_disable_feature_flags: true,
