@@ -25,11 +25,11 @@ final class CrewFloorModelTests: XCTestCase {
     private static func without(_ out: Int) -> (stones: [CrewStone], tile: (Int) -> CrewTile) {
         let was = (1...5).filter { $0 != out }
         let stones = was.enumerated().map { index, number in
-            let stone = stones[number - 1]
+            let stone = Self.stones[number - 1]
             return CrewStone(number: index + 1, x: stone.x, y: stone.y, cols: stone.cols, rows: stone.rows)
         }
         return (stones, { number in
-            let tile = tile(was[number - 1])
+            let tile = Self.tile(was[number - 1])
             return CrewTile(
                 number: number, stone: tile.stone, face: tile.face, solve: tile.solve, completedAt: tile.completedAt,
                 open: tile.open, people: tile.people, squares: tile.squares, order: tile.order, lead: tile.lead)
