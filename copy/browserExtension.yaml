@@ -137,9 +137,9 @@ messages:
     text: Supported crossword pages show a small Play in Crossy button. Hide the button per site here, or from the button itself.
     note: Line under On the page. Play in Crossy is the button's label (pill.play); keep the two the same.
   browserExtension.options.pill.show:
-    text: "{site, select, guardian {Show Play in Crossy on The Guardian} nyt {Show Play in Crossy on The New York Times} other {Show Play in Crossy on this site}}"
+    text: "{site, select, guardian {Show Play in Crossy on The Guardian} nyt {Show Play in Crossy on The New York Times} cellsWords {Show Play in Crossy on washingtonpost.com} other {Show Play in Crossy on this site}}"
     args: { site: string }
-    note: Label of a checkbox that shows the Play in Crossy button on one publisher's crossword pages. The Guardian and The New York Times are publishers' names; keep them as is. Play in Crossy is the button's label (pill.play).
+    note: Label of a checkbox that shows the Play in Crossy button on one publisher's crossword pages. The Guardian and The New York Times are publishers' names and washingtonpost.com is a web address; keep them as is. Play in Crossy is the button's label (pill.play).
   browserExtension.options.advanced.heading:
     text: Advanced · local development
     note: Heading over the settings for developers who run Crossy's servers on their own computer. Only a development build of the extension shows this section; the published extension never does.

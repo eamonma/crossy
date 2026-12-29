@@ -474,6 +474,10 @@
 
   // src/pill/messages.ts
   var PLAY_REQUEST = "crossy/play";
+  var PILL_REPORT = "crossy/pill/report";
+  var PILL_SHOW = "crossy/pill/show";
+  var PILL_ASK = "crossy/pill/ask";
+  var PILL_HELD = "crossy/pill/held";
 
   // src/settings.ts
   var DEFAULT_API_BASE = "https://rest.crossy.party";
@@ -539,6 +543,41 @@
     }
     await deps.openTab(deps.playUrl(outcome.puzzleId));
     return { ok: true };
+  }
+
+  // src/cells-words/detect.ts
+  var GAME_PATH = "/games-static/games-crossword/";
+  function isGamesPage(url) {
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return false;
+    }
+    return parsed.origin === "https://www.washingtonpost.com" && (parsed.pathname.startsWith("/games/") || parsed.pathname.startsWith(GAME_PATH));
+  }
+
+  // src/pill/relay.ts
+  async function relayPill(message, sender, extensionId, deps) {
+    const tabId = sender.tab?.id;
+    if (sender.id !== extensionId || tabId === void 0) return null;
+    if (sender.url === void 0 || !isGamesPage(sender.url)) return null;
+    const { type, key, frameId } = message;
+    try {
+      if (type === PILL_REPORT) {
+        if (sender.frameId === void 0 || sender.frameId === 0) return null;
+        if (key !== null && typeof key !== "string") return null;
+        const show = { type: PILL_SHOW, frameId: sender.frameId, key };
+        await deps.toFrame(tabId, 0, show);
+        return null;
+      }
+      if (type !== PILL_ASK || sender.frameId !== 0) return null;
+      if (typeof key !== "string" || typeof frameId !== "number") return null;
+      const held = { type: PILL_HELD, key };
+      return await deps.toFrame(tabId, frameId, held) ?? null;
+    } catch {
+      return null;
+    }
   }
 
   // src/background.ts
@@ -706,6 +745,12 @@
     }
     if (type === PLAY_REQUEST) {
       void playFromPill(message).then(sendResponse);
+      return true;
+    }
+    if (type === PILL_REPORT || type === PILL_ASK) {
+      void relayPill(message, sender, ext.runtime.id, {
+        toFrame: (tabId, frameId, sent) => ext.tabs.sendMessage(tabId, sent, { frameId })
+      }).then(sendResponse);
       return true;
     }
     if (type === AUTH_SIGN_IN) {

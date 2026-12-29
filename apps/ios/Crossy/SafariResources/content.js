@@ -202,7 +202,7 @@
 
   // src/pill/toggle.ts
   var PILL_DISABLED_KEY = "pillDisabled";
-  var SITES = ["guardian", "nyt"];
+  var SITES = ["guardian", "nyt", "cells-words"];
   function parsePillDisabled(raw) {
     if (typeof raw !== "object" || raw === null) return {};
     const disabled = {};
@@ -364,15 +364,15 @@
   }
 `;
   var MARK_SVG = `<svg class="mark" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><rect x="16" width="8" height="8" fill="currentColor"/><rect x="8" y="8" width="8" height="8" fill="currentColor"/><rect y="16" width="8" height="8" fill="currentColor"/><rect x="16" y="16" width="8" height="8" fill="#978365"/><path d="M8 0v24M16 0v24M0 8h24M0 16h24" stroke="currentColor" stroke-width="1.25" fill="none"/></svg>`;
-  async function maybeMountPill(site, extract2) {
+  async function maybeMountPill(site, extract2, life) {
     const disabled = await loadPillDisabled();
-    if (disabled[site] === true) return;
+    if (disabled[site] === true || life?.signal.aborted) return;
     const extraction = await extract2();
     if (!shouldMountPill(site, extraction, disabled)) return;
-    if (!document.body) return;
-    mountPill(site, extraction);
+    if (!document.body || life?.signal.aborted) return;
+    mountPill(site, extraction, life);
   }
-  function mountPill(site, extraction) {
+  function mountPill(site, extraction, life) {
     const host = document.createElement("div");
     host.setAttribute(
       "style",
@@ -401,10 +401,15 @@
       void (async () => {
         let reply;
         try {
+          const puzzle = life === void 0 ? extraction : await life.current();
+          if (puzzle?.ok !== true || life?.signal.aborted) {
+            unmount();
+            return;
+          }
           reply = await chrome.runtime.sendMessage({
             type: PLAY_REQUEST,
-            format: extraction.format,
-            document: extraction.document
+            format: puzzle.format,
+            document: puzzle.document
           });
         } catch {
           reply = { ok: false, reason: "network" };
@@ -448,11 +453,15 @@
         remountTimer = null;
       }
     };
-    hide.addEventListener("click", () => {
+    const unmount = () => {
       stopObserving();
       host.remove();
+    };
+    hide.addEventListener("click", () => {
+      unmount();
       void setPillDisabled(site, true);
     });
+    life?.signal.addEventListener("abort", unmount);
     render(IDLE_VIEW);
     document.body.appendChild(host);
     observer.observe(document.documentElement, {
