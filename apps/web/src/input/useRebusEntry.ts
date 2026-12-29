@@ -38,6 +38,8 @@ export interface RebusRoom {
   /** A key from the keyboard. True when the entry took it (open, grow, write, move). `repeat` is a
    * held key's autorepeat: a held Backspace stops at an empty entry and never closes it (R15). */
   key(key: string, shift: boolean, repeat?: boolean): boolean;
+  /** A press on the Rebus key now would open an entry: letters are taken and none is open. */
+  readonly canOpen: boolean;
   /** The Rebus key: opens an entry on the cursor's square, or writes the open one (R1, R12). */
   press(): void;
   /** Before any move that is not a key (a click, a clue jump): write and close (R13). */
@@ -122,6 +124,7 @@ export function useRebusEntry({
     hint: !learned,
     full,
     key,
+    canOpen: enabled && entry === null,
     press: () => {
       if (!enabled) return;
       if (entry === null) {
