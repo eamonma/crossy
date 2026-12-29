@@ -19,7 +19,8 @@
         prompt: "Sign in to add puzzles to your Crossy library.",
         checking: "Checking your Crossy sign-in\u2026",
         needsAccess: "Crossy needs permission to reach its servers to sign you in.",
-        finishInWindow: "Finish signing in in the window that opened, then reopen this popup."
+        finishInWindow: "Finish signing in in the window that opened, then reopen this popup.",
+        finishInTab: "Enter the code from your email in the tab that opened."
       },
       connect: {
         webAccount: (args) => "You're signed in to Crossy on the web as " + args.name + ".",
@@ -141,6 +142,7 @@
   // src/settings.ts
   var WEB_ORIGIN = "https://crossy.party";
   var AUTH_CALLBACK_URL = `${WEB_ORIGIN}/auth/ext/callback`;
+  var EMAIL_PAGE_URL = `${WEB_ORIGIN}/auth/ext/email`;
 
   // src/options.ts
   applyPageText(document, browserExtension.options.title, optionsText());

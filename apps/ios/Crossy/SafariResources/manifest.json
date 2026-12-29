@@ -57,6 +57,11 @@
       "matches": ["https://crossy.party/auth/ext/callback*"],
       "js": ["auth/callback-content.js"],
       "run_at": "document_start"
+    },
+    {
+      "matches": ["https://crossy.party/auth/ext/email"],
+      "js": ["auth/email-content.js"],
+      "run_at": "document_start"
     }
   ],
   "action": {

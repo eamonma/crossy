@@ -41,7 +41,11 @@ describe("the content scripts' words", () => {
         expect(js, text).not.toContain(JSON.stringify(text));
     });
 
-  for (const script of ["amuselabs/content.ts", "cells-words/content.ts"])
+  for (const script of [
+    "amuselabs/content.ts",
+    "cells-words/content.ts",
+    "auth/email-content.ts",
+  ])
     it(`${script}, which never shows a pill, carries no words`, async () => {
       const js = await bundle(script);
       expect(js).not.toContain(JSON.stringify(Copy.pill.play));

@@ -139,7 +139,7 @@ export const arrival = {
     headline: "Bring a crossword and a few friends.",
     /**
      * {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
-     * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
+     * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup.
      */
     continueWith: (args: { provider: string }): string => {
       switch (args.provider) {
@@ -157,7 +157,7 @@ export const arrival = {
     },
     /**
      * Continue another way
-     * Note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
+     * Note: Quiet link under the sign-in buttons, and in the browser extension's popup. It shows the other ways to sign in, Hisbaan and an email code.
      */
     anotherWay: "Continue another way",
     /**
@@ -167,7 +167,7 @@ export const arrival = {
     anotherWayTitle: "Another way in",
     /**
      * Sign in with Hisbaan, or get a one-time code by email.
-     * Note: Line under the title of the web dialog that lists the other ways to sign in. Hisbaan is a brand name.
+     * Note: Line under the title of the web dialog that lists the other ways to sign in, and over the same two buttons in the browser extension's popup. Hisbaan is a brand name.
      */
     anotherWayHint: "Sign in with Hisbaan, or get a one-time code by email.",
     /**

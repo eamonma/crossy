@@ -13,8 +13,10 @@ with Wave 6.4.
 ## The auth design
 
 The extension is a first-class Supabase auth client with its own session, not a
-borrower of the web app's. Sign-in runs OAuth through the browser identity API,
-against the same providers the web offers (Discord primary, Apple):
+borrower of the web app's. It offers the four ways in the web offers, in the web's shape: Discord
+and Apple in front, Hisbaan and an email code behind "Continue another way" (root DESIGN.md D30).
+The first three are OAuth through the browser identity API; email is its own flow, below. Hisbaan is
+`hisbaan` everywhere but `auth/flow.ts`, which maps it to Supabase's `custom:hisbaan` both ways.
 
 1. The popup's provider button hands off to the service worker (the popup closes
    when the auth window takes focus, so the flow cannot live there). The worker
@@ -63,8 +65,10 @@ stays signed out silently. This is safe because the extension is signed out when
 silent attempt runs: a failure has nothing to lose, so it never signs out and never
 raises an error, unlike a refresh failure on an existing session. The attempt is
 single-flighted and stands down while an interactive sign-in is in flight or a session
-already exists, so at most one OAuth flow ever races to persist. Discord only; Apple
-rarely keeps a silent session and its button stays.
+already exists, so at most one OAuth flow ever races to persist. It also stands down while an
+email code is awaited. It tries the web account's own provider, or Discord when there is no web
+account (Apple rarely keeps a silent session). A web account that signed in by email gets no silent
+attempt: there is no code without the person, and another provider would be another account.
 
 Two triggers fire it. The popup, opening signed out, asks the worker for a silent
 sign-in behind a quiet "checking" state and time-boxes the wait, dropping to the
@@ -72,7 +76,7 @@ provider buttons on failure or timeout; this needs no extra permission and works
 both browsers. The crossy.party content script is the automatic half: at
 `document_idle` it reads `window.localStorage` for a live supabase-js session and
 reports the web account to the worker. What crosses is the account's identity (the
-Supabase user id, the OAuth provider, and a display name), never a token; the worker
+Supabase user id, how it signed in, and a display name), never a token; the worker
 stashes it and steers the silent attempt at that provider, so a success lands the SAME
 account the user plays as on the web. Reading identity metadata rather than a bare
 boolean is a deliberate, reviewed relaxation of the earlier "boolean only" rule: it
@@ -112,6 +116,42 @@ signal. Safari still mints the extension's OWN independent, rotating session; no
 borrowed from the web app's tokens. Owner setup: the callback URL must be in the Supabase
 auth redirect allowlist, and the user grants crossy.party site access (Safari host
 permissions are opt-in) for the callback content script to run.
+
+**Email.** Sending a code needs a captcha, and an extension's own page may not load Turnstile's
+remote script. Checking a code needs none: GoTrue puts the captcha on `/otp`, not on `/verify`. So the
+work splits there, the same way in every browser:
+
+1. The popup asks for the auth, API and crossy.party origins in the click's one request
+   (`signInOrigins`), and the worker opens `crossy.party/auth/ext/email` (`EMAIL_PAGE_URL`) in a tab.
+2. That page (`apps/web/src/extensionEmail/`) runs Turnstile, emails the code and asks for it. It
+   posts the address and the code to its own window, where `auth/email-content.ts`, which runs on that
+   page alone, passes them to the worker.
+3. The worker (`auth/email.ts`) calls `/verify` itself, keeps the session and closes the tab. The page
+   hears an outcome, never a token.
+
+What holds it together:
+
+- **The page has no session.** It boots before the web app's identity, sends with one plain request
+  that carries no PKCE challenge, and never verifies. nginx refuses it to every frame.
+- **Only the tab the worker opened may deliver**, from its top frame, at that exact address, as the
+  browser reports the sender. It may deliver once: an accepted code ends the attempt, and a second
+  hand-over while one is being checked is refused.
+- **The attempt survives the worker.** It is a record in `storage.session`, not a promise: the tab's
+  id and the time, never the address or the code. It lasts an hour, as a code can, and ends with the
+  tab, the browser, or another sign-in. A session that arrives after that is revoked, not kept. The
+  page then says to start again from the extension.
+- **A refused code leaves the attempt waiting**, so the person corrects it or asks for another. GoTrue
+  answers a wrong code and an old one alike, so the line covers both.
+- **A phone may drop the tab** while its owner is in their mail. The page keeps the address, not the
+  code, in the tab's session storage and comes back to the code. Pressing Continue with email again
+  brings the waiting tab forward.
+- **The email's link** signs in the website, never the extension, and spends the code. The page leaves
+  a note in this browser, so `/auth/confirm` sends the person back to the code and offers no button.
+  On another device the page already says to enter the code where they started.
+
+The message names are declared on both sides, since apps may not import each other;
+`auth/email-page.test.ts` holds them equal. The web page must be live before an extension that opens
+it: until then the address falls through to the web app, which has no such page.
 
 This is web-to-extension only. Extension-to-web is deliberately not done: pushing the
 extension's session back into the web origin would mean injecting tokens into

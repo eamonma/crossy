@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { toFirefoxManifest } from "./firefox-manifest";
-import { PUZZLE_SITE_ORIGINS } from "./settings";
+import { EMAIL_PAGE_URL, PUZZLE_SITE_ORIGINS } from "./settings";
 
 const read = (path: string): string =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -105,6 +105,17 @@ describe("manifest", () => {
     expect(entry?.matches).toEqual(["https://crossy.party/auth/ext/callback*"]);
     expect(entry?.run_at).toBe("document_start");
     expect(entry?.all_frames).toBeUndefined();
+  });
+
+  it("runs the email script on the hosted email page alone, in no frame", () => {
+    const entry = manifest.content_scripts.find(
+      (s) => s.js[0] === "auth/email-content.js",
+    );
+    expect(entry).toEqual({
+      matches: [EMAIL_PAGE_URL],
+      js: ["auth/email-content.js"],
+      run_at: "document_start",
+    });
   });
 
   it("commits the Chrome dev-id key; the Firefox transform strips it (owner warning)", () => {

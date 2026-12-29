@@ -5,7 +5,36 @@
 // or error/error_description (query or fragment) on failure.
 
 /** The OAuth providers the product offers, matching apps/web's SignInProvider. */
-export type Provider = "discord" | "apple";
+export type Provider = "discord" | "apple" | "hisbaan";
+
+/** Every way in: a provider, or a one-time code by email (auth/email.ts), which is not OAuth. */
+export type SignInMethod = Provider | "email";
+
+/**
+ * Our names to Supabase's, as apps/web's adapter has them. Hisbaan is a custom OIDC provider with an
+ * id of its own; nothing past this module says "custom:".
+ */
+const SUPABASE_PROVIDER: Record<Provider, string> = {
+  discord: "discord",
+  apple: "apple",
+  hisbaan: "custom:hisbaan",
+};
+
+/** The method behind the provider Supabase records on an account, or null for one we do not offer. */
+export function signInMethodOf(recorded: unknown): SignInMethod | null {
+  if (recorded === "email") return "email";
+  const known = Object.entries(SUPABASE_PROVIDER).find(
+    ([, id]) => id === recorded,
+  );
+  return known === undefined ? null : (known[0] as Provider);
+}
+
+export function isSignInMethod(value: unknown): value is SignInMethod {
+  return (
+    value === "email" ||
+    (typeof value === "string" && Object.hasOwn(SUPABASE_PROVIDER, value))
+  );
+}
 
 /**
  * {AUTH_BASE}/auth/v1/authorize with provider, redirect_to, and the S256 challenge.
@@ -18,7 +47,7 @@ export function buildAuthorizeUrl(
   codeChallenge: string,
 ): string {
   const params = new URLSearchParams({
-    provider,
+    provider: SUPABASE_PROVIDER[provider],
     redirect_to: redirectUri,
     code_challenge: codeChallenge,
     code_challenge_method: "s256",
