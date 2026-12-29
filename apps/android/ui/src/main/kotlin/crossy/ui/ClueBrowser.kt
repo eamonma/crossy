@@ -12,6 +12,9 @@
 package crossy.ui
 
 import crossy.protocol.Clue
+import crossy.protocol.ClueName
+import crossy.protocol.Direction
+import crossy.ui.asks.AskMark
 
 /** One clue-browser row's render facts. `firstCell`/`isAcross` carry the jump target so the view
  *  needs no puzzle lookup on tap; a row is never both current and referenced (current wins). */
@@ -24,6 +27,8 @@ data class ClueBrowserRow(
     val isCrossing: Boolean,
     val isDimmed: Boolean,
     val isReferenced: Boolean,
+    /** Whoever asked the reader about this clue (design/solve/ASKING.md A11). */
+    val mark: AskMark? = null,
 )
 
 object ClueBrowser {
@@ -66,6 +71,11 @@ object ClueBrowser {
                 isReferenced = isReferenced,
             )
         }
+
+    /** The same rows, each with whoever asked about its clue. */
+    internal fun marked(rows: List<ClueBrowserRow>, marks: Map<ClueName, AskMark>): List<ClueBrowserRow> =
+        if (marks.isEmpty()) rows
+        else rows.map { it.copy(mark = marks[ClueName(it.number, if (it.isAcross) Direction.ACROSS else Direction.DOWN)]) }
 
     /** The jump a tapped row takes (the web's clueClick, verbatim): the clue's first cell, its axis
      *  set. */

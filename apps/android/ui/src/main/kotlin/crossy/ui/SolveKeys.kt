@@ -80,17 +80,6 @@ object SolveKeys {
         return move(env, mode) { InputEffect(target) }
     }
 
-    /** A press held on a square (R2): an entry opens there, the cursor moving to it with its direction
-     *  unchanged. An entry open elsewhere writes first; one open on this square is kept (R18). Null where
-     *  no entry may open: a block, a square off the board, a finished room (R4). */
-    fun hold(env: InputEnv, mode: KeyMode, cell: Int, valueAt: (Int) -> String?): KeyStep? {
-        val g = env.geometry
-        if (env.frozen || cell < 0 || cell >= g.cols * g.rows || cell in g.blocks) return null
-        mode.rebus?.takeIf { it.cell == cell }?.let { return keep(env, mode, it) }
-        val moved = move(env, mode) { InputEffect(GridSelection(cell, it.selection.isAcross)) }
-        return moved.copy(mode = moved.mode.copy(rebus = RebusField.open(cell, valueAt(cell))))
-    }
-
     /** A tap on the lens itself: the value kept to add to (R18). */
     fun keep(mode: KeyMode): KeyMode = mode.rebus?.let { mode.copy(rebus = RebusField.keep(it)) } ?: mode
 

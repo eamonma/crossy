@@ -302,6 +302,10 @@
 
   // src/messaging.ts
   var EXTRACT_REQUEST = "crossy/extract";
+  async function requestExtraction(send) {
+    const ask = async (reply) => await reply.catch(() => null) ?? null;
+    return await ask(send({ type: EXTRACT_REQUEST })) ?? await ask(send({ type: EXTRACT_REQUEST, settle: true }, { frameId: 0 }));
+  }
 
   // src/page-text.ts
   function popupText() {
@@ -473,7 +477,8 @@
     "https://www.nytimes.com/*",
     "https://www.theguardian.com/*",
     "https://theguardian.com/*",
-    "https://*.amuselabs.com/*"
+    "https://*.amuselabs.com/*",
+    "https://www.washingtonpost.com/*"
   ];
   function requestPuzzleSitePermissions() {
     return chrome.permissions.request({ origins: [...PUZZLE_SITE_ORIGINS] });
@@ -516,13 +521,10 @@
   async function extractFromActiveTab() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) return null;
-    try {
-      return await chrome.tabs.sendMessage(tab.id, {
-        type: EXTRACT_REQUEST
-      });
-    } catch {
-      return null;
-    }
+    const tabId = tab.id;
+    return requestExtraction(
+      (message, options) => options === void 0 ? chrome.tabs.sendMessage(tabId, message) : chrome.tabs.sendMessage(tabId, message, options)
+    );
   }
   function startSignIn(provider, signOutFirst) {
     void (async () => {

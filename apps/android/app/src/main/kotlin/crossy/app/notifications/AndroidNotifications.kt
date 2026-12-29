@@ -1,4 +1,4 @@
-// The system's side of an invitation's notification: the channel, the permission, the notification itself
+// The system's side of an invitation's notification, and of somebody asking about a clue: the channel, the permission, the notification itself
 // with its two buttons, and what this phone keeps about being sent any. The app draws every notification: a
 // message is only data (PROTOCOL.md section 12d).
 
@@ -6,6 +6,7 @@ package crossy.app.notifications
 
 import android.Manifest
 import android.app.Activity
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -16,19 +17,26 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import crossy.api.AsksRead
 import crossy.api.CrossyApiClient
 import crossy.api.CrossyApiError
+import crossy.api.asks
 import crossy.api.InvitationsRead
 import crossy.api.PushLedger
 import crossy.api.PushLedgerStore
 import crossy.api.invitations
 import crossy.api.markInvitation
+import crossy.api.muteAsks
 import crossy.app.CrossyApplication
 import crossy.app.MainActivity
 import crossy.app.R
+import crossy.protocol.AskNotification
+import crossy.protocol.ClueName
 import crossy.protocol.CrewNotification
+import crossy.protocol.Direction
 import crossy.protocol.CrewNotification.Press
 import crossy.protocol.InvitationMark
 import crossy.protocol.PushToken
@@ -43,12 +51,19 @@ internal const val PUSH_PREFS = "crossy.push"
 private fun Context.pushPrefs(): SharedPreferences = getSharedPreferences(PUSH_PREFS, Context.MODE_PRIVATE)
 
 private const val CHANNEL = "invitations"
+private const val CLUES = "clues"
 
 /** Crosstopher's own, behind him where the system draws a circle. */
 internal const val INK = 0xFF1D1B18.toInt()
 
 /** With the invitation's id for a tag, one invitation is one notification. */
 private const val INVITATION = 1
+
+/** With the room's id for a tag, one room is one notification. */
+private const val ASK = 2
+
+/** When what is shown was asked. Firebase does not keep messages in order. */
+private const val ASKED_AT = "crossy.askedAt"
 
 class AndroidNotifications(
     private val context: Context,
@@ -60,6 +75,9 @@ class AndroidNotifications(
     init {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, Copy.notifications.channel, NotificationManager.IMPORTANCE_HIGH),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CLUES, Copy.notifications.clue.channel, NotificationManager.IMPORTANCE_HIGH),
         )
     }
 
@@ -105,6 +123,45 @@ class AndroidNotifications(
         manager.activeNotifications.filter { it.id == INVITATION }.mapNotNull { it.tag }
 
     override fun takeAway(ids: Collection<String>) = ids.forEach { manager.cancel(it, INVITATION) }
+
+    // MARK: Somebody asked about a clue (PROTOCOL.md section 12h)
+
+    override fun takesAsks(): Boolean = manager.getNotificationChannel(CLUES)?.importance != NotificationManager.IMPORTANCE_NONE
+
+    override fun show(ask: AskNotification) = manager.notify(ask.gameId, ASK, draw(ask))
+
+    override fun shownAsks(): Map<String, String> =
+        manager.activeNotifications.filter { it.id == ASK && it.tag != null }.associate { it.tag to it.notification.extras.getString(ASKED_AT).orEmpty() }
+
+    override fun takeAwayAsks(gameIds: Collection<String>) = gameIds.forEach { manager.cancel(it, ASK) }
+
+    private fun draw(ask: AskNotification): Notification {
+        val room = PendingIntent.getActivity(
+            context, 0, AskPress.intent(context, AskPressed(ask.gameId, ask.clue)).setIdentifier("ask ${ask.gameId}"),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val mute = PendingIntent.getBroadcast(
+            context, 0,
+            Intent(context, MuteRoomReceiver::class.java).setIdentifier("mute ${ask.gameId}").putExtra(MuteRoomReceiver.GAME, ask.gameId),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return NotificationCompat.Builder(context, CLUES)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(INK)
+            .setContentTitle(ask.title)
+            .setContentText(ask.body)
+            // A long name or a long clue is whole once the notification is opened up.
+            .setStyle(NotificationCompat.BigTextStyle().bigText(ask.body))
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            // The next ones from a room within five minutes take its place without a sound, as the server says.
+            .setSilent(!ask.sounds)
+            .setAutoCancel(true)
+            .setContentIntent(room)
+            .addExtras(Bundle().apply { putString(ASKED_AT, ask.at) })
+            // Muting asks for the phone's owner, so nobody else turns a switch of theirs.
+            .addAction(NotificationCompat.Action.Builder(0, Copy.asking.mute.mute, mute).setAuthenticationRequired(true).build())
+            .build()
+    }
 
     private fun draw(invitation: CrewNotification) =
         NotificationCompat.Builder(context, CHANNEL)
@@ -175,6 +232,46 @@ object InvitationPress {
     }
 }
 
+/** A press on a question's notification, as the intent that opens the app with it. */
+object AskPress {
+    private const val ACTION = "crossy.app.ASK"
+    private const val GAME = "game"
+    private const val NUMBER = "number"
+    private const val ACROSS = "across"
+
+    fun intent(context: Context, ask: AskPressed): Intent =
+        Intent(context, MainActivity::class.java).setAction(ACTION).putExtra(GAME, ask.gameId)
+            .putExtra(NUMBER, ask.clue.number).putExtra(ACROSS, ask.clue.direction == Direction.ACROSS)
+
+    /** Null for any other intent, and for this one come again from Recents: it was answered then. */
+    fun of(intent: Intent?): AskPressed? {
+        if (intent?.action != ACTION || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        val number = intent.getIntExtra(NUMBER, 0).takeIf { it > 0 } ?: return null
+        val direction = if (intent.getBooleanExtra(ACROSS, false)) Direction.ACROSS else Direction.DOWN
+        return AskPressed(intent.getStringExtra(GAME) ?: return null, ClueName(number, direction))
+    }
+}
+
+/** Mute this room, pressed on a question's notification. The app stays closed. */
+class MuteRoomReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val gameId = intent.getStringExtra(GAME) ?: return
+        val app = context.applicationContext as CrossyApplication
+        val under = goAsync()
+        app.background {
+            try {
+                withTimeoutOrNull(9_000) { app.notifications.muteRoom(gameId) }
+            } finally {
+                under.finish()
+            }
+        }
+    }
+
+    companion object {
+        const val GAME = "game"
+    }
+}
+
 /** Not now, pressed on a notification. The app stays closed. */
 class NotNowReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -213,6 +310,22 @@ class PrefsPushLedger(context: Context) : PushLedgerStore {
     private companion object {
         const val TOKEN = "token"
         const val OWED = "owed"
+    }
+}
+
+class RealAskNotices(private val api: CrossyApiClient) : AsksPort {
+    override suspend fun rooms(): Set<String>? = try {
+        (api.asks(ifNoneMatch = null) as? AsksRead.Listed)?.asks?.rooms?.map { it.face.gameId }?.toSet()
+    } catch (_: CrossyApiError) {
+        null
+    }
+
+    override suspend fun mute(gameId: String): Boolean = try {
+        api.muteAsks(true, gameId)
+        true
+    } catch (_: CrossyApiError) {
+        // The switch in the room's own menu says so.
+        false
     }
 }
 

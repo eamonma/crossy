@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import crossy.design.IdentityColor
 import crossy.design.IdentityRoster
 import crossy.protocol.DisplayName
@@ -97,9 +98,10 @@ fun RosterPuck(
                 text = initial,
                 color = ground.initialInk(fill).toColor(),
                 fontWeight = FontWeight.Bold,
-                // The iOS ratio. The circle keeps its size at every text size, so its letter does too.
-                fontSize = fixedSp(diameter.value * 0.42f),
-                lineHeight = fixedSp(diameter.value),
+                // The iOS ratio. The circle keeps its size at every text size, so its letter does too. The line is
+                // said by the letter: Android makes a large size grow by less than a small one.
+                fontSize = fixedSp(diameter.value * LETTER),
+                lineHeight = (1 / LETTER).em,
             )
         }
         if (avatar != null) {
@@ -112,6 +114,8 @@ fun RosterPuck(
         }
     }
 }
+
+private const val LETTER = 0.42f
 
 /** The puck's roster identity: the wire color's bucketed slot when the server gave one, the userId
  *  hash otherwise (twin of iOS GridPresence.rosterColor / RosterMember.identity). The wire wins

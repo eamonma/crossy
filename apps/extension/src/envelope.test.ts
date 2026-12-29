@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildEnvelope } from "./envelope";
 import { syntheticCrossword } from "./guardian/fixtures";
 import { SYNTHETIC_RAWC } from "./amuselabs/fixtures";
+import { syntheticCellsWords } from "./cells-words/fixtures";
 
 describe("buildEnvelope", () => {
   it("carries exactly {format, document}, the PROTOCOL section 12 envelope", () => {
@@ -25,5 +26,11 @@ describe("buildEnvelope", () => {
     expect(JSON.stringify(envelope)).toBe(
       `{"format":"amuselabs","document":${JSON.stringify(SYNTHETIC_RAWC)}}`,
     );
+  });
+
+  it("passes a cells-words document through by reference, untransformed (D21)", () => {
+    const envelope = buildEnvelope("cells-words", syntheticCellsWords);
+    expect(envelope.format).toBe("cells-words");
+    expect(envelope.document).toBe(syntheticCellsWords);
   });
 });
