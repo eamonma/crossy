@@ -1,5 +1,6 @@
 // The signed-in shell's command menu rows, present on every shell surface: the places the
-// sidebar leads to (less the one you are on), Settings among them with its ⌘⇧,; your rooms from
+// sidebar leads to (less the one you are on), Settings among them with its ⌘⇧,; your crews in one
+// folder (less the one you are on), from the sidebar's own read; your rooms from
 // the sidebar's own read in the sidebar's order (less the room you are in: the first few live
 // rooms, the rest behind More rooms, and the solved and ended rooms each in one folder, every
 // page searchable from the first); the sidebar toggle named for what it will do with its ⌘B, Show
@@ -13,11 +14,15 @@ import {
   KeyboardIcon,
   LaptopIcon,
   MoonIcon,
+  PersonIcon,
   SunIcon,
   ViewVerticalIcon,
 } from "@radix-ui/react-icons";
 import { SquareIcon } from "./SquareIcon";
 import type { ReactNode } from "react";
+import type { Crew } from "@crossy/protocol";
+import { CrewGlyph } from "../crews/CrewGlyph";
+import { crewName } from "../crews/words";
 import type { Route } from "../nav";
 import type { Resource } from "./useResource";
 import type { GameSummary } from "./homeData";
@@ -52,6 +57,12 @@ export interface ShellCommandInput {
   routeKind: Route["kind"];
   /** The account has the Studio. */
   studio: boolean;
+  /** The account has Slop. */
+  slop: boolean;
+  /** The crews the sidebar reads, and who reads them. Null for an account without crews. */
+  crews: { you: string; all: Resource<readonly Crew[]> } | null;
+  /** The crew whose page is open. */
+  activeCrewId: string | null;
   /** A puzzle is open in the Studio, whose own commands list first and have the list of keys. */
   overPuzzle: boolean;
   activeGameId: string | null;
@@ -67,6 +78,9 @@ export interface ShellCommandInput {
     newGame: () => void;
     settings: () => void;
     studio: () => void;
+    slop: () => void;
+    crew: (crewId: string) => void;
+    allCrews: () => void;
     room: (gameId: string) => void;
     toggleSidebar: () => void;
     theme: (preference: ThemePreference) => void;
@@ -81,6 +95,45 @@ const afterTheStudio = (command: Command): Command => ({
   ...command,
   group: { ...command.group, rank: command.group.rank + AFTER_THE_STUDIO },
 });
+
+/** Your crews behind one row, whose page ends with the way to the page of them all. */
+function crewCommands(input: ShellCommandInput): Command[] {
+  const { crews, activeCrewId, on } = input;
+  if (crews === null || crews.all.phase !== "ready") return [];
+  if (crews.all.data.length === 0) return [];
+  const others = crews.all.data.filter((c) => c.crewId !== activeCrewId);
+  const items: PageItem[] = others.map((crew) => ({
+    id: `shell.crew.${crew.crewId}`,
+    label: crewName(crew, crews.you),
+    keywords: words(Copy.command.crews.rowKeywords),
+    icon: <CrewGlyph people={crew.people} you={crews.you} />,
+    run: () => on.crew(crew.crewId),
+  }));
+  const onAllCrews = input.routeKind === "crews" && activeCrewId === null;
+  if (!onAllCrews)
+    items.push({
+      id: "shell.crews.all",
+      label: Copy.crews.all,
+      icon: <PersonIcon />,
+      run: on.allCrews,
+    });
+  return [
+    {
+      id: "shell.crews",
+      label: Copy.command.crews.goTo,
+      keywords: words(Copy.command.crews.keywords),
+      ...(others.length > 0 && { hint: String(others.length) }),
+      icon: <PersonIcon />,
+      group: navigateGroup,
+      page: {
+        id: "shell.crews",
+        placeholder: Copy.command.crews.placeholder,
+        searchable: true,
+        items,
+      },
+    },
+  ];
+}
 
 export function shellCommands(input: ShellCommandInput): Command[] {
   const { on, routeKind } = input;
@@ -104,6 +157,15 @@ export function shellCommands(input: ShellCommandInput): Command[] {
       run: on.puzzles,
     },
     {
+      id: "shell.slop",
+      label: Copy.command.nav.slop,
+      keywords: words(Copy.command.nav.slopKeywords),
+      icon: <SquareIcon name="slop" />,
+      group: navigateGroup,
+      when: input.slop && routeKind !== "slop",
+      run: on.slop,
+    },
+    {
       id: "shell.studio",
       label: Copy.command.nav.studio,
       keywords: words(Copy.command.nav.studioKeywords),
@@ -112,6 +174,7 @@ export function shellCommands(input: ShellCommandInput): Command[] {
       when: input.studio && routeKind !== "studio",
       run: on.studio,
     },
+    ...crewCommands(input),
     {
       id: "shell.home",
       label: Copy.command.nav.home,

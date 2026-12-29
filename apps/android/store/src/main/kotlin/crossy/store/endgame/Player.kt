@@ -95,7 +95,12 @@ class Player(
 
     sealed interface Motion {
         data object Still : Motion
-        data class Dragging(val startY: Double) : Motion
+
+        /** Under a finger. */
+        data object Dragging : Motion
+
+        /** Thrown, on its way to rest on [row]. */
+        data class Coasting(val row: Int) : Motion
         data class Playing(val clock: PlayClock) : Motion
         data class Gliding(val glide: Glide) : Motion
     }
@@ -163,7 +168,6 @@ class Player(
 
     val endRow: Int get() = rows.size - 1
     private val top: Double get() = (centres.firstOrNull() ?: 0.0) - runUp
-    private val bottom: Double get() = centres.lastOrNull() ?: 0.0
 
     /** The whole play in wall seconds at the current rate. */
     val length: Double get() = timeline.wall(timeline.total)
@@ -214,11 +218,11 @@ class Player(
     fun frame(t: Double): Frame {
         when (val m = motion) {
             Motion.Still -> return stillFrame(t)
-            is Motion.Dragging -> {
+            Motion.Dragging, is Motion.Coasting -> {
                 // Under a finger the scrub is exact: no snap, so taking hold never moves the board.
                 val u = playSecondAt(y)
                 return make(
-                    y, scrub(y), -1, rowNearest(centres, y), instant = true, playing = false, u = u,
+                    y, scrub(y), -1, rowNearest(centres, y), instant = m == Motion.Dragging, playing = false, u = u,
                     finished = false, caption = null, left = timeline.wall(maxOf(0.0, timeline.total - u)),
                 )
             }
@@ -404,6 +408,7 @@ class Player(
     /** The row the log is on or travelling to, for a step to count from. */
     fun currentRow(t: Double): Int {
         (motion as? Motion.Gliding)?.let { return it.glide.row }
+        (motion as? Motion.Coasting)?.let { return it.row }
         val f = frame(t)
         return if (f.lit >= 0) f.lit else f.ink
     }
@@ -445,16 +450,17 @@ class Player(
         y = here
         run = null
         finish = null
-        motion = Motion.Dragging(here)
+        motion = Motion.Dragging
         scrubRow = rowNearest(centres, here)
         report(t)
     }
 
-    /** The finger's travel since it went down; down the screen is back in the log. Each row it
-     *  crosses is a [Touch.Scrub]. */
-    fun drag(translation: Double) {
-        val m = motion as? Motion.Dragging ?: return
-        y = rubberBand(m.startY - translation, top, bottom)
+    /** The finger, or the throw after it, has brought the log here. Each row a finger crosses is a
+     *  [Touch.Scrub]; a throw has already said the row it goes to. */
+    fun dragTo(place: Double) {
+        if (motion is Motion.Coasting) y = place
+        if (motion != Motion.Dragging) return
+        y = place
         val row = rowNearest(centres, y)
         if (row != scrubRow) {
             scrubRow = row
@@ -462,16 +468,21 @@ class Player(
         }
     }
 
-    /** Let go: the log carries on to where the finger's momentum would take it, and snaps to a row.
-     *  A [Touch.Release] on the row it snaps to. */
-    fun endDrag(predicted: Double, t: Double) {
-        val m = motion as? Motion.Dragging ?: return
-        val target = (m.startY - predicted).coerceIn(centres.firstOrNull() ?: top, bottom)
-        val row = rowNearest(centres, target)
-        val distance = abs(centres[row] - y)
-        // A short settle for a nudge, longer for a fling, never past half a second.
-        glide(row, t, minOf(0.5, maxOf(0.18, 0.12 + distance / 1800)))
-        touched(Touch.Release(currentRow(t), playState), t)
+    /** Let go: the log carries on at the finger's speed, to rest on `row`. A [Touch.Release] on it. */
+    fun letGo(row: Int, t: Double) {
+        if (row !in centres.indices) return
+        motion = Motion.Coasting(row)
+        touched(Touch.Release(row, playState), t)
+    }
+
+    /** A finger, or the throw after it, has brought the log to rest. */
+    fun landed(t: Double) {
+        when (val m = motion) {
+            Motion.Dragging -> land(rowNearest(centres, y))
+            is Motion.Coasting -> land(m.row)
+            else -> return
+        }
+        report(t)
     }
 
     /** The row the finger last scrubbed to. */
@@ -555,7 +566,7 @@ class Player(
     //
     // The person's gestures on the open endgame, each its primitive and then one [Touch], its row and
     // state where the player is after it. Only the endgame's own view calls these. A drag on the log
-    // reports from `beginDrag`, `drag` and `endDrag` above.
+    // reports from `beginDrag`, `dragTo` and `letGo` above.
 
     /** The play button, Space: play or pause. A [Touch.Press]. */
     fun pressToggle(t: Double) {
@@ -749,13 +760,6 @@ class Player(
 
         /** A hold plays at twice the chosen speed, never past [MOST_SPEED]. */
         fun boostedSpeed(chosen: Double): Double = minOf(MOST_SPEED, chosen * 2)
-
-        /** Past either end the log gives a little and no more. */
-        fun rubberBand(y: Double, lo: Double, hi: Double): Double = when {
-            y < lo -> lo - (lo - y) * 0.3 / (1 + (lo - y) / 300)
-            y > hi -> hi + (y - hi) * 0.3 / (1 + (y - hi) / 300)
-            else -> y
-        }
 
         private fun same(a: LogRow, b: LogRow): Boolean = when {
             a is LogRow.Word && b is LogRow.Word -> a.event == b.event

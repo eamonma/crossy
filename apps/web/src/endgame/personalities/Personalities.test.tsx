@@ -1,4 +1,4 @@
-// The sentence as markup (design/post-game/PERSONALITIES.md): what stands before a press and after it,
+// The rows as markup (design/post-game/PERSONALITIES.md): what stands before a press and after it,
 // for a person who placed squares and for one who placed none, and what a screen reader meets. The
 // light on the board, the keys and the places are the e2e spec's (e2e/src/endgamePersonalities.spec.ts).
 import { Copy } from "@crossy/copy/web";
@@ -68,34 +68,49 @@ describe("before a press", () => {
       mine: two.find((p) => p.userId === mara)!,
       others: two.filter((p) => p.userId === ivo),
     });
-    expect(out).toMatch(/<button[^>]*>Ivo<\/button>/);
+    expect(out).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Ivo</);
   });
 });
 
+/** Each row's own markup, in order. */
+const rowsOf = (markup: string): string[] =>
+  [...markup.matchAll(/<button[^>]*class="ps-row"[^]*?<\/button>/g)].map(
+    (m) => m[0],
+  );
+
 describe("everyone", () => {
   const out = html(mara!, { open: true, pressed: sena! });
+  const rows = rowsOf(out);
 
-  it("is one sentence, you first and then by first square, with nobody's count but the one pressed", () => {
-    expect(text(out)).toContain(
-      "You were a meddler in this puzzle. Sena was a metronome, Ivo was a homebody, and Dario was a late bloomer.",
-    );
-    expect(text(out)).toContain(
-      "Sena Placed at least three squares in every tenth of the solve.",
-    );
-    expect(text(out)).not.toMatch(/\d/);
+  it("is a row each, you first and then by first square, a square of the board with an initial before each", () => {
+    expect(rows.map((row) => text(row))).toEqual([
+      "MYou were a meddler in this puzzle.",
+      "SSena was a metronomePlaced at least three squares in every tenth of the solve.",
+      "IIvo was a homebody",
+      "DDario was a late bloomer",
+    ]);
   });
 
-  it("each part is a button in its person's colour that says whether it is pressed and what it does", () => {
-    const parts = [...out.matchAll(/<span role="button"[^>]*>/g)].map(
-      (m) => m[0],
-    );
-    expect(parts).toHaveLength(4);
-    for (const part of parts) {
-      expect(part).toContain('tabindex="0"');
-      expect(part).toContain("--c:#");
-      expect(part).toContain("aria-describedby");
+  it("has one person's line on the page, whoever is pressed and until then yours", () => {
+    expect(text(out)).not.toMatch(/\d/);
+    const nobody = rowsOf(html(mara!, { open: true }));
+    expect(nobody.map((row) => row.includes("ps-line"))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("each row is a button in its person's colour that says whether it is pressed and what it does", () => {
+    expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      expect(row).toContain("--c:#");
+      expect(row).toContain("aria-describedby");
+      // The initial is a picture of who: the words say the name.
+      expect(row).toMatch(/class="ps-square" aria-hidden="true"/);
     }
-    expect(parts.map((p) => p.includes('aria-pressed="true"'))).toEqual([
+    expect(rows.map((row) => row.includes('aria-pressed="true"'))).toEqual([
       false,
       true,
       false,
@@ -104,25 +119,30 @@ describe("everyone", () => {
     expect(out).toContain(Copy.personality.light);
   });
 
-  it("the way back is the same button, under the words, and says what it leaves", () => {
-    expect(out).toMatch(
-      /<button[^>]*aria-expanded="true"[^>]*>Only you<\/button>/,
-    );
+  it("the way back is the same button, under the rows, and says what it leaves", () => {
+    expect(out).toMatch(/<button[^>]*aria-expanded="true"[^>]*>Only you</);
     expect(out.indexOf("Only you")).toBeGreaterThan(out.indexOf("Dario"));
     expect(text(out)).not.toContain(Copy.personality.everyone);
   });
 
   it("the line about whoever is pressed is announced", () => {
-    expect(out).toMatch(/<p[^>]*aria-live="polite"[^>]*>.*Sena/);
+    expect(out).toMatch(/<p[^>]*aria-live="polite"[^>]*>Placed at least/);
+    expect(html(mara!, { open: true })).toMatch(
+      /<p[^>]*aria-live="polite"[^>]*><\/p>/,
+    );
   });
 });
 
-it("someone who placed nothing reads everyone else's straight away, with no line of their own", () => {
+it("someone who placed nothing reads everyone else's straight away, with no line until they press", () => {
   const out = html("a-watcher");
-  expect(text(out)).toContain(
-    "Mara was a meddler, Sena was a metronome, Ivo was a homebody, and Dario was a late bloomer.",
-  );
+  expect(rowsOf(out).map((row) => text(row).slice(1, 5))).toEqual([
+    "Mara",
+    "Sena",
+    "Ivo ",
+    "Dari",
+  ]);
   expect(text(out)).not.toContain("You were");
-  expect(out).not.toContain("<button");
+  expect(out).not.toContain("ps-line");
+  expect(out).not.toContain("aria-expanded");
   expect(dario).toBeDefined();
 });

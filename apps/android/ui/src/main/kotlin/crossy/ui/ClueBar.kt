@@ -66,11 +66,16 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.ui.asks.AskBarMark
 import crossy.ui.asks.AskMark
+import crossy.ui.asks.AskLineSmall
 import crossy.ui.asks.AskRowNote
+import crossy.ui.asks.AskTile
+import crossy.ui.asks.AskUndoBarInWindow
+import crossy.ui.asks.width
 import crossy.ui.asks.BAR_FACE
 import crossy.ui.copy.Copy
 
@@ -139,7 +144,13 @@ fun ClueSlot(
     avatars: RosterAvatars = RosterAvatars.none,
     // Opens the menu of a row's clue, by name (A5). Null where nobody can be asked.
     onAsk: ((ClueBrowserRow) -> Unit)? = null,
+    // Done with a row's clue, which somebody asked about (A26).
+    onDismissAsk: (ClueBrowserRow) -> Unit = {},
+    // The line that says somebody asked, once it is small (A25). The clue's words keep clear of it.
+    asked: AskTile? = null,
 ) {
+    val askedWidth = asked?.width(layout.slotType)
+    val reserve = if (askedWidth == null) 0.dp else askedWidth + AskTile.INSET + AskTile.GAP - ClueSlotType.HORIZONTAL_PADDING.dp
     val hasBrowser = acrossRows.isNotEmpty() || downRows.isNotEmpty()
     val open by rememberUpdatedState(onBrowserOpenChange)
     Box(modifier) {
@@ -174,13 +185,19 @@ fun ClueSlot(
                         if (hasBrowser) detectTapGestures { open(true) }
                     },
             ) {
-                ClueSlotWords(clue, ground, layout, maxClueNumber)
+                ClueSlotWords(clue, ground, layout, maxClueNumber, reserve)
+            }
+            if (asked != null && askedWidth != null) {
+                AskLineSmall(
+                    asked, ground, layout.slotType, avatars, askedWidth, layout.clueSlot.height.dp - AskTile.INSET * 2,
+                    Modifier.align(Alignment.CenterEnd).padding(end = AskTile.INSET),
+                )
             }
         }
         if (mark != null && clue != null) {
             AskBarMark(
                 mark, FlareClue(clue.number, clue.isAcross, clue.text, emptyList()), ground, avatars,
-                Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = BAR_FACE * -0.5f),
+                Modifier.align(Alignment.TopEnd).offset(x = (-12).dp - reserve, y = BAR_FACE * -0.5f),
             )
         }
     }
@@ -194,6 +211,7 @@ fun ClueSlot(
             onDismiss = { open(false) },
             avatars = avatars,
             onAsk = onAsk,
+            onDismissAsk = onDismissAsk,
         )
     }
 }
@@ -237,11 +255,11 @@ private fun clueStyle(size: Float, line: Float, indent: Float): TextStyle = Text
  *  centred in the constant frame, the tag run in on the first line's baseline, the tail faded when the
  *  clue still does not fit. */
 @Composable
-private fun ClueSlotWords(clue: ActiveClue?, ground: GridGround, layout: SolveLayout, maxClueNumber: Int) {
+private fun ClueSlotWords(clue: ActiveClue?, ground: GridGround, layout: SolveLayout, maxClueNumber: Int, reserve: Dp) {
     val tokens = ground.tokens
     val scale = layout.slotType
     val slot = layout.clueSlot
-    val textWidth = slot.width - ClueSlotType.HORIZONTAL_PADDING * 2
+    val textWidth = slot.width - ClueSlotType.HORIZONTAL_PADDING * 2 - reserve.value
     val column = labelColumn(maxClueNumber, scale)
     val regularStyle = clueStyle(scale.clue, scale.clueLine, column)
     val smallStyle = clueStyle(scale.step, scale.stepLine, column)
@@ -342,6 +360,7 @@ internal fun ClueBrowserSheet(
     endgameClues: Boolean = false,
     avatars: RosterAvatars = RosterAvatars.none,
     onAsk: ((ClueBrowserRow) -> Unit)? = null,
+    onDismissAsk: (ClueBrowserRow) -> Unit = {},
 ) {
     val tokens = ground.tokens
     val sheetState = rememberModalBottomSheetState()
@@ -351,15 +370,19 @@ internal fun ClueBrowserSheet(
         containerColor = tokens.canvas.toColor(),
         contentColor = tokens.ink.toColor(),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 24.dp),
-        ) {
-            ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump, endgameClues, avatars, onAsk)
-            ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = false)), downRows, ground, onJump, endgameClues, avatars, onAsk)
+        Box {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 24.dp),
+            ) {
+                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump, endgameClues, avatars, onAsk, onDismissAsk)
+                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = false)), downRows, ground, onJump, endgameClues, avatars, onAsk, onDismissAsk)
+            }
+            // At the top: a list that is half open runs on past the foot of the screen.
+            AskUndoBarInWindow(Modifier.align(Alignment.TopCenter))
         }
     }
 }
@@ -373,6 +396,7 @@ private fun ClueBrowserSection(
     endgameClues: Boolean,
     avatars: RosterAvatars,
     onAsk: ((ClueBrowserRow) -> Unit)?,
+    onDismissAsk: (ClueBrowserRow) -> Unit,
 ) {
     if (rows.isEmpty()) return
     val tokens = ground.tokens
@@ -386,7 +410,7 @@ private fun ClueBrowserSection(
             .semantics { heading() },
     )
     for (row in rows) {
-        ClueBrowserRowItem(row, ground, onJump, endgameClues, avatars, onAsk)
+        ClueBrowserRowItem(row, ground, onJump, endgameClues, avatars, onAsk, onDismissAsk)
     }
 }
 
@@ -398,6 +422,7 @@ private fun ClueBrowserRowItem(
     endgameClues: Boolean,
     avatars: RosterAvatars,
     onAsk: ((ClueBrowserRow) -> Unit)?,
+    onDismissAsk: (ClueBrowserRow) -> Unit,
 ) {
     val tokens = ground.tokens
     // Achromatic emphasis (DESIGN.md §3): the current word leans on a quiet ink wash, the crossing word
@@ -424,10 +449,11 @@ private fun ClueBrowserRowItem(
                 role = Role.Button
                 if (rowState != null) stateDescription = rowState
                 onClick { onJump(row); true }
-                if (onAsk != null) {
-                    val ask = Copy.asking.menu.ask(label = Copy.solve.clueName(number = row.number, direction = directionCode(row.isAcross)))
-                    customActions = listOf(CustomAccessibilityAction(ask) { onAsk(row); true })
-                }
+                val label = Copy.solve.clueName(number = row.number, direction = directionCode(row.isAcross))
+                customActions = listOfNotNull(
+                    onAsk?.let { CustomAccessibilityAction(Copy.asking.menu.ask(label = label)) { it(row); true } },
+                    row.mark?.let { CustomAccessibilityAction(Copy.asking.dismiss.clue(label = label)) { onDismissAsk(row); true } },
+                )
             }
             .pointerInput(row) { detectTapGestures { onJump(row) } }
             .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -451,7 +477,7 @@ private fun ClueBrowserRowItem(
                 fontWeight = if (row.isCurrent) FontWeight.SemiBold else FontWeight.Normal,
                 modifier = Modifier.alpha(strength),
             )
-            row.mark?.let { AskRowNote(it, ground, avatars) }
+            row.mark?.let { AskRowNote(it, ground, avatars) { onDismissAsk(row) } }
         }
     }
 }

@@ -47,7 +47,7 @@ import { wordKey } from "./logRows";
 import { pageFrom } from "./pager";
 import { usePersonalities } from "./personalities/usePersonalities";
 import type { RenderedPick } from "./sentences";
-import type { EndgamePlayer, Frame as PlayFrame, StoryParts } from "./player";
+import type { EndgamePlayer, StoryParts } from "./player";
 import { useEngine, useFrame, useMaybeEngine, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
 import { MomentLift } from "./MomentLift";
@@ -56,10 +56,11 @@ import type { RowMark } from "./reactionMarks";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { usePageQuiet } from "./pageQuiet";
 import { inkAt } from "./goRows";
+import { FADE_PX, useLogScroll } from "./useLogScroll";
+import type { Risen } from "./useLogScroll";
 import { useWordAction } from "./wordAction";
 import { useWordFold } from "./wordFold";
-import { Tail, useKeptHeight, useTailScroll } from "./Tail";
-import type { Risen, TailApi } from "./Tail";
+import { Tail, useKeptHeight } from "./Tail";
 import type { WordFold } from "./wordFold";
 import { StoryScroll } from "./storyScroll";
 import {
@@ -76,16 +77,8 @@ import { storyCounts, storyTimes } from "./storyLines";
 import { STORY } from "./wordStory";
 import type { StoryRow } from "./wordStory";
 
-/** Ink off the line: a row reads in full only on the line (Paper's rule, Story's too). */
-const FADE_PX = 40;
 /** A still press held this long during play plays at twice the speed until it lifts. */
 const HOLD_MS = 250;
-/** A row a caption is saying, and how far it is up: the row steps back by as much, so the same
- * words are never set twice at once. */
-interface SaidRow {
-  readonly row: number;
-  readonly up: number;
-}
 
 /** A column's own geometry, measured, and as the variables its rows and header read. `phone` is the
  * tighter set of margins, which a narrow column on a desk takes as well. */
@@ -334,7 +327,6 @@ function Frame({
   head: RefObject<number>;
   next: ReactNode;
 }) {
-  const tick = useRef<HTMLSpanElement>(null);
   const risen = useRef(0);
   const snap = useSnap();
   const engine = useEngine();
@@ -379,16 +371,11 @@ function Frame({
           under={cluesOpen}
           head={head}
           next={next}
-          tick={tick}
           risen={risen}
         />
       )}
-      <span
-        key={story ? "story" : "paper"}
-        ref={tick}
-        className="ec-tick"
-        aria-hidden
-      />
+      {/* Paper's is on its page, since it leaves with the last row. */}
+      {story && <span className="ec-tick" aria-hidden />}
       {/* A phone's moment: a strip over the column's top, the margin rule under it. */}
       {!story && strip && <PaperSlot g={g} desktop={false} risen={risen} />}
       {/* At rest on a moment, the word it names, for whatever fills the word action (Show on TV). */}
@@ -550,44 +537,33 @@ function centreAt(centres: readonly number[], y: number): number {
   return a + ((centres[i + 1] as number) - a) * (y - i);
 }
 
-/** The page takes every wheel over it and gives none on: the log moves itself (Paper drags it,
- * Story's page glides on its own), so a wheel left unconsumed would go to the page above it, and
- * in Chrome on a Mac to the root's elastic overscroll, which drags the whole room even where
- * nothing scrolls. React listens for wheels passively and cannot prevent one, so this is a
- * native listener. A pinch (a wheel with ctrl) stays the browser's zoom. */
-function useOwnWheel(
-  page: React.RefObject<HTMLDivElement | null>,
-  onWheel?: (ev: WheelEvent) => void,
-) {
-  const handler = useRef(onWheel);
-  handler.current = onWheel;
+/** Story's page takes every wheel over it and gives none on: it glides on its own, so a wheel left
+ * unconsumed would go to the page above it, and in Chrome on a Mac to the root's elastic overscroll,
+ * which drags the whole room even where nothing scrolls. React listens for wheels passively and cannot
+ * prevent one, so this is a native listener. A pinch (a wheel with ctrl) stays the browser's zoom.
+ * Paper's page scrolls, and keeps its wheels by its overscroll (endgame.css). */
+function useOwnWheel(page: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = page.current;
     if (!el) return;
     const take = (ev: WheelEvent) => {
-      if (ev.ctrlKey) return;
-      ev.preventDefault();
-      handler.current?.(ev);
+      if (!ev.ctrlKey) ev.preventDefault();
     };
     el.addEventListener("wheel", take, { passive: false });
     return () => el.removeEventListener("wheel", take);
   }, [page]);
 }
 
-/** The rows' track: measured once a layout, then moved per frame so row `y` (in row units) sits
- * on the line, each row inked by its distance from it. `top` is the page's top in the column:
- * Paper's is the column's own, Story's the header's foot. */
+/** Story's rows: measured once a layout, then moved per frame so row `y` (in row units) sits on the
+ * line, each row inked by its distance from it. `top` is the page's top in the column, the header's
+ * foot. */
 function useTrack(
   content: React.RefObject<HTMLDivElement | null>,
   g: ColumnGeometry,
   top: number,
-  /** `raise` is how far above the line row `y` stands: the last row, at rest (Tail.tsx). */
-  place: (
-    f: PlayFrame,
-    e: EndgamePlayer,
-  ) => { y: number; said: SaidRow | null; raise?: number },
+  place: () => number,
   deps: readonly unknown[],
-): React.RefObject<number[]> {
+): void {
   const centres = useRef<number[]>([]);
   const kids = useRef<HTMLElement[]>([]);
   const inks = useRef<number[]>([]);
@@ -597,12 +573,7 @@ function useTrack(
     const measure = () => {
       const all = [...el.querySelectorAll<HTMLElement>(".ec-row")];
       kids.current = all;
-      // A row sits on its centre; a sentence with its first line on the line.
-      centres.current = all.map((k) =>
-        k.dataset["anchor"] === "first"
-          ? k.offsetTop + 23
-          : k.offsetTop + k.offsetHeight / 2,
-      );
+      centres.current = all.map((k) => k.offsetTop + k.offsetHeight / 2);
       inks.current = all.map(() => -1);
     };
     measure();
@@ -612,24 +583,20 @@ function useTrack(
     // The caller's rows, re-measured when they change.
   }, deps);
   const lineInPage = g.line - top;
-  useFrame((f, e) => {
+  useFrame(() => {
     const el = content.current;
     if (!el) return;
-    const { y, said, raise = 0 } = place(f, e);
-    const at = centreAt(centres.current, y);
-    el.style.transform = `translate3d(0, ${(lineInPage - at - raise).toFixed(2)}px, 0)`;
+    const at = centreAt(centres.current, place());
+    el.style.transform = `translate3d(0, ${(lineInPage - at).toFixed(2)}px, 0)`;
     const list = kids.current;
     for (let i = 0; i < list.length; i++) {
-      let ink = inkAt((centres.current[i] as number) - at, FADE_PX);
-      // A caption's own row steps back while the caption says it, and comes back as it fades.
-      if (said !== null && said.row === i) ink *= 1 - said.up;
+      const ink = inkAt((centres.current[i] as number) - at, FADE_PX);
       if (Math.abs((inks.current[i] as number) - ink) > 0.01) {
         (list[i] as HTMLElement).style.opacity = ink.toFixed(3);
         inks.current[i] = ink;
       }
     }
   });
-  return centres;
 }
 
 const paperTime = (row: LogRow) =>
@@ -774,13 +741,11 @@ function PaperPage({
   under,
   head,
   next,
-  tick,
   risen,
 }: {
   g: ColumnGeometry;
   head: RefObject<number>;
   next: ReactNode;
-  tick: RefObject<HTMLSpanElement | null>;
   risen: Risen;
   /** Moments are told in the desktop's caption room over the page, not the strip. */
   desktop: boolean;
@@ -830,53 +795,38 @@ function PaperPage({
       )),
     [engine, spoken, onKey, marks],
   );
-  const scroll = useRef<TailApi>(null);
-  const centres = useTrack(
-    content,
-    g,
-    0,
-    (f) => {
-      const raise = scroll.current?.raise(f.y, f) ?? 0;
-      return {
-        y: f.y,
-        // The last caption steps down as the finish rises to where it stands.
-        said: f.caption
-          ? {
-              row: f.caption.row,
-              up: smooth(f.caption.opacity) * (1 - risen.current),
-            }
-          : null,
-        raise,
-      };
-    },
-    [rows, g],
-  );
-  const to = useTailScroll({
+  const scroll = useLogScroll({
     g,
     head,
     page,
     content,
     tail,
-    tick,
-    centres,
     risen,
+    rows,
+    // The last caption steps down as the finish rises to where it stands.
+    said: (f) =>
+      f.caption
+        ? {
+            row: f.caption.row,
+            up: smooth(f.caption.opacity) * (1 - risen.current),
+          }
+        : null,
   });
-  scroll.current = to;
 
-  // The log takes one gesture (section 2.4): a drag moves it wherever it starts, a still press
-  // during play plays at twice the speed while it lasts, and only a clear tap acts (logTouch.ts).
+  // The log takes one gesture (section 2.4). A finger that travels is the browser's, which scrolls the page
+  // and cancels the pointer. What is left for here: a still press during play plays at twice the speed while
+  // it lasts, a mouse may take hold of the page, and only a clear tap acts (logTouch.ts).
   const gesture = useRef<{
     id: number;
     pointer: string;
     x: number;
     y: number;
-    /** Where the page was, in pixels, and how fast the finger is moving. */
+    /** The scroll a mouse took hold at. */
     at: number;
-    v: number;
-    lastY: number;
-    lastT: number;
     /** Down on what follows the log, whose own controls take a press. */
     after: boolean;
+    /** It stopped a page that was still going, and presses nothing. */
+    caught: boolean;
     t: number;
     farthest: number;
     drag: boolean;
@@ -884,35 +834,18 @@ function PaperPage({
     timer: number;
   } | null>(null);
   const dragged = useRef(false);
-  const wheelTimer = useRef(0);
-  useEffect(
-    () => () => {
-      window.clearTimeout(wheelTimer.current);
-      window.clearTimeout(gesture.current?.timer);
-    },
-    [],
-  );
-  useOwnWheel(page, (ev) => {
-    // A wheel that counts in lines or pages, and not in pixels.
-    const unit = ev.deltaMode === 0 ? 1 : ev.deltaMode === 1 ? 16 : g.line;
-    to.wheel(ev.deltaY * unit);
-    window.clearTimeout(wheelTimer.current);
-    wheelTimer.current = window.setTimeout(() => engine.release(), 140);
-  });
+  useEffect(() => () => window.clearTimeout(gesture.current?.timer), []);
   const onPointerDown = (ev: React.PointerEvent) => {
     dragged.current = false;
     if (ev.button !== 0) return;
-    const after = tail.current?.contains(ev.target as Node) === true;
     const p = {
       id: ev.pointerId,
       pointer: ev.pointerType,
       x: ev.clientX,
       y: ev.clientY,
-      at: to.at(),
-      v: 0,
-      lastY: ev.clientY,
-      lastT: performance.now(),
-      after,
+      at: scroll.at(),
+      after: tail.current?.contains(ev.target as Node) === true,
+      caught: scroll.going(),
       t: performance.now(),
       farthest: 0,
       drag: false,
@@ -926,37 +859,31 @@ function PaperPage({
       }
     }, HOLD_MS);
     gesture.current = p;
-    // What follows the log has buttons of its own: the page takes a press on one once it is a drag.
-    if (!after)
-      (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
   };
   const onPointerMove = (ev: React.PointerEvent) => {
     const p = gesture.current;
-    if (p && p.id === ev.pointerId && ev.buttons === 0)
+    if (p && p.id === ev.pointerId && ev.buttons === 0) {
       // It came up where the page could not hear.
+      window.clearTimeout(p.timer);
       gesture.current = null;
-    else if (p && p.id === ev.pointerId) {
+      if (p.drag) scroll.drop();
+    } else if (p && p.id === ev.pointerId) {
       const dy = ev.clientY - p.y;
       p.farthest = Math.max(p.farthest, Math.hypot(ev.clientX - p.x, dy));
       if (!p.drag && isDrag(p.farthest)) {
-        p.drag = true;
         window.clearTimeout(p.timer);
         if (p.held) engine.boost(false);
         p.held = false;
+        // A finger has the replay from here, though the browser may want more of it before it scrolls.
+        if (p.pointer !== "mouse") return scroll.touch();
+        p.drag = true;
         engine.hover(null);
         dragged.current = true;
         // From here, so nothing jumps by the pixels that made it a drag.
-        p.at = to.at() + dy;
+        p.at = scroll.at() + dy;
         (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
       }
-      if (p.drag) {
-        const t = performance.now();
-        const ms = t - p.lastT;
-        if (ms > 0) p.v = p.v * 0.4 + ((p.lastY - ev.clientY) / ms) * 0.6;
-        p.lastY = ev.clientY;
-        p.lastT = t;
-        to.drag(p.at - dy);
-      }
+      if (p.drag) scroll.drag(p.at - dy);
       return;
     }
     if (ev.pointerType === "mouse") {
@@ -972,8 +899,8 @@ function PaperPage({
     window.clearTimeout(p.timer);
     gesture.current = null;
     if (p.held) return engine.boost(false);
-    if (p.drag) return to.let(performance.now() - p.lastT > 60 ? 0 : p.v);
-    if (p.after) return;
+    if (p.drag) return scroll.drop();
+    if (p.after || p.caught) return;
     const travel = Math.hypot(ev.clientX - p.x, ev.clientY - p.y);
     const press = {
       pointer: p.pointer,
@@ -993,41 +920,53 @@ function PaperPage({
     const end = engine.rows.length - 1;
     const row = t?.row ?? (box && ev.clientY > box.top ? end : null);
     if (row === null) return;
-    if (row === end && engine.atRestOnFinish()) to.home();
+    if (row === end && engine.atRestOnFinish()) scroll.home();
     else engine.browse(row, true);
   };
 
   return (
-    <div
-      ref={page}
-      className="ec-page ec-paper"
-      data-quiet={quiet ? "" : undefined}
-      inert={under}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={(e) => onPointerUp(e, false)}
-      onPointerCancel={(e) => onPointerUp(e, true)}
-      onPointerLeave={() => engine.hover(null)}
-      // A drag that began on a button is no press of it.
-      onClickCapture={(e) => {
-        if (dragged.current && e.detail > 0) e.stopPropagation();
-      }}
-      // A pointer leaves no focus on a row: Space still plays, and Down and Up still move.
-      onMouseDown={(e) => {
-        if ((e.target as Element).closest(".ec-row button, button.ec-row"))
-          e.preventDefault();
-      }}
-    >
-      <div ref={content} className="ec-rows">
-        <span className="ec-rule" aria-hidden />
-        <div className="ec-log" role="group" aria-label={Copy.endgame.log.name}>
-          {rows}
+    <>
+      <div
+        ref={page}
+        className="ec-page ec-paper"
+        data-quiet={quiet ? "" : undefined}
+        inert={under}
+        // It scrolls, and is no stop of its own for the keyboard, whose Down and Up are the log's.
+        tabIndex={-1}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(e) => onPointerUp(e, false)}
+        onPointerCancel={(e) => onPointerUp(e, true)}
+        onPointerLeave={() => engine.hover(null)}
+        // A drag that began on a button is no press of it.
+        onClickCapture={(e) => {
+          if (dragged.current && e.detail > 0) e.stopPropagation();
+        }}
+        // A pointer leaves no focus on a row: Space still plays, and Down and Up still move.
+        onMouseDown={(e) => {
+          if ((e.target as Element).closest(".ec-row button, button.ec-row"))
+            e.preventDefault();
+        }}
+      >
+        <div ref={content} className="ec-rows">
+          <span className="ec-rule" aria-hidden />
+          <span className="ec-line" aria-hidden>
+            <span className="ec-tick" />
+          </span>
+          <span className="ec-after" aria-hidden />
+          <div
+            className="ec-log"
+            role="group"
+            aria-label={Copy.endgame.log.name}
+          >
+            {rows}
+          </div>
+          <Tail ref={tail} next={next} away={!resting} foot={g.foot} />
         </div>
-        <Tail ref={tail} next={next} away={!resting} />
       </div>
       {desktop && <PaperSlot g={g} desktop risen={risen} />}
       <Announcer />
-    </div>
+    </>
   );
 }
 
@@ -1330,8 +1269,7 @@ function StoryPage({
       const dt = Math.min(0.1, (t - last.current) / 1000);
       last.current = t;
       // The page glides to the go on the line; Reduce Motion lands it.
-      const y = scroll.current.frame(target.current, dt, engine.reduced);
-      return { y, said: null };
+      return scroll.current.frame(target.current, dt, engine.reduced);
     },
     [parts, g],
   );

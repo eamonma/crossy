@@ -87,8 +87,10 @@ fun RoomBar(
     // Who solved the puzzle, the sealed pill's select code (solvedCompany); unread while the game is on.
     company: String,
     modifier: Modifier = Modifier,
-    // The resolved-avatar bridge for the roster sheet's pucks (threaded from :app; the demo room and
-    // previews pass the no-cache provider, which renders every row as its initial).
+    // False while a finished room waits to hear how long it took: the pill's place is kept and nothing is said.
+    timeKnown: Boolean = true,
+    // The resolved-avatar bridge for the bar's pucks and the roster sheet's (threaded from :app; the demo
+    // room and previews pass the no-cache provider, which renders everyone as their initial).
     avatars: RosterAvatars = RosterAvatars.none,
     onExit: () -> Unit = {},
     onShare: (() -> Unit)? = null,
@@ -159,9 +161,11 @@ fun RoomBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            RosterCluster(members, ground, onStepBack) { rosterOpen = true }
+            RosterCluster(members, ground, avatars, onStepBack) { rosterOpen = true }
             if (onShare != null) ShareChip(ground, onShare)
-            RoomTimePill(sync, status, firstFillAt, freezeAt, ground, reconnectRetryAt, company, onTapTime)
+            Box(if (timeKnown) Modifier else Modifier.alpha(0f).clearAndSetSemantics {}) {
+                RoomTimePill(sync, status, firstFillAt, freezeAt, ground, reconnectRetryAt, company, onTapTime)
+            }
         }
     }
 
@@ -183,7 +187,7 @@ fun RoomBar(
  *  collapsed to a +N, tappable to open the participant list. Renders nothing before the roster lands
  *  (no welcome, no seed), so the bar shows no hollow chrome. */
 @Composable
-private fun RosterCluster(members: List<RosterMember>, ground: GridGround, onStepBack: (() -> Unit)?, onOpen: () -> Unit) {
+private fun RosterCluster(members: List<RosterMember>, ground: GridGround, avatars: RosterAvatars, onStepBack: (() -> Unit)?, onOpen: () -> Unit) {
     val (pucks, overflow) = remember(members) { RosterList.cluster(members) }
     if (pucks.isEmpty()) return
     val tokens = ground.tokens
@@ -227,6 +231,7 @@ private fun RosterCluster(members: List<RosterMember>, ground: GridGround, onSte
                         ground = ground,
                         diameter = 22.dp,
                         wireColor = member.wireColor,
+                        avatar = avatars.bitmap(member.avatarUrl),
                     )
                 }
             }
@@ -261,6 +266,11 @@ private fun ShareChip(ground: GridGround, onShare: () -> Unit) {
         Text(Copy.room.share.action, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
     }
 }
+
+/** What a room is called: its own name, else its puzzle's title, as its lobby card reads
+ *  ([headline]). Null when neither has one, and [roomTitle] says the grid's size. */
+fun roomName(name: String?, puzzleTitle: String?): String? =
+    name?.takeIf { it.isNotBlank() } ?: puzzleTitle?.takeIf { it.isNotBlank() }
 
 /** The room's title: its name, or the untitled room's name from its grid, width first (the same
  *  words its card shows in the lobby). */

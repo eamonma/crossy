@@ -1,7 +1,7 @@
 // The 36-unit cell module (root DESIGN.md §10, Wave 2.1d), the cross-client module contract:
 // clue number top-left (+2,+10), teammate presence anchored bottom-right, direction arrow
 // top-right (+27,+3), avatar puck bottom-right (center +30,+30, radius 5), count badge in the
-// same bottom-right slot (center +29,+29, radius 7). Twin of the iOS GridModule; every value is
+// same bottom-right slot (center +29,+29, radius 7), which a puck with a picture takes too. Twin of the iOS GridModule; every value is
 // in module units and the grid scales one module to pixels by a single unit factor. These are
 // render constants (not wire types), so restating them here is the module contract, not a
 // redefinition. Values in Float for Compose draw math.
@@ -43,6 +43,13 @@ object GridModule {
     const val BADGE_CENTER_Y: Float = 29f
     const val BADGE_RADIUS: Float = 7f
     const val BADGE_COUNT_FONT_SIZE: Float = 9f
+
+    // A puck with a picture takes the badge's circle, the picture inside a rim of the teammate's colour,
+    // and the letter steps left so a wide capital's right stem clears it (iOS photoRadius, photoRing and
+    // glyphPhotoShift). Beside an initial or a count the letter stays centred, as it always has here.
+    const val PICTURE_RADIUS: Float = BADGE_RADIUS
+    const val PICTURE_RIM: Float = 1f
+    const val GLYPH_PICTURE_SHIFT: Float = -5f
 
     // Lines: cell hairline (web parity: 0.6 stroke) and the closing outer frame (2 units).
     const val HAIRLINE: Float = 0.6f

@@ -142,7 +142,7 @@
   {
     "layer": "friendPhoto",
     "tier": "back",
-    "on": ["web", "ios"]
+    "on": ["web", "ios", "android"]
   },
   {
     "layer": "friendCount",

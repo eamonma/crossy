@@ -29,14 +29,16 @@ class AskRoutesTests : MockServerTest() {
 
     @Test
     fun askingSendsAPersonAClueAndTheLiveBoard_andReadsNothingBack_A6() = runBlocking {
-        repeat(4) { server.enqueue(MockResponse().setResponseCode(204)) }
+        repeat(5) { server.enqueue(MockResponse().setResponseCode(204)) }
         client().ask("u2", clue, filled = null, gameId = "g1")
         client().ask("u2", clue, filled = true, gameId = "g1")
         client().visitedAsk(clue, "2026-12-28T20:00:00.000Z", gameId = "g1")
+        client().dismissAsk(clue, "2026-12-28T20:00:00.000Z", gameId = "g1")
         client().muteAsks(true, gameId = "g1")
         sent("POST /games/g1/asks", """{"userId":"u2","clue":$named}""")
         sent("POST /games/g1/asks", """{"userId":"u2","clue":$named,"filled":true}""")
         sent("POST /games/g1/asks/visited", """{"clue":$named,"askedAt":"2026-12-28T20:00:00.000Z"}""")
+        sent("POST /games/g1/asks/dismissed", """{"clue":$named,"askedAt":"2026-12-28T20:00:00.000Z"}""")
         sent("PATCH /games/g1/asks", """{"notifications":"muted"}""")
     }
 

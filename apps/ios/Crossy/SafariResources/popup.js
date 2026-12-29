@@ -19,7 +19,12 @@
             return "Continue";
         }
       },
+      anotherWay: "Continue another way",
+      anotherWayHint: "Sign in with Hisbaan, or get a one-time code by email.",
       signInFailed: "Sign-in didn't finish. Try again."
+    },
+    email: {
+      back: "Back"
     }
   };
   var browserExtension = {
@@ -40,7 +45,8 @@
         prompt: "Sign in to add puzzles to your Crossy library.",
         checking: "Checking your Crossy sign-in\u2026",
         needsAccess: "Crossy needs permission to reach its servers to sign you in.",
-        finishInWindow: "Finish signing in in the window that opened, then reopen this popup."
+        finishInWindow: "Finish signing in in the window that opened, then reopen this popup.",
+        finishInTab: "Enter the code from your email in the tab that opened."
       },
       connect: {
         webAccount: (args) => "You're signed in to Crossy on the web as " + args.name + ".",
@@ -82,6 +88,8 @@
               return "Show Play in Crossy on The Guardian";
             case "nyt":
               return "Show Play in Crossy on The New York Times";
+            case "cellsWords":
+              return "Show Play in Crossy on washingtonpost.com";
             default:
               return "Show Play in Crossy on this site";
           }
@@ -229,11 +237,80 @@
     return { kind: "aligned" };
   }
 
-  // src/auth/messages.ts
-  var AUTH_SIGN_IN = "crossy/auth/sign-in";
-  var AUTH_SILENT_SIGN_IN = "crossy/auth/silent-sign-in";
-  var AUTH_SIGN_OUT = "crossy/auth/sign-out";
-  var AUTH_TOKEN = "crossy/auth/token";
+  // src/settings.ts
+  var DEFAULT_API_BASE = "https://rest.crossy.party";
+  var DEFAULT_AUTH_BASE = "https://api.crossy.party";
+  var WEB_ORIGIN = "https://crossy.party";
+  function playIntentUrl(puzzleId) {
+    return `${WEB_ORIGIN}/puzzles?play=${encodeURIComponent(puzzleId)}`;
+  }
+  function appPlayUrl(puzzleId) {
+    return `crossy://play/${encodeURIComponent(puzzleId)}`;
+  }
+  function selectPlayUrl(userAgent) {
+    return /iP(hone|ad|od)/.test(userAgent) ? appPlayUrl : playIntentUrl;
+  }
+  var AUTH_CALLBACK_URL = `${WEB_ORIGIN}/auth/ext/callback`;
+  var EMAIL_PAGE_URL = `${WEB_ORIGIN}/auth/ext/email`;
+  var DEFAULT_PUBLISHABLE_KEY = "sb_publishable_Ms9_XHXO1KwRAbtxM0JrSA_drJ0r7Pd";
+  var OVERRIDES_KEY = "overrides";
+  async function loadOverrides() {
+    const stored = await chrome.storage.local.get(OVERRIDES_KEY);
+    const raw = stored[OVERRIDES_KEY];
+    if (typeof raw !== "object" || raw === null) return {};
+    const { apiBaseUrl, authBaseUrl, publishableKey } = raw;
+    const overrides = {};
+    if (typeof apiBaseUrl === "string" && apiBaseUrl !== "")
+      overrides.apiBaseUrl = apiBaseUrl;
+    if (typeof authBaseUrl === "string" && authBaseUrl !== "")
+      overrides.authBaseUrl = authBaseUrl;
+    if (typeof publishableKey === "string" && publishableKey !== "")
+      overrides.publishableKey = publishableKey;
+    return overrides;
+  }
+  async function loadBases(dev) {
+    const overrides = dev ? await loadOverrides() : {};
+    return {
+      apiBaseUrl: overrides.apiBaseUrl ?? DEFAULT_API_BASE,
+      authBaseUrl: overrides.authBaseUrl ?? DEFAULT_AUTH_BASE,
+      publishableKey: overrides.publishableKey ?? DEFAULT_PUBLISHABLE_KEY
+    };
+  }
+  function originPattern(baseUrl) {
+    const parsed = new URL(baseUrl);
+    return `${parsed.protocol}//${parsed.hostname}/*`;
+  }
+  function requestOriginPermissions(baseUrls) {
+    const origins = baseUrls.map(originPattern);
+    return chrome.permissions.request({ origins });
+  }
+  function signInOrigins(method, bases2) {
+    const servers = [bases2.authBaseUrl, bases2.apiBaseUrl];
+    return method === "email" ? [...servers, WEB_ORIGIN] : servers;
+  }
+  var PUZZLE_SITE_ORIGINS = [
+    "https://www.nytimes.com/*",
+    "https://www.theguardian.com/*",
+    "https://theguardian.com/*",
+    "https://*.amuselabs.com/*",
+    "https://www.washingtonpost.com/*"
+  ];
+  function requestPuzzleSitePermissions() {
+    return chrome.permissions.request({ origins: [...PUZZLE_SITE_ORIGINS] });
+  }
+  function hasPuzzleSitePermissions() {
+    return chrome.permissions.contains({ origins: [...PUZZLE_SITE_ORIGINS] });
+  }
+
+  // src/auth/flow.ts
+  var SUPABASE_PROVIDER = {
+    discord: "discord",
+    apple: "apple",
+    hisbaan: "custom:hisbaan"
+  };
+  function isSignInMethod(value) {
+    return value === "email" || typeof value === "string" && Object.hasOwn(SUPABASE_PROVIDER, value);
+  }
 
   // src/auth/store.ts
   var SESSION_KEY = "authSession";
@@ -243,6 +320,13 @@
       get: (key) => chrome.storage.local.get(key),
       set: (items) => chrome.storage.local.set(items),
       remove: (key) => chrome.storage.local.remove(key)
+    };
+  }
+  function chromeSessionArea() {
+    return {
+      get: (key) => chrome.storage.session.get(key),
+      set: (items) => chrome.storage.session.set(items),
+      remove: (key) => chrome.storage.session.remove(key)
     };
   }
   async function loadSession(area) {
@@ -268,10 +352,31 @@
     if (typeof raw !== "object" || raw === null) return null;
     const w = raw;
     if (typeof w.userId !== "string" || w.userId === "") return null;
-    if (w.provider !== "discord" && w.provider !== "apple") return null;
+    if (!isSignInMethod(w.provider)) return null;
     if (typeof w.displayName !== "string") return null;
     return { userId: w.userId, provider: w.provider, displayName: w.displayName };
   }
+
+  // src/auth/email.ts
+  var ATTEMPT_KEY = "emailAttempt";
+  var ATTEMPT_TTL_MS = 60 * 60 * 1e3;
+  async function loadAttempt(area, nowMs) {
+    const raw = (await area.get(ATTEMPT_KEY))[ATTEMPT_KEY];
+    if (typeof raw !== "object" || raw === null) return null;
+    const { tabId, startedAtMs } = raw;
+    if (typeof tabId !== "number" || typeof startedAtMs !== "number") return null;
+    return nowMs - startedAtMs <= ATTEMPT_TTL_MS ? { tabId, startedAtMs } : null;
+  }
+  async function emailAttemptWaiting(area, nowMs) {
+    return await loadAttempt(area, nowMs) !== null;
+  }
+
+  // src/auth/messages.ts
+  var AUTH_SIGN_IN = "crossy/auth/sign-in";
+  var AUTH_SILENT_SIGN_IN = "crossy/auth/silent-sign-in";
+  var AUTH_SIGN_OUT = "crossy/auth/sign-out";
+  var AUTH_TOKEN = "crossy/auth/token";
+  var AUTH_EMAIL_START = "crossy/auth/email-start";
 
   // src/popup-silent.ts
   function failAfter(ms, setTimeoutFn) {
@@ -321,9 +426,12 @@
     }
   }
 
+  // src/cells-words/detect.ts
+  var GAME_PATH = "/games-static/games-crossword/";
+
   // src/pill/toggle.ts
   var PILL_DISABLED_KEY = "pillDisabled";
-  var SITES = ["guardian", "nyt"];
+  var SITES = ["guardian", "nyt", "cells-words"];
   function parsePillDisabled(raw) {
     if (typeof raw !== "object" || raw === null) return {};
     const disabled = {};
@@ -357,6 +465,9 @@
     }
     if (host === "www.nytimes.com" && parsed.pathname.startsWith("/crosswords/game/")) {
       return "nyt";
+    }
+    if (host === "www.washingtonpost.com" && (/^\/games\/crossword(\/|$)/.test(parsed.pathname) || parsed.pathname.startsWith(GAME_PATH))) {
+      return "cells-words";
     }
     return null;
   }
@@ -427,66 +538,6 @@
     }
   }
 
-  // src/settings.ts
-  var DEFAULT_API_BASE = "https://rest.crossy.party";
-  var DEFAULT_AUTH_BASE = "https://api.crossy.party";
-  var WEB_ORIGIN = "https://crossy.party";
-  function playIntentUrl(puzzleId) {
-    return `${WEB_ORIGIN}/puzzles?play=${encodeURIComponent(puzzleId)}`;
-  }
-  function appPlayUrl(puzzleId) {
-    return `crossy://play/${encodeURIComponent(puzzleId)}`;
-  }
-  function selectPlayUrl(userAgent) {
-    return /iP(hone|ad|od)/.test(userAgent) ? appPlayUrl : playIntentUrl;
-  }
-  var AUTH_CALLBACK_URL = `${WEB_ORIGIN}/auth/ext/callback`;
-  var DEFAULT_PUBLISHABLE_KEY = "sb_publishable_Ms9_XHXO1KwRAbtxM0JrSA_drJ0r7Pd";
-  var OVERRIDES_KEY = "overrides";
-  async function loadOverrides() {
-    const stored = await chrome.storage.local.get(OVERRIDES_KEY);
-    const raw = stored[OVERRIDES_KEY];
-    if (typeof raw !== "object" || raw === null) return {};
-    const { apiBaseUrl, authBaseUrl, publishableKey } = raw;
-    const overrides = {};
-    if (typeof apiBaseUrl === "string" && apiBaseUrl !== "")
-      overrides.apiBaseUrl = apiBaseUrl;
-    if (typeof authBaseUrl === "string" && authBaseUrl !== "")
-      overrides.authBaseUrl = authBaseUrl;
-    if (typeof publishableKey === "string" && publishableKey !== "")
-      overrides.publishableKey = publishableKey;
-    return overrides;
-  }
-  async function loadBases(dev) {
-    const overrides = dev ? await loadOverrides() : {};
-    return {
-      apiBaseUrl: overrides.apiBaseUrl ?? DEFAULT_API_BASE,
-      authBaseUrl: overrides.authBaseUrl ?? DEFAULT_AUTH_BASE,
-      publishableKey: overrides.publishableKey ?? DEFAULT_PUBLISHABLE_KEY
-    };
-  }
-  function originPattern(baseUrl) {
-    const parsed = new URL(baseUrl);
-    return `${parsed.protocol}//${parsed.hostname}/*`;
-  }
-  function requestOriginPermissions(baseUrls) {
-    const origins = baseUrls.map(originPattern);
-    return chrome.permissions.request({ origins });
-  }
-  var PUZZLE_SITE_ORIGINS = [
-    "https://www.nytimes.com/*",
-    "https://www.theguardian.com/*",
-    "https://theguardian.com/*",
-    "https://*.amuselabs.com/*",
-    "https://www.washingtonpost.com/*"
-  ];
-  function requestPuzzleSitePermissions() {
-    return chrome.permissions.request({ origins: [...PUZZLE_SITE_ORIGINS] });
-  }
-  function hasPuzzleSitePermissions() {
-    return chrome.permissions.contains({ origins: [...PUZZLE_SITE_ORIGINS] });
-  }
-
   // src/popup.ts
   var bases;
   var identityEl = document.getElementById("identity");
@@ -502,9 +553,13 @@
   );
   var popup = browserExtension.popup;
   applyPageText(document, common.appName, popupText());
-  var PROVIDERS = [
-    { provider: "discord", tone: "primary" },
-    { provider: "apple", tone: "quiet" }
+  var FIRST_WAYS = [
+    { method: "discord", tone: "primary" },
+    { method: "apple", tone: "quiet" }
+  ];
+  var OTHER_WAYS = [
+    { method: "hisbaan", tone: "quiet" },
+    { method: "email", tone: "quiet" }
   ];
   var SILENT_TIMEOUT_MS = 4e3;
   function showResult(text, isError) {
@@ -526,12 +581,11 @@
       (message, options) => options === void 0 ? chrome.tabs.sendMessage(tabId, message) : chrome.tabs.sendMessage(tabId, message, options)
     );
   }
-  function startSignIn(provider, signOutFirst) {
+  function startSignIn(method, signOutFirst) {
     void (async () => {
-      const granted = await requestOriginPermissions([
-        bases.authBaseUrl,
-        bases.apiBaseUrl
-      ]);
+      const granted = await requestOriginPermissions(
+        signInOrigins(method, bases)
+      );
       if (!granted) {
         statusEl.textContent = popup.signIn.needsAccess;
         return;
@@ -539,10 +593,18 @@
       if (signOutFirst) {
         await chrome.runtime.sendMessage({ type: AUTH_SIGN_OUT });
       }
+      if (method === "email") {
+        statusEl.textContent = popup.signIn.finishInTab;
+        const opened = await chrome.runtime.sendMessage({
+          type: AUTH_EMAIL_START
+        });
+        if (!opened.ok) statusEl.textContent = signInFailureLine(opened.reason);
+        return;
+      }
       statusEl.textContent = popup.signIn.finishInWindow;
       const reply = await chrome.runtime.sendMessage({
         type: AUTH_SIGN_IN,
-        provider
+        provider: method
       });
       if (reply.ok) {
         void init();
@@ -551,26 +613,47 @@
       }
     })();
   }
-  function signInButton(label, tone, provider, signOutFirst = false) {
+  function signInButton(label, tone, method, signOutFirst = false) {
     const button = document.createElement("button");
     button.className = tone;
     button.textContent = label;
-    button.addEventListener("click", () => startSignIn(provider, signOutFirst));
+    button.addEventListener("click", () => startSignIn(method, signOutFirst));
     return button;
   }
-  function renderSignedOut() {
-    identityEl.textContent = "";
-    statusEl.textContent = popup.signIn.prompt;
-    showResult("", false);
-    alignNoteEl.replaceChildren();
-    const buttons = PROVIDERS.map(
-      ({ provider, tone }) => signInButton(
-        arrival.welcome.continueWith({ provider }),
+  function wayButtons(ways) {
+    return ways.map(
+      ({ method, tone }) => signInButton(
+        arrival.welcome.continueWith({ provider: method }),
         tone,
-        provider
+        method
       )
     );
-    actionsEl.replaceChildren(...buttons);
+  }
+  function quietLink(label, onClick) {
+    const link = document.createElement("button");
+    link.className = "linklike";
+    link.textContent = label;
+    link.addEventListener("click", onClick);
+    return link;
+  }
+  function renderSignedOut(line = popup.signIn.prompt) {
+    identityEl.textContent = "";
+    statusEl.textContent = line;
+    showResult("", false);
+    alignNoteEl.replaceChildren();
+    actionsEl.replaceChildren(
+      ...wayButtons(FIRST_WAYS),
+      quietLink(arrival.welcome.anotherWay, renderOtherWays)
+    );
+  }
+  function renderOtherWays() {
+    statusEl.textContent = arrival.welcome.anotherWayHint;
+    const ways = wayButtons(OTHER_WAYS);
+    actionsEl.replaceChildren(
+      ...ways,
+      quietLink(arrival.email.back, () => renderSignedOut())
+    );
+    ways[0]?.focus();
   }
   function renderConnect(state) {
     identityEl.textContent = "";
@@ -582,10 +665,7 @@
       "primary",
       state.provider
     );
-    const other = document.createElement("button");
-    other.className = "linklike";
-    other.textContent = popup.connect.otherAccount;
-    other.addEventListener("click", () => renderSignedOut());
+    const other = quietLink(popup.connect.otherAccount, () => renderSignedOut());
     actionsEl.replaceChildren(cont, other);
   }
   function renderAlignNote(state) {
@@ -778,6 +858,10 @@
         email: session.email
       });
       renderAlignNote(state);
+      return;
+    }
+    if (await emailAttemptWaiting(chromeSessionArea(), Date.now())) {
+      renderSignedOut(popup.signIn.finishInTab);
       return;
     }
     silentInFlight = true;

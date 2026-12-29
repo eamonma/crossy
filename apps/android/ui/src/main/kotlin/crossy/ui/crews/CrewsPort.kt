@@ -7,6 +7,7 @@ package crossy.ui.crews
 import crossy.protocol.APIErrorCode
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.Crew
+import crossy.protocol.CrewAndPuzzle
 import crossy.protocol.CrewGames
 import crossy.protocol.CrewLink
 import crossy.protocol.CrewLinkView
@@ -67,10 +68,17 @@ interface CrewsPort {
 
     /** The crew's solved puzzles where they lie round its table. A null [before] is the last laid. */
     suspend fun crewTiles(crewId: String, before: Int?): CrewsAnswer<CrewTiles>
-    suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<Crew>
+    suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<CrewAndPuzzle>
 
-    /** Whoever could not be asked is not in the answer, and the server does not say why. */
-    suspend fun addPeople(crewId: String, body: AddPeopleRequest): CrewsAnswer<Crew>
+    /** Whoever could not be asked is not in the answer, and the server does not say why. With nobody named it adds
+     *  the room's puzzle to the crew and does nothing else. */
+    suspend fun addPeople(crewId: String, body: AddPeopleRequest): CrewsAnswer<CrewAndPuzzle>
+
+    /** Take a puzzle out of the crew. */
+    suspend fun removePuzzle(gameId: String, crewId: String): CrewsAnswer<Unit>
+
+    /** The room as the server has it now. */
+    suspend fun room(gameId: String): CrewsAnswer<CrewRoom>
     suspend fun nameCrew(crewId: String, name: String?): CrewsAnswer<Crew>
     suspend fun updateMe(crewId: String, body: CrewMeRequest): CrewsAnswer<Unit>
     suspend fun leave(crewId: String): CrewsAnswer<Unit>

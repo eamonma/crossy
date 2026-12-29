@@ -67,11 +67,16 @@ export async function keepNewCrew(
     const mine: Kept = {
       you: desk.you,
       crew: null,
-      asked: desk.api.make(name === null ? {} : { name }).then((answer) => {
-        if (answer.ok) mine.crew = answer.value;
-        else if (kept === mine) kept = null;
-        return answer;
-      }),
+      asked: desk.api
+        .make(name === null ? {} : { name })
+        .then((answer): Answer<Crew> => {
+          if (!answer.ok) {
+            if (kept === mine) kept = null;
+            return answer;
+          }
+          mine.crew = answer.value.crew;
+          return { ok: true, value: mine.crew };
+        }),
     };
     kept = mine;
   }

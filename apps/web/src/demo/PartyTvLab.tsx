@@ -31,13 +31,15 @@
 //                         `window.partyTvLab.show("6D" | null)` and `.play(row)` move it from a script.
 //
 // On the solve screen `window.partyTvLab.react("Mara", "🔥")` sends a reaction from that person on
-// their own square, and `react("Ivo", "🐐", "done")` on a square whose words are both full.
+// their own square, and `react("Ivo", "🐐", "done")` on a square whose words are both full;
+// `receive(frame)` hands the store any other frame a session would send: a person with a picture, a
+// check vote, the finish.
 //
 // The panel flips the two switches the way a member's phone would, by the room's notice. Reduced
 // motion follows the app's setting. No networking happens here.
 import { useEffect, useMemo, useState } from "react";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
-import type { ScreenOptions } from "@crossy/protocol";
+import type { ScreenOptions, ServerMessage } from "@crossy/protocol";
 import { PartyTv } from "../party/tv/PartyTv";
 import { buildShareUrl } from "../domain/invite";
 import { GameToolbar } from "../ui/GameToolbar";
@@ -135,6 +137,7 @@ function SolveLab({ params }: { params: URLSearchParams }) {
           step(): void;
           call(name: string, tag: string, at?: number): void;
           react(name: string, emoji: string, at?: "own" | "done"): void;
+          receive(frame: ServerMessage): void;
         };
       }
     ).partyTvLab = {
@@ -142,6 +145,7 @@ function SolveLab({ params }: { params: URLSearchParams }) {
       // A call to the room from someone in it (design/solve/FLARE.md F19).
       call: (name, tag, at) => callIn(room.store, room.puzzle, name, tag, at),
       react: (name, emoji, at) => room.react(name, emoji, at),
+      receive: (frame) => room.store.receive(frame),
     };
   }, [room]);
 

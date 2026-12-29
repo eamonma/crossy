@@ -19,6 +19,7 @@ import crossy.api.joinCrewSlop
 import crossy.api.joinInvitation
 import crossy.api.leaveCrew
 import crossy.api.makeCrew
+import crossy.api.removePuzzle
 import crossy.api.markInvitation
 import crossy.api.nameCrew
 import crossy.api.newCrewLink
@@ -32,6 +33,7 @@ import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewToken
 import crossy.protocol.InvitationMark
 import crossy.protocol.MakeCrewRequest
+import crossy.ui.crews.CrewRoom
 import crossy.ui.crews.CrewsAnswer
 import crossy.ui.crews.CrewsFailure
 import crossy.ui.crews.CrewsPort
@@ -54,6 +56,8 @@ internal class RealCrews(private val api: CrossyApiClient) : CrewsPort {
     override suspend fun crewTiles(crewId: String, before: Int?) = ask { crewTiles(crewId, before) }
     override suspend fun makeCrew(body: MakeCrewRequest) = ask { makeCrew(body) }
     override suspend fun addPeople(crewId: String, body: AddPeopleRequest) = ask { addPeople(crewId, body) }
+    override suspend fun removePuzzle(gameId: String, crewId: String) = ask { removePuzzle(crewId, gameId) }
+    override suspend fun room(gameId: String) = ask { CrewRoom.of(game(gameId)) }
     override suspend fun nameCrew(crewId: String, name: String?) = ask { nameCrew(crewId, name) }
     override suspend fun updateMe(crewId: String, body: CrewMeRequest) = ask { updateCrewMe(crewId, body) }
     override suspend fun leave(crewId: String) = ask { leaveCrew(crewId) }

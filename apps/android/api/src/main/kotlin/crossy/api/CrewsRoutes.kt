@@ -6,6 +6,7 @@ package crossy.api
 import crossy.api.CrossyApiClient.Endpoint
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.Crew
+import crossy.protocol.CrewAndPuzzle
 import crossy.protocol.CrewAnswer
 import crossy.protocol.CrewGames
 import crossy.protocol.CrewLink
@@ -26,7 +27,6 @@ import crossy.protocol.JoinedSlop
 import crossy.protocol.MakeCrewRequest
 import crossy.protocol.MarkInvitationRequest
 import crossy.protocol.NameCrewRequest
-import kotlinx.serialization.SerializationStrategy
 
 /** `GET /invitations`: the list with the tag to name next time, or that it is as that tag had it. */
 public sealed interface InvitationsRead {
@@ -61,23 +61,17 @@ public suspend fun CrossyApiClient.crewLinkView(token: CrewToken): CrewLinkView 
 
 /** `POST /crews`. Answers the crew these people already are, when there is one. `CREW_KEPT` carries the
  *  crew somebody has asked the caller into at this finish. */
-public suspend fun CrossyApiClient.makeCrew(body: MakeCrewRequest): Crew =
-    changed("POST", listOf("crews"), MakeCrewRequest.serializer(), body)
+public suspend fun CrossyApiClient.makeCrew(body: MakeCrewRequest): CrewAndPuzzle =
+    send(Endpoint("POST", listOf("crews"), body = encode(MakeCrewRequest.serializer(), body)), CrewAndPuzzle)
 
-/** `POST /crews/{id}/people`: ask people from a finished room into the crew. */
-public suspend fun CrossyApiClient.addPeople(crewId: String, body: AddPeopleRequest): Crew =
-    changed("POST", listOf("crews", crewId, "people"), AddPeopleRequest.serializer(), body)
+/** `POST /crews/{id}/people`: ask people from a finished room into the crew, and with nobody named add its puzzle
+ *  alone. */
+public suspend fun CrossyApiClient.addPeople(crewId: String, body: AddPeopleRequest): CrewAndPuzzle =
+    send(Endpoint("POST", listOf("crews", crewId, "people"), body = encode(AddPeopleRequest.serializer(), body)), CrewAndPuzzle)
 
 /** `PATCH /crews/{id}`. Null takes the name off. */
 public suspend fun CrossyApiClient.nameCrew(crewId: String, name: String?): Crew =
-    changed("PATCH", listOf("crews", crewId), NameCrewRequest.serializer(), NameCrewRequest(name))
-
-private suspend fun <T> CrossyApiClient.changed(
-    method: String,
-    path: List<String>,
-    type: SerializationStrategy<T>,
-    body: T,
-): Crew = send(Endpoint(method, path, body = encode(type, body)), CrewAnswer).crew
+    send(Endpoint("PATCH", listOf("crews", crewId), body = encode(NameCrewRequest.serializer(), NameCrewRequest(name))), CrewAnswer).crew
 
 /** `PATCH /crews/{id}/me`: the caller's own switch, or that home has said something. */
 public suspend fun CrossyApiClient.updateCrewMe(crewId: String, body: CrewMeRequest) {
@@ -92,6 +86,11 @@ public suspend fun CrossyApiClient.leaveCrew(crewId: String) {
 /** `DELETE /crews/{id}/people/{userId}`: remove a person, or take a question back. */
 public suspend fun CrossyApiClient.removePerson(crewId: String, userId: String) {
     sendNoContent(Endpoint("DELETE", listOf("crews", crewId, "people", userId)))
+}
+
+/** `DELETE /crews/{id}/games/{gameId}`: take a puzzle out of the crew. The same again when it is not in it. */
+public suspend fun CrossyApiClient.removePuzzle(crewId: String, gameId: String) {
+    sendNoContent(Endpoint("DELETE", listOf("crews", crewId, "games", gameId)))
 }
 
 /** `POST /crews/{id}/link`: a new link. The old one stops at once. */

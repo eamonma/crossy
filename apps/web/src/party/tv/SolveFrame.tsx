@@ -20,6 +20,7 @@ import { Copy } from "@crossy/copy/web";
 import type { Clue, Puzzle } from "../../domain/types";
 import { buildShareUrl } from "../../domain/invite";
 import { ClueText } from "../../ui/ClueText";
+import { FacePhoto } from "../../ui/FacePhoto";
 import { richParts } from "../../ui/richText";
 import type { GameStore } from "../../store/gameStore";
 import { LiveBoard } from "./LiveBoard";
@@ -299,6 +300,7 @@ function Row({
   const face = (
     <span className="tv-roll-face" data-glow={m.glow} aria-hidden>
       {m.initial}
+      <FacePhoto avatarUrl={m.avatarUrl} />
     </span>
   );
   if (lit === null)

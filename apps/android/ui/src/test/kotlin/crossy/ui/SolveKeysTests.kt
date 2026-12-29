@@ -239,32 +239,43 @@ class SolveKeysTests {
     }
 
     @Test
-    fun `escape cancels an open entry, sending nothing, the cursor in place, R12`() {
+    fun `escape writes an open entry and steps on, in ink or pencil, R12`() {
         for (pencil in listOf(false, true)) {
             val h = Harness(puzzle)
-            h.selection = GridSelection(3, isAcross = true)
+            h.values[0] = "HEART"
             h.mode = KeyMode(pencil = pencil)
             h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
-            h.type("he")
+            h.type("sp")
             assertTrue(h.key(HardwareKey.Escape), "Escape is the entry's")
             assertEquals(null, h.mode.rebus)
-            assertTrue(h.places.isEmpty() && h.clears.isEmpty(), "pencil $pencil")
-            assertEquals(GridSelection(3, isAcross = true), h.selection)
+            assertEquals(listOf(Triple(0, "SP", pencil)), h.places)
+            assertEquals(GridSelection(1, isAcross = true), h.selection)
         }
     }
 
     @Test
-    fun `escape over a filled square leaves it holding what it held, R12`() {
+    fun `escape on an unchanged or emptied entry writes nothing, the cursor in place, R14 R16`() {
+        for (emptied in listOf(false, true)) {
+            val h = Harness(puzzle)
+            h.values[0] = "HEART"
+            h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
+            if (emptied) h.key(HardwareKey.Backspace)
+            assertTrue(h.key(HardwareKey.Escape))
+            assertEquals(null, h.mode.rebus)
+            assertTrue(h.places.isEmpty() && h.clears.isEmpty(), "emptied $emptied")
+            assertEquals(GridSelection(0, isAcross = true), h.selection)
+        }
+    }
+
+    @Test
+    fun `escape in a frozen room closes the entry, writing nothing, R17`() {
         val h = Harness(puzzle)
-        h.values[0] = "HEART"
         h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
-        h.type("sp")
-        assertEquals("SP", h.letters)
-        h.key(HardwareKey.Escape)
+        h.type("he")
+        h.frozen = true
+        assertTrue(h.key(HardwareKey.Escape))
         assertEquals(null, h.mode.rebus)
         assertTrue(h.places.isEmpty() && h.clears.isEmpty())
-        assertEquals("HEART", h.values[0])
-        assertEquals(GridSelection(0, isAcross = true), h.selection)
     }
 
     @Test

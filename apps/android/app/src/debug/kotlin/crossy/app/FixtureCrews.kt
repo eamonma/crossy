@@ -7,6 +7,10 @@ package crossy.app
 import crossy.protocol.APIErrorCode
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.Crew
+import crossy.protocol.CrewAndPuzzle
+import crossy.protocol.PuzzleIn
+import crossy.protocol.RoomCrew
+import crossy.ui.crews.CrewRoom
 import crossy.protocol.CrewBrief
 import crossy.protocol.CrewGames
 import crossy.protocol.CrewInvitations
@@ -176,7 +180,8 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
         val by = crew.people.filter { !it.asked }.take(4).map { it.userId }
         val games = if (crew.lastSolvedAt == null) emptyList() else
             listOf(Triple("Small Hours", 48.0, 2460.0), Triple("The Night Bus", 190.0, 4320.0), Triple("Second Breakfast", 260.0, 380.0))
-                .map { (title, ago, seconds) -> CrewPuzzleSolved(face("s-$title", title), CrewSolve(seconds, by, 0), time(ago), open = true) }
+                .map { (title, ago, seconds) -> CrewPuzzleSolved(face("s-$title", title), CrewSolve(seconds, by, 0), time(ago), open = true, canRemovePuzzle = title != "The Night Bus") }
+                .filter { it.face.gameId !in takenOut }
         return CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/mM3nq0aVt8Lx2cYb7RkQzA"), games, null))
     }
 
@@ -201,12 +206,41 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
         Crew(
             CrewBrief("made-$made", body.name, listOf(me) + people), YOU, YOU, Crew.You(CrewInvitations.On, people.map { it.userId }),
             emptyList(), lastSolvedAt = body.fromGameId?.let { time(0.0) },
-        ).also { crewList = listOf(it) + crewList }
+        ).also { crewList = listOf(it) + crewList }.let { CrewAndPuzzle(it, put(body.fromGameId, it)) }
     }
 
-    override suspend fun addPeople(crewId: String, body: AddPeopleRequest): CrewsAnswer<Crew> {
+    /** The crew each room's puzzle was added to, by game. */
+    private val puzzles = HashMap<String, String>()
+    private val takenOut = HashSet<String>()
+
+    /** How a press to add a puzzle goes: one, first (another crew was before), not, or no answer at all. */
+    var adds: String = "one"
+
+    /** A puzzle in no crew joins this one. */
+    private fun put(gameId: String?, crew: Crew): PuzzleIn {
+        if (gameId == null || adds == "not") return PuzzleIn.Nowhere
+        val first = if (adds == "first") crewList.firstOrNull { it.crewId != crew.crewId } else null
+        val has = crewList.firstOrNull { it.crewId == puzzles[gameId] } ?: first ?: crew
+        puzzles[gameId] = has.crewId
+        return PuzzleIn.InCrew(RoomCrew(has.brief, canRemovePuzzle = true))
+    }
+
+    override suspend fun removePuzzle(gameId: String, crewId: String) = soon {
+        puzzles.remove(gameId, crewId)
+        takenOut += gameId
+        Unit
+    }
+
+    override suspend fun room(gameId: String) =
+        soon { CrewRoom(crewList.firstOrNull { it.crewId == puzzles[gameId] }?.let { RoomCrew(it.brief, canRemovePuzzle = true) }) }
+
+    override suspend fun addPeople(crewId: String, body: AddPeopleRequest): CrewsAnswer<CrewAndPuzzle> {
         delay(250)
-        return change(crewId) { crew -> crew.copy(brief = crew.brief.copy(people = crew.people + body.people.map { asked(it, 9) })) }
+        if (adds == "offline") return CrewsAnswer.Failed(CrewsFailure(CrewsFailure.Why.Offline))
+        return when (val now = change(crewId) { crew -> crew.copy(brief = crew.brief.copy(people = crew.people + body.people.map { asked(it, 9) })) }) {
+            is CrewsAnswer.Got -> CrewsAnswer.Got(CrewAndPuzzle(now.value, put(body.fromGameId, now.value)))
+            is CrewsAnswer.Failed -> now
+        }
     }
 
     override suspend fun nameCrew(crewId: String, name: String?): CrewsAnswer<Crew> {

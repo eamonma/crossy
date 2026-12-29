@@ -3,13 +3,13 @@
 <resources>
     <!-- The one line under the Crossy wordmark on the sign-in screen, saying what the app is. Retired on iOS (owner ruling 2026-12-13), where Crosstopher and the wordmark open the screen with no line. -->
     <string name="arrival_welcome_tagline">Crosswords you solve together.</string>
-    <!-- Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple. -->
+    <!-- Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup. -->
     <string name="arrival_welcome_continue_with__apple">Continue with Apple</string>
     <string name="arrival_welcome_continue_with__discord">Continue with Discord</string>
     <string name="arrival_welcome_continue_with__hisbaan">Continue with Hisbaan</string>
     <string name="arrival_welcome_continue_with__email">Continue with email</string>
     <string name="arrival_welcome_continue_with__other">Continue</string>
-    <!-- Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code. -->
+    <!-- Quiet link under the sign-in buttons, and in the browser extension's popup. It shows the other ways to sign in, Hisbaan and an email code. -->
     <string name="arrival_welcome_another_way">Continue another way</string>
     <!-- Shown on the sign-in screen, or in the browser extension's popup, when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again. -->
     <string name="arrival_welcome_sign_in_failed">Sign-in didn\'t finish. Try again.</string>
@@ -29,7 +29,7 @@
     <string name="arrival_email_send">Send code</string>
     <!-- Label of the Send code button while the email is being sent. -->
     <string name="arrival_email_sending">Sending…</string>
-    <!-- Button under Send code that returns to the sign-in buttons. -->
+    <!-- Button that returns to the first sign-in buttons. Under Send code on Android, under the other ways to sign in in the browser extension's popup. -->
     <string name="arrival_email_back">Back</string>
     <!-- Shown on the email step when the code could not be sent. -->
     <string name="arrival_email_error_send_failed">Couldn\'t send the code. Check the address and try again.</string>

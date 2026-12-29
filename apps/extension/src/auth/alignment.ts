@@ -6,7 +6,7 @@
 // the web library is scoped to the web account, so a mismatch means ingested puzzles
 // never appear where the user plays. This computes which of four popup states to show.
 
-import type { Provider } from "./flow";
+import type { SignInMethod } from "./flow";
 import type { WebIdentity } from "./messages";
 
 export type AlignmentState =
@@ -15,7 +15,7 @@ export type AlignmentState =
   /** Signed out, but the web app is signed in: offer one-click "continue as <name>". */
   | {
       readonly kind: "connect";
-      readonly provider: Provider;
+      readonly provider: SignInMethod;
       readonly name: string;
     }
   /** Signed in, and either matching the web account or with no web account to compare. */
@@ -23,7 +23,7 @@ export type AlignmentState =
   /** Signed in as a DIFFERENT account than the web app: warn and offer to switch. */
   | {
       readonly kind: "mismatch";
-      readonly provider: Provider;
+      readonly provider: SignInMethod;
       readonly name: string;
     };
 

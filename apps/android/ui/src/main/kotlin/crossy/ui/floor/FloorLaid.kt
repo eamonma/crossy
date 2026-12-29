@@ -20,6 +20,8 @@ internal class FloorLaid private constructor(
     val plan: FloorPlan,
     /** In the plan's order. Null for one whose colours have not come: a white slab in its place. */
     val puzzles: List<FloorPuzzle?>,
+    /** What it was laid from, by number, so that what is said of a puzzle is said of the one that is drawn. */
+    val tiles: Map<Int, CrewTile> = emptyMap(),
 ) {
     /** How a puzzle is in the hand. Read here, away from the main thread, as all of that file is. */
     val inHand = FloorInHand(tips = Numbers.hand.tips, half = (Numbers.held.half * Numbers.held.shows).toFloat())
@@ -30,7 +32,7 @@ internal class FloorLaid private constructor(
         FloorWorld.Standing(puzzle.lead!!.kind, i, spot)
     }
 
-    override fun equals(other: Any?) = other is FloorLaid && other.plan == plan && other.puzzles == puzzles
+    override fun equals(other: Any?) = other is FloorLaid && other.plan == plan && other.puzzles == puzzles && other.tiles == tiles
     override fun hashCode() = plan.hashCode()
 
     /** The animals on the floor with so many of the puzzles shown: one of each kind. */
@@ -41,12 +43,14 @@ internal class FloorLaid private constructor(
         /** [known] is a plan of the same stones, to use again. */
         fun of(stones: List<CrewStone>, tiles: Map<Int, CrewTile>, known: FloorPlan? = null): FloorLaid {
             val places = stones.map { FloorStone(it.number, it.x, it.y, it.cols, it.rows) }
-            return of(places, places.map { stone -> tiles[stone.number]?.let { puzzleOf(it, stone) } }, known)
+            return FloorLaid(known.of(places), places.map { stone -> tiles[stone.number]?.let { puzzleOf(it, stone) } }, tiles)
         }
 
         @JvmName("ofPuzzles")
         fun of(stones: List<FloorStone>, puzzles: List<FloorPuzzle?>, known: FloorPlan? = null): FloorLaid =
-            FloorLaid(known?.takeIf { it.stones == stones } ?: FloorPlan(stones), puzzles)
+            FloorLaid(known.of(stones), puzzles)
+
+        private fun FloorPlan?.of(stones: List<FloorStone>): FloorPlan = this?.takeIf { it.stones == stones } ?: FloorPlan(stones)
 
         /** Null for a tile that is not the size of its stone. */
         private fun puzzleOf(tile: CrewTile, stone: FloorStone): FloorPuzzle? {

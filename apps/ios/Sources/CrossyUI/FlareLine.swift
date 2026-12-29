@@ -26,6 +26,7 @@ public struct FlareLine: Equatable, Sendable {
         public let userId: String
         public let initial: String
         public let identity: IdentityColor
+        public let avatarUrl: String?
     }
 
     /// `clues` names the way back ("Back to 3 Down"), the word the viewer left.
@@ -59,7 +60,9 @@ public struct FlareLine: Equatable, Sendable {
             announcement: Copy.room.flare.announce(
                 names: joined, count: names.count, label: word.spokenName, clue: text),
             callers: showing.callers.map {
-                Puck(userId: $0.userId, initial: $0.initial, identity: $0.identity)
+                Puck(
+                    userId: $0.userId, initial: $0.initial, identity: $0.identity,
+                    avatarUrl: $0.avatarUrl)
             })
     }
 }

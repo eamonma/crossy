@@ -19,7 +19,12 @@ export const arrival = {
           return "Continue";
       }
     },
+    anotherWay: "Continue another way",
+    anotherWayHint: "Sign in with Hisbaan, or get a one-time code by email.",
     signInFailed: "Sign-in didn't finish. Try again.",
+  },
+  email: {
+    back: "Back",
   },
 } as const;
 
@@ -42,6 +47,7 @@ export const browserExtension = {
       checking: "Checking your Crossy sign-in…",
       needsAccess: "Crossy needs permission to reach its servers to sign you in.",
       finishInWindow: "Finish signing in in the window that opened, then reopen this popup.",
+      finishInTab: "Enter the code from your email in the tab that opened.",
     },
     connect: {
       webAccount: (args: { name: string }): string => "You're signed in to Crossy on the web as " + args.name + ".",
@@ -83,6 +89,8 @@ export const browserExtension = {
             return "Show Play in Crossy on The Guardian";
           case "nyt":
             return "Show Play in Crossy on The New York Times";
+          case "cellsWords":
+            return "Show Play in Crossy on washingtonpost.com";
           default:
             return "Show Play in Crossy on this site";
         }

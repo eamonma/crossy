@@ -210,18 +210,50 @@ class PlayerHandleTests {
     fun aDragScrubsOncePerRowItCrosses_thenReleasesOnce() {
         val r = Rig()
         val end = r.player.endRow
+        val at = r.player.centres.last()
         r.player.beginDrag(0.0)
-        r.player.drag(10.0)
+        r.player.dragTo(at - 10.0)
         assertTrue(r.touches.isEmpty(), "still on the end row: no scrub")
-        r.player.drag(30.0)
-        r.player.drag(35.0)
-        r.player.drag(100.0)
-        r.player.drag(101.0)
+        r.player.dragTo(at - 30.0)
+        r.player.dragTo(at - 35.0)
+        r.player.dragTo(at - 100.0)
+        r.player.dragTo(at - 101.0)
         assertEquals(listOf<Touch>(Touch.Scrub(end - 1), Touch.Scrub(end - 2)), r.touches)
-        r.player.endDrag(101.0, 0.5)
+        r.player.letGo(end - 2, 0.5)
         assertEquals(3, r.touches.size)
         assertEquals(Touch.Release(end - 2, PlayState.PAUSED), r.touches.last())
         assertEquals(end - 2, r.handle.row)
+    }
+
+    @Test
+    fun aThrowHasSaidItsRow_soTheRowsItCrossesSayNothing_andItLandsThere() {
+        val r = Rig()
+        val end = r.player.endRow
+        r.player.beginDrag(0.0)
+        r.player.letGo(0, 0.5)
+        val said = r.touches.size
+        for (row in end downTo 0) r.player.dragTo(r.player.centres[row])
+        assertEquals(said, r.touches.size)
+        assertEquals(0, r.player.currentRow(0.6), "a step counts from where it is going")
+        assertTrue(!r.player.atRestOnFinish(0.6))
+        r.player.landed(0.7)
+        assertEquals(Player.Motion.Still, r.player.motion)
+        assertEquals(r.player.centres[0], r.player.y)
+        assertEquals(said, r.touches.size)
+    }
+
+    @Test
+    fun aThrowCaughtInFlightGoesOnFromWhereItIs() {
+        val r = Rig()
+        r.player.beginDrag(0.0)
+        r.player.letGo(0, 0.5)
+        val here = r.player.centres.last() - 60.0
+        r.player.dragTo(here)
+        r.player.beginDrag(0.6)
+        assertEquals(here, r.player.y)
+        assertEquals(Player.Motion.Dragging, r.player.motion)
+        r.player.landed(0.7)
+        assertEquals(r.player.centres[rowNearest(r.player.centres, here)], r.player.y)
     }
 
     @Test
@@ -229,8 +261,8 @@ class PlayerHandleTests {
         val r = Rig()
         r.handle.play()
         r.player.beginDrag(12.0)
-        r.player.drag(-200.0)
-        r.player.endDrag(-200.0, 12.5)
+        r.player.dragTo(r.player.y + 200.0)
+        r.player.letGo(rowNearest(r.player.centres, r.player.y), 12.5)
         val release = r.touches.last()
         assertTrue(release is Touch.Release)
         assertEquals(Touch.Release(r.handle.row, PlayState.PAUSED), release)

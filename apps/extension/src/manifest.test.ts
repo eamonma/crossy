@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { toFirefoxManifest } from "./firefox-manifest";
-import { PUZZLE_SITE_ORIGINS } from "./settings";
+import { EMAIL_PAGE_URL, PUZZLE_SITE_ORIGINS } from "./settings";
 
 const read = (path: string): string =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -35,7 +35,7 @@ describe("manifest", () => {
     expect(manifest.background).toEqual({ service_worker: "background.js" });
   });
 
-  it("keeps pill surfaces top-level: only the adapters with no pill run all_frames (D22)", () => {
+  it("runs all_frames only where the puzzle sits in a frame (D22)", () => {
     const byEntry = new Map(manifest.content_scripts.map((s) => [s.js[0], s]));
     expect(byEntry.get("content.js")?.all_frames).toBeUndefined();
     expect(byEntry.get("nyt/content.js")?.all_frames).toBeUndefined();
@@ -107,6 +107,17 @@ describe("manifest", () => {
     expect(entry?.all_frames).toBeUndefined();
   });
 
+  it("runs the email script on the hosted email page alone, in no frame", () => {
+    const entry = manifest.content_scripts.find(
+      (s) => s.js[0] === "auth/email-content.js",
+    );
+    expect(entry).toEqual({
+      matches: [EMAIL_PAGE_URL],
+      js: ["auth/email-content.js"],
+      run_at: "document_start",
+    });
+  });
+
   it("commits the Chrome dev-id key; the Firefox transform strips it (owner warning)", () => {
     // Chrome derives the unpacked dev id from `key`; Firefox flags it and warns.
     expect(typeof manifest.key).toBe("string");
@@ -135,6 +146,22 @@ describe("manifest", () => {
         ),
         `${path} must be committed (docs/design/logo/app-icon/render-extension.sh)`,
       ).toBe(true);
+    }
+  });
+
+  it("draws each icon at its named size on a transparent ground, so one set serves light and dark toolbars", () => {
+    for (const size of [16, 32, 48, 128]) {
+      const png = readFileSync(
+        fileURLToPath(
+          new URL(`../public/icons/icon-${size}.png`, import.meta.url),
+        ),
+      );
+      // IHDR: width, height, then bit depth and colour type (6 is RGBA).
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
+        size,
+        size,
+      ]);
+      expect(png[25], `icon-${size}.png has an alpha channel`).toBe(6);
     }
   });
 

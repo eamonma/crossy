@@ -485,8 +485,15 @@ public data class GameView(
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val puzzleTitle: String? = null,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val puzzleAuthor: String? = null,
     /** The room's crew with its people, under the row's rule ([GameSummary.crew], §12d). */
-    @Serializable(with = CrewBriefOrAbsent::class) val crew: CrewBrief? = null,
+    @Serializable(with = RoomCrewOrAbsent::class) val crew: RoomCrew? = null,
+    /** Whether the game is over (§12), read as [ending]. An older server sends neither key, which null is not. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) internal val completedAt: String? = GameEnding.NOT_SENT,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) internal val abandonedAt: String? = GameEnding.NOT_SENT,
 ) {
+    /** Unsaid by an older server, and never taken for ongoing then (§14). */
+    public val ending: GameEnding
+        get() = if (completedAt == GameEnding.NOT_SENT || abandonedAt == GameEnding.NOT_SENT) GameEnding.Unsaid else GameEnding.of(completedAt, abandonedAt)
+
     /** One membership row on the view. `avatarUrl` is the same opaque nullable field the
      * participant carries (§4, §12), absent-optional: absent or null decodes to null and a null
      * re-encodes to an absent key, so a pre-avatar view round-trips byte-for-byte. */
@@ -496,6 +503,10 @@ public data class GameView(
         val role: Role,
         val joinedAt: String,
         val avatarUrl: String? = null,
+        /** Who they are on a finished board, once the game is over: what the welcome says of them (§12). Both
+         *  absent while it is being solved, and always from an older server; then the welcome alone says. */
+        val displayName: String? = null,
+        val color: String? = null,
     )
 
     /** Where to open the game's WebSocket (§2: `wss://{session-host}/games/{gameId}/ws`). */

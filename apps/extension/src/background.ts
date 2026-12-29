@@ -9,6 +9,7 @@ import { postPuzzle } from "./api";
 import { runPkceAttempt } from "./auth/attempt";
 import type { AuthCallbackRequest } from "./auth/callback";
 import { AUTH_CALLBACK, PendingCaptures } from "./auth/callback";
+import { EmailSignIn } from "./auth/email";
 import type { Provider } from "./auth/flow";
 import type { AuthTarget } from "./auth/gotrue";
 import { revokeSession } from "./auth/gotrue";
@@ -22,6 +23,9 @@ import type {
   WebSignalRequest,
 } from "./auth/messages";
 import {
+  AUTH_EMAIL_CODE,
+  AUTH_EMAIL_START,
+  AUTH_EMAIL_STATE,
   AUTH_SIGN_IN,
   AUTH_SIGN_OUT,
   AUTH_SILENT_SIGN_IN,
@@ -31,9 +35,10 @@ import {
 import type { RefreshOutcome } from "./auth/refresh";
 import { refreshStoredSession } from "./auth/refresh";
 import { needsRefresh, refreshAlarmWhenMs } from "./auth/session";
-import { SilentSignIn } from "./auth/silent";
+import { SilentSignIn, silentProviderFor } from "./auth/silent";
 import {
   chromeLocalArea,
+  chromeSessionArea,
   clearSession,
   loadSession,
   loadWebIdentity,
@@ -41,9 +46,10 @@ import {
 } from "./auth/store";
 import { warnDiagnostic } from "./diagnostic";
 import { buildEnvelope } from "./envelope";
-import { PLAY_REQUEST } from "./pill/messages";
+import { PILL_ASK, PILL_REPORT, PLAY_REQUEST } from "./pill/messages";
 import type { PlayReply, PlayRequest } from "./pill/messages";
 import { handlePlayRequest } from "./pill/play-handler";
+import { relayPill } from "./pill/relay";
 import { AUTH_CALLBACK_URL, loadBases, selectPlayUrl } from "./settings";
 
 // Firefox exposes the promise-based API on `browser`; Chrome promisifies `chrome`
@@ -54,12 +60,6 @@ const ext = typeof browser === "undefined" ? chrome : browser;
 const REFRESH_ALARM = "crossy/auth/refresh";
 /** The dev-auth storage key from before this design; cleared on update. */
 const LEGACY_SETTINGS_KEY = "settings";
-
-// The fallback provider for a silent attempt when no web account is stashed to steer
-// at. Discord keeps a live browser session across visits; Apple rarely does, and its
-// interactive button stays for it. interactive:false resolves fast when the provider
-// session is live and fails fast when it is not; the popup time-boxes its own wait.
-const SILENT_PROVIDER: Provider = "discord";
 
 const area = chromeLocalArea();
 
@@ -156,9 +156,48 @@ function randomBytes(out: Uint8Array): void {
 // stands down: two OAuth flows racing to persist a session would clobber each other.
 let interactiveInFlight = false;
 
+// The email attempt (auth/email.ts): a tab on the hosted page, and the code it hands over.
+/** Long enough to read that it worked; the page says the tab may be closed, should this not do it. */
+const EMAIL_TAB_LINGER_MS = 1200;
+/** Shorter than the page waits for its answer (apps/web extensionEmail/bridge.ts). */
+const EMAIL_VERIFY_TIMEOUT_MS = 20_000;
+
+const email = new EmailSignIn({
+  attempts: chromeSessionArea(),
+  sessions: area,
+  target: authTarget,
+  openTab: async (url) => (await ext.tabs.create({ url })).id,
+  showTab: async (tabId, url) => {
+    try {
+      const tab = await ext.tabs.update(tabId, { active: true, url });
+      if (tab === undefined) return false;
+      // Its window may be behind. iPhone Safari has no windows to raise.
+      await ext.windows?.update(tab.windowId, { focused: true });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  nowMs: () => Date.now(),
+  fetchFn: (input, init) =>
+    fetch(input, {
+      ...init,
+      signal: AbortSignal.timeout(EMAIL_VERIFY_TIMEOUT_MS),
+    }),
+  onSignedIn: (session, tabId) => {
+    armAlarm(session.expiresAt);
+    setTimeout(() => {
+      // Already closed by hand: nothing to do.
+      ext.tabs.remove(tabId).catch(() => undefined);
+    }, EMAIL_TAB_LINGER_MS);
+  },
+});
+
 async function signIn(provider: Provider): Promise<SignInReply> {
   interactiveInFlight = true;
   try {
+    // The person chose another way: a code typed later must not replace what this one signs in.
+    await email.cancel();
     const result = await runPkceAttempt(provider, {
       target: await authTarget(),
       area,
@@ -191,13 +230,13 @@ async function signIn(provider: Provider): Promise<SignInReply> {
  * while already signed in) live in SilentSignIn; the attempt itself is here.
  */
 const silent = new SilentSignIn({
-  interactiveInFlight: () => interactiveInFlight,
+  interactiveInFlight: async () =>
+    interactiveInFlight || (await email.waiting()),
   alreadySignedIn: async () => (await loadSession(area)) !== null,
   attempt: async () => {
-    // Steer at the web account's provider when one is stashed, so a silent success
-    // lands the SAME account the user plays as on the web; fall back to Discord.
-    const web = await loadWebIdentity(area);
-    const result = await runPkceAttempt(web?.provider ?? SILENT_PROVIDER, {
+    const provider = silentProviderFor(await loadWebIdentity(area));
+    if (provider === null) return { ok: false };
+    const result = await runPkceAttempt(provider, {
       target: await authTarget(),
       area,
       redirectUri: launcher.redirectUri,
@@ -294,9 +333,29 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
     void playFromPill(message as PlayRequest).then(sendResponse);
     return true;
   }
+  if (type === PILL_REPORT || type === PILL_ASK) {
+    void relayPill(message, sender, ext.runtime.id, {
+      toFrame: (tabId, frameId, sent) =>
+        ext.tabs.sendMessage(tabId, sent, { frameId }),
+    }).then(sendResponse);
+    return true;
+  }
   if (type === AUTH_SIGN_IN) {
     const { provider } = message as { provider: Provider };
     void signIn(provider).then(sendResponse);
+    return true;
+  }
+  if (type === AUTH_EMAIL_START) {
+    void email.start().then(sendResponse);
+    return true;
+  }
+  if (type === AUTH_EMAIL_STATE) {
+    void email.awaits(sender).then(sendResponse);
+    return true;
+  }
+  if (type === AUTH_EMAIL_CODE) {
+    const handed = message as { email?: unknown; code?: unknown };
+    void email.deliver(sender, handed.email, handed.code).then(sendResponse);
     return true;
   }
   if (type === AUTH_SILENT_SIGN_IN) {
@@ -330,6 +389,7 @@ ext.alarms.onAlarm.addListener((alarm) => {
 // Any other tab has no capture pending, so this is a no-op there.
 ext.tabs.onRemoved.addListener((tabId) => {
   pending.cancel(tabId);
+  void email.tabClosed(tabId);
 });
 
 async function rearm(): Promise<void> {

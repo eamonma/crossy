@@ -4,10 +4,9 @@ import crossy.protocol.APIErrorCode
 import crossy.protocol.Crew
 import crossy.protocol.CrewBrief
 import crossy.protocol.Role
+import crossy.protocol.RoomCrew
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
-import crossy.ui.crews.CrewChair.Stands.ASKED
-import crossy.ui.crews.CrewChair.Stands.UP
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -34,7 +33,7 @@ class FinishOfferModelTests {
         NextGame.Person(id, id.replaceFirstChar { it.uppercaseChar() }, avatarUrl = null, slot = slot, role = role)
 
     private fun room(vararg people: NextGame.Person, crew: CrewBrief? = null) =
-        FinishedRoom("g", "2026-12-22T19:58:00.000Z", people.toList(), crew)
+        FinishedRoom("g", "2026-12-22T19:58:00.000Z", "Tuesday Mini", people.toList(), CrewRoom(crew?.let { RoomCrew(it, canRemovePuzzle = false) }))
 
     private suspend fun TestScope.open(vararg list: Crew): FinishOfferModel {
         server.crewList = CrewsAnswer.Got(list.toList())
@@ -97,7 +96,6 @@ class FinishOfferModelTests {
         assertEquals(listOf("oskar"), offer.toAdd.map { it.userId })
         assertEquals("Add Oskar to Duo?", model.said(offer, room).title)
         assertEquals("Add Oskar", model.mainTitle(offer))
-        assertEquals(listOf(UP, UP, ASKED), model.chairs(offer, room).map { it.stands })
 
         server.made = CrewsAnswer.Got(
             Sample.crew("duo", "Duo", listOf(Sample.maya, Sample.theo, Sample.person("oskar", "Oskar", asked = true))),
@@ -113,13 +111,6 @@ class FinishOfferModelTests {
         // Adding somebody has already said whose the puzzle is.
         runCurrent()
         assertEquals(1, server.calls("add").size)
-    }
-
-    @Test
-    fun `somebody new takes a colour nobody in the crew has`() = runTest {
-        val model = open(Sample.crew("sun"))
-        val room = room(seat("maya"), seat("theo", slot = 1), seat("priya", slot = 2), seat("oskar", slot = 1), seat("lena", slot = 9))
-        assertEquals(listOf(0, 1, 2, 3, 9), model.chairs(model.offer(room)!!, room).map { it.slot })
     }
 
     @Test
@@ -156,7 +147,7 @@ class FinishOfferModelTests {
     fun `with somebody of the crew missing, the next game remembers who was here`() = runTest {
         val model = open(Sample.crew("sun"))
         val room = room(seat("maya"), seat("theo"))
-        assertEquals(NextGame("sun", NextGame.Finished("g", room.people)), model.next(model.offer(room)!!, room))
+        assertEquals(NextGame("sun", NextGame.Finished("g", room.people, "Tuesday Mini")), model.next(model.offer(room)!!, room))
     }
 
     @Test
@@ -183,13 +174,6 @@ class FinishOfferModelTests {
         val offer = model.offer(room) as FinishOffer.OfInvitation
         assertEquals("p", offer.row.id)
         assertNull(model.mainTitle(offer))
-    }
-
-    @Test
-    fun `an offer put away stays away`() = runTest {
-        val model = open(duo)
-        model.hide()
-        assertNull(model.offer(room(seat("maya"), seat("theo"))))
     }
 
     // Making a crew

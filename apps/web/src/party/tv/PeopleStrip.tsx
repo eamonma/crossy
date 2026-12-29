@@ -2,9 +2,9 @@
 // its person's colour, lit by the room's state (`data-glow`, tv.css), the name under it, and in a
 // finished room what each was like under that ("a wanderer", design/post-game/PERSONALITIES.md), one
 // line across the strip and never a number.
-import { useState } from "react";
 import type { CSSProperties } from "react";
 import { Copy } from "@crossy/copy/web";
+import { FacePhoto } from "../../ui/FacePhoto";
 import type { StripMember } from "./strip";
 
 export function PeopleStrip({
@@ -40,7 +40,10 @@ export function PeopleStrip({
           data-glow={m.glow}
           style={{ "--who": colorOf(m.color) } as CSSProperties}
         >
-          <Face member={m} />
+          <span className="tv-face" aria-hidden>
+            {m.initial}
+            <FacePhoto avatarUrl={m.avatarUrl} />
+          </span>
           <span className="tv-name">{m.name}</span>
           {said?.has(m.userId) === true && (
             <span className="tv-was">{said.get(m.userId)}</span>
@@ -51,19 +54,5 @@ export function PeopleStrip({
         <li className="tv-more">{Copy.room.overflow({ count: extra })}</li>
       )}
     </ul>
-  );
-}
-
-/** The face: the avatar over the coloured initial, which shows while it loads, when there is none
- * and when it fails (PROTOCOL.md section 4). */
-function Face({ member }: { member: StripMember }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <span className="tv-face" aria-hidden>
-      {member.initial}
-      {member.avatarUrl !== null && !failed && (
-        <img src={member.avatarUrl} alt="" onError={() => setFailed(true)} />
-      )}
-    </span>
   );
 }

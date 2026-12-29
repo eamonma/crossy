@@ -63,6 +63,10 @@ data class CelebrationGate(
     private val wasLiveOngoing: Boolean = false,
     private val fired: Boolean = false,
 ) {
+    /** This phone has seen the room being solved, so its finish is one to play. A finished room it has not was
+     *  opened finished: it has no ceremony (INV-3), and its board waits for its colours (FinishedOpening). */
+    val sawSolve: Boolean get() = wasLiveOngoing
+
     /** The gate after one observation, and whether the celebration fired on it. */
     data class Step(val gate: CelebrationGate, val fired: Boolean)
 

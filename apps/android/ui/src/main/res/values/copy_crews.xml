@@ -502,8 +502,6 @@
     <string name="crews_finish_next">Choose next puzzle</string>
     <!-- Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it. -->
     <string name="crews_finish_keep">Make a crew</string>
-    <!-- Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again. -->
-    <string name="crews_finish_close">Hide offer</string>
     <!-- Heading of the dialog that makes a crew of the people who solved a puzzle. -->
     <string name="crews_finish_name_title">Make a crew</string>
     <!-- Under the field for the crew's name. -->

@@ -38,6 +38,10 @@ import crossy.design.IdentityColor
 import crossy.design.IdentityRoster
 import crossy.protocol.DisplayName
 
+/** The widest any face is drawn: the one on the Profile page. A picture is decoded for this and no bigger, so a
+ *  wider face raises it. */
+val LARGEST_FACE: Dp = 96.dp
+
 /** A photo keeps a rim of its person's colour on every small face, so it never hides whose colour is whose
  *  (docs/design/brand.md, the people's colours). The room's faces, the crews' and the board's all keep it. */
 internal object PersonRim {

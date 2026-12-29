@@ -7,6 +7,7 @@
 
 package crossy.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -31,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,8 +48,8 @@ import androidx.compose.ui.unit.sp
 import crossy.design.RGBColor
 import crossy.ui.copy.Copy
 
-/** One caller as the line shows them: their initial on their colour. */
-data class FlareLinePerson(val userId: String, val initial: String, val colour: RGBColor)
+/** One caller as the line shows them: their picture once it has loaded, else their initial, on their colour. */
+data class FlareLinePerson(val userId: String, val initial: String, val colour: RGBColor, val avatarUrl: String?)
 
 /** What the line says and offers. [goTo] is null when the called word is already the viewer's word;
  *  [back] is the way back's label while it stands, else null. */
@@ -65,6 +67,7 @@ data class FlareLineContent(
 internal fun FlareLine(
     content: FlareLineContent,
     ground: GridGround,
+    avatars: RosterAvatars,
     onGo: () -> Unit,
     onBack: () -> Unit,
     onDismiss: () -> Unit,
@@ -103,7 +106,7 @@ internal fun FlareLine(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Pucks(content.people, ground)
+            Pucks(content.people, ground, avatars)
             // Who and where take what the way back and the cross leave. The names yield first: they
             // cut short before the label ever does, and the clue's text takes whatever is left.
             Row(
@@ -147,20 +150,29 @@ internal fun FlareLine(
     }
 }
 
+private val CALLER = 24.dp
+
 @Composable
-private fun Pucks(people: List<FlareLinePerson>, ground: GridGround) {
+private fun Pucks(people: List<FlareLinePerson>, ground: GridGround, avatars: RosterAvatars) {
     val paper = ground.board.cell.toColor()
     Row(horizontalArrangement = Arrangement.spacedBy((-6).dp), modifier = Modifier.clearAndSetSemantics {}) {
         for (person in people.take(3)) {
+            val avatar = avatars.bitmap(person.avatarUrl)
             Box(
                 Modifier
-                    .size(24.dp)
+                    .size(CALLER)
                     .clip(CircleShape)
                     .background(person.colour.toColor())
                     .border(1.5.dp, paper, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(person.initial, color = ground.initialInk(person.colour).toColor(), fontSize = fixedSp(11f), lineHeight = fixedSp(24f), fontWeight = FontWeight.Bold)
+                if (avatar != null) {
+                    Image(
+                        avatar, contentDescription = null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(CALLER - PersonRim.width(CALLER.value).dp * 2).clip(CircleShape),
+                    )
+                }
             }
         }
     }

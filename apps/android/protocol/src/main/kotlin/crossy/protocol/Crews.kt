@@ -92,6 +92,18 @@ public data class CrewBrief(
 internal fun readCrewBrief(o: JsonRead): CrewBrief =
     CrewBrief(o.string("crewId"), o.stringOrNull("name"), o.rows("people", ::readCrewPerson))
 
+/** `crew` of `GET /games/{id}`: the crew a room's puzzle is in, for somebody in it. */
+public data class RoomCrew(
+    val brief: CrewBrief,
+    /** The reader may take the puzzle out of the crew. False from a server that has no way to. */
+    val canRemovePuzzle: Boolean,
+) {
+    public val crewId: String get() = brief.crewId
+    public val people: List<CrewPerson> get() = brief.people
+}
+
+internal fun readRoomCrew(o: JsonRead): RoomCrew = RoomCrew(readCrewBrief(o), o.boolOrNull("canRemovePuzzle") ?: false)
+
 /** A crew by its name alone: on a row of `GET /games`, and for somebody removed from it. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -186,10 +198,12 @@ public data class CrewPuzzleSolved(
     val completedAt: String,
     /** The caller has a seat in the room and can go in. */
     val open: Boolean,
+    /** The caller may take the puzzle out of the crew. False from a server that has no way to. */
+    val canRemovePuzzle: Boolean = false,
 )
 
 private fun readCrewPuzzleSolved(o: JsonRead) =
-    CrewPuzzleSolved(readCrewPuzzleFace(o), readCrewSolve(o), o.time("completedAt"), o.bool("open"))
+    CrewPuzzleSolved(readCrewPuzzleFace(o), readCrewSolve(o), o.time("completedAt"), o.bool("open"), o.boolOrNull("canRemovePuzzle") ?: false)
 
 // MARK: - Crews
 
@@ -282,7 +296,32 @@ public data class CrewPage(
     })
 }
 
-/** `POST /crews`, `PATCH /crews/{id}`, `POST /crews/{id}/people`. */
+/** Which crew has the puzzle of a finished room. */
+public sealed interface PuzzleIn {
+    public data class InCrew(val crew: RoomCrew) : PuzzleIn
+
+    /** None that the caller is in. There may be another, and they are not told. */
+    public data object Nowhere : PuzzleIn
+
+    /** A server from before puzzles could be added by themselves does not say. */
+    public data object Unsaid : PuzzleIn
+}
+
+/** `POST /crews`, `POST /crews/{id}/people`. */
+public data class CrewAndPuzzle(
+    val crew: Crew,
+    /** Where the puzzle of `fromGameId` is now. Another press may have put it in another crew. */
+    val puzzleIn: PuzzleIn,
+) {
+    public companion object : ReceivedBody<CrewAndPuzzle>("CrewAndPuzzle", { o ->
+        CrewAndPuzzle(
+            o.body("crew", ::readCrew),
+            if (o.has("puzzleIn")) o.bodyOrNull("puzzleIn", ::readRoomCrew)?.let(PuzzleIn::InCrew) ?: PuzzleIn.Nowhere else PuzzleIn.Unsaid,
+        )
+    })
+}
+
+/** `PATCH /crews/{id}`. */
 public data class CrewAnswer(val crew: Crew) {
     public companion object : ReceivedBody<CrewAnswer>("CrewAnswer", { CrewAnswer(it.body("crew", ::readCrew)) })
 }
@@ -327,7 +366,7 @@ public data class MakeCrewRequest(
 @Serializable
 public data class AddPeopleRequest(
     val fromGameId: String,
-    /** May be empty: the room then joins the crew's puzzles and nobody is asked. */
+    /** May be empty: the puzzle then joins the crew's and nobody is asked. */
     val people: List<String>,
 )
 

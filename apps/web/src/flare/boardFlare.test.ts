@@ -11,8 +11,14 @@ const shown: FlareShown = {
   key: 1,
   clue: word,
   callers: [
-    { userId: "mara", name: "Mara", color: "#000000", cell: 8 },
-    { userId: "jun", name: "jun", color: "#000001", cell: 9 },
+    {
+      userId: "mara",
+      name: "Mara",
+      color: "#000000",
+      avatarUrl: null,
+      cell: 8,
+    },
+    { userId: "jun", name: "jun", color: "#000001", avatarUrl: null, cell: 9 },
   ],
   until: 5000,
   went: null,
