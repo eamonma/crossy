@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // When the invitations are asked for, and what an answer does before the server has heard it. Where
 // each thing shows is vectors/crews/placement.json; this holds the store to passing it the truth.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +12,8 @@ import type {
 import type { Moment } from "../net/moments";
 import type { AsksApi } from "../asks/api";
 import { askBy, roomOf } from "../asks/fixture";
+import { Dismissals } from "../asks/dismissals";
+import { latestOfEach } from "../asks/marks";
 import { askId } from "../asks/waiting";
 import {
   FAST_FOR_MS,
@@ -69,6 +72,7 @@ let couldAsk: boolean;
 let seen: Set<string>;
 let sawElsewhere: (() => void) | null;
 let crews: boolean;
+let dismissals: Dismissals;
 const ok = <T>(value: T) => Promise.resolve({ ok: true as const, value });
 const api = {
   invitations: vi.fn(() => ok({ list: answer, tag: '"1"' })),
@@ -96,6 +100,7 @@ const make = () =>
         return () => (sawElsewhere = null);
       },
     },
+    dismissals,
     quiet: (room) => room.muted || quiet.has(room.gameId),
     hidden: () => hidden,
     hiddenMoments: (to) => {
@@ -131,6 +136,7 @@ beforeEach(() => {
   full = true;
   couldAsk = true;
   crews = true;
+  dismissals = new Dismissals({ show: () => {}, hide: () => {} });
   quiet = new Set();
   seen = new Set();
   left = new Set();
@@ -413,6 +419,34 @@ describe("A24 somebody asked, anywhere on the site", () => {
     expect(invited(store)).toBeNull();
     store.putAsksAside(store.getSnapshot().asks.toast!);
     expect(invited(store)).toEqual({ id: "p2" });
+  });
+
+  it("A26: a dismissed clue is in no message, no count and no title, and Undo brings all of it back", async () => {
+    rooms = [roomOf("g1", [greg, ana]), roomOf("g2", [ana])];
+    const store = await started();
+    let undo = () => {};
+    dismissals = new Dismissals({
+      show: (_, line) => (undo = line.onUndo),
+      hide: () => {},
+    });
+    const again = await started();
+    store.putAsksAside([roomOf("g2", [ana])]);
+    again.settle();
+    const dismiss = (asks: readonly (typeof greg)[]) =>
+      dismissals.dismiss({
+        gameId: "g1",
+        clues: latestOfEach(asks),
+        send: () => Promise.resolve({ ok: true }),
+      });
+    dismiss([ana]);
+    expect(again.getSnapshot().asks.toast?.[0]?.asks).toEqual([greg]);
+    dismiss([greg]);
+    expect(asked(again)).toBeNull();
+    expect(again.getSnapshot().asks.count).toBe(1);
+    expect(again.getSnapshot().unseen).toBe(false);
+    undo();
+    expect(again.getSnapshot().asks.toast?.[0]?.asks).toEqual([greg]);
+    expect(again.getSnapshot().asks.count).toBe(2);
   });
 
   it("A21: muting a room is said at once, and taken back when it did not go through", async () => {

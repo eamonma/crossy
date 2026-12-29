@@ -103,6 +103,56 @@ test("a filled-in clue stays marked until its person has been on it, and the ser
   await expect(marks(a)).toHaveCount(0);
 });
 
+test("the person asked dismisses a clue, brings it back, and dismisses it for good, and whoever asked sees nothing of it (A22, A25, A26)", async () => {
+  const [host, other] = [await browser.newPage(), await browser.newPage()];
+  const game = await harness.createGame();
+  await openRoom(host, harness, game.gameId, game.hostToken);
+  await openRoom(other, harness, game.gameId, game.bToken);
+  await askTheOther(host, 12, "7 Across");
+  const line = other.locator("[data-ask-line]");
+  const small = other.locator("[data-ask-small]");
+  await expect(line).toContainText("asked you about 7 Across");
+
+  // Whole for 5 seconds, and then until the reader goes on solving. The key types all the same.
+  await other.waitForTimeout(5_200);
+  await expect(line).toBeVisible();
+  await square(other, 0).click();
+  await expect(line).toHaveCount(0);
+  await expect(small).toContainText("7A");
+  await small.click();
+  await expect(line).toBeVisible();
+
+  await line.getByRole("button", { name: "Dismiss 7 Across" }).click();
+  await expect(line).toHaveCount(0);
+  await expect(marks(other)).toHaveCount(0);
+  await other.getByRole("button", { name: "Undo" }).click();
+  await expect(marks(other)).toHaveCount(1);
+
+  const row = other.locator("li").filter({ has: marks(other) });
+  await row.hover();
+  await row.getByRole("button", { name: "Dismiss 7 Across" }).click();
+  await expect(marks(other)).toHaveCount(0);
+  // Leaving the page is the end of the time to undo it.
+  const read = other.waitForResponse(
+    (r) =>
+      r.request().method() === "GET" && /\/games\/[^/]+\/asks$/.test(r.url()),
+  );
+  await other.reload();
+  await read;
+  await expect
+    .poll(async () => {
+      const res = await fetch(`${harness.apiUrl}/games/${game.gameId}/asks`, {
+        headers: { authorization: `Bearer ${game.bToken}` },
+      });
+      return ((await res.json()) as { asks: unknown[] }).asks;
+    })
+    .toEqual([]);
+  await expect(marks(host)).toHaveCount(0);
+  await expect(host.locator("[data-ask-line]")).toHaveCount(0);
+  await host.close();
+  await other.close();
+});
+
 test("somebody on a crew's page is told there and by the tab, goes to the clue, and is not told again (A18, A24)", async () => {
   test.setTimeout(150_000);
   const greg = await harness.account("Greg Olsen");

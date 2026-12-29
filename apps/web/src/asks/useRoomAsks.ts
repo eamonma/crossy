@@ -5,6 +5,7 @@ import type { AskedNotice, ClueAsk } from "@crossy/protocol";
 import type { Clue, Puzzle } from "../domain/types";
 import type { GameStore } from "../store/gameStore";
 import type { AsksApi } from "./api";
+import { useNotDismissed } from "./dismissals";
 import { clueKey, latestVisit, notVisited, putAsk, readOver } from "./marks";
 import type { ClueKey } from "./marks";
 
@@ -48,13 +49,14 @@ export function useRoomAsks({
   /** Somebody asks now, while the room is open. */
   onAsked: (clue: Clue, ask: ClueAsk) => void;
 }) {
-  const [asks, setAsks] = useState(NONE);
+  const [all, setAsks] = useState(NONE);
+  const asks = useNotDismissed(gameId, all);
   /** The reader's own switch for the room, null until it is known. */
   const [muted, setMuted] = useState<boolean | null>(null);
   const told = useRef(onAsked);
   told.current = onAsked;
-  const held = useRef(asks);
-  held.current = asks;
+  const held = useRef(all);
+  held.current = all;
   // The clues the reader has been on, and those of them the server has not answered for (A13).
   const visits = useRef(new Map<ClueKey, string>());
   const unsent = useRef(new Map<ClueKey, Visit>());

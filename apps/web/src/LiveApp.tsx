@@ -1332,6 +1332,7 @@ export function LiveGame({
   );
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
+    asks.touched(e.key);
     // The menu of the clue the cursor is on (design/solve/ASKING.md A5). Before the gate below, since some
     // keyboards make the character with Option or AltGr.
     if (asks.keyDown(e)) {
@@ -2240,6 +2241,7 @@ export function LiveGame({
                       tabIndex={0}
                       onKeyDown={onKeyDown}
                       onKeyUp={onKeyUp}
+                      onPointerDownCapture={() => asks.touched()}
                       aria-label={Copy.solve.grid.focus}
                       aria-busy={awaitingFirstSync}
                     >
@@ -2326,18 +2328,23 @@ export function LiveGame({
                 <div data-place="tray" className={cn(TRAY_ROW, "relative")}>
                   {/* A call to the room lies over this row while it lasts (FlareLine), never in
                   the flow, so nothing moves; the tray steps out under it and back after. */}
-                  <div
-                    className="flare-tray"
-                    data-covered={flare.covered || asks.covered || undefined}
-                    inert={flare.covered || asks.covered}
-                  >
-                    <ReactionTray
-                      options={reactionSet.options}
-                      disabled={awaitingFirstSync}
-                      onReact={(emoji) => reactions.send(emoji, selection.cell)}
-                      hold={cellHold(reactions, selection.cell)}
-                      trailing={flare.button}
-                    />
+                  <div className="relative">
+                    <div
+                      className="flare-tray"
+                      data-covered={flare.covered || asks.covered || undefined}
+                      inert={flare.covered || asks.covered}
+                    >
+                      <ReactionTray
+                        options={reactionSet.options}
+                        disabled={awaitingFirstSync}
+                        onReact={(emoji) =>
+                          reactions.send(emoji, selection.cell)
+                        }
+                        hold={cellHold(reactions, selection.cell)}
+                        trailing={flare.button}
+                      />
+                    </div>
+                    {asks.small}
                   </div>
                   {(flare.line ?? asks.line) !== null && (
                     <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
@@ -2373,7 +2380,10 @@ export function LiveGame({
             a frozen board; desktop never shows it, so both widths read alike. */}
               {!isSpectator && !keyboardRetired(store.status) && (
                 <Keyboard
-                  onKey={(key) => handleKey(key, false)}
+                  onKey={(key) => {
+                    asks.touched();
+                    handleKey(key, false);
+                  }}
                   disabled={frozen || awaitingFirstSync}
                   pencil={pencilToggle}
                   rebus={{ open: rebus.entry !== null, onPress: rebus.press }}

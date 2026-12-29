@@ -61,7 +61,7 @@ export function FlareLine({
               run: onBack,
             }
       }
-      onDismiss={onDismiss}
+      close={{ label: Copy.room.flare.dismiss, run: onDismiss }}
       onFocusLost={onFocusLost}
       className={className}
     >
