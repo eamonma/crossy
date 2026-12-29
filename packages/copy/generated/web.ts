@@ -4937,14 +4937,9 @@ export const keyboard = {
     rebus: "Type several letters into one square",
     /**
      * Put the letters in the square and move on
-     * Note: Row for Enter while that box is open.
+     * Note: Row for Enter and Escape while that box is open.
      */
     rebusDone: "Put the letters in the square and move on",
-    /**
-     * Close the box and leave the square as it was
-     * Note: Row for Escape while that box is open. Nothing typed in the box is kept, as Escape cancels anywhere else.
-     */
-    rebusCancel: "Close the box and leave the square as it was",
     /**
      * Show or hide the clues
      * Note: Row for the backslash key. The board and everything else stay where they are.

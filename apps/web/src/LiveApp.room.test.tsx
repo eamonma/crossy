@@ -23,7 +23,10 @@ class Socket {
   constructor() {
     Socket.all.push(this);
   }
-  send(): void {}
+  sent: Record<string, unknown>[] = [];
+  send(frame: string): void {
+    this.sent.push(JSON.parse(frame) as Record<string, unknown>);
+  }
   close(): void {
     this.readyState = 3;
   }
@@ -67,7 +70,11 @@ let host: HTMLElement;
 let seat: () => Promise<Response>;
 
 /** Ada opens the room she is in as this. */
-async function open(role: "solver" | "spectator", isAnonymous = false) {
+async function open(
+  role: "solver" | "spectator",
+  isAnonymous = false,
+  params = PARAMS,
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn((url: string) => {
@@ -88,7 +95,7 @@ async function open(role: "solver" | "spectator", isAnonymous = false) {
     root.render(
       <LiveApp
         gameId="g1"
-        params={PARAMS}
+        params={params}
         config={CONFIG}
         identity={createMockIdentity({
           initialSession: {
@@ -194,5 +201,77 @@ describe("a guest watching", () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
       Copy.arrival.welcome.continueWith({ provider: "email" }),
     );
+  });
+});
+
+describe("a rebus entry from the room's keyboard", () => {
+  const WELCOME = {
+    type: "welcome",
+    protocolVersion: 1,
+    self: { userId: "u1", role: "solver" },
+    board: {
+      seq: 0,
+      status: "ongoing",
+      firstFillAt: null,
+      completedAt: null,
+      abandonedAt: null,
+      cells: [
+        { v: null, by: null },
+        { v: null, by: null },
+      ],
+      checkedWrongCells: [],
+      checkCount: 0,
+      participants: [
+        {
+          userId: "u1",
+          displayName: "Ada",
+          color: "#3e63dd",
+          role: "solver",
+          avatarUrl: null,
+          connected: true,
+        },
+      ],
+      cursors: [],
+      recentCommandIds: [],
+      stats: null,
+    },
+  };
+  /** Real key events, from the board up through everything in the room that listens. */
+  const type = async (...keys: string[]) => {
+    const board = host.querySelector("svg.board")!;
+    for (const key of keys)
+      await act(async () => {
+        board.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+  };
+  const placed = () =>
+    Socket.all[0]!.sent.filter((frame) => frame.type === "placeLetter").map(
+      ({ cell, value }) => ({ cell, value }),
+    );
+
+  it("REBUS R12: Escape opens an entry, then writes it and steps on", async () => {
+    // The page seats her by the id in her token.
+    const token = ["{}", JSON.stringify({ sub: "u1" }), ""].map(btoa).join(".");
+    await open("solver", false, new URLSearchParams({ token }));
+    await act(async () => {
+      Socket.all[0]!.readyState = Socket.OPEN;
+      Socket.all[0]!.onopen?.();
+      Socket.all[0]!.say(WELCOME);
+    });
+    await type("Escape", "h", "i");
+    expect(placed()).toEqual([]);
+    await type("Escape");
+    expect(placed()).toEqual([{ cell: 0, value: "HI" }]);
+    await type("a");
+    expect(placed()).toEqual([
+      { cell: 0, value: "HI" },
+      { cell: 1, value: "A" },
+    ]);
   });
 });
