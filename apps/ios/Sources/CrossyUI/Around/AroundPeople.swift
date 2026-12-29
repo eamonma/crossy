@@ -1,6 +1,7 @@
 // Everyone round the board while it is stepped back. Each person is a seat seen from above in their colour
 // with their face in it, turned to the board; somebody away has moved back from it, somebody watching has
-// an outline, and a free colour is an empty place. They stand under the board, so they come out from its
+// an outline, somebody of the crew who has not come has one with no face in it, and a free colour is a
+// smaller place with nobody in it. They stand under the board, so they come out from its
 // edges and go back there. The words for the furniture never appear on a screen: the drawing says it.
 
 import CrossyCopy
@@ -11,17 +12,17 @@ import SwiftUI
 /// Where each of them is on the page this frame: what is drawn, and what a finger lands on.
 struct AroundPicture {
     enum Stands: Equatable, Sendable {
-        case here, away, watching
+        case here, away, watching, toCome
         case free(Int)
 
         var isFree: Bool { if case .free = self { true } else { false } }
 
-        /// How far out from the board's edge the middle of a place is, in places.
+        /// How far out from the board's edge the middle of a place is, in places, a free colour's in its own.
         var out: CGFloat {
             switch self {
-            case .here, .watching: return 0.68
+            case .here, .watching, .toCome: return 0.68
             case .away: return 0.8
-            case .free: return 0.5
+            case .free: return 0.52
             }
         }
     }
@@ -30,6 +31,8 @@ struct AroundPicture {
     /// The board as it is drawn now.
     let board: CGRect
     let back: AroundBack
+    /// Where the free colours stand, and how they come.
+    var colours: [AroundPlaces.Colour] = []
 
     private static func smooth(_ a: Double, _ b: Double, _ x: Double) -> Double {
         let t = min(1, max(0, (x - a) / (b - a)))
@@ -42,21 +45,50 @@ struct AroundPicture {
     /// How far the board has come off the page.
     var lift: Double { min(1, max(0, 1 - motion.depth)) * motion.opacity }
 
+    /// Under the edge of the board, on the way there and back.
+    private var tuck: CGFloat { CGFloat(min(1, max(0, motion.depth))) * 1.05 * back.place }
+
     func spot(_ one: AroundOne) -> AroundPlaces.Spot? {
         guard let walk = motion.walk(one.id) else { return nil }
-        let tuck = CGFloat(min(1, max(0, motion.depth))) * 1.05
-        let spot = AroundPlaces.spot(walk, board.size, out: (one.stands.out - tuck) * back.place)
+        if case .free = one.stands { return nil }
+        return at(walk, out: one.stands.out * back.place)
+    }
+
+    private func at(_ walk: Double, out: CGFloat) -> AroundPlaces.Spot {
+        let spot = AroundPlaces.spot(walk, board.size, out: out - tuck)
         return AroundPlaces.Spot(x: board.midX + spot.x, y: board.midY + spot.y, turn: spot.turn)
     }
 
-    /// Whoever's place is under a finger: the nearest, within a finger's reach of its middle.
-    func hit(_ point: CGPoint, _ all: [AroundOne]) -> String? {
-        let reach = max(22, back.place / 2) + 3
+    /// A free colour on its way, and how much of it shows. It slides out from under the board, a little away
+    /// from the reader, along its own edge and never round a corner, where it would show too soon.
+    func spot(free i: Int, _ fan: AroundFan) -> (at: AroundPlaces.Spot, shows: Double)? {
+        guard colours.indices.contains(i), let walk = motion.walk(AroundOne.free(i).id) else { return nil }
+        let colour = colours[i]
+        let (way, shows) = fan.way(colour)
+        let edge = walk.rounded(.down)
+        let leans = min(
+            max(edge + Double(AroundPlaces.share), walk),
+            max(min(edge, walk), walk - colour.side * AroundFan.lean * (1 - way)))
+        let out = back.free * (AroundPicture.Stands.free(i).out - 1.15 * CGFloat(1 - way))
+        return (at(leans, out: out), shows)
+    }
+
+    /// Whoever's place is under a finger: the nearest, within a finger's reach of its middle. The free
+    /// colours are there to press only while they are offered.
+    func hit(_ point: CGPoint, _ all: [AroundOne], colours fan: AroundFan? = nil) -> String? {
         var best: (id: String, far: CGFloat)?
         for one in all {
-            guard let spot = spot(one) else { continue }
-            let far = hypot(spot.x - point.x, spot.y - point.y)
-            if far <= reach, far < best?.far ?? .infinity { best = (one.id, far) }
+            let at: AroundPlaces.Spot?
+            var size = back.place
+            if case .free(let i) = one.stands {
+                at = fan.flatMap { spot(free: i, $0) }.flatMap { $0.shows > 0 ? $0.at : nil }
+                size = back.free
+            } else {
+                at = spot(one)
+            }
+            guard let at else { continue }
+            let far = hypot(at.x - point.x, at.y - point.y)
+            if far <= max(AroundPlaces.finger, size) / 2 + 3, far < best?.far ?? .infinity { best = (one.id, far) }
         }
         return best?.id
     }
@@ -65,35 +97,24 @@ struct AroundPicture {
 /// What the board needs to step back (CrossyGridView): who stands round it, and what a press on them does.
 struct AroundBoard {
     let model: AroundModel
-    /// The reader first, and the rest following round.
+    /// Everybody there could be a place for, the ones still to come among them (`AroundEveryone`).
     let people: [RosterMember]
     let selfUserId: String?
-    /// The free colours, in the order they stand in.
-    let free: [Int]
     let take: (Int) -> Void
 
     @MainActor func press(_ point: CGPoint, in picture: AroundPicture) {
-        guard let id = picture.hit(point, model.standing) else { return model.close() }
+        guard let id = picture.hit(point, model.standing, colours: model.offers ? model.fan : nil) else {
+            return model.close()
+        }
         act(id)
     }
 
     @MainActor func act(_ id: String) {
         if case .free(let i)? = model.standing.first(where: { $0.id == id })?.stands {
-            if free.indices.contains(i) { take(free[i]) }
+            if model.offers, model.free.indices.contains(i) { take(model.free[i]) }
         } else {
             model.pick(id)
         }
-    }
-
-    /// Everybody the board has a place for: the people here, and the ones away who play.
-    static func people(_ members: [RosterMember], selfUserId: String?) -> [RosterMember] {
-        AroundPlaces.starting(
-            members.filter { $0.userId == selfUserId || $0.connected || !$0.isSpectator }
-        ) { $0.userId == selfUserId }
-    }
-
-    static func stands(_ member: RosterMember) -> AroundPicture.Stands {
-        member.isSpectator ? .watching : member.connected ? .here : .away
     }
 }
 
@@ -103,7 +124,6 @@ struct AroundPeople: View {
     /// What the picture may cover, for how long a name beside the board can be.
     let width: CGFloat
     let ground: GridGround
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var model: AroundModel { around.model }
     private var back: AroundBack { picture.back }
@@ -121,13 +141,13 @@ struct AroundPeople: View {
                 .accessibilityLabel(Text(verbatim: Copy.room.around.back))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { model.close() }
+            // Under everybody, whoever they pass, and read after them.
+            AroundColours(around: around, picture: picture)
+                .accessibilitySortPriority(-1)
             ForEach(around.people) { person in
                 if let one = model.standing.first(where: { $0.id == person.userId }), let spot = picture.spot(one) {
                     seat(person, one, spot)
                 }
-            }
-            ForEach(Array(around.free.enumerated()), id: \.offset) { i, slot in
-                if let spot = picture.spot(.free(i)) { free(i, slot, spot) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -147,7 +167,8 @@ struct AroundPeople: View {
             isSelf ? Copy.room.you : person.displayName.isEmpty ? Copy.common.someone : person.displayName
         let slot = IdentityRoster.slot(forWireColor: person.wireColor) ?? IdentityRoster.slot(for: person.userId)
         let spoken = Copy.room.around.person(
-            here: person.connected ? "here" : "away", name: name, colour: ColourWords.name(slot))
+            here: one.stands == .toCome ? "toCome" : person.connected ? "here" : "away", name: name,
+            colour: ColourWords.name(slot))
         let edge = AroundPlaces.edge(model.motion.walk(one.id) ?? 0)
         let traits: AccessibilityTraits = model.picked == person.userId ? [.isButton, .isSelected] : .isButton
         return ZStack {
@@ -155,7 +176,7 @@ struct AroundPeople: View {
                 .opacity(isDim ? 0.32 : 1)
                 .animation(.easeOut(duration: AroundLight.seconds), value: isDim)
                 .opacity(picture.people)
-            nameView(name, at: edge)
+            nameView(name, at: edge, isQuiet: one.stands == .toCome)
                 .opacity(isDim ? 0.45 : 1)
                 .opacity(picture.names)
         }
@@ -173,10 +194,10 @@ struct AroundPeople: View {
     private func nameRoom(_ edge: Int) -> (most: CGFloat, at: CGSize)? {
         let margin = (width - back.size.width) / 2
         let down = back.place / 2 + 10
-        let beside = CGFloat(AroundPlaces.edges(around.people.count)[edge])
+        let beside = CGFloat(AroundPlaces.edges(model.people.count)[edge])
         if edge % 2 == 1 {
             // Three at one side of a small phone stand too near each other for a name between them.
-            guard back.size.height * 0.84 / beside >= back.place + 14 else { return nil }
+            guard AroundPlaces.namedAtSides(model.people.count, back) else { return nil }
             // A place stands nearer the board than the middle of the space beside it.
             let aside = margin / 2 - back.place * AroundPicture.Stands.here.out
             return (margin - 4, CGSize(width: edge == 1 ? -aside : aside, height: down))
@@ -186,31 +207,52 @@ struct AroundPeople: View {
     }
 
     @ViewBuilder
-    private func nameView(_ name: String, at edge: Int) -> some View {
+    private func nameView(_ name: String, at edge: Int, isQuiet: Bool) -> some View {
         if let room = nameRoom(edge) {
             Text(verbatim: name)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Color(rgb: ground.tokens.ink))
+                .foregroundStyle(isQuiet ? ground.crewQuiet : Color(rgb: ground.tokens.ink))
                 .lineLimit(1)
                 .frame(width: room.most)
                 .offset(room.at)
         }
     }
+}
 
-    /// A colour nobody has: an empty place.
-    private func free(_ index: Int, _ slot: Int, _ spot: AroundPlaces.Spot) -> some View {
+/// The colours nobody has, on their way out from under the board or back. A view of its own, since it alone
+/// is drawn again as they move.
+private struct AroundColours: View {
+    let around: AroundBoard
+    let picture: AroundPicture
+
+    private var model: AroundModel { around.model }
+
+    var body: some View {
+        let fan = model.fan
+        ZStack(alignment: .topLeading) {
+            if model.offers || !fan.isIn {
+                ForEach(Array(model.free.enumerated()), id: \.offset) { i, slot in
+                    if let (at, shows) = picture.spot(free: i, fan) { one(i, slot, at, shows) }
+                }
+            }
+        }
+        .accessibilityHidden(!model.offers)
+    }
+
+    private func one(_ index: Int, _ slot: Int, _ spot: AroundPlaces.Spot, _ shows: Double) -> some View {
+        let size = picture.back.free
         let chair = CrewChair(
             id: AroundOne.free(index).id, name: "", initial: "", avatarUrl: nil, slot: slot, stands: .up)
-        let comes: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity)
-        return CrewChairView(chair: chair, size: back.place, turn: spot.turn, showsFace: false)
+        return CrewChairView(chair: chair, size: size, turn: spot.turn, showsFace: false)
             .animation(.easeOut(duration: 0.25), value: slot)
-            .opacity(picture.people)
+            .opacity(picture.people * shows)
+            // A finger's room, for a screen reader's own cursor.
+            .frame(width: AroundPlaces.finger, height: AroundPlaces.finger)
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: Copy.room.around.take(colour: ColourWords.name(slot))))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { around.act(AroundOne.free(index).id) }
-            .transition(comes.animation(.easeOut(duration: 0.22).delay(Double(index) * 0.016)))
-            .offset(x: spot.x - back.place / 2, y: spot.y - back.place / 2)
+            .offset(x: spot.x - AroundPlaces.finger / 2, y: spot.y - AroundPlaces.finger / 2)
     }
 }
 
@@ -227,12 +269,15 @@ private struct AroundSeat: View {
             CrewChairView(
                 chair: CrewChair(
                     id: person.userId, name: "", initial: person.initial, avatarUrl: person.avatarUrl,
-                    slot: slot, stands: stands == .watching ? .asked : stands == .away ? .back : .up),
+                    slot: slot,
+                    stands: stands == .watching || stands == .toCome ? .asked : stands == .away ? .back : .up),
                 size: size, turn: turn)
             if stands == .watching {
                 CrewFace(initial: person.initial, avatarUrl: person.avatarUrl, slot: slot, size: size * 0.52)
             }
         }
         .animation(.easeOut(duration: 0.25), value: slot)
+        // An outline fills as its person comes in.
+        .animation(.easeOut(duration: 0.25), value: stands)
     }
 }

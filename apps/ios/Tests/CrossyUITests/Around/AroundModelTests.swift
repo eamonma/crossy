@@ -1,5 +1,6 @@
 import CoreGraphics
 import CrossyDesign
+import Observation
 import XCTest
 
 @testable import CrossyUI
@@ -151,8 +152,109 @@ final class AroundModelTests: XCTestCase {
         settle()
         m.back = nil
         XCTAssertFalse(m.isShown)
-        let (alone, _, _) = model(people: ["me"])
-        XCTAssertFalse(alone.canStep, "with nobody else there is nobody to see")
+    }
+
+    func test_aloneItStepsBackByAPressAndByAPinch_andStaysWhenTheOthersLeave() {
+        let (alone, settle, ticks) = model(people: ["me"])
+        XCTAssertTrue(alone.takesPinch(smaller: true, fromWholeBoard: true))
+        alone.toggle()
+        settle()
+        XCTAssertTrue(alone.isOpen)
+        XCTAssertEqual(ticks(), 1)
+        let (left, end, _) = model()
+        left.toggle()
+        end()
+        left.stand([.init(id: "me", stands: .here)], free: [])
+        XCTAssertTrue(left.isOpen, "being left alone does not bring the board back")
+        XCTAssertEqual(left.here, 1)
+    }
+
+    /// Whoever of the crew has not come stands there as an outline, and is nobody's company.
+    func test_anOutlineIsPressedLikeAnybody_andCountsForNobody() {
+        let (m, settle, _) = model(people: ["me"])
+        m.stand([.init(id: "me", stands: .here), .init(id: "bee", stands: .toCome)], free: [])
+        XCTAssertEqual(m.here, 1)
+        XCTAssertEqual(m.people.count, 2)
+        let walk = m.motion.walk("bee")
+        m.toggle()
+        settle()
+        m.pick("bee")
+        XCTAssertEqual(m.picked, "bee")
+        m.stand([.init(id: "me", stands: .here), .init(id: "bee", stands: .here)], free: [])
+        XCTAssertEqual(m.picked, "bee", "they came in while they were pressed")
+        XCTAssertEqual(m.motion.walk("bee"), walk, "where their outline stood")
+        XCTAssertEqual(m.here, 2)
+    }
+
+    /// Twelve of a crew with room for fewer: the people first, and the board steps back all the same.
+    func test_outlinesGiveWayToPeople_andNeverHoldTheBoard() {
+        let (m, _, _) = model(people: [])
+        let band = CGRect(x: 0, y: 98, width: 375, height: 404)
+        let board = CGRect(x: 4, y: 116, width: 367, height: 367)
+        let everybody =
+            (0..<13).map { AroundOne(id: "here \($0)", stands: .here) }
+            + (0..<11).map { AroundOne(id: "later \($0)", stands: .toCome) }
+        m.measure(board: board, room: band, people: everybody, free: [])
+        XCTAssertTrue(m.canStep)
+        XCTAssertEqual(m.here, 13)
+        XCTAssertLessThan(m.people.count, 24)
+        XCTAssertEqual(m.people.last?.id, "later \(m.people.count - 14)", "in the crew's order")
+        m.measure(board: board, room: CGRect(x: 0, y: 0, width: 375, height: 120), people: everybody, free: [])
+        XCTAssertFalse(m.canStep)
+    }
+
+    /// The colours are known before they are asked for, come once your own place is pressed, and are there to
+    /// press only then.
+    func test_yourOwnPlaceBringsTheColoursOut_andAnythingElsePutsThemBack() throws {
+        let (m, settle, _) = model()
+        m.stand(m.people, free: [4, 7, 9])
+        m.toggle()
+        settle()
+        XCTAssertTrue(m.fan.isIn)
+        XCTAssertFalse(m.offers)
+        m.pick("me")
+        XCTAssertTrue(m.offers)
+        settle()
+        func picture() -> AroundPicture {
+            AroundPicture(motion: m.motion, board: back.frame, back: back, colours: m.colours)
+        }
+        let spot = try XCTUnwrap(picture().spot(free: 1, m.fan))
+        XCTAssertEqual(spot.shows, 1)
+        let point = CGPoint(x: spot.at.x + 15, y: spot.at.y - 15)
+        XCTAssertEqual(picture().hit(point, m.standing, colours: m.fan), "free 1")
+        XCTAssertNil(picture().hit(point, m.standing), "none to press while none is offered")
+        m.pick("bee")
+        XCTAssertFalse(m.offers)
+        XCTAssertFalse(m.fan.isIn, "on their way back")
+        settle()
+        XCTAssertTrue(m.fan.isIn)
+        XCTAssertEqual(m.free, [4, 7, 9], "for the next press")
+        m.pick("me")
+        for _ in 0..<12 { m.tick() }
+        m.close()
+        settle()
+        XCTAssertFalse(m.isShown)
+        XCTAssertTrue(m.fan.isIn)
+    }
+
+    /// The board is not drawn again while only the colours move.
+    func test_theColoursMoveWithoutTheBoard() {
+        let (m, settle, _) = model()
+        m.stand(m.people, free: [4, 7, 9])
+        m.toggle()
+        settle()
+        m.pick("me")
+        for _ in 0..<3 { m.tick() }
+        nonisolated(unsafe) var isDrawn = false
+        withObservationTracking {
+            _ = (m.motion, m.light, m.isShown, m.back)
+        } onChange: {
+            isDrawn = true
+        }
+        let was = m.fan
+        for _ in 0..<10 { m.tick() }
+        XCTAssertNotEqual(m.fan, was)
+        XCTAssertFalse(isDrawn)
     }
 
     // MARK: - What a finger lands on
@@ -174,12 +276,13 @@ final class AroundModelTests: XCTestCase {
     // MARK: - How a room opens
 
     private func opens(
-        live: Bool = true, clear: Bool = true, over: Bool = false, can: Bool = true, looked: Bool = false,
+        live: Bool = true, clear: Bool = true, over: Bool = false, can: Bool = true, company: Bool = true,
+        looked: Bool = false,
         host: Bool = false, started: Bool = true, allowed: Bool = true
     ) -> AroundOpening {
         AroundOpening.of(
-            isLive: live, isClear: clear, isOver: over, canStep: can, hasLooked: looked, isHost: host,
-            hasStarted: started, isAllowed: allowed)
+            isLive: live, isClear: clear, isOver: over, canStep: can, hasCompany: company, hasLooked: looked,
+            isHost: host, hasStarted: started, isAllowed: allowed)
     }
 
     func test_aRoomWithCompanyIsLookedRoundOnce() {
@@ -188,7 +291,8 @@ final class AroundModelTests: XCTestCase {
         XCTAssertEqual(opens(host: true, started: false), .wait, "whoever started it, until their first press")
         XCTAssertEqual(opens(started: false), .look)
         XCTAssertEqual(opens(looked: true), .never)
-        XCTAssertEqual(opens(can: false), .never, "alone, or with no room to")
+        XCTAssertEqual(opens(can: false), .never, "with no room to")
+        XCTAssertEqual(opens(company: false), .never, "alone, whoever is still to come")
         XCTAssertEqual(opens(allowed: false), .never)
     }
 

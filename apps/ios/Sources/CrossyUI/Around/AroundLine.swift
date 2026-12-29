@@ -10,6 +10,8 @@ import SwiftUI
 struct AroundLine: View {
     let person: RosterMember
     let isSelf: Bool
+    /// Somebody of the crew who has not come into the room.
+    var isToCome = false
     let squares: Int
     /// The puzzle is solved, so its colours are settled and there is no square to go to.
     var isOver = false
@@ -38,7 +40,7 @@ struct AroundLine: View {
     private var facts: [String] {
         let count = squares > 0 ? [Copy.room.around.squares(count: squares)] : []
         guard !isSelf else { return isOver ? [ColourWords.title(slot)] + count : [yours] }
-        return [RosterList.stateWord(person), ColourWords.title(slot)].compactMap { $0 } + count
+        return [isToCome ? Copy.room.around.toCome : RosterList.stateWord(person), ColourWords.title(slot)].compactMap { $0 } + count
     }
 
     var body: some View {

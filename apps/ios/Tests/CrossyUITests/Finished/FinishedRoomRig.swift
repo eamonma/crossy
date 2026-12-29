@@ -146,7 +146,7 @@
         /// Press somebody's place round the board, or beside everybody.
         func press(round point: CGPoint) async {
             if let picture = around.picture(camera, fixture.puzzle) {
-                AroundBoard(model: around, people: [], selfUserId: nil, free: [], take: { _ in }).press(point, in: picture)
+                AroundBoard(model: around, people: [], selfUserId: nil, take: { _ in }).press(point, in: picture)
             }
             await frame()
             await rest()

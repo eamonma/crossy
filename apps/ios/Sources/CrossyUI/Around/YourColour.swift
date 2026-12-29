@@ -1,5 +1,6 @@
 // Your colour while your own place is pressed (PROTOCOL.md section 12g): the free ones to stand round the
-// board, and the change to one of them. The room paints it at once, as a letter is, and puts it back if the
+// board, and the change to one of them. What is free is asked as the board steps back, so that the press
+// finds the answer here. The room paints it at once, as a letter is, and puts it back if the
 // answer is no. The twin of apps/web/src/around/useYourColour.ts. The server says what is free, since a
 // colour can be held by somebody of the room's crew who is not here.
 
@@ -81,6 +82,8 @@ final class YourColour {
     private var note: String?
     @ObservationIgnored var port: RoomColours?
     @ObservationIgnored private var asked = 0
+    /// The turn of an ask that has not been answered.
+    @ObservationIgnored private var asking: Int?
     @ObservationIgnored private var isChanging = false
 
     /// The most people a crew has, and so how many colours its people can hold.
@@ -91,15 +94,30 @@ final class YourColour {
         free = colour.map { AroundPlaces.standing(free, free: $0.free) } ?? []
     }
 
-    /// Your own place is pressed, or somebody's colour changed while it was: ask what is free.
+    /// The board has stepped back, or somebody's colour changed while it was: ask what is free.
     func open() async {
         guard !isChanging, let port else { return }
         asked += 1
         let turn = asked
+        asking = turn
         let colour = await port.ask()
-        if turn == asked, !isChanging { learn(colour) }
+        if asking == turn { asking = nil }
+        // Nobody could say: what was free a moment ago is the best there is.
+        if turn == asked, !isChanging, let colour { learn(colour) }
     }
 
+    /// Your own place is pressed. Asked again where nobody has said and nobody is about to.
+    func press() async {
+        if known == nil, asking == nil { await open() }
+    }
+
+    /// What was said is over with the press it was said of.
+    func letGo() {
+        note = nil
+        heard = nil
+    }
+
+    /// The board is back.
     func close() {
         asked += 1
         known = nil

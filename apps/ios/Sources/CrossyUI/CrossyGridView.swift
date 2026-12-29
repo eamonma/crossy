@@ -241,7 +241,7 @@ public struct CrossyGridView: View {
                     occlusion: occlusion)
             // Everything on the board is drawn and pressed through this one: the camera, or on its way back
             // from it (AroundMotion). Fingers on the camera move the camera.
-            let picture = aroundPicture(camera)
+            let picture = around?.model.picture(camera, puzzle)
             let drawn = picture.map { camera.steppedBack($0.back, depth: $0.motion.depth, cols: puzzle.cols) } ?? camera
             let light = around?.model.light
             let stored =
@@ -615,15 +615,6 @@ public struct CrossyGridView: View {
     private static let popGutterWidth: CGFloat = 24
 
     // MARK: - Stepping back (Around/)
-
-    /// The picture while the board is stepped back or on its way; nil with it at its own size.
-    private func aroundPicture(_ camera: GridCamera) -> AroundPicture? {
-        guard let model = around?.model, model.isShown, let back = model.back else { return nil }
-        return AroundPicture(
-            motion: model.motion,
-            board: camera.steppedBack(back, depth: model.motion.depth, cols: puzzle.cols)
-                .frame(rows: puzzle.rows, cols: puzzle.cols), back: back)
-    }
 
     /// A tap: on the board at its own size a square; away from it whoever is under the finger, and
     /// anywhere else the way back. The squares are too small there to aim at, so none is chosen.

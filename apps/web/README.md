@@ -88,9 +88,10 @@ repo's, never anything else on those ports.
 - `src/ui/checkVote/` - the check-vote ceremony (PROTOCOL section 10): the
   hold-to-propose button, ballot chips, and board overlay over the store's vote state.
 - `src/around/` - stepping back from the board to everyone round it, and your colour (PROTOCOL.md section
-  12g). `useStepBack.tsx` says when, and hears the keys and a pinch (`pinch.ts`); `places.ts` is where
-  everyone stands, as numbers; `camera.ts` moves the board and them a frame at a time, straight onto the
-  elements, and is nothing at all while the board is at its own size.
+  12g). `useStepBack.tsx` says when, and hears the keys and a pinch (`pinch.ts`); `everyone.ts` is who stands
+  there, somebody of the crew who has not come among them as an outline; `places.ts` is where everyone and
+  every free colour stands, as numbers; `camera.ts` moves the board, them and the colours a frame at a time,
+  straight onto the elements, and is nothing at all while the board is at its own size.
 - `src/asks/` - asking one person about a clue (`design/solve/ASKING.md`, PROTOCOL.md section 12h).
   `useLiveAsks.tsx` is its one seam with the room: the menu of a held or right clicked square
   (`AskMenu.tsx`, the site's own `DropdownMenu`), the marks
