@@ -48,7 +48,12 @@ describe("manifest", () => {
       (s) => s.js[0] === "cells-words/content.js",
     );
     expect(entry).toEqual({
-      matches: ["https://www.washingtonpost.com/games/*"],
+      // The page, then the same-host frame that holds the game and requests the puzzle. The
+      // frame's path carries a version, so only the part before it is matched.
+      matches: [
+        "https://www.washingtonpost.com/games/*",
+        "https://www.washingtonpost.com/games-static/games-crossword/*",
+      ],
       js: ["cells-words/content.js"],
       all_frames: true,
       run_at: "document_start",

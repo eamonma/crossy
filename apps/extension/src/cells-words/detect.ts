@@ -5,8 +5,9 @@
 // URL is never built here, from a date or from anything else. It is read from the document's
 // own resource timing entries, and no matching entry means no request.
 //
-// UNVERIFIED on the live page: its exact path, and whether the game runs in a same-host frame.
-// The script therefore runs in every frame and trusts only what its own document requested.
+// The game runs in a frame on the page's own host, under a path outside the page's
+// (/games-static/, seen live 2026-12-28), so the manifest matches both. The script runs in
+// every matching frame and trusts only what its own document requested.
 
 const PUZZLE_HOST = "games-service-prod.site.aws.wapo.pub";
 const PUZZLE_PATH = /^\/crossword\/levels\/daily\/\d{4}\/\d{2}\/\d{2}$/;

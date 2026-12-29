@@ -40,7 +40,10 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.washingtonpost.com/games/*"],
+      "matches": [
+        "https://www.washingtonpost.com/games/*",
+        "https://www.washingtonpost.com/games-static/games-crossword/*"
+      ],
       "js": ["cells-words/content.js"],
       "all_frames": true,
       "run_at": "document_start"

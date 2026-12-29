@@ -255,7 +255,7 @@ origin, so this needs no host permission. An empty 200, how the service answers
 a date with no puzzle, is `unavailable`.
 
 **Several frames, one answer.** The `cells-words` script runs in every matching
-frame, since the game may sit in a same-host iframe, and the browser gives the
+frame, since the game sits in a same-host iframe, and the browser gives the
 popup the first reply. So a frame that saw no request stays silent. If every
 frame is silent, the popup asks the top frame alone to settle it, and that one
 says `noPuzzle` (`requestExtraction`, `messaging.ts`). No timers, and no
