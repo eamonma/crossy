@@ -9,6 +9,7 @@ import type { Browser, Locator, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { live, openRoom } from "./room";
+import { pauseFor } from "./settle";
 import { signedIn } from "./signedIn";
 
 let harness: SmokeHarness;
@@ -114,7 +115,7 @@ test("the person asked dismisses a clue, brings it back, and dismisses it for go
   await expect(line).toContainText("asked you about 7 Across");
 
   // Whole for 5 seconds, and then until the reader goes on solving. The key types all the same.
-  await other.waitForTimeout(5_200);
+  await pauseFor(5_200, "the line is whole for its first 5 seconds");
   await expect(line).toBeVisible();
   await square(other, 0).click();
   await expect(line).toHaveCount(0);
@@ -128,7 +129,9 @@ test("the person asked dismisses a clue, brings it back, and dismisses it for go
   await other.getByRole("button", { name: "Undo" }).click();
   await expect(marks(other)).toHaveCount(1);
 
-  const row = other.locator("li").filter({ has: marks(other) });
+  const row = other
+    .locator(".clue-column li")
+    .filter({ has: other.locator("[data-ask-mark]") });
   await row.hover();
   await row.getByRole("button", { name: "Dismiss 7 Across" }).click();
   await expect(marks(other)).toHaveCount(0);

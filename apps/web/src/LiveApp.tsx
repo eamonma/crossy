@@ -2347,7 +2347,7 @@ export function LiveGame({
                     {asks.small}
                   </div>
                   {(flare.line ?? asks.line) !== null && (
-                    <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                       {flare.line ?? asks.line}
                     </div>
                   )}

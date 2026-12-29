@@ -207,11 +207,7 @@ export function useNotDismissed(
     dismissals.getSnapshot,
     dismissals.getSnapshot,
   );
-  return useMemo(
-    () => dismissals.without(gameId, asks),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is what `without` answers from.
-    [gameId, asks, now],
-  );
+  return useMemo(() => dismissals.without(gameId, asks), [gameId, asks, now]);
 }
 
 /** The same for many rooms, without those that have nothing left. */
@@ -223,11 +219,7 @@ export function useRoomsNotDismissed<
     dismissals.getSnapshot,
     dismissals.getSnapshot,
   );
-  return useCallback(
-    (rooms) => withoutDismissed(dismissals, rooms),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- as above.
-    [now],
-  );
+  return useCallback((rooms) => withoutDismissed(dismissals, rooms), [now]);
 }
 
 export const withoutDismissed = <
