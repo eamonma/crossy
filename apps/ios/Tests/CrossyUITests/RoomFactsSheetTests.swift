@@ -304,11 +304,36 @@ final class RoomFactsContentTests: XCTestCase {
 final class RoomFactsCopyTests: XCTestCase {
     func test_anUnnamedRoomReadsTheLobbysUntitledName_copyCatalog() {
         XCTAssertEqual(
-            RoomFactsContent.roomLabel(name: "", cols: 15, rows: 21),
+            RoomFactsContent.roomLabel(name: "", puzzleTitle: nil, cols: 15, rows: 21),
             Copy.common.untitledRoom(cols: 15, rows: 21))
         XCTAssertEqual(
-            RoomFactsContent.roomLabel(name: "Tuesday evening", cols: 15, rows: 21),
+            RoomFactsContent.roomLabel(name: "Tuesday evening", puzzleTitle: nil, cols: 15, rows: 21),
             "Tuesday evening")
+    }
+
+    // An unnamed room is called by its puzzle's title, as its lobby card is (RoomCardModel.headline).
+    func test_anUnnamedRoomReadsItsPuzzlesTitle() {
+        for name in [nil, "", "  "] {
+            XCTAssertEqual(
+                RoomFactsContent.roomLabel(
+                    name: name, puzzleTitle: "Sunday, July 12, 2026", cols: 21, rows: 21),
+                "Sunday, July 12, 2026")
+        }
+        XCTAssertEqual(
+            RoomFactsContent.roomLabel(
+                name: "Tuesday evening", puzzleTitle: "Midsummer", cols: 15, rows: 15),
+            "Tuesday evening")
+        XCTAssertEqual(
+            RoomFactsContent.roomLabel(name: nil, puzzleTitle: " ", cols: 15, rows: 21),
+            Copy.common.untitledRoom(cols: 15, rows: 21))
+    }
+
+    func test_aTitleThatIsTheLabelIsNotSaidTwice() {
+        let content = RoomFactsContent.make(
+            roomName: "Midsummer", puzzleTitle: "Midsummer", puzzleAuthor: "Wren",
+            puzzleDate: nil, completed: false, totalEvents: nil, participantCount: nil)
+        XCTAssertEqual(content.label, "Midsummer")
+        XCTAssertEqual(content.detail, "Wren")
     }
 
     func test_spokenLine_readsEachFactAsItsOwnPartOfOneList_copyCatalog() {

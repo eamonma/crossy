@@ -11,11 +11,23 @@
 // A stood-down or failed run resolves { ok: false }. It NEVER signs out and NEVER
 // throws: the extension was signed out before the attempt, so a failure loses nothing.
 
-import type { SilentSignInReply } from "./messages";
+import type { Provider } from "./flow";
+import type { SilentSignInReply, WebIdentity } from "./messages";
+
+/**
+ * Which provider a silent attempt tries: the web account's own, so a success lands the same account.
+ * With no web account, Discord, which keeps a live browser session across visits where Apple rarely
+ * does. Null when the web account signed in by email: there is no code without the person, and
+ * another provider would sign in to a different account.
+ */
+export function silentProviderFor(web: WebIdentity | null): Provider | null {
+  if (web === null) return "discord";
+  return web.provider === "email" ? null : web.provider;
+}
 
 export interface SilentDeps {
-  /** True while the interactive button flow is mid-flight in this worker. */
-  readonly interactiveInFlight: () => boolean;
+  /** True while a sign-in the person asked for is under way: a window, or an email code awaited. */
+  readonly interactiveInFlight: () => boolean | Promise<boolean>;
   /** True when a session is already stored (loadSession(area) !== null). */
   readonly alreadySignedIn: () => Promise<boolean>;
   /**
@@ -40,7 +52,7 @@ export class SilentSignIn {
 
   private async once(): Promise<SilentSignInReply> {
     try {
-      if (this.deps.interactiveInFlight()) return { ok: false };
+      if (await this.deps.interactiveInFlight()) return { ok: false };
       if (await this.deps.alreadySignedIn()) return { ok: false };
       return await this.deps.attempt();
     } catch {

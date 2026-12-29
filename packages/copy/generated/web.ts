@@ -139,7 +139,7 @@ export const arrival = {
     headline: "Bring a crossword and a few friends.",
     /**
      * {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
-     * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
+     * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup.
      */
     continueWith: (args: { provider: string }): string => {
       switch (args.provider) {
@@ -157,7 +157,7 @@ export const arrival = {
     },
     /**
      * Continue another way
-     * Note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
+     * Note: Quiet link under the sign-in buttons, and in the browser extension's popup. It shows the other ways to sign in, Hisbaan and an email code.
      */
     anotherWay: "Continue another way",
     /**
@@ -167,7 +167,7 @@ export const arrival = {
     anotherWayTitle: "Another way in",
     /**
      * Sign in with Hisbaan, or get a one-time code by email.
-     * Note: Line under the title of the web dialog that lists the other ways to sign in. Hisbaan is a brand name.
+     * Note: Line under the title of the web dialog that lists the other ways to sign in, and over the same two buttons in the browser extension's popup. Hisbaan is a brand name.
      */
     anotherWayHint: "Sign in with Hisbaan, or get a one-time code by email.",
     /**
@@ -383,6 +383,56 @@ export const arrival = {
      * Note: Button on the email link page, after a failure, that returns to the sign-in page.
      */
     back: "Back to sign in",
+    otherTab: {
+      /**
+       * Enter the code in the other tab
+       * Note: Heading on the email link page when this browser asked for the email to sign in the browser extension. The link cannot sign in the extension; the code in the same email can.
+       */
+      title: "Enter the code in the other tab",
+      /**
+       * You're signing in to the Crossy extension. Enter the code from your email in the tab it opened. If that tab is gone, start again from the extension.
+       * Note: Line under Enter the code in the other tab.
+       */
+      body: "You’re signing in to the Crossy extension. Enter the code from your email in the tab it opened. If that tab is gone, start again from the extension.",
+    },
+  },
+  extensionEmail: {
+    done: {
+      /**
+       * You're signed in
+       * Note: Heading on the page the browser extension opened, once the code was accepted. The tab usually closes by itself a moment later.
+       */
+      title: "You’re signed in",
+      /**
+       * The Crossy extension is ready. You can close this tab.
+       * Note: Line under You're signed in, on the page the browser extension opened.
+       */
+      body: "The Crossy extension is ready. You can close this tab.",
+    },
+    ended: {
+      /**
+       * Start again from the extension
+       * Note: Heading on the page the browser extension opened, when the extension is no longer waiting for a code, for instance after an hour or after the browser restarted.
+       */
+      title: "Start again from the extension",
+      /**
+       * This sign-in is over. Open the Crossy extension and choose Continue with email.
+       * Note: Line under Start again from the extension. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
+       */
+      body: "This sign-in is over. Open the Crossy extension and choose Continue with email.",
+    },
+    missing: {
+      /**
+       * The extension isn't connected
+       * Note: Heading on the page the browser extension opens, when the extension does not answer, because it is not installed or may not read this site.
+       */
+      title: "The extension isn’t connected",
+      /**
+       * This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.
+       * Note: Line under The extension isn't connected. crossy.party is the website's address; keep it as is. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
+       */
+      body: "This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.",
+    },
   },
   name: {
     /**
@@ -927,6 +977,11 @@ export const command = {
      * Note: A keyboard shortcut at the end of a row, off a Mac. key is a letter, like B. Ctrl is the Control key's name as printed on keyboards.
      */
     ctrl: (args: { key: string }): string => "Ctrl+" + args.key,
+    /**
+     * Hold {key}
+     * Note: A keyboard shortcut at the end of a row, for a key that works when it is held down rather than pressed. key is the key's name, like Enter, or ↩ on a Mac.
+     */
+    held: (args: { key: string }): string => "Hold " + args.key,
   },
   game: {
     /**
@@ -959,6 +1014,41 @@ export const command = {
      * Note: Placeholder in the search field of the command menu's list of people.
      */
     personPlaceholder: "Search people in this room",
+    /**
+     * Turn pencil on
+     * Note: Row that turns pencil on. Shown while it is off. While pencil is on, typed letters are guesses, drawn lighter for everyone in the room.
+     */
+    pencilOn: "Turn pencil on",
+    /**
+     * Turn pencil off
+     * Note: Row that turns pencil off. Shown while it is on.
+     */
+    pencilOff: "Turn pencil off",
+    /**
+     * pencil pen ink guess unsure maybe tentative
+     * Note: Never shown. Words someone might type to find Turn pencil on or Turn pencil off, separated by spaces.
+     */
+    pencilKeywords: "pencil pen ink guess unsure maybe tentative",
+    /**
+     * Enter a rebus
+     * Note: Row that opens a small box beside the square the cursor is on, for typing several letters into that one square. A rebus is the crossword term for such a square.
+     */
+    rebus: "Enter a rebus",
+    /**
+     * rebus multiple letters several many one square box
+     * Note: Never shown. Words someone might type to find Enter a rebus, separated by spaces.
+     */
+    rebusKeywords: "rebus multiple letters several many one square box",
+    /**
+     * call flare show everyone look clue here point attention
+     * Note: Never shown. Words someone might type to find Call the room here (room.flare.button), separated by spaces.
+     */
+    callKeywords: "call flare show everyone look clue here point attention",
+    /**
+     * ask someone person help clue hint friend crew
+     * Note: Never shown. Words someone might type to find Ask about the clue (asking.menu.shortcut), separated by spaces.
+     */
+    askKeywords: "ask someone person help clue hint friend crew",
     /**
      * check verify mistakes wrong errors
      * Note: Never shown. Words someone might type to find Check puzzle, separated by spaces.
@@ -4847,14 +4937,9 @@ export const keyboard = {
     rebus: "Type several letters into one square",
     /**
      * Put the letters in the square and move on
-     * Note: Row for Enter while that box is open.
+     * Note: Row for Enter and Escape while that box is open.
      */
     rebusDone: "Put the letters in the square and move on",
-    /**
-     * Close the box and leave the square as it was
-     * Note: Row for Escape while that box is open. Nothing typed in the box is kept, as Escape cancels anywhere else.
-     */
-    rebusCancel: "Close the box and leave the square as it was",
     /**
      * Show or hide the clues
      * Note: Row for the backslash key. The board and everything else stay where they are.

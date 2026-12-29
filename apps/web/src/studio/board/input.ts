@@ -80,7 +80,7 @@ function createBoardInput(studio: StudioStore): BoardInput {
     session: session.read(),
   }));
 
-  /** Write an open rebus and close it: every way out of one but Escape (REBUS.md R13). */
+  /** Write an open rebus and close it: the way out for every move (REBUS.md R13). */
   const leaveRebus = () => {
     const open = rebus.read();
     if (open === null) return;

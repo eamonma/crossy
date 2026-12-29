@@ -468,13 +468,14 @@ describe("keys: Escape closes what is open, nearest first, then starts a rebus (
     expect(studio.read().view.slices.letters.size).toBe(0);
   });
 
-  it("Escape in a rebus leaves the square as it was; a tap elsewhere writes it", () => {
+  it("Escape in a rebus writes it and steps on, as a tap elsewhere writes it (REBUS.md R12, R13)", () => {
     const studio = openPuzzle(["A..", "..."]);
     press(studio, "Escape", "o", "n", "Escape");
-    expect(looks(studio)[0]).toBe("A..");
-    press(studio, "Escape", "o", "n");
-    point(studio, tap(4));
     expect(studio.read().view.slices.letters.get(0)).toBe("ON");
+    expect(where(studio)).toBe("1 across");
+    press(studio, "Escape", "i", "n");
+    point(studio, tap(4));
+    expect(studio.read().view.slices.letters.get(1)).toBe("IN");
     expect(where(studio)).toBe("4 across");
   });
 

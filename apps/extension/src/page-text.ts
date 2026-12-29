@@ -21,6 +21,7 @@ export function optionsText(): Readonly<Record<string, string>> {
     pillLede: options.pill.lede,
     pillGuardianLabel: options.pill.show({ site: "guardian" }),
     pillNytLabel: options.pill.show({ site: "nyt" }),
+    pillCellsWordsLabel: options.pill.show({ site: "cellsWords" }),
   };
 }
 

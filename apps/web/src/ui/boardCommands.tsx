@@ -10,6 +10,7 @@ import {
 } from "@radix-ui/react-icons";
 import type { Clue } from "../domain/types";
 import { gameGroup } from "../commands/groups";
+import { shortcutLabelFor } from "../commands/hotkey";
 import { PLACES } from "../solveLayout/layout";
 import type { Kept } from "../solveLayout/layoutStore";
 import type { Command, CommandFilter } from "../commands/types";
@@ -44,6 +45,7 @@ export interface BoardCommandInput {
  * the one the clues are in, and the one row that hides them or brings them back. */
 export function layoutCommands(input: {
   heading: string;
+  mac: boolean;
   /** This window's choice, or null where there is none to make: a phone, a finished room. */
   kept: Kept | null;
   set: (part: Partial<Kept>) => void;
@@ -60,7 +62,12 @@ export function layoutCommands(input: {
     run,
   });
   return [
-    row(kept.hidden ? "shown" : "hidden", () => set({ hidden: !kept.hidden })),
+    {
+      ...row(kept.hidden ? "shown" : "hidden", () =>
+        set({ hidden: !kept.hidden }),
+      ),
+      shortcut: shortcutLabelFor("hideClues", input.mac),
+    },
     ...[null, ...PLACES]
       .filter((place) => kept.hidden || place !== kept.place)
       .map((place) =>

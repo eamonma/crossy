@@ -205,8 +205,7 @@ internal object CardType {
  *  geometry, width first (iOS RoomCardModel.headline, the same key). Internal so LobbyCopyLogicTests
  *  can pin the fallback. */
 internal val GameSummary.headline: String
-    get() = name?.takeIf { it.isNotBlank() }
-        ?: puzzle.title?.takeIf { it.isNotBlank() }
+    get() = roomName(name, puzzle.title)
         ?: Copy.common.untitledRoom(cols = puzzle.cols, rows = puzzle.rows)
 
 /** The subline under a named game: the puzzle title, absent when it would repeat the headline (iOS

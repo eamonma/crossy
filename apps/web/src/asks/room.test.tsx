@@ -23,6 +23,7 @@ import type { WsTransport } from "../net/wsTransport";
 import { CrewsDeskProvider } from "../crews/desk";
 import { fixturePuzzle } from "../flare/fixture";
 import { ASK_KEY } from "./askKey";
+import { dismissals } from "./dismissals";
 import { askBy, crewOf, seat } from "./fixture";
 
 const puzzle = fixturePuzzle();
@@ -34,6 +35,7 @@ let store: GameStore;
 let frames: ClientMessage[];
 let asked: { userId: string; clue: object }[];
 let visited: { clue: object; askedAt: string }[];
+let dismissed: { clue: object; askedAt: string }[];
 /** What the server says to a visit. */
 let visitAnswer: () => Response;
 /** What the server says to an ask. */
@@ -88,6 +90,7 @@ beforeEach(() => {
   frames = [];
   asked = [];
   visited = [];
+  dismissed = [];
   visitAnswer = () => new Response(null, { status: 204 });
   reads = 0;
   desk = true;
@@ -128,6 +131,10 @@ beforeEach(() => {
         visited.push(body);
         return visitAnswer();
       }
+      if (url === `${API}/games/g1/asks/dismissed`) {
+        dismissed.push(body);
+        return new Response(null, { status: 204 });
+      }
       return new Response("{}", { status: 404 });
     }),
   );
@@ -136,6 +143,7 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
+  dismissals.belongTo("nobody");
   await act(async () => {
     dismissToasts();
     await vi.advanceTimersByTimeAsync(1000);
@@ -690,21 +698,122 @@ describe("A11 to A15 being asked", () => {
     });
   });
 
-  it("A14: a notice marks the clue and says so for 5 seconds; no cursor moves and a key types", async () => {
+  const line = () => document.querySelector("[data-ask-line]");
+  const small = () =>
+    document.querySelector<HTMLButtonElement>("[data-ask-small]");
+
+  it("A14, A25: a notice marks the clue and says so, whole until the board is touched after 5 seconds; no cursor moves and a key types", async () => {
     await open();
     await notice("mara", 4, "across");
     expect(marked()).toHaveLength(1);
-    const line = () => document.querySelector("[data-ask-line]");
     expect(line()!.textContent).toContain("Mara asked you about 4 Across");
     expect(cursor()).toBeNull();
     await type("q");
     expect(frames).toContainEqual(
       expect.objectContaining({ type: "placeLetter", cell: 0, value: "Q" }),
     );
+    await wait(60_000);
     expect(line()).not.toBeNull();
-    await wait(5500);
+    await type("Shift");
+    expect(line()).not.toBeNull();
+    await type("r");
+    expect(frames).toContainEqual(
+      expect.objectContaining({ type: "placeLetter", cell: 1, value: "R" }),
+    );
     expect(line()).toBeNull();
+    expect(small()!.textContent).toContain("4A");
+    expect(small()!.getAttribute("aria-label")).toBe(
+      "Mara asked you about 4 Across",
+    );
     expect(marked()).toHaveLength(1);
+  });
+
+  it("A25: pressing the small one opens the line and moves no cursor, and a press on the board shrinks it", async () => {
+    await open();
+    await notice("mara", 4, "across");
+    await wait(5000);
+    await type("q");
+    frames.length = 0;
+    await click(small()!);
+    expect(line()).not.toBeNull();
+    expect(small()).toBeNull();
+    expect(cursor()).toBeNull();
+    await act(async () => {
+      square(16).dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
+      );
+    });
+    expect(line()).toBeNull();
+    expect(small()).not.toBeNull();
+  });
+
+  it("A25: it goes with the letters, and once the reader has gone to the clue", async () => {
+    await open({ letters: { 7: "A", 8: "B" } });
+    await notice("mara", 4, "across");
+    await notice("mara", 7, "across");
+    await wait(5000);
+    await type("q");
+    expect(small()!.textContent).toContain("7A+1");
+    await click(row("7 Across"));
+    await wait(150);
+    expect(small()!.textContent).toContain("4A");
+    await letter(9, "C");
+    expect(small()).toBeNull();
+    expect(line()).toBeNull();
+    // Cleared, the mark is back and says enough.
+    await letter(9, null);
+    expect(marked()).toHaveLength(2);
+    expect(small()).toBeNull();
+  });
+
+  const undo = () =>
+    [...document.querySelectorAll<HTMLButtonElement>(".toast-action")].at(-1)!;
+
+  it("A26: the line's close dismisses the clue, Undo brings its mark back, and the server hears after 8 seconds", async () => {
+    await open();
+    await notice("mara", 4, "across");
+    await click(document.querySelector('[aria-label="Dismiss 4 Across"]')!);
+    expect(line()).toBeNull();
+    expect(marked()).toHaveLength(0);
+    expect(says("Dismissed 4 Across")).toBe(true);
+    // The keyboard is still the board's.
+    expect(document.activeElement).toBe(
+      document.querySelector("[data-testid=grid]"),
+    );
+    await click(undo());
+    expect(marked()).toHaveLength(1);
+    await wait(9000);
+    expect(dismissed).toEqual([]);
+
+    await click(
+      document.querySelector('li > [aria-label="Dismiss 4 Across"]')!,
+    );
+    expect(marked()).toHaveLength(0);
+    await wait(8100);
+    expect(dismissed).toEqual([
+      {
+        clue: { number: 4, direction: "across" },
+        askedAt: expect.any(String) as string,
+      },
+    ]);
+    // A cleared square brings nothing back, and asking again is a new ask.
+    await letter(9, "C");
+    await letter(9, null);
+    expect(marked()).toHaveLength(0);
+    await notice("mara", 4, "across");
+    expect(marked()).toHaveLength(1);
+    expect(line()).not.toBeNull();
+  });
+
+  it("A26: leaving the room says so at once", async () => {
+    waiting.asks = [askBy("mara", 4, "across", new Date().toISOString())];
+    await open();
+    await click(
+      document.querySelector('li > [aria-label="Dismiss 4 Across"]')!,
+    );
+    expect(dismissed).toEqual([]);
+    await act(async () => root.render(null));
+    expect(dismissed).toHaveLength(1);
   });
 
   it("A14: pressing the line goes to the word's first empty square, and offers the way back", async () => {

@@ -17,7 +17,7 @@ object Copy {
 
             /**
              * {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
-             * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
+             * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup.
              */
             fun continueWith(provider: String): String = when (provider) {
                 "apple" -> CopyRuntime.string(R.string.arrival_welcome_continue_with__apple)
@@ -29,7 +29,7 @@ object Copy {
 
             /**
              * Continue another way
-             * Note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
+             * Note: Quiet link under the sign-in buttons, and in the browser extension's popup. It shows the other ways to sign in, Hisbaan and an email code.
              */
             val anotherWay: String get() = CopyRuntime.string(R.string.arrival_welcome_another_way)
 
@@ -91,7 +91,7 @@ object Copy {
 
             /**
              * Back
-             * Note: Button under Send code that returns to the sign-in buttons.
+             * Note: Button that returns to the first sign-in buttons. Under Send code on Android, under the other ways to sign in in the browser extension's popup.
              */
             val back: String get() = CopyRuntime.string(R.string.arrival_email_back)
 

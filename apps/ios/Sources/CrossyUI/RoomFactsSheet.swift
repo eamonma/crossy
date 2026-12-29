@@ -94,7 +94,8 @@ public struct RoomFactsContent: Equatable, Sendable {
                 label: Copy.completion.solved(company: company.rawValue),
                 detail: parts.isEmpty ? nil : parts.joined(separator: " · "))
         }
-        let facts = [puzzleTitle, puzzleAuthor, puzzleDate]
+        // A room called by its puzzle's title does not say the title again under it.
+        let facts = [puzzleTitle == roomName ? nil : puzzleTitle, puzzleAuthor, puzzleDate]
             .compactMap { $0 }
             .filter { !$0.isEmpty }
         return RoomFactsContent(
@@ -108,10 +109,14 @@ public struct RoomFactsContent: Equatable, Sendable {
         count < 1 ? nil : Copy.check.count(count: count)
     }
 
-    /// The sheet's label for a room: its name, or the untitled room's name the lobby's card
-    /// reads (common.untitledRoom) when it has none.
-    public static func roomLabel(name: String, cols: Int, rows: Int) -> String {
-        name.isEmpty ? Copy.common.untitledRoom(cols: cols, rows: rows) : name
+    /// What a room is called, as its lobby card reads (RoomCardModel.headline): its name, else its
+    /// puzzle's title, else its grid's size (common.untitledRoom).
+    public static func roomLabel(
+        name: String?, puzzleTitle: String?, cols: Int, rows: Int
+    ) -> String {
+        [name, puzzleTitle]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? Copy.common.untitledRoom(cols: cols, rows: rows)
     }
 
     /// The sheet's spoken line: the label, the time, each puzzle fact and the check record,

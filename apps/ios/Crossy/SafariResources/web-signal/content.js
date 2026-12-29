@@ -3,6 +3,20 @@
   // src/auth/messages.ts
   var AUTH_WEB_SIGNAL = "crossy/auth/web-signal";
 
+  // src/auth/flow.ts
+  var SUPABASE_PROVIDER = {
+    discord: "discord",
+    apple: "apple",
+    hisbaan: "custom:hisbaan"
+  };
+  function signInMethodOf(recorded) {
+    if (recorded === "email") return "email";
+    const known = Object.entries(SUPABASE_PROVIDER).find(
+      ([, id]) => id === recorded
+    );
+    return known === void 0 ? null : known[0];
+  }
+
   // ../../packages/copy/generated/extension.ts
   var common = {
     appName: "Crossy",
@@ -34,10 +48,9 @@
 
   // src/web-signal/detect.ts
   var SUPABASE_AUTH_KEY = /^sb-.*-auth-token$/;
-  function steerableProvider(user) {
+  function steerableMethod(user) {
     const appMeta = typeof user["app_metadata"] === "object" && user["app_metadata"] !== null ? user["app_metadata"] : {};
-    const provider = appMeta["provider"];
-    return provider === "discord" || provider === "apple" ? provider : null;
+    return signInMethodOf(appMeta["provider"]);
   }
   function readWebIdentity(storage, nowSec2) {
     for (let i = 0; i < storage.length; i += 1) {
@@ -59,7 +72,7 @@
       if (user === null) continue;
       const userId = user["id"];
       if (typeof userId !== "string" || userId === "") continue;
-      const provider = steerableProvider(user);
+      const provider = steerableMethod(user);
       if (provider === null) continue;
       return { userId, provider, displayName: displayNameOf(user) };
     }
