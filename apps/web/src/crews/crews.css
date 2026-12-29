@@ -298,6 +298,12 @@
   stroke-width: 0.8;
 }
 
+/* In the command menu, the size of the icons on the rows around it. */
+[data-slot="command-item"] > .crew-glyph {
+  width: 1rem;
+  height: 1rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .crew-seat,
   .crew-name,

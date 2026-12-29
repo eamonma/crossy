@@ -1393,6 +1393,10 @@ export function GameToolbar({
   // A member who can show the room on a TV finds Party mode in that dialog, as this screen being
   // the TV; anyone else finds it in the room's door.
   const showsOnTv = admin !== null && status !== "abandoned";
+  const showOnTv = (): void => {
+    close();
+    setTvOpen(true);
+  };
   const enterParty =
     onEnterParty === undefined
       ? undefined
@@ -1490,10 +1494,7 @@ export function GameToolbar({
                 members={members}
                 selfId={selfId ?? null}
                 options={status === "ongoing" ? tvOptions : null}
-                onShow={() => {
-                  close();
-                  setTvOpen(true);
-                }}
+                onShow={showOnTv}
               />
             )}
           </PopoverContent>
@@ -1701,6 +1702,7 @@ export function GameToolbar({
         hostHere={hostHere}
         inviteCode={inviteCode}
         link={link}
+        onShowOnTv={showsOnTv ? showOnTv : undefined}
         onEnterParty={onEnterParty}
       />
     </header>
@@ -1720,6 +1722,7 @@ function RoomCommands({
   hostHere,
   inviteCode,
   link,
+  onShowOnTv,
   onEnterParty,
 }: {
   title: string;
@@ -1729,6 +1732,8 @@ function RoomCommands({
   inviteCode: string | null;
   /** The Share popover's one link, which the menu's copy and Share… rows carry too. */
   link: RoomShareLink | undefined;
+  /** Opens the Show on a TV dialog; undefined where the room cannot be shown on a TV. */
+  onShowOnTv: (() => void) | undefined;
   onEnterParty?: (() => void) | undefined;
 }) {
   const endGame = useEndGame(admin);
@@ -1752,6 +1757,7 @@ function RoomCommands({
           void copyWithToast(value, what);
         },
         share: openSystemShare,
+        showOnTv: onShowOnTv,
         party: onEnterParty,
       },
     }),
