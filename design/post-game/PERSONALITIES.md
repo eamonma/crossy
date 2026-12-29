@@ -8,7 +8,7 @@ verified: 5392b751
 Companion: `ENDGAME.md` section 5.9 owns the ceremony's titles; `FIRST-CORRECT.md` owns who a
 square belongs to; `SITTINGS.md` owns a sitting. `vectors/endgame/personalities/` pins this
 document and outranks it. `GET /games/{id}/picks` sends them (`PROTOCOL.md` section 12). The web, the
-TV, the share card and the iPhone app show them, and the Android app does not yet.
+TV, the share card and the iPhone and Android apps show them.
 
 ## What one is
 
@@ -138,9 +138,9 @@ room is given its own the first time its row is read, by the rules of that day, 
 
 ## Where they show
 
-- **On a page**, once the ceremony is over there, and on every later visit, they are the log's own last
-  rows, one notch under Finished board and scrolling with it (`ENDGAME.md` 5.10). Nothing is washed. A row
-  of the solve has its time in the margin. One of these has a square there, in that person's board colour
+- **On a page** of the web or an iPhone, once the ceremony is over there, and on every later visit, they are
+  the log's own last rows, one notch under Finished board and scrolling with it (`ENDGAME.md` 5.10).
+  Nothing is washed. A row of the solve has its time in the margin. One of these has a square there, in that person's board colour
   with their initial in it: the margin says when, and at the end it says who. The web is
   `apps/web/src/endgame/personalities/`, the iPhone `apps/ios/Sources/CrossyUI/Personalities/`.
   - The reader's own is set as a moment is, a headline over its counted line. Everyone else is a row
@@ -155,7 +155,7 @@ room is given its own the first time its row is read, by the rules of that day, 
   - The row that was pressed stays under the finger while another's line closes over it, and the page goes
     up only as far as the new line needs.
 - **The way back** is the same button in the same place under the rows. It says Everyone, or the other
-  person's name in a room of two, and Only you while they are open. Escape on the web does the same. It
+  person's name in a room of two, and Only you while they are open. Escape on the web and Back on Android do the same. It
   is a quiet button of the platform's own with a chevron: the web's secondary one, a capsule on an iPhone.
 - **The light** gives a person's squares their colour at more than half strength, with the ink that
   reads on it, and steps every other white square back, letter and all. The titles' tiles step back
@@ -172,6 +172,14 @@ room is given its own the first time its row is read, by the rules of that day, 
 - **A quiet phone** shows nothing until its reveal is over, and nothing while a TV plays the room.
 - **In a list** (later joiners, and on an iPhone everyone under Reduce Motion) they are
   the same rows at its foot.
+- **On Android** (`apps/android/ui/src/main/kotlin/crossy/ui/personalities/`) everyone is one sentence and
+  not rows: you, then everyone by first square, each part washed in that person's board colour. A part is the
+  button, and says their line under the sentence. The play's controls keep their place and the sentence stands under them, where the log is while the room plays, so Play never
+  moves from under a thumb. A drag there draws a long sentence along and then brings the log back. With
+  the finish's offer up the page is too short for that: the offer loses its picture, the sentence stands
+  straight under the board in the empty strip's place, and the titles' credits step aside while the
+  offer is up. Later joiners, and everyone under reduced motion, read the sentence at the head of the
+  list.
 - **On the TV** each name in the strip gets one line, "a wanderer", once the names are up. No
   numbers and no sentence.
 - **On the share card** each credit is the name and "a wanderer", at every size, with no counted line:

@@ -12,10 +12,12 @@ export const ANDROID_PACKAGE = "party.crossy.app";
 
 /**
  * SHA-256 fingerprints of the certificates release builds are signed with, as `AB:CD:...` in capitals.
- * Public by design. Empty until there is a release key: links then open in the browser. Never a debug key,
- * which would let any build made on that machine take the links.
+ * Public by design. Google Play signs what it installs with a key of its own, which is added beside this
+ * one. Never a debug key, which would let any build made on that machine take the links.
  */
-export const ANDROID_CERT_FINGERPRINTS: readonly string[] = [];
+export const ANDROID_CERT_FINGERPRINTS: readonly string[] = [
+  "08:DB:12:CD:01:60:5A:98:7D:08:F1:22:FF:92:70:D3:97:4A:38:DE:6A:AD:E3:DB:51:54:D2:26:CC:8C:C4:B2",
+];
 
 /** The file's content. With no key it is an empty list, which is valid and claims nothing. */
 export function assetLinks(fingerprints: readonly string[]) {

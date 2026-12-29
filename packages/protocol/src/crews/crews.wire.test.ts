@@ -7,6 +7,7 @@ import { SLOT_COUNT } from "../room-colors";
 import {
   isCrewToken,
   readAddPeople,
+  readCrewAndPuzzle,
   readCrewAnswer,
   readCrewGames,
   readCrewLink,
@@ -25,6 +26,7 @@ import {
 import type { CrewNotificationPayload } from "./notification";
 import { CREW_ERRORS } from "./wire";
 import type {
+  CrewAndPuzzle,
   CrewAnswer,
   CrewErrorBody,
   CrewGames,
@@ -36,6 +38,7 @@ import type {
   GameCrewName,
   Invitations,
   JoinedInvitation,
+  RoomCrew,
 } from "./wire";
 
 // --- INV-6, checked by `pnpm typecheck` ---
@@ -47,6 +50,8 @@ type Answers =
   | CrewGames
   | CrewTiles
   | CrewAnswer
+  | CrewAndPuzzle
+  | RoomCrew
   | CrewLink
   | CrewLinkView
   | Invitations
@@ -72,6 +77,7 @@ type Allowed =
   // crews
   | ("crews" | "crew" | "crewId" | "madeBy" | "canRemove" | "link" | "full")
   | ("on" | "lastSolvedAt" | "games" | "nextBefore")
+  | ("puzzleIn" | "canRemovePuzzle")
   // a puzzle's name, its pattern, and how it went
   | ("game" | "gameId" | "title" | "rows" | "cols" | "mask")
   | ("startedBy" | "startedAt" | "here" | "inRoom" | "role")
@@ -143,6 +149,7 @@ describe("INV-6: a crews answer has nowhere to put a letter, a clue or a room's 
       [readCrewList, { crews: [CREW] }],
       [readCrewPage, PAGE],
       [readCrewGames, PAGE],
+      [readCrewAndPuzzle, { crew: CREW, puzzleIn: BRIEF }],
       [readCrewTiles, TILES],
       [readCrewLinkView, LINK_VIEW],
       [readInvitations, INVITATIONS],
@@ -221,6 +228,7 @@ const PAGE = {
       others: 1,
       open: false,
       slop: null,
+      canRemovePuzzle: true,
     },
   ],
   nextBefore: null,
@@ -338,6 +346,29 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
       gameId: "g2",
       role: "solver",
     });
+  });
+
+  it("reads which crew has the puzzle, and none, and tells a server that does not say from both", () => {
+    const puzzleIn = { ...BRIEF, canRemovePuzzle: true };
+    expect(readCrewAndPuzzle({ crew: CREW, puzzleIn })).toEqual({
+      crew: CREW,
+      puzzleIn,
+    });
+    expect(readCrewAndPuzzle({ crew: CREW, puzzleIn: null })?.puzzleIn).toBe(
+      null,
+    );
+    expect(readCrewAndPuzzle({ crew: CREW })?.puzzleIn).toBe(undefined);
+    expect(readCrewAndPuzzle({ crew: CREW, puzzleIn: 3 })).toBeNull();
+  });
+
+  it("reads a server that does not say whether the reader may remove a puzzle as no", () => {
+    const games = [{ ...PAGE.games[0], canRemovePuzzle: undefined }];
+    expect(readCrewGames({ ...PAGE, games })?.games[0]?.canRemovePuzzle).toBe(
+      false,
+    );
+    expect(
+      readCrewAndPuzzle({ crew: CREW, puzzleIn: BRIEF })?.puzzleIn,
+    ).toEqual({ ...BRIEF, canRemovePuzzle: false });
   });
 
   it("a tile whose squares point at nobody, or are not the grid's, is dropped alone", () => {
@@ -510,6 +541,7 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
       readCrewPage,
       readCrewGames,
       readCrewAnswer,
+      readCrewAndPuzzle,
       readCrewLink,
       readCrewLinkView,
       readInvitations,

@@ -90,6 +90,11 @@ class CrewVectorTests {
                 "painting.json", "places.json", "stones.json",
                 // The session's, and :protocol's (CrewNotificationTests).
                 "notification.json", "devices.json",
+                // The API's alone: who may take a puzzle out of a crew.
+                "removing.json",
+                // Not run yet: this app does not offer to add a puzzle to a crew. It is a client's, so the offer
+                // and a test of every case come together.
+                "offered.json",
             ),
             folder.list().orEmpty().toSet(),
         )

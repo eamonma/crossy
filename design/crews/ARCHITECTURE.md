@@ -7,7 +7,7 @@ status: normative
 A crew is people who keep solving together. This document says what is stored, who writes it, what an
 invitation is and why each choice was made. The routes, bodies, errors and limits are PROTOCOL.md
 section 12d and are not restated. The rules that more than one reader needs are `vectors/crews/`, which
-outrank both. The decision record is DESIGN.md D37.
+outrank both. The decision records are DESIGN.md D37 and D46.
 
 ## The shape
 
@@ -63,7 +63,8 @@ Rules the database holds:
 - `crew_waits`: unique `(room_id, user_id)`, so one waiting room asks one person once.
 - `crew_tiles`: unique `(crew_id, number)`, `(crew_id, x, y)` and `(crew_id, stone_x, stone_y)`, and never the
   table's own place. UPDATE is granted on `stone_x` and `stone_y` alone, and the API writes them only where
-  they are null, to give a stone to a puzzle laid before there were any. The rest of a tile is written once.
+  they are null, to give a stone to a puzzle laid before there were any. The rest of a tile is written once,
+  and the row goes when the puzzle is taken out of the crew (section 11).
 - `games`: an index on `(crew_id, created_at)` where `crew_id` is set, for "Puzzles together".
 - `slot` is between 0 and 11.
 
@@ -105,6 +106,7 @@ newest person. `created_by` stays, for the words "Made the crew".
 | An account is deleted    | The same as leaving, for every crew, inside the deletion's own transaction. Questions they asked stay open with nobody's name on them.          |
 | The last person leaves   | `ended_at` is set on the crew and the link stops. Open questions say so once. An hourly job deletes the crew after 30 days.                     |
 | A crew is deleted        | Its rooms stay, with no crew.                                                                                                                   |
+| A puzzle is taken out    | Its room stays, with no crew, and with everyone who came in. Its tile goes, and its open invitations get `ended_at` and say nothing.            |
 | A room is deleted        | No route deletes one. If one ever does, its invitations go with it.                                                                             |
 
 Account deletion takes a list of clean-up functions (`apps/api/src/identity/deletion.ts`, composed in
@@ -194,7 +196,7 @@ What writes what:
 | Undo, or Join on the puzzle they had said not now to | clears `passed_at`, on the question too                                                    |
 | The toast's cross, or the card seen                  | `aside_at`, for every device, so one put aside on the laptop does not come up on the phone |
 | Home shows that something is over                    | `told_at`. The card stays on that screen until Done, or until they leave home              |
-| Taken back, left, removed                            | `ended_at`                                                                                 |
+| Taken back, left, removed, the puzzle taken out      | `ended_at`                                                                                 |
 | The puzzle lands                                     | the row, in `crew_invitations`, with its id and its marks; it leaves `crew_waits`          |
 
 **One start, one card.** "Next puzzle, same people" both makes a crew and starts a puzzle, so each
@@ -226,7 +228,7 @@ Join holds back the same person's next one, from any crew, for 30 days, along wi
 have come with it. The question is still written, so the person asking sees the chair as asked; it is
 only not listed. If the first is answered with Join, or the 30 days pass, the second shows.
 
-**Two crews, one game.** A game belongs to one crew. To bring other people, send the room's own link. A
+**Two crews, one game.** A game belongs to one crew at a time (section 11). To bring other people, send the room's own link. A
 game with two crews has no good answer to whose table is drawn and whose page keeps the puzzle.
 
 **Two people keep the same table at once.** Maya and Theo both press at the finish. The first makes the
@@ -239,7 +241,7 @@ are in is their old crew's.
 **Nearly the same people.** Maya and Theo are a crew, and solve one with Oskar. Making a crew matches
 only exactly the same people, so that alone would leave two crews where there is one with somebody
 new. A finish therefore offers the near crew first (`nearestCrew`, `vectors/crews/nearest.json`), with
-Oskar to add. More people in common than differences is the line: two friends and somebody new are
+Oskar to add. Before that it offers the puzzle to every crew that two of them are in (section 11). More people in common than differences is the line: two friends and somebody new are
 still that crew, and the reader with two strangers from a crew of ten are not. It is worked out in the
 app, from the reader's own crews, so nothing new is sent to anyone: Oskar, who came in by the room's
 link, still sees no crew until he is asked.
@@ -264,6 +266,11 @@ they asked themselves, which is what taking a question back needs.
 | Join as Slop's puzzle lands                   | Both take the crew's lock and then the waiting room's. Join first: they are among the people seated. The landing first: the same invitation is a puzzle's, and gives them a seat.                                                                                                                                                                                   |
 | Removal as Slop's puzzle lands                | The crew's lock again. Either way the invitation has `ended_at`, and Join answers `withdrawn`.                                                                                                                                                                                                                                                                      |
 | An API from before this lands a crew's puzzle | It makes a game of no crew. The next sweep, within 5 seconds, gives the game to the crew and moves the invitations. Until then they are not listed.                                                                                                                                                                                                                 |
+| Two people add a puzzle to two crews          | Both take the room's lock. The first has it. The second is told which crew has it if they are in that one, and otherwise only that it was not added.                                                                                                                                                                                                                |
+| Added as it is taken out                      | The room's lock again. Out first: it is added. Added first: the crew that had it still did, so nothing was added, and then it is out.                                                                                                                                                                                                                               |
+| Taken out as somebody joins it                | The crew's lock. The join first: they keep their seat. Out first: their invitation is `withdrawn`, or from the crew's page there is no such puzzle.                                                                                                                                                                                                                 |
+| Taken out as the crew ends                    | The crew's lock. Either it is out, or there is no such crew and the room can be added to another, since one that has ended holds nothing.                                                                                                                                                                                                                           |
+| Taken out twice, or an Undo that comes late   | `204`. The request names the crew, so a puzzle that is in another one by then stays there.                                                                                                                                                                                                                                                                          |
 | Start pressed twice                           | The same person, crew and puzzle within a minute returns the first game.                                                                                                                                                                                                                                                                                            |
 
 A new game tries another invite code when one is already in use (`addGameWithHost`,
@@ -475,7 +482,8 @@ too, as colours and an order and never a letter.
 
 **A place is stored, and so are the colours.** `crew_tiles` gets a row the first time anyone in the crew
 asks after a puzzle is solved. The place could not be worked out again: a room from before the crew can
-join its puzzles late, and by date it would push every later one along. The colours could be, from the
+join its puzzles late, and by date it would push every later one along. One that is taken out leaves its place
+empty until something is laid there, and leaves a gap in the stored numbers that is closed as they are sent. The colours could be, from the
 room's log, but a log is read once and a page is read often. The logs are read before the crew is locked;
 the places are chosen under the lock, so two people who ask at once lay each puzzle once.
 
@@ -558,3 +566,39 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
 
 `?demo=crew-floor` in development lays out a made-up crew's; `count`, `people`, `minis`, `on`, `full` and `wait`
 change it, and `hard=1` or `hard=long` lays the puzzles whose backs are the hard ones.
+
+## 11. A puzzle that joins a crew late, and one that leaves
+
+**Asking and keeping are two acts.** A start does both: it asks the others to come, and it keeps the evening
+with the crew. The first is worth nothing once the puzzle is solved and the second can be done at any time, so
+a finish has a button for the second alone.
+
+**Who sees what.** The only people who learn anything when a puzzle is added are those in the crew who were not
+there: who played, when, for how long, and who filled which square. So a person who was there decides it, the
+button names the crew, and the line under it names them. Nobody is notified, since a finished puzzle asks
+nothing of anyone. It never joins without a line on the screen, whatever was pressed: Choose next puzzle where
+exactly the crew solved, adding a person, making a crew.
+
+**Two of a crew make an evening.** `crewsToOffer` is wider than `nearestCrew`, which goes on saying whose next
+puzzle it is and whom to add. Pairs out of a larger crew play often, and asking them to make a crew of two
+beside the one they have is how near copies come about. Where a crew is shared and none is near, the finish
+says "Solve another puzzle?" and making a crew is its last and quietest choice.
+
+**The way out has no memory.** No column says who added a puzzle or who took it out. Whether the crew started
+it is `games.crew_slots`, which is there for that and nothing else, and who started it is `games.created_by`.
+Taking it out clears the first, so one that is added to another crew afterwards is an added one there, and
+anybody who was in the room can take it out again. A puzzle whose crew has ended or was deleted is treated the
+same when it is added to the next.
+
+**Nobody is repainted.** Colours are the seats' own (D40). A room from before that has seats with none, coloured
+by the rule with the crew's given first, so `keepColours` writes them down before the crew's go. Only somebody
+whose seat has gone loses anything: `crew_slots` was all that remembered what they wore, and in a tile laid
+afterwards their squares have an owner and no colour.
+
+**Slop's waiting room keeps its crew** (`slop_rooms.crew_id`), which the API may not change and need not. Once
+there is a game it is the game's own crew that anything reads. The sweep that gives a crew the game an older
+API made looks for invitations still waiting, which a puzzle that was taken out does not have.
+
+**A start still counts.** Starting, taking out and starting again would otherwise be a way past the twenty a
+day, each with a notification. The invitations say that the crew was asked. They do not count toward going
+quiet: a puzzle that was gone before somebody looked did not go by without them.

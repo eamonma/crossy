@@ -11,6 +11,7 @@ import { chosenSlotOf } from "../identity/chosen-slot";
 import type { Refusal } from "./errors";
 import { readName } from "./names";
 import type { Written } from "./push";
+import { addPuzzle } from "./removing";
 import {
   addCrew,
   addQuestions,
@@ -19,7 +20,6 @@ import {
   chairsOf,
   crewIdsOf,
   crewsMade,
-  giveRoom,
   lockCrew,
   lockPerson,
   lockRoom,
@@ -58,7 +58,7 @@ export async function makeCrew(
 
     const same = await crewOfThese(tx, maker, asked, room.crewId);
     if (same !== null) {
-      await giveRoom(tx, fromGameId, same);
+      await addPuzzle(tx, { ...room, id: fromGameId }, same, maker, now);
       return { crewId: same, made: false, asked: [] };
     }
     // Somebody else pressed first and asked the maker, who is shown that in place of a second crew.
@@ -134,7 +134,7 @@ async function start(
   );
   if (room === null) return { crewId, made: true, asked: [] };
   const questions = await addQuestions(tx, crewId, maker, room.id, rest, now);
-  await giveRoom(tx, room.id, crewId);
+  await addPuzzle(tx, room, crewId, maker, now);
   return {
     crewId,
     made: true,

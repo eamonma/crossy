@@ -5,7 +5,8 @@ status: normative
 # Crew vectors
 
 What an invitation is, when a crew stops asking, where an invitation shows, what a crew is called,
-which crew the people at a finish are, how a crew's table is drawn, where its solved puzzles lie, and an
+which crew the people at a finish are, which crews its puzzle can be added to and who may take one out,
+how a crew's table is drawn, where its solved puzzles lie, and an
 invitation as a notification. The law is PROTOCOL.md section 12d; the reasons are in
 `design/crews/ARCHITECTURE.md`. Each file was written before the code it pins (CLAUDE.md).
 
@@ -16,6 +17,8 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 | `placement.json`    | from the list and the place: the band, the toast, the count, the finish                                                            | web, iOS, Android                                                          |
 | `names.json`        | what a crew nobody named is called for each person, a person's name as it is said, and an initial                                  | the API, web, iOS, Android                                                 |
 | `nearest.json`      | at a finish, which of the reader's crews these people are, or nearly are                                                           | web, iOS, Android                                                          |
+| `offered.json`      | at a finish, which of the reader's crews the puzzle can be added to, and who in each was not there                                 | web, iOS, Android                                                          |
+| `removing.json`     | who may take a puzzle out of a crew                                                                                                | the API                                                                    |
 | `table.json`        | the order of chairs, where each is drawn, and who has been in longest                                                              | the API (`order`, `longestIn`), web, iOS, Android (`seats`)                |
 | `places.json`       | where a crew's solved puzzles lie, one beside another round the table                                                              | the API                                                                    |
 | `stones.json`       | where they lie as stones of their own size: a puzzle's squares are all one size, and a mini is a small stone                       | the API                                                                    |
@@ -26,7 +29,7 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 
 `packages/protocol/src/crews/` implements all of them but `read` and `readAndroid`, which are the phones',
 and its tests run every case of the rest (`devices.json` is `packages/protocol/src/device.ts`'s). Swift and Kotlin
-port `placement.json`, `names.json`, `nearest.json` and `table.json`'s `seats`, each reading the
+port `placement.json`, `names.json`, `nearest.json`, `offered.json` and `table.json`'s `seats`, each reading the
 file by path. The
 colour a person wears in a crew's room is `vectors/identity/room-colors.json`, its cases named
 "given first".
@@ -50,7 +53,7 @@ An invitation, in `state`, `chair`, `join` and each row of `list`:
   closed.
 - What people did, which is stored: `askedAt`, `asideAt` (the toast's cross, or the card seen),
   `passedAt` (Not now), `joinedAt` (Join), `toldAt` (home has said that it is over), `endedAt` (taken
-  back, or they left the crew or were removed from it).
+  back, or they left the crew or were removed from it, or the puzzle was taken out of the crew).
 - What is true now, which is read: `in`, they have a seat in the room, for a `wait` are in its
   waiting room, or for a question are in the crew, by any door; `neverMade`, a `wait` whose waiting
   room has no game and no ask running; `barred`, the room's host removed them from the room; `completedAt` and
@@ -108,11 +111,13 @@ because it must not matter.
   three. If there are three and all have gone by, they are not asked and the crew goes quiet. An
   invitation has gone by when it was not joined and either was answered with Not now or was asked at
   least 24 hours ago. One with `neverMade`, a puzzle being made that never was, is left out before
-  the three are taken: it neither went by nor stops the count.
+  the three are taken: it neither went by nor stops the count. So is a puzzle that was taken out of the
+  crew before they had joined it, which reads as the same flag.
 - Someone only asked has `in: false`, the question's `askedAt` and `passedAt`, and `held` when the
   question is held back by the last rule of `list` above. They are asked once: not if `passedAt` is
   set, not if `held`, and not if they have had one of the crew's puzzles since the question. A puzzle
-  being made is one of those, decided when it was asked for, so it counts even with `neverMade`.
+  being made is one of those, decided when it was asked for, so it counts even with `neverMade`, and
+  so does one that was taken out.
 
 **`after`.** What one act leaves behind. `do` is `goQuiet`, `seen` (home has said so), `join` (any of
 the crew's puzzles, by any door), `on` (the switch, or "Keep showing them") or `mute`.
@@ -224,6 +229,25 @@ not solve, in the crew's order; both together are its differences.
 
 `then` is null, or `crewId`, `missing`, `extra` and `fits`: whether the crew's chairs, asked ones
 included, and `extra` are twelve at most. An app offers to add `extra` only when it fits.
+
+## `offered.json`
+
+**`offered`.** `given` is that of `nearest.json`, and `people` may have `late: true`: they took their
+seat after the puzzle was solved. `then` is every crew the puzzle can be added to, in order, each with
+`missing`, the people in it who were not there and will see who filled which square, in the crew's order.
+
+- Nothing when `roomCrewId` is set, and nothing when the reader did not solve. A spectator did not
+  solve, nor did somebody `late`.
+- A crew is in when at least two of those who solved are in it. Somebody only asked into it is not in it.
+- The fewest differences first: the people in the crew who are missing, and those who solved with no
+  chair in the crew. Somebody only asked is neither. Between equals the order given stands.
+
+## `removing.json`
+
+**`mayRemove`.** `you` is who asks, `crew` the people in the crew, those only asked left out,
+`startedBy` whoever started the room, `withCrew` whether the crew started it, `solved` who had a seat
+other than a spectator's when it was completed, empty before that. `then` is true for somebody in the
+crew who started a puzzle the crew started, or who solved one that was added.
 
 ## `table.json`
 

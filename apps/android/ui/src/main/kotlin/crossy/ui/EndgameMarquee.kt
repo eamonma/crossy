@@ -75,8 +75,9 @@ internal fun EndgameMarquee(
     ground: GridGround,
     frame: EndgameFrame,
     modifier: Modifier = Modifier,
-    /** How much more of the bay's top the head takes than its own height: the log gives way to it. */
-    onClear: (Dp) -> Unit = {},
+    /** How much more of the bay's top the head takes than its own height, which the log gives way to; and
+     *  whether it stands in the bay at all. */
+    onClear: (clear: Dp, inBay: Boolean) -> Unit = { _, _ -> },
 ) {
     val credits = remember(reveal.said) { Marquee.credits(reveal.said) }
     val phone = Marquee.phone(credits) ?: return
@@ -90,7 +91,8 @@ internal fun EndgameMarquee(
     var need by remember { mutableFloatStateOf(0f) }
     val place = MarqueeHead.place(frame.boardY.value, frame.bayY.value, need)
     val clear = rememberUpdatedState(onClear)
-    LaunchedEffect(place.clear) { clear.value(place.clear.dp) }
+    val inBay = place.y >= frame.bayY.value
+    LaunchedEffect(place.clear, inBay) { clear.value(place.clear.dp, inBay) }
     Box(
         modifier.offset(y = place.y.dp).height(place.height.dp).padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
