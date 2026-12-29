@@ -11,6 +11,7 @@
 //    -i3CrewsPeople <n>      how many are in the first crew (4)
 //    -i3CrewsName long|none  a 40-character name for the first crew, or none
 //    -i3CrewsPeopleNames hard  names that are long, short, not Latin and not letters
+//    -i3CrewsInvite refused|other  inviting a crew midway fails, or another crew was first
 //    -i3CrewsNew refused     making a crew answers as it does for an account without the feature
 //
 
@@ -305,6 +306,19 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
         }
         return answer.map { crew in
             lock.withLock { CrewAndPuzzle(crew: crew, puzzleIn: put(body.fromGameId, in: crew)) }
+        }
+    }
+
+    /// -i3CrewsInvite refused|other: the crew is not invited, or another crew has the puzzle by then.
+    func inviteCrew(_ crewId: String, to gameId: String) async -> CrewsAnswer<CrewAndPuzzle> {
+        await pause()
+        let how = LaunchFacts.value("i3CrewsInvite")
+        if how == "refused" { return .failure(CrewsFailure(.unknown)) }
+        return change(crewId) { $0 }.map { crew in
+            lock.withLock {
+                let first = how == "other" ? crewList.last ?? crew : crew
+                return CrewAndPuzzle(crew: crew, puzzleIn: put(gameId, in: first))
+            }
         }
     }
 

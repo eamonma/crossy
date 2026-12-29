@@ -245,6 +245,8 @@ private struct VoteResult: View {
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .padding(.horizontal, ClueSlotContent.horizontalPadding)
+                // Clear of an Undo that is small at the end.
+                .padding(.trailing, bar.tile + bar.pair)
                 .id(said.text)
                 .transition(PlaceTurn.transition(reduceMotion))
             }

@@ -160,7 +160,9 @@ import {
   useStandAtFinish,
   withLate,
 } from "./crews/FinishOffer";
+import { useInviteCrew } from "./crews/InviteCrew";
 import { useRoomCrew } from "./crews/useRoomCrew";
+import { puzzleName } from "./crews/words";
 import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
 import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
 import { spotlight } from "./crosstopher/spotlight";
@@ -1685,6 +1687,24 @@ export function LiveGame({
     firstIsOver: ready.wasOver === true,
     over: showEndgame && inShell && crewsDesk !== null,
   });
+  const inviteCrew = useInviteCrew({
+    room: {
+      gameId,
+      puzzle: puzzleName({
+        title: ready.puzzleTitle,
+        rows: puzzle.rows,
+        cols: puzzle.cols,
+      }),
+      people: awaitingFirstSync ? NOBODY : members,
+      crew: roomCrew.crew,
+      over: store.status !== "ongoing",
+    },
+    you: ready.selfId,
+    apiBase,
+    bearer,
+    onCrewIs: roomCrew.crewIs,
+    readRoom: roomCrew.readAgain,
+  });
   const finished = useMemo(
     () =>
       showEndgame && inShell && completedAt !== null && whoIsKnown
@@ -2044,6 +2064,7 @@ export function LiveGame({
           admin={admin}
           round={around.round}
           mute={asks.mute}
+          crews={inviteCrew.share}
           roomActions={{
             status: store.status,
             spectator: isSpectator,
@@ -2460,6 +2481,7 @@ export function LiveGame({
         {/* Everyone round the board while it is stepped back; nothing at all while it is not. */}
         {around.layer}
         <RemoveDialog remove={remove} />
+        {inviteCrew.dialog}
 
         {/* The status pill speaks only to a lost-then-recovering connection: `resyncing`
             (a gap) and `reconnecting` (a post-drop backoff). The honest first connect is

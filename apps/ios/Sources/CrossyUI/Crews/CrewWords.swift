@@ -182,7 +182,8 @@ public enum CrewWords {
                 by.map { said.started(name: $0, title: title) } ?? said.isOn(title: title),
                 whose(invitation, you: you),
                 // Nobody there, and not known, are both left unsaid.
-                here.isEmpty ? nil : said.here(names: people(here, called), count: here.count))
+                here.isEmpty ? nil : said.here(names: people(here, called), count: here.count),
+                game.filled.map { said.filled(part: $0.rawValue) })
         }
         if case .wait(let wait) = invitation.subject {
             let here = wait.here.filter { $0 != you }

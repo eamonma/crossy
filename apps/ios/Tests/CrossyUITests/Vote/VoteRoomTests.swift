@@ -247,6 +247,46 @@
             try save(rig, "keys-message-small")
         }
 
+        /// Inviting a crew can be undone for eight seconds, and a vote opens in them. The question has the keyboard and
+        /// the invitation keeps the bar and its time; what the vote comes to is newer, and has the words.
+        func testAVoteOpensWhileAnInvitationCanBeUndone() async throws {
+            let rig = await room()
+            let slot = rig.layout.clueSlot
+            let (words, end) = (
+                CGRect(x: slot.minX, y: slot.minY, width: slot.width / 2, height: slot.height),
+                CGRect(x: slot.maxX - 80, y: slot.minY, width: 76, height: slot.height)
+            )
+            var (undone, held, away) = (0, [Bool](), 0)
+            rig.notice.keep(
+                Copy.crews.invite.inviting(crew: "Sunday crew"), onUndo: { undone += 1 }, onHeld: { held.append($0) },
+                onAway: { away += 1 })
+            _ = await rig.settled()
+            let inviting = rig.pixels(scale: 1)
+            let vote = open(rig, ["me", "mara", "leon"])
+            await wait(0.8, rig)
+            XCTAssertFalse(changed(rig, from: inviting, in: slot), "said, with Undo whole")
+            XCTAssertTrue(changed(rig, from: inviting, in: rig.layout.deck), "over the two keys")
+            try save(rig, "keys-inviting")
+            cast(rig, vote, "me", false)
+            cast(rig, vote, "leon", false)
+            close(rig, vote, .failed, .rejected)
+            await wait(1, rig)
+            XCTAssertTrue(changed(rig, from: inviting, in: words), "Not yet")
+            XCTAssertTrue(changed(rig, from: inviting, in: end), "Undo is small")
+            try save(rig, "keys-inviting-not-yet")
+            XCTAssertEqual(held, [], "Undo was never out of sight, so its time never stopped")
+            rig.notice.places.pressUndo(.inviting("rig"))
+            XCTAssertEqual([undone, away], [1, 0])
+            await wait(0.6, rig)
+            // Something newer than the result has the words in its turn, and the result is there after it.
+            let result = rig.pixels(scale: 1)
+            rig.notice.post(.linkCopied)
+            await wait(0.6, rig)
+            XCTAssertTrue(changed(rig, from: result, in: words))
+            await wait(2, rig)
+            XCTAssertFalse(changed(rig, from: result, in: words))
+        }
+
         func testPictures() async throws {
             try XCTSkipUnless(ProcessInfo.processInfo.environment["VOTE_PICTURES"] != nil)
             for (phone, ground, type, name) in [

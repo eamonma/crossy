@@ -69,7 +69,9 @@ final class RealRoom {
     private(set) var inviteCode: String?
     /// The crew the room is of, for a member who is in it, and when everybody took their seat (PROTOCOL.md
     /// section 12d). Held from the game view; empty until the fetch lands.
-    private(set) var crewRoom = CrewRoom()
+    var crewRoom: CrewRoom { crewInvite.room }
+    /// Inviting a crew to the puzzle while it is being solved, which holds the room's crew as it is known now.
+    let crewInvite: CrewInviteModel
 
     /// The puzzle's title and byline, held from the game view (PROTOCOL.md §12, §13.1:
     /// `GET /games/{id}` returns the additive `puzzleTitle` and `puzzleAuthor`). The facts
@@ -178,6 +180,8 @@ final class RealRoom {
         api = CrossyAPIClient(baseURL: apiBaseURL, tokenProvider: tokenProvider)
         asks = AskRoomModel(port: RealRoomAsks(api: api, gameId: gameId))
         asks.stand(in: notice)
+        crewInvite = CrewInviteModel(gameId: gameId)
+        crewInvite.stand(in: notice)
         if let askedAbout { asks.land(on: askedAbout) }
         screens = .live(
             store: store, port: LiveScreensPort(api: api, gameId: gameId),
@@ -241,7 +245,7 @@ final class RealRoom {
             name: view.name, puzzleTitle: view.puzzleTitle,
             cols: mapped.puzzle.cols, rows: mapped.puzzle.rows)
         inviteCode = view.inviteCode
-        crewRoom = CrewRoom(view)
+        crewInvite.read(CrewRoom(view))
         puzzleFacts = RoomPuzzleFacts(view)
         // Re-target the ONE model in place (the one-host arrival, DESIGN.md §4):
         // the view's @State pin holds this instance, and its navigationPrefs

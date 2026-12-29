@@ -248,6 +248,14 @@ export const ALLOWLIST = new Map([
       "hazard. The schema is untouched; dropping the now-unused default is a separate " +
       "contract-phase migration. Reviewed 2026-07-11.",
   ],
+  [
+    "0040_crew_midway.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's column-level " +
+      "UPDATE grant on crew_invitations, the known false positive of 0022 and those since. The grant is " +
+      "the whole file: it adds no table and no column, and drops, renames, retypes and backfills nothing. " +
+      "The API needs UPDATE to give an invitation that ended with its puzzle's removal to the crew that is " +
+      "invited next (PROTOCOL.md section 12d). Added with the migration, for the review of its pull request.",
+  ],
 ]);
 
 /**

@@ -145,6 +145,10 @@ reduced-motion signals honored everywhere motion is specified.
 - **The letters back.** 1.7 s after the answer, or 1.8 s after asking, the keyboard is back,
   and a small pair of keys at the end of the clue bar has everybody's colour on their side.
   Pressing it brings the keys.
+- **A message in the clue bar** has the bar while the question is on the keyboard, with its Undo
+  and its time: a crew about to be invited, or a clue dismissed. What the vote comes to is
+  newer, and has the words; the Undo is small beside them. A message that comes after that
+  passes over it.
 - **The small pair is the vote** wherever the keys are not: the clue list open, a rebus being
   typed, somebody typing, on the screen or on a hardware keyboard, a person who watches or came
   after the vote opened, and VoiceOver, which finds the question and both answers on it and has

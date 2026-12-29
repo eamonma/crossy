@@ -30,6 +30,8 @@ public enum Place: Hashable, Sendable {
     case joinIn(String)
     /// What a room itself says, by game: its clue bar.
     case room(String)
+    /// A crew that is about to be invited to a room's puzzle, by game: the room's clue bar too.
+    case inviting(String)
     /// The heading of whatever page the person is on.
     case heading
 }
@@ -45,6 +47,8 @@ public struct PlaceMessage: Equatable, Identifiable, Sendable {
     public let text: String
     var hasUndo = false
     var isFailure = false
+    /// Undo stands where it stood, and does nothing more.
+    var isTooLate = false
     var away: Away?
 }
 
@@ -60,8 +64,8 @@ public final class Places {
         case owners(_ held: (Bool) -> Void)
     }
 
-    /// What can be on a message, and stops its time.
-    enum Hold { case finger, focus }
+    /// What can be on a message, and stops its time. `cover` is another message over it.
+    enum Hold { case finger, focus, cover }
 
     public private(set) var said: [Place: PlaceMessage] = [:]
     /// Places whose thing is gone, and whose room on the page is kept until the page next moves.
@@ -112,6 +116,7 @@ public final class Places {
         before?.gone?()
         announce(text)
         run(place)
+        cover()
     }
 
     func post(_ text: String, at place: Place, seconds: Double) { post(text, at: place, time: .seconds(seconds)) }
@@ -128,7 +133,7 @@ public final class Places {
     }
 
     func pressUndo(_ place: Place) {
-        guard let one = ends[place], let undo = one.undo else { return }
+        guard let one = ends[place], let undo = one.undo, said[place]?.isTooLate == false else { return }
         take(place)
         undo()
     }
@@ -140,6 +145,11 @@ public final class Places {
         if one.leavesRoom { spent.insert(place) }
         one.gone?()
     }
+
+    /// The message goes, and nobody is told: whoever said it knows.
+    func withdraw(_ place: Place) { if said[place] != nil { take(place) } }
+
+    func isTooLate(_ place: Place) { if said[place]?.isTooLate == false { said[place]?.isTooLate = true } }
 
     /// What was pressed is not on the page any more, so its heading says it for the time that is left.
     func moveToHeading(_ place: Place) {
@@ -158,6 +168,14 @@ public final class Places {
     private func take(_ place: Place) {
         ends.removeValue(forKey: place)?.clock?.cancel()
         said[place] = nil
+        cover()
+    }
+
+    /// Whoever cannot see Undo has no time to press it.
+    private func cover() {
+        for case .inviting(let gameId) in Array(said.keys) {
+            hold(.inviting(gameId), heading(inRoom: gameId)?.place != .inviting(gameId), by: .cover)
+        }
     }
 
     /// The page is moving under the person's own finger, or is being left: what was kept can close now.
@@ -165,7 +183,11 @@ public final class Places {
 
     /// The app goes behind another and may not be back, so nothing that waits on Undo waits any longer.
     func appLeaves() {
-        for (place, one) in ends where one.undo != nil && one.gone != nil { finish(place) }
+        for (place, one) in ends where one.undo != nil && one.gone != nil {
+            // Whoever keeps the time themselves hears of it themselves.
+            if case .owners = one.time { continue }
+            finish(place)
+        }
     }
 
     /// Whoever these were said to has signed out.
@@ -182,7 +204,7 @@ public final class Places {
 
     /// What the heading of a page says. In a room that is the clue bar, which the room's own things share.
     func heading(inRoom gameId: String?) -> (place: Place, said: PlaceMessage)? {
-        let all: [Place] = [.heading] + (gameId.map { [.room($0)] } ?? [])
+        let all: [Place] = [.heading] + (gameId.map { [.room($0), .inviting($0)] } ?? [])
         return all.compactMap { place in said[place].map { (place, $0) } }.max { $0.1.id < $1.1.id }
     }
 

@@ -20,6 +20,9 @@ import type { Device } from "../device";
 import type { NearCrew, NearestInput } from "./nearest";
 import { crewsToOffer } from "./offered";
 import type { CrewOffered, OfferedInput } from "./offered";
+import { filledPart } from "./filled";
+import type { FilledPart } from "./filled";
+import { crewsToInvite } from "./inviting";
 import { mayRemovePuzzle } from "./removing";
 import type { RemovingInput } from "./removing";
 import { placeInvitations } from "./placement";
@@ -79,6 +82,8 @@ it("reads every file of vectors/crews", () => {
   expect(readdirSync(folder).sort()).toEqual([
     "README.md",
     "devices.json",
+    "filled.json",
+    "inviting.json",
     "names.json",
     "nearest.json",
     "notification.json",
@@ -200,6 +205,26 @@ each(
   23,
   ({ given, then }) => {
     expect(crewsToOffer(given)).toEqual(then);
+  },
+);
+
+each(
+  "crews/inviting.json",
+  read<{ inviting: Case<NearestInput, string[]>[] }>("inviting.json").inviting,
+  19,
+  ({ given, then }) => {
+    expect(crewsToInvite(given)).toEqual(then);
+  },
+);
+
+each(
+  "crews/filled.json",
+  read<{
+    filled: Case<{ filled: number; squares: number }, FilledPart | null>[];
+  }>("filled.json").filled,
+  25,
+  ({ given, then }) => {
+    expect(filledPart(given.filled, given.squares)).toBe(then);
   },
 );
 

@@ -58,6 +58,8 @@ struct PlaceUndo: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(CrewPressStyle())
+        .disabled(places.said[place]?.isTooLate == true)
+        .opacity(places.said[place]?.isTooLate == true ? 0.4 : 1)
         .accessibilityFocused($isFocused)
         // Several messages can stand at once.
         .accessibilityHint(Text(verbatim: text))

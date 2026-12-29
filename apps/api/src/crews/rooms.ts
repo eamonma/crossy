@@ -21,13 +21,14 @@ import { setSwitch, switchOf } from "./repository";
 /** Come in by the room's own code. A room of no crew is a seat and nothing more. */
 export async function comeIntoRoom(
   db: Db,
-  room: { readonly gameId: string; readonly crewId: string | null },
+  { gameId }: { readonly gameId: string },
   who: Pick<Identity, "userId" | "isAnonymous">,
   now: Date,
 ): Promise<SeatResult> {
   return db.transaction(async (tx) => {
-    await holdRoom(tx, room.gameId);
-    return comeIntoHeldRoom(tx, room, who, now);
+    // Read under the lock, since a crew can have been invited to the room a moment ago.
+    const crewId = await holdRoom(tx, gameId);
+    return comeIntoHeldRoom(tx, { gameId, crewId }, who, now);
   });
 }
 

@@ -157,6 +157,8 @@ struct ShareMenuPill: View {
     /// on: a solved room's share link. Nil (a seeded bar before the room is known) holds
     /// `urlString`.
     var link: ShareMenuLink? = nil
+    /// The reader's crews, while the puzzle is being solved (Crews/CrewInvite.swift).
+    var crews: CrewInviteHere? = nil
 
     /// The QR's stage (the kickTarget pattern next door in RosterMenu): a
     /// Menu row cannot present its own sheet (the menu dismisses on tap), so
@@ -191,6 +193,7 @@ struct ShareMenuPill: View {
         .sheet(isPresented: $qrPresented) {
             ShareQRSheet(ground: ground, code: code, urlString: urlString, link: link)
         }
+        .modifier(CrewInviteQuestion(model: crews?.model))
         .modifier(ScreensSheetHost(screens: screens, ground: ground, presented: $tvPresented))
         // The menu lists the room's TVs: read them as the pill stands; the sheet reads them again.
         .task { await screens?.refresh() }
@@ -275,6 +278,11 @@ struct ShareMenuPill: View {
             // The read-aloud channel (the card's headline): the titled
             // section keeps the code visible while the menu stands.
             Text(verbatim: ShareMenuList.sectionHeader(code: code))
+        }
+        // On what every menu has, so it is told of each opening.
+        .onAppear { crews?.opened() }
+        if let crews, let menu = crews.menu {
+            CrewInviteRows(menu: menu, act: crews.act)
         }
         if let screens {
             ScreensMenu(screens: screens, onShow: { tvPresented = true })

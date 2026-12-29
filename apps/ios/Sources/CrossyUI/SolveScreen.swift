@@ -156,6 +156,8 @@ public struct SolveScreen: View {
     /// The room's crews, for what its finish offers (PROTOCOL.md section 12d).
     @Environment(\.crewFinish) private var crewFinish
     @State private var finishOffer: FinishOfferModel?
+    /// Inviting a crew while the puzzle is being solved.
+    @Environment(\.crewInvite) private var crewInvite
     /// The titles have been given once, so the next puzzle stands from then on.
     @State private var titlesGiven = false
     @State private var endgameReplay = EndgameReplayReading()
@@ -509,6 +511,7 @@ public struct SolveScreen: View {
                         surface: postGame, model: shareCard, ground: ground,
                         prepare: prepareShareCard),
                     shareLink: shareMenuLink,
+                    crewInvite: crewInviteHere,
                     status: status,
                     company: completionCompany,
                     selfUserId: store.selfUserId,
@@ -520,6 +523,7 @@ public struct SolveScreen: View {
                     // and the board both stand on the layout (Home Row).
                     reportFrame: { _, _ in }))
         )
+        .modifier(CrewInviteWatch(model: crewInvite, crews: crewFinish?.crews, room: crewInviteHere?.room))
         // The finish's titles ceremony holds the room: the bar's back, share and players stand
         // still until it has stepped away (ENDGAME-SURFACE.md 2.8 rule 21).
         .disabled(endgameCeremony)
@@ -1216,6 +1220,11 @@ public struct SolveScreen: View {
         FinishWatch(room: finishedRoom, playing: titlesPlaying, crews: crewFinish?.crews.crews)
     }
 
+    private var crewInviteHere: CrewInviteHere? {
+        guard let crewInvite, let crewFinish else { return nil }
+        return CrewInviteHere(model: crewInvite, room: crewFinish.inviting(store, puzzle))
+    }
+
     private var finishedRoom: FinishedRoom? {
         guard roomStatus == .completed, postGame.showsEndgame,
             store.sync != .connecting || FinishedOpening.saysWho(store.participants, me: me)
@@ -1832,7 +1841,10 @@ public struct SolveScreen: View {
             keys: voteKeys, turn: keyTurn, bar: clueBar, layout: layout, ground: ground,
             model: (store.checkVote ?? voteMirror).flatMap(checkVoteModel), act: voteAct, me: store.selfUserId,
             isBusy: model.isRebusActive || isClueListOpen || fan.isOpen || factsPresented, isListOpen: isClueListOpen,
-            member: checkVoteMember)
+            member: checkVoteMember
+        )
+        // The newest thing has the clue bar's words, and an Undo that is still open is small beside them.
+        .onChange(of: voteAct) { _, act in if VoteWords.said(act) != nil { goOnFromMessage() } }
     }
 
     /// The vote as the store has it. One found in a snapshot opens with no beat, and ends by its own `expiresAt`.

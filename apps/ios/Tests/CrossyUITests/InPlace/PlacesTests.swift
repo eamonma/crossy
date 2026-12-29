@@ -130,6 +130,34 @@ final class PlacesTests: XCTestCase {
         XCTAssertNotNil(places.said[.heading])
     }
 
+    /// Whoever cannot see Undo has no time to press it, and it is there again after.
+    func testACrewAboutToBeInvited_waitsUnderANewerMessage_andIsThereAfter() async {
+        var held: [Bool] = []
+        places.post("Inviting", at: .inviting("g"), time: .owners { held.append($0) }, undo: {})
+        XCTAssertEqual(held, [])
+        places.post("Copied", at: .room("g"))
+        XCTAssertEqual(places.heading(inRoom: "g")?.said.text, "Copied")
+        places.post("Copied again", at: .room("g"))
+        XCTAssertEqual(held, [true])
+        await hands.pass(.seconds(3))
+        XCTAssertEqual(held, [true, false])
+        XCTAssertEqual(places.heading(inRoom: "g")?.said.text, "Inviting")
+        XCTAssertEqual(spoken.filter { $0 == "Inviting" }.count, 1)
+        places.post("Copied", at: .room("h"))
+        XCTAssertEqual(held.count, 2, "another room's message is over nothing here")
+    }
+
+    func testTooLateForUndo_andWithdrawnWithoutAWord() {
+        var told: [String] = []
+        places.post("Inviting", at: .inviting("g"), undo: { told.append("undo") }, gone: { told.append("gone") })
+        places.isTooLate(.inviting("g"))
+        places.pressUndo(.inviting("g"))
+        XCTAssertNotNil(places.said[.inviting("g")])
+        places.withdraw(.inviting("g"))
+        XCTAssertNil(places.said[.inviting("g")])
+        XCTAssertEqual(told, [])
+    }
+
     func testSigningOutLeavesNothingAndWhatWasDoneIsDone() {
         var gone = 0
         places.post("One", at: .note("a"), leavesRoom: true, undo: {}, gone: { gone += 1 })

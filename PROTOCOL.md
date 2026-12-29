@@ -959,6 +959,7 @@ Every route takes a bearer token and a full account (`FULL_ACCOUNT_REQUIRED`), b
 | --- | --- | --- | --- |
 | title, size, pattern of black squares | yes | yes | yes |
 | who started it, which of the crew are in the room now | yes | yes | who started it |
+| about how full the board is, in six steps | yes | yes | no |
 | which of the crew solved it, how many others, how long it took | nothing to say yet | yes | yes |
 | clues | no | yes | **no** |
 | any letter, on the live board or the finished one | no | yes | **no** |
@@ -986,6 +987,7 @@ No crews route makes a membership in a game that is solved or closed, and every 
 | `GET /crews/link/{token}` | public | `{name, people: [{name, firstName, slot}], full}`, or `410 CREW_LINK_REPLACED`, or `404 CREW_LINK_NOT_FOUND` |
 | `POST /crews/join` | full account | `{token}`; `200 {crewId}`, the same when already in |
 | `POST /crews/{id}/games/{gameId}/join` | in it | come into the crew's puzzle without an invitation; `200 {gameId, role}`; `409 GAME_ENDED` when it is over, `404 GAME_NOT_FOUND` when it is not this crew's |
+| `POST /crews/{id}/games/{gameId}/invite` | in it, with a seat in the room | invite the crew to a puzzle that is being solved; no body; `200 {crew, puzzleIn}`; "Inviting a crew midway" below |
 | `DELETE /crews/{id}/games/{gameId}` | in it, and whoever may ("Taking a puzzle out" below) | take a puzzle out of the crew; `204`, also when it is not one of the crew's; `FORBIDDEN` for anyone else in the crew |
 | `POST /crews/{id}/slop/{waitingRoomId}/join` | in it | come into the crew's puzzle being made without an invitation; "A puzzle being made" below |
 | `GET /invitations` | full account | `{waiting, passed, ended, notices}`, the caller's own; "The list" below |
@@ -1070,14 +1072,15 @@ A person is called by the name they chose, whole, on every screen, in every noti
 - An app says so whenever a puzzle joins a crew, whatever was pressed to do it, and says so when it did not.
 - `puzzleIn` is additive. Absent, the server does not say, and an app can read `GET /games/{id}` again.
 
-**Taking a puzzle out.** `DELETE /crews/{id}/games/{gameId}`. `vectors/crews/removing.json` pins who may: for a puzzle that was added, anybody in the crew who solved it; for one the crew started, only whoever started it, while they are in the crew. It may be solved, closed or still being solved. An app asks nobody else to try: `canRemovePuzzle`, on `crew` of `GET /games/{id}` and on a solved puzzle in `games`, says whether the reader may.
+**Taking a puzzle out.** `DELETE /crews/{id}/games/{gameId}`. `vectors/crews/removing.json` pins who may: for a puzzle that was added, anybody in the crew who solved it; for one the crew started, or was invited to midway, only whoever started it, while they are in the crew. It may be solved, closed or still being solved. An app asks nobody else to try: `canRemovePuzzle`, on `crew` of `GET /games/{id}` and on a solved puzzle in `games`, says whether the reader may.
 
 - The room goes on with no crew. Everyone who came in keeps their seat, whichever way they came, and nobody in the room changes colour.
 - The crew's invitations to it that nobody had answered end without a word, and Join on one is `409 INVITATION_ENDED` with `how: "withdrawn"`. An invitation that ended this way has not gone by, and is not one of the last three ("Quiet").
 - Nobody is told, then or later. No answer says that a puzzle was in a crew, or who took it out.
 - Its place is given up. The other puzzles stay where they lie.
 - It can be added again, to the same crew or another, and is then a new puzzle there, laid last. It counts as added from then on, also where the first crew had started it.
-- A start still counts towards the crew's day ("Limits and errors") after its puzzle was taken out.
+- A crew can be invited to it again while it is being solved ("Inviting a crew midway"), the same crew or another.
+- A start still counts towards the crew's day ("Limits and errors") after its puzzle was taken out, by the invitations it sent. One that another crew was given since counts there.
 - Two people who take it out at once are both answered `204`. So is somebody whose Undo comes after the puzzle was taken out by another and added to another crew: it stays there, since the request names the crew.
 
 **At a finish.** A finish offers the crew that the people who solved the puzzle are, or nearly are, before it offers to make one (`vectors/crews/nearest.json`). A room's own crew comes first, for someone in it. Otherwise **a crew is near when more people are in both the crew and the room than are in only one of them**: the crew with the fewest differences, then the one that played last. A spectator did not solve, and so no guest did. Someone asked who has not answered is neither missing nor new. An app works this out from `GET /crews` and the room's own people, so the server tells nobody anything for it, and someone who is not in the room's crew still sees nothing of it. Whoever is new can be added there, and then the crew's next puzzle follows. New game after a finish starts with the same crew chosen.
@@ -1100,6 +1103,29 @@ Who is asked (`ask` in `vectors/crews/quiet.json`):
 **Quiet.** When the last three invitations from a crew have gone by without a person, the next is not written and the crew goes **quiet** for them. An invitation has gone by when they said Not now to it, or a day has passed and they are not in the room. A puzzle that is already solved has not gone by before that day is over, so three short ones in an evening do not silence someone who is asleep. Joining any of the crew's puzzles, by any door, starts invitations again, and so does turning the switch on; both count from that moment. Joining does not undo mute, which was a choice.
 
 **Nobody else is told.** `you.invitations` is `on`, `muted` or `quiet`, about the caller alone. No answer, error or count tells anyone that someone else has muted a crew, that it is quiet for them, or that they pressed Not now. A person who pressed Not now to a crew is `asked: true`, like one who has not looked.
+
+### Inviting a crew midway
+
+`POST /crews/{id}/games/{gameId}/invite` invites a crew to a puzzle that is already being solved. The puzzle is the crew's from then on, as one the crew started is: it is `on` the crew's page, anyone in the crew can come in until it is solved, and it is laid with the rest once it is. A game belongs to one crew or none.
+
+It is decided under the room's lock and then the crew's, in this order:
+
+1. The caller is not in the crew: `CREW_NOT_FOUND`, before anything is said about the room.
+2. The caller has no seat in the room, or there is no such room: `NOT_TOGETHER`. A spectator has a seat.
+3. The room has a crew: `200`, and nothing is written. `puzzleIn` says which, for a caller who is in that crew. It is null for one who is not, who learns that the crew was not invited and nothing about another. So a second press, and a second person who invites the same crew at the same moment, are answered as the first was. A crew that has ended holds nothing.
+4. The room's host is not in the crew: `NOT_TOGETHER`. Otherwise people the host has never met would come in, and the host may not be told that there is a crew. Somebody who has been asked into the crew and has not answered is not in it.
+5. The puzzle is over: `GAME_ENDED`, with `how`.
+6. The crew or the caller has started too many: `RATE_LIMITED`. It counts as a start for both ("Limits and errors"), for the crew on the day the crew was invited, whenever the room was made.
+
+**Who is asked** is the rule of a start, for each person with a chair who has no seat in the room and was not removed from it by its host. The answer does not say how many were. Everyone in the crew who has a seat has come into one of the crew's puzzles, which starts invitations again for them ("Quiet").
+
+**One invitation for a puzzle and a person.** The invitation is `kind: "puzzle"` and in every way a start's. `askedBy` is whoever started the puzzle, who is in the crew, and not whoever pressed: every app says "Maya started Tuesday Mini", and that is true. `askedAt` is when the crew was invited. When a puzzle was taken out of a crew and a crew is invited to it afterwards, the same one or another, a person with an invitation that ended by that has the same invitation back, with its id, for the crew that is invited now. It is not sent to their phone a second time, one that was put aside stays put aside, and Not now to it is still Not now.
+
+**Nobody in the room changes colour.** Someone who comes in afterwards has the colour they have in the crew if nobody in the room wears it, and the crew's people who are not in the room keep theirs waiting (section 12g). From then on choosing a colour in the room chooses it in the crew too.
+
+**Which crews an app offers** (`vectors/crews/inviting.json`): while the puzzle is being solved and the room has no crew the reader knows of, each crew that the reader and the room's host are both in, in the order of `GET /crews`, where somebody with a chair has no seat in the room. The app names the crew on the button. It holds the request for as long as it holds a leaving, with Undo, and sends it at once when it may not be there later; the server knows nothing of that. It says so when the crew was invited, and when it was not. Others in the room see that the puzzle has a crew when their app next reads `GET /games/{id}`.
+
+**How full the board is.** `game.filled` on a puzzle's invitation, a start's too, says about how much of the board holds something now: `quarter`, `third`, `half`, `twoThirds`, `threeQuarters` or `nearly`, and null where there is too little to say, and once the puzzle is over (`vectors/crews/filled.json`). It is the board as the session last wrote it, which may be 5 seconds old. A letter that is wrong counts as one that is right, and a full board is `nearly`, so it says nothing of whether a letter is right (INV-6). It is a word and not a number so that the list, and its `ETag`, change six times in a solve and not at every letter. Additive: absent, or a word an app does not know, reads as null, and the invitation is then an ordinary one. A notification does not say it.
 
 ### A puzzle being made
 
@@ -1170,7 +1196,7 @@ An invitation is to a puzzle (`kind: "puzzle"`), to a puzzle being made (`kind: 
     { "invitationId": "...", "kind": "puzzle", "askedAt": "2026-12-22T20:00:00.000Z", "toast": true, "fromGameId": null,
       "askedBy": { "userId": "...", "name": "Maya", "inCrew": true },
       "crew": { "crewId": "...", "name": "Sunday crew", "people": [] },
-      "game": { "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."], "here": ["<userId>"] } }
+      "game": { "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."], "here": ["<userId>"], "filled": "third" } }
   ],
   "passed": [],
   "ended": [],
@@ -1180,6 +1206,7 @@ An invitation is to a puzzle (`kind: "puzzle"`), to a puzzle being made (`kind: 
 
 - Each list is newest first by `askedAt`. `passed` holds the newest 20. `crew.people` is as in a `Crew`; it is empty here for length.
 - `game` is null on a question and on a puzzle being made, and `wait` is null but on one. `askedBy` is null when that account is gone; `inCrew` is false when they have left.
+- `game.filled` is how full the board is ("Inviting a crew midway").
 - `toast` is true until the invitation is put aside or seen. A `passed` row has `keptUntil`, null for a puzzle.
 - An `ended` row has `how`. With `solved`, `solve` is `{seconds, by, others}` as above. With `closed`, `closedBy` is the room's host when they are one of the crew, else null.
 - `fromGameId` is for someone who is not in the crew: the finished room their question was asked at, on the question and on the crew's puzzle for them, so a finish that is still on screen can show what follows it. Once they have played one of the crew's puzzles, the question names the last of those instead, and so comes back at its finish. For someone in the crew it is null.
@@ -1238,8 +1265,8 @@ A crew has at most 12 chairs and a person is in at most 20 crews. Past a rate li
 | `DELETE /crews/{id}/games/{gameId}` | user | 30 an hour |
 | `GET /crews/link/{token}` | client IP | 60 per minute |
 | `POST /crews/join`, `POST /crews/{id}/games/{gameId}/join`, `POST /crews/{id}/slop/{waitingRoomId}/join`, `POST /invitations/{id}/join` | user | 30 per minute, together |
-| `POST /games` and `POST /slop/rooms` with `crewId` | user | 10 an hour, together |
-| `POST /games` and `POST /slop/rooms` with `crewId` | crew | 20 a day, together |
+| `POST /games` and `POST /slop/rooms` with `crewId`, `POST /crews/{id}/games/{gameId}/invite` | user | 10 an hour, together |
+| the same | crew | 20 a day, together |
 | `POST /devices` | user | 30 an hour |
 | `POST /devices/forget` | client IP | 60 per minute |
 
@@ -1254,7 +1281,7 @@ Section 12's error body, `{error, message}`, with these codes added:
 | `GAME_ENDED` | 409 | the puzzle is over; carries `how`, `solved` or `closed` |
 | `INVITATION_ENDED` | 409 | there is nothing to join; carries `how`: `solved`, `closed`, `crewGone`, `withdrawn` or `neverMade` |
 | `CREW_LINK_REPLACED` | 410 | someone in the crew made a new link |
-| `NOT_TOGETHER` | 422 | someone named, or the caller, has no seat in that room; or nobody is named and the caller did not solve it |
+| `NOT_TOGETHER` | 422 | someone named, or the caller, has no seat in that room; or nobody is named and the caller did not solve it; or the host of a room a crew is invited to is not in the crew |
 | `CREW_FULL` | 422 | every chair is taken |
 | `CREW_LIMIT` | 422 | the caller is in twenty crews |
 
@@ -1775,7 +1802,7 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Flare vectors** (`vectors/flare/`, a top-level family outside `vectors/v1/`): `relay.json` pins what the session does with a `flare` (section 9): the shape, the square, the sender's role, the game's status, the limit of one per user per 5 seconds across their connections, the exact notice and which connections receive it. `receive.json` pins the `flare` notice's shape. `relay.json`'s readers are `packages/protocol` (the codec and `stepFlare`) and the session (the seat gate and a game actor); `receive.json`'s are every decoder, web, iOS and Android. `vectors/flare/README.md` holds every case shape.
 
-**Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `nearest.json` which crew the people of a finished room are, or nearly are; `offered.json` which crews its puzzle can be added to; `removing.json` who may take a puzzle out of a crew; `table.json` the order of chairs, where each is drawn and who has been in longest; `places.json` where a crew's solved puzzles lie; `painting.json` a solved puzzle as colours and no letter; `standing.json` which of them each animal stands on; `notification.json` an invitation as a phone's notification, an iPhone's and an Android phone's; `devices.json` which phone a body names. `packages/protocol` runs every case but the two that are the phones' own reading. The API imports the first two, `removing.json`, `places.json`, `painting.json` and the parts of `names.json` and `table.json` it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
+**Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `nearest.json` which crew the people of a finished room are, or nearly are; `offered.json` which crews its puzzle can be added to; `inviting.json` which crews can be invited to a puzzle that is being solved, and `filled.json` how full its board is said to be; `removing.json` who may take a puzzle out of a crew; `table.json` the order of chairs, where each is drawn and who has been in longest; `places.json` where a crew's solved puzzles lie; `painting.json` a solved puzzle as colours and no letter; `standing.json` which of them each animal stands on; `notification.json` an invitation as a phone's notification, an iPhone's and an Android phone's; `devices.json` which phone a body names. `packages/protocol` runs every case but the two that are the phones' own reading. The API imports the first two, `removing.json`, `places.json`, `painting.json` and the parts of `names.json` and `table.json` it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
 
 **Ask vectors** (`vectors/asks/`, a top-level family outside `vectors/v1/`): `who.json` pins what becomes of an ask (section 12h); `standing.json` when one stands, when it is listed, what it keeps of its clue, when a visit ends it and what Join does; `filled.json` when a clue is filled in; `phone.json` whether an ask reaches a phone and sounds there; `notification.json` the ask as an iPhone's notification and an Android phone's; `receive.json` the `asked` notice's shape. `packages/protocol` runs every case but the two that are the phones' own reading, which iOS and Android port, with `filled.json` and `receive.json`, each reading the file by path. `vectors/asks/README.md` holds every case shape and rule.
 

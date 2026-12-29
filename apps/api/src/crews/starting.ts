@@ -110,7 +110,7 @@ export async function startForCrew(
     const asked = await addInvitations(
       tx,
       { crewId, gameId: created.gameId, askedBy: host },
-      await whoIsAsked(tx, crewId, host, now),
+      await whoIsAsked(tx, crewId, new Set([host]), now),
       now,
     );
     return {
@@ -122,19 +122,22 @@ export async function startForCrew(
 }
 
 /**
- * Each other person with a chair, by `askOnStart`, pinned by vectors/crews/quiet.json. The crew is held.
+ * Each person with a chair but those in `not`, who are at the board or may not be, by `askOnStart`, pinned by
+ * vectors/crews/quiet.json. The crew is held.
  * It writes down for whom the crew goes quiet, so it is asked only of a start that is going ahead.
  */
 export async function whoIsAsked(
   tx: DbTx,
   crewId: string,
-  host: string,
+  not: ReadonlySet<string>,
   now: Date,
 ): Promise<readonly { userId: string; fromGameId: string | null }[]> {
   const inside = (await switchesOf(tx, crewId)).filter(
-    (person) => person.userId !== host,
+    (person) => !not.has(person.userId),
   );
-  const questions = await openQuestions(tx, crewId);
+  const questions = (await openQuestions(tx, crewId)).filter(
+    (question) => !not.has(question.userId),
+  );
   const past = await askedSince(tx, crewId, [
     ...inside.map((p) => ({ userId: p.userId, since: p.countingFrom })),
     ...questions.map((q) => ({ userId: q.userId, since: q.askedAt })),
