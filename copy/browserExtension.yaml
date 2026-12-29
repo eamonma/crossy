@@ -61,6 +61,9 @@ messages:
   browserExtension.popup.signIn.finishInWindow:
     text: Finish signing in in the window that opened, then reopen this popup.
     note: Shown in the popup while sign-in continues in a window the browser opened. The popup is the small panel the extension's toolbar button opens.
+  browserExtension.popup.signIn.finishInTab:
+    text: Enter the code from your email in the tab that opened.
+    note: Shown in the popup while signing in with an email code continues in a browser tab the extension opened, and again if the popup is opened before that is done.
   browserExtension.popup.connect.webAccount:
     text: You're signed in to Crossy on the web as {name}.
     args: { name: string }

@@ -30,6 +30,7 @@ import crossy.protocol.Direction
 import crossy.protocol.ErrorCode
 import crossy.protocol.ErrorMessage
 import crossy.protocol.FlareMessage
+import crossy.protocol.GameEnding
 import crossy.protocol.GameStatus
 import crossy.protocol.HeartbeatMessage
 import crossy.protocol.KickedMessage
@@ -692,6 +693,14 @@ class GameStore(
         status = GameStatus.ABANDONED
         abandonedAt = at
         publish()
+    }
+
+    /** Seed what an answer that came before the socket's says of the game's end. Ongoing and unsaid seed nothing:
+     *  the store is born ongoing, and an end already seeded is final (INV-4). */
+    fun seed(ending: GameEnding) = when (ending) {
+        is GameEnding.Completed -> seedCompleted(ending.at)
+        is GameEnding.Abandoned -> seedAbandoned(ending.at)
+        GameEnding.Ongoing, GameEnding.Unsaid -> Unit
     }
 
     // MARK: connection state machine (PROTOCOL.md §7; AD-6)

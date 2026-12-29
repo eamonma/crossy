@@ -325,6 +325,8 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             it.isCalm = isCalm
             it.setSound(speaker.isOn)
             this.world = it
+            // Another puzzle may lie where the one that was looked at did.
+            if (known != null) sight.looking = null
             turned = null
             fit()
             it.arrive(hints = isNew())

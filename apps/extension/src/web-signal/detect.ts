@@ -11,6 +11,7 @@
 // display name) but NEVER a token. The extension runs its OWN PKCE flow off this
 // signal and mints its OWN session; it never borrows the web app's tokens (DESIGN.md).
 
+import { signInMethodOf } from "../auth/flow";
 import type { WebIdentity } from "../auth/messages";
 import { displayNameOf } from "../auth/session";
 
@@ -52,22 +53,21 @@ export function webSessionPresent(
   return false;
 }
 
-/** The `provider` string, mapped to a Provider the extension can also sign in with. */
-function steerableProvider(
+/** How the account signed in, when it is a way the extension offers too. A guest has none. */
+function steerableMethod(
   user: Record<string, unknown>,
 ): WebIdentity["provider"] | null {
   const appMeta =
     typeof user["app_metadata"] === "object" && user["app_metadata"] !== null
       ? (user["app_metadata"] as Record<string, unknown>)
       : {};
-  const provider = appMeta["provider"];
-  return provider === "discord" || provider === "apple" ? provider : null;
+  return signInMethodOf(appMeta["provider"]);
 }
 
 /**
  * The crossy.party account, for alignment, or null. Same live-session scan as
  * webSessionPresent, but it returns the account's identity: the Supabase user id (the
- * alignment key), the OAuth provider (to steer the extension at the same account), and
+ * alignment key), how it signed in (to steer the extension at the same account), and
  * a display name. NEVER the tokens. Null when there is no live session, when the stored
  * value is malformed, or when the session is an unsteerable guest (a provider the
  * extension cannot use), in which case there is nothing to align to.
@@ -102,7 +102,7 @@ export function readWebIdentity(
     if (user === null) continue;
     const userId = user["id"];
     if (typeof userId !== "string" || userId === "") continue;
-    const provider = steerableProvider(user);
+    const provider = steerableMethod(user);
     if (provider === null) continue;
     return { userId, provider, displayName: displayNameOf(user) };
   }

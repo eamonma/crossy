@@ -138,11 +138,12 @@ room is given its own the first time its row is read, by the rules of that day, 
 
 ## Where they show
 
-- **On a page** of the web or an iPhone, once the ceremony is over there, and on every later visit, they are
-  the log's own last rows, one notch under Finished board and scrolling with it (`ENDGAME.md` 5.10).
-  Nothing is washed. A row of the solve has its time in the margin. One of these has a square there, in that person's board colour
-  with their initial in it: the margin says when, and at the end it says who. The web is
-  `apps/web/src/endgame/personalities/`, the iPhone `apps/ios/Sources/CrossyUI/Personalities/`.
+- **On a page,** once the ceremony is over there, and on every later visit, they are the log's own last rows,
+  one notch under Finished board and scrolling with it (`ENDGAME.md` 5.10). Nothing is washed. A row of the
+  solve has its time in the margin. One of these has a square there, in that person's board colour with
+  their initial in it: the margin says when, and at the end it says who. The web is
+  `apps/web/src/endgame/personalities/`, the iPhone `apps/ios/Sources/CrossyUI/Personalities/` and Android
+  `apps/android/ui/src/main/kotlin/crossy/ui/personalities/PersonalityRows.kt`.
   - The reader's own is set as a moment is, a headline over its counted line. Everyone else is a row
     each, by first square, a word row tall and semibold, ruled off from the next by a hairline out of the
     column's line. There is no list sentence: "Ivo was a meddler" stands on its own row
@@ -155,8 +156,9 @@ room is given its own the first time its row is read, by the rules of that day, 
   - The row that was pressed stays under the finger while another's line closes over it, and the page goes
     up only as far as the new line needs.
 - **The way back** is the same button in the same place under the rows. It says Everyone, or the other
-  person's name in a room of two, and Only you while they are open. Escape on the web and Back on Android do the same. It
-  is a quiet button of the platform's own with a chevron: the web's secondary one, a capsule on an iPhone.
+  person's name in a room of two, and Only you while they are open. Escape on the web and Back on Android do
+  the same. It is a quiet button of the platform's own with a chevron: the web's secondary one, a capsule on
+  an iPhone, the crew pages' quiet button on Android.
 - **The light** gives a person's squares their colour at more than half strength, with the ink that
   reads on it, and steps every other white square back, letter and all. The titles' tiles step back
   with them, but for the ones the person earned on squares they placed. The animals stand on black
@@ -170,16 +172,10 @@ room is given its own the first time its row is read, by the rules of that day, 
 - **Someone who placed nothing**, a later joiner among them, reads everyone else's at once. They can
   light people's squares too, from the owners the analysis bundle already gives every member.
 - **A quiet phone** shows nothing until its reveal is over, and nothing while a TV plays the room.
-- **In a list** (later joiners, and on an iPhone everyone under Reduce Motion) they are
-  the same rows at its foot.
-- **On Android** (`apps/android/ui/src/main/kotlin/crossy/ui/personalities/`) everyone is one sentence and
-  not rows: you, then everyone by first square, each part washed in that person's board colour. A part is the
-  button, and says their line under the sentence. The play's controls keep their place and the sentence stands under them, where the log is while the room plays, so Play never
-  moves from under a thumb. A drag there draws a long sentence along and then brings the log back. With
-  the finish's offer up the page is too short for that: the offer loses its picture, the sentence stands
-  straight under the board in the empty strip's place, and the titles' credits step aside while the
-  offer is up. Later joiners, and everyone under reduced motion, read the sentence at the head of the
-  list.
+- **On Android** the rows are in the log's own type with Material's press on a row. A counted line opens and
+  closes over 200 ms, and the pressed row holds its place through it.
+- **In a list** (later joiners, and on the phones' apps everyone under reduced motion) they are the same rows
+  at its foot.
 - **On the TV** each name in the strip gets one line, "a wanderer", once the names are up. No
   numbers and no sentence.
 - **On the share card** each credit is the name and "a wanderer", at every size, with no counted line:

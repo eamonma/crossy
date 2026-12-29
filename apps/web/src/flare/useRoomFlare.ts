@@ -81,7 +81,11 @@ export function useRoomFlare(opts: {
               const p = store.participants.find((x) => x.userId === id);
               return p === undefined
                 ? null
-                : { name: p.displayName.trim() || null, color: p.color };
+                : {
+                    name: p.displayName.trim() || null,
+                    color: p.color,
+                    avatarUrl: p.avatarUrl,
+                  };
             },
           },
           at,

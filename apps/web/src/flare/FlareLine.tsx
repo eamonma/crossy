@@ -4,12 +4,21 @@
 import { initialOf } from "@crossy/protocol";
 import type { Direction } from "@crossy/engine";
 import { Copy } from "@crossy/copy/web";
+import { FacePhoto } from "../ui/FacePhoto";
 import { identityColor } from "../ui/identityRoster";
 import { initialInk } from "../ui/initialInk";
 import { callerNames, hereLine, wordName, wordTag } from "./lines";
 import { onCalledWord } from "./model";
 import type { FlareCaller, FlareShown } from "./model";
 import { RoomLine } from "./RoomLine";
+
+/** A caller's picture leaves a rim of their colour, as wide as a round face's (PersonAvatar.tsx). */
+const RIM = 2.5;
+const PHOTO = {
+  inset: RIM,
+  width: `calc(100% - ${RIM * 2}px)`,
+  height: `calc(100% - ${RIM * 2}px)`,
+};
 
 export function FlareLine({
   shown,
@@ -71,13 +80,18 @@ export function FlareLine({
           return (
             <span
               key={c.userId}
-              className="flex size-5 items-center justify-center rounded-2 text-caption font-medium ring-2 ring-panel"
+              className="relative flex size-5 items-center justify-center rounded-2 text-caption font-medium ring-2 ring-panel"
               style={{
                 background: colour,
                 color: initialInk(colour, isDark),
               }}
             >
               {initialOf(names[i] ?? "")}
+              <FacePhoto
+                avatarUrl={c.avatarUrl}
+                className="absolute rounded-xs object-cover"
+                style={PHOTO}
+              />
             </span>
           );
         })}

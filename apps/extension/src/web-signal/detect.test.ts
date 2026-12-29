@@ -109,6 +109,18 @@ describe("readWebIdentity (account alignment; never reads tokens)", () => {
     });
   });
 
+  it.each([
+    ["discord", "discord"],
+    ["apple", "apple"],
+    ["custom:hisbaan", "hisbaan"],
+    ["email", "email"],
+  ])("reads an account Supabase records as %s as %s", (recorded, method) => {
+    const storage = fakeStorage(
+      session({ id: "user-4", app_metadata: { provider: recorded } }),
+    );
+    expect(readWebIdentity(storage, NOW)?.provider).toBe(method);
+  });
+
   it("maps the apple provider too", () => {
     const storage = fakeStorage(
       session({
@@ -120,8 +132,8 @@ describe("readWebIdentity (account alignment; never reads tokens)", () => {
     expect(readWebIdentity(storage, NOW)?.provider).toBe("apple");
   });
 
-  it("is null for an unsteerable provider (email/anonymous guest): nothing to align to", () => {
-    for (const provider of ["email", "anonymous", undefined]) {
+  it("is null for an unsteerable provider (a guest, or one not offered): nothing to align to", () => {
+    for (const provider of ["anonymous", "github", "hisbaan", undefined]) {
       const storage = fakeStorage(
         session({ id: "user-3", app_metadata: { provider } }),
       );

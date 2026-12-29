@@ -26,6 +26,7 @@ data class CrewQuestion(val title: String, val body: String, val yes: String, va
         data object Leave : Act
         data class Remove(val person: CrewPerson) : Act
         data object NewLink : Act
+        data class RemovePuzzle(val puzzle: CrewPuzzle) : Act
     }
 }
 
@@ -93,18 +94,21 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
     /** The crew's solved puzzles where they lie round its table. Null until there is a floor to go to. */
     val floor: CrewFloorModel? get() = if (isMade) crews.floor(crewId).takeIf { it.isThere } else null
 
-    /** The last solve the floor was looked at after. A puzzle is laid when somebody asks after it is solved. */
-    private var lookedAfter: String? = null
+    /** What the crew had solved when the floor was last looked at: the last solve, and the page's puzzles, which change
+     *  when somebody adds an older one or takes one out. A puzzle is laid when somebody asks after it. */
+    private data class Solved(val last: String?, val games: List<String>)
 
-    /** Asks where the puzzles lie once, and again only when the crew has solved another. */
+    private var lookedAfter: Solved? = null
+    private var newest: List<String> = emptyList()
+
+    /** Asks where the puzzles lie once, and again only when the crew has others. */
     private suspend fun lookAtFloor() {
-        val solved = read?.lastSolvedAt ?: return
-        if (solved == lookedAfter) return
-        lookedAfter = solved
+        val solved = Solved(read?.lastSolvedAt, newest)
         val floor = crews.floor(crewId)
+        if (solved.last == null && !floor.isThere) return
+        if (solved == lookedAfter && !floor.isStale) return
+        lookedAfter = solved
         floor.look()
-        // Not answered, or a server with no floor: the next reading asks again only for the first.
-        if (floor.stones == null && !floor.isTold) lookedAfter = null
     }
 
     /** Read the page. Answers why it could not be, or null. */
@@ -114,8 +118,10 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
                 val page = answer.value
                 read = page.crew
                 link = page.link
-                val newest = CrewGames(page.games, page.nextBefore)
-                games = games?.let(newest::readAgainOver) ?: newest
+                val first = CrewGames(page.games, page.nextBefore)
+                newest = page.games.map { it.face.gameId }
+                // An older page is not read again, and may have one that was taken out since.
+                games = games?.let { first.readAgainOver(it.without(crews.takenOut)) } ?: first
                 load = Load.READY
             }
             is CrewsAnswer.Failed -> {
@@ -208,6 +214,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
                     )
                 }
             }
+            is CrewQuestion.Act.RemovePuzzle -> CrewWords.askToRemove(act.puzzle, crew.brief, you)
             CrewQuestion.Act.NewLink ->
                 CrewQuestion(Copy.crews.confirm.newLink.title(crew = name), Copy.crews.confirm.newLink.body, Copy.crews.confirm.newLink.yes, act)
         }
@@ -236,6 +243,11 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
                             CrewMessage.Stands.DONE,
                         )
                     }
+                }
+                is CrewQuestion.Act.RemovePuzzle -> {
+                    val failure = crews.takeOut(act.puzzle.gameId, crewId)
+                    if (failure == null) games = games?.without(setOf(act.puzzle.gameId))
+                    crews.sayOut(act.puzzle.name, failure)
                 }
                 CrewQuestion.Act.NewLink -> crews.port.newLink(crewId).orSay {
                     link = it

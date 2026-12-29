@@ -4,6 +4,8 @@
 
 package crossy.ui.crews
 
+import crossy.protocol.RoomCrew
+import crossy.protocol.PuzzleIn
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -128,7 +130,7 @@ class CrewRoomTests {
                 store = store, puzzle = PUZZLE, roomName = "Room",
                 endgame = endgame,
                 crewFinish = androidx.compose.runtime.remember {
-                    CrewFinishRoom(model, "g", crew = null, onNext = { nexts += it }, onCrew = { crewsOpened += it })
+                    CrewFinishRoom(model, "g", "Tuesday Mini", CrewRoom(), onNext = { nexts += it }, onCrew = { crewsOpened += it })
                 },
             )
         }
@@ -152,7 +154,7 @@ class CrewRoomTests {
 
     @Test
     fun withEveryoneLeftOut_noCrewIsMade() {
-        val room = FinishedRoom("g", "", listOf("maya", "wes").map { NextGame.Person(it, it, null, 0, Role.SOLVER) }, null)
+        val room = FinishedRoom("g", "", "Tuesday Mini", listOf("maya", "wes").map { NextGame.Person(it, it, null, 0, Role.SOLVER) }, CrewRoom())
         show { MakeCrewForm(androidx.compose.runtime.remember { MakeCrewModel(room, model) }) {} }
         val make = compose.onAllNodesWithText(Copy.crews.finish.keep).onLast()
         make.assertIsEnabled()
@@ -171,20 +173,38 @@ class CrewRoomTests {
         assertEquals(listOf(NextGame("duo")), nexts)
     }
 
+    /** The puzzle comes before the next one, and one button on the page is filled. Only a button adds a puzzle, since
+     *  people who were not there will see who solved what. */
     @Test
-    fun anOfferPutAwayGivesTheRecordItsRoomBack() {
-        finish("maya", "wes")
-        compose.onNodeWithContentDescription(Copy.crews.finish.close).performClick()
+    fun aSharedCrewIsAskedAboutThePuzzleFirst_andUndoStandsWhereTheButtonStood_PROTOCOL12d() {
+        val sun = Sample.crew("sun", "Sunday crew")
+        server.crewList = CrewsAnswer.Got(listOf(sun))
+        server.made = CrewsAnswer.Got(sun)
+        server.puzzleIn = PuzzleIn.InCrew(RoomCrew(sun.brief, canRemovePuzzle = true))
+        finish("maya", "theo", "dot")
+        val words = Copy.crews.finish.puzzle
+        val question = compose.onNodeWithText(words.title(puzzle = "Tuesday Mini", crew = "Sunday crew")).assertIsDisplayed()
+        compose.onNodeWithText(words.body(names = "Priya Raman")).assertIsDisplayed()
+        assertTrue(question.fetchSemanticsNode().positionInRoot.y < compose.onNodeWithText(Copy.crews.finish.next).fetchSemanticsNode().positionInRoot.y)
+        question.performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(Copy.crews.finish.title(names = "Wes")).assertDoesNotExist()
+        assertEquals(emptyList<String>(), server.calls("add"))
+        compose.onNodeWithText(words.add(crew = "Sunday crew")).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("add sun "), server.calls("add"))
+        compose.onNodeWithText(words.joined(puzzle = "Tuesday Mini", crew = "Sunday crew")).assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.said.undo).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("takeOut g sun"), server.calls("takeOut"))
+        question.assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.said.puzzleRemoved(puzzle = "Tuesday Mini")).assertIsDisplayed()
     }
 
-    /** What everyone was like, the play's controls and the offer share the space under a small phone's board
-     *  (design/post-game/PERSONALITIES.md). */
+    /** Nothing stands over the timeline, however small the phone (design/post-game/ENDGAME.md section 5.10). */
     @Test
     @Config(qualifiers = "w360dp-h616dp-mdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun onASmallPhoneTheOfferAndWhatEveryoneWasLikeBothStand() {
+    fun onASmallPhoneTheNextPuzzleFollowsWhatEveryoneWasLike() {
         Settings.Global.putFloat(ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
         val key = WireSentence("wanderer.name", emptyMap())
         val line = WireSentence("wanderer.lineAll", emptyMap())
@@ -197,18 +217,22 @@ class CrewRoomTests {
             ),
         )
         val said = Copy.personality.yoursAnyTime(personality = Copy.personality.wanderer.name)
-        val words = compose.onNode(hasContentDescription(said, substring = true)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val play = compose.onNodeWithContentDescription(Copy.endgame.play.start).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val title = compose.onNodeWithText(Copy.crews.finish.title(names = "Wes and Dot")).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val keep = compose.onNodeWithText(Copy.crews.finish.keep).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue("$words, $play, $title, $keep", words.bottom <= play.top && play.bottom <= title.top && keep.bottom <= 616 - 56)
+        val words = compose.onNode(hasContentDescription(said, substring = true)).assertIsDisplayed()
+        val play = compose.onNodeWithContentDescription(Copy.endgame.play.start).assertIsDisplayed()
+        // One page: the next puzzle comes after what everyone was like, a scroll away, and the controls stay put.
+        val stood = play.fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText(Copy.crews.finish.keep).performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(stood, play.fetchSemanticsNode().boundsInRoot)
+        assertTrue(words.fetchSemanticsNode().positionInRoot.y < compose.onNodeWithText(Copy.crews.finish.title(names = "Wes and Dot")).fetchSemanticsNode().positionInRoot.y)
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.finish.name.body).assertExists()
     }
 
     /** The offer may take the bay at the largest text, and never the board. */
     @Test
     fun atTheLargestText_theOfferStaysOffTheBoard() {
         finish("maya", "wes", "dot", fontScale = 2f)
-        val offer = compose.onNodeWithContentDescription(Copy.crews.finish.close).fetchSemanticsNode().boundsInRoot
+        val offer = compose.onNodeWithText(Copy.crews.finish.title(names = "Wes and Dot")).fetchSemanticsNode().boundsInRoot
         val board = compose.onAllNodes(hasContentDescription("3", substring = true)).onFirst().fetchSemanticsNode().boundsInRoot
         assertTrue("$offer under $board", offer.top >= board.bottom)
         compose.onNodeWithText(Copy.crews.finish.pick).performScrollTo().assertIsDisplayed()

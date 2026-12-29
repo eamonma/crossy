@@ -27,6 +27,8 @@ export interface Call {
   keyDown(key: string, repeat: boolean): boolean;
   /** The call key let go: true when it was the call key. */
   keyUp(key: string): boolean;
+  /** Call the room to the cursor's word at once, for a press that was deliberate already (F3). */
+  now(): void;
   /** Call the room to a clue the sender need not be on (ASKING.md A7). Pressed on purpose, so it goes at
    * once, and it rests with the button. */
   toClue(clue: Clue, filled: ReadonlySet<number>): void;
@@ -90,6 +92,10 @@ export function useCall(opts: {
   const endPointer = useRef<(() => void) | null>(null);
   useEffect(() => () => endPointer.current?.(), []);
 
+  const now = useCallback((): void => {
+    if (live.current.enabled) step({ type: "activate", at: Date.now() });
+  }, [step]);
+
   const button = useMemo(
     () => ({
       onPointerDown: (e: React.PointerEvent) => {
@@ -117,13 +123,12 @@ export function useCall(opts: {
       // A click with no pointer behind it (detail 0) is a keyboard, screen reader, switch or voice
       // activation: deliberate already, so it sends at once (F3). A pointer's click is the hold's.
       onClick: (e: React.MouseEvent) => {
-        if (e.detail !== 0 || !live.current.enabled) return;
-        step({ type: "activate", at: Date.now() });
+        if (e.detail === 0) now();
       },
       // A long press must never open the system's menu over the button.
       onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
     }),
-    [step],
+    [step, now],
   );
 
   const keyDown = useCallback(
@@ -157,5 +162,5 @@ export function useCall(opts: {
     [step],
   );
 
-  return { state, button, keyDown, keyUp, toClue };
+  return { state, button, keyDown, keyUp, now, toClue };
 }

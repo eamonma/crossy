@@ -15,17 +15,17 @@
 
 package crossy.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.AnimationState
-import androidx.compose.animation.core.animateDecay
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.semantics.ScrollAxisRange
+import androidx.compose.ui.semantics.verticalScrollAxisRange
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -36,13 +36,10 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -141,11 +138,6 @@ import crossy.store.endgame.wordsInOrder
 import crossy.store.endgame.StoryParts
 import crossy.store.endgame.WordRing
 import crossy.ui.copy.Copy
-import crossy.ui.personalities.PersonalitiesRoom
-import crossy.ui.personalities.PersonalitiesView
-import crossy.ui.personalities.PersonalityPlace
-import crossy.ui.personalities.PersonalityScroll
-import crossy.ui.personalities.rememberPersonalityPress
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -163,6 +155,9 @@ internal object PlayFeel {
     const val AT_REST_PX = 2.0
     /** The run-up to the first row. */
     const val RUN_UP_DP = 44f
+    /** A room just opened stands still this long: whatever comes to its page in that time is there at once. */
+    const val OPENING_MS = 700L
+    const val MARKS_MS = 200
     /** The fade at the log's top and bottom edges. */
     const val EDGE_FADE_DP = 28f
     /** The head's top margin, where the screen reader's moments list lies. */
@@ -247,8 +242,6 @@ internal class PlayController(
         private set
 
     var playable = 0
-
-    private var dragged = 0.0
 
     /** A row's centre from layout. Once every row is measured the player takes the layout; a
      *  changed centre after that (a new font scale, a wrap) is a new layout, the log keeping its
@@ -350,7 +343,7 @@ internal class PlayController(
             else litCells(litRow),
         )
         stage.atRest = player.atRestOnFinish(t)
-        if (!running && player.motion !is Player.Motion.Dragging) describe()
+        if (!running && player.motion == Player.Motion.Still) describe()
     }
 
     /** How much of the page under the caption room gives way to the caption up. */
@@ -416,26 +409,45 @@ internal class PlayController(
 
     // ---- The log under a finger, and steps -------------------------------------------------------
 
-    /** The finger moved the log by `by` pixels, down the screen positive. The first move takes the
-     *  log over and pauses play; under the finger the board is the scrub, with no fade. */
-    fun drag(by: Double) {
+    /** A finger takes the log over and pauses play; under it the board is the scrub, with no fade
+     *  (EndgamePage draws the page along). */
+    fun grab() {
         if (!laidOut) return
-        if (player.motion !is Player.Motion.Dragging) {
-            player.beginDrag(now())
-            dragged = 0.0
-        }
-        dragged += by
-        player.drag(dragged)
+        player.beginDrag(now())
         refresh()
     }
 
-    val dragging: Boolean get() = player.motion is Player.Motion.Dragging
-
-    /** Let go: the log carries on `coast` pixels by the finger's momentum and snaps to a row. */
-    fun release(coast: Double) {
-        if (player.motion !is Player.Motion.Dragging) return
-        player.endDrag(dragged + coast, now())
+    /** The log is here, under the finger or thrown. */
+    fun scrubTo(y: Double) {
+        player.dragTo(y)
         refresh()
+    }
+
+    /** Let go: the log carries on at the finger's speed, to rest on `row`. */
+    fun letGo(row: Int) {
+        player.letGo(row, now())
+        refresh()
+    }
+
+    /** A finger, or the throw after it, has brought the log to rest. */
+    fun letDown() {
+        player.landed(now())
+        refresh()
+    }
+
+    val isScrubbing: Boolean get() = player.motion == Player.Motion.Dragging
+
+    /** Thrown onto Finished board. */
+    val isComingHome: Boolean get() = (player.motion as? Player.Motion.Coasting)?.row == endRow
+
+    /** At rest on Finished board. */
+    val isAtEnd: Boolean get() = laidOut && player.motion == Player.Motion.Still && player.atRestOnFinish(now())
+
+    /** Playing, travelling by itself, or at rest short of Finished board: no finger has the log. */
+    val isElsewhere: Boolean get() = when (player.motion) {
+        Player.Motion.Dragging, is Player.Motion.Coasting -> false
+        Player.Motion.Still -> !isAtEnd
+        else -> true
     }
 
     /** A tapped moment opens its named word. With no word, it lands under the line. */
@@ -554,9 +566,10 @@ internal fun PlayBay(
     follower: RoomFollower? = null,
     // The speed control's choice (section 2.6); the room keeps it and remembers it.
     onChooseSpeed: (Double) -> Unit = {},
-    // What everyone was like, while the board rests on the finished room (personalities/), and where.
-    said: PersonalitiesRoom? = null,
-    wordsPlace: PersonalityPlace? = null,
+    // What follows the last row (EndgameTail).
+    after: EndgameAfter,
+    // A page too short for a log under the strip and the controls: the strip lies over the log's top.
+    isShort: Boolean = false,
     onHeadHeight: (Dp) -> Unit = {},
 ) {
     val tokens = ground.tokens
@@ -629,49 +642,16 @@ internal fun PlayBay(
         } else {
             null
         }
-        // The sentence stands while the board rests. Playing, a drag, a step or a word takes it away, and
-        // its light with it.
-        val wordsUp = said != null && wordsPlace != null && detail == null && !quiet && controller.atFinish
-        val wordsOver = wordsUp && wordsPlace?.overControls == true
-        val wordsScroll = remember(controller) { PersonalityScroll() }
+        // A person's light goes as the board leaves its rest.
+        val rests = detail == null && !quiet && controller.atFinish
         val stood = remember(controller) { booleanArrayOf(false) }
-        LaunchedEffect(controller, wordsUp) {
-            if (stood[0] && !wordsUp) {
-                said?.release()
-                wordsScroll.toStart()
-            }
-            stood[0] = wordsUp
+        LaunchedEffect(controller, rests) {
+            if (stood[0] && !rests) after.said?.release()
+            stood[0] = rests
         }
-        val pressWords = rememberPersonalityPress(said, wordsScroll)
-        val wordsWidth = maxWidth - WORDS_INSET * 2
-        val sentence: @Composable (Boolean) -> Unit = { up ->
-            if (said != null && wordsPlace != null) {
-                PersonalitiesView(said, people, ground, wordsWidth, wordsPlace.room.dp, wordsScroll, enabled = up, onPress = pressWords)
-            }
-        }
-        // The log stays composed beneath the detail, hidden and inert.
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = if (detail == null) 1f else 0f }
-                .then(if (detail == null) Modifier else Modifier.clearAndSetSemantics {}),
-        ) {
-            // The phone strip: the moment up, one line under the board (section 2.8, rule 7). At rest it is
-            // empty, and where the log's place is too small for the sentence, the sentence has it.
-            AnimatedContent(
-                wordsOver,
-                transitionSpec = {
-                    fadeIn(tween(WORDS_FADE_MS)) togetherWith fadeOut(tween(WORDS_FADE_MS / 2)) using SizeTransform(clip = false) { _, _ -> tween(WORDS_FADE_MS) }
-                },
-                contentAlignment = Alignment.TopStart,
-                label = "",
-            ) { over -> if (over) {
-                Box(
-                    Modifier.padding(horizontal = WORDS_INSET)
-                        .scrollable(rememberScrollableState { wordsScroll.drag(it); it }, Orientation.Vertical, enabled = wordsOver),
-                ) { sentence(wordsOver) }
-            } else if (lift != null && follower != null) {
-                Box(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+        val strip: @Composable () -> Unit = {
+            if (lift != null && follower != null) {
+                Box(Modifier.fillMaxWidth().height(STRIP).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
                     val control = follower.wordControl(lift.tvWord()) ?: WordControl.SHOW
                     TvWordAction(
                         control,
@@ -684,7 +664,17 @@ internal fun PlayBay(
                 }
             } else {
                 CaptionStrip(controller, people, ink)
-            } }
+            }
+        }
+        // The log stays composed beneath the detail, hidden and inert.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = if (detail == null) 1f else 0f }
+                .then(if (detail == null) Modifier else Modifier.clearAndSetSemantics {}),
+        ) {
+            // The phone strip: the moment up, one line under the board (section 2.8, rule 7). At rest it is empty.
+            if (!isShort) strip()
             val density = LocalDensity.current
             PlayHead(
                 controller, ground, playable,
@@ -693,20 +683,26 @@ internal fun PlayBay(
                 onChooseSpeed = onChooseSpeed,
                 modifier = Modifier.onSizeChanged { onHeadHeight(with(density) { it.height.toDp() }) },
             )
-            PlayLogView(
-                controller, people, ground, ink, muted,
-                pageHeight = pageHeight,
-                onStep = { step(it, true) },
-                enabled = detail == null && !quiet,
-                wordsUp = wordsUp && !wordsOver,
-                wordsScroll = wordsScroll,
-                words = { sentence(wordsUp && !wordsOver) },
-                modifier = Modifier
-                    .weight(1f)
-                    // Less than a row of the log is nothing to read.
-                    .graphicsLayer { alpha = if (size.height < 48.dp.toPx()) 0f else logShown }
-                    .then(if (quiet) Modifier.clearAndSetSemantics {} else Modifier),
-            )
+            Box(Modifier.weight(1f)) {
+                PlayLogView(
+                    controller, people, ground, ink, muted,
+                    pageHeight = pageHeight,
+                    onStep = { step(it, true) },
+                    enabled = detail == null && !quiet,
+                    after = after,
+                    rests = rests,
+                    isCovered = follower?.let { it.out || it.face == RemoteFace.OUT_OF_DATE || it.shown != null } == true,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // Less than a row of the log is nothing to read.
+                        .graphicsLayer { alpha = if (size.height < 48.dp.toPx()) 0f else logShown }
+                        .then(if (quiet) Modifier.clearAndSetSemantics {} else Modifier),
+                )
+                if (isShort) {
+                    val canvas = tokens.canvas.toColor()
+                    Box(Modifier.drawBehind { drawRect(canvas.copy(alpha = if (lift != null) 1f else controller.veil())) }) { strip() }
+                }
+            }
         }
         if (detail != null) {
             // Story (section 5): the word's goes, its tape and its replay take the bay.
@@ -872,9 +868,9 @@ private fun HoldRepeatControl(
     }
 }
 
-/** The log: its rows on a float translation past the fixed line, and the caption room above it. At rest on
- *  the finished board what everyone was like stands in its place ([wordsUp]): a drag there draws a long
- *  sentence along, and what the sentence has no use for brings the log back. */
+/** The log and what follows it: one page on a float translation past the fixed line, which a finger scrolls
+ *  (EndgamePage). */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PlayLogView(
     controller: PlayController,
@@ -885,37 +881,29 @@ private fun PlayLogView(
     pageHeight: Dp,
     onStep: (Int) -> Unit,
     enabled: Boolean,
-    wordsUp: Boolean,
-    wordsScroll: PersonalityScroll,
-    words: @Composable () -> Unit,
+    after: EndgameAfter,
+    rests: Boolean,
+    // The room's remote says something over the page's foot (RemoteLine).
+    isCovered: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
     val density = LocalDensity.current
     val decay = rememberSplineBasedDecay<Float>()
-    val standing = rememberUpdatedState(wordsUp)
-    val scrollable = rememberScrollableState { delta ->
-        val left = if (standing.value && !controller.dragging) wordsScroll.drag(delta) else delta
-        if (left != 0f) controller.drag(left.toDouble())
-        delta
+    val scope = rememberCoroutineScope()
+    // The page stays as the log's rows are built again under it.
+    val page = remember { EndgamePage(scope, snapPx = with(density) { 48.dp.toPx() }) }
+    page.controller = controller
+    val fling = remember(page, decay) { page.fling(decay) }
+    // The page stands a moment before anything on it travels by itself.
+    LaunchedEffect(page) {
+        delay(PlayFeel.OPENING_MS)
+        page.isOpening = false
     }
-    val fling = remember(controller, decay) {
-        object : FlingBehavior {
-            override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
-                if (!controller.dragging) {
-                    // The sentence carries on by the finger's momentum and stops at its ends.
-                    var last = 0f
-                    AnimationState(0f, initialVelocity).animateDecay(decay) {
-                        wordsScroll.drag(value - last)
-                        last = value
-                    }
-                    return 0f
-                }
-                controller.release(decay.calculateTargetValue(0f, initialVelocity).toDouble())
-                return 0f
-            }
-        }
-    }
+    // The finish rises to its place as the board comes to rest on it, and goes back to the line as play or a step
+    // leaves it.
+    LaunchedEffect(page, controller, controller.atFinish) { page.settle() }
+    val stretch = rememberOverscrollEffect()
     val swipePx = with(density) { PlayFeel.SWIPE_DP.dp.toPx() }
     val fadePx = with(density) { PlayFeel.EDGE_FADE_DP.dp.toPx() }
     val canvas = tokens.canvas.toColor()
@@ -937,6 +925,8 @@ private fun PlayLogView(
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    // A finger that catches the page in flight presses nothing on it.
+                    if (down.isConsumed) return@awaitEachGesture
                     var moved = 0f
                     var lift: PointerInputChange? = null
                     withTimeoutOrNull(TAP_MS) {
@@ -953,14 +943,15 @@ private fun PlayLogView(
                         }
                     }
                     val up = lift ?: return@awaitEachGesture
-                    // The words read their own press (PersonalitiesView), and the log under them is away.
-                    if (standing.value) return@awaitEachGesture
                     if (!isLogTap(moved.toDp().value.toDouble(), up.uptimeMillis - down.uptimeMillis)) return@awaitEachGesture
                     when (val target = drawn.target(up.position, controller)) {
                         is LogTarget.Word -> (controller.rows[target.row] as LogRow.Word).words.getOrNull(target.word)
                             ?.takeIf { it.cells.isNotEmpty() }?.let { controller.openDetail(it) }
-                        is LogTarget.Moment -> controller.tapMoment(target.row)
-                        null -> Unit
+                        is LogTarget.Moment -> {
+                            if (target.row == controller.endRow && controller.isAtEnd) page.home() else controller.tapMoment(target.row)
+                        }
+                        // What follows the last row waits for the finish, and a press on it goes there.
+                        null -> if (!controller.isAtEnd && drawn.isPastRows(up.position)) controller.tapMoment(controller.endRow)
                     }
                 }
             }
@@ -975,7 +966,14 @@ private fun PlayLogView(
                     change.consume()
                 }
             }
-            .scrollable(scrollable, Orientation.Vertical, enabled = enabled, flingBehavior = fling),
+            .scrollable(page, Orientation.Vertical, overscrollEffect = stretch, enabled = enabled, reverseDirection = true, flingBehavior = fling)
+            // What is out of sight after the last row is a scroll away for a screen reader. The log is not: its
+            // moments are a list of their own.
+            .semantics {
+                if (rests && page.tail.most > page.tail.home) {
+                    verticalScrollAxisRange = ScrollAxisRange(value = { page.past - page.tail.home }, maxValue = { page.tail.most - page.tail.home })
+                }
+            },
     ) {
         val roomTopPx = with(density) { PlayFeel.ROOM_TOP_DP.dp.toPx() }
         val clearPx = with(density) { PlayFeel.ROOM_CLEAR_DP.dp.toPx() }
@@ -1001,11 +999,14 @@ private fun PlayLogView(
         val lineY = PlayFeel.logLine(viewport.toDouble(), above.toDouble(), captionFloor.toDouble(), drawn.rowTail).toFloat()
         val roomFootPx = (lineY - clearPx).coerceAtLeast(0f)
         val veilFootPx = with(density) { PlayFeel.VEIL_FOOT_DP.dp.toPx() }
-        val logShown by animateFloatAsState(if (wordsUp) 0f else 1f, tween(WORDS_FADE_MS))
-        Box(
-            Modifier.fillMaxSize().graphicsLayer { alpha = logShown }
-                .then(if (wordsUp) Modifier.clearAndSetSemantics {} else Modifier),
-        ) {
+        val measure = {
+            page.measure(
+                view = viewport.toFloat(), line = lineY, row = drawn.height(controller.endRow - 1), end = drawn.height(controller.endRow),
+                height = drawn.after, least = with(density) { TAIL_LEAST.toPx() }, air = with(density) { (if (isCovered) TAIL_AIR + REMOTE_LINE else TAIL_AIR).toPx() },
+            )
+        }
+        SideEffect { if (viewport > 0) measure() }
+        Box(Modifier.fillMaxSize().then(if (stretch != null) Modifier.overscroll(stretch) else Modifier)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1014,7 +1015,7 @@ private fun PlayLogView(
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .onPlaced { drawn.column = it }
                 .graphicsLayer {
-                    translationY = (lineY - controller.frame.y).toFloat()
+                    translationY = (lineY - controller.frame.y).toFloat() - page.past
                     alpha = if (controller.laidOut) 1f else 0f
                 },
         ) {
@@ -1036,6 +1037,17 @@ private fun PlayLogView(
                     },
                 )
             }
+            if (!after.isEmpty) {
+                EndgameTailRows(
+                    after, controller.rows.last().t, ground, page, rests,
+                    Modifier.onSizeChanged {
+                        drawn.after = it.height.toFloat()
+                        measure()
+                    },
+                )
+                DisposableEffect(drawn) { onDispose { drawn.after = 0f } }
+            }
+        }
         }
         // The page under the caption room gives way, through the bare ground, as a caption comes in,
         // and comes back as it fades; the log's edges fade into the ground.
@@ -1053,8 +1065,10 @@ private fun PlayLogView(
                         )
                     }
                     drawRect(Brush.verticalGradient(listOf(canvas, canvas.copy(alpha = 0f)), 0f, fadePx), size = Size(size.width, fadePx))
-                    drawRect(
-                        Brush.verticalGradient(listOf(canvas.copy(alpha = 0f), canvas), size.height - fadePx, size.height),
+                    // Faded at the foot while there is more of the page under it.
+                    val more = if (page.tail.most > 0f) ((page.tail.most - page.past) / fadePx).coerceIn(0f, 1f) else 1f
+                    if (more > 0f) drawRect(
+                        Brush.verticalGradient(listOf(canvas.copy(alpha = 0f), canvas.copy(alpha = more)), size.height - fadePx, size.height),
                         topLeft = Offset(0f, size.height - fadePx),
                         size = Size(size.width, fadePx),
                     )
@@ -1062,11 +1076,14 @@ private fun PlayLogView(
         )
         // The moment is told in the strip under the board (CaptionStrip); the room above the line
         // stays empty.
-        // The line: fixed marks at the edges of the visible page.
+        // The line: fixed marks at the edges of the visible page. The finish rests over it once something follows,
+        // and the marks go.
         val tick = tokens.ink.toColor().copy(alpha = 0.55f)
+        val marks by animateFloatAsState(if (rests && !after.isEmpty) 0f else 1f, tween(PlayFeel.MARKS_MS))
         Box(
             Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = marks }
                 .drawWithContent {
                     val len = 10.dp.toPx()
                     val w = 2.dp.toPx()
@@ -1074,16 +1091,8 @@ private fun PlayLogView(
                     drawRoundRect(tick, Offset(size.width - len, lineY - w / 2), Size(len, w), androidx.compose.ui.geometry.CornerRadius(w / 2))
                 },
         )
-        }
-        AnimatedVisibility(wordsUp, enter = fadeIn(tween(WORDS_FADE_MS)), exit = fadeOut(tween(WORDS_FADE_MS / 2))) {
-            Box(Modifier.padding(start = WORDS_INSET, end = WORDS_INSET, top = PersonalityPlace.AIR.dp)) { words() }
-        }
     }
 }
-
-/** The sentence stands in the log's own margins, and gives way to the log over this. */
-private val WORDS_INSET = 20.dp
-private const val WORDS_FADE_MS = 200
 
 /** Between the play's time and the squares in place. */
 private val CLOCK_GAP = 10.dp
@@ -1111,6 +1120,18 @@ private class DrawnLog(size: Int) {
     val rows = arrayOfNulls<LayoutCoordinates>(size)
     val words = Array(size) { HashMap<Int, LayoutCoordinates>() }
     private val heights = IntArray(size)
+
+    /** How tall what follows the last row is. */
+    var after = 0f
+    fun height(row: Int): Float = heights.getOrElse(row) { 0 }.toFloat()
+
+    /** Whether a touch in the box is under the last row. */
+    fun isPastRows(at: Offset): Boolean {
+        val from = box?.takeIf { it.isAttached } ?: return false
+        val end = rows.lastOrNull()?.takeIf { it.isAttached } ?: return false
+        return end.localPositionOf(from, at).y > end.size.height
+    }
+
     var rowTail by mutableStateOf(0.0)
         private set
 
@@ -1165,7 +1186,7 @@ private fun LogRowView(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .graphicsLayer { alpha = (if (inked()) 1f else PlayFeel.MUTED_ALPHA) * (1f - hidden()) }
-            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = LOG_MARGIN, end = LOG_MARGIN, top = 10.dp, bottom = 10.dp),
         verticalAlignment = if (row is LogRow.Pick) Alignment.Top else Alignment.CenterVertically,
     ) {
         Text(
@@ -1173,7 +1194,8 @@ private fun LogRowView(
             style = EndgameType.time,
             color = muted,
             modifier = Modifier
-                .widthIn(min = 52.dp)
+                .widthIn(min = LOG_TIMES)
+                .padding(end = LOG_TIMES_GAP)
                 .padding(top = if (row is LogRow.Pick) 3.dp else 0.dp)
                 .clearAndSetSemantics {},
         )
@@ -1233,6 +1255,7 @@ private fun MomentsForReader(controller: PlayController, onChoose: (Int) -> Unit
             .height(PlayFeel.READER_STRIP_DP.dp)
             .semantics {
                 isTraversalGroup = true
+                traversalIndex = MOMENTS_FIRST
                 contentDescription = Copy.endgame.moments.name
             },
     ) {
@@ -1290,7 +1313,7 @@ private fun CaptionStrip(controller: PlayController, people: EndgamePeople, ink:
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(STRIP)
             .padding(horizontal = 16.dp)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.CenterStart,

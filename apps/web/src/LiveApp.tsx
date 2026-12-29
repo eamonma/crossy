@@ -135,6 +135,7 @@ import {
   sheetEntryTab,
   showsAbandonedNotice,
 } from "./ui/terminalRoom";
+import { roomName } from "./domain/roomName";
 import { connectionLine, roomTitle } from "./ui/roomLines";
 
 import { AbandonedNotice } from "./ui/AbandonedNotice";
@@ -148,7 +149,7 @@ import {
   settingsHref,
   togglePartyHref,
 } from "./nav";
-import { readGameSlop, initialOf } from "@crossy/protocol";
+import { initialOf } from "@crossy/protocol";
 import type { ErrorCode, RoomCrew } from "@crossy/protocol";
 import type { Arrival } from "./slop/arrival";
 import { useCrewsDesk } from "./crews/desk";
@@ -163,7 +164,10 @@ import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
 import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
 import { spotlight } from "./crosstopher/spotlight";
 import { Commands } from "./commands/CommandMenuProvider";
+import { isMacPlatform } from "./commands/hotkey";
+import { useLatest } from "./hooks/useLatest";
 import { boardCommands, layoutCommands } from "./ui/boardCommands";
+import { solveCommands } from "./ui/solveCommands";
 import {
   holdOf,
   layoutStore,
@@ -487,10 +491,10 @@ export function LiveApp({
       // Prefer the fields the API now returns (member-only invite code, game name), and fall
       // back to the URL query params so old invite links keep working (expand/contract).
       const resolvedCode = resolveInviteField(view.inviteCode, code);
-      // A room Slop opened has no name of its own, and everyone in it has been reading the title.
-      const resolvedName =
-        resolveInviteField(view.name, name) ??
-        (readGameSlop(view.slop) === null ? null : (view.puzzleTitle ?? null));
+      const resolvedName = roomName(
+        resolveInviteField(view.name, name),
+        view.puzzleTitle,
+      );
       // Resolve a fresh token before every hello (reconnects included) so an expired access token
       // never wedges the reconnect loop. The same bearer resolves it: the ?token= override feeds
       // its fixed string straight back, the identity port refreshes near expiry otherwise.
@@ -868,6 +872,7 @@ function LayoutCommands({ heading }: { heading: string }) {
     <Commands
       commands={layoutCommands({
         heading,
+        mac: isMacPlatform(navigator.userAgent),
         kept: hold === null ? null : layouts[hold],
         set: (part) => hold !== null && layoutStore.set(hold, part),
       })}
@@ -1351,8 +1356,10 @@ export function LiveGame({
     }
     if (!isPlainKey(e)) return;
     // The call key (design/solve/FLARE.md F6): held, it calls the room to your word. It takes Enter
-    // and nothing else, so every other key types as if no call were showing (F13).
-    if (flare.keyDown(e.key, e.repeat)) {
+    // and nothing else, so every other key types as if no call were showing (F13). Pressed with a rebus
+    // entry open it writes the entry (REBUS.md R12); its repeats stay here, where they do nothing, so
+    // one press never writes twice, nor calls once the entry has closed.
+    if ((rebus.entry === null || e.repeat) && flare.keyDown(e.key, e.repeat)) {
       e.preventDefault();
       return;
     }
@@ -1801,6 +1808,15 @@ export function LiveGame({
     },
   });
   atBoard.current = around.close;
+  // The command menu runs a command a moment after it was picked, so these read the room as it is then.
+  const menuRuns = useLatest({ rebus, asks });
+  const enterRebus = (): void => {
+    if (!menuRuns.current.rebus.canOpen) return;
+    // The menu gives the keyboard back to whatever opened it, and the letters are the board's.
+    atBoard.current();
+    gridRef.current?.focus({ preventScroll: true });
+    menuRuns.current.rebus.press();
+  };
   const litBoard = useMemo(() => {
     if (around.lit === null || boardCompleted) return null;
     return {
@@ -1985,6 +2001,22 @@ export function LiveGame({
             boardShown: !showEndgame && !showMosaic,
             onClue: jumpToClue,
             onPerson: goToTeammate,
+          })}
+        />
+        <Commands
+          commands={solveCommands({
+            heading: title,
+            mac: isMacPlatform(navigator.userAgent),
+            pencil: pencilShown ? pencilToggle : null,
+            onRebus: rebus.canOpen ? enterRebus : null,
+            call:
+              flare.now === null
+                ? null
+                : { resting: flare.resting, onCall: flare.now },
+            onAsk:
+              asks.openHere === null
+                ? null
+                : () => menuRuns.current.asks.openHere?.(),
           })}
         />
         <LayoutCommands heading={title} />

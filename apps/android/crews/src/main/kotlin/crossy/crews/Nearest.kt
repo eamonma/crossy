@@ -9,7 +9,12 @@ import crossy.protocol.CrewLimits
 import crossy.protocol.Role
 
 /** Someone with a seat in the room. A spectator's is a guest's, or somebody's who came to look. */
-data class RoomPerson(val userId: String, val role: Role)
+data class RoomPerson(
+    val userId: String,
+    val role: Role,
+    /** They took their seat after the puzzle was solved. Only [crewsToOffer] asks. */
+    val isLate: Boolean = false,
+)
 
 data class NearCrew(
     val crewId: String,

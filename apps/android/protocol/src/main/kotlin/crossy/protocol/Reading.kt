@@ -45,6 +45,8 @@ internal class JsonRead(private val body: JsonObject, private val at: String) {
     fun doubleOrNull(key: String): Double? = value(key)?.let { it.number { doubleOrNull } ?: wrong(key, "not a number") }
     fun bool(key: String): Boolean = needed(key).number { booleanOrNull } ?: wrong(key, "not true or false")
 
+    fun boolOrNull(key: String): Boolean? = value(key)?.let { bool(key) }
+
     /** A time as its wire string, once it is known to be one. */
     fun time(key: String): String = string(key).also { if (WireTime.milliseconds(it) == null) wrong(key, "not a time") }
     fun timeOrNull(key: String): String? = value(key)?.let { time(key) }

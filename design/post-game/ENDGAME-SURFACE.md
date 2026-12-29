@@ -236,6 +236,11 @@ frame, so in forward play the flash (section 4) always plays.
   Find in the page, which look the same from here: the page is left there, and neither the board nor the room
   moves. Going past the last row sets no style and lays nothing out. The page
   keeps what it cannot scroll (`overscroll-behavior: contain`), so the window never moves.
+- **Android scrolls as every list on the phone does.** The page is the same one length, a Compose
+  `scrollable` (`EndgamePage.kt`) with the platform's own fling, catch and stretch. A throw that ends in the
+  log keeps its speed until it is a row short and a spring takes that speed onto the row, as a snapping list
+  does; a throw into what follows the last row is left alone. A press that opens something keeps its place
+  under the finger, and a step or play takes the page back to the line on a spring.
 - **The log takes one gesture.** A drag scrolls wherever it starts: on a word's
   squares, a time, a clue tag, a sentence or a gap. A touch becomes a drag at 6 pt of
   travel, and a touch that became a drag never opens a word or moves the position on
@@ -1361,7 +1366,8 @@ captions that stay until read.
   opens with every try shown and does not sweep.
 - **A screen reader** reaches the picks first as a strip of "time, sentence" buttons, then
   each word of a word row as its own button (`endgame.log.openWord`); the pick rows and the
-  end row in the log are hidden from it.
+  end row in the log are hidden from it. What follows the finish comes between the two: the strip ends with
+  Finished board, then what everyone was like, the next puzzle, and the controls (ENDGAME.md 5.10).
 
 ### A.4 The word detail (Android)
 

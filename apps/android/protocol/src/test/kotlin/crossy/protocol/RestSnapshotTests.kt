@@ -1,6 +1,8 @@
 package crossy.protocol
 
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -430,6 +432,38 @@ class RestSnapshotTests {
         assertEquals(Role.SPECTATOR, view.members[1].role)
         assertEquals(listOf(2), view.puzzle.shadedCircles, "present shadedCircles survive")
         assertTrue(view.session.ws.startsWith("wss://"), "§2 endpoint shape")
+        // Once a game is over its first answer says so, and who everyone in it is (§12).
+        assertEquals(GameEnding.Completed("2026-07-08T20:11:47.000Z"), view.ending)
+        assertEquals(listOf("Ana", "Someone"), view.members.map { it.displayName })
+        assertEquals("#7F77DD", view.members[0].color)
+    }
+
+    @Test
+    fun whetherAGameIsOver_isSaidOrUnsaid_andNeverGuessed_PROTOCOL12_PROTOCOL14() {
+        val whole = ProtocolJson.parseToJsonElement(Fixtures.text(FixtureGroup.REST, "game-view")).jsonObject
+        fun read(vararg says: Pair<String, String?>): GameEnding {
+            val said = says.associate { (key, at) -> key to JsonPrimitive(at) }
+            return ProtocolJson.decodeFromJsonElement(GameView.serializer(), JsonObject(whole - "completedAt" - "abandonedAt" + said)).ending
+        }
+        val at = "2026-07-08T20:11:47.000Z"
+        assertEquals(GameEnding.Unsaid, read(), "an older server, which is never the same as ongoing")
+        assertEquals(GameEnding.Unsaid, read("completedAt" to null), "half an answer is none")
+        assertEquals(GameEnding.Ongoing, read("completedAt" to null, "abandonedAt" to null))
+        assertEquals(GameEnding.Completed(at), read("completedAt" to at, "abandonedAt" to null))
+        assertEquals(GameEnding.Abandoned(at), read("completedAt" to null, "abandonedAt" to at))
+        // An older server's view goes back out as it came.
+        val old = JsonObject(whole - "completedAt" - "abandonedAt")
+        val view = ProtocolJson.decodeFromJsonElement(GameView.serializer(), old)
+        assertEquals(old, ProtocolJson.encodeToJsonElement(GameView.serializer(), view))
+    }
+
+    @Test
+    fun anEndThatWasKnownStands_andOtherwiseTheAnswerDecides_INV4() {
+        val at = GameEnding.Completed("t")
+        assertEquals(at, GameEnding.Ongoing.since(at), "the answer was read a moment before the finish it was opened from")
+        assertEquals(at, at.since(GameEnding.Ongoing))
+        assertEquals(GameEnding.Ongoing, GameEnding.Unsaid.since(GameEnding.Ongoing))
+        assertEquals(GameEnding.Unsaid, GameEnding.Unsaid.since(GameEnding.Unsaid))
     }
 
     // --- Analysis (§12: GET /games/{id}/analysis) ---

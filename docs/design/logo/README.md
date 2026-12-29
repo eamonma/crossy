@@ -65,6 +65,12 @@ The post-game share image (the completion card, `packages/share-card/src/brand.t
 draws the asleep lockup too, copied from `asleep/lockup-*.svg`, light and dark by the
 card's ground; `generate.py` fails if its numbers or fills drift.
 
+The browser extension draws the asleep lockup in its popup and options pages
+(`apps/extension/public/*.html`) and the bare mark in the button it adds to a
+crossword page (`src/pill/mount.ts`), light and dark by the browser's scheme. The
+sign-in callback the web hosts for Safari (`apps/web/public/auth-ext-callback.html`)
+draws the mark. All are placed by hand and held by the same drift check.
+
 ## The grid mark
 
 The 3x3 heart of the CROSSY crossword: three blocks stepping down the
@@ -73,10 +79,9 @@ the puzzle reads as continuing past the crop. Light draws ink on the ground,
 open cells transparent; dark is the plate treatment, open cells bone, the gold
 cell gold, the ground showing through as blocks and grid lines.
 
-It was the web's mark (header and favicon) until the asleep mark, and the
-post-game share image's until 2026-12-13. The web app no longer draws it; the
-browser extension still does (`apps/extension`: popup, options, the in-page pill,
-and the auth callback page `auth-ext-callback.html`).
+It was the web's mark (header and favicon) until the asleep mark, the post-game
+share image's until 2026-12-13, and the browser extension's until 2026-12-28.
+Nothing ships it now.
 
 ## The wordmark
 
@@ -182,7 +187,10 @@ its top edge; layouts that match a baseline read it from there.
 | web board, finish wake          | Crosstopher plates, eyes drawn live                      | `docs/design/crosstopher/web/`                                |
 | link previews (`og*.png`)       | Scene / icon plates plus outlined wordmark               | `scripts/og-generate.ts` (`apps/web/public/og.render.sh`)     |
 | completion card                 | asleep lockup                                            | `packages/share-card/src/brand.ts`, drift-checked             |
-| browser extension, Safari's too | grid mark's 2x2 reduction; grid lockup inline            | `app-icon/extension.svg`, `render-extension.sh`; HTML by hand |
+| browser extension, Safari's too | asleep lockup; the mark on the pill                      | HTML and `pill/mount.ts` by hand, drift-checked               |
+| extension toolbar, 16 to 48     | asleep mark, its moonlight version                       | `app-icon/render-extension.sh`, from `generate.py`'s geometry |
+| extension icon, 128             | Crosstopher, the iOS icon's light render                 | `app-icon/render-extension.sh`                                |
+| extension sign-in callback      | asleep mark                                              | `auth-ext-callback.html` by hand, drift-checked               |
 | iOS app icon                    | Crosstopher, light, dark, tinted                         | `app-icon/crosstopher/render.sh`                              |
 | iOS Welcome, finish wake        | Crosstopher plates                                       | the web's plates, copied                                      |
 | Android launcher                | Crosstopher, adaptive layers                             | `app-icon/crosstopher/android.sh`                             |
@@ -198,12 +206,9 @@ on the Y) is defined once in `generate.py`. Its crops and reductions:
 - flat crop-medium: a 5x5 grid around the core with letters retired, the frame
   slicing the outer ring mid-cell (`app-icon/icon-*.svg`); the iOS icon until
   the Disco Grid replaced it
-- the 2x2 reduction: the mark's two signature corner cells, the top-right
-  block and the gold Y cell (`app-icon/extension.svg`); the web favicon until
-  the asleep mark, now the browser extension's icon source
 
 The asleep mark is the other family, defined once in `generate.py` and drawn
-by the favicon, the header (`AsleepMark`) and `asleep/`.
+by the favicon, the header (`AsleepMark`), the extension's icons and `asleep/`.
 
 ## Regenerating
 
@@ -213,5 +218,6 @@ python3 generate.py --check   # writes nothing; fails if any emitted file is sta
 ./render.sh           # the above, then preview PNGs (qlmanage + Pillow)
 app-icon/crosstopher/render.sh      # the iOS app icon (Blender 5.3 + GPU; see app-icon/README.md)
 pnpm og:gen                         # all static 1200x630 OpenGraph PNGs + apple-touch-icon.png
+app-icon/render-extension.sh        # the browser extension's icons (Pillow)
 app-icon/crosstopher/android.sh     # the Android launcher layers, every density
 ```
