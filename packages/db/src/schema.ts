@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -131,6 +132,14 @@ export const puzzles = pgTable(
     // the solve screen, so they are api row-shape fields, not wire puzzle facts.
     title: text("title"),
     author: text("author"),
+    // What it was printed with, as the document said (DESIGN.md D44): the day it is dated on the
+    // publisher's own calendar, the number its series gave it, and who published and edited it. Null when
+    // the document did not say, and for every puzzle made here or added before these columns. No answer to
+    // anybody carries them. Not solutions, so INV-6 is untouched.
+    printedOn: date("printed_on", { mode: "string" }),
+    printedNumber: integer("printed_number"),
+    publisher: text("publisher"),
+    editor: text("editor"),
     // Uploader (the authenticated caller on `POST /puzzles`), so a user can list their own
     // uploads (the signed-in home surface). Expand-only and nullable: existing rows predate
     // the column and read as unowned; new ingests populate it. ON DELETE NO ACTION mirrors
@@ -157,6 +166,7 @@ export const puzzles = pgTable(
   },
   (t) => [
     check("puzzles_made_by", sql`${t.madeBy} = 'slop'`),
+    check("puzzles_printed_number", sql`${t.printedNumber} > 0`),
     // Serves `GET /puzzles`: the caller's uploads, newest first
     // (`WHERE created_by = $1 ORDER BY created_at DESC`). Composite so the filter and the
     // ordering are one index scan; Postgres reads it backward for the DESC order.

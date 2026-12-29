@@ -36,6 +36,7 @@ import {
   reject,
 } from "./ingest";
 import type { IngestResult, PuzzleFeatures, RunClue } from "./ingest";
+import { NOTHING_PRINTED } from "./printed";
 
 /** The one `type` value a cell may carry: a black square. */
 const BLACK_CELL_TYPE = "locked";
@@ -220,5 +221,14 @@ export function translateCellsWords(body: unknown): IngestResult {
     readMetadata(body["description"]) ?? readMetadata(body["title"]);
   const author = readMetadata(body["creator"]);
 
-  return { ok: true, puzzle, features, title, author };
+  // It has no date, number or editor. Its `copyright` is whose the rights are, which need not be who
+  // published it, and its `puzzleId` is the site's own.
+  return {
+    ok: true,
+    puzzle,
+    features,
+    title,
+    author,
+    printed: NOTHING_PRINTED,
+  };
 }

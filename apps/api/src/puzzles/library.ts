@@ -16,6 +16,8 @@ import type { Db, DbTx } from "../db/client";
 import { puzzleDigest } from "./digest";
 import { checkDimensions, checkSolutionGrid } from "./ingest";
 import type { IngestErrorCode, PuzzleFeatures } from "./ingest";
+import { NOTHING_PRINTED } from "./printed";
+import type { Printed } from "./printed";
 
 const { puzzles } = schema;
 
@@ -26,6 +28,8 @@ export interface LibraryPuzzle {
   /** Display metadata, kept in columns of its own and never in `data`. */
   readonly title: string | null;
   readonly author: string | null;
+  /** What it was printed with. One made here was not printed anywhere, and has none. */
+  readonly printed?: Printed;
 }
 
 export type LibrarySource =
@@ -47,6 +51,12 @@ export type LibraryResult =
 const own = (ownerId: string, puzzleId: string): SQL | undefined =>
   and(eq(puzzles.puzzleId, puzzleId), eq(puzzles.createdBy, ownerId));
 const fromTheStudio = sql`${puzzles.source} ->> 'kind' = 'studio'`;
+const asPrinted = ({ date, number, publisher, editor }: Printed) => ({
+  printedOn: date,
+  printedNumber: number,
+  publisher,
+  editor,
+});
 
 /**
  * Put a puzzle in an account's library, or find the row that holds the same content
@@ -60,7 +70,7 @@ const fromTheStudio = sql`${puzzles.source} ->> 'kind' = 'studio'`;
 export async function addToLibrary(
   db: Db | DbTx,
   ownerId: string,
-  { puzzle, features, title, author }: LibraryPuzzle,
+  { puzzle, features, title, author, printed = NOTHING_PRINTED }: LibraryPuzzle,
   source: LibrarySource,
 ): Promise<LibraryResult> {
   const refused =
@@ -79,6 +89,7 @@ export async function addToLibrary(
       title,
       author,
       contentDigest,
+      ...asPrinted(printed),
       ...(source.kind === "slop" && { madeBy: "slop" }),
     })
     .onConflictDoNothing({
@@ -102,13 +113,30 @@ export async function addToLibrary(
     )
     .limit(1);
   const { puzzleId } = existing!;
-  if (source.kind === "upload")
+  if (source.kind === "upload") {
     // An upload found again is left as it is. A Studio row becomes the maker's upload.
     await db
       .update(puzzles)
       .set({ source, retiredAt: null })
       .where(and(own(ownerId, puzzleId), fromTheStudio));
-  else if (source.kind === "slop")
+    // But for what it was printed with, when nothing of that is there. The row is this account's alone, so
+    // no copy writes on another's. All four are one document's or none are, so a reprint's date is never
+    // put beside the first one's editor. A puzzle Slop made was not printed, whatever a file says.
+    if (Object.values(printed).some((value) => value !== null))
+      await db
+        .update(puzzles)
+        .set(asPrinted(printed))
+        .where(
+          and(
+            own(ownerId, puzzleId),
+            isNull(puzzles.madeBy),
+            isNull(puzzles.printedOn),
+            isNull(puzzles.printedNumber),
+            isNull(puzzles.publisher),
+            isNull(puzzles.editor),
+          ),
+        );
+  } else if (source.kind === "slop")
     // Slop made what they have already. It is theirs as it is, and there to be played.
     await db
       .update(puzzles)

@@ -34,6 +34,8 @@ import type { ServerPuzzle, Solution, Clue } from "@crossy/protocol";
 import { decodeEntities } from "./entities";
 import { parseClueRuns } from "./clue-runs";
 import type { ClueRun } from "./clue-runs";
+import { printedUsDay } from "./printed";
+import type { Printed } from "./printed";
 
 /**
  * A clue as ingestion builds it: the protocol `Clue` plus the additive `runs` from the clue-markup
@@ -131,6 +133,8 @@ export type IngestResult =
        */
       readonly title: string | null;
       readonly author: string | null;
+      /** Its date, number, publisher and editor, as far as the document says them (printed.ts). */
+      readonly printed: Printed;
     }
   | {
       readonly ok: false;
@@ -545,6 +549,12 @@ export function translateXwordInfo(body: unknown): IngestResult {
   // malformed title/author cannot change the outcome of an otherwise valid or invalid puzzle.
   const title = readMetadata(body["title"]);
   const author = readMetadata(body["author"]);
+  const printed: Printed = {
+    date: printedUsDay(body["date"], body["dow"]),
+    number: null, // the format has none
+    publisher: readMetadata(body["publisher"]),
+    editor: readMetadata(body["editor"]),
+  };
 
-  return { ok: true, puzzle, features, title, author };
+  return { ok: true, puzzle, features, title, author, printed };
 }
