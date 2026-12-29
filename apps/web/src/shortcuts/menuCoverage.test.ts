@@ -6,6 +6,7 @@ import type { Command } from "../commands/types";
 import { shortcutLabelFor } from "../commands/hotkey";
 import { createRoomShareLink } from "../share/solvedShare";
 import { USUAL } from "../solveLayout/layoutStore";
+import { endgameCommands } from "../endgame/commandRows";
 import { boardCommands, layoutCommands } from "../ui/boardCommands";
 import { roomCommands } from "../ui/roomCommands";
 import { shellCommands } from "../ui/shellCommands";
@@ -22,7 +23,8 @@ const IN_ENTRY =
   "Works only inside an open rebus entry, which has the keyboard.";
 const REACTION =
   "A reaction is sent in the moment: one press, faster than opening a menu.";
-const FINISHED = "The menu has no commands for a finished game.";
+const IN_PLAYBACK =
+  "Moving through a finished game: one press, faster than opening a menu.";
 
 const ENTRIES: Readonly<Record<string, Entry>> = {
   commandMenu: { no: "It opens the menu itself." },
@@ -47,19 +49,19 @@ const ENTRIES: Readonly<Record<string, Entry>> = {
   callRoom: { commands: ["solve.call"] },
   askAbout: { commands: ["solve.ask"] },
 
-  play: { no: FINISHED },
-  moment: { no: FINISHED },
-  square: { no: FINISHED },
-  row: { no: FINISHED },
-  openWord: { no: FINISHED },
-  close: { no: FINISHED },
-  speed: { no: FINISHED },
-  boost: { no: FINISHED },
+  play: { commands: ["endgame.play"] },
+  moment: { no: IN_PLAYBACK },
+  square: { no: IN_PLAYBACK },
+  row: { no: IN_PLAYBACK },
+  openWord: { no: IN_PLAYBACK },
+  close: { no: IN_PLAYBACK },
+  speed: { no: IN_PLAYBACK },
+  boost: { no: IN_PLAYBACK },
 };
 
 const nothing = (): void => {};
 
-/** Everything the shell and a room being solved put in the menu. */
+/** Everything the shell, a room being solved and a finished one put in the menu. */
 function everyCommand(mac: boolean): Command[] {
   const heading = "Sunday";
   return [
@@ -101,6 +103,16 @@ function everyCommand(mac: boolean): Command[] {
       onRebus: nothing,
       call: { resting: false, onCall: nothing },
       onAsk: nothing,
+    }),
+    ...endgameCommands({
+      heading,
+      mac,
+      clues: [{ number: 1, direction: "across", cells: [0, 1] }],
+      play: "play",
+      folded: false,
+      onClue: nothing,
+      onPlay: nothing,
+      onTitles: nothing,
     }),
     ...[false, true].flatMap((hidden) =>
       layoutCommands({
@@ -169,6 +181,15 @@ describe("the command menu against the shortcut catalog", () => {
         new Set(everyCommand(true).map((c) => c.id)),
       ),
     ).toEqual([]);
+  });
+
+  it("gives every command an id of its own, a room being solved and a finished one together", () => {
+    const ids = everyCommand(true).flatMap((c) =>
+      c.page === undefined ? [c.id] : [c.id, c.page.id],
+    );
+    const twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+    // The layout rows are built twice above, shown and hidden.
+    expect(twice.filter((id) => !id.startsWith("board.clues."))).toEqual([]);
   });
 
   it("shows the shortcut's own key on its row, on a Mac and off one", () => {
