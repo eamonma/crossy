@@ -261,14 +261,18 @@ messages:
     platforms: [web, ios, android]
     note: Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible.
   room.around.person:
-    text: "{here, select, away {{name}, {colour}, away} other {{name}, {colour}}}"
+    text: "{here, select, away {{name}, {colour}, away} toCome {{name}, {colour}, not here yet} other {{name}, {colour}}}"
     args: { here: string, name: string, colour: string }
     platforms: [web, ios, android]
-    note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible.
+    note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open, and toCome for somebody of the crew who has not come into the room. Not visible.
   room.around.away:
     text: Away
     platforms: [web, ios, android]
     note: Under the name of somebody round the board whose connection dropped.
+  room.around.toCome:
+    text: Not here yet
+    platforms: [web, ios, android]
+    note: Beside the name of somebody of the crew who has not come into the room, once their outline round the board is pressed. The line says nothing of why, and never that the person was not asked.
   room.around.squares:
     text: "{count, plural, one {# square} other {# squares}}"
     args: { count: number }

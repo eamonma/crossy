@@ -1,6 +1,6 @@
 // Where everyone stands when the board steps back: the board gets smaller about its middle and the people
 // in the room stand at its edges, the reader in the middle of the near one. Free colours come out in the
-// gaps between them. The twin of apps/web/src/around/places.ts. Pure: sizes in, numbers out, in points.
+// gaps between them, smaller than a person. The twin of apps/web/src/around/places.ts. Pure: sizes in, numbers out, in points.
 //
 // A place is a number from 0 to 4, a walk round the board: 0 to 1 is the near edge from right to left and
 // the corner after it, then the left edge, the far one and the right one. So somebody can go round a
@@ -18,6 +18,9 @@ struct AroundBack: Equatable, Sendable {
     let place: CGFloat
     /// Names on one line, where there is little room.
     let isTight: Bool
+
+    /// How big a free colour's place is. A finger has more round it (`AroundPlaces.finger`).
+    var free: CGFloat { place * 0.68 }
 
     var frame: CGRect {
         CGRect(
@@ -37,7 +40,11 @@ enum AroundPlaces {
     private static let reach: CGFloat = 1.18
     private static let reachNamed: CGFloat = 1.65
     /// The share of each quarter of the walk that is the edge. The rest is the corner after it.
-    private static let share: CGFloat = 0.84
+    static let share: CGFloat = 0.84
+    /// What a finger needs to hit one place among others.
+    static let finger: CGFloat = 44
+    /// A name under a person: one line of it where there is little room, else two and what they are doing.
+    private static func name(_ isTight: Bool) -> CGFloat { isTight ? 18 : 36 }
 
     /// How many stand at each edge: near, left, far, right.
     private static let sides: [[Int]] = [
@@ -57,14 +64,14 @@ enum AroundPlaces {
     static func stepBack(board: CGRect, room: CGRect, people: Int) -> AroundBack? {
         guard people <= most, people > 0, board.width > 0, board.height > 0 else { return nil }
         let isTight = room.height < 420 || room.width < 600
-        let name: CGFloat = isTight ? 18 : 36
+        let label = Self.name(isTight)
         let tall = board.height / board.width
         // A place is about a fifth of the board, and never less than a finger's width asks for on a phone.
         let wide = room.width / (1 + 2 * reachNamed * 0.19)
         var place = min(74, max(min(50, room.width * 0.127), wide * 0.19))
         if room.height < 420 { place = min(place, 44) }
         let across = room.width - 2 * reachNamed * place
-        let down = (room.height - 2 * (reach * place + name)) / tall
+        let down = (room.height - 2 * (reach * place + label)) / tall
         let w = min(across, down, board.width * 0.72)
         // Not so big that the ones at one edge touch.
         let crowd = CGFloat(edges(people).max() ?? 1)
@@ -73,6 +80,23 @@ enum AroundPlaces {
         return AroundBack(
             middle: CGPoint(x: room.midX, y: room.midY), size: CGSize(width: w, height: w * tall),
             place: place, isTight: isTight)
+    }
+
+    /// How many of those still to come have a place as well. People come first: an outline never makes the
+    /// board or anybody's place smaller, and is never why the board cannot step back.
+    static func outlines(board: CGRect, room: CGRect, people: Int, toCome: Int) -> Int {
+        guard toCome > 0, let alone = stepBack(board: board, room: room, people: people) else { return 0 }
+        return (1...toCome).last {
+            stepBack(board: board, room: room, people: people + $0)?.place == alone.place
+        } ?? 0
+    }
+
+    /// Whether there is room for a name between two people at one side of the board.
+    static func namedAtSides(_ people: Int, _ back: AroundBack) -> Bool {
+        let at = edges(people)
+        let beside = max(at[1], at[3])
+        return beside < 2
+            || back.size.height * share / CGFloat(beside) >= back.place + (back.isTight ? 14 : name(false))
     }
 
     struct Spot: Equatable, Sendable {
@@ -141,37 +165,82 @@ enum AroundPlaces {
     /// Round the colour wheel, so that the free colours stand in an order the eye knows.
     static let wheel = [10, 1, 4, 6, 2, 9, 5, 0, 8, 3, 7, 11]
 
-    /// Where this many free colours come out between people who stand at `taken`: in the widest gap first,
-    /// and evenly within each. In order round the board.
-    static func gaps(_ count: Int, between taken: [Double]) -> [Double] {
+    /// Where a free colour stands and how it comes there.
+    struct Colour: Equatable, Sendable {
+        let walk: Double
+        /// When it comes: 0 for the nearest to the reader, 1 for the farthest.
+        let after: Double
+        /// Which way round from the reader it is: 1 the way the walk goes, -1 the other.
+        let side: Double
+    }
+
+    /// What is left of an edge between two people, or a person and a corner.
+    private struct Gap {
+        let side: Int
+        let start: CGFloat
+        let room: CGFloat
+        var holds = 0
+
+        /// What is left between fingers with this many colours in it.
+        func slack(_ many: Int) -> CGFloat { (room - CGFloat(many) * AroundPlaces.finger) / CGFloat(many + 1) }
+    }
+
+    /// Where this many free colours come out between people who stand at `taken`, the reader first. Each
+    /// person keeps their own length of the edge they stand at, with their name's where it is under them, and
+    /// the colours go where the gaps between fingers stay widest, clear of the corners. In order from the
+    /// reader round the board.
+    static func colours(_ count: Int, between taken: [Double], _ back: AroundBack) -> [Colour] {
         guard count > 0 else { return [] }
-        guard !taken.isEmpty else { return (0..<count).map { 4 * (Double($0) + 0.5) / Double(count) } }
-        struct Gap {
-            let start: Double
-            let long: Double
-            let worth: Double
-            var holds = 0
-        }
-        let at = taken.map(round).sorted()
-        var gaps = at.indices.map { i -> Gap in
-            let next = i + 1 < at.count ? at[i + 1] : at[0] + 4
-            let apart = round(next - at[i])
-            let long = apart == 0 ? 4 : apart
-            // Two at one side have a name under each, so little room between them.
-            let side = Int(at[i])
-            let isSame = side % 2 == 1 && Int(next) == side
-            return Gap(start: at[i], long: long, worth: long * (isSame ? 0.45 : 1))
+        func long(_ edge: Int) -> CGFloat { edge % 2 == 0 ? back.size.width : back.size.height }
+        let half = max(back.place, finger) / 2
+        // Under a name goes what is seen of a colour, and a finger may lie over the name.
+        let named =
+            namedAtSides(taken.count, back)
+            ? max(half, back.place / 2 + name(back.isTight) - (finger - back.free) / 2) : half
+        // What is left of each edge, in its own length from where the walk comes to it.
+        var gaps: [Gap] = []
+        for side in 0..<4 {
+            var start: CGFloat = 0
+            let people = taken.filter { edge($0) == side }
+                .map { (CGFloat(round($0)) - CGFloat(side)) / share * long(side) }.sorted()
+            for at in people {
+                // A name is down the page from its place: back along the left side, and on along the right.
+                gaps.append(Gap(side: side, start: start, room: at - (side == 1 ? named : half) - start))
+                start = at + (side == 3 ? named : half)
+            }
+            gaps.append(Gap(side: side, start: start, room: long(side) - start))
         }
         for _ in 0..<count {
             var best = 0
             for i in gaps.indices.dropFirst()
-            where gaps[i].worth / Double(gaps[i].holds + 1) > gaps[best].worth / Double(gaps[best].holds + 1) + 1e-6 {
+            where gaps[i].slack(gaps[i].holds + 1) > gaps[best].slack(gaps[best].holds + 1) + 1e-6 {
                 best = i
             }
             gaps[best].holds += 1
         }
-        return gaps.flatMap { gap in
-            (0..<gap.holds).map { round(gap.start + gap.long * Double($0 + 1) / Double(gap.holds + 1)) }
+
+        /// How far round the board a walk is from the near right corner, along its edges.
+        func length(_ walk: Double) -> CGFloat {
+            let side = edge(walk)
+            return (0..<side).map(long).reduce(0, +)
+                + min(1, (CGFloat(round(walk)) - CGFloat(side)) / share) * long(side)
+        }
+        let whole = 2 * (back.size.width + back.size.height)
+        let reader = taken.first.map(length) ?? 0
+        let all = gaps.flatMap { gap in
+            (0..<gap.holds).map { i -> (walk: Double, on: CGFloat) in
+                let at = gap.start + gap.slack(gap.holds) * CGFloat(i + 1) + finger * (CGFloat(i) + 0.5)
+                let walk = Double(gap.side) + Double(at / long(gap.side) * share)
+                let on = (length(walk) - reader).truncatingRemainder(dividingBy: whole)
+                return (walk, on < 0 ? on + whole : on)
+            }
+        }.sorted { $0.on < $1.on }
+        let far = all.map { min($0.on, whole - $0.on) }
+        let near = far.min() ?? 0
+        let span = (far.max() ?? 0) - near
+        return zip(all, far).map { one, away in
+            Colour(
+                walk: one.walk, after: span < 1 ? 0 : Double((away - near) / span), side: one.on <= whole / 2 ? 1 : -1)
         }
     }
 

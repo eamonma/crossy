@@ -1077,7 +1077,11 @@ reduced-motion equivalent that crossfades instead of moving.
   no bounce without them, and either can take over at any moment. Three tenths of the way,
   or a flick, is enough to mean it. People come out from under the board's edges and go back
   there. One light tick as the board settles away from a person's own press or pinch, and
-  one as a color is taken; nothing else. Reduce Motion: a short fade out and in, and nothing
+  one as a color is taken; nothing else. The free colors have a number of their own, so the
+  board is not drawn again while they move: they slide out from under it in one wave, both
+  ways round from your own place, on a 0.5 s spring, and go back on a 0.36 s one, and a press
+  turns them round where they are. They are 0.68 of a person's place with 44 pt to hit. What
+  is free is asked as the board steps back, so a press never waits for it. Reduce Motion: a short fade out and in, and nothing
   grows, shrinks or travels. The drawing says what the seats are; no word on screen does.
 
 - **The clue list unrolls over the keys** (17.4, `design/solve/UX.md`): the slot's
