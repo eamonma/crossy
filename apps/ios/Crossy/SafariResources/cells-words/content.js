@@ -45,6 +45,88 @@
     return { ok: false, reason: result.reason };
   }
 
+  // src/cells-words/detect.ts
+  var PUZZLE_HOST = "games-service-prod.site.aws.wapo.pub";
+  var PUZZLE_PATH = /^\/crossword\/levels\/daily\/\d{4}\/\d{2}\/\d{2}$/;
+  var GAME_PATH = "/games-static/games-crossword/";
+  function isPuzzleRequest(url) {
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return false;
+    }
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.host !== PUZZLE_HOST) return false;
+    if (parsed.username !== "" || parsed.password !== "") return false;
+    return PUZZLE_PATH.test(parsed.pathname);
+  }
+  function latestPuzzleRequest(entries, repeats2 = []) {
+    const ours = /* @__PURE__ */ new Set();
+    for (const { name, page, from, until } of repeats2) {
+      let first = null;
+      for (const entry of entries) {
+        if (entry.name !== name || ours.has(entry)) continue;
+        if (entry.startTime <= page) continue;
+        if (entry.startTime < from || entry.startTime > until) continue;
+        if (first === null || entry.startTime < first.startTime) first = entry;
+      }
+      if (first !== null) ours.add(first);
+    }
+    let latest2 = null;
+    for (const entry of entries) {
+      if (ours.has(entry) || !isPuzzleRequest(entry.name)) continue;
+      if (latest2 === null || entry.startTime >= latest2.startTime) {
+        latest2 = { name: entry.name, startTime: entry.startTime };
+      }
+    }
+    return latest2;
+  }
+
+  // src/cells-words/extract.ts
+  function parseCellsWords(responseText) {
+    if (responseText.trim() === "") {
+      return { ok: false, reason: "unavailable", detail: "emptyBody" };
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(responseText);
+    } catch {
+      return { ok: false, reason: "unreadable", detail: "responseNotJson" };
+    }
+    if (typeof parsed !== "object" || parsed === null) {
+      return { ok: false, reason: "unreadable", detail: "responseNotObject" };
+    }
+    const { width, cells, words } = parsed;
+    if (typeof width !== "number" || !Array.isArray(cells) || !Array.isArray(words)) {
+      return { ok: false, reason: "unreadable", detail: "responseNotCellsWords" };
+    }
+    return { ok: true, document: parsed };
+  }
+  async function fetchCellsWords(url, send) {
+    try {
+      const response = await send(url, { credentials: "omit" });
+      if (!response.ok) {
+        return {
+          ok: false,
+          reason: "unavailable",
+          detail: "fetchStatus",
+          status: response.status
+        };
+      }
+      return parseCellsWords(await response.text());
+    } catch {
+      return { ok: false, reason: "unavailable", detail: "fetchFailed" };
+    }
+  }
+
+  // src/pill/messages.ts
+  var PLAY_REQUEST = "crossy/play";
+  var PILL_REPORT = "crossy/pill/report";
+  var PILL_SHOW = "crossy/pill/show";
+  var PILL_ASK = "crossy/pill/ask";
+  var PILL_HELD = "crossy/pill/held";
+
   // ../../packages/copy/generated/extension.ts
   var plural = /* @__PURE__ */ new Intl.PluralRules("en");
   var integer = /* @__PURE__ */ new Intl.NumberFormat("en");
@@ -155,9 +237,6 @@
     return { kind: "defer", label: pill.finishInPopup };
   }
 
-  // src/pill/messages.ts
-  var PLAY_REQUEST = "crossy/play";
-
   // src/pill/toggle.ts
   var PILL_DISABLED_KEY = "pillDisabled";
   var SITES = ["guardian", "nyt", "cells-words"];
@@ -174,11 +253,31 @@
     return parsePillDisabled(stored[PILL_DISABLED_KEY]);
   }
   async function setPillDisabled(site, disabled) {
-    const current = await loadPillDisabled();
-    const next = { ...current };
+    const current2 = await loadPillDisabled();
+    const next = { ...current2 };
     if (disabled) next[site] = true;
     else delete next[site];
     await chrome.storage.local.set({ [PILL_DISABLED_KEY]: next });
+  }
+  function pillSiteForUrl(url) {
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return null;
+    }
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname;
+    if ((host === "www.theguardian.com" || host === "theguardian.com") && parsed.pathname.startsWith("/crosswords/")) {
+      return "guardian";
+    }
+    if (host === "www.nytimes.com" && parsed.pathname.startsWith("/crosswords/game/")) {
+      return "nyt";
+    }
+    if (host === "www.washingtonpost.com" && (/^\/games\/crossword(\/|$)/.test(parsed.pathname) || parsed.pathname.startsWith(GAME_PATH))) {
+      return "cells-words";
+    }
+    return null;
   }
 
   // src/pill/mount.ts
@@ -354,17 +453,20 @@
     };
     play.addEventListener("click", () => {
       if (inFlight) return;
-      life?.catchUp();
-      if (life?.signal.aborted) return;
       inFlight = true;
       render(OPENING_VIEW);
       void (async () => {
         let reply;
         try {
+          const puzzle = life === void 0 ? extraction : await life.current();
+          if (puzzle?.ok !== true || life?.signal.aborted) {
+            unmount();
+            return;
+          }
           reply = await chrome.runtime.sendMessage({
             type: PLAY_REQUEST,
-            format: extraction.format,
-            document: extraction.document
+            format: puzzle.format,
+            document: puzzle.document
           });
         } catch {
           reply = { ok: false, reason: "network" };
@@ -428,78 +530,114 @@
     });
   }
 
-  // src/cells-words/detect.ts
-  var PUZZLE_HOST = "games-service-prod.site.aws.wapo.pub";
-  var PUZZLE_PATH = /^\/crossword\/levels\/daily\/\d{4}\/\d{2}\/\d{2}$/;
-  function isPuzzleRequest(url) {
-    let parsed;
-    try {
-      parsed = new URL(url);
-    } catch {
-      return false;
-    }
-    if (parsed.protocol !== "https:") return false;
-    if (parsed.host !== PUZZLE_HOST) return false;
-    if (parsed.username !== "" || parsed.password !== "") return false;
-    return PUZZLE_PATH.test(parsed.pathname);
+  // src/cells-words/pill.ts
+  var SITE = "cells-words";
+  var shown = null;
+  function show(source) {
+    shown?.abort();
+    const mine = new AbortController();
+    shown = mine;
+    void maybeMountPill(
+      SITE,
+      async () => await source().catch(() => null) ?? { ok: false, reason: "noPuzzle" },
+      { signal: mine.signal, current: source }
+    );
+    return mine.signal;
   }
-  function latestPuzzleRequest(entries, repeats2 = []) {
-    const ours = /* @__PURE__ */ new Set();
-    for (const { name, page, from, until } of repeats2) {
-      let first = null;
-      for (const entry of entries) {
-        if (entry.name !== name || ours.has(entry)) continue;
-        if (entry.startTime <= page) continue;
-        if (entry.startTime < from || entry.startTime > until) continue;
-        if (first === null || entry.startTime < first.startTime) first = entry;
-      }
-      if (first !== null) ours.add(first);
-    }
-    let latest2 = null;
-    for (const entry of entries) {
-      if (ours.has(entry) || !isPuzzleRequest(entry.name)) continue;
-      if (latest2 === null || entry.startTime >= latest2.startTime) {
-        latest2 = { name: entry.name, startTime: entry.startTime };
-      }
-    }
-    return latest2;
-  }
-
-  // src/cells-words/extract.ts
-  function parseCellsWords(responseText) {
-    if (responseText.trim() === "") {
-      return { ok: false, reason: "unavailable", detail: "emptyBody" };
-    }
-    let parsed;
+  var current = null;
+  async function report(key) {
     try {
-      parsed = JSON.parse(responseText);
+      await chrome.runtime.sendMessage({
+        type: PILL_REPORT,
+        key
+      });
     } catch {
-      return { ok: false, reason: "unreadable", detail: "responseNotJson" };
     }
-    if (typeof parsed !== "object" || parsed === null) {
-      return { ok: false, reason: "unreadable", detail: "responseNotObject" };
-    }
-    const { width, cells, words } = parsed;
-    if (typeof width !== "number" || !Array.isArray(cells) || !Array.isArray(words)) {
-      return { ok: false, reason: "unreadable", detail: "responseNotCellsWords" };
-    }
-    return { ok: true, document: parsed };
   }
-  async function fetchCellsWords(url, send) {
-    try {
-      const response = await send(url, { credentials: "omit" });
-      if (!response.ok) {
-        return {
-          ok: false,
-          reason: "unavailable",
-          detail: "fetchStatus",
-          status: response.status
-        };
-      }
-      return parseCellsWords(await response.text());
-    } catch {
-      return { ok: false, reason: "unavailable", detail: "fetchFailed" };
+  function followPuzzle(puzzle, inTopFrame2) {
+    const mine = { key: crypto.randomUUID(), puzzle };
+    current = mine;
+    if (inTopFrame2) {
+      show(() => {
+        puzzle.catchUp();
+        return current === mine ? puzzle.read() : Promise.resolve(null);
+      });
+      return;
     }
+    void report(null);
+    void (async () => {
+      if ((await loadPillDisabled())[SITE] === true) return;
+      if (current !== mine) return;
+      const { ok } = await puzzle.read();
+      if (ok && current === mine) void report(mine.key);
+    })();
+  }
+  function serveFrame() {
+    chrome.runtime.onMessage.addListener(
+      (message, _sender, sendResponse) => {
+        const held2 = message;
+        if (held2?.type !== PILL_HELD) return;
+        current?.puzzle.catchUp();
+        if (current === null || current.key !== held2.key) return;
+        void current.puzzle.read().then(sendResponse);
+        return true;
+      }
+    );
+    addEventListener("pagehide", () => {
+      if (current !== null) void report(null);
+    });
+    addEventListener("pageshow", (event) => {
+      if (event.persisted && current !== null)
+        followPuzzle(current.puzzle, false);
+    });
+  }
+  function servePage() {
+    let from = null;
+    chrome.runtime.onMessage.addListener((message) => {
+      const report2 = message;
+      if (report2?.type !== PILL_SHOW) return;
+      const { frameId, key } = report2;
+      if (key === null) {
+        if (from === frameId) shown?.abort();
+        return;
+      }
+      if (pillSiteForUrl(location.href) !== SITE) return;
+      from = frameId;
+      const ask = async () => await chrome.runtime.sendMessage({
+        type: PILL_ASK,
+        frameId,
+        key
+      });
+      watchFrames(ask, show(ask));
+    });
+  }
+  function watchFrames(ask, signal) {
+    let frames = [...document.querySelectorAll("iframe")].filter(
+      (frame) => frame.src.startsWith(`${location.origin}/`)
+    );
+    const mine = shown;
+    const check = async () => {
+      const answer = await ask().catch(() => null);
+      if (answer?.ok !== true) mine?.abort();
+    };
+    document.addEventListener(
+      "load",
+      (event) => {
+        if (frames.some((frame) => frame === event.target)) void check();
+      },
+      { capture: true, signal }
+    );
+    const observer2 = new MutationObserver(() => {
+      const left = frames.filter((frame) => frame.isConnected);
+      if (left.length === frames.length) return;
+      frames = left;
+      void check();
+    });
+    observer2.observe(document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+    signal.addEventListener("abort", () => observer2.disconnect());
   }
 
   // src/cells-words/content.ts
@@ -508,7 +646,6 @@
   var repeats = [];
   var latest = null;
   var held = null;
-  var shown = null;
   function closeRepeats() {
     const now = performance.now();
     for (const repeat of repeats) repeat.until = Math.min(repeat.until, now);
@@ -538,15 +675,10 @@
       if (latestPuzzleRequest([{ name, startTime }]) !== null)
         requests.set(`${startTime} ${name}`, { name, startTime });
     latest = latestPuzzleRequest([...requests.values()], repeats);
-    if (inTopFrame || latest === null || latest.name === before) return;
+    if (latest === null || latest.name === before) return;
     const request = latest;
     closeRepeats();
-    shown?.abort();
-    shown = new AbortController();
-    void maybeMountPill("cells-words", () => read(request), {
-      signal: shown.signal,
-      catchUp
-    });
+    followPuzzle({ catchUp, read: () => read(request) }, inTopFrame);
   }
   function catchUp() {
     note([
@@ -556,6 +688,8 @@
   }
   var observer = new PerformanceObserver((list) => note(list.getEntries()));
   observer.observe({ type: "resource", buffered: true });
+  if (inTopFrame) servePage();
+  else serveFrame();
   chrome.runtime.onMessage.addListener(
     (message, _sender, sendResponse) => {
       const request = message;

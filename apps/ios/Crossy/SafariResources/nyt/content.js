@@ -354,17 +354,20 @@
     };
     play.addEventListener("click", () => {
       if (inFlight) return;
-      life?.catchUp();
-      if (life?.signal.aborted) return;
       inFlight = true;
       render(OPENING_VIEW);
       void (async () => {
         let reply;
         try {
+          const puzzle = life === void 0 ? extraction : await life.current();
+          if (puzzle?.ok !== true || life?.signal.aborted) {
+            unmount();
+            return;
+          }
           reply = await chrome.runtime.sendMessage({
             type: PLAY_REQUEST,
-            format: extraction.format,
-            document: extraction.document
+            format: puzzle.format,
+            document: puzzle.document
           });
         } catch {
           reply = { ok: false, reason: "network" };

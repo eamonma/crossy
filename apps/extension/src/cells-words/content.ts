@@ -6,16 +6,15 @@
 // entries by default and an ad-heavy page can fill it before the puzzle loads; an observer
 // still receives entries the full buffer drops.
 //
-// The inline pill (D22) follows that request: the frame that made it mounts the pill when the
-// observer reports it, and a request for another date replaces the puzzle the pill holds. The
-// top frame never shows one, so there is never more than the game frame's.
+// The inline pill (D22) follows that request: when the observer reports one for another puzzle,
+// the pill is replaced. It shows on the top page, whichever frame made the request (pill.ts).
 
 import { EXTRACT_REQUEST, respondWith } from "../messaging";
 import type { ExtractRequest, ExtractResponse } from "../messaging";
-import { maybeMountPill } from "../pill/mount";
 import { latestPuzzleRequest } from "./detect";
 import type { RepeatWindow, RequestEntry } from "./detect";
 import { fetchCellsWords } from "./extract";
+import { followPuzzle, serveFrame, servePage } from "./pill";
 
 const inTopFrame = window.top === window;
 
@@ -26,9 +25,6 @@ let latest: RequestEntry | null = null;
 
 /** The latest document, or the fetch that will bring it: the pill and the popup share it. */
 let held: { url: string; response: Promise<ExtractResponse> } | null = null;
-
-/** Aborted when the page asks for another puzzle. */
-let shown: AbortController | null = null;
 
 /** Every repeat sent so far has started by now. */
 function closeRepeats(): void {
@@ -64,15 +60,10 @@ function note(entries: readonly RequestEntry[]): void {
       requests.set(`${startTime} ${name}`, { name, startTime });
   latest = latestPuzzleRequest([...requests.values()], repeats);
   // The same address again is the same puzzle, so there is nothing to replace.
-  if (inTopFrame || latest === null || latest.name === before) return;
+  if (latest === null || latest.name === before) return;
   const request = latest;
   closeRepeats();
-  shown?.abort();
-  shown = new AbortController();
-  void maybeMountPill("cells-words", () => read(request), {
-    signal: shown.signal,
-    catchUp,
-  });
+  followPuzzle({ catchUp, read: () => read(request) }, inTopFrame);
 }
 
 /** The observer's callback runs late on a busy page; take what is still queued for it. */
@@ -85,6 +76,9 @@ function catchUp(): void {
 
 const observer = new PerformanceObserver((list) => note(list.getEntries()));
 observer.observe({ type: "resource", buffered: true });
+
+if (inTopFrame) servePage();
+else serveFrame();
 
 chrome.runtime.onMessage.addListener(
   (

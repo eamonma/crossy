@@ -323,6 +323,9 @@
     }
   }
 
+  // src/cells-words/detect.ts
+  var GAME_PATH = "/games-static/games-crossword/";
+
   // src/pill/toggle.ts
   var PILL_DISABLED_KEY = "pillDisabled";
   var SITES = ["guardian", "nyt", "cells-words"];
@@ -360,7 +363,7 @@
     if (host === "www.nytimes.com" && parsed.pathname.startsWith("/crosswords/game/")) {
       return "nyt";
     }
-    if (host === "www.washingtonpost.com" && /^\/games\/crossword(\/|$)/.test(parsed.pathname)) {
+    if (host === "www.washingtonpost.com" && (/^\/games\/crossword(\/|$)/.test(parsed.pathname) || parsed.pathname.startsWith(GAME_PATH))) {
       return "cells-words";
     }
     return null;

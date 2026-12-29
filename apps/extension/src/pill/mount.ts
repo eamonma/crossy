@@ -1,8 +1,8 @@
 // The inline "Play in Crossy" pill (D22): an enhancement on top of the popup,
-// which stays the invariant path. Publishers' own full pages only: Guardian and NYT
-// top-level pages, and the full-page game frame cells-words runs in on its own
-// host. The AmuseLabs adapter runs inside an embedded player and never grows pill
-// logic. The pill lives in an open shadow root on a body-appended host so page
+// which stays the invariant path. Top-level publisher pages only; where the puzzle
+// sits in the site's own frame, the top page still shows the pill
+// (cells-words/pill.ts). The AmuseLabs adapter runs inside an embedded player and
+// never grows pill logic. The pill lives in an open shadow root on a body-appended host so page
 // styles cannot bleed in and these cannot bleed out; the styles are inlined here
 // because ui.css must never be injected into the page. Every outcome renders ON
 // the pill, never as page-level UI. Decisions live in logic.ts; this file is the
@@ -181,8 +181,9 @@ const MARK_SVG = `<svg class="mark" width="12" height="12" viewBox="0 0 24 24" a
 export interface PillLife {
   /** Aborted when the page moves to another puzzle: the pill goes, or never mounts. */
   readonly signal: AbortSignal;
-  /** Called on a play click, before `signal` is read, to notice a change not yet reported. */
-  readonly catchUp: () => void;
+  /** The puzzle to send, asked for on each play click; null when it is gone, and so is the
+   *  pill. Rejects when it could not be asked for, which the solver can retry. */
+  readonly current: () => Promise<ExtractResponse | null>;
 }
 
 /**
@@ -239,17 +240,20 @@ function mountPill(
 
   play.addEventListener("click", () => {
     if (inFlight) return;
-    life?.catchUp();
-    if (life?.signal.aborted) return;
     inFlight = true;
     render(OPENING_VIEW);
     void (async () => {
       let reply: PlayReply;
       try {
+        const puzzle = life === undefined ? extraction : await life.current();
+        if (puzzle?.ok !== true || life?.signal.aborted) {
+          unmount();
+          return;
+        }
         reply = (await chrome.runtime.sendMessage({
           type: PLAY_REQUEST,
-          format: extraction.format,
-          document: extraction.document,
+          format: puzzle.format,
+          document: puzzle.document,
         } satisfies PlayRequest)) as PlayReply;
       } catch {
         // The worker was unreachable; same face as any transient failure.

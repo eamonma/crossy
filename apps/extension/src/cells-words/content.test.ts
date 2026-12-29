@@ -42,6 +42,12 @@ async function loadFrame(buffer: Entry[] = []): Promise<Frame> {
     runtime: {
       onMessage: { addListener: (added: Listener) => (listener = added) },
     },
+    // The pill is hidden here, so only the popup asks: pill.test.ts holds the pill.
+    storage: {
+      local: {
+        get: () => Promise.resolve({ pillDisabled: { "cells-words": true } }),
+      },
+    },
   });
   vi.stubGlobal(
     "PerformanceObserver",
@@ -80,7 +86,6 @@ function tab(frames: readonly Frame[]) {
 }
 
 beforeEach(() => {
-  // A top frame, which grows no pill: pill.test.ts holds the frame that does.
   const top = {};
   vi.stubGlobal("window", Object.assign(top, { top }));
   vi.stubGlobal("performance", {

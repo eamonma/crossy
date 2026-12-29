@@ -12,6 +12,24 @@
 const PUZZLE_HOST = "games-service-prod.site.aws.wapo.pub";
 const PUZZLE_PATH = /^\/crossword\/levels\/daily\/\d{4}\/\d{2}\/\d{2}$/;
 
+/** The game's own document: normally a frame, but it can be opened as a page. */
+export const GAME_PATH = "/games-static/games-crossword/";
+
+/** True for a page the cells-words script runs in (manifest matches). */
+export function isGamesPage(url: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  return (
+    parsed.origin === "https://www.washingtonpost.com" &&
+    (parsed.pathname.startsWith("/games/") ||
+      parsed.pathname.startsWith(GAME_PATH))
+  );
+}
+
 /** The two fields of a PerformanceResourceTiming read here. */
 export interface RequestEntry {
   readonly name: string;

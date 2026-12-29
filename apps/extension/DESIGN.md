@@ -231,26 +231,39 @@ Two surfaces, one flow:
   works wherever an adapter works, including inside AmuseLabs embeds, whatever
   the pill's state, site toggles, or a publisher redesign have done.
   Add-to-library stays as the quieter secondary action.
-- **Inline pill, an enhancement.** Guardian and NYT top-level pages, and the
-  `cells-words` game frame.
+- **Inline pill, an enhancement.** Top-level pages only: Guardian, NYT and
+  the `cells-words` crossword page.
   Shadow root (no CSS bleed in either direction), mounted adjacent to the
   puzzle, re-mounted via MutationObserver when the SPA re-renders, and shown
   only after the adapter produced a successful extraction, so the button never
   appears on a page we cannot ingest. Per-site toggle, default on. No publisher
   trademarks. AmuseLabs embeds are excluded: the content script lives inside
   the publisher's iframe, and a Crossy button there renders inside their
-  player. The `cells-words` frame differs: it is the site's own page, on the
-  site's own host, filling the window, not somebody else's embedded player.
+  player.
 
-**The pill follows the request (`cells-words`).** The puzzle loads after the
-person starts it, so the pill mounts when the observer reports the page's
-request, not at idle, and only in the frame that made it; the top frame never
-shows one. A request for another date takes the pill away at once and mounts a
-new one if that puzzle reads. Our own repeat lands in the same resource timing,
-so it is told apart by address and time (`latestPuzzleRequest`) and never starts
-another. The pill and the popup share one fetch; a failed one is not kept, so
-the popup can retry. The popup offers to bring a hidden pill back only at
-`/games/crossword`, since that site's other games share the script's match.
+**A puzzle in a frame, a pill on the page (`cells-words`).** The game sits in a
+same-host iframe of any size, so a pill inside it would not sit in the window's
+corner. The game frame finds the request and reads the puzzle; the top page
+shows the pill (`cells-words/pill.ts`). Between them the worker carries messages
+(`pill/relay.ts`), never `postMessage` or the DOM, which the page could read or
+forge. It takes them only from our own script on that site's games pages, stays
+inside the sender's tab, and keeps no state, so a restart loses nothing.
+
+- The frame reports a key, not the puzzle. The top page asks the frame for that
+  key as it mounts and on every play click, so a click never sends a puzzle the
+  frame has moved on from. If the relay fails, there is no pill.
+- The puzzle loads after the person starts it, so the pill mounts when the
+  observer reports the page's request, not at idle. A request for another date
+  takes the pill away at once and brings one back if the new puzzle reads.
+- A frame that leaves says so (`pagehide`). That message can be lost, so the top
+  page also asks whenever one of the host's frames loads or leaves.
+- Our own repeat lands in the same resource timing. It is told apart by address
+  and time (`latestPuzzleRequest`), so it never starts another.
+- The pill and the popup share one fetch; a failed one is not kept, so the popup
+  can retry.
+- The script matches all of the site's games, but only `/games/crossword` gets a
+  pill and the popup's offer to bring a hidden one back. The game's own document,
+  opened as the page, mounts its own.
 
 **The page's own request (`cells-words`).** The page fetches this format's
 document from another domain, so it is neither in the DOM nor at a same-origin
