@@ -472,7 +472,7 @@ export const asking = {
   },
   /**
    * {names} asked you about {label}
-   * Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
+   * Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, as the spoken label of the small mark that the line about an ask leaves behind, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
    */
   asked: (args: { names: string; label: string }): string => args.names + " asked you about " + args.label,
   /**
@@ -498,10 +498,37 @@ export const asking = {
     filledIn: (args: { label: string }): string => args.label + " is filled in now.",
   },
   /**
-   * Too late. The puzzle is over, or whoever asked has left.
-   * Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.
+   * Too late. The puzzle is over, whoever asked has left, or you dismissed the clue.
+   * Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the three is true, and Crossy does not say which. The last is when they dismissed the clue on another device.
    */
-  ended: "Too late. The puzzle is over, or whoever asked has left.",
+  ended: "Too late. The puzzle is over, whoever asked has left, or you dismissed the clue.",
+  dismiss: {
+    /**
+     * Dismiss {label}
+     * Note: Spoken label of the × on the line that says who asked, and of the button or the action on the clue's mark in the clue list. Nothing about the clue waits for the reader any more, on any of their devices, and nobody is told. The clue itself stays in the puzzle. label is the clue's name, like "36 Down".
+     */
+    clue: (args: { label: string }): string => "Dismiss " + args.label,
+    /**
+     * Dismiss
+     * Note: Button on home's card for a room where somebody asked the reader about clues. It dismisses every clue that waits in the room. The card names the room.
+     */
+    button: "Dismiss",
+    /**
+     * Dismissed {label}
+     * Note: One quiet line after a clue was dismissed, with asking.dismiss.undo beside it for eight seconds. The server hears of it only then. label is the clue's name, like "36 Down".
+     */
+    done: (args: { label: string }): string => "Dismissed " + args.label,
+    /**
+     * Dismissed {count} clues
+     * Note: The same after home's button dismissed more than one clue. count is always more than one.
+     */
+    doneMany: (args: { count: number }): string => "Dismissed " + integer.format(args.count) + " clues",
+    /**
+     * Undo
+     * Note: Button on that line. Everything that was dismissed waits again, as before.
+     */
+    undo: "Undo",
+  },
   home: {
     /**
      * {count, plural, one {{names} asked you about {count} clue} other {{names} asked you about {count} clues}}
@@ -527,7 +554,7 @@ export const asking = {
     show: "Show clues",
     /**
      * Hide. The clue stays on your home page.
-     * Note: Spoken label of the × on the message that stays on other pages after somebody asked about a clue. Nobody is told.
+     * Note: Spoken label of the × on the message that stays on other pages after somebody asked about a clue. It puts the message away and does not dismiss the clue, which is asking.dismiss. Nobody is told.
      */
     putAside: "Hide. The clue stays on your home page.",
     /**

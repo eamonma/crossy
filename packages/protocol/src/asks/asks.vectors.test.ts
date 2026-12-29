@@ -15,6 +15,7 @@ import type { AskForAndroid, AskSent, AskToSend } from "./notification";
 import { askMuted, askSounds } from "./phone";
 import type { AskMuting } from "./phone";
 import {
+  askDismissed,
   askGone,
   askJoin,
   askListed,
@@ -88,6 +89,7 @@ const standing = read<{
     { wasFilled: boolean; askedAt: string; visited: string },
     { gone: boolean }
   >[];
+  dismissed: Case<{ askedAt: string; dismissed: string }, { gone: boolean }>[];
   join: Case<
     { inRoom: boolean; barred: boolean; asked: boolean },
     { join: JoinByAsk }
@@ -104,6 +106,9 @@ each("the clue was filled in", standing.wasFilled, 4, ({ given, then }) =>
 );
 each("having been on the clue", standing.visited, 5, ({ given, then }) =>
   expect(askGone(given, given.visited)).toBe(then.gone),
+);
+each("dismissing the clue", standing.dismissed, 6, ({ given, then }) =>
+  expect(askDismissed(given, given.dismissed)).toBe(then.gone),
 );
 each("INV-6: coming in by an ask", standing.join, 5, ({ given, then }) =>
   expect(askJoin(given)).toBe(then.join),
