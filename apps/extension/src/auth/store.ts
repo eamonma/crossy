@@ -5,6 +5,7 @@
 // leaves; there is no window where neither token is on disk.
 
 import * as Copy from "@crossy/copy/extension";
+import { isSignInMethod } from "./flow";
 import type { WebIdentity } from "./messages";
 import type { StoredSession } from "./session";
 
@@ -30,6 +31,15 @@ export function chromeLocalArea(): StorageAreaLike {
     get: (key) => chrome.storage.local.get(key),
     set: (items) => chrome.storage.local.set(items),
     remove: (key) => chrome.storage.local.remove(key),
+  };
+}
+
+/** Kept while the browser runs, and no longer: right for a tab's id, which means nothing after. */
+export function chromeSessionArea(): StorageAreaLike {
+  return {
+    get: (key) => chrome.storage.session.get(key),
+    set: (items) => chrome.storage.session.set(items),
+    remove: (key) => chrome.storage.session.remove(key),
   };
 }
 
@@ -75,7 +85,7 @@ export async function loadWebIdentity(
   if (typeof raw !== "object" || raw === null) return null;
   const w = raw as Partial<WebIdentity>;
   if (typeof w.userId !== "string" || w.userId === "") return null;
-  if (w.provider !== "discord" && w.provider !== "apple") return null;
+  if (!isSignInMethod(w.provider)) return null;
   if (typeof w.displayName !== "string") return null;
   return { userId: w.userId, provider: w.provider, displayName: w.displayName };
 }
