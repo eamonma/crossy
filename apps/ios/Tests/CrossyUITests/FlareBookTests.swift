@@ -30,9 +30,9 @@ final class FlareBookTests: XCTestCase {
         ])
 
     private let members: [String: FlareMember] = [
-        "bee": FlareMember(name: "Bee", wireColor: "#3BC7B4"),
-        "jun": FlareMember(name: "Jun", wireColor: "#9D95FF"),
-        "me": FlareMember(name: "Me", wireColor: "#FF7A50"),
+        "bee": FlareMember(name: "Bee", wireColor: "#3BC7B4", avatarUrl: nil),
+        "jun": FlareMember(name: "Jun", wireColor: "#9D95FF", avatarUrl: nil),
+        "me": FlareMember(name: "Me", wireColor: "#FF7A50", avatarUrl: nil),
     ]
 
     private func context(
