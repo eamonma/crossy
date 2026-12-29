@@ -3,6 +3,7 @@
 // that knows a route or a status.
 import {
   isCrewToken,
+  readCrewAndPuzzle,
   readCrewAnswer,
   readCrewGames,
   readCrewLink,
@@ -16,6 +17,7 @@ import {
 import type {
   AddPeopleRequest,
   Crew,
+  CrewAndPuzzle,
   CrewErrorBody,
   CrewErrorCode,
   CrewGames,
@@ -111,9 +113,15 @@ export interface CrewsApi {
   /** Solved puzzles as colours, where they lie. `before` is the last page's `nextBefore`, null for the first. */
   tiles(crewId: string, before: number | null): Promise<Answer<CrewTiles>>;
   /** A crew of one with a link to send, or of the people from a finished room. */
-  make(request?: MakeCrewRequest): Promise<Answer<Crew>>;
-  /** Ask people from a finished room into a crew. Whoever could not be asked is not in the answer. */
-  addPeople(crewId: string, request: AddPeopleRequest): Promise<Answer<Crew>>;
+  make(request?: MakeCrewRequest): Promise<Answer<CrewAndPuzzle>>;
+  /** Ask people from a finished room into a crew, and add its puzzle; with nobody named, the puzzle alone.
+   * Whoever could not be asked is not in the answer, and `puzzleIn` says where the puzzle is. */
+  addPeople(
+    crewId: string,
+    request: AddPeopleRequest,
+  ): Promise<Answer<CrewAndPuzzle>>;
+  /** Take a puzzle out of a crew. */
+  removePuzzle(crewId: string, gameId: string): Promise<Answer<true>>;
   name(crewId: string, name: string | null): Promise<Answer<Crew>>;
   me(crewId: string, change: CrewMeRequest): Promise<Answer<true>>;
   /** The request outlives the page. */
@@ -136,6 +144,17 @@ export interface CrewsApi {
   /** A room on a puzzle, for a crew or for anyone with its link. */
   start(request: StartRequest): Promise<Answer<StartedGame>>;
 }
+
+/** A server from before it said where the puzzle is put it in this crew, as far as anybody was told. */
+const crewAndPuzzle = (body: unknown): CrewAndPuzzle | null => {
+  const read = readCrewAndPuzzle(body);
+  if (read === null) return null;
+  const { crewId, name, people } = read.crew;
+  return {
+    puzzleIn: { crewId, name, people, canRemovePuzzle: false },
+    ...read,
+  };
+};
 
 export interface InvitationsRead {
   readonly list: Invitations;
@@ -219,9 +238,11 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
         noting(readCrewTiles, ({ tiles }) => noteSolved(tiles)),
       ),
     make: (request = {}) =>
-      leavingFirst(() => ask("POST", "/crews", readCrewAnswer, request)),
+      leavingFirst(() => ask("POST", "/crews", crewAndPuzzle, request)),
     addPeople: (id, request) =>
-      ask("POST", `${crew(id)}/people`, readCrewAnswer, request),
+      ask("POST", `${crew(id)}/people`, crewAndPuzzle, request),
+    removePuzzle: (id, gameId) =>
+      ask("DELETE", `${crew(id)}/games/${encodeURIComponent(gameId)}`, nothing),
     name: (id, name) => ask("PATCH", crew(id), readCrewAnswer, { name }),
     me: (id, change) => ask("PATCH", `${crew(id)}/me`, nothing, change),
     leave: (id) =>

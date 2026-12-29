@@ -11,13 +11,32 @@ export interface LaidPuzzles {
 
 export const NONE: LaidPuzzles = { stones: [], tiles: [] };
 
-/** One more page. What it holds is as the server says it now. Null where nobody has said where they lie. */
+const lies = ({ x, y }: { readonly x: number; readonly y: number }): string =>
+  `${x},${y}`;
+
+/** A stone that was here is gone: its puzzle was taken out of the crew. Nothing laid ever moves, so a place is
+ * what tells one from the next, and those laid after it have a number each one lower. */
+export function tookOneOut(have: LaidPuzzles, page: CrewTiles): boolean {
+  if (page.stones === null) return false;
+  const now = new Set(page.stones.map(lies));
+  return have.stones.some((stone) => !now.has(lies(stone)));
+}
+
+/**
+ * One more page. What it holds is as the server says it now, and what was held stays while it still lies under
+ * its number. Null where nobody has said where they lie.
+ */
 export function withPage(
   have: LaidPuzzles,
   page: CrewTiles,
 ): LaidPuzzles | null {
   if (page.stones === null) return null;
-  const here = new Map(have.tiles.map((tile) => [tile.gameId, tile]));
+  const at = new Map(page.stones.map((stone) => [stone.number, lies(stone)]));
+  const here = new Map(
+    have.tiles
+      .filter((tile) => tile.stone && at.get(tile.number) === lies(tile.stone))
+      .map((tile) => [tile.gameId, tile]),
+  );
   for (const tile of page.tiles) here.set(tile.gameId, tile);
   return {
     stones: page.stones,

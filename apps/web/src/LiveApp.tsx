@@ -150,9 +150,16 @@ import {
   togglePartyHref,
 } from "./nav";
 import { initialOf } from "@crossy/protocol";
-import type { CrewBrief, ErrorCode } from "@crossy/protocol";
+import type { ErrorCode, RoomCrew } from "@crossy/protocol";
 import type { Arrival } from "./slop/arrival";
-import { FinishOffer, maskOf, useStandAtFinish } from "./crews/FinishOffer";
+import { useCrewsDesk } from "./crews/desk";
+import {
+  FinishOffer,
+  maskOf,
+  useStandAtFinish,
+  withLate,
+} from "./crews/FinishOffer";
+import { useRoomCrew } from "./crews/useRoomCrew";
 import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
 import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
 import { spotlight } from "./crosstopher/spotlight";
@@ -198,7 +205,7 @@ interface GameView {
   completedAt?: string | null;
   abandonedAt?: string | null;
   /** The crew the room is of, for someone in that crew (PROTOCOL.md section 12d). */
-  crew?: CrewBrief | null;
+  crew?: RoomCrew | null;
   /** Who asked Slop for the puzzle, for one Slop made (section 12e). */
   slop?: unknown;
 }
@@ -246,9 +253,11 @@ export interface Ready {
    * untitled document): the share card's masthead, with the room name as fallback. */
   puzzleTitle: string | null;
   puzzleAuthor: string | null;
-  crew: CrewBrief | null;
+  crew: RoomCrew | null;
   /** The server did not say whether the game is over, so nobody knows before the welcome. */
   unsaid?: boolean;
+  /** It was over as it was opened, so the crew and the people are those of the finish. */
+  wasOver?: boolean;
 }
 
 type LoadState =
@@ -523,6 +532,7 @@ export function LiveApp({
           puzzleTitle: view.puzzleTitle ?? null,
           puzzleAuthor: view.puzzleAuthor ?? null,
           crew: view.crew ?? null,
+          wasOver: ending !== null && ending !== "ongoing",
           unsaid: ending === null,
         },
       });
@@ -1659,15 +1669,25 @@ export function LiveGame({
   // the titles are over, and the count never gives it away before (crews/FinishOffer.tsx).
   const [titlesPlaying, setTitlesPlaying] = useState(true);
   const completedAt = store.completedAt;
+  const crewsDesk = useCrewsDesk();
+  const roomCrew = useRoomCrew({
+    apiBase,
+    bearer,
+    gameId,
+    first: ready,
+    firstIsOver: ready.wasOver === true,
+    over: showEndgame && inShell && crewsDesk !== null,
+  });
   const finished = useMemo(
     () =>
       showEndgame && inShell && completedAt !== null && whoIsKnown
         ? {
             gameId,
+            title: ready.puzzleTitle,
             completedAt,
             mask: maskOf(puzzle),
-            people: members,
-            crew: ready.crew,
+            people: withLate(members, roomCrew.members, completedAt),
+            crew: roomCrew.crew,
           }
         : null,
     [
@@ -1678,7 +1698,9 @@ export function LiveGame({
       gameId,
       puzzle,
       members,
-      ready.crew,
+      ready.puzzleTitle,
+      roomCrew.members,
+      roomCrew.crew,
     ],
   );
   useStandAtFinish(finished, titlesPlaying);
@@ -2069,6 +2091,7 @@ export function LiveGame({
                 <FinishOffer
                   room={finished}
                   you={ready.selfId}
+                  onCrewIs={roomCrew.crewIs}
                   onNext={(withWhom) => navigate(createHref(params, withWhom))}
                   onCrew={(crewId) => navigate(crewHref(crewId, params))}
                 />
