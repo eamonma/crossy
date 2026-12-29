@@ -2,11 +2,12 @@
 // (LiveApp's LiveGame) with everyone round the board (around/), so each state can be seen and measured
 // without a dozen friends to hand.
 //
-//   n=4  size=15  photos=all|some|none  crew=none|some|full|less
+//   n=4  size=15  photos=all|some|none  crew=none|some|full|less|<how many>
 //   away=1  watch=1  solved=1  host=1  empty=1  hard=1
 //   opens=1    open as a room does
 //   room=four  one of the endgame's rooms, solved, with its titles and what everyone was like
 //   shell=1    signed in with crews, so a finish offers the next puzzle; asks=1 it is somebody else's already
+//   late=700  the answer about free colours takes so many milliseconds
 //   step=300   the others move every so many milliseconds, and type with types=1
 //
 // `window.aroundLab` is the room (aroundRoom.ts). No networking happens here.
@@ -20,6 +21,11 @@ import { InvitationsProvider } from "../crews/InvitationsProvider";
 import { aroundRoom } from "./aroundRoom";
 import type { AroundOptions } from "./aroundRoom";
 
+const crewOf = (asked: string | null): AroundOptions["crew"] =>
+  Number(asked) > 0
+    ? Number(asked)
+    : ((asked ?? "some") as AroundOptions["crew"]);
+
 const optionsOf = (params: URLSearchParams): AroundOptions => {
   const on = (name: string): boolean => params.get(name) === "1";
   const size = Number(params.get("size") ?? "15");
@@ -27,7 +33,7 @@ const optionsOf = (params: URLSearchParams): AroundOptions => {
     people: Math.min(20, Math.max(1, Number(params.get("n") ?? "4"))),
     size: size === 5 || size === 21 ? size : 15,
     photos: (params.get("photos") ?? "some") as AroundOptions["photos"],
-    crew: (params.get("crew") ?? "some") as AroundOptions["crew"],
+    crew: crewOf(params.get("crew")),
     away: on("away"),
     watching: on("watch"),
     solved: on("solved"),
@@ -58,6 +64,10 @@ export default function AroundLab({ params }: { params: URLSearchParams }) {
             typeof init?.body === "string" ? JSON.parse(init.body) : null,
           )
         : null;
+      if (url.endsWith("/colour"))
+        await new Promise((done) =>
+          setTimeout(done, Number(params.get("late") ?? "0")),
+        );
       return answer ?? network(input, init);
     };
     return made;
