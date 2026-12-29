@@ -1,8 +1,8 @@
 // Everyone round the board, while it is stepped back. Each person is a seat seen from above in their colour
-// with their face in it, turned to the board; somebody away has moved back from it and somebody watching
-// has an outline. Where each of them is on the page is the camera's (camera.ts). This says who is here, what
+// with their face in it, turned to the board; somebody away has moved back from it, somebody watching has an
+// outline, and so has somebody of the crew who has not come, with no face in it until they do. Where each of them is on the page is the camera's (camera.ts). This says who is here, what
 // a press does, and the line under the board.
-import { Fragment, useLayoutEffect } from "react";
+import { Fragment, useEffect, useLayoutEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { Copy } from "@crossy/copy/web";
 import { ShellChair } from "../crews/CrewTable";
@@ -15,12 +15,20 @@ import { Button } from "@/components/ui/button";
 import type { Placed } from "./camera";
 import { colourName, colourTitle } from "./colour";
 import type { Measured } from "./measure";
-import { edgeOf, edgesFor, gapsFor, placesFor } from "./places";
+import {
+  coloursAround,
+  edgeOf,
+  edgesFor,
+  namedAtSides,
+  placesFor,
+} from "./places";
 import type { Box } from "./places";
 import type { YourColour } from "./useYourColour";
 
-/** How far out from the board's edge the middle of a place is, in places. */
-const OUT = { here: 0.68, away: 0.8, free: 0.5 } as const;
+/** How far out from the board's edge the middle of a place is, in places, and a free colour's in its own. */
+const OUT = { here: 0.68, away: 0.8, free: 0.52 } as const;
+/** How long the line takes to go (around.css). */
+const LINE_OUT_MS = 140;
 
 export interface Rest {
   /** How many squares the board is across. */
@@ -46,9 +54,11 @@ const boxStyle = ({ x, y, w, h }: Box): CSSProperties => ({
 export function RoundTheBoard({
   open,
   people,
+  toCome,
   selfId,
   place,
   picked,
+  coloursOut,
   squares,
   colour,
   line,
@@ -62,9 +72,13 @@ export function RoundTheBoard({
   open: boolean;
   /** The reader first, and the rest following round. */
   people: readonly StackMember[];
+  /** The ones among them who have not come. */
+  toCome: ReadonlySet<string>;
   selfId: string | null;
   place: Measured;
   picked: string | null;
+  /** The free colours stand round the board, or are on their way there or back. */
+  coloursOut: boolean;
   squares: number;
   colour: YourColour;
   line: boolean;
@@ -78,23 +92,37 @@ export function RoundTheBoard({
   const dark = useTheme().theme === "dark";
   const { back } = place;
   const walks = placesFor(people.map((p) => p.userId));
-  const free = open && picked !== null && picked === selfId ? colour.free : [];
-  const gaps = gapsFor(free.length, [...walks.values()]);
+  const yours = open && picked !== null && picked === selfId;
+  const free = coloursOut ? colour.free : [];
+  const spots = coloursAround(free.length, [...walks.values()], back);
+  const outOf = (p: StackMember): number =>
+    p.connected || toCome.has(p.userId) ? OUT.here : OUT.away;
 
   useLayoutEffect(() => {
     onStand([
       ...people.map((p) => ({
         key: p.userId,
         walk: walks.get(p.userId)!,
-        out: p.connected ? OUT.here : OUT.away,
+        out: outOf(p) * back.place,
       })),
-      ...free.map((_, i) => ({
+      ...spots.map(({ walk, after, side }, i) => ({
         key: `free ${i}`,
-        walk: gaps[i]!,
-        out: OUT.free,
+        walk,
+        out: OUT.free * back.free,
+        colour: { size: back.free, after, side },
       })),
     ]);
   });
+
+  // The line goes as it came. It stands with whoever it is of until it has gone.
+  const [lined, setLined] = useState<string | null>(null);
+  const lineOf = line ? picked : null;
+  if (lineOf !== null && lineOf !== lined) setLined(lineOf);
+  useEffect(() => {
+    if (lineOf !== null || lined === null) return;
+    const gone = setTimeout(() => setLined(null), LINE_OUT_MS);
+    return () => clearTimeout(gone);
+  }, [lineOf, lined]);
 
   // Under about 19 pixels a square the numbers are specks (around.css).
   const small = open && back.w / rest.cols < 19;
@@ -107,6 +135,7 @@ export function RoundTheBoard({
   }, [small, place.board]);
 
   const edges = edgesFor(people.length);
+  const named = namedAtSides(people.length, back);
   /** The room a name has with its middle under its place, and how long it can be at all: at the sides a
    * longer one keeps to the board's edge and runs outward (around.css). */
   const nameRoom = (walk: number, out: number): CSSProperties => {
@@ -149,6 +178,7 @@ export function RoundTheBoard({
           const self = p.userId === selfId;
           const slot = slotForWireColor(p.color) ?? 0;
           const watching = p.role === "spectator";
+          const isToCome = toCome.has(p.userId);
           const dim =
             picked !== null && picked !== p.userId && picked !== selfId;
           const walk = walks.get(p.userId)!;
@@ -159,7 +189,13 @@ export function RoundTheBoard({
                 ref={(el) => onEl(p.userId, el)}
                 className="around-one"
                 data-stands={
-                  watching ? "watching" : p.connected ? "here" : "away"
+                  isToCome
+                    ? "toCome"
+                    : watching
+                      ? "watching"
+                      : p.connected
+                        ? "here"
+                        : "away"
                 }
                 data-dim={dim || undefined}
                 style={paint(p.color)}
@@ -169,7 +205,7 @@ export function RoundTheBoard({
                   className="around-press"
                   aria-pressed={picked === p.userId}
                   aria-label={Copy.room.around.person({
-                    here: p.connected ? "here" : "away",
+                    here: isToCome ? "toCome" : p.connected ? "here" : "away",
                     name,
                     colour: colourName(slot),
                   })}
@@ -187,22 +223,26 @@ export function RoundTheBoard({
                     />
                   </span>
                 </button>
-                <span
-                  className="around-name"
-                  aria-hidden
-                  style={nameRoom(walk, p.connected ? OUT.here : OUT.away)}
-                >
-                  <b>{name}</b>
-                  {!p.connected && !back.tight && (
-                    <small>{Copy.room.around.away}</small>
-                  )}
-                </span>
+                {(named || edgeOf(walk) % 2 === 0) && (
+                  <span
+                    className="around-name"
+                    aria-hidden
+                    style={nameRoom(walk, outOf(p))}
+                  >
+                    <b>{name}</b>
+                    {!p.connected && !isToCome && !back.tight && (
+                      <small>{Copy.room.around.away}</small>
+                    )}
+                  </span>
+                )}
               </div>
-              {line && picked === p.userId && (
+              {(lineOf ?? lined) === p.userId && (
                 <Line
                   key="line"
                   at={place.tray ?? place.room}
+                  leaves={lineOf === null}
                   who={p}
+                  toCome={isToCome}
                   self={self}
                   slot={slot}
                   squares={squares}
@@ -220,10 +260,11 @@ export function RoundTheBoard({
             ref={(el) => onEl(`free ${i}`, el)}
             className="around-one"
             data-stands="free"
+            data-leaves={!yours || undefined}
             style={
               {
                 "--person": identityColor(`#${slotHex(slot)}`, dark),
-                "--around-turn-in": `${i * 16}ms`,
+                "--around-place": `${back.free}px`,
               } as CSSProperties
             }
           >
@@ -232,6 +273,7 @@ export function RoundTheBoard({
               className="around-press"
               aria-label={Copy.room.around.take({ colour: colourName(slot) })}
               title={colourTitle(slot)}
+              tabIndex={yours ? 0 : -1}
               onClick={() => colour.take(slot)}
             >
               <ShellChair />
@@ -268,7 +310,9 @@ const slotHex = (slot: number): string => slot.toString(16).padStart(6, "0");
 
 function Line({
   at,
+  leaves,
   who,
+  toCome,
   self,
   slot,
   squares,
@@ -277,7 +321,10 @@ function Line({
   rest,
 }: {
   at: Box;
+  /** On its way out, and nothing to press any more. */
+  leaves: boolean;
   who: StackMember;
+  toCome: boolean;
   self: boolean;
   slot: number;
   squares: number;
@@ -287,21 +334,31 @@ function Line({
 }) {
   const watching = who.role === "spectator";
   const count = Copy.room.around.squares({ count: squares });
-  const goes = !self && !rest.over && rest.goTo.targets.has(who.userId);
+  const goes =
+    !self && !toCome && !rest.over && rest.goTo.targets.has(who.userId);
   const facts = self
     ? [
         rest.over ? colourTitle(slot) : colour.says,
         ...(rest.over && squares > 0 ? [count] : []),
       ]
     : [
-        ...(who.connected ? [] : [Copy.room.around.away]),
+        ...(toCome
+          ? [Copy.room.around.toCome]
+          : who.connected
+            ? []
+            : [Copy.room.around.away]),
         ...(watching ? [Copy.room.roster.status.watching] : []),
         ...(who.role === "host" ? [Copy.room.roster.status.host] : []),
         colourTitle(slot),
         ...(squares > 0 ? [count] : []),
       ];
   return (
-    <div className="around-line" style={boxStyle(at)}>
+    <div
+      className="around-line"
+      data-leaves={leaves || undefined}
+      inert={leaves}
+      style={boxStyle(at)}
+    >
       <div className="around-line-in">
         {self ? (
           <SelfSquare member={who} isDark={dark} size="lg" />
@@ -345,7 +402,7 @@ function Line({
               : Copy.room.spectator.joinIn}
           </Button>
         )}
-        {!self && rest.remove !== null && !rest.over && (
+        {!self && !toCome && rest.remove !== null && !rest.over && (
           <Button
             variant="secondary"
             size="sm"

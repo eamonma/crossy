@@ -14,13 +14,15 @@ import crossy.protocol.Participant
 import crossy.protocol.Role
 
 /** One teammate cursor rendered in a cell: the direction arrow, the avatar puck, and any conflict
- *  flash all borrow this color. The 8 px puck is always the initial, never the avatar image (at
- *  8 px an image is mud); the initial in the writer's color still reads. */
+ *  flash all borrow this color. [avatarUrl] is the participant's opaque address (PROTOCOL.md §4), null
+ *  where they have none or their roster entry has not arrived. A puck with a picture grows into the
+ *  count badge's circle (GridModule.PICTURE_RADIUS), so a face has room; without one it is the initial. */
 data class PresenceMark(
     val userId: String,
     val initial: String,
     val color: RGBColor,
     val isAcross: Boolean,
+    val avatarUrl: String? = null,
 )
 
 object Presence {
@@ -48,11 +50,22 @@ object Presence {
                 initial = DisplayName.initialOf(participant?.displayName ?: ""),
                 color = ground.rosterColor(identity),
                 isAcross = cursor.direction == crossy.protocol.Direction.ACROSS,
+                avatarUrl = participant?.avatarUrl,
             )
             out.getOrPut(cursor.cell) { mutableListOf() }.add(mark)
         }
         return out
     }
+
+    /** The picture a square's puck shows, or null for the initial: one teammate alone in the square, once
+     *  their picture is in [resolved]. An address still loading or one that failed is not (PROTOCOL.md §4),
+     *  and several people stay a count. */
+    internal fun <P> picture(marks: List<PresenceMark>, resolved: Map<String, P>): P? =
+        marks.singleOrNull()?.avatarUrl?.let { resolved[it] }
+
+    /** The address of every picture the board would show, each once and in an order of its own. */
+    internal fun pictureUrls(presence: Map<Int, List<PresenceMark>>): List<String> =
+        presence.values.mapNotNull { it.singleOrNull()?.avatarUrl }.distinct().sorted()
 
     /** The local player's roster color for the cursor and active-word tint: wire color when the
      *  roster carries us (authoritative), else the hash of the user id, else violet before the

@@ -35,8 +35,9 @@ export interface AroundOptions {
   readonly away: boolean;
   readonly watching: boolean;
   readonly solved: boolean;
-  /** `less` is a crew without the last of these people. */
-  readonly crew: "none" | "some" | "full" | "less";
+  /** `some` is a crew of these people, `less` one without the last of them, `full` a crew of twelve and a
+   * number a crew of so many, whoever is not here still to come. */
+  readonly crew: "none" | "some" | "full" | "less" | number;
   /** Somebody has started the crew's next puzzle already. */
   readonly asks: boolean;
   readonly host: boolean;
@@ -59,6 +60,8 @@ export interface AroundRoom {
   step(types: boolean): void;
   /** Somebody else takes the first free colour. */
   steal(): void;
+  /** The next of the crew comes in. */
+  arrive(): void;
 }
 
 /* eslint-disable shadcn/no-raw-colors -- a drawn photograph's own colours, which no theme changes. */
@@ -194,19 +197,23 @@ export function aroundRoom(asked: AroundOptions): AroundRoom {
           name: "Tuesday crew",
           people: [
             ...(o.crew === "less" ? ids.slice(0, -1) : ids),
-            ...(o.crew === "full"
-              ? Array.from(
-                  { length: Math.max(0, 12 - o.people) },
-                  (_, i) => `gone-${i}`,
-                )
-              : []),
+            ...Array.from(
+              {
+                length: Math.max(
+                  0,
+                  (o.crew === "full" ? 12 : Number(o.crew) || 0) - o.people,
+                ),
+              },
+              (_, i) => `gone-${i}`,
+            ),
           ].map((userId, i) => ({
             userId,
             name: i < ids.length ? nameOf(i) : NAMES[i % 12]!,
             avatarUrl: null,
             slot: SLOTS[i % 12]!,
             joinedAt: new Date(0).toISOString(),
-            asked: false,
+            // The last of a full crew has not answered yet.
+            asked: o.crew === "full" && i === 11,
           })),
         };
   const held = (): Record<string, number> => ({
@@ -341,6 +348,21 @@ export function aroundRoom(asked: AroundOptions): AroundRoom {
         by: ids[(turn % (o.people - 1)) + 1]!,
         commandId: `around-step-${turn}`,
         at: new Date().toISOString(),
+      });
+    },
+    arrive() {
+      const next = crew?.people.find(
+        ({ userId }) => !store.participants.some((p) => p.userId === userId),
+      );
+      if (next === undefined) return;
+      slots[next.userId] = next.slot;
+      store.receive({
+        type: "playerConnected",
+        userId: next.userId,
+        displayName: next.name ?? "Someone",
+        avatarUrl: null,
+        color: wire(next.userId),
+        role: "solver",
       });
     },
     steal() {

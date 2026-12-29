@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   MOST,
   WHEEL,
+  coloursAround,
   edgeOf,
   edgesFor,
-  gapsFor,
+  namedAtSides,
   nearest,
+  outlinesFor,
   placesFor,
   spotAt,
   standing,
@@ -97,6 +99,24 @@ describe("where everyone stands", () => {
     expect(stepBack({ x: 0, y: 0, w: 0, h: 0 }, DESK, 2)).toBeNull();
   });
 
+  it("gives an outline a place only where it costs the people nothing", () => {
+    // A crew of twelve with three here, on a phone and on the smallest board there is.
+    expect(outlinesFor({ x: 6, y: 86, w: 366, h: 366 }, PHONE, 3, 9)).toBe(9);
+    const small = { x: 0, y: 80, w: 375, h: 271 };
+    expect(outlinesFor({ x: 6, y: 80, w: 263, h: 263 }, small, 3, 9)).toBe(9);
+    // Thirteen people of other crews and eleven still to come: as many as leave each place its size.
+    const board = { x: 0, y: 0, w: 366, h: 366 };
+    const some = outlinesFor(board, PHONE, 13, 11);
+    expect(some).toBeGreaterThan(0);
+    expect(some).toBeLessThan(11);
+    expect(stepBack(board, PHONE, 13 + some)).toEqual(
+      stepBack(board, PHONE, 13),
+    );
+    // They are never why the board cannot step back.
+    expect(outlinesFor(DESK, DESK, MOST, 5)).toBe(0);
+    expect(outlinesFor(board, { ...PHONE, h: 170 }, 1, 5)).toBe(0);
+  });
+
   it("goes the short way round", () => {
     expect(nearest(3.8, 0.2)).toBeCloseTo(-0.2);
     expect(nearest(0.2, 3.8)).toBeCloseTo(4.2);
@@ -115,23 +135,83 @@ describe("where everyone stands", () => {
 });
 
 describe("the free colours", () => {
-  it("stand clear of everybody, and there is a place for each", () => {
-    for (const people of [1, 2, 4, 7, 11]) {
-      const taken = [...placesFor(ids(people)).values()];
-      const at = gapsFor(12 - people, taken);
-      expect(at).toHaveLength(12 - people);
-      const back = stepBack(DESK, DESK, people)!;
-      const spots = [...taken, ...at].map((w) =>
-        spotAt(w, back.w, back.h, back.place * 0.6),
+  /** The stage between the clue and the keys, as `?demo=around` has it at each of these sizes. */
+  const PHONES = [
+    ["375 by 667", { x: 0, y: 80, w: 375, h: 370 }],
+    ["390 by 844", { x: 0, y: 80, w: 390, h: 547 }],
+    ["440 by 956", { x: 0, y: 80, w: 440, h: 660 }],
+    ["a desk", DESK],
+  ] as const;
+
+  it.each(PHONES)(
+    "on %s none is over another, over anybody or over a name, and a thumb has each to itself",
+    (_, room) => {
+      const w = Math.min(room.w - 9, room.h);
+      const board = { x: room.x, y: room.y, w, h: w };
+      for (let people = 1; people < 12; people++) {
+        const back = stepBack(board, room, people)!;
+        const walks = [...placesFor(ids(people)).values()];
+        const colours = coloursAround(12 - people, walks, back);
+        expect(colours, String(people)).toHaveLength(12 - people);
+        const bodies = walks.map((walk) => ({
+          ...spotAt(walk, back.w, back.h, back.place * 0.68),
+          r: back.place * 0.43,
+          walk,
+        }));
+        const free = colours.map(({ walk }) => ({
+          ...spotAt(walk, back.w, back.h, back.free * 0.5),
+          r: back.free * 0.43,
+        }));
+        const far = (a: { x: number; y: number }, b: typeof a): number =>
+          Math.hypot(a.x - b.x, a.y - b.y);
+        for (const [i, one] of free.entries()) {
+          for (const other of free.slice(i + 1))
+            expect(far(one, other), String(people)).toBeGreaterThanOrEqual(44);
+          for (const body of bodies) {
+            expect(far(one, body), String(people)).toBeGreaterThanOrEqual(40);
+            expect(far(one, body) - one.r - body.r).toBeGreaterThan(4);
+            // Their name, one line under them and half a place to either side of their middle.
+            if (edgeOf(body.walk) % 2 === 0) continue;
+            if (!namedAtSides(people, back)) continue;
+            const top = body.y + back.place / 2 + 3;
+            const dx = Math.max(0, Math.abs(one.x - body.x) - back.place / 2);
+            const dy = Math.max(top - one.y, 0, one.y - top - 14);
+            expect(Math.hypot(dx, dy), String(people)).toBeGreaterThan(one.r);
+          }
+        }
+      }
+    },
+  );
+
+  it("stand the same on either side of the reader, wherever everybody else does", () => {
+    const back = stepBack(DESK, DESK, 1)!;
+    for (const people of [1, 2, 3, 4, 5, 6, 7]) {
+      const walks = [...placesFor(ids(people)).values()];
+      const across = coloursAround(12 - people, walks, back).map(
+        ({ walk }) => Math.round(spotAt(walk, back.w, back.h, 10).x) + 0,
       );
-      for (const [i, one] of spots.entries())
-        for (const other of spots.slice(i + 1))
-          expect(
-            Math.hypot(one.x - other.x, one.y - other.y),
-            String(people),
-          ).toBeGreaterThan(back.place * 0.75);
+      expect(
+        across.map((x) => 0 - x).sort((a, b) => a - b),
+        String(people),
+      ).toEqual([...across].sort((a, b) => a - b));
     }
-    expect(gapsFor(0, [0.4])).toEqual([]);
+  });
+
+  it("are smaller than a person, and come out nearest the reader first", () => {
+    const back = stepBack(DESK, DESK, 1)!;
+    expect(back.free).toBeLessThan(back.place * 0.75);
+    const you = placesFor(["you"]).get("you")!;
+    const eleven = coloursAround(11, [you], back);
+    // The same on either side, and the sixth across from the reader.
+    for (let i = 0; i < 5; i++)
+      expect(eleven[i]!.after).toBeCloseTo(eleven[10 - i]!.after);
+    for (let i = 0; i < 5; i++)
+      expect(eleven[i]!.after).toBeLessThan(eleven[i + 1]!.after);
+    expect(eleven[0]!.after).toBe(0);
+    expect(eleven[5]!.after).toBe(1);
+    expect(eleven[0]!.side).toBe(1);
+    expect(eleven[10]!.side).toBe(-1);
+    expect(coloursAround(0, [0.4], back)).toEqual([]);
   });
 
   it("change over with the one that was given up, and nothing else moves", () => {

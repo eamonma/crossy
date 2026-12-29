@@ -2,20 +2,21 @@
 // on their way to. Drawn a frame at a time and straight onto the elements, so nothing in the room renders
 // again for it, and a finger or a press can take over at any moment. With the board at its own size there is
 // no frame, no style and nothing here at all.
-import { edgeOf, nearest, spotAt } from "./places";
+import { EDGE, edgeOf, nearest, spotAt } from "./places";
 import type { Back, Box } from "./places";
 
 interface Spring {
   x: number;
   v: number;
   to: number;
-  readonly speed: number;
+  speed: number;
 }
+const speedOf = (seconds: number): number => (2 * Math.PI) / seconds;
 const spring = (x: number, seconds: number): Spring => ({
   x,
   v: 0,
   to: x,
-  speed: (2 * Math.PI) / seconds,
+  speed: speedOf(seconds),
 });
 /** One step of a spring with no bounce. False once it has arrived. */
 function step(s: Spring, dt: number): boolean {
@@ -45,9 +46,15 @@ const rubber = (x: number, a: number, b: number): number =>
 export interface Placed {
   readonly key: string;
   readonly el: HTMLElement;
-  /** Where round the board (places.ts), and how far out from its edge, in places. */
+  /** Where round the board (places.ts), and how far out from its edge its middle is. */
   readonly walk: number;
   readonly out: number;
+  /** A free colour, and how it comes: how big it is, when, and from which side (places.ts, `Colour`). */
+  readonly colour?: {
+    readonly size: number;
+    readonly after: number;
+    readonly side: 1 | -1;
+  };
 }
 
 export interface Picture {
@@ -62,11 +69,27 @@ export interface Picture {
 
 const FADE_MS = 110;
 
+/** The free colours come out from under the board in one wave from the reader's own place, both ways round,
+ * and go back the way they came. The last sets off this long after the first, in lengths of one's own way. */
+const WAVE = 0.7;
+const OUT_SECONDS = 0.5;
+const IN_SECONDS = 0.36;
+/** How far along the edge each comes from, toward the reader, in walks. */
+const LEAN = 0.1;
+/** Nearer the board's own size than this nobody is drawn, so nobody walks: they are where they stand. */
+const UNSEEN = 0.95;
+/** How far back the board is before the colours set off. */
+const BACK_ENOUGH = 0.2;
+
 export class Camera {
   private picture: Picture | null = null;
   /** 1 with the board at its own size, 0 stepped back. */
   private readonly depth = spring(1, 0.36);
   private readonly walks = new Map<string, Spring>();
+  /** 0 with every free colour under the board, 1 with every one in its place. */
+  private readonly fan = spring(0, OUT_SECONDS);
+  /** Reduce Motion: they fade where they stand. */
+  private fades = false;
   private raf = 0;
   private last = 0;
   private finger: {
@@ -79,10 +102,13 @@ export class Camera {
   /** The next picture is of the board stepped back already, and comes in with a fade. */
   private fadeIn = false;
 
-  /** `arrived` is called whenever nothing is moving any more, with whether the board is at its own size. */
-  constructor(private readonly arrived: (atBoard: boolean) => void) {}
+  /** `arrived` is called whenever nothing is moving any more, with whether the board is at its own size and
+   * whether the free colours are out. */
+  constructor(
+    private readonly arrived: (atBoard: boolean, coloursOut: boolean) => void,
+  ) {}
 
-  /** What there is to draw now. Somebody whose place changed walks there the short way. */
+  /** What there is to draw now. Somebody whose place changed walks there the short way, if they are seen. */
   show(picture: Picture | null): void {
     if (picture === null) {
       this.stop();
@@ -92,10 +118,12 @@ export class Camera {
       this.clean();
     this.picture = picture;
     const seen = new Set<string>();
-    for (const { key, walk } of picture.placed) {
+    for (const { key, walk, colour } of picture.placed) {
       seen.add(key);
       const s = this.walks.get(key);
-      if (s === undefined) this.walks.set(key, spring(walk, 0.5));
+      const unseen =
+        colour === undefined ? this.depth.x > UNSEEN : this.fan.x === 0;
+      if (s === undefined || unseen) this.walks.set(key, spring(walk, 0.5));
       else s.to = nearest(walk, s.x);
     }
     for (const key of this.walks.keys())
@@ -137,6 +165,15 @@ export class Camera {
       layer.animate([{ opacity: 0 }, { opacity: 1 }], FADE_MS);
       this.wake();
     };
+  }
+
+  /** Bring the free colours out, or put them back. Either can be said at any moment. */
+  colours(out: boolean, still: boolean): void {
+    this.fan.to = out ? 1 : 0;
+    this.fan.speed = speedOf(out ? OUT_SECONDS : IN_SECONDS);
+    this.fades = still;
+    this.paint();
+    this.wake();
   }
 
   /** A pinch begins. */
@@ -201,6 +238,8 @@ export class Camera {
     this.walks.clear();
     this.depth.x = this.depth.to = 1;
     this.depth.v = 0;
+    this.fan.x = this.fan.to = 0;
+    this.fan.v = 0;
   }
 
   private clean(): void {
@@ -231,9 +270,12 @@ export class Camera {
     if (this.finger === null && this.fading === null)
       moving = step(this.depth, dt) || moving;
     for (const s of this.walks.values()) moving = step(s, dt) || moving;
+    if (this.fan.to === 0 || this.depth.x < BACK_ENOUGH)
+      moving = step(this.fan, dt) || moving;
     this.paint();
     if (moving) this.raf = requestAnimationFrame(this.frame);
-    else if (this.fading === null) this.arrived(this.depth.x === 1);
+    else if (this.fading === null)
+      this.arrived(this.depth.x === 1, this.fan.x > 0);
   };
 
   private paint(): void {
@@ -264,17 +306,33 @@ export class Camera {
       (1 - smooth(0, 0.4, d)).toFixed(3),
     );
     // They come out from under the edge of the board, and go back under it.
-    const tuck = clamp(d, 0, 1) * 1.05;
+    const tuck = clamp(d, 0, 1) * 1.05 * back.place;
     const cx = back.cx + (from.x + from.w / 2 - back.cx) * d;
     const cy = back.cy + (from.y + from.h / 2 - back.cy) * d;
-    for (const { key, el, out } of placed) {
-      const walk = this.walks.get(key)!.x;
-      const { x, y, turn } = spotAt(
-        walk,
-        from.w * scale,
-        from.h * scale,
-        (out - tuck) * back.place,
-      );
+    const fan = this.fan;
+    const fans = fan.x !== fan.to || fan.v !== 0;
+    for (const { key, el, out, colour } of placed) {
+      let walk = this.walks.get(key)!.x;
+      let at = out - tuck;
+      if (colour !== undefined) {
+        const { size, after, side } = colour;
+        // How far this one is on its own way.
+        const way = this.fades
+          ? 1
+          : clamp(fan.x * (1 + WAVE) - after * WAVE, 0, 1);
+        // Along its own edge and never round a corner, where it would show from under the board.
+        const edge = Math.floor(walk);
+        walk = clamp(
+          walk - side * LEAN * (1 - way),
+          Math.min(edge, walk),
+          Math.max(edge + EDGE, walk),
+        );
+        at -= size * 1.15 * (1 - way);
+        el.style.opacity = this.fades ? clamp(fan.x, 0, 1).toFixed(3) : "1";
+        el.style.visibility = way * fan.x === 0 ? "hidden" : "visible";
+        el.style.willChange = fans ? "transform, opacity" : "auto";
+      }
+      const { x, y, turn } = spotAt(walk, from.w * scale, from.h * scale, at);
       el.style.transform = `translate(${(cx + x).toFixed(2)}px, ${(cy + y).toFixed(2)}px)`;
       el.style.setProperty("--around-turn", `${turn.toFixed(2)}deg`);
       el.dataset.edge = String(edgeOf(walk));
