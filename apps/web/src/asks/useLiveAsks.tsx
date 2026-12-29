@@ -26,10 +26,13 @@ import { asksApi } from "./api";
 import { askers } from "./AskFaces";
 import { takesAskKey } from "./askKey";
 import { AskLine } from "./AskLine";
+import { heldBearer } from "../net/heldBearer";
+import { dismissals } from "./dismissals";
+import { SmallAsk } from "./SmallAsk";
 import { AskMenu } from "./AskMenu";
 import type { AskMenuAt, OpenedBy } from "./AskMenu";
 import type { ClueAsks, ClueMark } from "./clueAsks";
-import { askMarks, askWaits, clueFilled, clueKey } from "./marks";
+import { askMarks, askWaits, clueFilled, clueKey, latestOfEach } from "./marks";
 import type { ClueKey } from "./marks";
 import { awayLately, whoToAsk } from "./people";
 import { useAsking } from "./useAsking";
@@ -49,6 +52,10 @@ export interface LiveAsks {
     ((cell: number, by: OpenedBy, box: DOMRect) => void) | undefined;
   /** The line over the reaction row, or null. */
   readonly line: ReactNode;
+  /** What the line leaves beside the reaction row once the reader goes on solving, or null. */
+  readonly small: ReactNode;
+  /** A key or a press on the board (A25). It changes nothing of what either does. */
+  readonly touched: (key?: string) => void;
   readonly covered: boolean;
   /** The polite words for a live region. */
   readonly announce: string;
@@ -57,11 +64,16 @@ export interface LiveAsks {
     readonly key: string;
     readonly metaKey: boolean;
   }) => boolean;
+  /** Open the menu of the clue the cursor is on, as the key does. Null where the key opens none. */
+  readonly openHere: (() => void) | null;
   /** Draw the line after a call with the faces of those who are away. False when nobody is. */
   readonly called: (clue: Clue) => boolean;
   /** The reader's switch for the room (A21), or null while it is not known or there is nothing to mute. */
   readonly mute: { readonly on: boolean; readonly toggle: () => void } | null;
 }
+
+/** On their own they write nothing, and shrink nothing. */
+const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
 
 const seen = (tell: () => void): (() => void) => {
   document.addEventListener("visibilitychange", tell);
@@ -119,10 +131,7 @@ export function useLiveAsks({
 
   // ---- Being asked
   const visible = useSyncExternalStore(seen, isSeen, () => true);
-  const line = useAskLine({
-    clear: boardShown && visible && flare.line === null,
-    reduced,
-  });
+  const hear = useRef<(clue: Clue) => void>(() => {});
   const [announce, setAnnounce] = useState("");
   const { asks, muted, mute, leave } = useRoomAsks({
     store,
@@ -132,7 +141,7 @@ export function useLiveAsks({
     ongoing,
     onAsked: (clue, one) => {
       if (!askWaits(one, clueFilled(clue, filled))) return;
-      line.hear(clue, one);
+      hear.current(clue);
       setAnnounce(askedSpoken(askersNames([one]), clue));
     },
   });
@@ -140,6 +149,35 @@ export function useLiveAsks({
     () => askMarks(asks, puzzle, filled),
     [asks, puzzle, filled],
   );
+  const on = word === undefined ? null : clueKey(word);
+  const clear = boardShown && visible && flare.line === null;
+  const line = useAskLine({ clear, reduced, waiting, on });
+  hear.current = line.hear;
+
+  // ---- Being done with a clue (A26)
+  useEffect(() => {
+    if (selfId !== null) dismissals.belongTo(selfId);
+  }, [selfId]);
+  // Leaving the room says so for good.
+  useEffect(() => () => void dismissals.sendNow(gameId), [gameId]);
+  // From the list over the board on a phone, the keyboard stays with the list.
+  const board = useRef(focusBoard);
+  board.current = boardShown ? focusBoard : () => {};
+  const dismiss = useCallback(
+    (clue: Pick<Clue, "number" | "direction">): void => {
+      const key = clueKey(clue);
+      const held = asksApi(apiBase, heldBearer(bearer));
+      dismissals.dismiss({
+        gameId,
+        clues: latestOfEach(asks.filter((one) => clueKey(one.clue) === key)),
+        send: (one) => held.dismiss(gameId, one),
+        leavesKeyboard: true,
+      });
+      board.current();
+    },
+    [apiBase, bearer, gameId, asks],
+  );
+
   const marks = useMemo(
     (): ReadonlyMap<ClueKey, ClueMark> =>
       new Map(
@@ -177,7 +215,6 @@ export function useLiveAsks({
   );
 
   // A13: on a clue is the cursor in its word, in its own direction. Leaving the room leaves it too.
-  const on = word === undefined ? null : clueKey(word);
   const here = useRef(word);
   here.current = word;
   useEffect(() => {
@@ -241,53 +278,82 @@ export function useLiveAsks({
                     open: true,
                   })
               : null,
+            dismiss,
           }
         : null,
-    [ongoing, marks, has],
+    [ongoing, marks, has, dismiss],
   );
 
+  const openHere =
+    has && word !== undefined
+      ? () => {
+          const box = squareBox(cursor.cell);
+          if (box !== null)
+            setMenu({ at: { clue: word, by: "key", box }, open: true });
+        }
+      : null;
+
+  const words = useMemo(
+    () =>
+      new Map(
+        [...puzzle.acrossClues, ...puzzle.downClues].map((clue) => [
+          clueKey(clue),
+          clue,
+        ]),
+      ),
+    [puzzle],
+  );
   const { shown } = line;
-  // Filled in before it was looked at, a clue asked about open needs nobody any more (A13).
-  const over =
-    shown !== null &&
-    (!ongoing ||
-      (shown.went === null &&
-        !shown.asks.some((one) =>
-          askWaits(one, clueFilled(shown.clue, filled)),
-        )));
-  const { dismiss } = line;
-  useEffect(() => {
-    if (over) dismiss();
-  }, [over, dismiss]);
-  const drawn =
-    shown === null || over || !boardShown || flare.line !== null ? null : (
-      <AskLine
-        shown={shown}
-        phase={shown.phase}
-        reduced={reduced}
-        people={askers(shown.asks, members)}
-        names={askersNames(shown.asks)}
-        onClue={word !== undefined && clueKey(word) === clueKey(shown.clue)}
-        onGo={() => {
-          line.go(cursor, word ?? null);
-          moveTo({
-            cell: firstEmpty(shown.clue, filled),
-            direction: shown.clue.direction,
-          });
-          focusBoard();
-        }}
-        onBack={() => {
-          if (shown.went !== null) moveTo(shown.went.from);
-          dismiss();
-          focusBoard();
-        }}
-        onDismiss={() => {
-          dismiss();
-          focusBoard();
-        }}
-        onFocusLost={focusBoard}
-      />
-    );
+  const clue = shown === null ? undefined : words.get(shown.key);
+  const seenLine = ongoing && boardShown && flare.line === null;
+  let drawn: ReactNode = null;
+  let small: ReactNode = null;
+  if (shown !== null && clue !== undefined && seenLine) {
+    const about = {
+      people: askers(shown.asks, members),
+      names: askersNames(shown.asks),
+    };
+    if (shown.small)
+      small = (
+        <SmallAsk
+          {...about}
+          clue={clue}
+          more={shown.more}
+          onOpen={() => {
+            line.open();
+            focusBoard();
+          }}
+        />
+      );
+    else
+      drawn = (
+        <AskLine
+          {...about}
+          clue={clue}
+          went={shown.went}
+          reduced={reduced}
+          onClue={on === shown.key}
+          onGo={() => {
+            line.go(shown, cursor, word ?? null);
+            moveTo({
+              cell: firstEmpty(clue, filled),
+              direction: clue.direction,
+            });
+            focusBoard();
+          }}
+          onBack={() => {
+            if (shown.went !== null) moveTo(shown.went.from);
+            line.back();
+            focusBoard();
+          }}
+          onDismiss={() => {
+            line.back();
+            dismiss(clue);
+          }}
+          onFocusLost={focusBoard}
+        />
+      );
+  }
 
   return {
     clues,
@@ -317,15 +383,18 @@ export function useLiveAsks({
         }
       : undefined,
     line: drawn,
-    covered: drawn !== null && shown?.phase === "on",
+    small,
+    touched: (key) => {
+      if (key === undefined || !MODIFIERS.has(key)) line.touch();
+    },
+    covered: drawn !== null && shown?.went?.phase !== "fading",
     announce,
     keyDown: (e) => {
       if (!takesAskKey(e)) return false;
-      const box = squareBox(cursor.cell);
-      if (word !== undefined && box !== null && has)
-        setMenu({ at: { clue: word, by: "key", box }, open: true });
+      openHere?.();
       return true;
     },
+    openHere,
     called: (clue) => {
       const away = awayLately(members, selfId, leftAt.current);
       if (away.length === 0) return false;

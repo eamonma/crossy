@@ -9,7 +9,6 @@
   wordmark-light.svg / wordmark-dark.svg      Crossy, Harfang Pro outlines
   lockup-horizontal-*.svg / lockup-stacked-*  the grid mark's lockups
   app-icon/icon-light.svg / icon-dark.svg     the grid at crop-medium (wordless, flat)
-  app-icon/extension.svg                      the grid's 2x2 reduction (extension icons)
   exports/{web,ios,android}/                  the brand set per platform (wordmark,
                                               asleep mark, asleep lockups), plus the
                                               app copies listed in APP_COPIES
@@ -18,11 +17,12 @@ The asleep mark is the web's mark: the favicon and the header. It is
 Crosstopher (the iOS icon, a Blender render) drawn flat and asleep, defined
 once as numbers (ASLEEP_GOLD, ASLEEP_BODY, MOON_*). The crossword core is
 defined once too (CORE, CORE_BLOCKS, GOLD_CORE); crop-medium crops wide around
-it, the grid mark crops tight to it, the 2x2 reduces it to its two signature
-cells. The wordmark outlines live in wordmark_data.py, written once by
+it, the grid mark crops tight to it. The wordmark outlines live in wordmark_data.py, written once by
 extract_wordmark.py from the project's Adobe Fonts kit. Drift checks assert
-the web mark in apps/web/src/ui/primitives.tsx and the share card's lockup in
-packages/share-card/src/brand.ts still carry the asleep mark's geometry.
+the hand-placed copies still carry the asleep mark's geometry: the web mark in
+apps/web/src/ui/primitives.tsx, the share card's lockup in
+packages/share-card/src/brand.ts, the browser extension's pages and pill, and
+the sign-in callback page.
 
 Pure stdlib. Run `python3 generate.py`; run ./render.sh for the preview PNGs.
 `python3 generate.py --check` writes nothing and fails if any emitted file is
@@ -252,9 +252,9 @@ def emit_app_icon():
 # Light: ink blocks and lines on the ground, open cells transparent.
 # Dark: the paper glows. Bone plates for the open cells, gold for the Y's
 # cell, the ground showing through as blocks and grid lines. Same treatment
-# as the flat crop-medium grid and the 2x2 reduction in dark. The web drew
-# it until the asleep mark, and the post-game share image until 2026-12-13;
-# the browser extension still does.
+# as the flat crop-medium grid in dark. The web drew it until the asleep
+# mark, the post-game share image until 2026-12-13 and the browser
+# extension until 2026-12-28; nothing ships it now.
 # ==========================================================================
 
 MARK_VB = 24      # the mark's native box; the lockup recipe is authored at 24
@@ -337,50 +337,6 @@ def emit_mark():
         emit(os.path.join(HERE, fn),
              svg_doc(MARK_VB, MARK_VB, mark_elements(dark, INK, BONE, GOLD), comment))
     print("mark: mark-light.svg + mark-dark.svg")
-
-
-# ==========================================================================
-# The grid's 2x2 reduction. The 3x3 dies below ~20px, so this keeps the
-# mark's two signature corner cells at 2x2: the top-right block and the
-# bottom-right gold cell, the left column open. Grid lines run to the frame.
-# It was the web favicon until the asleep mark; it is now the source of the
-# browser extension's icons (app-icon/render-extension.sh), which rasterizes
-# its light scheme. Scheme-aware, as it was: dark uses the plate treatment.
-# ==========================================================================
-
-def emit_grid_reduction():
-    path = os.path.join(HERE, "app-icon", "extension.svg")
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- The grid mark reduced for 16px: a 2x2 window keeping the mark's two
-       signature corner cells, the top-right block (on the anti-diagonal, as in
-       the mark) and the bottom-right gold cell (the Y). Grid lines run to the
-       frame so the puzzle reads as continuing past it. Light mirrors the mark
-       (ink on bone); dark mirrors it too (bone plates on Observatory, the
-       ground showing through as the grid line). The browser extension's
-       icon source (render-extension.sh). Emitted by
-       docs/design/logo/generate.py; edit the generator, not this file. -->
-  <style>
-    .ground {{ fill: {GROUND_L}; }}
-    .open {{ fill: {GROUND_L}; }}
-    .block {{ fill: {INK}; }}
-    .line {{ stroke: {INK}; }}
-    @media (prefers-color-scheme: dark) {{
-      .ground {{ fill: {GROUND_D}; }}
-      .open {{ fill: {BONE}; }}
-      .block {{ fill: {GROUND_D}; }}
-      .line {{ stroke: {GROUND_D}; }}
-    }}
-  </style>
-  <rect class="ground" width="32" height="32"/>
-  <rect class="open" width="16" height="16"/>
-  <rect class="open" y="16" width="16" height="16"/>
-  <rect class="block" x="16" width="16" height="16"/>
-  <rect x="16" y="16" width="16" height="16" fill="{GOLD}"/>
-  <path class="line" d="M16 0v32M0 16h32" stroke-width="2" fill="none"/>
-</svg>
-"""
-    emit(path, svg)
-    print(f"grid reduction: {os.path.relpath(path, REPO)}")
 
 
 # ==========================================================================
@@ -1083,10 +1039,46 @@ def check_share_card_mark():
     print("share card mark: brand.ts matches the asleep mark")
 
 
+# The browser extension draws the asleep lockup in its two pages and the bare
+# mark in the pill it adds to a crossword page. The sign-in callback the web
+# hosts for Safari draws the mark too, its fills named as CSS properties.
+def check_extension_marks(wm):
+    def flat(*parts):
+        with open(os.path.join(REPO, *parts)) as fh:
+            return " ".join(fh.read().split()).lower()   # prettier wraps; flatten
+
+    mark = [f'viewBox="0 0 {ASLEEP_VB} {ASLEEP_VB}"']
+    mark += [f'{turned_square(spec)} fill="{fill}"'
+             for spec, fill in [(ASLEEP_GOLD, CURSOR_GOLD), (asleep_moon(), BONE),
+                                (ASLEEP_BODY, GLAZE), (ASLEEP_BODY, GLAZE_NIGHT)]]
+    word = [f'viewBox="0 0 {fmt3(wm.advance)} {MARK_VB}"']
+    word += [el.strip()[:-2] for el in wm.elements("currentColor") if "<path" in el]
+    pages = {
+        ("apps", "extension", "public", "popup.html"): mark + word,
+        ("apps", "extension", "public", "options.html"): mark + word,
+        ("apps", "extension", "public", "ui.css"): [f"color: {INK};", f"color: {BONE};"],
+        ("apps", "extension", "src", "pill", "mount.ts"): mark,
+        ("apps", "web", "public", "auth-ext-callback.html"):
+            [turned_square(s) for s in (ASLEEP_GOLD, asleep_moon(), ASLEEP_BODY)]
+            + [f"--gold: {CURSOR_GOLD};", f"--glaze: {GLAZE};", f"--glaze: {GLAZE_NIGHT};",
+               f'fill="{BONE}"'],
+    }
+    for parts, want in pages.items():
+        text = flat(*parts)
+        missing = [w for w in want if w.lower() not in text]
+        if missing:
+            sys.exit(f"{'/'.join(parts)} drifted from the asleep mark; missing: {missing}")
+    # The callback hides the moonlight by default and shows it at night. The two rules weigh
+    # the same, so the night one has to come last or the moonlight never shows.
+    page = flat("apps", "web", "public", "auth-ext-callback.html")
+    if page.rindex(".mark .moon { display: inline; }") < page.rindex(".mark .moon { display: none; }"):
+        sys.exit("auth-ext-callback.html: the moonlight never shows; its night rule is overridden")
+    print("extension marks: the popup, options, pill and sign-in callback match the asleep mark")
+
+
 def main():
     emit_app_icon()
     emit_mark()
-    emit_grid_reduction()
     emit_asleep()
     emit_favicon()
     wm = Wordmark()
@@ -1098,6 +1090,7 @@ def main():
         emit_previews(wm, sys.argv[2])
     check_web_mark()
     check_share_card_mark()
+    check_extension_marks(wm)
     if CHECK:
         if STALE:
             sys.exit("generated files are stale; run python3 docs/design/logo/generate.py "

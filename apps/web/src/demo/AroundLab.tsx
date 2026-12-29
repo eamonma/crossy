@@ -98,7 +98,7 @@ export default function AroundLab({ params }: { params: URLSearchParams }) {
       })),
       puzzleTitle: "Second Breakfast",
       puzzleAuthor: null,
-      crew: room.crew,
+      crew: room.crew && { ...room.crew, canRemovePuzzle: false },
     }),
     [room],
   );

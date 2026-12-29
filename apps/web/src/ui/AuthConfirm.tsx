@@ -21,6 +21,7 @@ import { SceneControls, SceneIntro, SceneShell } from "./scene/SceneShell";
 import type { AppConfig } from "../config/config";
 import {
   clearOtpFlowMarker,
+  hasExtensionOtpMarker,
   hasOtpFlowMarker,
   readOtpFlowMarker,
 } from "./otpFlowMarker";
@@ -37,6 +38,9 @@ const C = Copy.arrival.confirm;
 export type ConfirmState =
   | { step: "verifying" }
   | { step: "guidance" }
+  /** The email was the browser extension's, asked for in this browser: the code signs it in, the link
+   *  cannot, and using the link here would spend the code. */
+  | { step: "extension" }
   | { step: "missing" }
   | { step: "error"; message: string };
 
@@ -67,6 +71,7 @@ export function AuthConfirm({
   // escape hatch. Computed in the initializer so the first paint is already correct.
   const [state, setState] = useState<ConfirmState>(() => {
     if (!hasToken) return { step: "missing" };
+    if (hasExtensionOtpMarker()) return { step: "extension" };
     return hasOtpFlowMarker() ? { step: "verifying" } : { step: "guidance" };
   });
 
@@ -165,6 +170,9 @@ export function ConfirmBody({
   );
 
   if (state.step === "verifying") return page(Copy.arrival.signingIn, C.wait);
+
+  if (state.step === "extension")
+    return page(C.otherTab.title, C.otherTab.body);
 
   if (state.step === "guidance" && appLink !== null) {
     // A phone or tablet: the app is the likelier destination, so it leads, in ink (the only gold

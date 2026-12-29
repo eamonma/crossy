@@ -135,6 +135,7 @@ import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
 import crossy.ui.RosterAvatars
 import crossy.ui.rememberSolveHapticPlayer
+import crossy.ui.roomName
 import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
 import crossy.ui.SelfPuck
@@ -496,7 +497,7 @@ fun CrossyApp(
     ) {
         screen = Screen.Room(
             puzzle = view.puzzle,
-            name = view.name,
+            name = roomName(view.name, view.puzzleTitle),
             demo = false,
             gameId = view.gameId,
             wsUrl = view.session.ws,

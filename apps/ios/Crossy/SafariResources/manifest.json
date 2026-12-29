@@ -40,6 +40,15 @@
       "run_at": "document_idle"
     },
     {
+      "matches": [
+        "https://www.washingtonpost.com/games/*",
+        "https://www.washingtonpost.com/games-static/games-crossword/*"
+      ],
+      "js": ["cells-words/content.js"],
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
       "matches": ["https://crossy.party/*"],
       "js": ["web-signal/content.js"],
       "run_at": "document_idle"
@@ -47,6 +56,11 @@
     {
       "matches": ["https://crossy.party/auth/ext/callback*"],
       "js": ["auth/callback-content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://crossy.party/auth/ext/email"],
+      "js": ["auth/email-content.js"],
       "run_at": "document_start"
     }
   ],

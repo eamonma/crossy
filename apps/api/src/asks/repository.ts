@@ -165,15 +165,16 @@ export async function writeAsk(
 }
 
 /**
- * The person asked has been on a clue and left it: what they were asked about it goes, which is `askGone` said
- * in SQL.
+ * What one person was asked about a clue goes, up to a time: `askDismissed` said in SQL, and `askGone` for only
+ * what was asked about it while it was filled in.
  */
-export async function dropVisitedAsks(
+export async function dropAsksAbout(
   db: Reader,
   gameId: string,
   userId: string,
   { number, direction }: ClueRef,
-  visited: Date,
+  upTo: Date,
+  which: "all" | "filled",
 ): Promise<void> {
   await db.delete(asks).where(
     and(
@@ -182,8 +183,8 @@ export async function dropVisitedAsks(
       // A number no clue could have is no row's, and is compared as one all the same.
       sql`${asks.clueNumber}::text = ${String(number)}`,
       eq(asks.clueDirection, direction),
-      asks.wasFilled,
-      lte(asks.askedAt, visited),
+      which === "filled" ? asks.wasFilled : undefined,
+      lte(asks.askedAt, upTo),
     ),
   );
 }

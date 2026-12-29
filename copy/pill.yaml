@@ -1,5 +1,5 @@
 # Pill: Play in Crossy, the browser extension's one action, on the small button the extension adds
-# to a crossword publisher's page (The Guardian, The New York Times) and in the extension's popup.
+# to a crossword publisher's page and in the extension's popup.
 # Its own surface because its words are injected into another site's page, and the script that
 # does it carries only this surface's words. The button is narrow: a label has about 35
 # characters of room before it is cut short.

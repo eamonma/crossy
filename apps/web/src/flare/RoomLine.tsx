@@ -1,12 +1,11 @@
 // A line outside the board: a call to the room (FlareLine.tsx) or somebody asking the reader about a clue
 // (asks/AskLine.tsx). It stands in the reaction row's own place under the board, over the tray and never
 // in the flow, so nothing on the page moves to make room. The line itself is the go; after going it
-// offers the way back; a small close dismisses it. It takes no focus when it arrives, and hands focus
+// offers the way back; a small close ends it. It takes no focus when it arrives, and hands focus
 // back to the board if it leaves while holding it.
 import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowLeftIcon, Cross2Icon } from "@radix-ui/react-icons";
-import { Copy } from "@crossy/copy/web";
 import { cn } from "@/lib/utils";
 
 export interface LineAct {
@@ -21,7 +20,7 @@ export function RoomLine({
   who,
   go,
   back,
-  onDismiss,
+  close,
   onFocusLost,
   className,
   children,
@@ -34,7 +33,7 @@ export function RoomLine({
   /** Null where the reader is on the clue already. */
   go: LineAct | null;
   back: LineAct | null;
-  onDismiss: () => void;
+  close: LineAct;
   /** The line left while it held focus: the caller puts focus back on the board. */
   onFocusLost?: (() => void) | undefined;
   className?: string | undefined;
@@ -96,9 +95,9 @@ export function RoomLine({
         type="button"
         {...mark("dismiss")}
         className="hit-target-y flex size-8 shrink-0 items-center justify-center rounded-2 text-text-subtle hover:bg-fill-quiet hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-        aria-label={Copy.room.flare.dismiss}
+        aria-label={close.label}
         onMouseDown={(e) => e.preventDefault()}
-        onClick={onDismiss}
+        onClick={close.run}
       >
         <Cross2Icon className="size-3.5" aria-hidden />
       </button>

@@ -101,9 +101,11 @@ export function clueOn(
  * clue is drawn as it always was. */
 function useClueAsk(clue: Clue | undefined) {
   const asks = useClueAsks();
-  if (asks === null || clue === undefined) return { action: null };
+  if (asks === null || clue === undefined)
+    return { action: null, dismiss: null };
   return {
     mark: asks.marks.get(clueKey(clue)),
+    dismiss: asks.dismiss,
     action: asks.open === null ? null : <AskAction clue={clue} />,
   };
 }
@@ -131,6 +133,39 @@ const AskAction = memo(function AskAction({ clue }: { clue: Clue }) {
     </button>
   );
 });
+
+/** Being done with a clue somebody asked about (ASKING.md A26), beside whoever asked. It stands in room the
+ * row's first line keeps for it, over the row and not in it, since the row is a button already. */
+function DismissAsk({
+  clue,
+  dots,
+  onDismiss,
+}: {
+  clue: Clue;
+  /** Teammates' dots have the row's right edge. */
+  dots: boolean;
+  onDismiss: (clue: Clue) => void;
+}) {
+  const label = Copy.asking.dismiss.clue({
+    label: Copy.solve.clueName({
+      number: clue.number,
+      direction: clue.direction,
+    }),
+  });
+  return (
+    <button
+      type="button"
+      className="ask-row-dismiss"
+      data-dots={dots || undefined}
+      aria-label={label}
+      title={label}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => onDismiss(clue)}
+    >
+      <Cross2Icon aria-hidden />
+    </button>
+  );
+}
 
 /** The type steps the band's clue takes, largest first: one line, then two, then three. */
 const BAND_STEPS = ["lead", "body", "ui"] as const;
@@ -449,7 +484,7 @@ function ClueRow({
 }) {
   const isRef =
     !active && referenced?.has(`${c.direction}-${c.number}`) === true;
-  const { mark, action } = useClueAsk(c);
+  const { mark, action, dismiss } = useClueAsk(c);
   // One that somebody asked about, filled in, is not done with.
   const solved =
     !active &&
@@ -506,7 +541,10 @@ function ClueRow({
           <AskFaces
             people={mark.people}
             px={18}
-            className={cx("float-right ml-1.5", onClue !== undefined && "mr-1")}
+            className={cx(
+              "float-right ml-1.5",
+              onClue === undefined ? "mr-5" : "mr-6",
+            )}
           />
         )}
         <ClueText clue={c} />
@@ -514,12 +552,14 @@ function ClueRow({
       {onClue !== undefined && <PresenceDots people={onClue} />}
     </button>
   );
-  return action === null ? (
-    row
-  ) : (
+  if (action === null && mark === undefined) return row;
+  return (
     <>
       {row}
       {action}
+      {mark !== undefined && dismiss !== null && (
+        <DismissAsk clue={c} dots={onClue !== undefined} onDismiss={dismiss} />
+      )}
     </>
   );
 }
@@ -565,7 +605,7 @@ function ClueList({
           </li>
         )}
         {clues.map((c) => (
-          <li key={`${c.direction}-${c.number}`}>
+          <li key={`${c.direction}-${c.number}`} className="relative">
             <ClueRow
               clue={c}
               active={c.number === activeNumber}
@@ -727,7 +767,7 @@ function ClueColumn({
         ) : (
           <ul style={columns > 1 ? { columnCount: columns } : undefined}>
             {clues.map((c) => (
-              <li key={c.number}>
+              <li key={c.number} className="relative">
                 <ClueRow
                   clue={c}
                   active={c.number === active}

@@ -126,6 +126,16 @@ class RoomCopyLogicTests {
         assertEquals("Sunday crew", roomTitle("Sunday crew", cols = 21, rows = 15))
     }
 
+    @Test
+    fun anUnnamedRoomIsCalledByItsPuzzlesTitleAsItsCardIs() {
+        for (none in listOf(null, "", " ")) {
+            assertEquals("Sunday, July 12, 2026", roomName(none, puzzleTitle = "Sunday, July 12, 2026"))
+            assertEquals("Sunday crew", roomName("Sunday crew", puzzleTitle = none))
+            assertNull(roomName(null, puzzleTitle = none))
+        }
+        assertEquals("Sunday crew", roomName("Sunday crew", puzzleTitle = "Themeless 12"))
+    }
+
     // --- Clues: the bar's tag and its spoken line, the list's rows ---
 
     @Test

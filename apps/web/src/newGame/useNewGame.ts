@@ -10,7 +10,8 @@ import type { IdentitySession } from "../identity";
 import { NEW_CREW } from "../nav";
 import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
-import { sayWhyNot } from "../crews/words";
+import { toastJoined } from "../crews/puzzleToast";
+import { puzzleName, sayWhyNot } from "../crews/words";
 import type { GameSummary } from "../ui/homeData";
 import type { Resource } from "../ui/useResource";
 import {
@@ -205,8 +206,23 @@ export function useNewGame({
         people: peopleAfter(after, desk.you).map((person) => person.userId),
       });
       if (!answer.ok) return stop(whyNotStarted(answer, false));
-      crew = answer.value;
+      crew = answer.value.crew;
       crewId = crew.crewId;
+      // The puzzle they have just solved is the new crew's first, and that is said wherever the game opens.
+      const { puzzleIn } = answer.value;
+      if (puzzleIn?.crewId === crewId)
+        toastJoined({
+          api,
+          crew: puzzleIn,
+          gameId: after.gameId,
+          puzzle: puzzleName({
+            title: after.puzzle.title ?? null,
+            rows: after.puzzle.rows,
+            cols: after.puzzle.cols,
+          }),
+          you: desk.you,
+          onUndone: desk.reload,
+        });
     } else if (crewId === NEW_CREW && desk !== null) {
       const answer = await keepNewCrew(desk);
       if (!answer.ok) return stop(sayWhyNot(answer));

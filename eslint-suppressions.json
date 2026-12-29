@@ -69,14 +69,6 @@
       "count": 2
     }
   },
-  "apps/web/src/ui/ContinueAnotherWay.tsx": {
-    "shadcn/no-arbitrary-values": {
-      "count": 5
-    },
-    "shadcn/no-restyle": {
-      "count": 14
-    }
-  },
   "apps/web/src/ui/CreateGame.tsx": {
     "shadcn/no-arbitrary-values": {
       "count": 2
@@ -91,6 +83,14 @@
     },
     "shadcn/no-restyle": {
       "count": 1
+    }
+  },
+  "apps/web/src/ui/EmailFlow.tsx": {
+    "shadcn/no-arbitrary-values": {
+      "count": 5
+    },
+    "shadcn/no-restyle": {
+      "count": 12
     }
   },
   "apps/web/src/ui/ErrorLine.tsx": {

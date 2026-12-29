@@ -8,7 +8,7 @@ import {
   readAsks,
   readMuteAsks,
   readRoomAsks,
-  readVisitedAsk,
+  readEndAsks,
 } from "./read";
 import { ASK_ERRORS } from "./wire";
 import type { AskedNotice, Asks, RoomAsks } from "./wire";
@@ -147,19 +147,19 @@ describe("reading a request", () => {
     expect(readAskRequest({ ...one, filled: "yes" })).toBeNull();
   });
 
-  it("having been on a clue names the clue and the latest ask", () => {
+  it("having been on a clue, or dismissing one, names the clue and the latest ask", () => {
     const one = {
       clue: { number: 36, direction: "down" },
       askedAt: ask.askedAt,
     };
-    expect(readVisitedAsk({ ...one, by: "u1" })).toEqual(one);
+    expect(readEndAsks({ ...one, by: "u1" })).toEqual(one);
     for (const wrong of [
       null,
       {},
       { clue: one.clue },
       { ...one, askedAt: "now" },
     ])
-      expect(readVisitedAsk(wrong)).toBeNull();
+      expect(readEndAsks(wrong)).toBeNull();
   });
 
   it("the switch is on or muted", () => {

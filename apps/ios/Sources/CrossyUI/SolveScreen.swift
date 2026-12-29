@@ -1290,7 +1290,7 @@ public struct SolveScreen: View {
     private var factsContent: RoomFactsContent {
         RoomFactsContent.make(
             roomName: RoomFactsContent.roomLabel(
-                name: roomName, cols: puzzle.cols, rows: puzzle.rows),
+                name: roomName, puzzleTitle: puzzleTitle, cols: puzzle.cols, rows: puzzle.rows),
             puzzleTitle: puzzleTitle,
             puzzleAuthor: puzzleAuthor,
             puzzleDate: puzzleDate,

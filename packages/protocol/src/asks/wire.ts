@@ -21,8 +21,11 @@ export interface AskRequest {
   readonly filled?: boolean;
 }
 
-/** `POST /games/{id}/asks/visited`: the caller has been on a clue and left it, or left the room. */
-export interface VisitedAskRequest {
+/**
+ * `POST /games/{id}/asks/visited`, the caller has been on a clue and left it, or left the room; and
+ * `POST /games/{id}/asks/dismissed`, they are done with what they were asked about it.
+ */
+export interface EndAsksRequest {
   readonly clue: ClueRef;
   /** The latest ask about it that their app had. */
   readonly askedAt: string;

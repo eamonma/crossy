@@ -72,21 +72,28 @@ export interface CrewFloorProps {
   readonly onFlat: () => void;
 }
 
-export default function CrewFloor({
+export default function CrewFloor({ api, epoch, ...floor }: CrewFloorProps) {
+  const { laid, failed, gone } = useLaid(api, floor.crew.crewId, epoch);
+  return <Floor key={gone} laid={laid} failed={failed} {...floor} />;
+}
+
+function Floor({
   crew,
   you,
-  api,
-  epoch,
+  laid,
+  failed,
   full,
   onFull,
   onRoom,
   onFlat,
-}: CrewFloorProps) {
+}: Omit<CrewFloorProps, "api" | "epoch"> & {
+  readonly laid: LaidPuzzles;
+  readonly failed: boolean;
+}) {
   const host = useRef<HTMLDialogElement>(null);
   const plate = useRef<HTMLDivElement>(null);
   const see = useRef<HTMLButtonElement>(null);
   const stage = useRef<Stage | null>(null);
-  const { laid, failed } = useLaid(api, crew.crewId, epoch);
   const [looking, setLooking] = useState<Looking | null>(null);
   const [near, setNear] = useState(false);
   const [sound, setSound] = useState(readSound);
