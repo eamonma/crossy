@@ -13,8 +13,10 @@ with Wave 6.4.
 ## The auth design
 
 The extension is a first-class Supabase auth client with its own session, not a
-borrower of the web app's. Sign-in runs OAuth through the browser identity API,
-against the same providers the web offers (Discord primary, Apple):
+borrower of the web app's. It offers the four ways in the web offers, in the web's shape: Discord
+and Apple in front, Hisbaan and an email code behind "Continue another way" (root DESIGN.md D30).
+The first three are OAuth through the browser identity API; email is its own flow, below. Hisbaan is
+`hisbaan` everywhere but `auth/flow.ts`, which maps it to Supabase's `custom:hisbaan` both ways.
 
 1. The popup's provider button hands off to the service worker (the popup closes
    when the auth window takes focus, so the flow cannot live there). The worker
@@ -63,8 +65,10 @@ stays signed out silently. This is safe because the extension is signed out when
 silent attempt runs: a failure has nothing to lose, so it never signs out and never
 raises an error, unlike a refresh failure on an existing session. The attempt is
 single-flighted and stands down while an interactive sign-in is in flight or a session
-already exists, so at most one OAuth flow ever races to persist. Discord only; Apple
-rarely keeps a silent session and its button stays.
+already exists, so at most one OAuth flow ever races to persist. It also stands down while an
+email code is awaited. It tries the web account's own provider, or Discord when there is no web
+account (Apple rarely keeps a silent session). A web account that signed in by email gets no silent
+attempt: there is no code without the person, and another provider would be another account.
 
 Two triggers fire it. The popup, opening signed out, asks the worker for a silent
 sign-in behind a quiet "checking" state and time-boxes the wait, dropping to the
@@ -72,7 +76,7 @@ provider buttons on failure or timeout; this needs no extra permission and works
 both browsers. The crossy.party content script is the automatic half: at
 `document_idle` it reads `window.localStorage` for a live supabase-js session and
 reports the web account to the worker. What crosses is the account's identity (the
-Supabase user id, the OAuth provider, and a display name), never a token; the worker
+Supabase user id, how it signed in, and a display name), never a token; the worker
 stashes it and steers the silent attempt at that provider, so a success lands the SAME
 account the user plays as on the web. Reading identity metadata rather than a bare
 boolean is a deliberate, reviewed relaxation of the earlier "boolean only" rule: it
@@ -112,6 +116,42 @@ signal. Safari still mints the extension's OWN independent, rotating session; no
 borrowed from the web app's tokens. Owner setup: the callback URL must be in the Supabase
 auth redirect allowlist, and the user grants crossy.party site access (Safari host
 permissions are opt-in) for the callback content script to run.
+
+**Email.** Sending a code needs a captcha, and an extension's own page may not load Turnstile's
+remote script. Checking a code needs none: GoTrue puts the captcha on `/otp`, not on `/verify`. So the
+work splits there, the same way in every browser:
+
+1. The popup asks for the auth, API and crossy.party origins in the click's one request
+   (`signInOrigins`), and the worker opens `crossy.party/auth/ext/email` (`EMAIL_PAGE_URL`) in a tab.
+2. That page (`apps/web/src/extensionEmail/`) runs Turnstile, emails the code and asks for it. It
+   posts the address and the code to its own window, where `auth/email-content.ts`, which runs on that
+   page alone, passes them to the worker.
+3. The worker (`auth/email.ts`) calls `/verify` itself, keeps the session and closes the tab. The page
+   hears an outcome, never a token.
+
+What holds it together:
+
+- **The page has no session.** It boots before the web app's identity, sends with one plain request
+  that carries no PKCE challenge, and never verifies. nginx refuses it to every frame.
+- **Only the tab the worker opened may deliver**, from its top frame, at that exact address, as the
+  browser reports the sender. It may deliver once: an accepted code ends the attempt, and a second
+  hand-over while one is being checked is refused.
+- **The attempt survives the worker.** It is a record in `storage.session`, not a promise: the tab's
+  id and the time, never the address or the code. It lasts an hour, as a code can, and ends with the
+  tab, the browser, or another sign-in. A session that arrives after that is revoked, not kept. The
+  page then says to start again from the extension.
+- **A refused code leaves the attempt waiting**, so the person corrects it or asks for another. GoTrue
+  answers a wrong code and an old one alike, so the line covers both.
+- **A phone may drop the tab** while its owner is in their mail. The page keeps the address, not the
+  code, in the tab's session storage and comes back to the code. Pressing Continue with email again
+  brings the waiting tab forward.
+- **The email's link** signs in the website, never the extension, and spends the code. The page leaves
+  a note in this browser, so `/auth/confirm` sends the person back to the code and offers no button.
+  On another device the page already says to enter the code where they started.
+
+The message names are declared on both sides, since apps may not import each other;
+`auth/email-page.test.ts` holds them equal. The web page must be live before an extension that opens
+it: until then the address falls through to the web app, which has no such page.
 
 This is web-to-extension only. Extension-to-web is deliberately not done: pushing the
 extension's session back into the web origin would mean injecting tokens into
@@ -231,7 +271,8 @@ Two surfaces, one flow:
   works wherever an adapter works, including inside AmuseLabs embeds, whatever
   the pill's state, site toggles, or a publisher redesign have done.
   Add-to-library stays as the quieter secondary action.
-- **Inline pill, an enhancement.** Guardian and NYT top-level pages only.
+- **Inline pill, an enhancement.** Top-level pages only: Guardian, NYT and
+  the `cells-words` crossword page.
   Shadow root (no CSS bleed in either direction), mounted adjacent to the
   puzzle, re-mounted via MutationObserver when the SPA re-renders, and shown
   only after the adapter produced a successful extraction, so the button never
@@ -240,6 +281,53 @@ Two surfaces, one flow:
   the publisher's iframe, and a Crossy button there renders inside their
   player.
 
+**A puzzle in a frame, a pill on the page (`cells-words`).** The game sits in a
+same-host iframe of any size, so a pill inside it would not sit in the window's
+corner. The game frame finds the request and reads the puzzle; the top page
+shows the pill (`cells-words/pill.ts`). Between them the worker carries messages
+(`pill/relay.ts`), never `postMessage` or the DOM, which the page could read or
+forge. It takes them only from our own script on that site's games pages, stays
+inside the sender's tab, and keeps no state, so a restart loses nothing.
+
+- The frame reports a key, not the puzzle. The top page asks the frame for that
+  key as it mounts and on every play click, so a click never sends a puzzle the
+  frame has moved on from. If the relay fails, there is no pill.
+- The puzzle loads after the person starts it, so the pill mounts when the
+  observer reports the page's request, not at idle. A request for another date
+  takes the pill away at once and brings one back if the new puzzle reads.
+- A frame that leaves says so (`pagehide`). That message can be lost, so the top
+  page also asks whenever one of the host's frames loads or leaves.
+- Our own repeat lands in the same resource timing. It is told apart by address
+  and time (`latestPuzzleRequest`), so it never starts another.
+- The pill and the popup share one fetch; a failed one is not kept, so the popup
+  can retry.
+- The script matches all of the site's games, but only `/games/crossword` gets a
+  pill and the popup's offer to bring a hidden one back. The game's own document,
+  opened as the page, mounts its own.
+
+**The page's own request (`cells-words`).** The page fetches this format's
+document from another domain, so it is neither in the DOM nor at a same-origin
+endpoint. The content script may repeat that request only because the page
+already made it (D21). It never builds the URL, from a date or otherwise: it
+takes the latest matching entry (https, exact host, exact path) from its own
+document's resource timing and fetches exactly that, credentials omitted, for
+the pill or when the popup asks. No matching entry means no request. A buffered
+`PerformanceObserver` starts at `document_start`, because the 250-entry timing
+buffer can fill with ads before the puzzle loads. The response allows any
+origin, so this needs no host permission. An empty 200, how the service answers
+a date with no puzzle, is `unavailable`.
+
+**Several frames, one answer.** The `cells-words` script runs in every matching
+frame, since the game sits in a same-host iframe, and the browser gives the
+popup the first reply. So a frame that saw no request stays silent. If every
+frame is silent, the popup asks the top frame alone to settle it, and that one
+says `noPuzzle` (`requestExtraction`, `messaging.ts`). No timers, and no
+permission to list frames.
+
+A new publisher host in `content_scripts` also goes in `PUZZLE_SITE_ORIGINS`
+(`settings.ts`), which the popup's Turn on asks for; `manifest.test.ts` holds the
+two together.
+
 Permissions: content scripts cannot call `permissions.request`, and a
 background request relayed from a page click carries no gesture in Firefox. So
 the sign-in click requests every origin the product needs in one call (auth and
@@ -247,10 +335,30 @@ API bases; `requestOriginPermissions` already takes a list), and the pill never
 prompts. If the API origin is missing at pill-click time anyway, the pill
 defers to the popup path instead of failing silently.
 
-Visual design: popup, options, and pill get a design pass to the product's
-language (the iOS and web direction; the current popup is dev scaffolding, not
-a spec). Icons (16/32/48/128) come from the committed CROSSY icon-generator
-precedent and land with this pass.
+## Look
+
+The popup, the options page and the pill wear the web's identity: the asleep lockup
+(the bare mark on the pill) and the web's design tokens, dark being Moonlight.
+
+- **Tokens.** Apps never import apps, so `scripts/tokens.ts` reads the web's generated
+  stylesheet (`apps/web/src/tokens.generated.css`) and writes the tokens used here to
+  `public/tokens.css` for the pages and `src/tokens.generated.ts` for the pill, whose
+  shadow root sees no stylesheet of ours. Run `pnpm --filter @crossy/extension tokens`
+  after a token changes on the web; `tokens.test.ts` fails until then, and fails on a
+  colour written by hand. Values are resolved to px: a publisher's page may set its own
+  root size, which a rem in the pill would follow.
+- **Controls** are the web's (`apps/web/src/components/ui`): its heights, radius, focus
+  colour and dashed quiet links, one gold action per surface. Where the pointer is
+  coarse, every target is 44px. The popup and the pill are the panel role, the options
+  page the page background. Dark follows the browser; the web's palettes do not reach here.
+- **No webfont.** The popup paints at once and offline, and the brand serif may not be
+  bundled (`docs/design/logo/README.md`), so the wordmark is its committed outlines and
+  the rest is the system face.
+- **Marks and icons.** The pages and the pill carry the mark by hand;
+  `docs/design/logo/generate.py --check` fails if one drifts. The icons come from
+  `docs/design/logo/app-icon/render-extension.sh`: flat and asleep at 16, 32 and 48, his
+  render at 128. Safari has no icon of its own to keep: the appex carries this build's
+  `icons/`, and its Xcode target has no asset catalog.
 
 ## Copy
 

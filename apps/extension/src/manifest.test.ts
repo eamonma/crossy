@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { toFirefoxManifest } from "./firefox-manifest";
+import { EMAIL_PAGE_URL, PUZZLE_SITE_ORIGINS } from "./settings";
 
 const read = (path: string): string =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -16,6 +17,8 @@ const manifest = JSON.parse(read("../public/manifest.json")) as {
   description: string;
   default_locale?: string;
   key: unknown;
+  permissions: readonly string[];
+  host_permissions?: readonly string[];
   background: unknown;
   icons: unknown;
   action: { default_icon: unknown; default_title: string };
@@ -32,11 +35,56 @@ describe("manifest", () => {
     expect(manifest.background).toEqual({ service_worker: "background.js" });
   });
 
-  it("keeps pill surfaces top-level: only the AmuseLabs frame adapter runs all_frames (D22)", () => {
+  it("runs all_frames only where the puzzle sits in a frame (D22)", () => {
     const byEntry = new Map(manifest.content_scripts.map((s) => [s.js[0], s]));
     expect(byEntry.get("content.js")?.all_frames).toBeUndefined();
     expect(byEntry.get("nyt/content.js")?.all_frames).toBeUndefined();
     expect(byEntry.get("amuselabs/content.js")?.all_frames).toBe(true);
+    expect(byEntry.get("cells-words/content.js")?.all_frames).toBe(true);
+  });
+
+  it("runs the cells-words script in every frame from document_start, on one host's games", () => {
+    const entry = manifest.content_scripts.find(
+      (s) => s.js[0] === "cells-words/content.js",
+    );
+    expect(entry).toEqual({
+      // The page, then the same-host frame that holds the game and requests the puzzle. The
+      // frame's path carries a version, so only the part before it is matched.
+      matches: [
+        "https://www.washingtonpost.com/games/*",
+        "https://www.washingtonpost.com/games-static/games-crossword/*",
+      ],
+      js: ["cells-words/content.js"],
+      all_frames: true,
+      run_at: "document_start",
+    });
+  });
+
+  it("asks for no more permissions than before the cells-words adapter", () => {
+    expect(manifest.permissions).toEqual([
+      "activeTab",
+      "storage",
+      "identity",
+      "alarms",
+    ]);
+    expect(manifest.host_permissions).toBeUndefined();
+  });
+
+  it("bundles every content script it names", () => {
+    const { scripts } = JSON.parse(read("../package.json")) as {
+      scripts: { bundle: string };
+    };
+    for (const { js } of manifest.content_scripts)
+      for (const file of js)
+        expect(scripts.bundle).toContain(`src/${file.replace(/js$/, "ts")}`);
+  });
+
+  it("offers site access for every publisher host a content script matches", () => {
+    const hosts = manifest.content_scripts
+      .flatMap((s) => s.matches)
+      .map((match) => match.replace(/^(https:\/\/[^/]+)\/.*$/, "$1/*"))
+      .filter((origin) => origin !== "https://crossy.party/*");
+    expect(new Set(PUZZLE_SITE_ORIGINS)).toEqual(new Set(hosts));
   });
 
   it("matches the crossy.party web-signal script to the real host only, at document_idle", () => {
@@ -57,6 +105,17 @@ describe("manifest", () => {
     expect(entry?.matches).toEqual(["https://crossy.party/auth/ext/callback*"]);
     expect(entry?.run_at).toBe("document_start");
     expect(entry?.all_frames).toBeUndefined();
+  });
+
+  it("runs the email script on the hosted email page alone, in no frame", () => {
+    const entry = manifest.content_scripts.find(
+      (s) => s.js[0] === "auth/email-content.js",
+    );
+    expect(entry).toEqual({
+      matches: [EMAIL_PAGE_URL],
+      js: ["auth/email-content.js"],
+      run_at: "document_start",
+    });
   });
 
   it("commits the Chrome dev-id key; the Firefox transform strips it (owner warning)", () => {
@@ -87,6 +146,22 @@ describe("manifest", () => {
         ),
         `${path} must be committed (docs/design/logo/app-icon/render-extension.sh)`,
       ).toBe(true);
+    }
+  });
+
+  it("draws each icon at its named size on a transparent ground, so one set serves light and dark toolbars", () => {
+    for (const size of [16, 32, 48, 128]) {
+      const png = readFileSync(
+        fileURLToPath(
+          new URL(`../public/icons/icon-${size}.png`, import.meta.url),
+        ),
+      );
+      // IHDR: width, height, then bit depth and colour type (6 is RGBA).
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
+        size,
+        size,
+      ]);
+      expect(png[25], `icon-${size}.png has an alpha channel`).toBe(6);
     }
   });
 

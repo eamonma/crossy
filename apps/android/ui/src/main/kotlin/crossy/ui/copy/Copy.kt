@@ -17,7 +17,7 @@ object Copy {
 
             /**
              * {provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}
-             * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
+             * Note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup.
              */
             fun continueWith(provider: String): String = when (provider) {
                 "apple" -> CopyRuntime.string(R.string.arrival_welcome_continue_with__apple)
@@ -29,7 +29,7 @@ object Copy {
 
             /**
              * Continue another way
-             * Note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
+             * Note: Quiet link under the sign-in buttons, and in the browser extension's popup. It shows the other ways to sign in, Hisbaan and an email code.
              */
             val anotherWay: String get() = CopyRuntime.string(R.string.arrival_welcome_another_way)
 
@@ -91,7 +91,7 @@ object Copy {
 
             /**
              * Back
-             * Note: Button under Send code that returns to the sign-in buttons.
+             * Note: Button that returns to the first sign-in buttons. Under Send code on Android, under the other ways to sign in in the browser extension's popup.
              */
             val back: String get() = CopyRuntime.string(R.string.arrival_email_back)
 
@@ -270,7 +270,7 @@ object Copy {
 
         /**
          * {names} asked you about {label}
-         * Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
+         * Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, as the spoken label of the small mark that the line about an ask leaves behind, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
          */
         fun asked(names: String, label: String): String = CopyRuntime.string(R.string.asking_asked, names, label)
 
@@ -301,10 +301,42 @@ object Copy {
         }
 
         /**
-         * Too late. The puzzle is over, or whoever asked has left.
-         * Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.
+         * Too late. The puzzle is over, whoever asked has left, or you dismissed the clue.
+         * Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the three is true, and Crossy does not say which. The last is when they dismissed the clue on another device.
          */
         val ended: String get() = CopyRuntime.string(R.string.asking_ended)
+
+        object dismiss {
+            /**
+             * Dismiss {label}
+             * Note: Spoken label of the × on the line that says who asked, and of the button or the action on the clue's mark in the clue list. Nothing about the clue waits for the reader any more, on any of their devices, and nobody is told. The clue itself stays in the puzzle. label is the clue's name, like "36 Down".
+             */
+            fun clue(label: String): String = CopyRuntime.string(R.string.asking_dismiss_clue, label)
+
+            /**
+             * Dismiss
+             * Note: Button on home's card for a room where somebody asked the reader about clues. It dismisses every clue that waits in the room. The card names the room.
+             */
+            val button: String get() = CopyRuntime.string(R.string.asking_dismiss_button)
+
+            /**
+             * Dismissed {label}
+             * Note: One quiet line after a clue was dismissed, with asking.dismiss.undo beside it for eight seconds. The server hears of it only then. label is the clue's name, like "36 Down".
+             */
+            fun done(label: String): String = CopyRuntime.string(R.string.asking_dismiss_done, label)
+
+            /**
+             * Dismissed {count} clues
+             * Note: The same after home's button dismissed more than one clue. count is always more than one.
+             */
+            fun doneMany(count: Int): String = CopyRuntime.string(R.string.asking_dismiss_done_many, count)
+
+            /**
+             * Undo
+             * Note: Button on that line. Everything that was dismissed waits again, as before.
+             */
+            val undo: String get() = CopyRuntime.string(R.string.asking_dismiss_undo)
+        }
 
         object home {
             /**
@@ -2299,12 +2331,6 @@ object Copy {
              * Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
              */
             val keep: String get() = CopyRuntime.string(R.string.crews_finish_keep)
-
-            /**
-             * Hide offer
-             * Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
-             */
-            val close: String get() = CopyRuntime.string(R.string.crews_finish_close)
 
             object name {
                 /**

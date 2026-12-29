@@ -413,10 +413,11 @@ describe("auth + JIT upsert (DESIGN.md §8; INV-7 users single writer)", () => {
 
     const sub = randomUUID();
     expect(
-      (await get(await token(sub, "https://cdn.example/1.png"))).status,
+      (await get(await token(sub, "https://cdn.discordapp.com/avatars/1.png")))
+        .status,
     ).toBe(200);
     const first = await version(sub);
-    await get(await token(sub, "https://cdn.example/1.png"));
+    await get(await token(sub, "https://cdn.discordapp.com/avatars/1.png"));
     // A provider's new name for someone who has one, and a stale guest token, change nothing either.
     await get(
       await auth.mintUpgraded({ sub, userMetadata: { full_name: "Ada L." } }),
@@ -424,14 +425,41 @@ describe("auth + JIT upsert (DESIGN.md §8; INV-7 users single writer)", () => {
     await get(await auth.mintUnrefreshedUpgrade({ sub }));
     expect(await version(sub)).toEqual(first);
 
-    await get(await token(sub, "https://cdn.example/2.png"));
-    expect((await version(sub)).avatar).toBe("https://cdn.example/2.png");
+    await get(await token(sub, "https://cdn.discordapp.com/avatars/2.png"));
+    expect((await version(sub)).avatar).toBe(
+      "https://cdn.discordapp.com/avatars/2.png",
+    );
 
     const guest = randomUUID();
     await get(await auth.mintAnonymous({ sub: guest }));
     const asGuest = await version(guest);
     await get(await auth.mintAnonymous({ sub: guest }));
     expect(await version(guest)).toEqual(asGuest);
+  });
+
+  it("never stores a metadata avatar from an unknown host in users.avatar (DESIGN.md §8; INV-7)", async () => {
+    const sub = randomUUID();
+    const known = "https://cdn.discordapp.com/avatars/1.png";
+    const refused = "https://tracker.example/1.png";
+    const avatarAfter = async (avatar_url: string) => {
+      const token = await auth.mintUpgraded({
+        sub,
+        userMetadata: { full_name: "Ada", avatar_url },
+      });
+      const res = await app.request("/me", {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(res.status).toBe(200);
+      const { rows } = await adminPool.query(
+        "select avatar from users where user_id = $1",
+        [sub],
+      );
+      return rows[0].avatar;
+    };
+    // On the first sighting, and over an avatar already mirrored.
+    expect(await avatarAfter(refused)).toBeNull();
+    expect(await avatarAfter(known)).toBe(known);
+    expect(await avatarAfter(refused)).toBe(known);
   });
 
   it("mirrors the token's display name into users.display_name (DESIGN.md §8; INV-7)", async () => {
@@ -1529,6 +1557,38 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
       document: doc,
     });
     await expectRejectionNoLeak(res, 422, "SOLUTION_MISSING", "MARKERWORD");
+  });
+
+  it("ingests a cells-words envelope: ClientPuzzle view, source format, a blank clue kept (INV-6)", async () => {
+    // A synthetic 2x2 (never real outlet content, DESIGN.md §7).
+    const token = await auth.mintUpgraded();
+    const res = await postJson("/puzzles", token, {
+      format: "cells-words",
+      document: {
+        width: 2,
+        cells: ["H", "I", "O", "N"].map((answer) => ({ answer })),
+        words: [
+          { clue: "", direction: "across", indexes: [0, 1] },
+          { clue: "Salt & <pepper>", direction: "across", indexes: [2, 3] },
+          { clue: "Up top", direction: "down", indexes: [0, 2] },
+          { clue: "And beside", direction: "down", indexes: [1, 3] },
+        ],
+      },
+    });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as {
+      puzzleId: string;
+      puzzle: { clues: { across: { text: string }[] } };
+    };
+    expect(hasKeyDeep(body.puzzle, "solution")).toBe(false);
+    expect(body.puzzle.clues.across.map((c) => c.text)).toEqual([
+      "",
+      "Salt & <pepper>",
+    ]);
+    expect(await storedSource(body.puzzleId)).toEqual({
+      kind: "upload",
+      format: "cells-words",
+    });
   });
 });
 
@@ -2823,7 +2883,7 @@ describe("account deletion + host succession (DELETE /account) (DESIGN.md §7, �
       sub: hostSub,
       userMetadata: {
         full_name: "Ada",
-        avatar_url: "https://cdn.example/ada.png",
+        avatar_url: "https://cdn.discordapp.com/avatars/ada.png",
       },
     });
     const puzzleId = await ingestFixture(host);
@@ -2864,7 +2924,7 @@ describe("account deletion + host succession (DELETE /account) (DESIGN.md §7, �
     );
     expect(before.rows[0]).toEqual({
       display_name: "Ada",
-      avatar: "https://cdn.example/ada.png",
+      avatar: "https://cdn.discordapp.com/avatars/ada.png",
     });
 
     // First attempt: the DB transaction commits and the abandon is signaled, then the vendor

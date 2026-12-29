@@ -538,6 +538,11 @@ public sealed class ServerMessage {
     public data class Flare(val message: FlareNotice) : ServerMessage() {
         override val type: String get() = FlareNotice.WIRE_TYPE
     }
+
+    /** Somebody asked this connection's person about a clue (§6, §12h). Theirs alone, and never sequenced. */
+    public data class Asked(val message: AskedNotice) : ServerMessage() {
+        override val type: String get() = AskedNotice.WIRE_TYPE
+    }
     public data class Kicked(val message: KickedMessage) : ServerMessage() {
         override val type: String get() = KickedMessage.WIRE_TYPE
     }
@@ -665,6 +670,8 @@ public object ServerMessageSerializer : KSerializer<ServerMessage> {
                 ServerMessage.Reaction(input.json.decodeFromJsonElement(ReactionMessage.serializer(), element))
             FlareNotice.WIRE_TYPE ->
                 ServerMessage.Flare(input.json.decodeFromJsonElement(FlareNotice.serializer(), element))
+            AskedNotice.WIRE_TYPE ->
+                ServerMessage.Asked(input.json.decodeFromJsonElement(AskedNotice.serializer(), element))
             KickedMessage.WIRE_TYPE ->
                 ServerMessage.Kicked(input.json.decodeFromJsonElement(KickedMessage.serializer(), element))
             ErrorMessage.WIRE_TYPE ->
@@ -697,6 +704,7 @@ public object ServerMessageSerializer : KSerializer<ServerMessage> {
             is ServerMessage.Cursor -> output.json.encodeToJsonElement(CursorMessage.serializer(), value.message)
             is ServerMessage.Reaction -> output.json.encodeToJsonElement(ReactionMessage.serializer(), value.message)
             is ServerMessage.Flare -> output.json.encodeToJsonElement(FlareNotice.serializer(), value.message)
+            is ServerMessage.Asked -> output.json.encodeToJsonElement(AskedNotice.serializer(), value.message)
             is ServerMessage.Kicked -> output.json.encodeToJsonElement(KickedMessage.serializer(), value.message)
             is ServerMessage.Error -> output.json.encodeToJsonElement(ErrorMessage.serializer(), value.message)
             is ServerMessage.Playback -> output.json.encodeToJsonElement(PlaybackMessage.serializer(), value.message)

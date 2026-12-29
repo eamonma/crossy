@@ -12,13 +12,15 @@ import * as Copy from "@crossy/copy/extension";
 import { postPuzzle } from "./api";
 import type { AlignmentState } from "./auth/alignment";
 import { alignmentState } from "./auth/alignment";
-import type { Provider } from "./auth/flow";
+import { emailAttemptWaiting } from "./auth/email";
+import type { SignInMethod } from "./auth/flow";
 import type {
   SignInReply,
   SilentSignInReply,
   TokenReply,
 } from "./auth/messages";
 import {
+  AUTH_EMAIL_START,
   AUTH_SIGN_IN,
   AUTH_SIGN_OUT,
   AUTH_SILENT_SIGN_IN,
@@ -26,13 +28,14 @@ import {
 } from "./auth/messages";
 import {
   chromeLocalArea,
+  chromeSessionArea,
   loadSession,
   loadWebIdentity,
   SESSION_KEY,
 } from "./auth/store";
 import { silentSignInThenRender } from "./popup-silent";
 import { buildEnvelope } from "./envelope";
-import { EXTRACT_REQUEST } from "./messaging";
+import { requestExtraction } from "./messaging";
 import type { ExtractResponse } from "./messaging";
 import { applyPageText, popupText } from "./page-text";
 import {
@@ -53,6 +56,7 @@ import {
   requestOriginPermissions,
   requestPuzzleSitePermissions,
   selectPlayUrl,
+  signInOrigins,
 } from "./settings";
 import type { Bases } from "./settings";
 
@@ -76,12 +80,18 @@ const popup = Copy.browserExtension.popup;
 
 applyPageText(document, Copy.common.appName, popupText());
 
-const PROVIDERS: ReadonlyArray<{
-  provider: Provider;
-  tone: "primary" | "quiet";
-}> = [
-  { provider: "discord", tone: "primary" },
-  { provider: "apple", tone: "quiet" },
+interface Way {
+  readonly method: SignInMethod;
+  readonly tone: "primary" | "quiet";
+}
+/** Two in front and two behind "Continue another way", as on the website (root DESIGN.md D30). */
+const FIRST_WAYS: readonly Way[] = [
+  { method: "discord", tone: "primary" },
+  { method: "apple", tone: "quiet" },
+];
+const OTHER_WAYS: readonly Way[] = [
+  { method: "hisbaan", tone: "quiet" },
+  { method: "email", tone: "quiet" },
 ];
 
 // The silent attempt is time-boxed in the popup too, so a hung worker request still
@@ -105,14 +115,12 @@ function renderChecking(): void {
 async function extractFromActiveTab(): Promise<ExtractResponse | null> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return null;
-  try {
-    return (await chrome.tabs.sendMessage(tab.id, {
-      type: EXTRACT_REQUEST,
-    })) as ExtractResponse;
-  } catch {
-    // No content script in this tab: not a supported puzzle page.
-    return null;
-  }
+  const tabId = tab.id;
+  return requestExtraction((message, options) =>
+    options === undefined
+      ? chrome.tabs.sendMessage(tabId, message)
+      : chrome.tabs.sendMessage(tabId, message, options),
+  );
 }
 
 // The interactive sign-in gesture, shared by the provider buttons, the "continue as
@@ -121,12 +129,11 @@ async function extractFromActiveTab(): Promise<ExtractResponse | null> {
 // signs the current session out first (the account switch), then hands the flow to the
 // worker. The popup closes when the auth window takes focus, so on that path the
 // reopened popup reads the stored session; where it survives, init runs here.
-function startSignIn(provider: Provider, signOutFirst: boolean): void {
+function startSignIn(method: SignInMethod, signOutFirst: boolean): void {
   void (async () => {
-    const granted = await requestOriginPermissions([
-      bases.authBaseUrl,
-      bases.apiBaseUrl,
-    ]);
+    const granted = await requestOriginPermissions(
+      signInOrigins(method, bases),
+    );
     if (!granted) {
       statusEl.textContent = popup.signIn.needsAccess;
       return;
@@ -134,10 +141,19 @@ function startSignIn(provider: Provider, signOutFirst: boolean): void {
     if (signOutFirst) {
       await chrome.runtime.sendMessage({ type: AUTH_SIGN_OUT });
     }
+    if (method === "email") {
+      // Answered once the tab is open. The session lands later, through storage.onChanged.
+      statusEl.textContent = popup.signIn.finishInTab;
+      const opened = (await chrome.runtime.sendMessage({
+        type: AUTH_EMAIL_START,
+      })) as SignInReply;
+      if (!opened.ok) statusEl.textContent = signInFailureLine(opened.reason);
+      return;
+    }
     statusEl.textContent = popup.signIn.finishInWindow;
     const reply = (await chrome.runtime.sendMessage({
       type: AUTH_SIGN_IN,
-      provider,
+      provider: method,
     })) as SignInReply;
     if (reply.ok) {
       void init();
@@ -150,30 +166,56 @@ function startSignIn(provider: Provider, signOutFirst: boolean): void {
 function signInButton(
   label: string,
   tone: string,
-  provider: Provider,
+  method: SignInMethod,
   signOutFirst = false,
 ): HTMLButtonElement {
   const button = document.createElement("button");
   button.className = tone;
   button.textContent = label;
   // The click stays a gesture: startSignIn's first await is the permission request.
-  button.addEventListener("click", () => startSignIn(provider, signOutFirst));
+  button.addEventListener("click", () => startSignIn(method, signOutFirst));
   return button;
 }
 
-function renderSignedOut(): void {
-  identityEl.textContent = "";
-  statusEl.textContent = popup.signIn.prompt;
-  showResult("", false);
-  alignNoteEl.replaceChildren();
-  const buttons = PROVIDERS.map(({ provider, tone }) =>
+function wayButtons(ways: readonly Way[]): HTMLButtonElement[] {
+  return ways.map(({ method, tone }) =>
     signInButton(
-      Copy.arrival.welcome.continueWith({ provider }),
+      Copy.arrival.welcome.continueWith({ provider: method }),
       tone,
-      provider,
+      method,
     ),
   );
-  actionsEl.replaceChildren(...buttons);
+}
+
+function quietLink(label: string, onClick: () => void): HTMLButtonElement {
+  const link = document.createElement("button");
+  link.className = "linklike";
+  link.textContent = label;
+  link.addEventListener("click", onClick);
+  return link;
+}
+
+function renderSignedOut(line: string = popup.signIn.prompt): void {
+  identityEl.textContent = "";
+  statusEl.textContent = line;
+  showResult("", false);
+  alignNoteEl.replaceChildren();
+  actionsEl.replaceChildren(
+    ...wayButtons(FIRST_WAYS),
+    quietLink(Copy.arrival.welcome.anotherWay, renderOtherWays),
+  );
+}
+
+/** The other two ways in, in place of the first two, with a way back. */
+function renderOtherWays(): void {
+  statusEl.textContent = Copy.arrival.welcome.anotherWayHint;
+  const ways = wayButtons(OTHER_WAYS);
+  actionsEl.replaceChildren(
+    ...ways,
+    quietLink(Copy.arrival.email.back, () => renderSignedOut()),
+  );
+  // The link that was pressed is gone, and the focus with it.
+  ways[0]?.focus();
 }
 
 // Signed out, but crossy.party is signed in: offer a one-click "continue as <name>"
@@ -191,10 +233,7 @@ function renderConnect(
     "primary",
     state.provider,
   );
-  const other = document.createElement("button");
-  other.className = "linklike";
-  other.textContent = popup.connect.otherAccount;
-  other.addEventListener("click", () => renderSignedOut());
+  const other = quietLink(popup.connect.otherAccount, () => renderSignedOut());
   actionsEl.replaceChildren(cont, other);
 }
 
@@ -444,6 +483,11 @@ async function init(): Promise<void> {
     });
     // Warn (non-blocking) when this account differs from the crossy.party account.
     renderAlignNote(state);
+    return;
+  }
+  // A code is awaited in a tab: say so. The buttons stay, and the same one brings the tab back.
+  if (await emailAttemptWaiting(chromeSessionArea(), Date.now())) {
+    renderSignedOut(popup.signIn.finishInTab);
     return;
   }
   // Signed out: try a silent sign-in (steered at the web account) before committing to

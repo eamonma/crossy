@@ -42,8 +42,9 @@ serves several routes documented near their code rather than here:
   short-link domain to the web origin. A no-op pass-through unless the request hostname
   matches the configured `INVITE_HOST`.
 - Puzzle source adapters (`puzzles/`): `dispatch.ts` routes an ingest by source to the
-  AmuseLabs (`amuselabs.ts`), Guardian (`guardian.ts`), and NYT (`nyt.ts`) adapters, each
-  translating a vendor format into the internal `ServerPuzzle` at the boundary.
+  AmuseLabs (`amuselabs.ts`), Guardian (`guardian.ts`), NYT (`nyt.ts`), and `cells-words`
+  (`cells-words.ts`) adapters, each translating a vendor format into the internal
+  `ServerPuzzle` at the boundary.
 - Starter puzzles (`starter/`): a small seeded catalog so a fresh account has something to
   open.
 
@@ -227,7 +228,11 @@ route; owner-set in Railway once the Apple app record exists, see `deploy/README
 origins coincide), `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (the admin credentials
 for vendor identity deletion; both unset disables it), `POSTHOG_TOKEN` (product analytics
 and feature flags; unset selects a noop for each, every flag is off, and posthog-node is
-never constructed), and `POSTHOG_HOST` (defaults to `https://us.i.posthog.com`).
+never constructed), `POSTHOG_HOST` (defaults to `https://us.i.posthog.com`), and
+`AVATAR_HOSTS` (extra hosts a sign-in provider's avatar may come from, comma-separated bare
+host names such as `pictures.example,id.example`, matched exactly over https; Discord's CDN
+is built in, and unset adds none. The stored URL drops any query, so a host that needs one
+will not work).
 It constructs the live ports and listens. Deployment provisions a login role carrying
 `crossy_api`'s privileges (see the migration note), so no `SET ROLE` is needed in
 production.

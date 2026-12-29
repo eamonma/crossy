@@ -12,6 +12,7 @@ import type {
   CrewMaking,
   CrewPage,
   CrewPuzzleOn,
+  CrewPuzzleSolved,
 } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,8 @@ import { MakingMark } from "./MakingMark";
 import { keepNewCrew } from "./newCrew";
 import { PersonDetails } from "./PersonDetails";
 import { PuzzlesTogether } from "./PuzzlesTogether";
+import { PUZZLE_TOAST } from "./puzzleToast";
+import { askRemovePuzzle, whyNotRemoved } from "./puzzleWords";
 import { askLeave, askNewLink, askRemove } from "./questions";
 import { useCrewPage } from "./useCrewPage";
 import {
@@ -124,7 +127,7 @@ export function CrewScreen({
   onStart: (crewId: string) => void;
 }) {
   const { api, you } = desk;
-  const { state, refresh, retry, show, patch, older } = useCrewPage(
+  const { state, refresh, retry, show, patch, drop, older } = useCrewPage(
     api,
     crewId,
     desk.newCrew,
@@ -306,6 +309,23 @@ export function CrewScreen({
       }),
     );
   }
+  function removePuzzle(game: CrewPuzzleSolved): void {
+    const puzzle = puzzleName(game);
+    setQuestion(
+      askRemovePuzzle(puzzle, crew, you, async () => {
+        const answer = await api.removePuzzle(crewId, game.gameId);
+        if (!answer.ok) return whyNotRemoved(answer, puzzle);
+        toast({
+          id: PUZZLE_TOAST,
+          tone: "neutral",
+          message: C.said.puzzleRemoved({ puzzle }),
+        });
+        drop(game.gameId);
+        changed();
+        return null;
+      }),
+    );
+  }
   function newLink(): void {
     setQuestion(
       askNewLink(crew, you, async () => {
@@ -372,7 +392,7 @@ export function CrewScreen({
                   crew={crew}
                   you={you}
                   api={api}
-                  epoch={`${crew.lastSolvedAt} ${state.page.games[0]?.gameId}`}
+                  epoch={`${crew.lastSolvedAt} ${state.page.games.map((game) => game.gameId).join()}`}
                   full={laid}
                   onFull={onLaid}
                   onRoom={onRoom}
@@ -508,6 +528,7 @@ export function CrewScreen({
                 now={now}
                 onOlder={older}
                 onRoom={onRoom}
+                onRemove={removePuzzle}
               />
             )}
             <CrewSettings

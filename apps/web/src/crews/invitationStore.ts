@@ -21,6 +21,8 @@ import type { Moment } from "../net/moments";
 import type { Answer, CrewsApi } from "./api";
 import type { Answer as AskAnswer, AsksApi } from "../asks/api";
 import type { SeenAsks } from "../asks/seen";
+import { withoutDismissed } from "../asks/dismissals";
+import type { Dismissals } from "../asks/dismissals";
 import { askId, freshIn } from "../asks/waiting";
 
 /** Every half minute, and at a finish every ten seconds for three minutes: that is where the others are
@@ -47,7 +49,8 @@ export interface InvitationsView {
 }
 
 export interface AsksView {
-  /** Every room with an ask waiting, as the server has it. Null until the first answer. */
+  /** Every room with an ask waiting, as the server has it: what was dismissed may still be in it. Null until
+   * the first answer. */
   readonly rooms: readonly AskedRoom[] | null;
   /** How many answers have come, so home can wait for one of its own. */
   readonly read: number;
@@ -74,6 +77,8 @@ export interface InvitationStoreDeps {
   readonly api: () => InvitationsApi | null;
   readonly asks: Pick<AsksApi, "all" | "mute">;
   readonly seen: SeenAsks;
+  /** What the reader is done with, which the server may not have heard of yet. */
+  readonly dismissals: Pick<Dismissals, "without" | "subscribe">;
   /** Muted, by its own switch or a crew's. */
   readonly quiet: (room: AsksOnScreen) => boolean;
   readonly hidden: () => boolean;
@@ -194,12 +199,14 @@ export class InvitationStore {
     this.ask();
     const stopHidden = this.deps.hiddenMoments(this.askHidden);
     const stopSeen = this.deps.seen.subscribe(this.settle);
+    const stopDismissed = this.deps.dismissals.subscribe(this.settle);
     return () => {
       this.running = false;
       this.turn += 1;
       this.asksTurn += 1;
       stopHidden();
       stopSeen();
+      stopDismissed();
       this.stopMoments?.();
       this.stopMoments = null;
       this.every = 0;
@@ -488,7 +495,10 @@ export class InvitationStore {
     const { seen, quiet, hidden } = this.deps;
     const drawn = this.drawn.flat();
     if (!hidden()) seen.add(idsOf(drawn));
-    const loud = (this.rooms ?? []).filter((room) => !quiet(room));
+    const loud = withoutDismissed(
+      this.deps.dismissals,
+      this.rooms ?? [],
+    ).filter((room) => !quiet(room));
     const fresh = loud.flatMap((room) => freshIn(room, seen.has) ?? []);
     const own = placeInvitations({ list: asksToPlace(fresh), place }).toast;
     const { list, placement } = this.view;

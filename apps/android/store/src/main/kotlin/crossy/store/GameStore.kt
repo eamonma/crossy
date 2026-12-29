@@ -17,6 +17,7 @@ import crossy.protocol.Board
 import crossy.protocol.CastCheckVoteMessage
 import crossy.protocol.Cell
 import crossy.protocol.CellSetMessage
+import crossy.protocol.AskedNotice
 import crossy.protocol.CheckPuzzleMessage
 import crossy.protocol.CheckVoteCastMessage
 import crossy.protocol.CheckVoteClosedMessage
@@ -29,6 +30,7 @@ import crossy.protocol.Direction
 import crossy.protocol.ErrorCode
 import crossy.protocol.ErrorMessage
 import crossy.protocol.FlareMessage
+import crossy.protocol.GameEnding
 import crossy.protocol.GameStatus
 import crossy.protocol.HeartbeatMessage
 import crossy.protocol.KickedMessage
@@ -379,6 +381,24 @@ class GameStore(
     )
     val flares: SharedFlow<FlareEvent> = _flares.asSharedFlow()
 
+    // Somebody asked this person about a clue (PROTOCOL.md §12h), the flares' twin. No snapshot carries one: the
+    // room reads what waits after each welcome, so a notice nobody was listening for is not lost.
+    private val _asked = MutableSharedFlow<AskedNotice>(
+        replay = 0,
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val asked: SharedFlow<AskedNotice> = _asked.asSharedFlow()
+
+    private val _welcomes = MutableStateFlow(0)
+
+    /** How many times the room has said how it stands since this store was made. */
+    val welcomes: StateFlow<Int> = _welcomes.asStateFlow()
+
+    /** Who has left since this phone has been listening, whoever left last first. Nobody who is back. */
+    var departed: List<String> = emptyList()
+        private set
+
     // The room's playback frames for a follower (PROTOCOL.md §9a; iOS PartyLine): every `playback`
     // notice as it came (the fold orders them by `rev`), every `screens` count, and every snapshot's
     // playback and count. Never sequenced, never replayed to a late listener; a listener reads
@@ -675,6 +695,14 @@ class GameStore(
         publish()
     }
 
+    /** Seed what an answer that came before the socket's says of the game's end. Ongoing and unsaid seed nothing:
+     *  the store is born ongoing, and an end already seeded is final (INV-4). */
+    fun seed(ending: GameEnding) = when (ending) {
+        is GameEnding.Completed -> seedCompleted(ending.at)
+        is GameEnding.Abandoned -> seedAbandoned(ending.at)
+        GameEnding.Ongoing, GameEnding.Unsaid -> Unit
+    }
+
     // MARK: connection state machine (PROTOCOL.md §7; AD-6)
 
     /** The transport lost the socket: back off and reconnect (PROTOCOL.md §7). The overlay is
@@ -724,6 +752,7 @@ class GameStore(
                 selfUserId = message.message.self.userId
                 applySnapshot(message.message.board)
                 resendCursor(message.message.self.role)
+                _welcomes.value += 1
             }
             is ServerMessage.Sync -> applySnapshot(message.message.board)
             is ServerMessage.CellSet ->
@@ -768,6 +797,7 @@ class GameStore(
             }
             is ServerMessage.PlayerConnected -> {
                 val notice = message.message
+                departed = departed - notice.userId
                 val joined =
                     Participant(
                         userId = notice.userId,
@@ -794,6 +824,7 @@ class GameStore(
                             it[index] = present.copy(connected = false)
                         }
                     cursors = cursors - message.message.userId
+                    departed = listOf(message.message.userId) + (departed - message.message.userId)
                 }
             }
             is ServerMessage.Cursor -> {
@@ -890,6 +921,10 @@ class GameStore(
             is ServerMessage.Flare -> {
                 val notice = message.message
                 _flares.tryEmit(FlareEvent(notice.userId, notice.cell, notice.direction))
+                return
+            }
+            is ServerMessage.Asked -> {
+                _asked.tryEmit(message.message)
                 return
             }
             is ServerMessage.Kicked -> {

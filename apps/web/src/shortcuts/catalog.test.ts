@@ -292,12 +292,12 @@ describe("every listed key is taken by its handler", () => {
       expect(endgameKeyAction(ASK_KEY, { story, onButton: false })).toBeNull();
   });
 
-  it("REBUS R12: an open entry lists Enter to write it and Escape to cancel it", () => {
-    expect(shortcut("rebusDone").chords.map((c) => c.key)).toEqual(["Enter"]);
-    expect(shortcut("rebusCancel").chords.map((c) => c.key)).toEqual([
+  it("REBUS R12: an open entry lists Enter and Escape to write it", () => {
+    expect(shortcut("rebusDone").chords.map((c) => c.key)).toEqual([
+      "Enter",
       "Escape",
     ]);
-    expect(shortcut("rebusCancel").scopes).toEqual(["board"]);
+    expect(shortcut("rebusDone").scopes).toEqual(["board"]);
   });
 
   it("reactions: every reaction chord is consumed by the idle reaction map", () => {

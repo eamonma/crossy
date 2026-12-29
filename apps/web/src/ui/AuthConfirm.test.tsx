@@ -10,7 +10,7 @@ import { Copy } from "@crossy/copy/web";
 import { createMockIdentity } from "../identity";
 import { AuthConfirm, ConfirmBody } from "./AuthConfirm";
 import { ContinueAnotherWay } from "./ContinueAnotherWay";
-import { hasOtpFlowMarker } from "./otpFlowMarker";
+import { hasOtpFlowMarker, setExtensionOtpMarker } from "./otpFlowMarker";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -161,5 +161,39 @@ describe("where the email link leads once it has signed somebody in", () => {
       JSON.stringify({ email: "ada@example.com", ts: Date.now(), from }),
     );
     expect(await follow()).toBe("/");
+  });
+});
+
+describe("the link from an email the browser extension asked for", () => {
+  it("sends the person back to the tab with the code, and leaves the code unspent", async () => {
+    window.localStorage.clear();
+    setExtensionOtpMarker();
+    const identity = createMockIdentity();
+    const verify = vi.spyOn(identity, "verifyEmailLink");
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    await act(async () =>
+      root.render(
+        <AuthConfirm
+          identity={identity}
+          config={{
+            supabaseUrl: "",
+            supabasePublishableKey: "",
+            apiBase: "",
+            guestsEnabled: true,
+          }}
+          params={new URLSearchParams("token_hash=ok&type=email")}
+          navigate={() => {}}
+        />,
+      ),
+    );
+    expect(host.textContent).toContain(C.otherTab.title);
+    expect(host.textContent).toContain(C.otherTab.body);
+    // The link and the code are one secret: a button that used the link would kill the code.
+    expect(host.textContent).not.toContain(C.otherDevice.signInHere);
+    expect(verify).not.toHaveBeenCalled();
+    await act(async () => root.unmount());
+    host.remove();
+    window.localStorage.clear();
   });
 });

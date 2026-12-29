@@ -1,7 +1,8 @@
 // What everyone was like, on a finished room's page (design/post-game/PERSONALITIES.md): nothing until
-// the ceremony is over, here or on the room's TV; then the reader's own sentence, everyone's one press
+// the ceremony is over, here or on the room's TV; then the reader's own row, everyone's one press
 // away, and one person's squares lit at a time, by pointer or by key. All of it goes on from the log's
-// last row, on the same page, with the next puzzle after it (ENDGAME.md 5.10).
+// last row, on the same page and under the browser's own scroll, with the next puzzle after it (ENDGAME.md
+// 5.10).
 //
 // No backend: the built client's `?demo=endgame` lab, whose people were given theirs by the real rules
 // (apps/web/src/demo/personalitiesFixture.ts). The ceremony runs on Playwright's clock.
@@ -9,7 +10,7 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { PINNED, frames, settle } from "./settle";
+import { PINNED, atRest, frames, settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -38,6 +39,7 @@ async function open(
     timezoneId: "America/Toronto",
     viewport: size,
     hasTouch: over.touch === true,
+    isMobile: over.touch === true,
     ...(over.reducedMotion ? { reducedMotion: over.reducedMotion } : {}),
   });
   const page = await context.newPage();
@@ -56,6 +58,7 @@ async function open(
 }
 
 const panel = (page: Page) => page.locator('[data-part="personalities"]');
+/** Somebody's row, which is the button. */
 const part = (page: Page, name: string) =>
   panel(page).getByRole("button", { name: new RegExp(`^${name}`) });
 /** The squares the board lights, or null while it rests. */
@@ -131,19 +134,26 @@ for (const [name, size] of [
   ["phone", PHONE],
   ["desk", DESK],
 ] as const)
-  test(`${name}: Everyone opens the sentence, and a part lights one person's squares`, async () => {
+  test(`${name}: Everyone brings in a row each, and a row lights one person's squares`, async () => {
     const page = await open("room=four", size);
     await panel(page).getByRole("button", { name: "Everyone" }).click();
     const back = panel(page).getByRole("button", { name: "Only you" });
     await expect(back).toHaveAttribute("aria-expanded", "true");
-    await expect(panel(page)).toContainText(
-      "Sena was a metronome, Ivo was a homebody, and Dario was a late bloomer.",
-    );
+    await expect(panel(page).locator(".ps-name")).toHaveText([
+      "You were a meddler in this puzzle.",
+      "Sena was a metronome",
+      "Ivo was a homebody",
+      "Dario was a late bloomer",
+    ]);
+    // Yours is the one line on the page until somebody is pressed, and then it is theirs.
+    const line = panel(page).locator(".ps-line");
+    await expect(line).toHaveText([
+      "Finished 22 answers someone else started.",
+    ]);
     await part(page, "Ivo").click();
     await expect(part(page, "Ivo")).toHaveAttribute("aria-pressed", "true");
-    await expect(panel(page)).toContainText(
-      "Put 36 of 55 squares in the same corner.",
-    );
+    await expect(line).toHaveText(["Put 36 of 55 squares in the same corner."]);
+    await expect(part(page, "Ivo").locator(".ps-line")).toHaveCount(1);
     await page.mouse.move(1, 1);
     expect(await lit(page)).toBe(55);
     // One person at a time, and a second press puts the board back.
@@ -176,7 +186,9 @@ const boxes = (page: Page) =>
         : box(document.querySelector(".er-column-page")!).top,
       before: box(rows.at(-2)!),
       end: box(rows.at(-1)!),
-      words: box(document.querySelector('[data-part="personalities"] p')!),
+      words: box(
+        document.querySelector('[data-part="personalities"] .ps-name')!,
+      ),
       foot: box(document.querySelector(".ec-foot")!).top,
       rests: document
         .querySelector(".er-stage .eg-board")!
@@ -278,41 +290,187 @@ test("on a small phone the keyboard brings the next puzzle and the words back in
   await page.context().close();
 });
 
-test("to a finger every line is 44 pixels, with no ground between lines or beside a part that does nothing", async () => {
+test("to a finger every row is 44 pixels and meets the next, and is pressed anywhere on it, the margin included", async () => {
   const page = await open("room=long", PHONE, { touch: true });
   await panel(page).getByRole("button", { name: "Everyone" }).tap();
   await settle(page);
-  const say = panel(page).locator(".ps-say");
-  const lines = await say.evaluate((el) => {
-    const height = parseFloat(getComputedStyle(el).lineHeight);
-    return { height, many: el.clientHeight / height };
-  });
-  expect(lines.height).toBeGreaterThanOrEqual(44);
-  expect(lines.many).toBeGreaterThan(4);
-  // Down the middle, and down both edges, of the lines in sight: always somebody.
-  const box = (await say.boundingBox())!;
-  for (const x of [box.x + 2, box.x + box.width / 2, box.x + box.width - 2])
-    for (let y = box.y + 2; y < box.y + lines.height * 2; y += 7) {
-      await page.touchscreen.tap(x, y);
-      const pressed = await say
-        .locator('[aria-pressed="true"]')
-        .evaluateAll((els) =>
-          els.map((el) =>
-            Array.from(el.getClientRects()).map((r) => [r.top, r.bottom]),
-          ),
-        );
-      expect(pressed, `nobody at ${x}, ${y}`).toHaveLength(1);
-      // On the line that was pressed.
-      expect(
-        pressed[0]!.some(([top, bottom]) => y > top! - 6 && y < bottom! + 6),
-        `another line at ${x}, ${y}`,
-      ).toBe(true);
-      await panel(page).locator('[aria-pressed="true"]').first().press("Enter");
-    }
+  const rows = await panel(page)
+    .locator(".ps-row")
+    .evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.left, r.right, r.top, r.bottom] as const;
+      }),
+    );
+  expect(rows.length).toBeGreaterThan(4);
+  const column = (await page.locator(".er-column-page").boundingBox())!;
+  for (const [i, [left, right, top, bottom]] of rows.entries()) {
+    expect(bottom - top).toBeGreaterThanOrEqual(44);
+    expect([left, right]).toEqual([column.x, column.x + column.width]);
+    if (i > 0) expect(top).toBeCloseTo(rows[i - 1]![3], 1);
+  }
+  // In the margin, over a square, and at the far edge of one that is in sight.
+  const { foot } = await boxes(page);
+  const second = panel(page).locator(".ps-row").nth(1);
+  for (const x of [4, 60, column.width - 4]) {
+    const box = (await second.boundingBox())!;
+    expect(box.y + box.height).toBeLessThan(foot);
+    await page.touchscreen.tap(column.x + x, box.y + box.height / 2);
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    await second.press("Enter");
+    await expect(second).toHaveAttribute("aria-pressed", "false");
+    await settle(page);
+  }
   await page.context().close();
 });
 
-test("a throw up the page on a phone runs on to the next puzzle, and a drag that began on a part presses nobody", async () => {
+test("whoever is pressed is still under the finger once their line has opened and another's has closed", async () => {
+  const page = await open("room=twelve", { width: 440, height: 1100 });
+  await panel(page).getByRole("button", { name: "Everyone" }).click();
+  await settle(page);
+  const row = (i: number) => panel(page).locator(".ps-row").nth(i);
+  for (const i of [3, 5, 2, 4]) {
+    const before = (await row(i).boundingBox())!.y;
+    await row(i).evaluate((el) => (el as HTMLElement).click());
+    // From the first frame, and once everything has come to its place.
+    await frames(page, 1);
+    expect(Math.abs((await row(i).boundingBox())!.y - before)).toBeLessThan(2);
+    await settle(page);
+    expect(Math.abs((await row(i).boundingBox())!.y - before)).toBeLessThan(2);
+    await expect(panel(page).locator(".ps-line")).toHaveCount(1);
+  }
+  await page.context().close();
+});
+
+/** A finger drawn down by `dy` pixels, up for less than nothing, and let go at `speed` pixels a second. */
+async function throwPage(
+  page: Page,
+  from: { x: number; y: number },
+  dy: number,
+  speed: number,
+): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000;
+  // Each touch says when it was, so the speed is the finger's and not that of the pipe it comes down.
+  const touch = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    moved: number,
+    seconds: number,
+  ) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      timestamp: start + seconds,
+      touchPoints:
+        type === "touchEnd" ? [] : [{ x: from.x, y: from.y + moved }],
+    });
+  await touch("touchStart", 0, 0);
+  const moves = Math.ceil(Math.abs(dy) / speed / 0.008);
+  for (let i = 1; i <= moves; i += 1)
+    await touch("touchMove", (dy * i) / moves, i * 0.008);
+  await touch("touchEnd", dy, (moves + 1) * 0.008);
+  await cdp.detach();
+}
+
+test("a throw in the log runs on at the finger's speed and stops on a row, and one toward the end goes on through the finish", async () => {
+  const page = await open(
+    "demo=around&room=twelve&shell=1",
+    { width: 390, height: 844 },
+    { touch: true },
+  );
+  await expect(
+    page.getByRole("button", { name: "Choose next puzzle" }),
+  ).toBeAttached();
+  await part(page, "Everyone").tap();
+  await settle(page);
+  const { top, foot } = await boxes(page);
+  const at = await boxes(page);
+  const x = 250;
+  await throwPage(page, { x, y: top + 30 }, 200, 2400);
+  const there = await atRest(page, async () => (await boxes(page)).end.top);
+  // The log went on for more than the finger did, and a row stands on the line.
+  expect(there - at.end.top).toBeGreaterThan(300);
+  const off = await page.evaluate(() => {
+    const middle = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return (el as HTMLElement).dataset["anchor"] === "first"
+        ? r.top + 23
+        : r.top + r.height / 2;
+    };
+    const tick = middle(document.querySelector(".ec-tick")!);
+    return Math.min(
+      ...Array.from(document.querySelectorAll(".ec-paper .ec-row")).map((el) =>
+        Math.abs(middle(el) - tick),
+      ),
+    );
+  });
+  expect(off).toBeLessThan(1.6);
+  // Back the other way, again and again, until one of them has gone through Finished board and on.
+  for (let i = 0; i < 9; i += 1) {
+    await throwPage(page, { x, y: foot - 20 }, -200, 2400);
+    await atRest(page, async () => (await boxes(page)).end.top);
+    if ((await boxes(page)).end.top < at.end.top + 1) break;
+  }
+  expect((await boxes(page)).end.top).toBeLessThan(at.end.top + 1);
+  await page.context().close();
+});
+
+test("play, or a step, takes the page from a throw that is still running", async () => {
+  const page = await open("room=twelve", PHONE, { touch: true });
+  await settle(page);
+  const { top } = await boxes(page);
+  for (const key of ["Space", "ArrowLeft"]) {
+    const { end } = await boxes(page);
+    await throwPage(page, { x: 250, y: top + 30 }, 200, 2400);
+    expect((await boxes(page)).end.top).toBeGreaterThan(end.top + 100);
+    await page.keyboard.press(key);
+    if (key === "Space")
+      await expect(page.locator(".er-board[data-playing]")).toHaveCount(1);
+    await frames(page, 40);
+    // It has not been taken back by what was left of the throw.
+    if (key === "Space")
+      await expect(page.locator(".er-board[data-playing]")).toHaveCount(1);
+    else {
+      const at = await atRest(page, async () => (await boxes(page)).end.top);
+      await frames(page, 30);
+      expect((await boxes(page)).end.top).toBe(at);
+    }
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowRight");
+    await settle(page);
+  }
+  await page.context().close();
+});
+
+test("past the last row nothing is laid out or worked out again while the page moves", async () => {
+  const page = await open(
+    "demo=around&room=twelve&shell=1",
+    { width: 390, height: 844 },
+    { touch: true },
+  );
+  await part(page, "Everyone").tap();
+  await settle(page);
+  await frames(page, 30);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  const count = async () => {
+    const { metrics } = await cdp.send("Performance.getMetrics");
+    const of = (name: string) =>
+      metrics.find((metric) => metric.name === name)!.value;
+    return [of("LayoutCount"), of("RecalcStyleCount")] as const;
+  };
+  const before = await boxes(page);
+  const [layouts, styles] = await count();
+  await throwPage(page, { x: 250, y: before.foot - 30 }, -160, 400);
+  await frames(page, 20);
+  const [after, again] = await count();
+  expect((await boxes(page)).end.top).toBeLessThan(before.end.top - 100);
+  // A few for the finger itself, and not one a frame of the forty or more that were drawn.
+  expect(after - layouts).toBeLessThan(6);
+  expect(again - styles).toBeLessThan(10);
+  await page.context().close();
+});
+
+test("a drag that began on a row scrolls and presses nobody", async () => {
   const page = await open(
     "demo=around&room=long&shell=1",
     { width: 390, height: 660 },
@@ -320,50 +478,27 @@ test("a throw up the page on a phone runs on to the next puzzle, and a drag that
   );
   await panel(page).getByRole("button", { name: "Everyone" }).tap();
   await settle(page);
-  // The middle of the first line that is somebody's and clear of the top's fade. The log rests at one of
-  // two heights here, so no fixed height is always on a line and not between two.
-  const x = 60;
-  const y = await panel(page)
-    .locator(".ps-part")
-    .evaluateAll(
-      (els, [at, from]) =>
-        els
-          .flatMap((el) => Array.from(el.getClientRects()))
-          .filter((r) => r.left < at! && r.right > at!)
-          .map((r) => (r.top + r.bottom) / 2)
-          .find((middle) => middle > from!)!,
-      [x, (await boxes(page)).top + 40],
-    );
-  expect(
-    await page.evaluate(
-      ([px, py]) =>
-        document.elementFromPoint(px!, py!)?.closest(".ps-part") !== null,
-      [x, y],
-    ),
-  ).toBe(true);
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, at?: number) =>
-    cdp.send("Input.dispatchTouchEvent", {
-      type: type as "touchStart",
-      touchPoints: at === undefined ? [] : [{ x, y: at }],
-    });
   const before = await boxes(page);
-  await touch("touchStart", y);
-  for (let i = 1; i <= 8; i += 1) {
-    await touch("touchMove", y - i * 14);
-    await frames(page, 1);
-  }
-  await touch("touchEnd");
-  // It went further than the finger did.
-  await expect
-    .poll(async () => (await boxes(page)).end.top)
-    .toBeLessThan(before.end.top - 140);
+  const row = await panel(page)
+    .locator(".ps-row")
+    .evaluateAll(
+      (els, foot) =>
+        els
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.bottom < foot)
+          .map((r) => (r.top + r.bottom) / 2)
+          .at(-1)!,
+      before.foot,
+    );
+  await throwPage(page, { x: 200, y: row }, -110, 900);
+  await atRest(page, async () => (await boxes(page)).end.top);
+  expect((await boxes(page)).end.top).toBeLessThan(before.end.top - 80);
   expect(await lit(page)).toBeNull();
   await expect(panel(page).locator('[aria-pressed="true"]')).toHaveCount(0);
   await page.context().close();
 });
 
-test("the keyboard presses a part, and the room keeps its own keys", async () => {
+test("the keyboard presses a row, and the room keeps its own keys", async () => {
   const page = await open("room=four", DESK);
   await panel(page).getByRole("button", { name: "Everyone" }).focus();
   await page.keyboard.press("Enter");
@@ -376,7 +511,7 @@ test("the keyboard presses a part, and the room keeps its own keys", async () =>
   // Neither key played the room or opened a word.
   await expect(page.locator(".er-board[data-playing]")).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
-  // Left steps to a moment: the sentence waits under the log, out of reach, and its light goes.
+  // Left steps to a moment: the rows wait under the log, out of reach, and its light goes.
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator(".ec-tail")).toHaveAttribute("inert", "");
@@ -396,12 +531,15 @@ test("the page keeps to a finger that takes the log off the finish, and a press 
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y + 10);
-  await page.mouse.move(x, y + 70, { steps: 6 });
+  await page.mouse.move(x, y + 190, { steps: 12 });
   await frames(page, 4);
   const now = await boxes(page);
   expect(now.rests).toBe(false);
-  expect(Math.abs(now.end.top - before.end.top - 60)).toBeLessThan(4);
+  expect(Math.abs(now.end.top - before.end.top - 180)).toBeLessThan(4);
   await page.mouse.up();
+  await atRest(page, async () => (await boxes(page)).end.top);
+  // To the row before the last, with what follows waiting under it.
+  for (let i = 0; i < 12; i += 1) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowUp");
   await settle(page);
   const words = (await panel(page).boundingBox())!;
@@ -413,7 +551,9 @@ test("the page keeps to a finger that takes the log off the finish, and a press 
 test("somebody who placed nothing, and somebody who joined after, read everyone's and light them", async () => {
   for (const who of ["self=none", "as=late"]) {
     const page = await open(`room=four&${who}`);
-    await expect(panel(page)).toContainText("Mara was a meddler, Sena was a");
+    await expect(panel(page).locator(".ps-name").first()).toHaveText(
+      "Mara was a meddler",
+    );
     await expect(panel(page)).not.toContainText("You were");
     await part(page, "Ivo").click();
     await page.mouse.move(1, 1);
@@ -438,21 +578,23 @@ test("twelve people and long names stay in their column, and whoever is pressed 
     for (const room of ["twelve", "long"]) {
       const page = await open(`room=${room}`, size);
       await panel(page).getByRole("button", { name: "Everyone" }).click();
-      const parts = panel(page).locator(".ps-part");
-      await parts.last().click();
+      await panel(page).locator(".ps-row").last().click();
+      await settle(page);
       const at = await page.evaluate(() => {
         const box = (s: string) =>
           document.querySelector(s)!.getBoundingClientRect();
         const column = box(".er-column-page");
-        const line = box(".ps-under");
+        const row = box('.ps-row[aria-pressed="true"]');
         const foot = box(".ec-foot");
         return {
-          wide: Array.from(document.querySelectorAll(".ps-part")).every((el) =>
+          wide: Array.from(
+            document.querySelectorAll(".ps-name, .ps-line, .ps-square"),
+          ).every((el) =>
             Array.from(el.getClientRects()).every(
               (r) => r.left >= column.left && r.right <= column.right,
             ),
           ),
-          line: line.top >= column.top && line.bottom <= foot.top + 1,
+          line: row.top >= column.top && row.bottom <= foot.top + 1,
           page: document.documentElement.scrollWidth <= innerWidth,
         };
       });
@@ -461,6 +603,20 @@ test("twelve people and long names stay in their column, and whoever is pressed 
         line: true,
         page: true,
       });
+      // The page ends where what follows does, a little over the bar, however tall it has grown.
+      const end = await page.evaluate(() => {
+        const log = document.querySelector(".ec-page")!;
+        log.scrollTop = log.scrollHeight;
+        const foot = document
+          .querySelector(".ec-foot")!
+          .getBoundingClientRect();
+        const last = document
+          .querySelector(".ec-tail")!
+          .getBoundingClientRect();
+        return foot.top - last.bottom;
+      });
+      expect(end, `${room} at ${size.width}`).toBeGreaterThanOrEqual(0);
+      expect(end, `${room} at ${size.width}`).toBeLessThanOrEqual(24);
       await page.context().close();
     }
 });
@@ -493,7 +649,7 @@ test("Reduce Motion fades and moves nothing", async () => {
   await page.context().close();
 });
 
-test("every part reads on its colour, at rest and pressed, in every look", async () => {
+test("every initial reads on its colour, at rest and pressed, in every look", async () => {
   const LOOKS = {
     light: ["studio", "pink", "library", "blueprint", "straw", "umber"],
     dark: [
@@ -523,9 +679,16 @@ test("every part reads on its colour, at rest and pressed, in every look", async
         const ctx = document.createElement("canvas").getContext("2d", {
           willReadFrequently: true,
         })!;
-        const lum = (color: string): number => {
+        /** A colour's light, or that of two laid over one another. */
+        const lum = (color: string, over = "", share = 1): number => {
+          ctx.globalAlpha = 1;
           ctx.fillStyle = color;
           ctx.fillRect(0, 0, 1, 1);
+          if (over !== "") {
+            ctx.globalAlpha = share;
+            ctx.fillStyle = over;
+            ctx.fillRect(0, 0, 1, 1);
+          }
           const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data)
             .slice(0, 3)
             .map((v) => v / 255)
@@ -536,10 +699,16 @@ test("every part reads on its colour, at rest and pressed, in every look", async
         };
         let least = Infinity;
         for (const pressed of ["false", "true"])
-          for (const el of Array.from(document.querySelectorAll(".ps-part"))) {
+          for (const el of Array.from(document.querySelectorAll(".ps-row"))) {
             el.setAttribute("aria-pressed", pressed);
-            const s = getComputedStyle(el);
-            const [a, b] = [lum(s.color), lum(s.backgroundColor)];
+            const square = el.querySelector(".ps-square")!;
+            const wash = getComputedStyle(square.querySelector("i")!);
+            const a = lum(getComputedStyle(square.querySelector("b")!).color);
+            const b = lum(
+              getComputedStyle(square).backgroundColor,
+              wash.backgroundColor,
+              Number(wash.opacity),
+            );
             least = Math.min(
               least,
               (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),

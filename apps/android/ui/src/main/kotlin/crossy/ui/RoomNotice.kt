@@ -12,6 +12,8 @@
 
 package crossy.ui
 
+import crossy.protocol.ClueName
+import crossy.ui.asks.AskWords
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -24,7 +26,12 @@ import kotlinx.coroutines.launch
 /** What the room has to say, and for how long: a failure long enough to read its sentence, the copy
  *  confirmation a blink, the call's own lines a moment. Each failure reads its catalog sentence
  *  (EXPERIENCE.md: errors say what went wrong and what to do). */
-data class RoomNotice(val text: String, val durationMs: Long) {
+data class RoomNotice(
+    val text: String,
+    val durationMs: Long,
+    /** The room was called and somebody of it is away: their faces stand with the line (design/solve/ASKING.md A8). */
+    val called: RoomCalled? = null,
+) {
     companion object {
         val END_GAME_FAILED get() = RoomNotice(Copy.room.endGame.failed, 4_000)
         val REMOVE_FAILED get() = RoomNotice(Copy.room.roster.remove.failed, 4_000)
@@ -40,6 +47,24 @@ data class RoomNotice(val text: String, val durationMs: Long) {
         /** The room was called to [clue]: the caller's own quiet line (F5). */
         fun flareSent(clue: FlareClue): RoomNotice = RoomNotice(FlareWords.sent(clue), (FlareButton.SENT_SECONDS * 1000).toLong())
 
+        /** The same, with whoever of the room is away, for longer: pressing a face asks that person about the clue. */
+        fun roomCalled(clue: FlareClue, away: List<RosterMember>): RoomNotice =
+            RoomNotice(FlareWords.sent(clue), CALLED_MS, RoomCalled(clue, away))
+
+        /** Somebody was asked (design/solve/ASKING.md A9). The same words whatever becomes of the question. */
+        fun asked(name: String, clue: ClueName): RoomNotice =
+            RoomNotice(Copy.asking.sent(name = name, label = AskWords.label(clue)), (FlareButton.SENT_SECONDS * 1000).toLong())
+
+        /** Nobody was asked, and why (A10). */
+        fun lastPuzzle(line: String): RoomNotice = RoomNotice(line, 4_000)
+
+        fun notAsked(why: String): RoomNotice = RoomNotice(why, 4_000)
+
+        /** The clue somebody came for was filled in since they were asked (A19). */
+        fun clueFilledIn(clue: ClueName): RoomNotice = RoomNotice(Copy.asking.arrived.filledIn(label = AskWords.label(clue)), 4_000)
+
+        internal const val CALLED_MS = 6_000L
+
         /** Why Join in left the person watching: it never reached the server, or was refused. */
         fun joinInFailed(failure: ArrivalFailure): RoomNotice =
             RoomNotice(if (failure.code == null) Copy.common.errors.network else Copy.common.errors.unknown, 4_000)
@@ -50,6 +75,9 @@ data class RoomNotice(val text: String, val durationMs: Long) {
         fun afterCopy(sdkInt: Int): RoomNotice? = if (sdkInt >= 33) null else LINK_COPIED
     }
 }
+
+/** The clue the room was called to, and whoever of the room is away, the most recently here first. */
+data class RoomCalled(val clue: FlareClue, val away: List<RosterMember>)
 
 /** One post of a notice. [seq] tells two posts of the same notice apart, so a second Copy link is
  *  shown and read out again. */
@@ -69,8 +97,26 @@ class RoomNoticeModel(private val scope: CoroutineScope) {
         clear?.cancel()
         val posted = PostedRoomNotice(notice, ++seq)
         _current.value = posted
+        time(posted)
+    }
+
+    /** A finger or the focus is on the standing line, or has gone from it. The line does not leave under either, and
+     *  has its whole time again after. */
+    fun hold(isHeld: Boolean) {
+        val posted = _current.value ?: return
+        clear?.cancel()
+        if (!isHeld) time(posted)
+    }
+
+    /** What the line offered was taken. */
+    fun dismiss() {
+        clear?.cancel()
+        _current.value = null
+    }
+
+    private fun time(posted: PostedRoomNotice) {
         clear = scope.launch {
-            delay(notice.durationMs)
+            delay(posted.notice.durationMs)
             if (_current.value == posted) _current.value = null
         }
     }

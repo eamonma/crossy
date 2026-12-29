@@ -3,7 +3,7 @@
 // (root DESIGN.md section 5, the web's arrow()), a terminal room stays explorable while it refuses
 // mutation (the web's frozen rule), a held Delete never crosses into the previous word (17.6), and the
 // room's own surfaces (the fan, the clue list) are the room's to close. The rebus entry's keys and ways
-// out (design/solve/REBUS.md R2 to R18) are pinned by R-number, twin of apps/web's rebusKeys tests.
+// out (design/solve/REBUS.md R3 to R18) are pinned by R-number, twin of apps/web's rebusKeys tests.
 // SolveKeys is the one path both the deck and a hardware keyboard take.
 package crossy.ui
 
@@ -239,32 +239,43 @@ class SolveKeysTests {
     }
 
     @Test
-    fun `escape cancels an open entry, sending nothing, the cursor in place, R12`() {
+    fun `escape writes an open entry and steps on, in ink or pencil, R12`() {
         for (pencil in listOf(false, true)) {
             val h = Harness(puzzle)
-            h.selection = GridSelection(3, isAcross = true)
+            h.values[0] = "HEART"
             h.mode = KeyMode(pencil = pencil)
             h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
-            h.type("he")
+            h.type("sp")
             assertTrue(h.key(HardwareKey.Escape), "Escape is the entry's")
             assertEquals(null, h.mode.rebus)
-            assertTrue(h.places.isEmpty() && h.clears.isEmpty(), "pencil $pencil")
-            assertEquals(GridSelection(3, isAcross = true), h.selection)
+            assertEquals(listOf(Triple(0, "SP", pencil)), h.places)
+            assertEquals(GridSelection(1, isAcross = true), h.selection)
         }
     }
 
     @Test
-    fun `escape over a filled square leaves it holding what it held, R12`() {
+    fun `escape on an unchanged or emptied entry writes nothing, the cursor in place, R14 R16`() {
+        for (emptied in listOf(false, true)) {
+            val h = Harness(puzzle)
+            h.values[0] = "HEART"
+            h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
+            if (emptied) h.key(HardwareKey.Backspace)
+            assertTrue(h.key(HardwareKey.Escape))
+            assertEquals(null, h.mode.rebus)
+            assertTrue(h.places.isEmpty() && h.clears.isEmpty(), "emptied $emptied")
+            assertEquals(GridSelection(0, isAcross = true), h.selection)
+        }
+    }
+
+    @Test
+    fun `escape in a frozen room closes the entry, writing nothing, R17`() {
         val h = Harness(puzzle)
-        h.values[0] = "HEART"
         h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
-        h.type("sp")
-        assertEquals("SP", h.letters)
-        h.key(HardwareKey.Escape)
+        h.type("he")
+        h.frozen = true
+        assertTrue(h.key(HardwareKey.Escape))
         assertEquals(null, h.mode.rebus)
         assertTrue(h.places.isEmpty() && h.clears.isEmpty())
-        assertEquals("HEART", h.values[0])
-        assertEquals(GridSelection(0, isAcross = true), h.selection)
     }
 
     @Test
@@ -366,7 +377,6 @@ class SolveKeysTests {
         h.frozen = true
         h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
         assertEquals(null, h.mode.rebus)
-        assertEquals(null, SolveKeys.hold(h.env(), h.mode, 0) { null })
     }
 
     @Test
@@ -389,27 +399,6 @@ class SolveKeysTests {
         assertEquals(listOf(Triple(0, "HE", false)), h.places)
         assertEquals(GridSelection(4, isAcross = true), h.selection)
         assertEquals(null, h.mode.rebus)
-    }
-
-    @Test
-    fun `a hold opens an entry on its square, cursor moved, direction unchanged, R2`() {
-        val h = Harness(puzzle)
-        h.selection = GridSelection(0, isAcross = false)
-        h.values[7] = "ON"
-        h.apply(SolveKeys.hold(h.env(), h.mode, 7) { h.values[it] }!!)
-        assertEquals(GridSelection(7, isAcross = false), h.selection)
-        assertEquals(RebusEntry(7, "ON", "ON", true), h.mode.rebus)
-        assertEquals(null, SolveKeys.hold(h.env(), KeyMode(), 6) { null }, "a block is not playable")
-    }
-
-    @Test
-    fun `a hold on another square while composing writes the entry first, R2 R13`() {
-        val h = Harness(puzzle)
-        h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
-        h.type("he")
-        h.apply(SolveKeys.hold(h.env(), h.mode, 4) { h.values[it] }!!)
-        assertEquals(listOf(Triple(0, "HE", false)), h.places)
-        assertEquals(RebusEntry(4, "", "", false), h.mode.rebus)
     }
 
     @Test

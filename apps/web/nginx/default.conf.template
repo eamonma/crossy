@@ -128,6 +128,18 @@ server {
         add_header Cache-Control "no-store";
     }
 
+    # The page the browser extension opens to sign itself in with an email code
+    # (src/extensionEmail/). The same app as below: main.tsx shows this page and builds no session.
+    # Somebody types a code here, so no other site may put it in a frame. The extension fixes the
+    # address (apps/extension settings.ts EMAIL_PAGE_URL).
+    location = /auth/ext/email {
+        try_files /index.html =404;
+        add_header Cache-Control "no-store";
+        add_header Content-Security-Policy "frame-ancestors 'none'";
+        add_header X-Frame-Options "DENY";
+        add_header X-Robots-Tag "noindex";
+    }
+
     # The links that are secrets: a crew's, /crew/<token> (PROTOCOL.md section 12d), and a waiting
     # room's, /slop/<token> (section 12e). The same app as below on a page of its own, crew.html or
     # slop.html (scripts/linkPages.ts), so a chat's preview is that page's fixed words and picture and

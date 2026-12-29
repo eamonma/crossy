@@ -109,6 +109,27 @@ class CrewsWireTests {
     }
 
     @Test
+    fun aSolvedPuzzle_saysWhetherTheReaderMayTakeItOut_PROTOCOL12d() {
+        val page = fixture("crew-page")
+        assertEquals(listOf(false), read(CrewPage, page).games.map { it.canRemovePuzzle }, "absent is no")
+        val may = page.with("games" to JsonArray(listOf(page.first("games").with("canRemovePuzzle" to json("true")))))
+        assertEquals(listOf(true), read(CrewPage, may).games.map { it.canRemovePuzzle })
+    }
+
+    /** Null is a crew the reader is not told of. No key is a server that says nothing at all. */
+    @Test
+    fun whereAPuzzleIsNow_isACrew_nowhere_orUnsaid_PROTOCOL12d() {
+        val answer = JsonObject(mapOf("crew" to fixture("crew-page").getValue("crew")))
+        assertEquals(PuzzleIn.Unsaid, read(CrewAndPuzzle, answer).puzzleIn)
+        assertEquals(PuzzleIn.Nowhere, read(CrewAndPuzzle, answer.with("puzzleIn" to json("null"))).puzzleIn)
+        val lunch = json("""{"crewId":"c-2","name":"Lunch","people":[],"canRemovePuzzle":true}""")
+        assertEquals(
+            PuzzleIn.InCrew(RoomCrew(CrewBrief("c-2", "Lunch", emptyList()), canRemovePuzzle = true)),
+            read(CrewAndPuzzle, answer.with("puzzleIn" to lunch)).puzzleIn,
+        )
+    }
+
+    @Test
     fun nobodyKnownToBeHereIsNotNobodyHere_PROTOCOL12d() {
         val on = fixture("crews-list").first("crews").first("on")
         for ((sent, expected) in listOf(JsonNull to null, JsonArray(emptyList()) to emptyList<String>())) {

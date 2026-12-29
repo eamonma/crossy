@@ -88,6 +88,61 @@
     hide: "Hide on this site"
   };
 
+  // src/tokens.generated.ts
+  var LIGHT_TOKENS = `
+  --color-background: #f9f9f8;
+  --color-panel: #ffffff;
+  --color-fill-quiet: #f1f0ef;
+  --color-fill-gold: #f2f0e7;
+  --color-solid: #86745a;
+  --color-solid-hover: #76664f;
+  --primary-foreground: #ffffff;
+  --color-text: #21201c;
+  --color-text-muted: #63635e;
+  --color-text-accent: #71624b;
+  --color-danger-text: #ce2c31;
+  --color-border: #dad9d6;
+  --color-border-strong: #82827c;
+  --color-focus-ring: #978365;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-ui: 14px;
+  --text-ui--line-height: 20px;
+  --text-body: 16px;
+  --text-lead: 20px;
+  --text-lead--line-height: 30px;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-8: 48px;
+  --radius-2: 4px;
+  --radius-3: 6px;
+  --radius-pill: 999px;
+  --shadow-md: 0 2px 4px -1px rgb(30 27 20 / 0.06), 0 4px 10px -2px rgb(30 27 20 / 0.08);
+  --shadow-lg: 0 8px 24px -6px rgb(30 27 20 / 0.14), 0 2px 6px -2px rgb(30 27 20 / 0.08);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --grid-touch-target: 44px;
+`;
+  var DARK_TOKENS = `
+  --color-background: #0e1017;
+  --color-panel: #14171e;
+  --color-fill-quiet: #1d222a;
+  --color-fill-gold: #24231d;
+  --color-text: #e8ebf1;
+  --color-text-muted: #9fa6b3;
+  --color-text-accent: #cbb990;
+  --color-danger-text: #ff9592;
+  --color-border: #353a43;
+  --color-border-strong: #686d77;
+  --color-focus-ring: #a89873;
+`;
+
   // src/rejection.ts
   var MAX_REBUS_LENGTH = 10;
   var MAX_DIMENSION = 25;
@@ -160,7 +215,7 @@
 
   // src/pill/toggle.ts
   var PILL_DISABLED_KEY = "pillDisabled";
-  var SITES = ["guardian", "nyt"];
+  var SITES = ["guardian", "nyt", "cells-words"];
   function parsePillDisabled(raw) {
     if (typeof raw !== "object" || raw === null) return {};
     const disabled = {};
@@ -186,62 +241,53 @@
   var HOST_Z_INDEX = 999999;
   var PILL_STYLES = `
   .pill {
-    --bg: #fdfdfc;
-    --text: #21201c;
-    --text-muted: #63635e;
-    --text-subtle: #82827c;
-    --border: #dad9d6;
-    --wash: #f1f0ef;
-    --gold-text: #71624b;
-    --danger: #ce2c31;
-    --shadow: 0 2px 12px rgba(33, 32, 28, 0.14);
-    --shadow-hover: 0 4px 16px rgba(33, 32, 28, 0.2);
+    ${LIGHT_TOKENS}
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--spacing-1);
     max-width: 320px;
-    padding: 8px 8px 8px 14px;
-    background: var(--bg);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    box-shadow: var(--shadow);
+    padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) var(--spacing-3);
+    background: var(--color-panel);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-md);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica,
       Arial, sans-serif;
-    font-size: 13px;
-    line-height: 1.2;
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
     -webkit-font-smoothing: antialiased;
     opacity: 0;
     transform: translateY(6px);
     transition:
-      opacity 180ms ease-out,
-      transform 180ms ease-out,
-      box-shadow 180ms ease-out;
+      opacity var(--duration-base) var(--ease-out),
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) var(--ease-out);
   }
   .pill.in {
     opacity: 1;
     transform: none;
   }
   .pill:hover {
-    box-shadow: var(--shadow-hover);
+    box-shadow: var(--shadow-lg);
   }
   @media (prefers-reduced-motion: reduce) {
     .pill {
       transition: none;
     }
   }
+  .night {
+    display: none;
+  }
   @media (prefers-color-scheme: dark) {
     .pill {
-      --bg: #111110;
-      --text: #eeeeec;
-      --text-muted: #b5b3ad;
-      --text-subtle: #7c7b74;
-      --border: #3b3a37;
-      --wash: #222221;
-      --gold-text: #cbb990;
-      --danger: #ff9592;
-      --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
-      --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.5);
+      ${DARK_TOKENS}
+    }
+    .day {
+      display: none;
+    }
+    .night {
+      display: inline;
     }
   }
   button {
@@ -252,85 +298,89 @@
     background: none;
     color: inherit;
     font: inherit;
+    border-radius: var(--radius-pill);
     cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
   }
   .play {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-weight: 500;
+    gap: var(--spacing-2);
+    font-weight: var(--font-weight-medium);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .play:disabled {
     cursor: default;
-    color: var(--text-muted);
+    color: var(--color-text-muted);
   }
   .play:hover:not(:disabled) {
-    color: var(--gold-text);
+    color: var(--color-text-accent);
   }
   .play .mark {
     flex: none;
     display: block;
+    width: 16px;
+    height: 16px;
   }
   .pill.error .play,
   .pill.error .play:disabled {
-    color: var(--danger);
+    color: var(--color-danger-text);
   }
   .hide {
     flex: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    color: var(--text-subtle);
-    font-size: 14px;
+    width: 24px;
+    height: 24px;
+    color: var(--color-text-muted);
+    font-size: var(--text-body);
     line-height: 1;
   }
   .hide:hover {
-    background: var(--wash);
-    color: var(--text);
+    background: var(--color-fill-quiet);
+    color: var(--color-text);
   }
   /* Touch devices (iOS Safari, the reason the pill ships to phones): scale the whole
-     pill up. A bigger label and mark for legibility at arm's length, and the padding
-     moves onto the buttons so the tap area grows with the look, clearing the 44px
-     finger target (play ~48px tall, close 44px). The 16px mark inset holds: 6 pill +
-     10 play. Desktop keeps the compact cursor-scale pill above. */
+     pill up. A bigger label and mark for legibility at arm's length, and each button
+     takes the full finger target. Desktop keeps the compact cursor-scale pill above. */
   @media (pointer: coarse) {
     .pill {
-      gap: 4px;
       max-width: 360px;
-      padding: 6px 6px 6px 16px;
-      font-size: 17px;
+      padding: 6px 6px 6px var(--spacing-4);
+      font-size: var(--text-body);
     }
     .play {
-      padding: 12px 6px;
-      gap: 12px;
+      min-height: var(--grid-touch-target);
+      padding-right: var(--spacing-2);
+      gap: var(--spacing-3);
     }
     .play .mark {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
     }
     .hide {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 44px;
-      height: 44px;
-      font-size: 20px;
+      width: var(--grid-touch-target);
+      height: var(--grid-touch-target);
+      font-size: var(--text-lead);
     }
   }
 `;
-  var MARK_SVG = `<svg class="mark" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><rect x="16" width="8" height="8" fill="currentColor"/><rect x="8" y="8" width="8" height="8" fill="currentColor"/><rect y="16" width="8" height="8" fill="currentColor"/><rect x="16" y="16" width="8" height="8" fill="#978365"/><path d="M8 0v24M16 0v24M0 8h24M0 16h24" stroke="currentColor" stroke-width="1.25" fill="none"/></svg>`;
-  async function maybeMountPill(site, extract2) {
+  var MARK_SVG = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="13.7" y="6.5" width="18" height="18" rx="3.06" transform="rotate(4 22.7 15.5)" fill="#D9A43A"/><rect class="day" x="0.6" y="5.4" width="23.2" height="23.2" rx="3.944" transform="rotate(-5 12.2 17)" fill="#17161A"/><g class="night"><rect x="0.4747" y="4.2468" width="23.2" height="23.2" rx="3.944" transform="rotate(-6.2 12.0747 15.8468)" fill="#EDEAE2"/><rect x="0.6" y="5.4" width="23.2" height="23.2" rx="3.944" transform="rotate(-5 12.2 17)" fill="#0C0B10"/></g></svg>`;
+  async function maybeMountPill(site, extract2, life) {
     const disabled = await loadPillDisabled();
-    if (disabled[site] === true) return;
+    if (disabled[site] === true || life?.signal.aborted) return;
     const extraction = await extract2();
     if (!shouldMountPill(site, extraction, disabled)) return;
-    if (!document.body) return;
-    mountPill(site, extraction);
+    if (!document.body || life?.signal.aborted) return;
+    mountPill(site, extraction, life);
   }
-  function mountPill(site, extraction) {
+  function mountPill(site, extraction, life) {
     const host = document.createElement("div");
     host.setAttribute(
       "style",
@@ -359,10 +409,15 @@
       void (async () => {
         let reply;
         try {
+          const puzzle = life === void 0 ? extraction : await life.current();
+          if (puzzle?.ok !== true || life?.signal.aborted) {
+            unmount();
+            return;
+          }
           reply = await chrome.runtime.sendMessage({
             type: PLAY_REQUEST,
-            format: extraction.format,
-            document: extraction.document
+            format: puzzle.format,
+            document: puzzle.document
           });
         } catch {
           reply = { ok: false, reason: "network" };
@@ -406,11 +461,15 @@
         remountTimer = null;
       }
     };
-    hide.addEventListener("click", () => {
+    const unmount = () => {
       stopObserving();
       host.remove();
+    };
+    hide.addEventListener("click", () => {
+      unmount();
       void setPillDisabled(site, true);
     });
+    life?.signal.addEventListener("abort", unmount);
     render(IDLE_VIEW);
     document.body.appendChild(host);
     observer.observe(document.documentElement, {

@@ -54,6 +54,86 @@ class CrewPageModelTests {
         assertEquals(CrewPageModel.Load.FAILED, CrewPageModel("x", crews).also { it.reload() }.load)
     }
 
+    // Taking a puzzle out
+
+    private fun solved(id: String, at: String, may: Boolean = true) =
+        CrewPuzzleSolved(Sample.face(id), CrewSolve(60.0, listOf("maya"), others = 0), at, open = true, canRemovePuzzle = may)
+    private fun page(crew: Crew, vararg games: CrewPuzzleSolved, next: String? = null) =
+        CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/a"), games.toList(), next))
+    private val looseChange = CrewQuestion.Act.RemovePuzzle(CrewPuzzle("g1", "Loose Change"))
+
+    @Test
+    fun `taking a puzzle out asks first, then says so, and the list has it no longer`() = runTest {
+        val (new, old) = solved("g2", "2026-12-22T19:41:00.000Z") to solved("g1", "2026-12-01T19:41:00.000Z")
+        val model = open(solvedOnce)
+        server.page = page(solvedOnce, new, next = new.completedAt)
+        model.reload()
+        server.older = CrewsAnswer.Got(CrewGames(listOf(old), null))
+        model.older()
+        assertEquals(listOf(new, old), model.games?.games)
+
+        model.ask(looseChange)
+        val question = model.question!!
+        assertEquals(Copy.crews.confirm.removePuzzle.title(puzzle = "Loose Change", crew = "Sunday crew"), question.title)
+        assertEquals(emptyList<String>(), server.calls("takeOut"))
+        assertFalse(model.confirm(question))
+        assertEquals(listOf("takeOut g1 sun"), server.calls("takeOut"))
+        assertEquals(Copy.crews.said.puzzleRemoved(puzzle = "Loose Change"), said)
+        // The first page never had it, so only the press can have taken it off the list.
+        assertEquals(listOf(new), model.games?.games)
+    }
+
+    @Test
+    fun `a puzzle taken out in its room is gone from an older page too, which is not read again`() = runTest {
+        val (new, old) = solved("g2", "2026-12-22T19:41:00.000Z") to solved("g1", "2026-12-01T19:41:00.000Z")
+        val model = open(solvedOnce)
+        server.page = page(solvedOnce, new, next = new.completedAt)
+        model.reload()
+        server.older = CrewsAnswer.Got(CrewGames(listOf(old), null))
+        model.older()
+        asked.takeOut("g1", "sun")
+        model.reload()
+        assertEquals(listOf(new), model.games?.games)
+    }
+
+    @Test
+    fun `a puzzle that could not be taken out is said, and stays`() = runTest {
+        val model = open(solvedOnce)
+        server.page = page(solvedOnce, solved("g1", "2026-12-22T19:41:00.000Z"))
+        server.takenOut = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.FORBIDDEN))
+        model.ask(looseChange)
+        model.confirm(model.question!!)
+        assertEquals(Copy.crews.error.removePuzzle(puzzle = "Loose Change"), said)
+        assertEquals(listOf("g1"), model.games?.games?.map { it.face.gameId })
+    }
+
+    /** The crew's last solve is as it was when an older puzzle goes, and the floor is another all the same. */
+    @Test
+    fun `the floor is asked for again when a puzzle was taken out or added`() = runTest {
+        server.tiles[null] = tiles(listOf(stone))
+        val model = open(solvedOnce)
+        assertEquals(1, server.calls("tiles").size)
+        // From the finished room, over this page.
+        asked.takeOut("g9", "sun")
+        model.reload()
+        assertEquals(2, server.calls("tiles").size)
+        // By somebody else, seen in the list.
+        server.page = page(solvedOnce, solved("g1", "2026-12-22T19:41:00.000Z"))
+        repeat(2) { model.reload() }
+        assertEquals(3, server.calls("tiles").size)
+    }
+
+    @Test
+    fun `the last puzzle taken out leaves no floor`() = runTest {
+        server.tiles[null] = tiles(listOf(stone))
+        val model = open(solvedOnce)
+        assertNotNull(model.floor)
+        server.tiles[null] = tiles(emptyList())
+        server.page = page(Sample.crew())
+        model.reload()
+        assertNull(model.floor)
+    }
+
     // The floor
 
     private val stone = CrewStone(1, x = 12, y = -7, cols = 15, rows = 15)

@@ -83,9 +83,9 @@ class CrewVectorTests {
     fun thisReaderKnowsEveryFileOfTheFamily() {
         assertEquals(
             setOf(
-                "README.md", "names.json", "nearest.json", "placement.json", "standing.json", "table.json",
-                // The API's alone: what an invitation is, and who is asked.
-                "quiet.json", "state.json",
+                "README.md", "names.json", "nearest.json", "offered.json", "placement.json", "standing.json", "table.json",
+                // The API's alone: what an invitation is, who is asked, and who may take a puzzle out.
+                "quiet.json", "removing.json", "state.json",
                 // The API's alone: a solved puzzle as colours, and where each one lies.
                 "painting.json", "places.json", "stones.json",
                 // The session's, and :protocol's (CrewNotificationTests).
@@ -134,6 +134,21 @@ class CrewVectorTests {
             )
         }
         assertEquals(c.json["then"], json ?: JsonNull)
+    }
+
+    // MARK: - offered.json
+
+    @TestFactory
+    fun whichCrewsAPuzzleCanBeAddedTo_PROTOCOL12d() = run(cases("offered.json", "offered", setOf("offered")), 23) { c ->
+        val given = c.inside("given").also { it.only("you", "people", "crews", "roomCrewId") }
+        val people = given.each("people").map {
+            it.only("userId", "role", optional = setOf("late"))
+            RoomPerson(it.text("userId"), Role.valueOf(it.text("role").uppercase(java.util.Locale.ROOT)), isLate = it.flag("late"))
+        }
+        val offered = crewsToOffer(given.text("you"), people, given.textOrNull("roomCrewId"), given.each("crews").map(::crew))
+        assertEquals(
+            c.json["then"], JsonArray(offered.map { JsonObject(mapOf("crewId" to JsonPrimitive(it.crewId), "missing" to texts(it.missing))) }),
+        )
     }
 
     private fun crew(crew: Fields): CrewBrief {

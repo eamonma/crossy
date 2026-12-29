@@ -951,10 +951,6 @@ messages:
   crews.finish.keep:
     text: Make a crew
     note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
-  crews.finish.close:
-    text: Hide offer
-    platforms: [android]
-    note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
   crews.finish.name.title:
     text: Make a crew
     note: Heading of the dialog that makes a crew of the people who solved a puzzle.

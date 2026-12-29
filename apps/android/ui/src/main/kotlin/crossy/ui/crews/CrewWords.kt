@@ -82,8 +82,10 @@ object CrewWords {
     // MARK: Puzzles and time
 
     /** A puzzle's name, or its size where it has none. */
-    fun puzzle(face: CrewPuzzleFace): String =
-        face.title?.trim()?.takeIf { it.isNotEmpty() } ?: Copy.common.untitledRoom(cols = face.cols, rows = face.rows)
+    fun puzzle(face: CrewPuzzleFace): String = puzzle(face.title, cols = face.cols, rows = face.rows)
+
+    fun puzzle(title: String?, cols: Int, rows: Int): String =
+        title?.trim()?.takeIf { it.isNotEmpty() } ?: Copy.common.untitledRoom(cols = cols, rows = rows)
 
     /** How long a puzzle took, inside a sentence: "41 minutes", "1 hour 12 minutes". */
     fun time(seconds: Double): String {

@@ -4,6 +4,9 @@
 
 package crossy.ui
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.platform.testTag
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -164,19 +167,22 @@ class FinishedRoomTests {
         compose.onNodeWithText(Copy.endgame.moments.replayKept).assertDoesNotExist()
     }
 
-    /** The offer of a crew comes up under the list a moment later, and leaves the list less room. */
+    /** The offer of a crew comes a moment later, and moves nothing that is on the page. */
     @Test
-    fun theFootStaysInSight_whenTheListLosesRoom() {
+    fun theFootStaysWhereItIs_asWhatFollowsItComes() {
         var offers by mutableStateOf(false)
         val long = EndgameData.List(List(12) { WirePick("run", "run", 6.0 + it, 5.0, listOf(4), emptyList()) })
         show {
-            EndgameRoom(PUZZLE, long, roster, letters, GridGround.STUDIO, reduceMotion = true, Modifier.size(411.dp, 780.dp), foot = { if (offers) Box(Modifier.size(411.dp, 120.dp)) })
+            EndgameRoom(
+                PUZZLE, long, roster, letters, GridGround.STUDIO, reduceMotion = true, Modifier.size(411.dp, 780.dp),
+                after = if (offers) listOf(EndgameAfterRow(EndgameAfterRow.Kind.NEXT) { Box(Modifier.size(300.dp, 120.dp).testTag("offer")) }) else emptyList(),
+            )
         }
-        compose.onNodeWithText(Copy.endgame.moments.replayKept).assertIsDisplayed()
+        val foot = compose.onNodeWithText(Copy.endgame.moments.replayKept).assertIsDisplayed()
         offers = true
         compose.waitForIdle()
-        assertTrue(compose.onNodeWithText(Copy.endgame.moments.replayKept).getBoundsInRoot().bottom <= (780 - 56 - 120).dp)
-        compose.onNodeWithText(Copy.endgame.moments.replayKept).assertIsDisplayed()
+        foot.assertIsDisplayed()
+        assertTrue(compose.onNodeWithTag("offer").getUnclippedBoundsInRoot().top >= foot.getBoundsInRoot().bottom)
     }
 
     // MARK: The actions under the board

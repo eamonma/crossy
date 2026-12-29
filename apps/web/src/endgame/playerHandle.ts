@@ -12,13 +12,14 @@
 //                      already: nothing. With a word open, the log plays when the word closes.
 //   pause()            pause, as the play button does. With a word open: take that back.
 //   subscribe(fn)      fn(null) when row or state changed (play reports each row it passes, not
-//                      each frame); fn(touch) when the person did something. Returns a cancel.
+//                      each frame); fn(touch) when the person did something, before the fn(null)
+//                      for what it changed. Returns a cancel.
 //
 // Calls through the handle never emit touches, so a player that follows someone never echoes
 // them. Only the person's gestures do, each exactly one (the web's mapping):
 //
 //   press(row, state)    the play button and Space, a step button and a step key
-//   scrub(row)           a drag or the wheel on the log, once per row it reaches
+//   scrub(row)           a drag or the wheel on the log: as it takes hold, then once per row it reaches
 //   release(row, state)  the drag lifting, or the wheel settling
 //   browse(row)          a tap on a sentence or end row (or its key), Down and Up
 //   peekOpen             a word's view opening: a word row, a board tap, Enter, the clue list,

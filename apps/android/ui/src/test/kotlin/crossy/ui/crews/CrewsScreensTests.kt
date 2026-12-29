@@ -200,7 +200,7 @@ class CrewsScreensTests {
     private fun showPage(crew: Crew, games: List<CrewPuzzleSolved> = emptyList(), fontScale: Float = 1f) {
         server.crewList = CrewsAnswer.Got(listOf(crew))
         server.page = CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/a"), games, null))
-        show(fontScale) { CrewPageScreen("sun", model, { opened += it }, { opened += "wait $it" }, { opened += "start $it" }, { opened += it }, { opened += "home" }) }
+        show(fontScale) { CrewPageScreen("sun", model, { opened += it }, { gameId, at -> opened += "$gameId $at" }, { opened += "wait $it" }, { opened += "start $it" }, { opened += it }, { opened += "home" }) }
     }
 
     @Test
@@ -216,7 +216,7 @@ class CrewsScreensTests {
         val made = Sample.crew("made", name = null, people = listOf(Sample.priya))
         server.made = CrewsAnswer.Got(made)
         server.page = CrewsAnswer.Got(CrewPage(made, CrewLink("https://crossy.party/crew/a"), emptyList(), null))
-        show { CrewPageScreen(NEW_CREW, model, {}, {}, { opened += "start $it" }, { opened += it }, {}) }
+        show { CrewPageScreen(NEW_CREW, model, {}, { _, _ -> }, {}, { opened += "start $it" }, { opened += it }, {}) }
         compose.onNodeWithText(Copy.crews.new).assertIsDisplayed()
         compose.onNodeWithText(Copy.crews.page.startFirst).performScrollTo().performClick()
         compose.onNodeWithContentDescription(Copy.crews.settings.title).performClick()
@@ -352,7 +352,7 @@ class CrewsScreensTests {
         compose.onNodeWithText("You, Maya Lindqvist, and Theo Adeyemi").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(Copy.crews.page.start).performScrollTo().assertIsDisplayed()
         compose.onNode(hasText("Small Hours") and hasClickAction()).performScrollTo().performClick()
-        assertEquals(listOf("s"), opened)
+        assertEquals("and when it was solved, so its room opens finished", listOf("s 2026-12-20T20:00:00.000Z"), opened)
     }
 
     // MARK: The link

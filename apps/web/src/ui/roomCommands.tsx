@@ -3,8 +3,9 @@
 // (showRoomActions: ongoing, synced, not a spectator), End game for the host only (isHost);
 // Check takes the toolbar's squares-left state and its solo-or-company path; the invite rows
 // stand where the Share popover's do and carry its one link, so a solved room's copy and Share…
-// pass on the solve's share link, never the invite. Pure: the toolbar passes its derived state
-// and handlers.
+// pass on the solve's share link, never the invite. Show on a TV stands where the room's door has
+// it, and Party mode, which its dialog offers, has a row only where that one is not. Pure: the
+// toolbar passes its derived state and handlers.
 import { Copy } from "@crossy/copy/web";
 import {
   CheckCircledIcon,
@@ -14,6 +15,7 @@ import {
   Link2Icon,
   Share1Icon,
 } from "@radix-ui/react-icons";
+import { TvMinimal } from "lucide-react";
 import type { GameStatus } from "@crossy/protocol";
 import type { SyncState } from "../store/gameStore";
 import { emptyCellsHint, showRoomActions } from "./roomActions";
@@ -60,6 +62,8 @@ export interface RoomCommandInput {
     copy: (value: string, what: CopiedWhat) => void;
     /** Open the browser's share sheet with `url`. */
     share: (url: string) => void;
+    /** Open the toolbar's Show on a TV dialog. Absent where the room cannot be shown on a TV. */
+    showOnTv?: (() => void) | undefined;
     /** Absent where the toolbar has no party row. */
     party?: (() => void) | undefined;
   };
@@ -129,7 +133,16 @@ export function roomCommands(input: RoomCommandInput): Command[] {
       run: () => passOn(on.share),
     },
   ];
-  if (on.party !== undefined) {
+  if (on.showOnTv !== undefined) {
+    commands.push({
+      id: "room.showOnTv",
+      label: Copy.remote.tv.show,
+      keywords: words(Copy.command.game.showOnTvKeywords),
+      icon: <TvMinimal />,
+      group,
+      run: on.showOnTv,
+    });
+  } else if (on.party !== undefined) {
     commands.push({
       id: "room.party",
       label: Copy.command.game.party,

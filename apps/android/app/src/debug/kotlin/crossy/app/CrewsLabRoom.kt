@@ -8,6 +8,7 @@ import crossy.protocol.Board
 import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.EndgameWire
+import crossy.protocol.GameEnding
 import crossy.protocol.GameStatus
 import crossy.protocol.Participant
 import crossy.protocol.PlayerConnectedMessage
@@ -30,6 +31,9 @@ internal class CrewsLabRoom(
     assets: AssetManager, people: List<String>, fixtures: FixtureCrews, private val isFinished: Boolean, isLate: Boolean = false,
     /** Somebody has solved a third of it already, and everyone is in. */
     isUnderWay: Boolean = false,
+    /** Opened as a room is on a slow line: the first answer now, the play log after a second and a half, and the
+     *  welcome after four and a half. */
+    private val isSlow: Boolean = false,
 ) {
     private val ids = listOf(FixtureCrews.YOU) + people
     private val root = ids.foldIndexed(assets.open("endgame/four.json").bufferedReader().readText()) { i, text, id ->
@@ -47,12 +51,16 @@ internal class CrewsLabRoom(
     private val keystrokes = root.getValue("keystrokes").toString()
     private val picks = root.getValue("picks").toString()
     val endgame = EndgameHost(
-        keystrokes = { if (isLate) RouteResult.Forbidden else RouteResult.Ok(EndgameWire.readKeystrokes(keystrokes)!!) },
-        picks = { EndgameWire.readPicksResponse(picks)?.let { RouteResult.Ok(it) } ?: RouteResult.Absent },
+        keystrokes = { if (isSlow) delay(1_500); if (isLate) RouteResult.Forbidden else RouteResult.Ok(EndgameWire.readKeystrokes(keystrokes)!!) },
+        picks = {
+            EndgameWire.readPicksResponse(picks)?.let { RouteResult.Ok(it.copy(personalities = FixturePersonalities.of(EndgameWire.readKeystrokes(keystrokes)!!.events))) } ?: RouteResult.Absent
+        },
     )
 
     /** Who put each square right first, as the server's analysis says. */
     val analysis = RoomAnalysis(EndgameWire.readKeystrokes(keystrokes)!!.events.filter { it.first }.associate { it.cell to it.userId })
+
+    private lateinit var welcome: ServerMessage
 
     val store = GameStore().also { store ->
         val letters = HashMap<Int, String>()
@@ -73,11 +81,21 @@ internal class CrewsLabRoom(
             cells = List(puzzle.rows * puzzle.cols) { i -> Cell(letters[i], writers[i].takeIf { i in letters }) },
             checkedWrongCells = emptyList(), checkCount = 0, participants = seats, cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
         )
-        store.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity(FixtureCrews.YOU, Role.HOST), board)))
+        welcome = ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity(FixtureCrews.YOU, Role.HOST), board))
+        if (isSlow) {
+            store.seedRoster(seats.map { it.copy(connected = false) })
+            store.seed(if (isFinished) GameEnding.of(board.completedAt, null) else GameEnding.Unsaid)
+        } else {
+            store.receive(welcome)
+        }
     }
 
     /** The others come in one at a time, the last of them never. */
     suspend fun fill() {
+        if (isSlow) {
+            delay(4_500)
+            store.receive(welcome)
+        }
         if (isFinished) return
         for (seat in seats.drop(1).dropLast(1)) {
             delay(1_500)

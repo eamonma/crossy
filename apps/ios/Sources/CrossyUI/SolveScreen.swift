@@ -1303,7 +1303,7 @@ public struct SolveScreen: View {
     private var factsContent: RoomFactsContent {
         RoomFactsContent.make(
             roomName: RoomFactsContent.roomLabel(
-                name: roomName, cols: puzzle.cols, rows: puzzle.rows),
+                name: roomName, puzzleTitle: puzzleTitle, cols: puzzle.cols, rows: puzzle.rows),
             puzzleTitle: puzzleTitle,
             puzzleAuthor: puzzleAuthor,
             puzzleDate: puzzleDate,
@@ -2273,7 +2273,10 @@ public struct SolveScreen: View {
         let now = Date().timeIntervalSinceReferenceDate
         let members = Dictionary(
             store.participants.map {
-                ($0.userId, FlareMember(name: $0.displayName, wireColor: $0.color))
+                (
+                    $0.userId,
+                    FlareMember(name: $0.displayName, wireColor: $0.color, avatarUrl: $0.avatarUrl)
+                )
             },
             uniquingKeysWith: { first, _ in first })
         let context = FlareContext(

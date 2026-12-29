@@ -85,6 +85,12 @@ class CrewsElsewhereTests {
         val again = ProtocolJson.encodeToString(GameView.serializer(), read)
         assertEquals(read, ProtocolJson.decodeFromString(GameView.serializer(), again))
         for (nothing in listOf("null", "\"c-1\"")) assertNull(read(nothing).crew, nothing)
+        assertEquals(false, read.crew?.canRemovePuzzle, "a server that has no way to")
+        for ((said, may) in listOf("true" to true, "false" to false, "null" to false)) {
+            val sent = read("""{"crewId":"c-1","name":null,"people":[$person],"canRemovePuzzle":$said}""")
+            assertEquals(may, sent.crew?.canRemovePuzzle, said)
+            assertEquals(sent, ProtocolJson.decodeFromString(GameView.serializer(), ProtocolJson.encodeToString(GameView.serializer(), sent)))
+        }
     }
 
     // MARK: - Errors

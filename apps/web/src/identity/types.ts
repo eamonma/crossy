@@ -21,8 +21,8 @@ export interface IdentitySession {
    */
   nameSuggestion?: string | null;
   /**
-   * The signed-in user's profile picture from /me, initially seeded from OAuth metadata.
-   * A null URL or a failed image load leaves the initial in the reserved avatar box.
+   * The signed-in user's profile picture, from GET /me alone: null until it answers, and null when
+   * the account has none. A null URL or a failed image load leaves the initial in the avatar box.
    */
   avatarUrl: string | null;
   /**

@@ -32,7 +32,11 @@ const POPUP_ONLY = [
 ];
 
 describe("the content scripts' words", () => {
-  for (const script of ["content.ts", "nyt/content.ts"])
+  for (const script of [
+    "content.ts",
+    "nyt/content.ts",
+    "cells-words/content.ts",
+  ])
     it(`${script} carries the pill and its refusals, not the popup`, async () => {
       const js = await bundle(script);
       expect(js).toContain(JSON.stringify(Copy.pill.play));
@@ -41,11 +45,12 @@ describe("the content scripts' words", () => {
         expect(js, text).not.toContain(JSON.stringify(text));
     });
 
-  it("the PuzzleMe frame script, which never shows a pill, carries no words", async () => {
-    const js = await bundle("amuselabs/content.ts");
-    expect(js).not.toContain(JSON.stringify(Copy.pill.play));
-    expect(js).not.toContain("Intl.");
-  });
+  for (const script of ["amuselabs/content.ts", "auth/email-content.ts"])
+    it(`${script}, which never shows a pill, carries no words`, async () => {
+      const js = await bundle(script);
+      expect(js).not.toContain(JSON.stringify(Copy.pill.play));
+      expect(js).not.toContain("Intl.");
+    });
 });
 
 // The options page's local-development section (point the extension at a local stack) exists only

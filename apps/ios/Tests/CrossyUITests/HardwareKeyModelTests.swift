@@ -8,8 +8,8 @@ import CrossyStore
 // The hardware keyboard's actions on the selection model (design/solve/ACCESSIBILITY.md
 // A8): the rules the vectors do not reach. An arrow across the axis toggles in place
 // (root DESIGN.md section 5, the web's arrow()), a terminal room stays explorable while
-// it refuses mutation (the web's frozen rule), a rebus entry opens, grows, is written or
-// cancelled from the keyboard (design/solve/REBUS.md R3, R11 to R13), and the
+// it refuses mutation (the web's frozen rule), a rebus entry opens, grows and is
+// written from the keyboard (design/solve/REBUS.md R3, R11 to R13), and the
 // room's own surfaces (the fan, the clue list) are the room's to close, not the model's.
 
 @MainActor
@@ -153,31 +153,47 @@ final class HardwareKeyModelTests: XCTestCase {
         XCTAssertEqual(h.model.selection, GridSelection(cell: 1, isAcross: true))
     }
 
-    func test_R3_insertOpensAnEntry_escapeCancelsIt_sendingNothing_R12() {
-        let h = Harness(puzzle: puzzle)
-        XCTAssertTrue(h.key(.insert))
-        h.key(.character("a"))
-        h.key(.character("b"))
-        XCTAssertTrue(h.key(.escape))
-        XCTAssertFalse(h.model.isRebusActive)
-        XCTAssertTrue(h.places.isEmpty)
-        XCTAssertTrue(h.clears.isEmpty)
-        XCTAssertEqual(h.model.selection, GridSelection(cell: 0, isAcross: true))
+    func test_R12_escapeWritesTheEntryAndStepsOn_inInkOrPencil() {
+        for pencil in [false, true] {
+            let h = Harness(puzzle: puzzle)
+            h.values[0] = "HEART"
+            if pencil { h.key(.character(".")) }
+            XCTAssertTrue(h.key(.insert))
+            h.key(.character("s"))
+            h.key(.character("p"))
+            XCTAssertTrue(h.key(.escape))
+            XCTAssertFalse(h.model.isRebusActive)
+            XCTAssertEqual(h.places.map(\.value), ["SP"])
+            XCTAssertEqual(h.places.map(\.cell), [0])
+            XCTAssertEqual(h.places.map(\.pencil), [pencil])
+            XCTAssertEqual(h.model.selection, GridSelection(cell: 1, isAcross: true))
+            XCTAssertEqual(h.model.rebusWrites, 1)
+        }
     }
 
-    func test_R12_escapeOverAFilledSquareLeavesItHoldingWhatItHeld() {
+    func test_R14_escapeOnAnUnchangedOrEmptiedEntryWritesNothing_theCursorInPlace() {
+        for emptied in [false, true] {
+            let h = Harness(puzzle: puzzle)
+            h.values[0] = "HEART"
+            h.key(.escape)
+            if emptied { h.key(.backspace) }
+            XCTAssertTrue(h.key(.escape))
+            XCTAssertFalse(h.model.isRebusActive)
+            XCTAssertTrue(h.places.isEmpty)
+            XCTAssertTrue(h.clears.isEmpty)
+            XCTAssertEqual(h.values[0], "HEART")
+            XCTAssertEqual(h.model.selection, GridSelection(cell: 0, isAcross: true))
+        }
+    }
+
+    func test_R17_escapeInAFrozenRoomClosesTheEntryWritingNothing() {
         let h = Harness(puzzle: puzzle)
-        h.values[0] = "HEART"
         h.key(.escape)
-        XCTAssertEqual(h.model.rebus?.letters, "HEART")
-        h.key(.character("s"))
-        h.key(.character("p"))
+        h.key(.character("a"))
+        h.frozen = true
         XCTAssertTrue(h.key(.escape))
         XCTAssertFalse(h.model.isRebusActive)
         XCTAssertTrue(h.places.isEmpty)
-        XCTAssertTrue(h.clears.isEmpty)
-        XCTAssertEqual(h.values[0], "HEART")
-        XCTAssertEqual(h.model.selection, GridSelection(cell: 0, isAcross: true))
     }
 
     func test_R3_escapeOnAnUntouchedEntrySendsNothing_R16() {

@@ -79,10 +79,13 @@ import crossy.app.liveroom.liveRoomFacts
 import crossy.app.notifications.NotificationsInApp
 import crossy.protocol.AnalysisView
 import crossy.protocol.ClientPuzzle
+import crossy.protocol.ClueName
+import crossy.protocol.Crew
 import crossy.protocol.CrewBrief
 import crossy.protocol.CreateGameRequest
 import crossy.protocol.CrewNotification
 import crossy.protocol.ErrorCode
+import crossy.protocol.GameEnding
 import crossy.protocol.GameSummary
 import crossy.protocol.GameView
 import crossy.protocol.JoinedSlop
@@ -132,6 +135,7 @@ import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
 import crossy.ui.RosterAvatars
 import crossy.ui.rememberSolveHapticPlayer
+import crossy.ui.roomName
 import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
 import crossy.ui.SelfPuck
@@ -149,6 +153,7 @@ import crossy.ui.AccountProvider
 import crossy.ui.AppVersion
 import crossy.ui.displayNameErrorCopy
 import crossy.ui.around.AroundRoom
+import crossy.ui.asks.AskHomeModel
 import crossy.ui.copy.Copy
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -156,15 +161,18 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import crossy.ui.asks.LocalAskDismissals
 import crossy.ui.crews.CrewBanner
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewDestination
 import crossy.ui.crews.CrewFinishRoom
+import crossy.ui.crews.CrewRoom
 import crossy.ui.crews.CrewLinkSheet
 import crossy.ui.crews.CrewLinkSignIn
 import crossy.ui.crews.CrewSaidBars
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsOnRooms
+import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.NewGameSheet
 import crossy.ui.crews.NewGameModel
 import crossy.ui.crews.NextGame
@@ -231,24 +239,25 @@ internal sealed interface Screen {
         // the socket's welcome lands. Empty for the demo room (no REST view) and for a code-join with
         // no view yet; the welcome remains the authority and overwrites it (GameStore.seedRoster).
         val roster: List<Participant> = emptyList(),
-        // The tapped card's terminal facts (the seeded-birth rule, DESIGN.md §4, §12; mirrors iOS
-        // RoomArrivalSeed): a solved card carries completedAt, a host-ended card carries abandonedAt,
-        // both mutually exclusive. The store seeds the terminal status from them at birth so a done
-        // room retires its key deck from the first frame. Null for a code-join, a freshly started
-        // game, and the demo room (no card); the welcome remains the authority.
-        val completedAt: String? = null,
-        val abandonedAt: String? = null,
+        // Whether the game is over, as its first answer said it or whatever was pressed to come here did (the
+        // seeded-birth rule, DESIGN.md §4, §12). The store is born with it, so a room that is over opens
+        // finished; the welcome remains the authority.
+        val ending: GameEnding = GameEnding.Ongoing,
         // How the room was opened: as it stands, or (Watch replay) with its replay playing from the
         // top. The endgame takes it once.
         val opening: RoomOpening = RoomOpening.ROOM,
         // Where back goes: the page the room was opened from.
         val from: Screen = Shell,
-        // The crew the room is of, for somebody in it.
-        val crew: CrewBrief? = null,
+        // The crew the room is of, for somebody in it, and who had come when the room was opened.
+        val crew: CrewRoom = CrewRoom(),
+        // The puzzle's title, where it has one.
+        val puzzleTitle: String? = null,
         // How the person came in, where it was from their crews.
         val arrival: CrewsArrival? = null,
         // The waiting room this room has grown out of left its board where it stands.
         val landing: RoomLanding? = null,
+        // The clue somebody was asked about, for the room to open on (design/solve/ASKING.md A18).
+        val askedAbout: ClueName? = null,
     ) : Screen
 
     /** A crew's page, over Rooms. */
@@ -298,15 +307,16 @@ internal fun Screen.backDestination(): Screen? = when (this) {
 internal enum class ShellTab { ROOMS, PUZZLES }
 
 /** The REST game view's membership as a seed roster (mirrors iOS RoomMapping.roster): each member is
- *  the roster, not presence, so it seeds not-yet-heard-from (`connected = false`) with no display name
- *  or wire color (the view carries neither); the players pill falls back to the identity-hash color,
- *  the same fallback RoomBar already uses. The welcome overwrites all of it when it lands. */
-private fun GameView.seedRoster(): List<Participant> =
+ *  the roster, not presence, so it seeds not-yet-heard-from (`connected = false`). Their names and colours
+ *  come with the view once the game is over (§12), which is what draws a finished board before the welcome;
+ *  while it is being solved the players pill falls back to the identity-hash color, the same fallback RoomBar
+ *  already uses. The welcome overwrites all of it when it lands. */
+internal fun GameView.seedRoster(): List<Participant> =
     members.map {
         Participant(
             userId = it.userId,
-            displayName = "",
-            color = "",
+            displayName = it.displayName.orEmpty(),
+            color = it.color.orEmpty(),
             role = it.role,
             connected = false,
             avatarUrl = it.avatarUrl,
@@ -384,6 +394,7 @@ fun CrossyApp(
     val plan = rememberPlanModel(session)
     val slop = rememberSlopModel(session, plan)
     val account = remember(crews, plan, slop) { AccountModels(crews, plan, slop) }
+    val asks = rememberAsksInApp(session, phone.notifications, isHome = standsOn == CrewsScreen.Home, isSignedIn = me != null)
     // Who is signed in, and so whose crews these are, or nobody.
     fun signedInAs(next: MeResponse?) {
         me = next
@@ -474,33 +485,34 @@ fun CrossyApp(
         }
     }
 
-    // Build a Room screen from a REST game view plus the tapped card's terminal facts (null for a
-    // code-join, a freshly started game, or the demo room): the one place the room-open payload is
-    // assembled, so every path (a room card, a join, a puzzle start) births the store the same way.
+    // Build a Room screen from a REST game view plus what was known of its end where it was pressed (a card, a
+    // crew's solved row, a puzzle on its table): the one place the room-open payload is assembled, so every
+    // path (a room card, a join, a puzzle start) births the store the same way.
     fun openRoom(
         view: GameView,
-        completedAt: String?,
-        abandonedAt: String?,
+        known: GameEnding = GameEnding.Unsaid,
         opening: RoomOpening = RoomOpening.ROOM,
         from: Screen = Screen.Shell,
         arrival: CrewsArrival? = null,
         landing: RoomLanding? = null,
+        askedAbout: ClueName? = null,
     ) {
         screen = Screen.Room(
             puzzle = view.puzzle,
-            name = view.name,
+            name = roomName(view.name, view.puzzleTitle),
             demo = false,
             gameId = view.gameId,
             wsUrl = view.session.ws,
             inviteCode = view.inviteCode,
             roster = view.seedRoster(),
-            completedAt = completedAt,
-            abandonedAt = abandonedAt,
+            ending = view.ending.since(known),
             opening = opening,
             from = from,
-            crew = view.crew,
+            crew = CrewRoom.of(view),
+            puzzleTitle = view.puzzleTitle,
             arrival = arrival,
             landing = landing,
+            askedAbout = askedAbout,
         )
     }
 
@@ -508,19 +520,22 @@ fun CrossyApp(
     suspend fun openOwnGame(gameId: String): String? =
         runCatching { session.api.game(gameId) }.fold(
             onSuccess = {
-                openRoom(it, completedAt = null, abandonedAt = null, from = screen)
+                openRoom(it, from = screen)
                 null
             },
             onFailure = { if (it is CancellationException) throw it else it.arrivalFailure().sentence },
         )
     // A room by its id alone, from a crew: its view first, then the room.
-    fun openGame(gameId: String, arrival: CrewsArrival = CrewsArrival.JOINED) {
-        // Already in: its notification was still up.
-        if ((screen as? Screen.Room)?.gameId == gameId) return
+    fun openGame(gameId: String, arrival: CrewsArrival? = CrewsArrival.JOINED, known: GameEnding = GameEnding.Unsaid, askedAbout: ClueName? = null) {
+        // Already in: its notification was still up. The room only goes to the clue.
+        if ((screen as? Screen.Room)?.gameId == gameId) {
+            askedAbout?.let { asks.room(gameId)?.land(it) }
+            return
+        }
         val from = screen.takeIf { it is Screen.Crew || it is Screen.CrewFloor } ?: Screen.Shell
         scope.launch {
             runCatching { session.api.game(gameId) }
-                .onSuccess { openRoom(it, completedAt = null, abandonedAt = null, from = from, arrival = arrival) }
+                .onSuccess { openRoom(it, known, from = from, arrival = arrival, askedAbout = askedAbout) }
                 .onFailure {
                     from.floor?.comeBack()
                     if (it !is CancellationException) crews.say(it.arrivalFailure().sentence)
@@ -578,6 +593,13 @@ fun CrossyApp(
             tab = ShellTab.ROOMS
             screen = Screen.Shell
         }
+        asks.leads(
+            onOpen = { gameId, clue ->
+                joinPrefill = null
+                openGame(gameId, arrival = null, askedAbout = clue)
+            },
+            say = { crews.say(it) },
+        )
     }
 
     // A press on an invitation's notification (PROTOCOL.md section 12d): its puzzle's room opens, or the
@@ -595,6 +617,13 @@ fun CrossyApp(
                 is CrewNotification.Answer.NotNow -> Unit
             }
         }
+    }
+    // A press on the notification of somebody who asked about a clue: in by the ask, and the room on the clue.
+    val pressedAsk = phone.notifications.pendingAsk
+    LaunchedEffect(pressedAsk, isIn) {
+        if (pressedAsk == null || !isIn) return@LaunchedEffect
+        phone.notifications.took(pressedAsk)
+        scope.launch { asks.home.open(pressedAsk.gameId, pressedAsk.clue) }
     }
     // A press on the notification of the room this phone had left leads back into it.
     val leftRoom = away.rooms.pressed
@@ -691,7 +720,7 @@ fun CrossyApp(
                         ground = ground,
                         tab = tab,
                         onTabChange = { tab = it },
-                        onOpenGame = { view, completedAt, abandonedAt, opening -> openRoom(view, completedAt, abandonedAt, opening) },
+                        onOpenGame = { view, known, opening -> openRoom(view, known, opening) },
                         onJoin = { joinPrefill = "" },
                         onCreate = { screen = Screen.Create },
                         onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
@@ -713,6 +742,7 @@ fun CrossyApp(
                         slop = SlopOnPuzzles(slop, onAsk = ::askSlop, onRoom = { openWait(it) }, onGame = { openGame(it) }),
                         plan = plan,
                         planStands = PlanCardPlace.stands(standsOn, crews.standing),
+                        asks = asks.home,
                     )
                     joinPrefill?.let { prefill ->
                         JoinHost(
@@ -720,8 +750,7 @@ fun CrossyApp(
                             ground = ground,
                             prefill = prefill,
                             onClose = { joinPrefill = null },
-                            // A code-join has no card, so no terminal seed (iOS passes nil).
-                            onJoined = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
+                            onJoined = { view -> openRoom(view) },
                         )
                     }
                     }
@@ -752,14 +781,14 @@ fun CrossyApp(
                     Screen.Create -> CreateHost(
                         session = session,
                         onBack = { screen = Screen.Shell },
-                        // A freshly created game is ongoing, so no terminal seed.
-                        onCreated = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
+                        onCreated = { view -> openRoom(view, GameEnding.Ongoing) },
                     )
 
                     is Screen.Crew -> CrewHost(
                         crewId = s.crewId,
                         crews = crews,
                         onRoom = { openGame(it) },
+                        onSolved = { gameId, at -> openGame(gameId, known = GameEnding.Completed(at)) },
                         onWait = ::openCrewWait,
                         onStart = { choosePuzzle(NextGame(crewId = it)) },
                         onHome = { screen = Screen.Shell },
@@ -768,7 +797,7 @@ fun CrossyApp(
                     )
 
                     is Screen.CrewFloor -> CrewFloorScreen(
-                        s.crewId, crews, s.stage, onRoom = { openGame(it) }, onBack = { screen = Screen.Crew(s.crewId) },
+                        s.crewId, crews, s.stage, onSolved = { gameId, at -> openGame(gameId, known = GameEnding.Completed(at)) }, onBack = { screen = Screen.Crew(s.crewId) },
                     )
 
                     is Screen.SlopAsk -> SlopAskScreen(
@@ -779,11 +808,11 @@ fun CrossyApp(
                         s.roomId, slop, session,
                         onLeave = { screen = s.from },
                         onRoom = { view, start ->
-                            openRoom(view, completedAt = null, abandonedAt = null, from = s.from, landing = RoomLanding(start))
+                            openRoom(view, GameEnding.Ongoing, from = s.from, landing = RoomLanding(start))
                         },
                     )
 
-                    is Screen.Room -> RoomHost(
+                    is Screen.Room -> CompositionLocalProvider(LocalAskDismissals provides asks.dismissals) { RoomHost(
                         session = session,
                         factory = factory,
                         puzzle = s.puzzle,
@@ -795,23 +824,24 @@ fun CrossyApp(
                         inviteCode = s.inviteCode,
                         // The seeded-birth roster from the REST view (empty for the demo room).
                         roster = s.roster,
-                        // The tapped card's terminal facts, seeded into the store at birth (null for a
-                        // join / start / demo).
-                        completedAt = s.completedAt,
-                        abandonedAt = s.abandonedAt,
+                        ending = s.ending,
                         opening = s.opening,
                         // The personal five (null -> the protocol defaults): read at room entry.
                         reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
-                        crew = s.crew,
+                        crew = s.crew.crew?.brief,
                         arrival = s.arrival,
                         landing = s.landing,
                         crewFinish = remember(crews, s.gameId, s.crew) {
-                            s.gameId?.let { CrewFinishRoom(crews, it, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
+                            s.gameId?.let { CrewFinishRoom(crews, it, s.puzzleTitle, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
                         },
                         away = away,
+                        asks = asks,
+                        crews = crews.known,
+                        isGuest = me?.isAnonymous == true,
+                        askedAbout = s.askedAbout,
                         onExit = { screen = s.from },
                         onHeldInvite = if (saidInvite == null) null else ({ screen = Screen.Shell }),
-                    )
+                    ) }
                 }
             }
         }
@@ -822,6 +852,7 @@ fun CrossyApp(
             exit = fadeOut(),
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp),
         ) { HeldInviteBar(onJoin = { screen = Screen.Shell }) }
+        AskUndoOverPages(asks.dismissals, isRoom = screen is Screen.Room)
         notificationAsk?.let { reason ->
             fun answered() {
                 notificationAsk = null
@@ -893,7 +924,7 @@ private fun SignedInShell(
     ground: GridGround,
     tab: ShellTab,
     onTabChange: (ShellTab) -> Unit,
-    onOpenGame: (GameView, String?, String?, RoomOpening) -> Unit,
+    onOpenGame: (GameView, GameEnding, RoomOpening) -> Unit,
     onJoin: () -> Unit,
     onCreate: () -> Unit,
     onOpenDemo: () -> Unit,
@@ -905,6 +936,7 @@ private fun SignedInShell(
     slop: SlopOnPuzzles,
     plan: PlanModel,
     planStands: Boolean,
+    asks: AskHomeModel,
 ) {
     val scope = rememberCoroutineScope()
     ShellFrame(tab, onTabChange, crews.model, plan, planStands) { selected ->
@@ -925,12 +957,12 @@ private fun SignedInShell(
                     onOpenMaking = { crew, making -> scope.launch { crews.model.enter(making, crew.crewId) } },
                     onStart = crews.onStart,
                 ),
+                asks = asks,
             )
             ShellTab.PUZZLES -> PuzzlesHost(
                 session = session,
                 ground = ground,
-                // A puzzle start creates an ongoing game, so no terminal seed.
-                onStarted = { view -> onOpenGame(view, null, null, RoomOpening.ROOM) },
+                onStarted = { view -> onOpenGame(view, GameEnding.Ongoing, RoomOpening.ROOM) },
                 onCreate = onCreate,
                 playIntent = playIntent,
                 onPlayIntentSettled = onPlayIntentSettled,
@@ -1257,17 +1289,17 @@ internal fun Throwable.startFailureSentence(): String = ArrivalCopy.puzzleStartF
 private fun RoomsHost(
     session: AppSession,
     ground: GridGround,
-    onOpenGame: (GameView, String?, String?, RoomOpening) -> Unit,
+    onOpenGame: (GameView, GameEnding, RoomOpening) -> Unit,
     onJoin: () -> Unit,
     onCreate: () -> Unit,
     onOpenDemo: () -> Unit,
     me: MeResponse?,
     onOpenSettings: () -> Unit,
     crews: CrewsOnRooms,
+    asks: AskHomeModel,
 ) {
     val context = LocalContext.current
-    val avatars = rememberAvatarImageCache()
-    val selfAvatar = rememberAvatarBitmap(avatars, me?.avatarUrl)
+    val selfAvatar = LocalCrewAvatars.current.bitmap(me?.avatarUrl)
     val scope = rememberCoroutineScope()
     // The shelf's shape at its last load, read once as this host starts, so the first load draws
     // that many loading cards (docs/design/loading.md rule 4); each landed first page rewrites it.
@@ -1298,7 +1330,7 @@ private fun RoomsHost(
     fun open(summary: GameSummary, opening: RoomOpening) {
         scope.launch {
             runCatching { session.api.game(summary.gameId) }
-                .onSuccess { onOpenGame(it, summary.completedAt, summary.abandonedAt, opening) }
+                .onSuccess { onOpenGame(it, GameEnding.of(summary.completedAt, summary.abandonedAt), opening) }
                 .onFailure { rooms.say(it.arrivalFailure()) }
         }
     }
@@ -1321,6 +1353,7 @@ private fun RoomsHost(
         onRefresh = {
             scope.launch { rooms.refresh() }
             scope.launch { crews.model.reload() }
+            scope.launch { asks.read() }
         },
         onLoadMore = { scope.launch { rooms.more() } },
         onJoinByCode = onJoin,
@@ -1328,6 +1361,7 @@ private fun RoomsHost(
         onOpenDemo = onOpenDemo,
         rememberedShape = rememberedShape,
         crews = crews,
+        asks = asks,
         dev = devAffordances,
     )
 }
@@ -1816,8 +1850,7 @@ private fun RoomHost(
     wsUrl: String?,
     inviteCode: String?,
     roster: List<Participant>,
-    completedAt: String?,
-    abandonedAt: String?,
+    ending: GameEnding,
     opening: RoomOpening,
     reactionEmojis: List<String>,
     crew: CrewBrief?,
@@ -1825,6 +1858,10 @@ private fun RoomHost(
     landing: RoomLanding?,
     crewFinish: CrewFinishRoom?,
     away: LiveRoomsInApp,
+    asks: AsksInApp,
+    crews: List<Crew>,
+    isGuest: Boolean,
+    askedAbout: ClueName?,
     onExit: () -> Unit,
     onHeldInvite: (() -> Unit)?,
 ) {
@@ -1848,16 +1885,14 @@ private fun RoomHost(
             speed = endgameSpeed,
         )
     }
-    // The store is born, then seeded with the tapped card's facts BEFORE the socket dials, so the
+    // The store is born, then seeded with what the first answer said BEFORE the socket dials, so the
     // players pill stands at its true width and a done room retires its deck from the first frame
     // (the seeded-birth rule, DESIGN.md §4, §12; mirrors RealRoom.init). Each seed gates itself to
-    // `connecting`, so the welcome always wins; an empty roster and null terminal facts (the demo
-    // room, a join, a fresh start) are no-ops. Solved seeds completed, host-ended seeds abandoned;
-    // the two are mutually exclusive, so the branches never both fire.
+    // `connecting`, so the welcome always wins; an empty roster and a game that is not over are no-ops.
     val store = remember(puzzle) {
         GameStore().apply {
             if (roster.isNotEmpty()) seedRoster(roster)
-            if (completedAt != null) seedCompleted(completedAt) else if (abandonedAt != null) seedAbandoned(abandonedAt)
+            seed(ending)
         }
     }
     // The kicked terminal (PROTOCOL.md §6): the store hands the notice off here and the composition
@@ -1875,6 +1910,14 @@ private fun RoomHost(
     // The room's notice (RoomNotice): what End game, remove and the share card say when they fail after
     // their sheet or button is gone, and the Copy link confirmation below Android 13. RoomScreen shows it.
     val notices = remember(puzzle) { RoomNoticeModel(scope) }
+    // Making the crew for this game put the last puzzle in it, and New game has gone.
+    val lastPuzzle = remember(gameId) { crewFinish?.crews?.takeRoomLine() }
+    LaunchedEffect(notices, lastPuzzle) {
+        if (lastPuzzle == null) return@LaunchedEffect
+        delay(900)
+        notices.post(RoomNotice.lastPuzzle(lastPuzzle))
+    }
+    val roomAsks = rememberRoomAsks(session, gameId, scope, notices, asks, crews, isGuest, askedAbout)
     // The room's TV switches (PROTOCOL.md §9b) while it is being solved, null otherwise: a narrow
     // flow, so only the share sheet that reads it recomposes when a switch moves.
     val tvOptions by remember(store) {
@@ -2003,10 +2046,14 @@ private fun RoomHost(
             markStyle = navPrefs.boardMarkStyle,
             makesRoom = navPrefs.makesRoom,
             around = remember(gameId, crew, session, landing) {
-                gameId?.let { AroundRoom(opensAs = it.takeIf { landing == null }, colours = roomColours(session.api, it, crew)) }
+                // Somebody who came for a clue is shown the board it is on.
+                gameId?.let { AroundRoom(opensAs = it.takeIf { landing == null && askedAbout == null }, colours = roomColours(session.api, it, crew)) }
             },
             crewFinish = crewFinish,
             landing = landing,
+            me = selfUserId,
+            endingUnsaid = ending == GameEnding.Unsaid,
+            asks = roomAsks,
             haptics = haptics,
             receiveReactionHaptics = reactionSettings.receiveHapticsEnabled,
             rebusHint = rebusHint,

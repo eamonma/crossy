@@ -10,6 +10,7 @@ import {
 } from "@radix-ui/react-icons";
 import type { Clue } from "../domain/types";
 import { gameGroup } from "../commands/groups";
+import { shortcutLabelFor } from "../commands/hotkey";
 import { PLACES } from "../solveLayout/layout";
 import type { Kept } from "../solveLayout/layoutStore";
 import type { Command, CommandFilter } from "../commands/types";
@@ -44,6 +45,7 @@ export interface BoardCommandInput {
  * the one the clues are in, and the one row that hides them or brings them back. */
 export function layoutCommands(input: {
   heading: string;
+  mac: boolean;
   /** This window's choice, or null where there is none to make: a phone, a finished room. */
   kept: Kept | null;
   set: (part: Partial<Kept>) => void;
@@ -60,7 +62,12 @@ export function layoutCommands(input: {
     run,
   });
   return [
-    row(kept.hidden ? "shown" : "hidden", () => set({ hidden: !kept.hidden })),
+    {
+      ...row(kept.hidden ? "shown" : "hidden", () =>
+        set({ hidden: !kept.hidden }),
+      ),
+      shortcut: shortcutLabelFor("hideClues", input.mac),
+    },
     ...[null, ...PLACES]
       .filter((place) => kept.hidden || place !== kept.place)
       .map((place) =>
@@ -69,44 +76,64 @@ export function layoutCommands(input: {
   ];
 }
 
-export function boardCommands(input: BoardCommandInput): Command[] {
-  const group = gameGroup(input.heading);
-  const clues = [...input.across, ...input.down];
+/** Go to clue: the row, and its page of every clue. A room being solved has it (the cursor goes there)
+ * and so does a finished one (the word opens), each under ids of its own. */
+export function goToClueCommand(input: {
+  scope: "board" | "endgame";
+  heading: string;
+  /** Every clue, Across then Down. */
+  clues: readonly Clue[];
+  /** There is somewhere for a chosen clue to go. */
+  shown: boolean;
+  onClue: (clue: Clue) => void;
+}): Command {
+  const { scope, clues } = input;
   const byId = new Map(clues.map((c) => [clueId(c), c]));
   const filter: CommandFilter = (value, search) => {
     const clue = byId.get(value);
     return clue !== undefined && matchClue(clue, search, WORDS) ? 1 : 0;
   };
-  const people = input.solvers.filter((s) => !s.self && canJump(s));
-
-  return [
-    {
-      id: "board.goToClue",
-      label: Copy.command.game.goToClue,
-      keywords: words(Copy.command.game.goToClueKeywords),
-      icon: <MagnifyingGlassIcon />,
-      group,
-      when: input.boardShown && clues.length > 0,
-      page: {
-        id: "board.clues",
-        placeholder: Copy.command.game.cluePlaceholder,
-        filter,
-        items: clues.map((clue) => ({
-          id: clueId(clue),
-          tag: Copy.solve.clueTag({
+  return {
+    id: `${scope}.goToClue`,
+    label: Copy.command.game.goToClue,
+    keywords: words(Copy.command.game.goToClueKeywords),
+    icon: <MagnifyingGlassIcon />,
+    group: gameGroup(input.heading),
+    when: input.shown && clues.length > 0,
+    page: {
+      id: `${scope}.clues`,
+      placeholder: Copy.command.game.cluePlaceholder,
+      filter,
+      items: clues.map((clue) => ({
+        id: clueId(clue),
+        tag: Copy.solve.clueTag({
+          number: clue.number,
+          direction: clue.direction,
+        }),
+        label:
+          clue.text ??
+          Copy.solve.clueName({
             number: clue.number,
             direction: clue.direction,
           }),
-          label:
-            clue.text ??
-            Copy.solve.clueName({
-              number: clue.number,
-              direction: clue.direction,
-            }),
-          run: () => input.onClue(clue),
-        })),
-      },
+        run: () => input.onClue(clue),
+      })),
     },
+  };
+}
+
+export function boardCommands(input: BoardCommandInput): Command[] {
+  const group = gameGroup(input.heading);
+  const people = input.solvers.filter((s) => !s.self && canJump(s));
+
+  return [
+    goToClueCommand({
+      scope: "board",
+      heading: input.heading,
+      clues: [...input.across, ...input.down],
+      shown: input.boardShown,
+      onClue: input.onClue,
+    }),
     {
       id: "board.goToPerson",
       label: Copy.command.game.goToPerson,

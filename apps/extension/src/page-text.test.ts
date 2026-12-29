@@ -64,6 +64,9 @@ describe("what each page reads", () => {
     expect(optionsText().pillNytLabel).toBe(
       Copy.browserExtension.options.pill.show({ site: "nyt" }),
     );
+    expect(optionsText().pillCellsWordsLabel).toBe(
+      "Show Play in Crossy on washingtonpost.com",
+    );
   });
 
   it("the local-development words are their own map, set only by a development build", () => {
@@ -76,5 +79,13 @@ describe("what each page reads", () => {
 
   it("options.html ships the local-development section hidden", () => {
     expect(html("options.html")).toMatch(/<section id="localDev" hidden>/);
+  });
+
+  it("hidden wins over any display the stylesheet sets, so that section stays unseen", () => {
+    // `body.options section` lays sections out with flex, which outranks the browser's own
+    // [hidden] rule: the shipped options page showed the section as empty boxes.
+    expect(html("ui.css")).toMatch(
+      /\[hidden\] \{\s*display: none !important;\s*\}/,
+    );
   });
 });

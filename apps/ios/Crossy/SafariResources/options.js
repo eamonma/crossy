@@ -19,7 +19,8 @@
         prompt: "Sign in to add puzzles to your Crossy library.",
         checking: "Checking your Crossy sign-in\u2026",
         needsAccess: "Crossy needs permission to reach its servers to sign you in.",
-        finishInWindow: "Finish signing in in the window that opened, then reopen this popup."
+        finishInWindow: "Finish signing in in the window that opened, then reopen this popup.",
+        finishInTab: "Enter the code from your email in the tab that opened."
       },
       connect: {
         webAccount: (args) => "You're signed in to Crossy on the web as " + args.name + ".",
@@ -61,6 +62,8 @@
               return "Show Play in Crossy on The Guardian";
             case "nyt":
               return "Show Play in Crossy on The New York Times";
+            case "cellsWords":
+              return "Show Play in Crossy on washingtonpost.com";
             default:
               return "Show Play in Crossy on this site";
           }
@@ -102,7 +105,8 @@
       pillHeading: options.pill.heading,
       pillLede: options.pill.lede,
       pillGuardianLabel: options.pill.show({ site: "guardian" }),
-      pillNytLabel: options.pill.show({ site: "nyt" })
+      pillNytLabel: options.pill.show({ site: "nyt" }),
+      pillCellsWordsLabel: options.pill.show({ site: "cellsWords" })
     };
   }
   function applyPageText(doc, title, text) {
@@ -117,7 +121,7 @@
 
   // src/pill/toggle.ts
   var PILL_DISABLED_KEY = "pillDisabled";
-  var SITES = ["guardian", "nyt"];
+  var SITES = ["guardian", "nyt", "cells-words"];
   function parsePillDisabled(raw) {
     if (typeof raw !== "object" || raw === null) return {};
     const disabled = {};
@@ -141,6 +145,7 @@
   // src/settings.ts
   var WEB_ORIGIN = "https://crossy.party";
   var AUTH_CALLBACK_URL = `${WEB_ORIGIN}/auth/ext/callback`;
+  var EMAIL_PAGE_URL = `${WEB_ORIGIN}/auth/ext/email`;
 
   // src/options.ts
   applyPageText(document, browserExtension.options.title, optionsText());
@@ -149,16 +154,23 @@
     "pillGuardian"
   );
   var pillNytEl = document.getElementById("pillNyt");
+  var pillCellsWordsEl = document.getElementById(
+    "pillCellsWords"
+  );
   async function initPillToggles() {
     const disabled = await loadPillDisabled();
     pillGuardianEl.checked = disabled.guardian !== true;
     pillNytEl.checked = disabled.nyt !== true;
+    pillCellsWordsEl.checked = disabled["cells-words"] !== true;
   }
   pillGuardianEl.addEventListener("change", () => {
     void setPillDisabled("guardian", !pillGuardianEl.checked);
   });
   pillNytEl.addEventListener("change", () => {
     void setPillDisabled("nyt", !pillNytEl.checked);
+  });
+  pillCellsWordsEl.addEventListener("change", () => {
+    void setPillDisabled("cells-words", !pillCellsWordsEl.checked);
   });
   void initPillToggles();
 })();

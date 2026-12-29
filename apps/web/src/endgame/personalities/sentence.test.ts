@@ -1,9 +1,7 @@
-// The sentence (design/post-game/PERSONALITIES.md): you first, everyone else in the order sent, each
-// person's part its own piece, whatever their name holds.
+// The words (design/post-game/PERSONALITIES.md): you first, and everyone else in the order sent.
 import { expect, it } from "vitest";
 import type { SaidPersonality } from "./reader";
-import { othersSentence, tell, yours } from "./sentence";
-import type { SentencePiece } from "./sentence";
+import { tell, theirs, yours } from "./sentence";
 
 const p = (userId: string, name: string): SaidPersonality => ({
   userId,
@@ -16,10 +14,6 @@ const room = [
   p("sena", "an early bird"),
   p("gone", "a cameo"),
 ];
-const names: Record<string, string> = { ivo: "Ivo", sena: "Sena, and Bo" };
-const nameOf = (id: string): string => names[id] ?? "Someone";
-const text = (pieces: readonly SentencePiece[]): string =>
-  pieces.map((x) => ("text" in x ? x.text : x.part)).join("");
 
 it("takes the reader out of the order sent, and leaves the rest in it", () => {
   const { mine, others } = tell(room, "me");
@@ -41,22 +35,9 @@ it("says yours with tonight only when it was", () => {
   );
 });
 
-it("everyone else is one sentence, a piece to a person, whatever their name holds", () => {
-  const pieces = othersSentence(tell(room, "me").others, nameOf);
-  expect(text(pieces)).toBe(
-    "Ivo was a workhorse, Sena, and Bo was an early bird, and Someone was a cameo.",
+it("says what one other person was like, whatever their name holds", () => {
+  expect(theirs(room[0]!, "Ivo")).toBe("Ivo was a workhorse");
+  expect(theirs(room[2]!, "Sena, and Bo {x}")).toBe(
+    "Sena, and Bo {x} was an early bird",
   );
-  expect(pieces.flatMap((x) => ("part" in x ? [x.userId] : []))).toEqual([
-    "ivo",
-    "sena",
-    "gone",
-  ]);
-});
-
-it("reads right for one other person, for two, and for none", () => {
-  expect(text(othersSentence([room[0]!], nameOf))).toBe("Ivo was a workhorse.");
-  expect(text(othersSentence([room[0]!, room[2]!], () => "Bo"))).toBe(
-    "Bo was a workhorse and Bo was an early bird.",
-  );
-  expect(othersSentence([], nameOf)).toEqual([]);
 });

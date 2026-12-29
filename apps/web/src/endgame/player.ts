@@ -919,11 +919,12 @@ export class EndgamePlayer {
     );
   }
 
-  /** A finger or a wheel takes over the log. */
+  /** A finger or a wheel takes over the log. It is said as it takes hold, on whatever row that is: a room
+   * that heard only of the rows it reached would play on over a hand that has reached none. */
   dragTo(y: number): void {
     this.gesture(
       () => {
-        if (this.mode.kind !== "drag") this.scrubRow = this.handleRow();
+        if (this.mode.kind !== "drag") this.scrubRow = -1;
         this.held = false;
         this.mode = {
           kind: "drag",
@@ -944,12 +945,15 @@ export class EndgamePlayer {
     this.dragTo(this.frame().y + dy);
   }
 
-  /** Let go: snap to the nearest row. */
-  release(): void {
+  /** Let go: snap to the nearest row, or stand on it at once where the page is there already. */
+  release(glide = true): void {
     const m = this.mode;
     if (m.kind !== "drag") return;
     this.gesture(
-      () => this.glideTo(Math.round(m.y), 0.18),
+      () =>
+        glide
+          ? this.glideTo(Math.round(m.y), 0.18)
+          : this.land(Math.round(m.y)),
       () => ({
         kind: "release",
         row: this.handleRow(),
@@ -1480,9 +1484,16 @@ export class EndgamePlayer {
    * handle call it is only `act`. */
   private gesture(act: () => void, touch: () => Touch | null): void {
     if (this.depth > 0) return act();
-    this.quietly(act);
+    this.depth++;
+    try {
+      act();
+    } finally {
+      this.depth--;
+    }
+    // Whose it was goes first. A row that changed is play's own to a listener that has heard of no hand.
     const t = touch();
     if (t) for (const l of [...this.handleListeners]) l(t);
+    this.tellMoved();
   }
 
   /** `act` with no touch, and its row or state change told once at the end. */

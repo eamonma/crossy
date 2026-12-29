@@ -5,6 +5,8 @@
 // input in the normal path. Overrides exist only for local stacks, and only in a
 // development build (the options page's local-development section, loadBases).
 
+import type { SignInMethod } from "./auth/flow";
+
 /** The Crossy REST API (POST /puzzles lives here). */
 export const DEFAULT_API_BASE = "https://rest.crossy.party";
 
@@ -55,6 +57,13 @@ export function selectPlayUrl(userAgent: string): (puzzleId: string) => string {
  * redirect allowlist. Chrome and Firefox never use it (they capture via identity).
  */
 export const AUTH_CALLBACK_URL = `${WEB_ORIGIN}/auth/ext/callback`;
+
+/**
+ * The hosted page that asks for an email code (auth/email.ts). An extension's own page may not load
+ * the captcha that sending one needs. The path is fixed by the web app (extensionEmail/route.ts) and
+ * by the content script's match in the manifest.
+ */
+export const EMAIL_PAGE_URL = `${WEB_ORIGIN}/auth/ext/email`;
 
 /** Public by design: the same publishable key the web client ships in /config.json. */
 export const DEFAULT_PUBLISHABLE_KEY =
@@ -160,6 +169,18 @@ export function requestOriginPermissions(
 }
 
 /**
+ * What a sign-in click must ask for, all in its one request. Email also needs crossy.party, where its
+ * page is: Firefox and Safari keep the page's content script out until the person allows the site.
+ */
+export function signInOrigins(
+  method: SignInMethod,
+  bases: Bases,
+): readonly string[] {
+  const servers = [bases.authBaseUrl, bases.apiBaseUrl];
+  return method === "email" ? [...servers, WEB_ORIGIN] : servers;
+}
+
+/**
  * The crossword publisher sites this extension reads, as host-permission match patterns
  * (origin level, path wildcarded). The single source of truth for "the crossword sites"
  * the popup offers to enable in one tap; keep it in lockstep with public/manifest.json
@@ -177,6 +198,7 @@ export const PUZZLE_SITE_ORIGINS: readonly string[] = [
   "https://www.theguardian.com/*",
   "https://theguardian.com/*",
   "https://*.amuselabs.com/*",
+  "https://www.washingtonpost.com/*",
 ];
 
 /**

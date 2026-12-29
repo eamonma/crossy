@@ -246,6 +246,20 @@ describe("sharing in the command menu", () => {
     ).not.toContain("room.party");
   });
 
+  it("offers Show on a TV in Party mode's place where the room can be shown on one", () => {
+    const showOnTv = vi.fn();
+    const commands = roomCommands(input({ on: { ...input().on, showOnTv } }));
+    expect(shown(commands)).not.toContain("room.party");
+    const tv = find(commands, "room.showOnTv");
+    expect(tv.label).toBe(Copy.remote.tv.show);
+    tv.run?.();
+    expect(showOnTv).toHaveBeenCalledOnce();
+    // Whoever looks for Party mode finds the dialog that offers it.
+    for (const word of Copy.command.game.partyKeywords.split(" "))
+      expect(tv.keywords).toContain(word);
+    expect(shown(roomCommands(input()))).not.toContain("room.showOnTv");
+  });
+
   it("finds the invite rows by the obvious words, and reveal finds nothing", () => {
     const commands = roomCommands(input({ hostHere: true }));
     const haystack = (c: Command): string =>

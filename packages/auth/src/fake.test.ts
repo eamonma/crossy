@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createFakeAuthProvider } from "./fake";
 import {
   runAuthPortContract,
+  type AuthPortContractConfig,
   type AuthPortContractHarness,
 } from "./port-contract";
 
@@ -14,8 +15,11 @@ const ISSUER = "https://fake-auth.crossy.test/auth/v1";
 const AUDIENCE = "authenticated";
 const SKEW = 10;
 
-async function makeFakeHarness(): Promise<AuthPortContractHarness> {
+async function makeFakeHarness(
+  config: AuthPortContractConfig = {},
+): Promise<AuthPortContractHarness> {
   const idp = await createFakeAuthProvider({
+    ...config,
     issuer: ISSUER,
     audience: AUDIENCE,
     clockToleranceSec: SKEW,

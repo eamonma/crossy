@@ -368,15 +368,16 @@ describe("each gesture emits exactly one touch", () => {
     ]);
   });
 
-  it("a drag on the log: one scrub per row it reaches, then one release", () => {
+  it("a drag on the log: a scrub where it takes hold and one per row it reaches, then one release", () => {
     const { engine, handle, touches } = rig();
     handle.seek(1, false);
     const y0 = engine.frame().y;
-    // Interim positions: the same row, then rows 2, 3 and 4, a step back to 3.
+    // Interim positions: the row it took hold on, then rows 2, 3 and 4, a step back to 3.
     for (const y of [1.1, 1.3, 1.6, 2.2, 2.9, 3.4, 3.9, 4.1, 3.2]) {
       engine.dragTo(y0 + (y - 1));
     }
     expect(touches).toEqual([
+      { kind: "scrub", row: 1 },
       { kind: "scrub", row: 2 },
       { kind: "scrub", row: 3 },
       { kind: "scrub", row: 4 },
@@ -403,12 +404,41 @@ describe("each gesture emits exactly one touch", () => {
     expect(touches.filter((t) => t.kind !== "scrub")).toHaveLength(1);
   });
 
-  it("the wheel: scrubs as it reaches rows, and one release when it settles", () => {
+  it("a hand that takes a play and reaches no other row is said at once", () => {
+    const { engine, handle, touches, run } = rig();
+    handle.seek(0, false);
+    handle.play();
+    run(0.1);
+    const { y } = engine.frame();
+    engine.dragTo(y);
+    expect(touches).toEqual([{ kind: "scrub", row: handle.row }]);
+    expect(handle.state).toBe("paused");
+    // The same hand, still there, says nothing more until it is let go.
+    engine.dragTo(y);
+    expect(touches).toHaveLength(1);
+  });
+
+  it("a hand on the finished board lets go there: a release, and the board is at rest at once", () => {
+    const { engine, handle, touches } = rig();
+    handle.seek(1, false);
+    const end = engine.rows.length - 1;
+    engine.dragTo(end);
+    engine.release(false);
+    expect(touches).toEqual([
+      { kind: "scrub", row: end },
+      { kind: "release", row: end, state: "paused" },
+    ]);
+    expect(engine.atRestOnFinish()).toBe(true);
+  });
+
+  it("the wheel: scrubs where it takes hold and as it reaches rows, and one release when it settles", () => {
     const { engine, touches } = rig();
     engine.land(1);
-    engine.dragBy(0.6);
+    engine.dragBy(0.2);
+    engine.dragBy(0.4);
     engine.dragBy(1);
     expect(touches).toEqual([
+      { kind: "scrub", row: 1 },
       { kind: "scrub", row: 2 },
       { kind: "scrub", row: 3 },
     ]);

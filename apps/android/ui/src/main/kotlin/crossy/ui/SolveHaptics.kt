@@ -59,9 +59,12 @@ enum class SolveHaptic {
     /** You called the room (design/solve/FLARE.md F5): one light haptic as the hold completes. */
     FLARE_SENT,
 
-    /** A press held on a square opened a rebus entry there (design/solve/REBUS.md R2): the system's
-     *  long-press confirm, so the hold is felt the moment it takes. */
-    REBUS_HELD,
+    /** Somebody was asked about a clue (design/solve/ASKING.md A9): one light haptic with the quiet line. */
+    ASKED,
+
+    /** A press held on a square opened the menu of its clue (design/solve/ASKING.md A1): the system's long
+     *  press, felt the moment it takes. */
+    SQUARE_HELD,
 
     /** A rebus entry refused an eleventh letter (R9): a light error, the system's reject. */
     REBUS_FULL,

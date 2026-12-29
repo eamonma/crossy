@@ -8,7 +8,6 @@
 import { Copy } from "@crossy/copy/web";
 import { createClient } from "@supabase/supabase-js";
 import type {
-  AuthError,
   EmailOtpType,
   Provider,
   Session,
@@ -18,7 +17,6 @@ import type {
 } from "@supabase/supabase-js";
 import type {
   AccountProvider,
-  EmailOtpReason,
   EmailOtpResult,
   EmailOtpSendOptions,
   EmailOtpSendResult,
@@ -35,6 +33,7 @@ import type {
 import type { Feature } from "@crossy/protocol";
 import type { Bearer } from "../net/authedFetch";
 import { getMe, setDisplayName, setReactionSet } from "../profile/api";
+import { emailOtpReasonOf } from "./emailCode";
 import { rememberFeatures, rememberedFeatures } from "./rememberedFeatures";
 import type { FeatureStorage } from "./rememberedFeatures";
 import { comingBack, goingAway } from "./returnAddress";
@@ -127,25 +126,6 @@ function bootstrapDisplayName(user: User): string {
 }
 
 /**
- * The user's own profile picture from provider metadata, or null. Discord ships `avatar_url`;
- * Apple ships no picture, so this is null there. Guests never carry one. Exported so the
- * extraction is unit-testable next to displayNameOf. Only a non-empty http(s) URL counts; any
- * other shape falls back to null so the chrome shows the initial rather than a broken image.
- */
-export function avatarUrlOf(user: User): string | null {
-  if (user.is_anonymous === true) return null;
-  const meta = user.user_metadata as Record<string, unknown>;
-  for (const key of ["avatar_url", "picture"]) {
-    const value = meta[key];
-    if (typeof value === "string") {
-      const url = value.trim();
-      if (url.startsWith("https://") || url.startsWith("http://")) return url;
-    }
-  }
-  return null;
-}
-
-/**
  * The sign-in provider from the vendor's record (app_metadata.provider), in the port's
  * vocabulary. The reverse of SUPABASE_PROVIDER plus email; an exact match on the vendor string
  * (INV-1: no case folding), so anything unrecognized is "unknown" and renders as "Signed in".
@@ -184,7 +164,9 @@ function toSession(session: Session | null): IdentitySession | null {
     // The adapter overwrites this with the app-DB name from GET /me on load (R5).
     displayName: bootstrapDisplayName(user),
     isAnonymous: user.is_anonymous === true,
-    avatarUrl: avatarUrlOf(user),
+    // Null until GET /me answers: the metadata's picture is user-editable, and the server decides
+    // which one stands (PROTOCOL.md section 12).
+    avatarUrl: null,
     provider: providerOf(user),
     // The prefill suggestion (metadata name or email local part), for onboarding only, never a
     // display value. A guest never onboards, so it stays null there.
@@ -239,38 +221,6 @@ function causeOf(
   }
 }
 
-/**
- * Classify an email-auth AuthError into the port's reason enum. Keyed on the stable `code` first
- * (over_*_rate_limit, otp_expired and its kin, otp_disabled / invalid_credentials for a bad code),
- * then the HTTP status (429 is a throttle), then a message probe as the last resort, with "network"
- * for an error the vendor raised with no HTTP status (it never reached the server). Everything else
- * is "unknown", so the union stays closed and a caller always has a sentence to show.
- */
-function emailOtpReasonOf(error: AuthError): EmailOtpReason {
-  const code = typeof error.code === "string" ? error.code : "";
-  if (code.includes("rate_limit")) return "rate_limited";
-  if (code === "otp_expired" || code.includes("expired")) return "expired";
-  if (
-    code === "otp_disabled" ||
-    code === "invalid_credentials" ||
-    code === "email_address_invalid"
-  ) {
-    return "invalid_code";
-  }
-  if (error.status === 429) return "rate_limited";
-  const message = error.message.toLowerCase();
-  if (message.includes("expired")) return "expired";
-  if (message.includes("rate limit") || message.includes("rate-limit")) {
-    return "rate_limited";
-  }
-  if (message.includes("invalid") || message.includes("token")) {
-    return "invalid_code";
-  }
-  // A vendor error with no HTTP status never reached the server: a transport failure.
-  if (error.status === undefined) return "network";
-  return "unknown";
-}
-
 export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
   const create = deps.createClientFn ?? createClient;
   const currentUrl = deps.currentUrl ?? defaultCurrentUrl;
@@ -310,14 +260,13 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     // only notify listeners on a real identity change. Otherwise every token refresh or
     // tab refocus would churn the game (close the socket, refetch, reopen) for nothing.
     // A same-identity re-emission carries only the bootstrap shape, so it keeps what /me
-    // reconciled. A photo in fresh token metadata can replace the existing URL, while an
-    // omitted photo keeps the URL from /me. A new identity starts from its own bootstrap.
+    // reconciled, the picture included. A new identity starts from its own bootstrap.
     const next =
       !changed && current !== null && mapped !== null
         ? {
             ...mapped,
             displayName: current.displayName,
-            avatarUrl: mapped.avatarUrl ?? current.avatarUrl,
+            avatarUrl: current.avatarUrl,
             ...(current.reactionSet !== undefined && {
               reactionSet: current.reactionSet,
             }),
@@ -392,13 +341,13 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
   /**
    * Reconcile the session to the /me app-DB values: the single point where the chrome's state
    * becomes the /me truth rather than the bootstrap. The display name (R5): only a permanent
-   * account adopts a non-null /me name; an anonymous guest keeps its "Guest" label. The
-   * avatar comes from the same profile the native clients use, including the server's Gravatar
-   * fallback when a provider supplies no photo. For the reaction set (§12), every account adopts
-   * it, guests included. The features on for the account (§12) ride along; none is the same as
-   * not yet known, so an account with none is no change. When anything actually changed, notify listeners with "refreshed" so the
-   * chrome, the tray, and the HUD re-render (the identity itself did not change, so
-   * identityChanged would not have fired). Returns nothing; the caller already holds the profile.
+   * account adopts a non-null /me name; an anonymous guest keeps its "Guest" label. The picture
+   * comes from here alone, as on the native clients, and null is no picture. For the reaction set
+   * (§12), every account adopts it, guests included. The features on for the account (§12) ride
+   * along; none is the same as not yet known, so an account with none is no change. When anything
+   * actually changed, notify listeners with "refreshed" so the chrome, the tray, and the HUD
+   * re-render (the identity itself did not change, so identityChanged would not have fired). Returns
+   * nothing; the caller already holds the profile.
    */
   function adoptProfile(
     profile: UserProfile,

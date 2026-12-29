@@ -53,6 +53,8 @@ final class RealRoom {
     /// shape and cell contents hydrate in afterward with no dimensional change.
     private(set) var puzzle: GridPuzzle
     private(set) var clues: ClueBook
+    /// What the room is called (RoomFactsContent.roomLabel), on the facts sheet and the island.
+    /// Empty until the fetch lands.
     private(set) var roomName: String
     /// ONE instance for the room's whole life (the one-host arrival, DESIGN.md
     /// §4): SolveScreen mounts with the push and pins this in `@State`, so the
@@ -232,7 +234,9 @@ final class RealRoom {
         let mapped = RoomMapping.map(view)
         puzzle = mapped.puzzle
         clues = mapped.clues
-        roomName = view.name ?? ""
+        roomName = RoomFactsContent.roomLabel(
+            name: view.name, puzzleTitle: view.puzzleTitle,
+            cols: mapped.puzzle.cols, rows: mapped.puzzle.rows)
         inviteCode = view.inviteCode
         crewRoom = CrewRoom(view)
         puzzleFacts = RoomPuzzleFacts(view)
