@@ -51,7 +51,11 @@ public struct HockeyPuck: Equatable, Codable, Sendable {
     mutating func step(among mallets: [HockeyMallet], in rink: HockeyRink, _ dt: Double, _ knocks: inout HockeyKnocks) {
         guard goal == nil else { return }
         let fast = speed.length
-        if fast > 0 { speed *= max(0, fast * exp(-Self.own.drag * dt) - Self.own.grip * rink.pace * dt) / fast }
+        if fast > 0 {
+            let dragged: Double = fast * exp(-Self.own.drag * dt)
+            let gripped: Double = Self.own.grip * rink.pace * dt
+            speed *= max(0, dragged - gripped) / fast
+        }
         let from = at
         var to = from + speed * dt
         for mallet in mallets {
