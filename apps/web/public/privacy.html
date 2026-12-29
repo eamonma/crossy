@@ -296,8 +296,9 @@
         being created, joined, finished, or abandoned, a sign-in completing,
         which pages you visit, and which buttons you press. Those events carry
         your account's internal ID, room and crew IDs, counts, and basic device
-        details such as browser and operating system. They never include what
-        you type, what is on a board, a puzzle's solution, or the names of your
+        details such as browser, operating system, language and time zone, and
+        they reach PostHog from your IP address. They never include what you
+        type, what is on a board, a puzzle's solution, or the names of your
         crews and puzzles, and we do not record your screen or your session. We
         use this to see what is working and what to fix.
       </p>
@@ -323,9 +324,9 @@
           keystrokes, or what is on a board.
         </li>
         <li>
-          No device location. We never ask where you are. How far your clock is
-          from UTC can hint at the part of the world you are in, and we don't
-          use it to work out where that is.
+          No precise location. We never ask your device where it is. Your time
+          zone, your language and your IP address can hint at roughly where you
+          are.
         </li>
         <li>No payment information. Crossy is free and has nothing to buy.</li>
         <li>
