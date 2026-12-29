@@ -177,6 +177,7 @@ export const PUZZLE_SITE_ORIGINS: readonly string[] = [
   "https://www.theguardian.com/*",
   "https://theguardian.com/*",
   "https://*.amuselabs.com/*",
+  "https://www.washingtonpost.com/*",
 ];
 
 /**

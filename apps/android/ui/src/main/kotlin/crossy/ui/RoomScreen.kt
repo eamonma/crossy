@@ -127,9 +127,23 @@ import crossy.ui.around.aroundTitle
 import crossy.ui.around.aroundStands
 import crossy.ui.around.slot
 import crossy.ui.around.stepsBack
+import crossy.ui.asks.AskClues
+import crossy.ui.asks.AskContext
+import crossy.ui.asks.AskLine
+import crossy.ui.asks.AskLineView
+import crossy.ui.asks.AskMenu
+import crossy.ui.asks.AskMenuOnBoard
+import crossy.ui.asks.AskMenuView
+import crossy.ui.asks.AskPeople
+import crossy.ui.asks.AskRoomModel
+import crossy.ui.asks.CalledLine
+import crossy.ui.asks.isFilledIn
+import crossy.ui.asks.label
+import crossy.ui.asks.named
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.LocalCrewAvatars
+import crossy.ui.crews.LocalCrewsWaiting
 import crossy.ui.crews.CrewsFinish
 import crossy.ui.crews.FinishFoot
 import crossy.ui.crews.FinishOfferCard
@@ -244,6 +258,8 @@ fun RoomScreen(
     // The crews' part of the finish, for an account that has them.
     crewFinish: CrewFinishRoom? = null,
     landing: RoomLanding? = null,
+    // Asking one person about one clue, and being asked (design/solve/ASKING.md). Null offers neither.
+    asks: AskRoomModel? = null,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = currentGround()
@@ -403,9 +419,11 @@ fun RoomScreen(
     val roomNotices = remember(puzzle, notices) { notices ?: RoomNoticeModel(noticeScope) }
     val notice = roomNotices.current.collectAsStateWithLifecycle().value
     var noticeLine by remember(puzzle) { mutableStateOf("") }
+    var lastNotice by remember(puzzle) { mutableStateOf<RoomNotice?>(null) }
     LaunchedEffect(notice) {
         notice?.let {
             noticeLine = it.notice.text
+            lastNotice = it.notice
             announceVote(it.notice.text)
         }
     }
@@ -926,6 +944,11 @@ fun RoomScreen(
         }
     }
 
+    // Declared ahead of what calls the room, which stands with the flare below: the clue whose menu is up.
+    var askMenu by remember(puzzle) { mutableStateOf<AskMenu?>(null) }
+
+    val ongoing = render.status == GameStatus.ONGOING
+
     // MARK: The flare (design/solve/FLARE.md)
 
     // The flare's clock, read through the latest lambda so a long-lived loop never keeps a stale one.
@@ -1103,11 +1126,21 @@ fun RoomScreen(
     }
     // F4, F5: the cursor's square and direction (the other direction when no word runs this way), one
     // light haptic, the quiet line, and the standing fan kept up so the key is seen resting.
-    fun sendFlare() {
-        val target = FlareTarget.of(selection) { cell, isAcross -> flareClueAt(cell, isAcross) != null }
+    // Who can ask about a clue (ASKING.md A4), and whom (A3).
+    val canAsk = asks != null && render.selfUserId != null && render.sync != SyncState.CONNECTING && AskPeople.isOffered(!spectating, render.status)
+    val askPeople = remember(members, asks?.crews, render.selfUserId) { AskPeople.of(members, asks?.crews.orEmpty(), render.selfUserId) }
+    val askClues = remember(puzzle) { AskClues(puzzle) }
+    // The call itself, from the call key or from a clue's menu (ASKING.md A7). Where somebody of the room is away,
+    // the line that says the room was called has their faces (A8).
+    fun call(target: GridSelection) {
         store.flare(target.cell, target.direction)
         haptics.play(SolveHaptic.FLARE_SENT)
-        flareClueAt(target.cell, target.isAcross)?.let { roomNotices.post(RoomNotice.flareSent(it)) }
+        val clue = flareClueAt(target.cell, target.isAcross) ?: return
+        val away = if (canAsk) AskPeople.away(members, store.departed, render.selfUserId) else emptyList()
+        roomNotices.post(if (away.isEmpty()) RoomNotice.flareSent(clue) else RoomNotice.roomCalled(clue, away))
+    }
+    fun sendFlare() {
+        call(FlareTarget.of(selection) { cell, isAcross -> flareClueAt(cell, isAcross) != null })
         fan = fan.kept(reactionNow())
     }
     // F3: the hold completes on the frame clock, exactly once.
@@ -1159,6 +1192,78 @@ fun RoomScreen(
     // The key leaving (the game over, the seat changed, the fan folded) cancels a hold in flight (F2).
     LaunchedEffect(callKey == null, fan.isOpen) {
         if (callKey == null || !fan.isOpen) flareButton = flareButton.cancelled()
+    }
+
+    // MARK: Asking about a clue (design/solve/ASKING.md)
+
+    // A press held on a square opens the menu of the word it is in, the way the cursor is going, and the cursor
+    // moves there (A1). A move, so an open rebus entry writes first (REBUS.md R13).
+    fun holdSquare(cell: Int) {
+        if (!canAsk || (render.showVoteBench && !voteCardDismissed)) return
+        val clue = askClues.held(cell, selection.isAcross) ?: return
+        val menu = AskMenu.of(clue, askPeople, flareButton.isResting(flareNow()), cell) ?: return
+        haptics.play(SolveHaptic.SQUARE_HELD)
+        fan = ReactionFanModel(fan.emojis)
+        menu.selection?.let { moveAway { _ -> InputEffect(it) } }
+        askMenu = menu
+    }
+    // The same choices by name, for a screen reader: on the board and the clue slot for the clue the cursor is on,
+    // and on each row of the clue list. No cursor moves (A5).
+    fun askByName(clue: FlareClue) {
+        clueListOpen = false
+        askMenu = AskMenu.of(clue, askPeople, flareButton.isResting(flareNow()))
+    }
+    fun chooseFromMenu(choice: AskMenu.Choice, menu: AskMenu) {
+        askMenu = null
+        when (choice) {
+            AskMenu.Choice.Everyone -> {
+                val step = flareButton.activated(flareNow())
+                flareButton = step.button
+                if (step.effect == FlareButton.Effect.SEND) call(AskPeople.called(menu.clue, selection, filled))
+            }
+            is AskMenu.Choice.Person -> asks?.let { relayScope.launch { it.ask(choice.person, menu.clue.named) } }
+        }
+    }
+    val currentClue = askClues.at(selection.cell, selection.isAcross)
+    val offersAsking = canAsk && !askPeople.isEmpty
+    val askActions = if (!offersAsking || currentClue == null) emptyList() else listOf(
+        androidx.compose.ui.semantics.CustomAccessibilityAction(Copy.asking.menu.ask(label = currentClue.label)) { askByName(currentClue); true },
+    )
+    // The puzzle ended under an open menu (A4).
+    LaunchedEffect(canAsk) { if (!canAsk) askMenu = null }
+
+    // What waits (A11 to A15). An ask says whether its clue is filled in by this room's own live board (A6).
+    val filledNow = rememberUpdatedState(filled)
+    if (asks != null) {
+        val context = rememberUpdatedState(AskContext(askClues, filled, members, ongoing))
+        val welcomes by store.welcomes.collectAsStateWithLifecycle()
+        DisposableEffect(asks, askClues) {
+            asks.isFilled = { name -> askClues.of(name)?.isFilledIn(filledNow.value) }
+            asks.onAsked = { haptics.play(SolveHaptic.ASKED) }
+            onDispose { asks.stand(null) }
+        }
+        LaunchedEffect(asks, store) { store.asked.collect { announceVote(asks.receive(it, context.value)) } }
+        LaunchedEffect(asks, welcomes) { if (welcomes > 0) asks.refresh() }
+        LaunchedEffect(asks, ongoing, welcomes > 0) { if (welcomes > 0 && !ongoing) asks.end() }
+        // The line takes turns with a call's, which is first, and waits for the board (A14).
+        val isLineFree = shownFlare == null && boardOnScreen
+        LaunchedEffect(asks, isLineFree) { asks.freeLine(isLineFree) }
+        // Being on a clue and leaving it, or the room, ends an ask that found it filled in (A13).
+        LaunchedEffect(asks, welcomes > 0, currentClue?.named) { if (welcomes > 0) asks.stand(currentClue?.named) }
+        // Pressed its way here by an ask, and the room has its board: the cursor goes to the clue as if the reader
+        // had put it there (A18). A finished room opens as one, and says nothing (A19).
+        LaunchedEffect(asks, asks.landing, welcomes > 0) {
+            if (asks.landing == null || welcomes == 0) return@LaunchedEffect
+            val there = asks.takeLanding(askClues, filledNow.value) ?: return@LaunchedEffect
+            if (!ongoing) return@LaunchedEffect
+            clueListOpen = false
+            factsOpen = false
+            moveAway { InputEffect(there.at) }
+            there.filled?.let { asks.arrivedOnFilled(it.named) }
+        }
+    }
+    val askMarks = remember(asks?.book, filled, members, ongoing) {
+        if (ongoing) asks?.book?.marks(askClues, filled, members).orEmpty() else emptyMap()
     }
 
     // A hardware keyboard (design/solve/ACCESSIBILITY.md A8): a seated player's keys, while no card
@@ -1250,7 +1355,6 @@ fun RoomScreen(
 
     // MARK: Everyone round the board (around/)
 
-    val ongoing = render.status == GameStatus.ONGOING
     // Nothing stands over the board that has to be seen through.
     val aroundClear = !factsOpen && !clueListOpen && !rosterOpen && !(render.showVoteBench && !voteCardDismissed) && voteResolution !is VoteResolution.Ended
     val aroundMembers = remember(members, render.selfUserId) { aroundPeople(members, render.selfUserId) }
@@ -1438,6 +1542,9 @@ fun RoomScreen(
                 },
                 onEndGame = { onEndGame?.invoke() },
                 onDismiss = { factsOpen = false },
+                // The person's own switch for this room, where they have a phone that is told (ASKING.md A21).
+                isMuted = asks?.takeIf { it.hasPhone }?.isMuted,
+                onMute = { muted -> asks?.let { relayScope.launch { it.mute(muted) } } },
             )
         }
         // A completed room draws the endgame: the board where it stood, the record in the space the
@@ -1623,7 +1730,7 @@ fun RoomScreen(
                             pencilUnderline = pencilKeyShown && pencilMode,
                             ringedCell = composing?.cell,
                             ringColor = rebusRing,
-                            accessibilityActions = rebusActions,
+                            accessibilityActions = rebusActions + askActions,
                             // Someone calling the room (FLARE.md F8, F9): the two marks and the duck.
                             flare = boardFlare,
                             duck = duck,
@@ -1637,15 +1744,8 @@ fun RoomScreen(
                             // A tap moves the cursor, writing an open rebus entry first (R13); a tap on the
                             // composing square keeps its value to add to (R18).
                             onCellTap = { cell -> SolveKeys.tap(env(), keyMode(), cell)?.let { applyStep(it) } },
-                            // A press held on a square opens a rebus entry there (R2, R4).
-                            onCellHold = { cell ->
-                                if (rebusAllowed) {
-                                    SolveKeys.hold(env(), keyMode(), cell) { values[it] }?.let {
-                                        haptics.play(SolveHaptic.REBUS_HELD)
-                                        applyStep(it)
-                                    }
-                                }
-                            },
+                            // A press held on a square opens the menu of its clue (ASKING.md A1).
+                            onCellHold = { holdSquare(it) },
                             // A grid swipe drives the same navigation the deck and clue chevrons do (iOS
                             // SelectionModel.swipe): along the solving axis is next/prev word, across it toggles.
                             // A move, so an open rebus entry writes first (R13).
@@ -1718,6 +1818,10 @@ fun RoomScreen(
                             onDone = { latestPerformKey.value(HardwareKeyAction.Deck(DeckKey.Rebus)) },
                             modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
                         )
+                        AskMenuOnBoard(
+                            askMenu, geometry, gridCamera, ground, avatars, reduceMotion, onChoose = ::chooseFromMenu, onDismiss = { askMenu = null },
+                            modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                        )
                 }
                 ClueSlot(
                     layout = solveLayout,
@@ -1727,15 +1831,24 @@ fun RoomScreen(
                     modifier = Modifier.layoutFrame(solveLayout.clueSlot).graphicsLayer { alpha = arrival.value }
                         .then(if (pickedMember != null) Modifier.clearAndSetSemantics {} else Modifier),
                     // The clue keeps its slot while a rebus entry composes (R8); Rebus is an action on it (R27).
-                    accessibilityActions = rebusActions,
-                    acrossRows = acrossRows,
-                    downRows = downRows,
+                    accessibilityActions = rebusActions + askActions,
+                    acrossRows = ClueBrowser.marked(acrossRows, askMarks),
+                    downRows = ClueBrowser.marked(downRows, askMarks),
                     browserOpen = clueListOpen,
                     onBrowserOpenChange = { clueListOpen = it },
                     // A browser jump is the pointer's clueClick (iOS ClueBrowserList.jumpTarget): the clue's
                     // first cell, its axis set. A move, so an open rebus entry writes first (R13); it relays.
                     onJump = { row -> moveAway { InputEffect(ClueBrowser.jumpTarget(row)) } },
+                    mark = currentClue?.let { askMarks[it.named] },
+                    avatars = avatars,
+                    onAsk = if (!offersAsking) null else { row ->
+                        askClues.at(row.firstCell, row.isAcross)?.let(::askByName)
+                    },
                 )
+                // A menu asked for by name opens from the clue slot.
+                Box(Modifier.layoutFrame(solveLayout.clueSlot)) {
+                    AskMenuView(askMenu?.takeIf { it.cell == null }, ground, avatars, reduceMotion, ::chooseFromMenu) { askMenu = null }
+                }
                 // Whoever is pressed round the board, in the clue's place.
                 AnimatedContent(
                     pickedMember?.userId,
@@ -1883,9 +1996,20 @@ fun RoomScreen(
               exit = fadeOut(),
               modifier = Modifier.padding(top = 8.dp).padding(horizontal = 24.dp),
           ) {
-              CheckVoteStatusCapsule(text = notice?.notice?.text ?: noticeLine, ground = ground)
+              val called = (notice?.notice ?: lastNotice)?.called
+              if (called == null) {
+                  CheckVoteStatusCapsule(text = notice?.notice?.text ?: noticeLine, ground = ground)
+              } else {
+                  CalledLine(noticeLine, called, ground, avatars, onHeld = roomNotices::hold, onAsk = { person ->
+                      roomNotices.dismiss()
+                      asks?.let { relayScope.launch { it.ask(person, called.clue.named) } }
+                  })
+              }
           }
       }
+      // After the back chevron and the count beside it, so the way out of the room never leaves.
+      val waiting = LocalCrewsWaiting.current
+      val lineStart = FLARE_LINE_START.dp + if (waiting == 0) 0.dp else with(LocalDensity.current) { 10.sp.toDp() * "$waiting".length }
       // The line that says someone is here (FLARE.md F11, F12): in the room bar's own frame, after its
       // back chevron, so it covers neither the board nor the keys and moves nothing. A dismiss, a
       // newer flare or the game ending clears it at once; it leaves by itself with the marks.
@@ -1897,7 +2021,7 @@ fun RoomScreen(
           exit = fadeOut(tween((FlareClock.fadeOut(reduceMotion) * 1000).toInt())),
           modifier = Modifier
               .align(Alignment.TopStart)
-              .padding(start = FLARE_LINE_START.dp, end = 8.dp)
+              .padding(start = lineStart, end = 8.dp)
               .fillMaxWidth()
               .height(with(LocalDensity.current) { roomBarHeight.toDp() })
               // Read after the clue slot and before the keys (F18).
@@ -1914,6 +2038,34 @@ fun RoomScreen(
                   onBack = { backFromFlare() },
                   onDismiss = { shelf = shelf.dismissed() },
                   modifier = Modifier.fillMaxSize(),
+              )
+          }
+      }
+      // The line that says somebody asked (ASKING.md A14), in the same place and on its turn.
+      val askedNow = asks?.line?.showing?.takeIf { ongoing && shownFlare == null && boardOnScreen }
+      val lastAsked = remember(puzzle) { arrayOfNulls<AskLine.Showing>(1) }
+      askedNow?.let { lastAsked[0] = it }
+      AnimatedVisibility(
+          visible = askedNow != null,
+          enter = fadeIn(tween((FlareClock.fadeIn(reduceMotion) * 1000).toInt())),
+          exit = fadeOut(tween(120)),
+          modifier = Modifier
+              .align(Alignment.TopStart)
+              .padding(start = lineStart, end = 8.dp)
+              .fillMaxWidth()
+              .semantics {
+                  isTraversalGroup = true
+                  traversalIndex = 1f
+              },
+      ) {
+          (askedNow ?: lastAsked[0])?.let { asked ->
+              val action = asks?.lineAction(selection, filled) ?: AskLine.Action.None
+              AskLineView(
+                  asked, action,
+                  backTo = (action as? AskLine.Action.Back)?.let { FlareWords.back(flareClueAnyWay(it.to) ?: asked.clue) },
+                  height = with(LocalDensity.current) { roomBarHeight.toDp() }, ground = ground, avatars = avatars,
+                  onPress = { asks?.pressLine(selection, filled)?.let { target -> moveAway { InputEffect(target) } } },
+                  onDismiss = { asks?.dismissLine() },
               )
           }
       }
