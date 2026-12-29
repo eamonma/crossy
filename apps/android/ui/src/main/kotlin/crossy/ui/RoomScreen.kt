@@ -191,7 +191,7 @@ fun RoomScreen(
     // the Solving page's Board switch the same way swipeTuning is. TINT (the default) is the board the
     // demo room and previews (which pass nothing) have always drawn.
     markStyle: BoardMarkStyle = BoardMarkStyle.TINT,
-    // The resolved-avatar bridge for the roster sheet's pucks (threaded from :app's AvatarImageCache).
+    // The resolved-avatar bridge for the room's pucks (threaded from :app's AvatarImageCache).
     // The demo room and previews pass the no-cache provider, which renders every roster row as its
     // initial (PROTOCOL.md §4, the first-class fallback).
     avatars: RosterAvatars = RosterAvatars.none,
@@ -1129,10 +1129,12 @@ fun RoomScreen(
         val back = shown.wentFrom?.takeIf { shown.offersBack(flareNow()) }?.let { flareClueAnyWay(it) }?.let { FlareWords.back(it) }
         FlareLineContent(
             people = shown.callers.reversed().map { caller ->
+                val person = render.participants.firstOrNull { it.userId == caller.userId }
                 FlareLinePerson(
                     caller.userId,
                     DisplayName.initialOf(nameOf(caller.userId) ?: ""),
-                    ground.rosterColor(puckIdentity(caller.userId, render.participants.firstOrNull { it.userId == caller.userId }?.color)),
+                    ground.rosterColor(puckIdentity(caller.userId, person?.color)),
+                    person?.avatarUrl,
                 )
             },
             here = words.here,
@@ -2069,6 +2071,7 @@ fun RoomScreen(
               FlareLine(
                   content = content,
                   ground = ground,
+                  avatars = avatars,
                   onGo = { goToFlare() },
                   onBack = { backFromFlare() },
                   onDismiss = { shelf = shelf.dismissed() },
