@@ -6,6 +6,22 @@ package crossy.protocol
 
 import kotlinx.serialization.Serializable
 
+/** About how full a board is, as an invitation to it says (PROTOCOL.md section 12d, "How full the board is"). INV-6: how
+ *  much holds something, and nothing of whether a letter is right. */
+public enum class BoardFilled(public val wire: String) {
+    QUARTER("quarter"),
+    THIRD("third"),
+    HALF("half"),
+    TWO_THIRDS("twoThirds"),
+    THREE_QUARTERS("threeQuarters"),
+    NEARLY("nearly"),
+    ;
+
+    internal companion object {
+        fun of(word: String?): BoardFilled? = entries.firstOrNull { it.wire == word }
+    }
+}
+
 /** A puzzle someone is invited to, one that is still being made, or the question whether to join a crew. */
 public data class Invitation(
     val invitationId: String,
@@ -31,6 +47,9 @@ public data class Invitation(
         val face: CrewPuzzleFace,
         /** The crew's people who have the room open. Null when the API could not find out. */
         val here: List<String>?,
+        /** About how full the board is. Null when there is too little to say, once the puzzle is over, and for a part
+         *  this build does not know. */
+        val filled: BoardFilled? = null,
     ) : Subject
 
     /** A puzzle Slop is still making, as someone invited to its wait may see it: no title and no pattern
@@ -65,7 +84,7 @@ private fun readInvitation(o: JsonRead) = Invitation(
     crew = o.body("crew", ::readCrewBrief),
     fromGameId = o.stringOrNull("fromGameId"),
     subject = when (o.string("kind")) {
-        "puzzle" -> o.body("game") { Invitation.Puzzle(readCrewPuzzleFace(it), it.stringsOrNull("here")) }
+        "puzzle" -> o.body("game") { Invitation.Puzzle(readCrewPuzzleFace(it), it.stringsOrNull("here"), BoardFilled.of(it.textIfAny("filled"))) }
         "wait" -> o.body("wait", ::readWait)
         "crew" -> Invitation.ToCrew
         else -> o.wrong("kind", "a kind this build does not know")

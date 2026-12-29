@@ -4,6 +4,7 @@
 package crossy.ui.crews
 
 import crossy.protocol.AddPeopleRequest
+import crossy.protocol.BoardFilled
 import crossy.protocol.Crew
 import crossy.protocol.CrewAndPuzzle
 import crossy.protocol.PuzzleIn
@@ -58,6 +59,15 @@ internal class CrewsStandIn : CrewsPort {
     /** Runs before `POST /crews/{id}/people` answers. */
     var beforeAdded: suspend () -> Unit = {}
 
+    /** Where a room's puzzle is once a crew was invited to it, or why it was not. */
+    var invited: CrewsAnswer<PuzzleIn> = CrewsAnswer.Got(PuzzleIn.Nowhere)
+
+    /** Runs before `POST /crews/{id}/games/{gameId}/invite` answers. */
+    var beforeInvited: suspend () -> Unit = {}
+
+    /** Runs before `GET /games/{id}` answers. */
+    var beforeRoom: suspend () -> Unit = {}
+
     private fun CrewsAnswer<Crew>.withPuzzle(): CrewsAnswer<CrewAndPuzzle> = when (this) {
         is CrewsAnswer.Got -> CrewsAnswer.Got(CrewAndPuzzle(value, puzzleIn))
         is CrewsAnswer.Failed -> this
@@ -111,7 +121,20 @@ internal class CrewsStandIn : CrewsPort {
         return made.withPuzzle()
     }
     override suspend fun removePuzzle(gameId: String, crewId: String): CrewsAnswer<Unit> = takenOut.also { note("takeOut $gameId $crewId") }
-    override suspend fun room(gameId: String): CrewsAnswer<CrewRoom> = room.also { note("room $gameId") }
+    override suspend fun inviteCrew(gameId: String, crewId: String): CrewsAnswer<CrewAndPuzzle> {
+        note("invite $gameId $crewId")
+        beforeInvited()
+        return when (val answer = invited) {
+            is CrewsAnswer.Got -> CrewsAnswer.Got(CrewAndPuzzle(Sample.crew(crewId), answer.value))
+            is CrewsAnswer.Failed -> answer
+        }
+    }
+    override suspend fun room(gameId: String): CrewsAnswer<CrewRoom> {
+        note("room $gameId")
+        val answer = room
+        beforeRoom()
+        return answer
+    }
     override suspend fun nameCrew(crewId: String, name: String?): CrewsAnswer<Crew> = made.also { note("name ${name ?: "none"}") }
     override suspend fun updateMe(crewId: String, body: CrewMeRequest): CrewsAnswer<Unit> =
         changed.also { note("me $crewId ${body.invitations ?: "seen ${body.seen}"}") }
@@ -172,7 +195,8 @@ internal object Sample {
 
     fun puzzle(
         id: String, crew: CrewBrief = brief(), by: Invitation.Asker? = mayaAsks, here: List<String>? = null, from: String? = null,
-    ) = invitation(id, crew, by, from, Invitation.Puzzle(face("g-$id"), here))
+        filled: BoardFilled? = null,
+    ) = invitation(id, crew, by, from, Invitation.Puzzle(face("g-$id"), here, filled))
 
     fun wait(id: String, words: String? = null, here: List<String> = emptyList()) =
         invitation(id, brief(), mayaAsks, null, Invitation.Wait("w-$id", 9, SlopLevel.MEDIUM, words, here))

@@ -21,6 +21,7 @@ import { translateGuardian } from "./guardian";
 import { translateAmuseLabs } from "./amuselabs";
 import { translateNyt } from "./nyt";
 import { translateCellsWords } from "./cells-words";
+import type { Printed } from "./printed";
 
 /** A registered translator: one raw outlet document in, one IngestResult out (DESIGN.md 7). */
 type Translator = (document: unknown) => IngestResult;
@@ -62,6 +63,7 @@ export type DispatchResult =
       readonly features: PuzzleFeatures;
       readonly title: string | null;
       readonly author: string | null;
+      readonly printed: Printed;
     }
   | {
       readonly ok: false;
@@ -79,6 +81,7 @@ function tagged(format: string, result: IngestResult): DispatchResult {
     features: result.features,
     title: result.title,
     author: result.author,
+    printed: result.printed,
   };
 }
 

@@ -93,6 +93,10 @@ public suspend fun CrossyApiClient.removePuzzle(crewId: String, gameId: String) 
     sendNoContent(Endpoint("DELETE", listOf("crews", crewId, "games", gameId)))
 }
 
+/** `POST /crews/{id}/games/{gameId}/invite`: invite the crew to a puzzle that is being solved. `GAME_ENDED` says `how`. */
+public suspend fun CrossyApiClient.inviteCrew(crewId: String, gameId: String): CrewAndPuzzle =
+    send(Endpoint("POST", listOf("crews", crewId, "games", gameId, "invite")), CrewAndPuzzle)
+
 /** `POST /crews/{id}/link`: a new link. The old one stops at once. */
 public suspend fun CrossyApiClient.newCrewLink(crewId: String): CrewLink =
     send(Endpoint("POST", listOf("crews", crewId, "link"), secret = true), CrewLinkAnswer).link

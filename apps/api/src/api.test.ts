@@ -1016,6 +1016,85 @@ describe("POST /puzzles dedup (DESIGN.md D23, PROTOCOL.md §12; INV-6)", () => {
     expect(await puzzleCount(subB)).toBe(1);
   });
 
+  it("D44: keeps what a puzzle was printed with, fills a row that has none of it, mixes no two documents and shows nobody", async () => {
+    const [ana, bo] = [randomUUID(), randomUUID()];
+    const printedWith = async (userId: string) =>
+      (
+        await adminPool.query(
+          `select printed_on::text, printed_number, publisher, editor
+             from puzzles where created_by = $1`,
+          [userId],
+        )
+      ).rows;
+    const nothing = {
+      printed_on: null,
+      printed_number: null,
+      publisher: null,
+      editor: null,
+    };
+    const DATED = {
+      ...FIXTURE,
+      date: "12/5/1976",
+      dow: "Sunday",
+      publisher: "The Synthetic Times",
+      editor: "Ed Itor",
+    };
+    const kept = {
+      printed_on: "1976-12-05",
+      printed_number: null,
+      publisher: "The Synthetic Times",
+      editor: "Ed Itor",
+    };
+    // Both have the puzzle from before, or from a file that said nothing.
+    const anas = await auth.mintUpgraded({ sub: ana });
+    const { puzzleId } = (await (
+      await postJson("/puzzles", anas, FIXTURE)
+    ).json()) as { puzzleId: string };
+    await postJson("/puzzles", await auth.mintUpgraded({ sub: bo }), FIXTURE);
+    expect(await printedWith(ana)).toEqual([nothing]);
+
+    // Ana adds it again from a better file. Her row is filled, and Bo's, the same puzzle, is his own.
+    const again = await postJson("/puzzles", anas, DATED);
+    expect(again.status).toBe(200);
+    expect(await printedWith(ana)).toEqual([kept]);
+    expect(await printedWith(bo)).toEqual([nothing]);
+
+    // A reprint with another date, and one that says nothing: what is there stays, whole.
+    for (const later of [
+      { ...DATED, date: "1/1/2014", dow: "Wednesday", editor: "Another" },
+      { ...FIXTURE, editor: "Another" },
+      FIXTURE,
+    ])
+      expect((await postJson("/puzzles", anas, later)).status).toBe(200);
+    expect(await printedWith(ana)).toEqual([kept]);
+
+    // In no answer: the one to adding it, the library, a room's page or the list of rooms.
+    const { gameId } = await createGame(anas, puzzleId);
+    const answers = [await again.text()];
+    for (const path of ["/puzzles", "/games", `/games/${gameId}`])
+      answers.push(await (await get(path, anas)).text());
+    expect(answers.join()).toContain(puzzleId);
+    expect(answers.join()).not.toMatch(
+      /1976|Synthetic Times|Ed Itor|printed|publisher|editor/i,
+    );
+  });
+
+  it("D44: nothing a file says is written on a puzzle Slop made", async () => {
+    const sub = randomUUID();
+    const token = await auth.mintUpgraded({ sub });
+    await postJson("/puzzles", token, FIXTURE);
+    await adminPool.query(
+      "update puzzles set made_by = 'slop' where created_by = $1",
+      [sub],
+    );
+    await postJson("/puzzles", token, { ...FIXTURE, editor: "Ed Itor" });
+    const { rows } = await adminPool.query(
+      "select editor from puzzles where created_by = $1",
+      [sub],
+    );
+    expect(rows).toEqual([{ editor: null }]);
+  });
+
   it("the duplicate response carries no solution and no digest anywhere (INV-6)", async () => {
     const token = await auth.mintUpgraded({ sub: randomUUID() });
     const firstRes = await postJson("/puzzles", token, FIXTURE);

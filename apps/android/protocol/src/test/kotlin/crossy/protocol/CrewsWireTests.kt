@@ -237,17 +237,22 @@ class CrewsWireTests {
         }
     }
 
-    /** A crew invited to a puzzle that is being solved sends an ordinary invitation, with how full the board is
-     *  beside it. A build that does not know the word reads the rest as it always did. */
+    /** How full the board is stands beside the puzzle. A word this build does not know, and anything that is not a word,
+     *  says nothing, and the invitation reads as it always did. */
     @Test
-    fun anInvitationThatSaysHowFullTheBoardIs_isAnOrdinaryOne_PROTOCOL12d() {
+    fun anInvitationSaysHowFullTheBoardIs_orNothing_PROTOCOL12d() {
         val list = fixture("invitations")
         val first = list.first("waiting")
-        for (filled in listOf("\"third\"", "\"sevenEighths\"", "null", "0.4", """{"part":"half"}""")) {
+        fun with(filled: String): Invitations {
             val game = first.getValue("game").jsonObject.with("filled" to json(filled))
-            val rows = listOf(first.with("game" to game)) + list.getValue("waiting").jsonArray.drop(1)
-            assertEquals(read(Invitations, "invitations"), read(Invitations, list.with("waiting" to JsonArray(rows))), filled)
+            return read(Invitations, list.with("waiting" to JsonArray(listOf(first.with("game" to game)) + list.getValue("waiting").jsonArray.drop(1))))
         }
+        fun said(list: Invitations) = (list.waiting.first().invitation.subject as Invitation.Puzzle).filled
+        val words = listOf("quarter", "third", "half", "twoThirds", "threeQuarters", "nearly")
+        assertEquals(words, BoardFilled.entries.map { it.wire })
+        for (part in BoardFilled.entries) assertEquals(part, said(with("\"${part.wire}\"")))
+        val unsaid = read(Invitations, "invitations").also { assertNull(said(it)) }
+        for (odd in listOf("\"sevenEighths\"", "null", "0.4", "true", """{"part":"half"}""", """["half"]""")) assertEquals(unsaid, with(odd), odd)
     }
 
     @Test

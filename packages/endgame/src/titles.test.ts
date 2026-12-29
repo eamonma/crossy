@@ -19,6 +19,7 @@ import {
   TITLE_RULES,
   TITLES_VERSION,
   chooseTitles,
+  readsTitles,
   titleQualifies,
   titleRoom,
   titles,
@@ -208,6 +209,34 @@ describe("vectors/endgame/titles/lines.json: stored titles to the wire", () => {
       expect(titlesBody(c.given.titles)).toEqual(c.then);
     });
   }
+});
+
+describe("titles kept by an older version of the rules (ENDGAME.md section 5.9)", () => {
+  it("are read by every version since the first that was stored, and never by an older build", () => {
+    expect(readsTitles(2, 2)).toBe(true);
+    expect(readsTitles(2, 3)).toBe(true);
+    expect(readsTitles(3, 9)).toBe(true);
+    expect(readsTitles(3, 2)).toBe(false);
+    // Version 1 had another shape and never reached a deployed database.
+    expect(readsTitles(1, 2)).toBe(false);
+    expect(readsTitles(undefined, 2)).toBe(false);
+  });
+
+  it("a kind that was ever stored is still said: none is removed", () => {
+    // Version 2's kinds, by hand. A later version adds to them, and this list stays.
+    const version2 =
+      "sprinter headliner ice-breaker can-opener saboteur proofreader referee house-sitter bloodhound " +
+      "closer safecracker cavalry seesaw pillow-fight jinx potluck hinge dominoes all-hands hunt " +
+      "second-wind slow-cooker blitz rush-hour wave slow-burn full-house veto";
+    expect(Object.keys(TITLE_KIND_KEYS)).toEqual(
+      expect.arrayContaining(version2.split(" ")),
+    );
+    // And what was stored of each is still enough to say it, in a room and alone.
+    const said = new Set(
+      lines.flatMap((c) => c.given.titles.reveal.map((t) => t.kind)),
+    );
+    expect([...said]).toEqual(expect.arrayContaining(version2.split(" ")));
+  });
 });
 
 interface KeysFile {

@@ -44,16 +44,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.crews.RoomPerson
 import crossy.design.IdentityRoster
 import crossy.protocol.APIErrorCode
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Participant
+import crossy.protocol.RoomCrew
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
 import crossy.ui.toColor
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** What a room needs to offer its people something at its finish. The composition root makes one, and none
+/** What a room needs to invite a crew while its puzzle is being solved, and to offer its people something at its finish. The composition root makes one, and none
  *  for an account without crews. */
 class CrewFinishRoom(
     val crews: CrewsModel,
@@ -65,6 +68,15 @@ class CrewFinishRoom(
     val onNext: (NextGame) -> Unit,
     val onCrew: (String) -> Unit,
 ) {
+    /** The room as it is now that its puzzle is in [crew], or in none. */
+    fun of(crew: RoomCrew?): CrewFinishRoom = if (crew == room.crew) this else CrewFinishRoom(crews, gameId, title, room.copy(crew = crew), onNext, onCrew)
+
+    /** Inviting a crew while the puzzle is being solved. */
+    internal fun inviting(puzzle: ClientPuzzle, scope: CoroutineScope, people: () -> List<Participant>, isOver: () -> Boolean, say: (String) -> Unit) = CrewInviteModel(
+        crews, CrewPuzzle(gameId, CrewWords.puzzle(title, cols = puzzle.cols, rows = puzzle.rows)), room.crew, scope,
+        people = { people().map { RoomPerson(it.userId, it.role) } }, isOver, say,
+    )
+
     fun finished(completedAt: String?, participants: List<Participant>, puzzle: ClientPuzzle): FinishedRoom? = completedAt?.let {
         FinishedRoom(
             gameId, it, CrewWords.puzzle(title, cols = puzzle.cols, rows = puzzle.rows),

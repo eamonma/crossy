@@ -110,6 +110,7 @@ const stay = (userId: string, came: number, went: number | null): Stay => ({
   cameAt: T0 + came,
   seenAt: T0 + (went ?? came),
   wentAt: went === null ? null : T0 + went,
+  utcOffsetMinutes: null,
 });
 
 describe("GameActor stays (D41)", () => {
@@ -128,6 +129,18 @@ describe("GameActor stays (D41)", () => {
     actor.removeConnection(laptop);
     await actor.writeStays();
     expect(port.rows()).toEqual([stay("ana", 0, 9000)]);
+  });
+
+  it("D42: a stay has the clock of the device it began on, whatever a second one says", async () => {
+    const { port, actor } = room();
+    actor.addConnection(socket("ana"), 780);
+    actor.addConnection(socket("ana"), -300);
+    actor.addConnection(socket("bo"));
+    await actor.writeStays();
+    expect(port.rows()).toEqual([
+      { ...stay("ana", 0, null), utcOffsetMinutes: 780 },
+      stay("bo", 0, null),
+    ]);
   });
 
   it("somebody who only watches has one, and a screen has none", async () => {
@@ -279,8 +292,8 @@ describe("GameActor stays (D41)", () => {
     const { actor } = room();
     const ana = socket("ana");
     const bo = socket("bo");
-    actor.addConnection(ana);
-    actor.addConnection(bo);
+    actor.addConnection(ana, 345);
+    actor.addConnection(bo, -300);
     await actor.submit(ana, finish);
     actor.removeConnection(ana);
     const sent = JSON.stringify([
@@ -288,6 +301,6 @@ describe("GameActor stays (D41)", () => {
       bo.frames,
       actor.snapshotBoard([]),
     ]);
-    expect(sent).not.toMatch(/stay|came|went|seenAt|offset/i);
+    expect(sent).not.toMatch(/stay|came|went|seenAt|offset|345|-300/i);
   });
 });

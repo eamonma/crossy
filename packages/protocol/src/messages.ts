@@ -26,6 +26,11 @@ export interface HelloMessage {
   readonly token: string;
   /** Optional and informational; the server always replies with a full snapshot (§2). */
   readonly resumeFromSeq?: number;
+  /**
+   * How far the sender's clock is from UTC, in whole minutes, ahead positive (§2). Kept with the record of
+   * when they were in the room, and sent to nobody.
+   */
+  readonly utcOffsetMinutes?: number;
 }
 
 /** Place a value in a cell (PROTOCOL.md §5). A board mutation carrying an idempotent commandId. */
