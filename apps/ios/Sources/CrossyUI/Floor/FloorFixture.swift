@@ -7,7 +7,7 @@
     import simd
 
     enum FloorFixture {
-        static let counts = [1, 10, 25, 50, 200]
+        static let counts = [1, 3, 10, 25, 40, 50, 200, 300]
         /// The four who solved them.
         static let slots: [UInt8] = [2, 1, 0, 4]
         static let chairs = [
@@ -61,14 +61,16 @@
         }
         static func puzzles(_ count: Int) -> [FloorPuzzle] {
             let sides = (0..<count).map { sizes[($0 * 7) % sizes.count] }
-            let kinds = EndgameAnimals.kinds.keys.sorted()
+            // The ones that play air hockey each in their own way come first.
+            let first = ["closer", "sprinter", "can-opener", "ice-breaker"]
+            let kinds = first + EndgameAnimals.kinds.keys.sorted().filter { !first.contains($0) }
             return zip(places(sides), sides).enumerated().map { index, one in
                 let (place, side) = one
                 var dice = Dice(seed: UInt64(index) + 11)
                 let squares = paint(side, &dice)
                 let lead: FloorPuzzle.Lead? =
-                    index % 3 == 0 || count < 3
-                    ? .init(kind: kinds[(index / 3 * 5) % kinds.count], cell: Int(dice.next() * Float(side * side))) : nil
+                    index % 3 == 0 || count <= 3
+                    ? .init(kind: kinds[(count <= 3 ? index : index / 3) % kinds.count], cell: Int(dice.next() * Float(side * side))) : nil
                 return FloorPuzzle(
                     stone: FloorStone(number: index + 1, x: place.x, y: place.y, cols: side, rows: side),
                     squares: squares, order: order(squares, side, &dice), lead: lead)

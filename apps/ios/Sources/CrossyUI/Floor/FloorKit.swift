@@ -55,11 +55,15 @@
         private struct Recipe: Sendable {
             let name: String
             var vertex: String?
+            /// Its fragment function is this one's, where that is another.
+            var fragment: String?
             /// What is under what it draws shows through. `.one` adds to that instead.
             var over: MTLBlendFactor?
             var format = FloorKit.format
             var samples = FloorKit.samples
             var hasDepth = true
+            /// It is only in the way of what comes after, and is not seen.
+            var isSeen = true
         }
         private nonisolated static let needed = [
             Recipe(name: "ground", vertex: "page"), Recipe(name: "shade", vertex: "shade", over: .oneMinusSourceAlpha),
@@ -69,7 +73,7 @@
             Recipe(name: "gem", vertex: "gem"), Recipe(name: "field"), Recipe(name: "blocks"),
         ]
         /// The crystal's shoulder drawn finer, the light and shade it throws on the floor, and what is on the back of a
-        /// puzzle, which is the clay alone without.
+        /// puzzle, which is the clay alone without; and air hockey, which there is none of without.
         private nonisolated static let finish = [
             Recipe(name: "edge", vertex: "gem"),
             Recipe(name: "caustic", vertex: "caustic", over: .one, format: .rgba16Float, hasDepth: false),
@@ -77,6 +81,8 @@
             Recipe(name: "soft", vertex: "page", format: .rgba16Float, samples: 1, hasDepth: false),
             Recipe(name: "under", vertex: "under", samples: 1, hasDepth: false),
             Recipe(name: "plate", vertex: "plate", over: .oneMinusSourceAlpha),
+            Recipe(name: "ice", vertex: "ice", over: .oneMinusSourceAlpha), Recipe(name: "lid", vertex: "ice", isSeen: false),
+            Recipe(name: "veil", vertex: "page", over: .oneMinusSourceAlpha), Recipe(name: "wall", vertex: "wall", fragment: "solid"),
         ]
 
         let steps = FloorSteps()
@@ -121,6 +127,8 @@
         func ready() async throws { _ = try await needs.value }
         /// Back when nothing more will come.
         func finished() async { await whole.value }
+        /// Air hockey can be drawn: its ice, its wall and all that goes with them.
+        var hasIce: Bool { ["ice", "lid", "veil", "wall"].allSatisfy { drawn[$0] != nil } }
         /// The light the crystal gathers can be drawn whole or not at all.
         var gathers: Bool { ["caustic", "kept", "soft"].allSatisfy { drawn[$0] != nil } }
 
@@ -192,10 +200,11 @@
             let how = MTLRenderPipelineDescriptor()
             how.label = recipe.name
             how.vertexFunction = try function("\(vertex)_v")
-            how.fragmentFunction = try function("\(recipe.name)_f")
+            how.fragmentFunction = try function("\(recipe.fragment ?? recipe.name)_f")
             how.rasterSampleCount = recipe.samples
             let colour = how.colorAttachments[0]!
             colour.pixelFormat = recipe.format
+            if !recipe.isSeen { colour.writeMask = [] }
             if recipe.hasDepth { how.depthAttachmentPixelFormat = .depth32Float }
             if let over = recipe.over {
                 colour.isBlendingEnabled = true

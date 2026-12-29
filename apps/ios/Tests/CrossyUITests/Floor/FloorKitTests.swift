@@ -18,7 +18,8 @@
         }
         private static let all = [
             "library", "ground", "shade", "slab", "solid", "thrown", "figure", "copy", "gem", "field", "blocks", "edge",
-            "caustic", "kept", "soft", "under", "plate",
+            "caustic", "kept", "soft", "under", "plate", "ice", "lid", "veil",
+            "wall",
         ]
 
         /// The picture on the crew's page and the floor itself both ask, the one while the other waits.
