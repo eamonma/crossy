@@ -346,13 +346,6 @@
     box-shadow 500ms ease-out,
     opacity 500ms ease-out;
 }
-.tv-face img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .tv-name {
   display: -webkit-box;
   max-width: 100%;
@@ -1034,6 +1027,7 @@
 }
 /* A picture leaves a rim of its person's colour round it, wide enough to read from a sofa once the
    glow is out. */
+.tv-face img,
 .tv-roll-face img,
 .tv-cast-face img {
   position: absolute;
