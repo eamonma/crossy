@@ -50,6 +50,8 @@ export interface LiveFlare {
   /** The call key on the board (F6): true when taken. */
   keyDown(key: string, repeat: boolean): boolean;
   keyUp(key: string): boolean;
+  /** Call the room to the cursor's word at once, or null for somebody who may not call (F2). */
+  readonly now: Call["now"] | null;
   /** Call the room to a held clue (ASKING.md A7). */
   readonly toClue: Call["toClue"];
   /** The sender's rest: neither the button nor the menu sends (F5). */
@@ -205,6 +207,7 @@ export function useLiveFlare(opts: {
     duckPhase: duck.phase ?? undefined,
     keyDown: (key, repeat) => call.keyDown(key, repeat),
     keyUp: (key) => call.keyUp(key),
+    now: enabled ? call.now : null,
     toClue: call.toClue,
     resting: call.state.kind === "resting",
   };

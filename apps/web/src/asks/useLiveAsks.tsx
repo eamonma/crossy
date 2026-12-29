@@ -64,6 +64,8 @@ export interface LiveAsks {
     readonly key: string;
     readonly metaKey: boolean;
   }) => boolean;
+  /** Open the menu of the clue the cursor is on, as the key does. Null where the key opens none. */
+  readonly openHere: (() => void) | null;
   /** Draw the line after a call with the faces of those who are away. False when nobody is. */
   readonly called: (clue: Clue) => boolean;
   /** The reader's switch for the room (A21), or null while it is not known or there is nothing to mute. */
@@ -282,6 +284,15 @@ export function useLiveAsks({
     [ongoing, marks, has, dismiss],
   );
 
+  const openHere =
+    has && word !== undefined
+      ? () => {
+          const box = squareBox(cursor.cell);
+          if (box !== null)
+            setMenu({ at: { clue: word, by: "key", box }, open: true });
+        }
+      : null;
+
   const words = useMemo(
     () =>
       new Map(
@@ -380,11 +391,10 @@ export function useLiveAsks({
     announce,
     keyDown: (e) => {
       if (!takesAskKey(e)) return false;
-      const box = squareBox(cursor.cell);
-      if (word !== undefined && box !== null && has)
-        setMenu({ at: { clue: word, by: "key", box }, open: true });
+      openHere?.();
       return true;
     },
+    openHere,
     called: (clue) => {
       const away = awayLately(members, selfId, leftAt.current);
       if (away.length === 0) return false;

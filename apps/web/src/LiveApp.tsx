@@ -156,7 +156,10 @@ import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
 import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
 import { spotlight } from "./crosstopher/spotlight";
 import { Commands } from "./commands/CommandMenuProvider";
+import { isMacPlatform } from "./commands/hotkey";
+import { useLatest } from "./hooks/useLatest";
 import { boardCommands, layoutCommands } from "./ui/boardCommands";
+import { solveCommands } from "./ui/solveCommands";
 import {
   holdOf,
   layoutStore,
@@ -858,6 +861,7 @@ function LayoutCommands({ heading }: { heading: string }) {
     <Commands
       commands={layoutCommands({
         heading,
+        mac: isMacPlatform(navigator.userAgent),
         kept: hold === null ? null : layouts[hold],
         set: (part) => hold !== null && layoutStore.set(hold, part),
       })}
@@ -1779,6 +1783,15 @@ export function LiveGame({
     },
   });
   atBoard.current = around.close;
+  // The command menu runs a command a moment after it was picked, so these read the room as it is then.
+  const menuRuns = useLatest({ rebus, asks });
+  const enterRebus = (): void => {
+    if (!menuRuns.current.rebus.canOpen) return;
+    // The menu gives the keyboard back to whatever opened it, and the letters are the board's.
+    atBoard.current();
+    gridRef.current?.focus({ preventScroll: true });
+    menuRuns.current.rebus.press();
+  };
   const litBoard = useMemo(() => {
     if (around.lit === null || boardCompleted) return null;
     return {
@@ -1963,6 +1976,22 @@ export function LiveGame({
             boardShown: !showEndgame && !showMosaic,
             onClue: jumpToClue,
             onPerson: goToTeammate,
+          })}
+        />
+        <Commands
+          commands={solveCommands({
+            heading: title,
+            mac: isMacPlatform(navigator.userAgent),
+            pencil: pencilShown ? pencilToggle : null,
+            onRebus: rebus.canOpen ? enterRebus : null,
+            call:
+              flare.now === null
+                ? null
+                : { resting: flare.resting, onCall: flare.now },
+            onAsk:
+              asks.openHere === null
+                ? null
+                : () => menuRuns.current.asks.openHere?.(),
           })}
         />
         <LayoutCommands heading={title} />
