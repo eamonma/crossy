@@ -38,9 +38,10 @@ import crossy.ui.crews.CrewColors
 import crossy.ui.fixedSp
 import crossy.ui.toColor
 
-/** What the line says under a person's name. [yours] is what is said of the reader's own colour. */
-internal fun aroundFacts(person: RosterMember, isSelf: Boolean, squares: Int, yours: String): String = if (isSelf) yours else listOfNotNull(
-    RosterList.stateWord(person), ColourWords.title(person.slot), if (squares > 0) Copy.room.around.squares(count = squares) else null,
+/** What the line says under a person's name. [isToCome] is somebody of the crew who has not come into the room, and
+ *  [yours] what is said of the reader's own colour. */
+internal fun aroundFacts(person: RosterMember, isSelf: Boolean, isToCome: Boolean, squares: Int, yours: String): String = if (isSelf) yours else listOfNotNull(
+    if (isToCome) Copy.room.around.toCome else RosterList.stateWord(person), ColourWords.title(person.slot), if (squares > 0) Copy.room.around.squares(count = squares) else null,
 ).joinToString("  ")
 
 internal fun aroundTitle(person: RosterMember, isSelf: Boolean): String =
@@ -50,6 +51,7 @@ internal fun aroundTitle(person: RosterMember, isSelf: Boolean): String =
 internal fun AroundLine(
     person: RosterMember,
     isSelf: Boolean,
+    isToCome: Boolean,
     squares: Int,
     yours: String,
     ground: GridGround,
@@ -79,7 +81,7 @@ internal fun AroundLine(
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                aroundFacts(person, isSelf, squares, yours),
+                aroundFacts(person, isSelf, isToCome, squares, yours),
                 color = CrewColors.quiet(ground), fontSize = fixedSp(type.tag), lineHeight = fixedSp(type.tag * 1.25f),
                 fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )

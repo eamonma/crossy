@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.math.abs
 
 class AroundMotionTests {
     /** Run the springs until nothing moves. */
@@ -164,6 +165,56 @@ class AroundMotionTests {
         m.go(toBoard = false, still = false, now = 0.0)
         m.step(0.01)
         assertEquals(1.42, m.walk("maya"), "still, as the board goes")
+    }
+
+    // MARK: The free colours
+
+    private val near = AroundPlaces.Colour(walk = 0.7, after = 0.0, side = 1)
+    private val far = AroundPlaces.Colour(walk = 2.4, after = 1.0, side = 1)
+
+    @Test
+    fun `the colours come in one wave, and turn round wherever they are`() {
+        val fan = AroundFan()
+        assertTrue(fan.isIn)
+        fan.go(isOut = true, still = false)
+        assertFalse(fan.isIn)
+        // Not before the board is back.
+        fan.step(0.0, depth = 0.6)
+        assertTrue(fan.step(0.1, depth = 0.6), "and it waits for that")
+        assertEquals(0f, fan.way(near))
+        var t = 0.1
+        var moved = 0f to 0f
+        fun frame(): Float {
+            t += 1.0 / 60
+            fan.step(t, depth = 0.0)
+            val now = fan.way(near) to fan.way(far)
+            return maxOf(abs(now.first - moved.first), abs(now.second - moved.second)).also { moved = now }
+        }
+        repeat(7) { assertTrue(frame() < 0.3f, "nothing jumps") }
+        assertTrue(moved.first > moved.second, "the nearest first")
+        val half = moved.first
+        fan.go(isOut = false, still = false)
+        assertEquals(half, fan.way(near), "from where it is")
+        repeat(3) { assertTrue(frame() < 0.3f) }
+        fan.go(isOut = true, still = false)
+        repeat(70) { assertTrue(frame() < 0.3f) }
+        assertEquals(1f to 1f, moved)
+        fan.go(isOut = false, still = false)
+        repeat(60) { assertTrue(frame() < 0.3f) }
+        assertTrue(fan.isIn)
+        assertFalse(fan.step(t + 1, depth = 0.0))
+    }
+
+    @Test
+    fun `with reduced motion the colours fade where they stand`() {
+        val fan = AroundFan()
+        fan.go(isOut = true, still = true)
+        for (i in 1..8) {
+            fan.step(i / 60.0, depth = 0.0)
+            assertEquals(1f, fan.way(near))
+            assertEquals(fan.shows(near), fan.shows(far))
+        }
+        assertTrue(fan.shows(far) > 0 && fan.shows(far) < 1)
     }
 
     // MARK: The board on the way
