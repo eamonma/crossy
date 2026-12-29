@@ -33,11 +33,25 @@ final class WebSocketTransportTests: XCTestCase {
         XCTAssertEqual(harness.socket.resumeCount, 1)
     }
 
-    func test_helloCarriesTheTokenAndOptionalResumeFromSeq_PROTOCOL2() async throws {
-        let harness = makeTransport(token: "<access JWT>", resumeFromSeq: 123)
+    func test_helloCarriesTheTokenResumeFromSeqAndTheClocksOffset_PROTOCOL2() async throws {
+        let harness = makeTransport(
+            token: "<access JWT>", resumeFromSeq: 123, utcOffsetMinutes: -300)
         try await harness.transport.connect()
-        // The full hello fixture: protocolVersion 1, the token, resumeFromSeq 123.
+        // The full hello fixture: protocolVersion 1, the token, resumeFromSeq 123, and Toronto's winter.
         try assertJSONEqual(harness.socket.sentTexts[0], fixture: "hello")
+    }
+
+    func test_theClocksOffsetIsInMinutesAheadPositiveWithSummerTimeInIt_PROTOCOL2() throws {
+        let winter = Date(timeIntervalSince1970: 1_798_300_800)  // 2026-12-26
+        let summer = Date(timeIntervalSince1970: 1_782_432_000)  // 2026-06-26
+        let offset = { (name: String, at: Date) in
+            WebSocketTransport.utcOffsetMinutes(of: try XCTUnwrap(TimeZone(identifier: name)), at: at)
+        }
+        XCTAssertEqual(try offset("America/Toronto", winter), -300)
+        XCTAssertEqual(try offset("America/Toronto", summer), -240)
+        XCTAssertEqual(try offset("Pacific/Auckland", winter), 780)
+        XCTAssertEqual(try offset("Asia/Kathmandu", winter), 345)
+        XCTAssertEqual(try offset("UTC", winter), 0)
     }
 
     func test_nilTokenThrowsSignedOutWithoutDialing_PROTOCOL2() async throws {

@@ -45,6 +45,7 @@ export {
   TITLE_KINDS,
   TITLE_RULES,
   TITLES_VERSION,
+  readsTitles,
 } from "./numbers";
 export type {
   PersonalityRule,

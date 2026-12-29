@@ -479,10 +479,12 @@ export class GameActor {
    * `firstForUser` is `true` when this is the user's FIRST live socket on the game, so the
    * caller broadcasts `playerConnected` to the others (PROTOCOL.md §6, §9). A second socket
    * for the same user gets `false`: no connect notice (presence keys on the first/last
-   * socket per user, not per socket).
+   * socket per user, not per socket). `utcOffsetMinutes` is what its hello said of its clock (D42). It
+   * goes to the stay and is never put on the connection, from which frames are made.
    */
   addConnection(
     connection: Connection,
+    utcOffsetMinutes: number | null = null,
   ): { attached: false } | { attached: true; firstForUser: boolean } {
     if (this.evicted) return { attached: false };
     const first = !this.hasUserConnection(connection.userId);
@@ -490,7 +492,11 @@ export class GameActor {
     this.acted(connection);
     this.idleSince = null;
     if (first) {
-      this.stays?.come(connection.userId, this.now().getTime());
+      this.stays?.come(
+        connection.userId,
+        this.now().getTime(),
+        utcOffsetMinutes,
+      );
       this.armStayTimer();
     }
     return { attached: true, firstForUser: first };
