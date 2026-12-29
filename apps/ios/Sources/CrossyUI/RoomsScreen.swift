@@ -357,6 +357,7 @@ public struct RoomsScreen: View {
                 }
                 .scrollTargetLayout()
             }
+            .environment(\.avatarImageCache, avatarCache)
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.viewAligned)
             .contentMargins(.horizontal, 16, for: .scrollContent)
@@ -409,6 +410,7 @@ public struct RoomsScreen: View {
                 RoomCard(model: room, ground: ground)
             }
         }
+        .environment(\.avatarImageCache, avatarCache)
         #if os(iOS)
         .overlay(alignment: .bottomTrailing) {
             if let link = room.inviteLink {
