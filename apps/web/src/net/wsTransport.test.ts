@@ -109,6 +109,26 @@ describe("ws transport token provider (PROTOCOL.md section 2 hello; section 7 re
     expect(helloToken(sockets[1]!.sent[0])).toBe("token-2");
   });
 
+  it("says how far this browser's clock is from UTC, read again for each hello, and no more about it", async () => {
+    // What a browser says of a clock behind UTC is positive; the wire's is negative (section 2).
+    const clock = vi.spyOn(Date.prototype, "getTimezoneOffset");
+    const { sockets, transport } = makeTransport(() => Promise.resolve("jwt"));
+    clock.mockReturnValue(300);
+    transport.connect();
+    sockets[0]!.open();
+    await flush();
+    sockets[0]!.drop();
+    await flush();
+    clock.mockReturnValue(-780);
+    sockets[1]!.open();
+    await flush();
+    const hello = { type: "hello", protocolVersion: 1, token: "jwt" };
+    expect(sockets.map((s) => JSON.parse(s.sent[0]!) as unknown)).toEqual([
+      { ...hello, utcOffsetMinutes: -300 },
+      { ...hello, utcOffsetMinutes: 780 },
+    ]);
+  });
+
   it("stops deliberately when the provider returns null (signed out): no hello, no reconnect, no busy loop", async () => {
     const { sockets, transport, onConnectionLost } = makeTransport(() =>
       Promise.resolve(null),

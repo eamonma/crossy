@@ -249,7 +249,7 @@ export const ALLOWLIST = new Map([
       "contract-phase migration. Reviewed 2026-07-11.",
   ],
   [
-    "0040_crew_midway.sql",
+    "0042_crew_midway.sql",
     "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's column-level " +
       "UPDATE grant on crew_invitations, the known false positive of 0022 and those since. The grant is " +
       "the whole file: it adds no table and no column, and drops, renames, retypes and backfills nothing. " +

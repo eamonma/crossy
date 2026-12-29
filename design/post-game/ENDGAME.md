@@ -1107,8 +1107,10 @@ collection, kept and found later, never padding the reveal.
 stored beside them in `game_picks.picks`, with `TITLES_VERSION`, as kinds and facts:
 `{ solo, reveal }`, the reveal in playing order. Each title's name and line are chosen on
 read by `titlesBody`, as for sentences. A row stored before titles has none, and is served
-without them; so is a row whose titles another version stored. Deleting the row re-picks
-the room, titles and all.
+without them. A change to a rule raises the version and changes no stored room: titles are read
+under every version from 2 up to the running one, because a kind and its facts are append-only (none
+is removed or redefined). Titles a newer build stored are left alone and not sent. Deleting the row
+re-picks the room, titles and all.
 
 **INV-6.** A title names a word by its clue, and otherwise carries user ids, squares,
 seconds and whole numbers, exactly as a pick does: no letter, by type.

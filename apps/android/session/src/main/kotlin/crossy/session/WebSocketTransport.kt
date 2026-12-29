@@ -29,6 +29,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
+import java.util.TimeZone
 
 /**
  * Why an attempt failed before the socket was live. Retryable failures flow through the store's
@@ -61,6 +62,12 @@ public sealed class WebSocketTransportException(message: String, cause: Throwabl
 }
 
 /**
+ * How far a clock in this zone is from UTC, in minutes, ahead positive (PROTOCOL.md §2). The number is all
+ * that is sent, never the zone's name.
+ */
+internal fun utcOffsetOf(zone: TimeZone, atMillis: Long): Int = zone.getOffset(atMillis) / 60_000
+
+/**
  * The OkHttp WebSocket transport (AAD-2, AD-6). It moves frames and nothing else: reconnect
  * decisions stay in `crossy.store` (`BackoffSchedule`), and [SessionDriver] executes them.
  */
@@ -68,6 +75,7 @@ public class WebSocketTransport(
     url: String,
     private val tokenProvider: suspend () -> String?,
     private val resumeFromSeq: Int? = null,
+    private val utcOffsetMinutes: () -> Int? = { utcOffsetOf(TimeZone.getDefault(), System.currentTimeMillis()) },
     private val client: OkHttpClient = sharedClient,
     private val json: Json = crossy.protocol.ProtocolJson,
     private val log: (String) -> Unit = ::defaultLog,
@@ -183,6 +191,7 @@ public class WebSocketTransport(
                     protocolVersion = ProtocolVersion.CURRENT,
                     token = token,
                     resumeFromSeq = resumeFromSeq,
+                    utcOffsetMinutes = utcOffsetMinutes(),
                 ),
             )
         if (!ws.send(encodeFrame(hello))) {

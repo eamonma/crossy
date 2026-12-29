@@ -4202,6 +4202,48 @@ describe("stays: when people were in a room (DESIGN.md §9, D41)", () => {
     }
   });
 
+  it("D42: keeps how far each clock is from UTC, lets nonsense in without it, and tells the room neither", async () => {
+    const people = [780, -300, undefined, 9999, "America/Toronto"].map(
+      (offset) => ({ userId: randomUUID(), offset }),
+    );
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: people.map(({ userId }) => ({ userId, role: "solver" })),
+    });
+    const srv = await stayServer();
+    try {
+      const clients: TestClient[] = [];
+      for (const { userId, offset } of people) {
+        const client = await TestClient.connect(srv.url, gameId);
+        client.sendJson({
+          type: "hello",
+          protocolVersion: 1,
+          token: await auth.mint({ sub: userId }),
+          ...(offset === undefined ? {} : { utcOffsetMinutes: offset }),
+        });
+        await client.waitForType("welcome");
+        clients.push(client);
+      }
+      const rows = await staysOnce(gameId, (r) => r.length === people.length);
+      expect(rows.map((r) => [r.user_id, r.utc_offset_minutes])).toEqual(
+        people.map(({ userId }, i) => [
+          userId,
+          [780, -300, null, null, null][i],
+        ]),
+      );
+      clients[0]!.sendJson({ type: "requestSync" });
+      await clients[0]!.waitForType("sync");
+      await clients[0]!.waitForCount("playerConnected", people.length - 1);
+      const sent = clients.flatMap((c) =>
+        ["welcome", "sync", "playerConnected"].flatMap((t) => c.rawOfType(t)),
+      );
+      expect(sent.length).toBeGreaterThan(people.length);
+      expect(sent.join()).not.toMatch(/offset|:780|:-300|toronto/i);
+    } finally {
+      await srv.close();
+    }
+  });
+
   it("a connection that drops ends where it was last heard, not when it was missed, and a return is another stay", async () => {
     const clock = standingClock();
     const srv = await stayServer({
@@ -4227,12 +4269,15 @@ describe("stays: when people were in a room (DESIGN.md §9, D41)", () => {
       const again = (await connectAndHelloOn(srv, gameId, bo)).client;
       again.close();
       await clock.until(() => a.ofType("playerDisconnected").length === 2);
-      await clock.advance(5000);
-      vi.useRealTimers();
-      const rows = await staysOnce(
-        gameId,
-        (r) => r.filter((x) => x.went_at !== null).length === 2,
-      );
+      // Stays are written every five seconds of the standing clock, and a turn is passed over while the
+      // write before it is still on its way to Postgres, which takes as long as it takes. So each look at
+      // the table gives another turn. Waiting with the clock stopped waits for a write nobody will make.
+      let rows: StayRow[];
+      do {
+        await clock.advance(5000);
+        await beat(a);
+        rows = await staysIn(gameId);
+      } while (rows.filter((r) => r.went_at !== null).length < 2);
       const bos = rows.filter((r) => r.user_id === bo);
       expect(
         bos.map((r) => [r.came_at.getTime(), r.went_at!.getTime()]),
