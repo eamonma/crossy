@@ -190,6 +190,7 @@ object CrewWords {
                 whose(invitation, you),
                 // Nobody there, and not known, are both left unsaid.
                 if (here.isEmpty()) null else said.here(names = people(here, called), count = here.size),
+                subject.filled?.let { said.filled(part = it.wire) },
             )
         }
         if (subject is Invitation.Wait) {

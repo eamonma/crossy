@@ -21,6 +21,7 @@
 //                  grid, clues, checks, stopped, unfinished, noCrossword, refused
 //     --es at ask | wait | slopLink, --ei pace 6 (seconds to a stage), --es slopCrew sun, --es slopLinkState waiting | on | solved | closed | neverMade | none
 //     --es no closed|dayFull|busy|words|offline, --ei left 1, --es as friend, --ei size 15, --es kept kept|name
+//     --es filled  how full the board of an invitation's puzzle is: quarter | third | half | twoThirds | threeQuarters | nearly
 //     --ei people 4, --es name long|none, --ez hard true   the first crew
 //     --ei floor 25   how many puzzles a crew of four or more has laid; without it the server has no floor
 
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import crossy.protocol.AccountFeature
+import crossy.protocol.BoardFilled
 import crossy.protocol.RoomCrew
 import crossy.protocol.CrewToken
 import crossy.protocol.PuzzleSummary
@@ -113,6 +115,7 @@ class CrewsLabActivity : ComponentActivity() {
             name = intent.getStringExtra("name"),
             hardNames = intent.getBooleanExtra("hard", false),
             laid = intent.getIntExtra("floor", 0),
+            filled = BoardFilled.entries.firstOrNull { it.wire == intent.getStringExtra("filled") },
         )
         intent.getStringExtra("adds")?.let { fixture.adds = it }
         val at = intent.getStringExtra("at") ?: "rooms"
