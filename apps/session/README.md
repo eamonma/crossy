@@ -136,7 +136,8 @@ says what a dropped connection, a deploy and a crash do to one.
 
 - **Record.** The actor tells its `StayRecorder` (`src/stays/recorder.ts`) who came, whose frames
   arrive and who went. It keeps what falls in the window reactions have, at most 300 stays a person
-  in one actor's life, and ends each at the last frame heard.
+  in one actor's life, and ends each at the last frame heard. A stay carries `utcOffsetMinutes` from the
+  `hello` that began it (D42), which is handed to the recorder and never put on the connection.
 - **Write.** What is waiting goes to `room_stays` in one upsert on its own lane, every `stayFlushMs`
   (the letters' 5 s by default), before an idle actor is dropped, and on SIGTERM once every room's
   letters are written. One write at a time a room. A failed one is logged (`stay write failed`) and

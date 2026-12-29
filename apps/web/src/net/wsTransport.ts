@@ -166,7 +166,13 @@ export class WsTransport implements GameTransport {
     }
     if (socket !== this.socket || socket.readyState !== WebSocket.OPEN) return;
     socket.send(
-      encode({ type: "hello", protocolVersion: PROTOCOL_VERSION, token }),
+      encode({
+        type: "hello",
+        protocolVersion: PROTOCOL_VERSION,
+        token,
+        // How far this browser's clock is from UTC now (section 2). A browser counts it the other way.
+        utcOffsetMinutes: -new Date().getTimezoneOffset(),
+      }),
     );
     this.heartbeat = setInterval(() => {
       this.send({ type: "heartbeat" });

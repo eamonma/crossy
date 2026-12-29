@@ -21,8 +21,8 @@
 //
 // The grid is derived from the entries: a cell covered by any entry is playable, a cell covered
 // by none is a block. Numbering is then derived from that grid's geometry (deriveWordRuns),
-// never trusted from the document, matching the xwordinfo boundary; the document's `number` and
-// `humanNumber` influence nothing. Clue text is taken verbatim from each entry (a real Guardian
+// never trusted from the document, matching the xwordinfo boundary; an entry's `number` and
+// `humanNumber` influence nothing. The document's own `number` is the crossword's in its series. Clue text is taken verbatim from each entry (a real Guardian
 // continuation carries its own "See 19") and translated through the shared markup seam
 // (clue-runs.ts), so its `{text, runs}` is captured like every other format; only a continuation
 // whose clue PROJECTS TO EMPTY gets the synthesized "See <n>" built from the head's grid number.
@@ -40,6 +40,8 @@ import {
 } from "./ingest";
 import type { IngestResult, PuzzleFeatures, RunClue, WordRun } from "./ingest";
 import { parseClueRuns } from "./clue-runs";
+import { printedLondonDay, printedNumber } from "./printed";
+import type { Printed } from "./printed";
 
 /** One structurally validated entry, positions already flattened to a start cell index. */
 interface GuardianEntry {
@@ -350,5 +352,13 @@ export function translateGuardian(body: unknown): IngestResult {
   const creator = body["creator"];
   const author = isObject(creator) ? readMetadata(creator["name"]) : null;
 
-  return { ok: true, puzzle, features, title, author };
+  // The page says neither who edits it nor whether it is the Guardian's or the Observer's.
+  const printed: Printed = {
+    date: printedLondonDay(body["date"]),
+    number: printedNumber(body["number"]),
+    publisher: null,
+    editor: null,
+  };
+
+  return { ok: true, puzzle, features, title, author, printed };
 }

@@ -63,11 +63,18 @@ public struct HelloMessage: Sendable, Equatable, Codable {
     /// Optional and informational; the server always replies with a full snapshot (§2).
     /// Absent-optional: omitted from the frame when nil.
     public let resumeFromSeq: Int?
+    /// How far this phone's clock is from UTC, in minutes, ahead positive (§2). The server keeps it
+    /// with when the person was in the room and sends it to nobody. Absent-optional.
+    public let utcOffsetMinutes: Int?
 
-    public init(protocolVersion: Int, token: String, resumeFromSeq: Int? = nil) {
+    public init(
+        protocolVersion: Int, token: String, resumeFromSeq: Int? = nil,
+        utcOffsetMinutes: Int? = nil
+    ) {
         self.protocolVersion = protocolVersion
         self.token = token
         self.resumeFromSeq = resumeFromSeq
+        self.utcOffsetMinutes = utcOffsetMinutes
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -75,6 +82,7 @@ public struct HelloMessage: Sendable, Equatable, Codable {
         case protocolVersion
         case token
         case resumeFromSeq
+        case utcOffsetMinutes
     }
 
     public init(from decoder: any Decoder) throws {
@@ -83,6 +91,7 @@ public struct HelloMessage: Sendable, Equatable, Codable {
         protocolVersion = try container.decode(Int.self, forKey: .protocolVersion)
         token = try container.decode(String.self, forKey: .token)
         resumeFromSeq = try container.decodeIfPresent(Int.self, forKey: .resumeFromSeq)
+        utcOffsetMinutes = try container.decodeIfPresent(Int.self, forKey: .utcOffsetMinutes)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -91,6 +100,7 @@ public struct HelloMessage: Sendable, Equatable, Codable {
         try container.encode(protocolVersion, forKey: .protocolVersion)
         try container.encode(token, forKey: .token)
         try container.encodeIfPresent(resumeFromSeq, forKey: .resumeFromSeq)
+        try container.encodeIfPresent(utcOffsetMinutes, forKey: .utcOffsetMinutes)
     }
 }
 

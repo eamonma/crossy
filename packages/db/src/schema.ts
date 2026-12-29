@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -131,6 +132,14 @@ export const puzzles = pgTable(
     // the solve screen, so they are api row-shape fields, not wire puzzle facts.
     title: text("title"),
     author: text("author"),
+    // What it was printed with, as the document said (DESIGN.md D44): the day it is dated on the
+    // publisher's own calendar, the number its series gave it, and who published and edited it. Null when
+    // the document did not say, and for every puzzle made here or added before these columns. No answer to
+    // anybody carries them. Not solutions, so INV-6 is untouched.
+    printedOn: date("printed_on", { mode: "string" }),
+    printedNumber: integer("printed_number"),
+    publisher: text("publisher"),
+    editor: text("editor"),
     // Uploader (the authenticated caller on `POST /puzzles`), so a user can list their own
     // uploads (the signed-in home surface). Expand-only and nullable: existing rows predate
     // the column and read as unowned; new ingests populate it. ON DELETE NO ACTION mirrors
@@ -157,6 +166,7 @@ export const puzzles = pgTable(
   },
   (t) => [
     check("puzzles_made_by", sql`${t.madeBy} = 'slop'`),
+    check("puzzles_printed_number", sql`${t.printedNumber} > 0`),
     // Serves `GET /puzzles`: the caller's uploads, newest first
     // (`WHERE created_by = $1 ORDER BY created_at DESC`). Composite so the filter and the
     // ordering are one index scan; Postgres reads it backward for the DESC order.
@@ -611,7 +621,8 @@ export const roomStays = pgTable(
     seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
     // The last moment they were heard from before their last socket closed. Never later than that.
     wentAt: timestamp("went_at", { withTimezone: true }),
-    // How far their clock was from UTC, in minutes, east positive. Nothing writes it yet.
+    // How far their clock was from UTC as they came, in minutes, ahead positive (PROTOCOL.md section 2).
+    // Null when the app did not say.
     utcOffsetMinutes: smallint("utc_offset_minutes"),
   },
   (t) => [
@@ -1091,6 +1102,35 @@ export const crewMembers = pgTable(
     // "My crews."
     index("crew_members_user_id_idx").on(t.userId),
     check("crew_members_slot", sql`${t.slot} BETWEEN 0 AND 11`),
+  ],
+);
+
+/**
+ * `crew_times` (writer: API). When somebody was in a crew, written as they leave it or are removed, from
+ * the `crew_members` row that goes. So the time a person is in now is there and the ones before are here,
+ * and somebody who comes back and leaves again has two. All of a crew's go when its last person leaves, and
+ * all of a person's with their account.
+ *
+ * Nobody is told any of it, the crew least of all. The API can write a time and find it by its crew or its
+ * person, and has no grant to read the two dates.
+ */
+export const crewTimes = pgTable(
+  "crew_times",
+  {
+    crewId: uuid("crew_id")
+      .notNull()
+      .references(() => crews.crewId, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull(),
+    leftAt: timestamp("left_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.crewId, t.userId, t.joinedAt] }),
+    // The deletion of an account, which takes a person's from every crew they were ever in.
+    index("crew_times_user_id_idx").on(t.userId),
+    check("crew_times_left_after_joined", sql`${t.leftAt} >= ${t.joinedAt}`),
   ],
 );
 
