@@ -1,6 +1,7 @@
 // Your colour while your own place is pressed (PROTOCOL.md section 12g): the free ones to stand round the board, and
-// the change to one of them. The room paints it at once, as a letter is, and puts it back if the answer is no. The
-// twin of apps/web/src/around/useYourColour.ts. The server says what is free, since a colour can be held by somebody
+// the change to one of them. What is free is asked as the board steps back, so that a press finds the answer here. The
+// room paints it at once, as a letter is, and puts it back if the answer is no. The twin of
+// apps/web/src/around/useYourColour.ts. The server says what is free, since a colour can be held by somebody
 // of the room's crew who is not here.
 
 package crossy.ui.around
@@ -63,6 +64,9 @@ internal class YourColour(private val port: RoomColours?) {
     private var known by mutableStateOf<RoomColour?>(null)
     private var note by mutableStateOf<String?>(null)
     private var asked = 0
+
+    /** The turn of an ask that has not been answered. */
+    private var asking: Int? = null
     private var isChanging = false
 
     private fun learn(colour: RoomColour?) {
@@ -70,21 +74,38 @@ internal class YourColour(private val port: RoomColours?) {
         free = colour?.let { AroundPlaces.standing(free, it.free) }.orEmpty()
     }
 
-    /** Your own place is pressed, or somebody's colour changed while it was: ask what is free. */
+    /** The board has stepped back, or somebody's colour changed while it was: ask what is free. */
     suspend fun open() {
         if (isChanging || port == null) return
         asked += 1
         val turn = asked
-        val colour = port.ask()
-        if (turn == asked && !isChanging) learn(colour)
+        asking = turn
+        val colour = try {
+            port.ask()
+        } finally {
+            if (asking == turn) asking = null
+        }
+        // Nobody could say: what was free a moment ago is the best there is.
+        if (colour != null && turn == asked && !isChanging) learn(colour)
     }
 
+    /** Your own place is pressed. Asked again where nobody has said and nobody is about to. */
+    suspend fun press() {
+        if (known == null && asking == null) open()
+    }
+
+    /** What was said is over with the press it was said of. */
+    fun letGo() {
+        note = null
+        heard = null
+    }
+
+    /** The board is back. */
     fun close() {
         asked += 1
         known = null
         free = emptyList()
-        note = null
-        heard = null
+        letGo()
     }
 
     /** Change to one of the free ones. [paint] colours this phone's own room. */

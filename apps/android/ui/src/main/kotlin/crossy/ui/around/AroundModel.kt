@@ -6,8 +6,9 @@
 // on the board or beside everybody, or anything that acts on the puzzle. The twin of
 // apps/web/src/around/useStepBack.tsx. The motion is AroundMotion's; this runs its clock and says who.
 //
-// The room reads isOpen, isShown and picked. Only layers and draws read motion and light, which change a frame at a
-// time, so nothing in the room is composed again for them.
+// The room reads isOpen, isShown and picked. Only layers and draws read motion, light and fan, which change a frame at
+// a time, so nothing in the room is composed again for them. Each is written by itself: only the free colours read fan,
+// so neither the board nor anybody round it is drawn again while the colours move.
 
 package crossy.ui.around
 
@@ -16,14 +17,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Rect
 import crossy.design.Ground
 import crossy.design.RGBColor
 import crossy.ui.GridGround
 
+/** What time it is, in the seconds that frames are counted in. The tests have their own. */
+internal val LocalAroundClock = staticCompositionLocalOf<() -> Double> { { System.nanoTime() / 1e9 } }
+
 /** Somebody, or a free colour, round the board. */
 internal data class AroundOne(val id: String, val stands: Stands) {
-    /** [out] is how far out from the board's edge the middle of a place is, in places. */
-    enum class Stands(val out: Float) { Here(0.68f), Away(0.8f), Watching(0.68f), Free(0.5f) }
+    /** [out] is how far out from the board's edge the middle of a place is, in places, a free colour's in its own.
+     *  [ToCome] is somebody of the crew who has not come into the room. */
+    enum class Stands(val out: Float) { Here(0.68f), Away(0.8f), Watching(0.68f), ToCome(0.68f), Free(0.52f) }
 
     companion object {
         /** A free colour's own place: the ids of people are never this. */
@@ -32,7 +39,7 @@ internal data class AroundOne(val id: String, val stands: Stands) {
 }
 
 @Stable
-internal class AroundModel(private val clock: () -> Double = { System.nanoTime() / 1e9 }) {
+internal class AroundModel(private val clock: () -> Double) {
     var isOpen by mutableStateOf(false)
         private set
 
@@ -44,8 +51,15 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
     var picked by mutableStateOf<String?>(null)
         private set
 
-    /** Everybody round the board, and the free colours once they are out. */
+    /** Everybody round the board who has a place there, the reader first, and then the free colours. */
     var standing by mutableStateOf<List<AroundOne>>(emptyList())
+        private set
+
+    /** The free colours in the order they stand in, and where. Known before they are asked for, and there until they
+     *  have gone back. */
+    var free by mutableStateOf<List<Int>>(emptyList())
+        private set
+    var colours by mutableStateOf<List<AroundPlaces.Colour>>(emptyList())
         private set
 
     /** Something moves: whoever draws the room ticks while it does. */
@@ -56,11 +70,16 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
     var isLooking by mutableStateOf(false)
         private set
 
-    private var frame by mutableIntStateOf(0)
+    // One count for each, so that whoever reads one is not drawn again for another.
+    private var moved by mutableIntStateOf(0)
+    private var litUp by mutableIntStateOf(0)
+    private var fanned by mutableIntStateOf(0)
     private val moving = AroundMotion()
     private val lighting = AroundLight()
-    val motion: AroundMotion get() = moving.also { frame }
-    val light: AroundLight get() = lighting.also { frame }
+    private val fanning = AroundFan()
+    val motion: AroundMotion get() = moving.also { moved }
+    val light: AroundLight get() = lighting.also { litUp }
+    val fan: AroundFan get() = fanning.also { fanned }
 
     private var room by mutableStateOf<AroundBack?>(null)
 
@@ -88,25 +107,53 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
     private var isFelt = false
 
     val people: List<AroundOne> get() = standing.filter { it.stands != AroundOne.Stands.Free }
-    val canStep: Boolean get() = back != null && people.size > 1
+
+    /** The people in the room. An outline is nobody's company. */
+    val here: Int get() = people.count { it.stands != AroundOne.Stands.ToCome }
+
+    /** Alone too: only a room that opens this way by itself wants somebody else there ([AroundOpening]). */
+    val canStep: Boolean get() = back != null && here > 0
+
+    /** The reader's own place is pressed, and there are colours to change to. */
+    val offers: Boolean get() = isOpen && picked != null && picked == standing.firstOrNull()?.id && free.isNotEmpty()
 
     // MARK: Who stands there
 
-    fun measure(back: AroundBack?, people: List<AroundOne>, free: Int) {
-        if (back != this.back) this.back = back
+    /** The board as it is solved on, in its [room], for everybody there is, the ones still to come among them. They
+     *  have a place in the order they are given, as far as places go. */
+    fun measure(board: Rect, room: Rect, people: List<AroundOne>, free: List<Int>) {
+        val toCome = people.filter { it.stands == AroundOne.Stands.ToCome }
+        val here = people.size - toCome.size
+        val outlines = AroundPlaces.outlines(board, room, people = here, toCome = toCome.size)
+        val next = AroundPlaces.stepBack(board, room, here + outlines)
+        if (next != back) back = next
         isMeasured = true
-        stand(people, free)
+        stand(people - toCome.drop(outlines).toSet(), free)
     }
 
-    fun stand(people: List<AroundOne>, free: Int) {
+    fun stand(people: List<AroundOne>, free: List<Int>) {
         val at = AroundPlaces.places(people.map { it.id })
-        val places = List(free, AroundOne::free)
+        val places = List(free.size, AroundOne::free)
         val next = people + places
         if (next != standing) standing = next
-        moving.stand(at + places.map { it.id }.zip(AroundPlaces.gaps(free, between = at.values.toList())))
+        if (free != this.free) this.free = free
+        val spots = back?.let { AroundPlaces.colours(free.size, taken = at.values.toList(), it) }.orEmpty()
+        if (spots != colours) colours = spots
+        val ids = places.map { it.id }
+        // Under the board nobody is seen walking.
+        moving.stand(at + ids.zip(spots.map { it.walk }), unseen = if (fanning.isIn) ids.toSet() else emptySet())
+        moved += 1
         if (picked != null && people.none { it.id == picked }) picked = null
         if (isShown && !canStep) drop()
-        if (isShown) run()
+        turnColours()
+        if (isShown) isMoving = true
+    }
+
+    /** Out while the reader's own place is pressed, and back under the board as it is let go of. */
+    private fun turnColours() {
+        if (!isShown || !fanning.go(isOut = offers, still = reduceMotion)) return
+        fanned += 1
+        isMoving = true
     }
 
     // MARK: There and back
@@ -133,6 +180,7 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
         picked = null
         isOpen = false
         moving.go(toBoard = true, still = reduceMotion, now = clock())
+        turnColours()
         run()
     }
 
@@ -145,7 +193,10 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
         picked = null
         moving.stop()
         lighting.stop()
-        frame += 1
+        fanning.stop()
+        moved += 1
+        litUp += 1
+        fanned += 1
     }
 
     /** How a room opens: a look round, or until whoever started it does something. */
@@ -159,13 +210,16 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
 
     fun pick(id: String?) {
         isLooking = false
-        if (isOpen) picked = if (picked == id) null else id
+        if (!isOpen) return
+        picked = if (picked == id) null else id
+        turnColours()
     }
 
     /** One person's squares, lit on the board. Null puts everyone else's back. */
     fun lit(lit: AroundLit?) {
         lighting.show(lit)
-        run()
+        litUp += 1
+        isMoving = true
     }
 
     // MARK: A pinch over the board
@@ -191,7 +245,7 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
 
     fun pinch(scale: Double) {
         turn(moving.pinch(scale, clock()))
-        frame += 1
+        moved += 1
     }
 
     /** The fingers are up. */
@@ -208,6 +262,7 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
         if (isBack == isOpen) return
         isOpen = isBack
         if (!isBack) picked = null
+        turnColours()
     }
 
     // MARK: The system's back gesture
@@ -217,7 +272,7 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
         if (!isOpen || reduceMotion) return
         isLooking = false
         moving.lean(progress.toDouble())
-        frame += 1
+        moved += 1
     }
 
     fun stand() {
@@ -231,28 +286,30 @@ internal class AroundModel(private val clock: () -> Double = { System.nanoTime()
 
     private fun run() {
         isMoving = true
-        frame += 1
+        moved += 1
     }
 
-    /** One frame. False once nothing moves. */
-    fun tick(): Boolean {
-        val now = clock()
+    /** One frame, [now] being its own time where there is one. False once nothing moves. */
+    fun tick(now: Double = clock()): Boolean {
         val moves = moving.step(now)
+        if (moves) moved += 1
         val fades = lighting.step(now)
-        frame += 1
+        if (fades) litUp += 1
+        val fans = fanning.step(now, moving.depth)
+        if (fans) fanned += 1
         if (moving.isAway && isFelt) {
             isFelt = false
             onSettledAway()
         }
-        if (moving.isAtBoard && !isOpen && isShown) isShown = false
-        isMoving = moves || fades
+        if (moving.isAtBoard && fanning.isIn && !isOpen && isShown) isShown = false
+        isMoving = moves || fades || fans
         return isMoving
     }
 }
 
 // MARK: How a room opens
 
-/** A room with company opens stepped back, once: for as long as a look round takes, and for whoever has just started
+/** A room with somebody else in it opens stepped back, once: for as long as a look round takes, and for whoever has just started
  *  the puzzle, until their first press or letter. Never a finished one (apps/web/src/LiveApp.tsx, `opens`). */
 internal enum class AroundOpening {
     LOOK, WAIT, NEVER,
@@ -264,12 +321,12 @@ internal enum class AroundOpening {
         const val LOOK_MS = 1_800L
 
         fun of(
-            isLive: Boolean, isClear: Boolean, isOver: Boolean, canStep: Boolean, hasLooked: Boolean, isHost: Boolean,
-            hasStarted: Boolean, isAllowed: Boolean,
+            isLive: Boolean, isClear: Boolean, isOver: Boolean, canStep: Boolean, hasCompany: Boolean, hasLooked: Boolean,
+            isHost: Boolean, hasStarted: Boolean, isAllowed: Boolean,
         ): AroundOpening = when {
             isOver -> NEVER
             !isLive || !isClear -> NOT_YET
-            !isAllowed || !canStep || hasLooked -> NEVER
+            !isAllowed || !canStep || !hasCompany || hasLooked -> NEVER
             isHost && !hasStarted -> WAIT
             else -> LOOK
         }
