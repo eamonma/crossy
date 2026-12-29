@@ -326,9 +326,9 @@ private struct Crew: View {
             ForEach(model.members.prefix(counts.dots), id: \.userId) { person in
                 let member = RosterMember(
                     userId: person.userId, displayName: person.name, wireColor: "",
-                    avatarUrl: nil, isHost: person.isHost, isSpectator: person.isSpectator,
+                    avatarUrl: person.avatarUrl, isHost: person.isHost, isSpectator: person.isSpectator,
                     connected: true)
-                RosterPuckBody(member: member, ground: ground, diameter: 22, avatar: nil)
+                RosterPuckView(member: member, ground: ground, diameter: 22)
             }
             if counts.overflow > 0 {
                 Text(verbatim: Copy.rooms.card.moreMembers(count: counts.overflow))
