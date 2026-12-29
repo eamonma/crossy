@@ -64,6 +64,22 @@ final class YourColourTests: XCTestCase {
         XCTAssertEqual(m.free, [])
     }
 
+    /// What is free is asked as the board steps back, and a press asks again only where nobody could say.
+    func test_aPressFindsTheAnswerThere_andAsksAgainWhereThereWasNone() async {
+        let m = model()
+        await m.open()
+        XCTAssertEqual(m.free, [])
+        server.asks = [RoomColour(slot: 3, free: [2, 9])]
+        await m.press()
+        XCTAssertEqual(m.free.sorted(), [2, 9])
+        let asked = server.asked
+        await m.press()
+        XCTAssertEqual(server.asked, asked)
+        // Nor does an answer that fails take away what was free a moment ago.
+        await m.open()
+        XCTAssertEqual(m.free.sorted(), [2, 9])
+    }
+
     func test_itChangesAtOnce_andTheOldColourStandsWhereTheNewOneStood() async {
         server.asks = [RoomColour(slot: 3, free: [2, 9])]
         let m = model()

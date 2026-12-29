@@ -1,5 +1,5 @@
 // Your colour while your own place is pressed: the free ones to stand round the board, and the change to
-// one of them. The page paints it at once, as a letter is, and puts it back if the answer is no.
+// one of them. What is free is asked as the board steps back, so that the press finds the answer here. The page paints it at once, as a letter is, and puts it back if the answer is no.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CrewBrief, RoomColour } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
@@ -21,7 +21,10 @@ import { standing } from "./places";
 const FULL_CREW = 12;
 
 export interface YourColourInput {
+  /** The board is stepped back, or on its way there or home. */
   readonly on: boolean;
+  /** Your own place is pressed. */
+  readonly pressed: boolean;
   /** Everyone's colours. What is free is asked again when one changes. */
   readonly key: string;
   readonly api: RoomApi;
@@ -43,13 +46,15 @@ export interface YourColour {
 }
 
 export function useYourColour(input: YourColourInput): YourColour {
-  const { on, key, selfId, members, crew } = input;
+  const { on, pressed, key, selfId, members, crew } = input;
   const now = useLatest(input);
   const [known, setKnown] = useState<RoomColour | null>(null);
   const [order, setOrder] = useState<readonly number[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [heard, setHeard] = useState("");
   const asked = useRef(0);
+  /** The turn of an ask that has not been answered, or 0. */
+  const asking = useRef(0);
   const changing = useRef(false);
 
   const learn = useCallback((colour: RoomColour | null) => {
@@ -57,21 +62,39 @@ export function useYourColour(input: YourColourInput): YourColour {
     setOrder((was) => (colour === null ? [] : standing(was, colour.free)));
   }, []);
 
+  const ask = useCallback(() => {
+    const turn = ++asked.current;
+    asking.current = turn;
+    void askColour(now.current.api).then((colour) => {
+      if (asking.current === turn) asking.current = 0;
+      if (turn !== asked.current || changing.current) return;
+      // Nobody could say: what was free a moment ago is the best there is.
+      if (colour !== null) learn(colour);
+    });
+  }, [now, learn]);
+
   useEffect(() => {
     if (!on) {
       asked.current += 1;
       setKnown(null);
       setOrder([]);
-      setNote(null);
-      setHeard("");
       return;
     }
-    if (changing.current) return;
-    const turn = ++asked.current;
-    void askColour(now.current.api).then((colour) => {
-      if (turn === asked.current && !changing.current) learn(colour);
-    });
-  }, [on, key, now, learn]);
+    if (!changing.current) ask();
+  }, [on, key, ask]);
+  // Asked again by a press that finds no answer and none on its way.
+  const unknown = known === null;
+  useEffect(() => {
+    if (on && pressed && unknown && asking.current === 0 && !changing.current)
+      ask();
+    // Once for each press, however the answers go.
+  }, [on, pressed]);
+  // What was said is over with the press it was said of.
+  useEffect(() => {
+    if (pressed) return;
+    setNote(null);
+    setHeard("");
+  }, [pressed]);
 
   const take = useCallback(
     (slot: number) => {

@@ -79,11 +79,14 @@
     <string name="room_around_label">Everyone in the room</string>
     <!-- Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible. -->
     <string name="room_around_back">Back to the board</string>
-    <!-- Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible. -->
+    <!-- Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open, and toCome for somebody of the crew who has not come into the room. Not visible. -->
     <string name="room_around_person__away">%2$s, %3$s, away</string>
+    <string name="room_around_person__to_come">%2$s, %3$s, not here yet</string>
     <string name="room_around_person__other">%2$s, %3$s</string>
     <!-- Under the name of somebody round the board whose connection dropped. -->
     <string name="room_around_away">Away</string>
+    <!-- Beside the name of somebody of the crew who has not come into the room, once their outline round the board is pressed. The line says nothing of why, and never that the person was not asked. -->
+    <string name="room_around_to_come">Not here yet</string>
     <!-- Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs. -->
     <plurals name="room_around_squares">
         <item quantity="one">%1$,d square</item>

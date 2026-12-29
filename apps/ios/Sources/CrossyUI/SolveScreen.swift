@@ -231,6 +231,8 @@ public struct SolveScreen: View {
     @State private var around = AroundModel()
     @State private var yourColour = YourColour()
     @State private var aroundOpened = false
+    /// Everybody who has been in the room since it was opened (AroundEveryone).
+    @State private var aroundWere: Set<String> = []
     @State private var aroundRemoving: RosterMember?
     @Environment(\.aroundRoom) private var aroundRoom
     /// Asking one person about one clue, and being asked (design/solve/ASKING.md). Nil offers neither.
@@ -1577,8 +1579,8 @@ public struct SolveScreen: View {
 
     // MARK: - Everyone round the board (Around/)
 
-    /// Whether the board can be stepped back from: with somebody else in the room and room round it, while
-    /// the board is solved on, and once it rests finished.
+    /// Whether the board can be stepped back from: with room round it, alone or not, while the board is solved
+    /// on, and once it rests finished.
     private var aroundOffered: Bool {
         !opening && (roomStatus == .ongoing || finishedRests) && around.canStep && aroundClear
     }
@@ -1605,9 +1607,13 @@ public struct SolveScreen: View {
             && (roomStatus != .completed || finishedRests)
     }
 
-    private var aroundPeople: [RosterMember] {
-        AroundBoard.people(rosterMembers, selfUserId: store.selfUserId)
+    private var aroundEveryone: AroundEveryone {
+        AroundEveryone.of(
+            rosterMembers, crew: aroundRoom?.colours?.crew, selfUserId: store.selfUserId,
+            isOver: roomStatus != .ongoing, were: aroundWere)
     }
+
+    private var aroundPeople: [RosterMember] { aroundEveryone.all }
 
     private var aroundPicked: RosterMember? {
         guard around.isOpen, let picked = around.picked else { return nil }
@@ -1616,8 +1622,7 @@ public struct SolveScreen: View {
 
     private var aroundBoard: AroundBoard {
         AroundBoard(
-            model: around, people: aroundPeople, selfUserId: store.selfUserId, free: yourColour.free,
-            take: takeColour)
+            model: around, people: aroundPeople, selfUserId: store.selfUserId, take: takeColour)
     }
 
     /// Where the board stands and who stands round it: what the small board is measured for.
@@ -1631,7 +1636,7 @@ public struct SolveScreen: View {
     private func aroundKey(_ layout: SolveLayout) -> AroundKey {
         AroundKey(
             layout: layout, puzzle: puzzle,
-            people: aroundPeople.map { AroundOne(id: $0.userId, stands: AroundBoard.stands($0)) },
+            people: aroundEveryone.standing,
             free: yourColour.free)
     }
 
@@ -1650,6 +1655,7 @@ public struct SolveScreen: View {
         let isLive: Bool
         let isClear: Bool
         let canStep: Bool
+        let hasCompany: Bool
         let isOver: Bool
     }
 
@@ -1657,8 +1663,8 @@ public struct SolveScreen: View {
         AroundReady(
             // And everybody the room said is here has been given a place, or there is none to give.
             isLive: store.sync == .live && !opening && around.isMeasured
-                && around.people.count == aroundPeople.count, isClear: aroundClear, canStep: around.canStep,
-            isOver: roomStatus != .ongoing)
+                && around.here == aroundEveryone.here.count, isClear: aroundClear, canStep: around.canStep,
+            hasCompany: around.here > 1, isOver: roomStatus != .ongoing)
     }
 
     private func openAround() {
@@ -1667,7 +1673,7 @@ public struct SolveScreen: View {
         let ready = aroundReady
         let how = AroundOpening.of(
             isLive: ready.isLive, isClear: ready.isClear, isOver: ready.isOver, canStep: ready.canStep,
-            hasLooked: room.map(AroundLooked.has) ?? true,
+            hasCompany: ready.hasCompany, hasLooked: room.map(AroundLooked.has) ?? true,
             isHost: RosterList.selfIsHost(rosterMembers, selfUserId: store.selfUserId),
             hasStarted: store.firstFillAt != nil,
             // A picture of who is here is nothing to a screen reader, which has the board itself.
@@ -1682,7 +1688,8 @@ public struct SolveScreen: View {
     /// The squares whoever is pressed has filled, and the one they are on.
     private var aroundLit: AroundLit? {
         // A finished board lights them as it lights whoever's part of the sentence is pressed.
-        guard roomStatus == .ongoing, let person = aroundPicked else { return nil }
+        guard roomStatus == .ongoing, let person = aroundPicked, !aroundEveryone.toCome.contains(person.userId)
+        else { return nil }
         var cells = aroundSquares(person)
         if let cursor = person.cursor { cells.insert(cursor.cell) }
         if person.userId == store.selfUserId { cells.insert(model.selection.cell) }
@@ -1709,11 +1716,13 @@ public struct SolveScreen: View {
         // back the way a press does.
         .onChange(of: roomStatus) { around.drop() }
         .onChange(of: aroundClear) { _, clear in if !clear { around.close() } }
-        // Your own place: what is free is asked as it is pressed, and again as anybody's colour changes.
+        // Your own place: what is free is asked as the board steps back, and again as anybody's colour changes.
         .task(id: aroundColourKey) {
             guard aroundColourKey != nil else { return yourColour.close() }
             await yourColour.open()
         }
+        .task(id: aroundIsYours) { aroundIsYours ? await yourColour.press() : yourColour.letGo() }
+        .onChange(of: rosterMembers.map(\.userId), initial: true) { _, ids in aroundWere.formUnion(ids) }
         .onChange(of: yourColour.heard) { _, heard in if let heard { announce(heard) } }
         .onAppear {
             around.leave = {
@@ -1738,13 +1747,14 @@ public struct SolveScreen: View {
         }
     }
 
-    /// Nil unless your own place is pressed in a room whose colours can still change.
+    /// Nil with the board at its own size, or in a room whose colours have settled.
     private var aroundColourKey: [Int]? {
-        guard let person = aroundPicked, person.userId == store.selfUserId, roomStatus == .ongoing else {
-            return nil
-        }
-        return aroundPeople.map { IdentityRoster.slot(forWireColor: $0.wireColor) ?? -1 }
+        guard around.isShown, roomStatus == .ongoing else { return nil }
+        return aroundEveryone.here.map { IdentityRoster.slot(forWireColor: $0.wireColor) ?? -1 }
     }
+
+    /// Your own place is pressed.
+    private var aroundIsYours: Bool { aroundPicked.map { $0.userId == store.selfUserId } ?? false }
 
     private func takeColour(_ slot: Int) {
         guard let me = aroundPeople.first(where: { $0.userId == store.selfUserId }) else { return }
@@ -1767,12 +1777,13 @@ public struct SolveScreen: View {
         let slot = IdentityRoster.slot(forWireColor: person.wireColor) ?? IdentityRoster.slot(for: person.userId)
         let isHost = RosterList.selfIsHost(rosterMembers, selfUserId: store.selfUserId)
         let isOver = roomStatus != .ongoing
+        let isToCome = aroundEveryone.toCome.contains(person.userId)
         return AroundLine(
-            person: person, isSelf: isSelf, squares: aroundSquares(person).count, isOver: isOver,
+            person: person, isSelf: isSelf, isToCome: isToCome, squares: aroundSquares(person).count, isOver: isOver,
             yours: yourColour.says(slot: slot, you: store.selfUserId), ground: ground,
             slotType: layout.slotType, size: layout.clueSlot.size,
             goTo: !isOver && !isSelf && RosterList.canJump(person) ? { goTo(person) } : nil,
-            remove: !isOver && !isSelf && isHost ? { aroundRemoving = person } : nil,
+            remove: !isOver && !isSelf && !isToCome && isHost ? { aroundRemoving = person } : nil,
             joinIn: !isOver && isSelf && person.isSpectator ? onJoinIn : nil
         )
         .id(person.userId)

@@ -7,7 +7,8 @@
 // the board or beside it, or any key that does something. No press and no letter is lost to it: a press on a
 // square is a press on that square, small as it is, and a letter goes into yours. A room being solved with
 // somebody else in it opens this way, once in a tab: for as long as a look round takes, and for whoever
-// started it, until their first press or letter.
+// started it, until their first press or letter. Alone it is the same view and never opens by itself, and in
+// a crew's puzzle whoever has not come stands there as an outline (everyone.ts), which is not company.
 //
 // With the board at its own size this is three listeners and one number, so a letter costs what it did.
 import {
@@ -20,15 +21,14 @@ import {
 } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { StackMember } from "../ui/primitives";
-import { groupOf } from "../ui/roomBar";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { useLatest } from "../hooks/useLatest";
 import { Camera } from "./camera";
 import type { Placed } from "./camera";
+import { everyone, inOrder } from "./everyone";
 import { hasLooked, setLooked } from "./looked";
 import { listenForPinch } from "./pinch";
 import { STEP_KEY } from "./stepKey";
-import { startingAt } from "./places";
 import { RoundTheBoard } from "./RoundTheBoard";
 import type { Rest } from "./RoundTheBoard";
 import { measure } from "./measure";
@@ -40,7 +40,10 @@ import "./around.css";
 /** How long somebody who comes into a room looks round before the board comes to them. */
 const LOOK_MS = 1_800;
 
-export interface StepBackInput extends Omit<YourColourInput, "on" | "key"> {
+export interface StepBackInput extends Omit<
+  YourColourInput,
+  "on" | "pressed" | "key"
+> {
   /** What the room is drawn in: the board is found in it by its `data-place`. */
   readonly frame: RefObject<HTMLElement | null>;
   readonly members: readonly StackMember[];
@@ -67,7 +70,7 @@ export interface StepBackInput extends Omit<YourColourInput, "on" | "key"> {
 }
 
 export interface StepBack {
-  /** Null where there is nobody else, or no room to step back in: the faces then open their list. */
+  /** Null where there is no room to step back in: the faces then open their list. */
   readonly round: {
     readonly open: boolean;
     readonly toggle: (byKeyboard: boolean) => void;
@@ -97,15 +100,18 @@ export function useStepBack(input: StepBackInput): StepBack {
   const still = useReducedMotion();
   const now = useLatest(input);
 
-  const people = useMemo(() => {
-    const self = members.filter((m) => m.userId === selfId);
-    const others = groupOf(members, selfId);
-    return startingAt(
-      members.filter((m) => self.includes(m) || others.includes(m)),
-      (m) => m.userId === selfId,
-    );
-  }, [members, selfId]);
-  const count = people.length;
+  const { crew } = input;
+  // Everybody who has been in the room since the page opened (everyone.ts).
+  const were = useRef(new Set<string>());
+  const { people: inRoom, toCome } = useMemo(
+    () => everyone({ members, crew, selfId, over, were: were.current }),
+    [members, crew, selfId, over],
+  );
+  useEffect(() => {
+    for (const { userId } of members) were.current.add(userId);
+  }, [members]);
+  const count = inRoom.length;
+  const waiting = toCome.length;
   const company = count > 1;
 
   const [open, setOpen] = useState(false);
@@ -117,8 +123,10 @@ export function useStepBack(input: StepBackInput): StepBack {
   // `open` as of now, for what happens between two renders.
   const isOpen = useRef(false);
   const camera = useRef<Camera>(null);
-  camera.current ??= new Camera((atBoard) => {
+  const [coloursOut, setColoursOut] = useState(false);
+  camera.current ??= new Camera((atBoard, outNow) => {
     if (atBoard && !isOpen.current) setShown(false);
+    if (!outNow) setColoursOut(false);
   });
   const looking = useRef<ReturnType<typeof setTimeout> | null>(null);
   const focusOn = useRef<"people" | null>(null);
@@ -129,10 +137,10 @@ export function useStepBack(input: StepBackInput): StepBack {
   // The room there is. Read when a size changes and not otherwise.
   const again = useCallback(() => {
     const el = frame.current;
-    setPlace(el === null ? null : measure(el, count));
-  }, [frame, count]);
+    setPlace(el === null ? null : measure(el, count, waiting));
+  }, [frame, count, waiting]);
   useLayoutEffect(() => {
-    if (!company || !live) return;
+    if (count === 0 || !live) return;
     again();
     const el = frame.current;
     if (el === null || typeof ResizeObserver === "undefined") return;
@@ -142,9 +150,20 @@ export function useStepBack(input: StepBackInput): StepBack {
     if (board !== null) watch.observe(board);
     return () => watch.disconnect();
     // `over` changes which board there is.
-  }, [frame, again, company, live, over, input.painted]);
+  }, [frame, again, count, live, over, input.painted]);
 
-  const can = company && live && clear && place != null;
+  // Whoever has a place, in the order they stand in.
+  const outlines = place?.outlines ?? 0;
+  const people = useMemo(
+    () => inOrder(inRoom, toCome.slice(0, outlines), crew, selfId),
+    [inRoom, toCome, outlines, crew, selfId],
+  );
+  const outlined = useMemo(
+    () => new Set(toCome.map((one) => one.userId)),
+    [toCome],
+  );
+
+  const can = count > 0 && live && clear && place != null;
   const canNow = useLatest(can);
 
   const stopLooking = useCallback(() => {
@@ -186,13 +205,14 @@ export function useStepBack(input: StepBackInput): StepBack {
 
   const unpick = useCallback(() => setPicked(null), []);
 
-  // A finish brings the board back at once, since it is a finish on that board. So does being left alone.
+  // A finish brings the board back at once, since it is a finish on that board.
   const drop = useCallback(() => {
     stopLooking();
     isOpen.current = false;
     setOpen(false);
     setShown(false);
     setPicked(null);
+    setColoursOut(false);
     camera.current!.stop();
   }, [stopLooking]);
   useEffect(() => {
@@ -216,7 +236,7 @@ export function useStepBack(input: StepBackInput): StepBack {
     [stopLooking],
   );
 
-  // How the room opens. Once, with whoever was there when it said who is here.
+  // How the room opens. Once, with whoever was there when it said who is here, and only to somebody.
   const opened = useRef(false);
   const { opens } = input;
   useEffect(() => {
@@ -224,7 +244,7 @@ export function useStepBack(input: StepBackInput): StepBack {
     if (company && place === undefined) return;
     opened.current = true;
     const { gameId } = now.current.api;
-    if (opens === null || !can || hasLooked(gameId)) return;
+    if (opens === null || !company || !can || hasLooked(gameId)) return;
     setLooked(gameId);
     step();
     byItself.current = true;
@@ -243,7 +263,7 @@ export function useStepBack(input: StepBackInput): StepBack {
   }, [open, board, close]);
 
   // The keys. They are heard before the board hears them, and only the ones that are this view's are kept.
-  const wake = company && live;
+  const wake = count > 0 && live;
   useEffect(() => {
     if (!wake) return;
     const down = (e: KeyboardEvent): void => {
@@ -342,11 +362,19 @@ export function useStepBack(input: StepBackInput): StepBack {
   }, [wake, frame, again, canNow, now, stopLooking, still]);
 
   const self = people.find((p) => p.userId === selfId);
+  const yours = open && picked !== null && picked === selfId && !over;
   const colour = useYourColour({
     ...input,
-    on: open && picked !== null && picked === selfId && !over,
-    key: people.map((p) => p.color).join(),
+    on: shown && !over,
+    pressed: yours,
+    key: inRoom.map((p) => p.color).join(),
   });
+  // They come once your place is pressed and somebody has said what is free, and go as it is let go of.
+  const offers = yours && colour.free.length > 0;
+  if (offers && !coloursOut) setColoursOut(true);
+  useLayoutEffect(() => {
+    if (coloursOut) camera.current!.colours(offers, still);
+  }, [coloursOut, offers, still]);
 
   // Everybody's element, for the camera.
   const [layerEl, setLayerEl] = useState<HTMLElement | null>(null);
@@ -390,9 +418,13 @@ export function useStepBack(input: StepBackInput): StepBack {
   }, [open, layerEl]);
 
   const cells = useMemo(
-    () => (picked === null ? null : now.current.squaresOf(picked)),
+    // Somebody who has not come has none to light.
+    () =>
+      picked === null || outlined.has(picked)
+        ? null
+        : now.current.squaresOf(picked),
     // Read again as letters come in: `members` is a new list each time the store says something.
-    [picked, now, members],
+    [picked, outlined, now, members],
   );
   const lit = useMemo(
     () =>
@@ -425,9 +457,11 @@ export function useStepBack(input: StepBackInput): StepBack {
         <RoundTheBoard
           open={open}
           people={people}
+          toCome={outlined}
           selfId={selfId}
           place={place}
           picked={picked}
+          coloursOut={coloursOut}
           squares={cells?.size ?? 0}
           colour={colour}
           line={lineShown}

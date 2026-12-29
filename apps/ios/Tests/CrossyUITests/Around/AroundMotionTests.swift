@@ -51,6 +51,57 @@ final class AroundMotionTests: XCTestCase {
         XCTAssertEqual(m.walk("maya") ?? 0, 2.42, accuracy: 1e-9)
     }
 
+    // MARK: - The free colours
+
+    private let near = AroundPlaces.Colour(walk: 0.7, after: 0, side: 1)
+    private let far = AroundPlaces.Colour(walk: 2.4, after: 1, side: 1)
+
+    func test_theColoursComeInOneWave_andTurnRoundWhereverTheyAre() {
+        var fan = AroundFan()
+        XCTAssertTrue(fan.isIn)
+        fan.go(out: true, still: false)
+        XCTAssertFalse(fan.isIn)
+        // Not before the board is back.
+        _ = fan.step(to: 0, depth: 0.6)
+        XCTAssertTrue(fan.step(to: 0.1, depth: 0.6))
+        XCTAssertEqual(fan.way(near).way, 0)
+        var t = 0.1
+        var moved = (near: 0.0, far: 0.0)
+        func frame() -> Double {
+            t += 1.0 / 60
+            _ = fan.step(to: t, depth: 0)
+            let now = (near: fan.way(near).way, far: fan.way(far).way)
+            let most = max(abs(now.near - moved.near), abs(now.far - moved.far))
+            moved = now
+            return most
+        }
+        for _ in 0..<7 { XCTAssertLessThan(frame(), 0.3, "nothing jumps") }
+        XCTAssertGreaterThan(moved.near, moved.far, "the nearest first")
+        let half = moved.near
+        fan.go(out: false, still: false)
+        XCTAssertEqual(fan.way(near).way, half, "from where it is")
+        for _ in 0..<3 { XCTAssertLessThan(frame(), 0.3) }
+        fan.go(out: true, still: false)
+        for _ in 0..<70 { XCTAssertLessThan(frame(), 0.3) }
+        XCTAssertEqual(moved.near, 1)
+        XCTAssertEqual(moved.far, 1)
+        fan.go(out: false, still: false)
+        for _ in 0..<60 { XCTAssertLessThan(frame(), 0.3) }
+        XCTAssertTrue(fan.isIn)
+        XCTAssertFalse(fan.step(to: t + 1, depth: 0))
+    }
+
+    func test_withReduceMotionTheColoursFadeWhereTheyStand() {
+        var fan = AroundFan()
+        fan.go(out: true, still: true)
+        for i in 1...8 {
+            _ = fan.step(to: Double(i) / 60, depth: 0)
+            XCTAssertEqual(fan.way(near).way, 1)
+            XCTAssertEqual(fan.way(near).shows, fan.way(far).shows)
+        }
+        XCTAssertTrue(fan.way(far).shows > 0 && fan.way(far).shows < 1)
+    }
+
     func test_itTurnsRoundFromWhereItStands() {
         var m = AroundMotion()
         m.go(toBoard: false, still: false, at: 0)

@@ -94,23 +94,71 @@ final class AroundPlacesTests: XCTestCase {
 
     // MARK: - The free colours
 
-    func test_theFreeColoursStandClearOfEverybody_andThereIsAPlaceForEach() throws {
+    /// None is over another, over anybody or over a name, and a thumb has each to itself.
+    func test_theFreeColoursStandClearOfEverything_onEveryPhone() throws {
         for (name, board, room) in Self.phones {
-            for people in [1, 2, 4, 7, 11] {
-                let taken = Array(P.places(ids(people)).values)
-                let at = P.gaps(12 - people, between: taken)
-                XCTAssertEqual(at.count, 12 - people)
+            for people in 1..<12 {
+                let walks = ids(people).compactMap { P.places(ids(people))[$0] }
                 let back = try XCTUnwrap(P.stepBack(board: board, room: room, people: people))
-                let spots = (taken + at).map { P.spot($0, back.size, out: back.place * 0.6) }
-                for (i, one) in spots.enumerated() {
-                    for other in spots[(i + 1)...] {
-                        XCTAssertGreaterThan(
-                            hypot(one.x - other.x, one.y - other.y), back.place * 0.7, "\(name) \(people)")
+                let colours = P.colours(12 - people, between: walks, back)
+                XCTAssertEqual(colours.count, 12 - people)
+                let free = colours.map {
+                    P.spot($0.walk, back.size, out: back.free * AroundPicture.Stands.free(0).out)
+                }
+                let bodies = walks.map { P.spot($0, back.size, out: back.place * AroundPicture.Stands.here.out) }
+                // A seat fills 0.86 of its place.
+                let (r, body) = (back.free * 0.43, back.place * 0.43)
+                for (i, one) in free.enumerated() {
+                    for other in free[(i + 1)...] {
+                        XCTAssertGreaterThanOrEqual(
+                            hypot(one.x - other.x, one.y - other.y), P.finger, "\(name) \(people)")
+                    }
+                    for (walk, person) in zip(walks, bodies) {
+                        let far = hypot(one.x - person.x, one.y - person.y)
+                        XCTAssertGreaterThan(far, r + body + 2, "\(name) \(people)")
+                        // The far edge of an SE with two there is the one place under a thumb's own width.
+                        XCTAssertGreaterThanOrEqual(far, 42, "\(name) \(people)")
+                        guard P.edge(walk) % 2 == 1, P.namedAtSides(people, back) else { continue }
+                        // Their name's letters, under them and half a place to either side.
+                        let top = person.y + back.place / 2 + 3
+                        let dx = max(0, abs(one.x - person.x) - back.place / 2)
+                        let dy = max(top - one.y, 0, one.y - top - 12)
+                        XCTAssertGreaterThan(hypot(dx, dy), r, "\(name) \(people)")
                     }
                 }
             }
         }
-        XCTAssertEqual(P.gaps(0, between: [0.4]), [])
+    }
+
+    func test_theFreeColoursAreSmaller_andComeOutNearestTheReaderFirst_theSameOnEitherSide() throws {
+        let (_, board, room) = Self.phones[2]
+        let back = try XCTUnwrap(P.stepBack(board: board, room: room, people: 1))
+        XCTAssertLessThan(back.free, back.place * 0.75)
+        let eleven = P.colours(11, between: [try XCTUnwrap(P.places(["you"])["you"])], back)
+        for i in 0..<5 {
+            XCTAssertEqual(eleven[i].after, eleven[10 - i].after, accuracy: 1e-6)
+            XCTAssertLessThan(eleven[i].after, eleven[i + 1].after)
+        }
+        XCTAssertEqual(eleven[0].after, 0, accuracy: 1e-6)
+        XCTAssertEqual(eleven[5].after, 1, accuracy: 1e-6)
+        XCTAssertEqual([eleven[0].side, eleven[10].side], [1, -1])
+        XCTAssertEqual(P.colours(0, between: [0.4], back), [])
+    }
+
+    // MARK: - The ones still to come
+
+    func test_anOutlineHasAPlaceOnlyWhereItCostsThePeopleNothing() throws {
+        for (name, board, room) in Self.phones {
+            XCTAssertEqual(P.outlines(board: board, room: room, people: 3, toCome: 9), 9, "a crew of twelve, \(name)")
+            XCTAssertEqual(
+                P.stepBack(board: board, room: room, people: 12), P.stepBack(board: board, room: room, people: 3))
+        }
+        let (_, board, room) = Self.phones[1]
+        let some = P.outlines(board: board, room: room, people: 13, toCome: 11)
+        XCTAssertTrue(some > 0 && some < 11, "\(some)")
+        XCTAssertEqual(P.outlines(board: board, room: room, people: 24, toCome: 5), 0)
+        XCTAssertEqual(
+            P.outlines(board: board, room: CGRect(x: 0, y: 0, width: 375, height: 170), people: 1, toCome: 5), 0)
     }
 
     func test_aTakenColourChangesOverWithTheOneGivenUp_andNothingElseMoves() {
