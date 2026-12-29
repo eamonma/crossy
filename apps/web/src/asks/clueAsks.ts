@@ -1,5 +1,5 @@
 // What the clue surfaces (ui/Clues.tsx) know of asking: which clues are marked, and the named action that
-// opens a clue's menu (design/solve/ASKING.md A5, A11). A context, so the lists, the band, the bar and the
+// opens a clue's menu (design/solve/ASKING.md A5, A11, A26). A context, so the lists, the band, the bar and the
 // phone's sheet each read it where they draw a clue. Null, outside a room being solved, leaves every one of
 // them as it was.
 import { createContext, useContext } from "react";
@@ -20,6 +20,8 @@ export interface ClueAsks {
   readonly marks: ReadonlyMap<ClueKey, ClueMark>;
   /** Open a clue's menu beside where it is drawn. Null for somebody who has none (A4). */
   readonly open: ((clue: Clue, beside: HTMLElement) => void) | null;
+  /** The reader is done with what they were asked about a clue (A26). */
+  readonly dismiss: (clue: Clue) => void;
 }
 
 const Context = createContext<ClueAsks | null>(null);

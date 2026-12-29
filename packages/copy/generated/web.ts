@@ -383,6 +383,56 @@ export const arrival = {
      * Note: Button on the email link page, after a failure, that returns to the sign-in page.
      */
     back: "Back to sign in",
+    otherTab: {
+      /**
+       * Enter the code in the other tab
+       * Note: Heading on the email link page when this browser asked for the email to sign in the browser extension. The link cannot sign in the extension; the code in the same email can.
+       */
+      title: "Enter the code in the other tab",
+      /**
+       * You're signing in to the Crossy extension. Enter the code from your email in the tab it opened. If that tab is gone, start again from the extension.
+       * Note: Line under Enter the code in the other tab.
+       */
+      body: "You’re signing in to the Crossy extension. Enter the code from your email in the tab it opened. If that tab is gone, start again from the extension.",
+    },
+  },
+  extensionEmail: {
+    done: {
+      /**
+       * You're signed in
+       * Note: Heading on the page the browser extension opened, once the code was accepted. The tab usually closes by itself a moment later.
+       */
+      title: "You’re signed in",
+      /**
+       * The Crossy extension is ready. You can close this tab.
+       * Note: Line under You're signed in, on the page the browser extension opened.
+       */
+      body: "The Crossy extension is ready. You can close this tab.",
+    },
+    ended: {
+      /**
+       * Start again from the extension
+       * Note: Heading on the page the browser extension opened, when the extension is no longer waiting for a code, for instance after an hour or after the browser restarted.
+       */
+      title: "Start again from the extension",
+      /**
+       * This sign-in is over. Open the Crossy extension and choose Continue with email.
+       * Note: Line under Start again from the extension. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
+       */
+      body: "This sign-in is over. Open the Crossy extension and choose Continue with email.",
+    },
+    missing: {
+      /**
+       * The extension isn't connected
+       * Note: Heading on the page the browser extension opens, when the extension does not answer, because it is not installed or may not read this site.
+       */
+      title: "The extension isn’t connected",
+      /**
+       * This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.
+       * Note: Line under The extension isn't connected. crossy.party is the website's address; keep it as is. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
+       */
+      body: "This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.",
+    },
   },
   name: {
     /**
@@ -472,7 +522,7 @@ export const asking = {
   },
   /**
    * {names} asked you about {label}
-   * Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
+   * Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, as the spoken label of the small mark that the line about an ask leaves behind, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
    */
   asked: (args: { names: string; label: string }): string => args.names + " asked you about " + args.label,
   /**
@@ -498,10 +548,37 @@ export const asking = {
     filledIn: (args: { label: string }): string => args.label + " is filled in now.",
   },
   /**
-   * Too late. The puzzle is over, or whoever asked has left.
-   * Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.
+   * Too late. The puzzle is over, whoever asked has left, or you dismissed the clue.
+   * Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the three is true, and Crossy does not say which. The last is when they dismissed the clue on another device.
    */
-  ended: "Too late. The puzzle is over, or whoever asked has left.",
+  ended: "Too late. The puzzle is over, whoever asked has left, or you dismissed the clue.",
+  dismiss: {
+    /**
+     * Dismiss {label}
+     * Note: Spoken label of the × on the line that says who asked, and of the button or the action on the clue's mark in the clue list. Nothing about the clue waits for the reader any more, on any of their devices, and nobody is told. The clue itself stays in the puzzle. label is the clue's name, like "36 Down".
+     */
+    clue: (args: { label: string }): string => "Dismiss " + args.label,
+    /**
+     * Dismiss
+     * Note: Button on home's card for a room where somebody asked the reader about clues. It dismisses every clue that waits in the room. The card names the room.
+     */
+    button: "Dismiss",
+    /**
+     * Dismissed {label}
+     * Note: One quiet line after a clue was dismissed, with asking.dismiss.undo beside it for eight seconds. The server hears of it only then. label is the clue's name, like "36 Down".
+     */
+    done: (args: { label: string }): string => "Dismissed " + args.label,
+    /**
+     * Dismissed {count} clues
+     * Note: The same after home's button dismissed more than one clue. count is always more than one.
+     */
+    doneMany: (args: { count: number }): string => "Dismissed " + integer.format(args.count) + " clues",
+    /**
+     * Undo
+     * Note: Button on that line. Everything that was dismissed waits again, as before.
+     */
+    undo: "Undo",
+  },
   home: {
     /**
      * {count, plural, one {{names} asked you about {count} clue} other {{names} asked you about {count} clues}}
@@ -527,7 +604,7 @@ export const asking = {
     show: "Show clues",
     /**
      * Hide. The clue stays on your home page.
-     * Note: Spoken label of the × on the message that stays on other pages after somebody asked about a clue. Nobody is told.
+     * Note: Spoken label of the × on the message that stays on other pages after somebody asked about a clue. It puts the message away and does not dismiss the clue, which is asking.dismiss. Nobody is told.
      */
     putAside: "Hide. The clue stays on your home page.",
     /**

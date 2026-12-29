@@ -40,6 +40,11 @@ describe("pill per-site toggle", () => {
     expect(await loadPillDisabled()).toEqual({ guardian: true, nyt: true });
     await setPillDisabled("guardian", false);
     expect(await loadPillDisabled()).toEqual({ nyt: true });
+    await setPillDisabled("cells-words", true);
+    expect(await loadPillDisabled()).toEqual({
+      nyt: true,
+      "cells-words": true,
+    });
   });
 
   it("defaults to on: an empty store disables nothing", async () => {
@@ -79,6 +84,22 @@ describe("pillSiteForUrl", () => {
         "https://www.nytimes.com/crosswords/game/daily/2026/07/12",
       ),
     ).toBe("nyt");
+  });
+
+  it("maps the cells-words crossword page, and none of that site's other games", () => {
+    const games = "https://www.washingtonpost.com/games";
+    for (const path of ["/crossword", "/crossword/", "/crossword/?date=1"])
+      expect(pillSiteForUrl(`${games}${path}`), path).toBe("cells-words");
+    expect(
+      pillSiteForUrl(
+        "https://www.washingtonpost.com/games-static/games-crossword/v2.0.9/index.html",
+      ),
+    ).toBe("cells-words");
+    for (const path of ["", "/", "/sudoku/", "/mini-meta/", "/crossword-tv/"])
+      expect(pillSiteForUrl(`${games}${path}`), path).toBeNull();
+    expect(
+      pillSiteForUrl("https://washingtonpost.com.example/games/crossword/"),
+    ).toBeNull();
   });
 
   it("returns null off the pill's content-script scope", () => {

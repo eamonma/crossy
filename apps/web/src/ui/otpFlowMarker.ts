@@ -108,3 +108,43 @@ export function clearOtpFlowMarker(): void {
     // Nothing to do: an unremovable marker simply ages out on its own.
   }
 }
+
+// The browser extension's email sign-in, begun on a page of ours (extensionEmail/). Its email holds the
+// same link as any other, and the link can sign in this website but never the extension; using it also
+// spends the code. So the note says whose email it was, and the confirm route sends the person back to
+// the code. It takes the marker's own place: whichever sign-in asked last is the one the newest email
+// belongs to, and an older website marker can no longer let the link through. It holds no address.
+
+/** Record that this browser asked for a code to sign in the extension. */
+export function setExtensionOtpMarker(now: number = Date.now()): void {
+  try {
+    safeStorage()?.setItem(
+      MARKER_KEY,
+      JSON.stringify({ extension: true, ts: now }),
+    );
+  } catch {
+    // Leave no marker: the confirm route falls to its other-device guidance.
+  }
+}
+
+/** True when the last email this browser asked for, within the hour, was the extension's. */
+export function hasExtensionOtpMarker(now: number = Date.now()): boolean {
+  try {
+    const kept = JSON.parse(safeStorage()?.getItem(MARKER_KEY) ?? "null") as {
+      extension?: unknown;
+      ts?: unknown;
+    } | null;
+    return (
+      kept?.extension === true &&
+      typeof kept.ts === "number" &&
+      now - kept.ts <= MARKER_TTL_MS
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Clear the note, and only the note: a website sign-in begun since keeps its own marker. */
+export function clearExtensionOtpMarker(): void {
+  if (hasExtensionOtpMarker()) clearOtpFlowMarker();
+}
