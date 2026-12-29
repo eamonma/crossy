@@ -95,7 +95,8 @@ object RebusFace {
  * Set [value] in the square at ([left], [top]) on the type ladder (R20 to R23), [unit] px to the module
  * unit. Every line sits on its face baseline at the face's centre; a rebus whose real advance outruns
  * the ink width (a run of Ws) steps down until it fits (R21). [measure] lays out a line at a size in
- * px, so a board that caches its layouts passes its cache. Colour, weight and mode are the caller's
+ * px, so a board that caches its layouts passes its cache. [singleShift] moves a single letter sideways, in
+ * module units, clear of a friend's picture; a rebus has [narrow] for that. Colour, weight and mode are the caller's
  * (R23): the ladder sits on top of whatever the square wears.
  */
 internal fun DrawScope.drawSquareValue(
@@ -105,6 +106,7 @@ internal fun DrawScope.drawSquareValue(
     unit: Float,
     narrow: Boolean = false,
     alpha: Float = 1f,
+    singleShift: Float = 0f,
     measure: (line: String, sizePx: Float, tracked: Boolean) -> TextLayoutResult,
 ) {
     val face = RebusFace.of(value, narrow, RebusFace.BOARD_CENTRE)
@@ -121,6 +123,7 @@ internal fun DrawScope.drawSquareValue(
         }
     }
     val shrink = sizePx / (face.size * unit)
+    val x = face.x + if (tracked) 0f else singleShift
     for ((i, layout) in layouts.withIndex()) {
         // A line stepped down for its advance stays on its own visual centre.
         val baseline = face.baselines[i]
@@ -128,7 +131,7 @@ internal fun DrawScope.drawSquareValue(
         val y = capMiddle + face.size * shrink * RebusFace.CAP_HEIGHT / 2f
         drawText(
             layout,
-            topLeft = Offset(left + face.x * unit - layout.size.width / 2f, top + y * unit - layout.firstBaseline),
+            topLeft = Offset(left + x * unit - layout.size.width / 2f, top + y * unit - layout.firstBaseline),
             alpha = alpha,
         )
     }

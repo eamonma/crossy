@@ -45,6 +45,7 @@ enum class BoardLayer(val id: String, val tier: LayerTier) {
     FRIEND_COAT("friendCoat", LayerTier.BACK),
     FRIEND_ARROW("friendArrow", LayerTier.BACK),
     FRIEND_PUCK("friendPuck", LayerTier.BACK),
+    FRIEND_PHOTO("friendPhoto", LayerTier.BACK),
     FRIEND_COUNT("friendCount", LayerTier.BACK),
     FRIEND_WORD_OUTLINE("friendWordOutline", LayerTier.BACK),
     STICKER("sticker", LayerTier.BACK),

@@ -1759,6 +1759,7 @@ fun RoomScreen(
                             selection = selection.takeUnless { bare },
                             activeWord = if (bare) emptySet() else activeWord,
                             presence = presence,
+                            avatars = avatars,
                             ground = ground,
                             cursorTint = cursorTint,
                             crossReference = if (bare) emptySet() else crossReference,
