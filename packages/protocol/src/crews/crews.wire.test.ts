@@ -81,6 +81,8 @@ type Allowed =
   // a puzzle's name, its pattern, and how it went
   | ("game" | "gameId" | "title" | "rows" | "cols" | "mask")
   | ("startedBy" | "startedAt" | "here" | "inRoom" | "role")
+  // about how full its board is, as one of six words
+  | "filled"
   | ("completedAt" | "seconds" | "by" | "others" | "open" | "solve")
   // the same laid out: where each lies, and who placed which square, as numbers and colours
   | ("tiles" | "places" | "number" | "at" | "x" | "y" | "squares" | "order")
@@ -271,7 +273,7 @@ const LINK_VIEW = {
   ],
   full: false,
 };
-const GAME = { ...FACE, here: null };
+const GAME = { ...FACE, here: null, filled: null };
 const BASE = {
   invitationId: "i1",
   askedAt: "2026-12-22T20:00:00.000Z",
@@ -309,7 +311,12 @@ const SOLVED = {
   solve: { seconds: null, by: ["maya"], others: 0 },
 };
 const INVITATIONS = {
-  waiting: [{ ...WAIT, toast: true }, PUZZLE, { ...QUESTION, toast: false }],
+  waiting: [
+    { ...WAIT, toast: true },
+    { ...PUZZLE, invitationId: "i2", game: { ...GAME, filled: "third" } },
+    PUZZLE,
+    { ...QUESTION, toast: false },
+  ],
   passed: [
     { ...WAIT, keptUntil: null },
     { ...QUESTION, keptUntil: "2027-01-21T20:00:00.000Z" },
@@ -399,6 +406,16 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
       stones: null,
     });
     expect(readCrewTiles({ ...TILES, stones: [] })?.stones).toEqual([]);
+  });
+
+  it("an invitation is an ordinary one where nothing is said of how full the board is, or nothing it knows", () => {
+    for (const filled of [undefined, null, "sevenEighths", 0.4, ["third"]])
+      expect(
+        readInvitations({
+          ...INVITATIONS,
+          waiting: [{ ...PUZZLE, game: { ...GAME, filled } }],
+        })?.waiting,
+      ).toEqual([PUZZLE]);
   });
 
   it("reads a tile from before titles as having none", () => {

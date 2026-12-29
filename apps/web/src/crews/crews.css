@@ -1141,6 +1141,33 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
     min-height: 2.75rem;
   }
 }
+/* The reader's crews in Share this room, while the puzzle is being solved (InviteCrew.tsx). */
+.crew-invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  outline: none;
+  --crew-ground: var(--color-panel);
+}
+.crew-invite .crew-glyph {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.crew-invite button {
+  /* A crew's name can be longer than the panel, and wraps. */
+  height: auto;
+  min-height: 1.75rem;
+  padding-block: 4px;
+  line-height: 1.25rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+@media (max-width: 39.99rem) {
+  .crew-invite button {
+    min-height: 2.75rem;
+  }
+}
 /* Somebody has asked already: their invitation keeps its ground and its buttons. */
 .crew-finish[data-asks] {
   padding-bottom: 14px;

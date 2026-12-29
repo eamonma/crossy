@@ -282,7 +282,7 @@ async function askCrew(
   const asked = await addWaits(
     tx,
     { crewId, roomId, askedBy },
-    await whoIsAsked(tx, crewId, askedBy, now),
+    await whoIsAsked(tx, crewId, new Set([askedBy]), now),
     now,
   );
   return asked.map((one) => ({ ...one, kind: "wait" }));

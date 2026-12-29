@@ -39,6 +39,7 @@ const row = (id: string, over: object = {}): WaitingInvitation =>
       cols: 1,
       mask: ["."],
       here: null,
+      filled: null,
     },
     toast: true,
     ...over,

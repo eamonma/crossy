@@ -12,7 +12,6 @@ import {
   isNotNull,
   isNull,
   lt,
-  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -36,6 +35,7 @@ import type {
 } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 import type { CreatedGame } from "../games/create";
+import { filledCount } from "../games/squares";
 import { mintToken } from "../http/secret-link";
 
 const {
@@ -727,6 +727,7 @@ export interface TogetherRoom {
   readonly seats: readonly {
     readonly userId: string;
     readonly joinedAt: string;
+    readonly role: Role;
     readonly guest: boolean;
     readonly slot: number | null;
     /** They were there as it was solved, and not to watch. */
@@ -765,6 +766,7 @@ export async function lockRoom(
     .select({
       userId: memberships.userId,
       joinedAt: memberships.joinedAt,
+      role: memberships.role,
       guest: users.isAnonymous,
       slot: memberships.slot,
       solved: isSolver,
@@ -783,7 +785,20 @@ export async function lockRoom(
   };
 }
 
-/** Make a room one of a crew's puzzles, if no crew has it. With `slots` it is one the crew started. */
+/** Everyone a room's host has removed from it. */
+export async function barredFrom(
+  db: Reader,
+  gameId: string,
+): Promise<readonly string[]> {
+  const rows = await db
+    .select({ userId: gameDenylist.userId })
+    .from(gameDenylist)
+    .where(eq(gameDenylist.gameId, gameId));
+  return rows.map((row) => row.userId);
+}
+
+/** Make a room one of a crew's puzzles, if no crew has it. With `slots` it is one the crew started, or was
+ * invited to while it was being solved, which gave nobody a colour and so has none. */
 export async function giveRoom(
   tx: DbTx,
   gameId: string,
@@ -1061,7 +1076,8 @@ export async function lastSolved(
 /**
  * When a crew started each of its puzzles since `after`, newest first, `limit` at most. A room it was made
  * from is none. One asked of Slop counts from when it was asked for, and as its game once it is one. One
- * that was taken out of the crew since is known by the invitations it sent, and with none it asked nobody.
+ * the crew was invited to midway counts from then, and one that was taken out of the crew since still does:
+ * both are known by the invitations they sent, and with none they asked nobody.
  */
 export async function startsOf(
   db: Reader,
@@ -1070,7 +1086,7 @@ export async function startsOf(
   limit: number,
 ): Promise<readonly Date[]> {
   const started = await db
-    .select({ at: games.createdAt })
+    .select({ gameId: games.gameId, at: games.createdAt })
     .from(games)
     .where(
       and(
@@ -1093,24 +1109,28 @@ export async function startsOf(
     )
     .orderBy(desc(slopRooms.createdAt))
     .limit(limit);
-  const takenOut = await db
-    .selectDistinct({ gameId: games.gameId, at: games.createdAt })
+  const last = sql<Date>`max(${invitations.askedAt})`.mapWith(
+    invitations.askedAt,
+  );
+  const invited = await db
+    .select({ gameId: invitations.gameId, at: last })
     .from(invitations)
-    .innerJoin(games, eq(games.gameId, invitations.gameId))
     .where(
       and(
         eq(invitations.crewId, crewId),
-        gt(games.createdAt, after),
-        or(
-          isNull(games.crewId),
-          ne(games.crewId, crewId),
-          isNull(games.crewSlots),
-        ),
+        isNotNull(invitations.gameId),
+        gt(invitations.askedAt, after),
       ),
     )
-    .orderBy(desc(games.createdAt))
+    .groupBy(invitations.gameId)
+    .orderBy(desc(last))
     .limit(limit);
-  return [...started, ...asked, ...takenOut]
+  const sent = new Set(invited.map((row) => row.gameId));
+  return [
+    ...started.filter((row) => !sent.has(row.gameId)),
+    ...invited,
+    ...asked,
+  ]
     .map((row) => row.at)
     .sort((a, b) => b.getTime() - a.getTime())
     .slice(0, limit);
@@ -1224,6 +1244,8 @@ export interface InvitedTo {
   readonly face: CrewPuzzleFace;
   /** Null until it is solved. */
   readonly solve: SolveFacts | null;
+  /** How many of the board's squares hold something, as the session last wrote it. */
+  readonly filled: number;
   /** Null when the room has no host left. */
   readonly hostId: string | null;
 }
@@ -1238,6 +1260,7 @@ export async function puzzlesOf(
     .select({
       ...faceColumns,
       ...solveColumns,
+      filled: filledCount,
       completedAt: gameState.completedAt,
       hostId: memberships.userId,
     })
@@ -1258,6 +1281,7 @@ export async function puzzlesOf(
           row.completedAt === null
             ? null
             : { seconds: row.seconds, seated: row.seated },
+        filled: row.filled,
         hostId: row.hostId,
       },
     ]),

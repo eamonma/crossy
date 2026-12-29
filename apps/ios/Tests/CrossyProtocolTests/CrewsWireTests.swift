@@ -242,6 +242,21 @@ final class CrewsWireTests: XCTestCase {
         }
     }
 
+    /// A crew invited to a puzzle that is being solved sends an ordinary invitation, with how full the board
+    /// is beside it. A build that does not know the word reads the rest as it always did.
+    func test_anInvitationThatSaysHowFullTheBoardIs_isAnOrdinaryOne_PROTOCOL12d() throws {
+        let ordinary = try read(Invitations.self, "invitations")
+        for filled in ["third", "sevenEighths", NSNull(), 0.4, ["part": "half"]] as [Any] {
+            var list = try fixture("invitations")
+            var waiting = try XCTUnwrap(list["waiting"] as? [[String: Any]])
+            var game = try XCTUnwrap(waiting[0]["game"] as? [String: Any])
+            game["filled"] = filled
+            waiting[0]["game"] = game
+            list["waiting"] = waiting
+            XCTAssertEqual(try read(Invitations.self, json: list), ordinary, "\(filled)")
+        }
+    }
+
     func test_aRowThatDoesNotReadIsDroppedAlone() throws {
         var list = try fixture("invitations")
         for key in ["waiting", "passed", "ended", "notices"] {

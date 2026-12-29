@@ -6,7 +6,7 @@ export interface RemovingInput {
   /** The people in the crew, those only asked left out. */
   readonly crew: readonly string[];
   readonly startedBy: string;
-  /** The crew started it. False for one that was added once it was solved. */
+  /** The crew started it, or was invited while it was being solved. False for one added once it was solved. */
   readonly withCrew: boolean;
   /** Who solved it. Empty before that. */
   readonly solved: readonly string[];

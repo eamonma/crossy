@@ -36,7 +36,13 @@ final class CrewVectorTests: XCTestCase {
             [
                 "README.md",
                 // The API's and the session's: which phone a body names.
-                "devices.json", "names.json", "nearest.json",
+                "devices.json",
+                // The API's alone: how full a board is, as an invitation says it.
+                "filled.json",
+                // Not run yet: this app does not invite a crew to a puzzle that is being solved. It is a
+                // client's, so the rule and a test of every case come together.
+                "inviting.json",
+                "names.json", "nearest.json",
                 // Its `read` is a phone's, once this app is sent notifications.
                 "notification.json",
                 "offered.json",

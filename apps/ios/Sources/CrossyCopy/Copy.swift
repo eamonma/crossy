@@ -845,7 +845,7 @@ public enum Copy {
             }
 
             /// Remove puzzle from crew…
-            /// Note: Button that takes a solved puzzle out of its crew, in the finished room and in the crew's list of solved puzzles. It opens a question before anything happens. Only somebody who may do it has the button.
+            /// Note: Button that takes a puzzle out of its crew, in the finished room, in the crew's list of solved puzzles, and in Share this room while the puzzle is being solved. It opens a question before anything happens. Only somebody who may do it has the button.
             public static var removePuzzle: String { CopyTable.string("crews.page.removePuzzle", "Crews") }
 
             /// Remove {puzzle} from crew…
@@ -1190,7 +1190,7 @@ public enum Copy {
 
             public enum removePuzzle {
                 /// Remove {puzzle} from {crew}?
-                /// Note: Heading of the question before taking a solved puzzle out of a crew. puzzle is its title, crew the crew's name.
+                /// Note: Heading of the question before taking a puzzle out of a crew. puzzle is its title, crew the crew's name.
                 public static func title(puzzle: String, crew: String) -> String {
                     CopyTable.format("crews.confirm.removePuzzle.title", "Crews", puzzle, crew)
                 }
@@ -1210,6 +1210,10 @@ public enum Copy {
                 /// Everyone who solved the puzzle keeps the room. Nobody is notified.
                 /// Note: Under Remove the puzzle from the crew?
                 public static var body: String { CopyTable.string("crews.confirm.removePuzzle.body", "Crews") }
+
+                /// Everyone in the room can keep solving. Unanswered invitations disappear. Nobody is notified.
+                /// Note: The same line while the puzzle is still being solved.
+                public static var bodyOn: String { CopyTable.string("crews.confirm.removePuzzle.bodyOn", "Crews") }
 
                 /// Remove puzzle
                 /// Note: Button that takes the puzzle out of the crew.
@@ -1277,7 +1281,7 @@ public enum Copy {
             }
 
             /// {puzzle} was removed from the crew.
-            /// Note: Toast after taking a solved puzzle out of a crew, in the finished room or in the crew's list.
+            /// Note: Toast after taking a puzzle out of a crew.
             public static func puzzleRemoved(puzzle: String) -> String {
                 CopyTable.format("crews.said.puzzleRemoved", "Crews", puzzle)
             }
@@ -1297,7 +1301,7 @@ public enum Copy {
             public static var passed: String { CopyTable.string("crews.said.passed", "Crews") }
 
             /// Undo
-            /// Note: Button on that toast, on the line that says the reader left a crew, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, or the puzzle is taken out of the crew.
+            /// Note: Button on that toast, on the line that says the reader left a crew, beside a crew that is about to be invited to a puzzle, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, the crew is not invited, or the puzzle is taken out of the crew.
             public static var undo: String { CopyTable.string("crews.said.undo", "Crews") }
         }
 
@@ -1540,6 +1544,19 @@ public enum Copy {
                 CopyTable.format("crews.invitation.here", "Crews", names, count)
             }
 
+            /// {part, select, quarter {About a quarter filled in.} third {About a third filled in.} half {About half filled in.} twoThirds {About two thirds filled in.} threeQuarters {About three quarters filled in.} other {Nearly done.}}
+            /// Note: Last under the heading of a puzzle invitation, once some of the board is filled in. A half-full board needs help, and one that is nearly done is almost over. Never says whether the letters are right. part is quarter, third, half, twoThirds, threeQuarters or nearly. Left out when the server says nothing, or a part the app does not know.
+            public static func filled(part: String) -> String {
+                switch part {
+                case "quarter": return CopyTable.string("crews.invitation.filled#quarter", "Crews")
+                case "third": return CopyTable.string("crews.invitation.filled#third", "Crews")
+                case "half": return CopyTable.string("crews.invitation.filled#half", "Crews")
+                case "twoThirds": return CopyTable.string("crews.invitation.filled#twoThirds", "Crews")
+                case "threeQuarters": return CopyTable.string("crews.invitation.filled#threeQuarters", "Crews")
+                default: return CopyTable.string("crews.invitation.filled#other", "Crews")
+                }
+            }
+
             /// {name} invited you to {crew}
             /// Note: Heading of an invitation to a crew with a name.
             public static func asked(name: String, crew: String) -> String {
@@ -1695,6 +1712,64 @@ public enum Copy {
             public static var titleUnnamed: String { CopyTable.string("crews.removed.titleUnnamed", "Crews") }
         }
 
+        public enum invite {
+            /// Anyone in the crew can join until the puzzle is solved.
+            /// Note: Under a crew's name in Share this room, over the button that invites the crew. Said once when there are several crews.
+            public static var body: String { CopyTable.string("crews.invite.body", "Crews") }
+
+            /// Invite {crew}
+            /// Note: Button that invites a crew to the puzzle the reader is solving. With several crews, each has this button. crew is its name. The app waits eight seconds, with crews.said.undo, before anybody hears.
+            public static func action(crew: String) -> String {
+                CopyTable.format("crews.invite.action", "Crews", crew)
+            }
+
+            /// Invite crew with {crew}
+            /// Note: The same button for a crew nobody has named. crew is its people's names.
+            public static func actionUnnamed(crew: String) -> String {
+                CopyTable.format("crews.invite.actionUnnamed", "Crews", crew)
+            }
+
+            /// Inviting {crew}
+            /// Note: In place of that button for eight seconds, with crews.said.undo beside this line. Nobody has heard yet. crew is its name.
+            public static func inviting(crew: String) -> String {
+                CopyTable.format("crews.invite.inviting", "Crews", crew)
+            }
+
+            /// Inviting your crew with {crew}
+            /// Note: The same for a crew nobody has named. crew is its people's names.
+            public static func invitingUnnamed(crew: String) -> String {
+                CopyTable.format("crews.invite.invitingUnnamed", "Crews", crew)
+            }
+
+            /// {crew} is invited.
+            /// Note: In the same place once the crew is invited, and a toast when the panel has been closed. crew is its name. Never says who in the crew was sent an invitation, because someone may have turned invitations off.
+            public static func invited(crew: String) -> String {
+                CopyTable.format("crews.invite.invited", "Crews", crew)
+            }
+
+            /// Your crew with {crew} is invited.
+            /// Note: The same for a crew nobody has named. crew is its people's names.
+            public static func invitedUnnamed(crew: String) -> String {
+                CopyTable.format("crews.invite.invitedUnnamed", "Crews", crew)
+            }
+
+            /// Someone else invited a crew first.
+            /// Note: Under crews.finish.puzzle.joined, for somebody who pressed a moment later and had chosen another crew. Only said when the reader is in the crew that has the puzzle.
+            public static var first: String { CopyTable.string("crews.invite.first", "Crews") }
+
+            /// Couldn't invite {crew}.
+            /// Note: Shown when the crew was not invited, with the button back. It gives no reason, because another crew may have the puzzle and the reader may not be in that crew. crew is its name.
+            public static func failed(crew: String) -> String {
+                CopyTable.format("crews.invite.failed", "Crews", crew)
+            }
+
+            /// Couldn't invite your crew with {crew}.
+            /// Note: The same for a crew nobody has named. crew is its people's names.
+            public static func failedUnnamed(crew: String) -> String {
+                CopyTable.format("crews.invite.failedUnnamed", "Crews", crew)
+            }
+        }
+
         public enum newGame {
             /// Play with
             /// Note: Heading over the choice of who a new game is with.
@@ -1717,7 +1792,7 @@ public enum Copy {
             public static var sameLine: String { CopyTable.string("crews.newGame.sameLine", "Crews") }
 
             /// The crew has started a lot of puzzles today. Try again later.
-            /// Note: Shown when starting a game for a crew is refused because of how many there have been.
+            /// Note: Shown when starting a game for a crew, or inviting a crew to a puzzle, is refused because of how many there have been.
             public static var tooMany: String { CopyTable.string("crews.newGame.tooMany", "Crews") }
 
             /// Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.
@@ -1828,7 +1903,7 @@ public enum Copy {
                 }
 
                 /// {puzzle} is in {crew}.
-                /// Note: The row once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
+                /// Note: In Share this room while the puzzle is being solved, and the row at the finish once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
                 public static func joined(puzzle: String, crew: String) -> String {
                     CopyTable.format("crews.finish.puzzle.joined", "Crews", puzzle, crew)
                 }

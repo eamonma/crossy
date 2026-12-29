@@ -1,0 +1,15 @@
+-- Expand-only (DESIGN.md section 9, single writer: API; section 11 expand/contract; D47). A crew can be invited
+-- to a puzzle that is already being solved (PROTOCOL.md section 12d, "Inviting a crew midway").
+--
+-- One puzzle asks one person once, which `crew_invitations_game_id_user_id_key` holds and still does. A puzzle
+-- taken out of one crew can now go to another while it is being solved, and somebody in both has the
+-- invitation they had, for the crew that is invited now. So the API may say whose it is, who started the
+-- puzzle, when, and at which finish the person was asked into the crew. Never whose invitation it is or to
+-- which puzzle: those two are what the row is.
+--
+-- The API's grants alone. No other role has any on this table. Code from before this changes none of the four.
+--
+-- INV-6: ids and a time. No letter and no invite code.
+--
+-- This is additive: one grant, with no change to a table and nothing to rewrite.
+GRANT UPDATE ("crew_id", "asked_by", "asked_at", "from_game_id") ON "crew_invitations" TO "crossy_api";

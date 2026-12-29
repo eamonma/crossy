@@ -69,6 +69,7 @@ import { ShowOnTv, ShowOnTvDialog } from "../party/remote/ShowOnTv";
 import { copyWithToast } from "./copyToast";
 import { useCommands } from "../commands/CommandMenuProvider";
 import { BackCount } from "../crews/WaitingCount";
+import type { CrewsInShare } from "../crews/InviteCrew";
 import { useWaiting } from "../crews/InvitationsProvider";
 import { joinSeries } from "./listJoin";
 import { useOpenShortcuts } from "../shortcuts/opener";
@@ -435,12 +436,15 @@ export function SharePanel({
   inviteCode,
   onEnterParty,
   link,
+  crews = null,
 }: {
   shareUrl: string | null;
   inviteCode: string | null;
   onEnterParty?: (() => void) | undefined;
   /** The panel's one link. Absent, the invite link; a solved room passes its share link here. */
   link?: RoomShareLink | undefined;
+  /** The reader's crews, over the link: the people they would rather not solve without. */
+  crews?: CrewsInShare | null | undefined;
 }) {
   const target = useMemo(
     () =>
@@ -458,18 +462,34 @@ export function SharePanel({
   // find the link in hand and keep the click's user activation.
   useEffect(() => target?.warm(), [target]);
   const solved = target?.solved ?? false;
+  const opened = useRef(crews?.opened);
+  opened.current = crews?.opened;
+  const hasCrews = crews !== null;
+  useEffect(() => (hasCrews ? opened.current?.() : undefined), [hasCrews]);
+  const description = (
+    <PopoverDescription className="text-1">
+      {solved
+        ? Copy.room.share.solved.description
+        : Copy.room.share.description}
+    </PopoverDescription>
+  );
+  const rows = crews?.rows ?? null;
   return (
     <>
       <PopoverHeader>
         <PopoverTitle>
           {solved ? Copy.room.share.solved.title : Copy.room.share.title}
         </PopoverTitle>
-        <PopoverDescription className="text-1">
-          {solved
-            ? Copy.room.share.solved.description
-            : Copy.room.share.description}
-        </PopoverDescription>
+        {rows === null && description}
       </PopoverHeader>
+      {/* What the link does is said over the link. */}
+      {rows !== null && (
+        <>
+          {rows}
+          <div className={RULE} />
+          {description}
+        </>
+      )}
       {/* The hierarchy, decided with the iOS share card
           (docs/design/share-surface.md): copy-link primary (the group-chat
           paste, one click, inline feedback), the QR secondary (the
@@ -629,6 +649,7 @@ export function RoomPanel({
   link,
   onEnterParty,
   mute = null,
+  crews,
 }: {
   title: string;
   author: string | null;
@@ -641,12 +662,18 @@ export function RoomPanel({
   link: RoomShareLink | undefined;
   onEnterParty?: (() => void) | undefined;
   mute?: RoomMute | null;
+  crews?: CrewsInShare | null | undefined;
 }) {
   const [view, setView] = useState<"menu" | "invite">("menu");
   if (view === "invite") {
     return (
       <>
-        <SharePanel shareUrl={shareUrl} inviteCode={inviteCode} link={link} />
+        <SharePanel
+          shareUrl={shareUrl}
+          inviteCode={inviteCode}
+          link={link}
+          crews={crews}
+        />
         <Button
           variant="ghost"
           size="sm"
@@ -1228,6 +1255,10 @@ function PhaseTrigger({
   );
 }
 
+/** With several crews over the link and the QR, a panel can be taller than a small phone. */
+const FITS =
+  "max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain";
+
 type Door = "room" | "game" | "people" | "phase" | "self";
 
 /** The bar's row: 24px controls in a py-1.5 gutter, 36px at rest. */
@@ -1310,6 +1341,7 @@ export function GameToolbar({
   tvOptions = null,
   round = null,
   mute = null,
+  crews = null,
   onBack,
 }: {
   title: string;
@@ -1361,6 +1393,8 @@ export function GameToolbar({
   } | null;
   /** Null for a guest, whom no phone is told for, and once the game is over. */
   mute?: RoomMute | null;
+  /** The reader's crews that can be invited, for the share panels. Null once the game is over. */
+  crews?: CrewsInShare | null;
   onBack: () => void;
 }) {
   const [door, setDoor] = useState<Door | null>(null);
@@ -1464,7 +1498,7 @@ export function GameToolbar({
               />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-[18rem] gap-3">
+          <PopoverContent align="start" className={cx("w-[18rem] gap-3", FITS)}>
             <RoomPanel
               title={title}
               author={author}
@@ -1476,6 +1510,7 @@ export function GameToolbar({
               inviteCode={inviteCode}
               link={link}
               onEnterParty={showsOnTv ? undefined : enterParty}
+              crews={crews}
               mute={
                 mute === null
                   ? null
@@ -1611,12 +1646,16 @@ export function GameToolbar({
               <PopoverTrigger asChild key={slot}>
                 <PhaseTrigger slot={slot} />
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-[19rem] gap-3">
+              <PopoverContent
+                align="end"
+                className={cx("w-[19rem] gap-3", FITS)}
+              >
                 <SharePanel
                   shareUrl={shareUrl}
                   inviteCode={inviteCode}
                   onEnterParty={onEnterParty}
                   link={link}
+                  crews={crews}
                 />
               </PopoverContent>
             </Popover>

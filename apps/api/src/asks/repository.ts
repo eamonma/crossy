@@ -20,6 +20,7 @@ import type {
 import { faceColumns, faceOf } from "../crews/repository";
 import type { Reader } from "../crews/repository";
 import type { Db, DbTx } from "../db/client";
+import { squares } from "../games/squares";
 
 const {
   clueAsks: asks,
@@ -55,9 +56,6 @@ const isOver = sql<boolean>`(${gameState.completedAt} is not null or ${gameState
 const clueAt = (number: Value, direction: Value) =>
   sql`(select clue from jsonb_array_elements(${games.puzzleSnapshot} -> 'clues' -> ${direction}::text) clue
     where clue ->> 'number' = ${number}::text limit 1)`;
-/** The board as the session last wrote it: a bare list of squares before checks were kept, and now a part. */
-const squares = sql`case jsonb_typeof(${gameState.board}) when 'array' then ${gameState.board}
-  else ${gameState.board} -> 'cells' end`;
 /** Whether each square of a clue holds something. A pencilled letter does, and so does a wrong one. */
 const holdsAt = (clue: SQL) =>
   sql<

@@ -1811,7 +1811,7 @@ describe("the crews tables: the API's alone (0022; INV-7, INV-6; design/crews/AR
       ["crew_links", "token"],
       ["crew_removals", "removed_by"],
       ["crew_invitations", "user_id"],
-      ["crew_invitations", "asked_at"],
+      ["crew_invitations", "game_id"],
     ])
       await expect(
         asRole("crossy_api", (c) =>
@@ -1819,6 +1819,23 @@ describe("the crews tables: the API's alone (0022; INV-7, INV-6; design/crews/AR
         ),
         `${table}.${column}`,
       ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("lets the api role give an ended invitation to another crew, and no other role (0042; INV-7)", async () => {
+    const columns = "crew_id, asked_by, asked_at, from_game_id".split(", ");
+    await asRole("crossy_api", (c) =>
+      c.query(
+        `update crew_invitations set ended_at = null, ${columns.map((one) => `${one} = ${one}`).join(", ")}`,
+      ),
+    );
+    for (const role of ["crossy_session", "authenticated"])
+      for (const column of columns)
+        await expect(
+          asRole(role, (c) =>
+            c.query(`update crew_invitations set ${column} = ${column}`),
+          ),
+          `${role}: ${column}`,
+        ).rejects.toThrow(/permission denied/i);
   });
 
   it("gives no two people in a crew one colour, and has twelve of them", async () => {
