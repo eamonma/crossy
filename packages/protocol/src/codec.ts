@@ -468,9 +468,30 @@ function decodeBoardOrThrow(x: unknown, what: string): Board {
 // --- Client to server ---
 
 /**
+ * How far any clock is from UTC, in minutes (PROTOCOL.md §2): UTC-12 to UTC+14.
+ */
+const UTC_OFFSET_MIN = -720;
+const UTC_OFFSET_MAX = 840;
+
+/**
+ * A hello's `utcOffsetMinutes` (PROTOCOL.md §2), or undefined for anything that is not one. Never
+ * malformed, unlike every other field: a hello that does not decode is refused, and a clock that makes no
+ * sense must not keep anybody out.
+ */
+function readUtcOffset(x: unknown): number | undefined {
+  return typeof x === "number" &&
+    Number.isInteger(x) &&
+    x >= UTC_OFFSET_MIN &&
+    x <= UTC_OFFSET_MAX
+    ? x
+    : undefined;
+}
+
+/**
  * A hello carries exactly one credential (PROTOCOL.md §2): a member's `token` or a screen seat's
  * `seat`. Both, neither, or either one not a string is malformed, which the server answers
- * UNAUTHORIZED. The seat token's shape (43 characters of base64url) is the server's check.
+ * UNAUTHORIZED. The seat token's shape (43 characters of base64url) is the server's check. A seat is not
+ * a person, so its clock is dropped.
  */
 function decodeHello(
   o: Record<string, unknown>,
@@ -489,11 +510,13 @@ function decodeHello(
       ...resume,
     };
   }
+  const utcOffsetMinutes = readUtcOffset(o.utcOffsetMinutes);
   return {
     type: "hello" as const,
     protocolVersion,
     token: asString(o.token, "token"),
     ...resume,
+    ...(utcOffsetMinutes === undefined ? {} : { utcOffsetMinutes }),
   };
 }
 

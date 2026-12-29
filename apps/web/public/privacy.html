@@ -189,7 +189,7 @@
       <a class="home" href="/">← Crossy</a>
 
       <h1>Privacy</h1>
-      <p class="updated">Last updated: December 27, 2026</p>
+      <p class="updated">Last updated: December 29, 2026</p>
 
       <p class="lede">
         Crossy is a collaborative crossword app. You solve puzzles with other
@@ -244,7 +244,9 @@
         simple timing, such as when a solve started, finished, or was abandoned.
         While a puzzle is being solved, and for ten minutes after it is
         finished, we keep a record of when you come into its room and when you
-        leave. We don't show those times to anyone else.
+        leave. With it we keep how far your device's clock is from UTC, as a
+        number of minutes, so that the record has the time of day it was for
+        you. We don't show those times or that number to anyone else.
       </p>
       <p>
         <strong>Puzzles you add or make.</strong> Puzzles you add are stored
@@ -292,8 +294,9 @@
         being created, joined, finished, or abandoned, a sign-in completing,
         which pages you visit, and which buttons you press. Those events carry
         your account's internal ID, room and crew IDs, counts, and basic device
-        details such as browser and operating system. They never include what
-        you type, what is on a board, a puzzle's solution, or the names of your
+        details such as browser, operating system, language and time zone, and
+        they reach PostHog from your IP address. They never include what you
+        type, what is on a board, a puzzle's solution, or the names of your
         crews and puzzles, and we do not record your screen or your session. We
         use this to see what is working and what to fix.
       </p>
@@ -318,7 +321,11 @@
           No session recording. Our analytics never captures your screen, your
           keystrokes, or what is on a board.
         </li>
-        <li>No device location. We never ask where you are.</li>
+        <li>
+          No precise location. We never ask your device where it is. Your time
+          zone, your language and your IP address can hint at roughly where you
+          are.
+        </li>
         <li>No payment information. Crossy is free and has nothing to buy.</li>
         <li>
           We never sell your personal information, and we never share it for

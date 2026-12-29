@@ -410,10 +410,11 @@ export async function upsertStays(
   if (stays.length === 0) return;
   const iso = (ms: number): string => new Date(ms).toISOString();
   await pool.query(
-    `insert into room_stays (game_id, user_id, came_at, seen_at, went_at)
-     select $1::uuid, s.user_id, s.came_at, s.seen_at, s.went_at
-       from unnest($2::uuid[], $3::timestamptz[], $4::timestamptz[], $5::timestamptz[])
-              as s(user_id, came_at, seen_at, went_at)
+    `insert into room_stays
+       (game_id, user_id, came_at, seen_at, went_at, utc_offset_minutes)
+     select $1::uuid, s.user_id, s.came_at, s.seen_at, s.went_at, s.utc_offset_minutes
+       from unnest($2::uuid[], $3::timestamptz[], $4::timestamptz[], $5::timestamptz[], $6::smallint[])
+              as s(user_id, came_at, seen_at, went_at, utc_offset_minutes)
       where exists (select 1 from memberships m
                      where m.game_id = $1::uuid and m.user_id = s.user_id)
      on conflict (game_id, user_id, came_at) do update
@@ -425,6 +426,7 @@ export async function upsertStays(
       stays.map((s) => iso(s.cameAt)),
       stays.map((s) => iso(s.seenAt)),
       stays.map((s) => (s.wentAt === null ? null : iso(s.wentAt))),
+      stays.map((s) => s.utcOffsetMinutes),
     ],
   );
 }

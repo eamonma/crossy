@@ -611,7 +611,8 @@ export const roomStays = pgTable(
     seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
     // The last moment they were heard from before their last socket closed. Never later than that.
     wentAt: timestamp("went_at", { withTimezone: true }),
-    // How far their clock was from UTC, in minutes, east positive. Nothing writes it yet.
+    // How far their clock was from UTC as they came, in minutes, ahead positive (PROTOCOL.md section 2).
+    // Null when the app did not say.
     utcOffsetMinutes: smallint("utc_offset_minutes"),
   },
   (t) => [

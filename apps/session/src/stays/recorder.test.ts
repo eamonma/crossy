@@ -38,13 +38,25 @@ describe("StayRecorder (D41)", () => {
     const stays = new StayRecorder(Infinity);
     stays.come("ana", T);
     expect(write(stays)).toEqual([
-      { userId: "ana", cameAt: T, seenAt: T, wentAt: null },
+      {
+        userId: "ana",
+        cameAt: T,
+        seenAt: T,
+        wentAt: null,
+        utcOffsetMinutes: null,
+      },
     ]);
     expect(write(stays)).toEqual([]);
     stays.heard("ana", T + 15_000);
     stays.go("ana");
     expect(write(stays)).toEqual([
-      { userId: "ana", cameAt: T, seenAt: T + 15_000, wentAt: T + 15_000 },
+      {
+        userId: "ana",
+        cameAt: T,
+        seenAt: T + 15_000,
+        wentAt: T + 15_000,
+        utcOffsetMinutes: null,
+      },
     ]);
     expect(stays.busy).toBe(false);
   });
@@ -62,6 +74,7 @@ describe("StayRecorder (D41)", () => {
         cameAt: T,
         seenAt: T + STAY_SEEN_EVERY_MS,
         wentAt: null,
+        utcOffsetMinutes: null,
       },
     ]);
     expect(write(stays)).toEqual([]);
@@ -74,8 +87,40 @@ describe("StayRecorder (D41)", () => {
     stays.go("ana");
     stays.come("ana", T + 3000);
     expect(write(stays)).toEqual([
-      { userId: "ana", cameAt: T, seenAt: T + 1000, wentAt: T + 1000 },
-      { userId: "ana", cameAt: T + 3000, seenAt: T + 3000, wentAt: null },
+      {
+        userId: "ana",
+        cameAt: T,
+        seenAt: T + 1000,
+        wentAt: T + 1000,
+        utcOffsetMinutes: null,
+      },
+      {
+        userId: "ana",
+        cameAt: T + 3000,
+        seenAt: T + 3000,
+        wentAt: null,
+        utcOffsetMinutes: null,
+      },
+    ]);
+  });
+
+  it("D42: keeps the clock of the device a stay began on, and says when it knows none", () => {
+    const stays = new StayRecorder(Infinity);
+    stays.come("ana", T, -300);
+    stays.come("bo", T, null);
+    const offsets = () =>
+      write(stays).map((s) => [s.userId, s.utcOffsetMinutes]);
+    expect(offsets()).toEqual([
+      ["ana", -300],
+      ["bo", null],
+    ]);
+    // She lands two hours east: the stay she is on is as it was, and the next has her new clock.
+    stays.come("ana", T + 1000, -180);
+    stays.go("ana");
+    stays.come("ana", T + 2000, -180);
+    expect(offsets()).toEqual([
+      ["ana", -300],
+      ["ana", -180],
     ]);
   });
 
@@ -106,12 +151,14 @@ describe("StayRecorder (D41)", () => {
         cameAt: T,
         seenAt: T + 10 * MIN,
         wentAt: T + 10 * MIN,
+        utcOffsetMinutes: null,
       },
       {
         userId: "bo",
         cameAt: T + 10 * MIN - 1,
         seenAt: T + 10 * MIN - 1,
         wentAt: T + 10 * MIN - 1,
+        utcOffsetMinutes: null,
       },
     ]);
     expect(stays.busy).toBe(false);
@@ -124,7 +171,13 @@ describe("StayRecorder (D41)", () => {
     stays.shut();
     stays.come("bo", T + 9500);
     expect(write(stays)).toEqual([
-      { userId: "ana", cameAt: T, seenAt: T + 9000, wentAt: T + 9000 },
+      {
+        userId: "ana",
+        cameAt: T,
+        seenAt: T + 9000,
+        wentAt: T + 9000,
+        utcOffsetMinutes: null,
+      },
     ]);
   });
 
@@ -135,7 +188,13 @@ describe("StayRecorder (D41)", () => {
     stays.heard("ana", T + 2000);
     stays.go("ana");
     expect(write(stays)).toEqual([
-      { userId: "ana", cameAt: T, seenAt: T + 2000, wentAt: T + 2000 },
+      {
+        userId: "ana",
+        cameAt: T,
+        seenAt: T + 2000,
+        wentAt: T + 2000,
+        utcOffsetMinutes: null,
+      },
     ]);
   });
 
@@ -146,7 +205,13 @@ describe("StayRecorder (D41)", () => {
     stays.go("ana");
     batch.wrote();
     expect(write(stays)).toEqual([
-      { userId: "ana", cameAt: T, seenAt: T, wentAt: T },
+      {
+        userId: "ana",
+        cameAt: T,
+        seenAt: T,
+        wentAt: T,
+        utcOffsetMinutes: null,
+      },
     ]);
   });
 

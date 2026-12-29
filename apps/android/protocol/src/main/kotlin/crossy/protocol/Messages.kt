@@ -76,13 +76,16 @@ public object EmojiSerializer : KSerializer<String> {
 /**
  * First frame from the client (PROTOCOL.md §2). `protocolVersion` is negotiated, not fixed:
  * any integer decodes, and mapping an unsupported one to PROTOCOL_VERSION_UNSUPPORTED is the
- * server's business logic (§2, §14). `resumeFromSeq` is absent-optional: omitted when null.
+ * server's business logic (§2, §14). `resumeFromSeq` is absent-optional: omitted when null. So is
+ * `utcOffsetMinutes`, how far this phone's clock is from UTC, ahead positive, which the server keeps with
+ * when the person was in the room and sends to nobody.
  */
 @Serializable
 public data class HelloMessage(
     val protocolVersion: Int,
     val token: String,
     val resumeFromSeq: Int? = null,
+    val utcOffsetMinutes: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: String = WIRE_TYPE,
 ) {
     public companion object { public const val WIRE_TYPE: String = "hello" }
