@@ -5,6 +5,9 @@
 
 package crossy.ui.personalities
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import org.junit.Assert.assertFalse
 import crossy.ui.EndgameAfterRow
 import crossy.protocol.WirePick
@@ -108,7 +111,7 @@ class PersonalitiesRoomTests {
 
     private fun show(
         width: Dp = 411.dp, height: Dp = 760.dp, fontScale: Float = 1f, me: String? = "u1", live: Boolean = false, offer: Dp? = null,
-        people: List<WirePersonality> = PEOPLE, data: EndgameData = PLAY, titles: TitlesStaging? = null, reduceMotion: Boolean = false, ground: GridGround = GridGround.STUDIO,
+        people: List<WirePersonality> = PEOPLE, after: (() -> List<EndgameAfterRow>)? = null, data: EndgameData = PLAY, titles: TitlesStaging? = null, reduceMotion: Boolean = false, ground: GridGround = GridGround.STUDIO,
     ) {
         scenario?.close()
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
@@ -118,7 +121,7 @@ class PersonalitiesRoomTests {
                         EndgameRoom(
                             PUZZLE, data, ROSTER, LETTERS, ground, reduceMotion, Modifier.size(width, height), owners = OWNERS, titles = titles,
                             personalities = PersonalitiesStaging(people, me, "2026-12-01T12:00:00Z", live),
-                            after = listOfNotNull(offer?.let { tall -> EndgameAfterRow(EndgameAfterRow.Kind.NEXT) { Box(Modifier.fillMaxWidth().height(tall).testTag("offer").clickable { taken += 1 }) } }),
+                            after = after?.invoke() ?: listOfNotNull(offer?.let { tall -> EndgameAfterRow(EndgameAfterRow.Kind.NEXT) { Box(Modifier.fillMaxWidth().height(tall).testTag("offer").clickable { taken += 1 }) } }),
                         )
                     }
                 }
@@ -306,8 +309,10 @@ class PersonalitiesRoomTests {
         show(offer = OFFER)
         val page = compose.onNodeWithTag("offer")
         page.performScrollTo()
+        // The board fades on the wall clock, so it never rests under the test's.
+        compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput { swipe(Offset(200f, 545f), Offset(200f, 685f), durationMillis = 140) }
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2_000)
         // Past Finished board by its own speed: nothing after it is read any more, and the board is an earlier one.
         mine.assertDoesNotExist()
         page.assertDoesNotExist()
@@ -363,6 +368,30 @@ class PersonalitiesRoomTests {
         assertEquals(1, laid.single().lineCount)
         assertTrue("${laid.single().getLineRight(0)}", laid.single().getLineRight(0) <= count.getBoundsInRoot().run { right - left }.value + 1)
         assertTrue(count.getBoundsInRoot().right <= PHONES.first().first)
+    }
+
+    /** A press on a row whose words had gone under the controls: what it came to is on the page. */
+    @Test
+    fun whatAPressCameToIsBroughtIntoSight() {
+        var answers by androidx.compose.runtime.mutableIntStateOf(0)
+        show(after = {
+            listOf(
+                EndgameAfterRow(EndgameAfterRow.Kind.PUZZLE, answers) { Box(Modifier.fillMaxWidth().height(if (answers == 0) 150.dp else 90.dp).testTag("row")) },
+                EndgameAfterRow(EndgameAfterRow.Kind.NEXT) { Box(Modifier.fillMaxWidth().height(OFFER).testTag("offer")) },
+            )
+        })
+        compose.onNodeWithTag("offer").performScrollTo()
+        val controls = play.getBoundsInRoot().bottom
+        assertTrue(compose.onNodeWithTag("row").getUnclippedBoundsInRoot().top < controls)
+        compose.runOnIdle { answers = 1 }
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.waitForIdle()
+        assertTrue(compose.onNodeWithTag("row").getUnclippedBoundsInRoot().top >= controls)
+        // And nothing moves for a change nobody pressed for.
+        compose.onNodeWithTag("offer").performScrollTo()
+        val was = compose.onNodeWithTag("offer").getBoundsInRoot()
+        compose.mainClock.advanceTimeBy(1_500)
+        assertEquals(was, compose.onNodeWithTag("offer").getBoundsInRoot())
     }
 
     // MARK: The list

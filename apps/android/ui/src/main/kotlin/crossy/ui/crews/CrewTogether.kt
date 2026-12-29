@@ -23,6 +23,9 @@ internal fun CrewGames.readAgainOver(listed: CrewGames): CrewGames {
     return if (older.isEmpty()) this else CrewGames(games + older, listed.nextBefore)
 }
 
+/** Without these games. */
+internal fun CrewGames.without(gone: Set<String>): CrewGames = copy(games = games.filter { it.face.gameId !in gone })
+
 /** An older page under what is listed. */
 internal fun CrewGames.withOlder(older: CrewGames): CrewGames {
     val there = games.map { it.face.gameId }.toSet()

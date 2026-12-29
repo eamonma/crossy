@@ -147,6 +147,7 @@ import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.LocalCrewsWaiting
 import crossy.ui.crews.CrewsFinish
 import crossy.ui.crews.FinishNextRow
+import crossy.ui.crews.FinishPuzzleRow
 import crossy.ui.personalities.PersonalitiesStaging
 import crossy.ui.crews.FinishOfferModel
 import kotlin.math.ceil
@@ -741,13 +742,21 @@ fun RoomScreen(
     // and kept for this screen.
     val knowsWho = isWelcomed || opened.firstAnswerSaidWho
     val finishedRoom = remember(finished, crewFinish, render.completedAt, render.participants, knowsWho) {
-        if (finished && knowsWho) crewFinish?.finished(render.completedAt, render.participants) else null
+        if (finished && knowsWho) crewFinish?.finished(render.completedAt, render.participants, puzzle) else null
     }
     val finishOffer = remember(crewFinish?.crews) { crewFinish?.let { FinishOfferModel(it.crews) } }
     var titlesRun by remember(puzzle) { mutableStateOf(true) }
     var titlesGiven by remember(puzzle) { mutableStateOf(false) }
+    // The puzzle that was solved, and the next one.
     val offered by remember(puzzle, finishOffer, finishedRoom) {
-        derivedStateOf { if (titlesGiven && finishedRoom != null) finishOffer?.offer(finishedRoom) else null }
+        derivedStateOf {
+            if (!titlesGiven || finishedRoom == null || finishOffer == null) null else finishOffer.puzzleOffer(finishedRoom) to finishOffer.offer(finishedRoom)
+        }
+    }
+    LaunchedEffect(finishOffer, finishedRoom) { if (finishedRoom != null) finishOffer?.learn(finishedRoom) }
+    DisposableEffect(finishOffer) {
+        finishOffer?.hasLeft = false
+        onDispose { finishOffer?.hasLeft = true }
     }
     val knownCrews = crewFinish?.crews?.crews
     LaunchedEffect(finishedRoom, titlesRun, knownCrews) {
@@ -1646,12 +1655,13 @@ fun RoomScreen(
                 onCeremony = { held -> ceremony = held },
                 onTitles = { titlesRun = it },
                 personalities = personalities,
-                // A row that comes before the next puzzle stands before it here.
-                after = listOfNotNull(
-                    offered?.let { offer ->
-                        EndgameAfterRow(EndgameAfterRow.Kind.NEXT) { if (finishedRoom != null && finishOffer != null && crewFinish != null) FinishNextRow(finishedRoom, crewFinish, finishOffer, offer) }
-                    },
-                ),
+                after = offered?.let { (puzzleOffer, offer) ->
+                    if (finishedRoom == null || finishOffer == null || crewFinish == null) return@let null
+                    listOfNotNull(
+                        puzzleOffer?.let { EndgameAfterRow(EndgameAfterRow.Kind.PUZZLE, finishOffer.puzzleAnswers) { FinishPuzzleRow(finishedRoom, finishOffer, it) } },
+                        offer?.let { EndgameAfterRow(EndgameAfterRow.Kind.NEXT, finishOffer.nextAnswers) { FinishNextRow(finishedRoom, crewFinish, finishOffer, it) } },
+                    )
+                }.orEmpty(),
                 bloomBoard = { boardModifier ->
                     // Fired late (owner ruling 2026-12-19): where the titles will play, or a TV in the
                     // room will stage them, the finish turns the board to bisque in place of the bloom.

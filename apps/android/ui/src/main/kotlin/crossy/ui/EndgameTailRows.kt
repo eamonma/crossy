@@ -11,7 +11,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,8 +39,13 @@ import crossy.ui.personalities.PersonalityRows
 import crossy.ui.personalities.PersonalityTarget
 
 /** A row of its own after what everyone was like. They stand in the order given: the next puzzle is the last. */
-class EndgameAfterRow(val kind: Kind, val content: @Composable () -> Unit) {
-    enum class Kind { NEXT }
+class EndgameAfterRow(
+    val kind: Kind,
+    /** How many presses on it have been answered. The page shows what each came to. */
+    val answers: Int = 0,
+    val content: @Composable () -> Unit,
+) {
+    enum class Kind { PUZZLE, NEXT }
 }
 
 /** What the finished room says after its last row. */
@@ -74,7 +87,18 @@ internal fun EndgameTailRows(after: EndgameAfter, seconds: Double, ground: GridG
         Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
             after.said?.let { PersonalityRows(it, after.people, ground, LOG_MARGIN, column, host, rests, after.onPress) }
             for (row in after.rows) key(row.kind) {
-                Box(Modifier.padding(start = LOG_MARGIN + column, end = LOG_MARGIN)) { row.content() }
+                val shown = remember { BringIntoViewRequester() }
+                val answers = remember { intArrayOf(row.answers) }
+                var height by remember { mutableIntStateOf(0) }
+                LaunchedEffect(row.answers) {
+                    if (answers[0] == row.answers) return@LaunchedEffect
+                    answers[0] = row.answers
+                    // Once the row has its new height.
+                    delay(SETTLE_MS)
+                    val clear = with(density) { ROW_CLEAR.toPx() }
+                    shown.bringIntoView(Rect(0f, -clear, 1f, height + clear / 2))
+                }
+                Box(Modifier.bringIntoViewRequester(shown).onSizeChanged { height = it.height }.padding(start = LOG_MARGIN + column, end = LOG_MARGIN)) { row.content() }
             }
         }
         // Over them, so a finger here is the page's own.
@@ -86,6 +110,10 @@ internal fun EndgameTailRows(after: EndgameAfter, seconds: Double, ground: GridG
 internal const val MOMENTS_FIRST = -2f
 private const val AFTER_THE_LAST_ROW = -1f
 private const val WAKE_MS = 200
+private const val SETTLE_MS = 340L
+
+/** Clear page over a row that has something new to say. */
+private val ROW_CLEAR = 24.dp
 
 /** Space under the last of them, and the least of them in sight at rest: the reader's own two lines and why. */
 internal val TAIL_AIR = 14.dp

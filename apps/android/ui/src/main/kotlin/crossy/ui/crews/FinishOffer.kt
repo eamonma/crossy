@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.design.IdentityRoster
 import crossy.protocol.APIErrorCode
-import crossy.protocol.CrewBrief
+import crossy.protocol.ClientPuzzle
 import crossy.protocol.Participant
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
@@ -58,65 +58,119 @@ import kotlinx.coroutines.launch
 class CrewFinishRoom(
     val crews: CrewsModel,
     private val gameId: String,
-    /** The crew the room is of, for somebody in it. */
-    private val crew: CrewBrief?,
+    /** The puzzle's title, where it has one. */
+    private val title: String?,
+    private val room: CrewRoom,
     /** To Puzzles, with who the next game is for. */
     val onNext: (NextGame) -> Unit,
     val onCrew: (String) -> Unit,
 ) {
-    fun finished(completedAt: String?, participants: List<Participant>): FinishedRoom? = completedAt?.let {
+    fun finished(completedAt: String?, participants: List<Participant>, puzzle: ClientPuzzle): FinishedRoom? = completedAt?.let {
         FinishedRoom(
-            gameId, it,
+            gameId, it, CrewWords.puzzle(title, cols = puzzle.cols, rows = puzzle.rows),
             participants.map { seat ->
                 NextGame.Person(
                     seat.userId, seat.displayName.ifEmpty { null }, seat.avatarUrl,
                     IdentityRoster.slotForWireColor(seat.color) ?: IdentityRoster.slot(seat.userId), seat.role,
                 )
             },
-            crew,
+            room,
         )
     }
 }
 
-/**
- * The next puzzle, on the finished room's timeline after what everyone was like (ENDGAME.md section 5.10): a
- * question in the page's own type, and the crew pages' buttons under it. It covers nothing, so there is nothing to
- * close, and it has no picture.
- */
+/** One of the rows a finished room's timeline ends on (ENDGAME.md section 5.10): a sentence in the page's own type, what
+ *  else there is to say under it, and the crew pages' buttons. It covers nothing, so there is nothing to close, and it
+ *  has no picture. A title that asks nothing is a plain sentence of the page. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FinishNextRow(room: FinishedRoom, finish: CrewFinishRoom, model: FinishOfferModel, offer: FinishOffer, modifier: Modifier = Modifier) {
+private fun FinishRow(title: String, asks: Boolean, lines: List<String>, hasButtons: Boolean, buttons: @Composable () -> Unit) {
     val ground = currentGround()
-    val scope = rememberCoroutineScope()
-    val said = model.said(offer, room)
-    val next = { finish.onNext(model.next(offer, room)) }
-    Column(modifier.fillMaxWidth().animateContentSize()) {
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
         Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-            Text(said.title, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold, color = ground.tokens.ink.toColor())
-            (model.problem ?: said.line)?.let {
-                Text(it, Modifier.padding(top = 2.dp), fontSize = 15.sp, lineHeight = 21.sp, color = CrewColors.quiet(ground))
+            Text(title, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = if (asks) FontWeight.SemiBold else FontWeight.Normal, color = ground.tokens.ink.toColor())
+            for (line in lines) Text(line, Modifier.padding(top = 2.dp), fontSize = 15.sp, lineHeight = 21.sp, color = CrewColors.quiet(ground))
+        }
+        if (hasButtons) {
+            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = crewButtonGap()) { buttons() }
+        }
+    }
+}
+
+/** A button of one of the rows. One on the page is filled. */
+@Composable
+private fun FinishButton(title: String, isMain: Boolean, enabled: Boolean = true, onClick: () -> Unit) =
+    if (isMain) CrewMainButton(title, isWide = false, enabled = enabled, onClick = onClick) else CrewOtherButton(title, isWide = false, enabled = enabled, onClick = onClick)
+
+/** The puzzle that was just solved: add it to a crew of the reader's, or, once a crew has it, the way out. Only a button
+ *  adds it, since people who were not there will see who solved what. */
+@Composable
+internal fun FinishPuzzleRow(room: FinishedRoom, model: FinishOfferModel, offer: PuzzleOffer) {
+    val you = model.crews.you
+    val words = Copy.crews.finish.puzzle
+    val enabled = !model.isMoving
+    when (offer) {
+        is PuzzleOffer.Add -> {
+            val only = offer.crews.singleOrNull()
+            // Whoever in the crew was not there will see who filled which square, so they are named before the press.
+            val whoWillSee = when {
+                offer.crews.all { it.missing.isEmpty() } -> null
+                only == null -> words.bodyMany
+                else -> words.body(names = CrewWords.people(only.missing, CrewWords.calledInCrew(only.crew.people)))
+            }
+            FinishRow(
+                if (only != null) CrewWords.askToAdd(room.puzzle, only.crew, you) else words.titleMany(puzzle = room.puzzle), asks = true,
+                listOfNotNull(model.puzzleSaid, whoWillSee), hasButtons = true,
+            ) {
+                // Of several crews none is meant more than another.
+                val isMain = model.asksOfPuzzle(room)
+                for (place in offer.crews) FinishButton(CrewWords.addTo(place.crew, you), isMain, enabled) { model.pressToAdd(place.crew, room) }
             }
         }
-        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = crewButtonGap()) {
-            val main = model.mainTitle(offer).orEmpty()
-            when (offer) {
-                is FinishOffer.OfInvitation -> CrewAnswers(offer.row, model.crews)
-                FinishOffer.Make -> {
-                    CrewMainButton(main, isWide = false) { model.isMaking = true }
-                    CrewOtherButton(Copy.crews.finish.pick, isWide = false, onClick = next)
-                }
-                is FinishOffer.OfCrew -> if (offer.toAdd.isEmpty()) {
-                    CrewMainButton(main, isWide = false, onClick = next)
-                } else {
-                    CrewMainButton(main, isWide = false, enabled = !model.isBusy) { scope.launch { model.add(offer, room) } }
-                    CrewOtherButton(Copy.crews.finish.next, isWide = false, enabled = !model.isBusy, onClick = next)
-                    CrewOtherButton(Copy.crews.finish.newCrew, isWide = false, enabled = !model.isBusy) { model.isMaking = true }
-                }
+        is PuzzleOffer.Added -> FinishRow(
+            CrewWords.isIn(room.puzzle, offer.crew.brief, you), asks = false, listOfNotNull(model.puzzleSaid), hasButtons = offer.crew.canRemovePuzzle,
+        ) { FinishButton(Copy.crews.said.undo, isMain = false, enabled) { model.pressToTakeOut(offer.crew, room) } }
+        is PuzzleOffer.IsIn -> FinishRow(
+            CrewWords.isIn(room.puzzle, offer.crew.brief, you), asks = false, listOfNotNull(model.puzzleSaid), hasButtons = offer.crew.canRemovePuzzle,
+        ) { FinishButton(Copy.crews.page.removePuzzle, isMain = false, enabled) { model.askToRemove(offer.crew, room) } }
+        is PuzzleOffer.Over -> FinishRow(offer.said, asks = false, emptyList(), hasButtons = false) {}
+    }
+    model.question?.let { question ->
+        CrewQuestionDialog(question, onDismiss = { model.question = null }, onInstead = {}, onYes = { model.confirm(room) })
+    }
+}
+
+/** The next puzzle, the last row of the page. */
+@Composable
+internal fun FinishNextRow(room: FinishedRoom, finish: CrewFinishRoom, model: FinishOfferModel, offer: FinishOffer) {
+    val said = model.said(offer, room)
+    val words = Copy.crews.finish
+    val next = { finish.onNext(model.next(offer, room)) }
+    // Filled, unless the page asks about this puzzle first.
+    val isMain = !model.asksOfPuzzle(room)
+    FinishRow(said.title, asks = true, listOfNotNull(model.problem ?: said.line), hasButtons = true) {
+        val main = model.mainTitle(offer).orEmpty()
+        when (offer) {
+            is FinishOffer.OfInvitation -> CrewAnswers(offer.row, model.crews)
+            FinishOffer.Make -> {
+                FinishButton(main, isMain) { model.isMaking = true }
+                FinishButton(words.pick, isMain = false, onClick = next)
+            }
+            is FinishOffer.Again -> {
+                FinishButton(main, isMain, onClick = next)
+                if (offer.makes) FinishButton(words.newCrew, isMain = false) { model.isMaking = true }
+            }
+            is FinishOffer.OfCrew -> if (offer.toAdd.isEmpty()) {
+                FinishButton(main, isMain, onClick = next)
+            } else {
+                FinishButton(main, isMain, enabled = !model.isBusy) { model.crews.outliving { model.add(offer, room) } }
+                FinishButton(words.next, isMain = false, enabled = !model.isBusy, onClick = next)
+                FinishButton(words.newCrew, isMain = false, enabled = !model.isBusy) { model.isMaking = true }
             }
         }
     }
     if (model.isMaking) {
-        MakeCrewSheet(room, model.crews) { made ->
+        MakeCrewSheet(remember { model.form(room) }) { made ->
             model.isMaking = false
             when (made) {
                 is MakeCrewModel.Made.OfCrew -> finish.onCrew(made.crewId)
@@ -131,9 +185,8 @@ internal fun FinishNextRow(room: FinishedRoom, finish: CrewFinishRoom, model: Fi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MakeCrewSheet(room: FinishedRoom, crews: CrewsModel, onDone: (MakeCrewModel.Made?) -> Unit) {
+private fun MakeCrewSheet(model: MakeCrewModel, onDone: (MakeCrewModel.Made?) -> Unit) {
     val ground = currentGround()
-    val model = remember { MakeCrewModel(room, crews) }
     ModalBottomSheet(
         onDismissRequest = { onDone(null) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

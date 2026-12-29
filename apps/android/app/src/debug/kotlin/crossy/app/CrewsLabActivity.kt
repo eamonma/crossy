@@ -9,6 +9,9 @@
 //     --es came    room: started (default) | joined, which has it under way; finish: late, after the puzzle was solved
 //     --ez slow true   finish and room: opened on a slow line, the welcome last; a room's server does not say whether it is over
 //     --es colour  room: taken or failed, for what a change of colour comes to
+//     --es adds    finish: how adding the puzzle goes: one (default), first (another crew was before), not, offline
+//     --es puzzle  finish: in, the puzzle is in Sunday crew already; theirs, and the reader may not take it out
+//     --es title   finish: long
 //     --es crew    the crew whose page opens (sun), or new
 //     --es phone   crew and settings: off, as somebody with notifications off sees the page; ask, as one not asked yet
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
@@ -47,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import crossy.protocol.AccountFeature
+import crossy.protocol.RoomCrew
 import crossy.protocol.CrewToken
 import crossy.protocol.PuzzleSummary
 import crossy.protocol.SlopToken
@@ -66,6 +70,7 @@ import crossy.ui.RoomScreen
 import crossy.ui.crews.CrewDestination
 import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.CrewLinkSheet
+import crossy.ui.crews.CrewRoom
 import crossy.ui.crews.CrewLinkSignIn
 import crossy.ui.crews.CrewPageNotifications
 import crossy.ui.crews.CrewsModel
@@ -109,6 +114,7 @@ class CrewsLabActivity : ComponentActivity() {
             hardNames = intent.getBooleanExtra("hard", false),
             laid = intent.getIntExtra("floor", 0),
         )
+        intent.getStringExtra("adds")?.let { fixture.adds = it }
         val at = intent.getStringExtra("at") ?: "rooms"
         val opens = intent.getStringExtra("crew") ?: "sun"
         val token = CrewToken.of("mM3nq0aVt8Lx2cYb7RkQz" + (intent.getStringExtra("token") ?: "A"))
@@ -233,7 +239,11 @@ class CrewsLabActivity : ComponentActivity() {
                                     around = remember { AroundRoom(opensAs = "lab".takeIf { at == "room" }, colours = FixtureColours(room.store, intent.getStringExtra("colour")).port) },
                                     crewFinish = remember {
                                         CrewFinishRoom(
-                                            crews, "lab", crew = null,
+                                            crews, "lab", title = if (intent.getStringExtra("title") == "long") "The Longest Tuesday Crossword Anybody Here Has Seen" else "Tuesday Mini",
+                                            room = CrewRoom(
+                                                fixture.brief("sun")?.takeIf { intent.hasExtra("puzzle") }?.let { RoomCrew(it, canRemovePuzzle = intent.getStringExtra("puzzle") == "in") },
+                                                joinedAt = (people + FixtureCrews.YOU).associateWith { "2026-01-01T00:00:00.000Z" },
+                                            ),
                                             onNext = {
                                                 next = it
                                                 tab = ShellTab.PUZZLES

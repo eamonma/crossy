@@ -62,6 +62,9 @@ val LocalCrewsWaiting = compositionLocalOf { 0 }
 
 internal val CrewPaper = RoundedCornerShape(20.dp)
 
+/** A capsule on one line, and no rounder on two. */
+private val CrewCapsule = RoundedCornerShape(28.dp)
+
 /** The one filled button on a screen, in ink. [spoken] is what a screen reader says where the words on it
  *  are shorter than what it does. */
 @Composable
@@ -76,6 +79,7 @@ internal fun CrewMainButton(
     Button(
         onClick = onClick,
         enabled = enabled,
+        shape = CrewCapsule,
         modifier = modifier
             .then(if (isWide) Modifier.fillMaxWidth().heightIn(min = 52.dp) else Modifier)
             .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier),
@@ -100,7 +104,7 @@ internal fun CrewOtherButton(
         }
     } else {
         FilledTonalButton(
-            onClick, modifier, enabled = enabled,
+            onClick, modifier, enabled = enabled, shape = CrewCapsule,
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = ink.copy(alpha = 0.08f), contentColor = ink),
         ) {
             Text(title, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
@@ -128,7 +132,7 @@ fun CrewSaidBars(crews: CrewsModel) {
     Column {
         CrewLeftBars(crews)
         crews.message?.let { message ->
-            SaidBar(message.text, Copy.crews.said.undo, message.undo?.let { id -> { scope.launch { crews.undo(id) } } })
+            SaidBar(message.text, Copy.crews.said.undo, if (message.hasUndo) ({ scope.launch { crews.undo(message) } }) else null)
         }
     }
 }

@@ -9,7 +9,8 @@ package crossy.protocol
 /** A laid puzzle as a stone of its own size, `cols` by `rows` squares from its top left one. A square of a
  *  crossword is one unit, and the middle of the table's own square is 0, 0. */
 public data class CrewStone(
-    /** From 1, in the order they were laid. */
+    /** From 1, in the order they were laid, with none left out: one taken out of the crew has each after it
+     *  counted one lower. */
     val number: Int,
     val x: Int,
     val y: Int,

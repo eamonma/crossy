@@ -12,6 +12,7 @@ package crossy.ui.crews
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import crossy.crews.InvitationPlace
@@ -24,7 +25,6 @@ import crossy.crews.placeInvitations
 import crossy.design.IdentityRoster
 import crossy.protocol.APIErrorCode
 import crossy.protocol.AccountFeature
-import crossy.protocol.AddPeopleRequest
 import crossy.protocol.Crew
 import crossy.protocol.CrewBrief
 import crossy.protocol.CrewInvitations
@@ -102,8 +102,14 @@ sealed interface NotificationReason {
     data object Invited : NotificationReason
 }
 
-/** One line said after a press whose own control has gone. [undo] is the invitation Undo brings back. */
-data class CrewMessage(val text: String, val undo: String? = null) {
+/** One line said after a press whose own control has gone. [undo] is the invitation Undo brings back, and [added] the
+ *  puzzle it takes out of its crew. */
+data class CrewMessage(val text: String, val undo: String? = null, val added: Added? = null) {
+    /** A puzzle the reader has just added to a crew. */
+    data class Added(val puzzle: CrewPuzzle, val crewId: String)
+
+    val hasUndo: Boolean get() = undo != null || added != null
+
     /** How long each kind stands, the website's own times for the same words. */
     enum class Stands(val ms: Long) {
         DONE(2_000),
@@ -224,6 +230,18 @@ class CrewsModel(
     /** The crews just left, each with a line and a while to undo it. */
     val left: List<CrewLeft> get() = leavings.lines
 
+    /** Puzzles the reader has taken out of a crew since the app opened, by game. Nothing adds one again but a press
+     *  that says so, and no list read before keeps one. */
+    internal var takenOut: Set<String> = emptySet()
+        private set
+
+    /** Counts the puzzles that joined a crew or left one by a press here, so a crew's page reads itself again. */
+    var puzzleMoves by mutableIntStateOf(0)
+        private set
+
+    /** What a crew made on the way into a room has to say there. */
+    internal var roomLine: String? = null
+
     private var isBeingDeleted = false
     private val leavings = CrewLeavings(
         scope, farewells, undoLeavingFor,
@@ -338,6 +356,8 @@ class CrewsModel(
         owed = null
         reading += 1
         floors.clear()
+        roomLine = null
+        takenOut = emptySet()
         leavings.forget()
         isBeingDeleted = false
     }
@@ -524,10 +544,21 @@ class CrewsModel(
         }
     }
 
-    /** The puzzle of [gameId], solved in a room of no crew, is one of this crew's. Nobody is asked anything,
-     *  and it outlives the room it is said from. */
-    fun solvedBy(crewId: String, gameId: String) {
-        scope.launch { port.addPeople(crewId, AddPeopleRequest(gameId, emptyList())) }
+    // MARK: - A crew's puzzles (CrewPuzzles.kt)
+
+    /** A puzzle joined a crew, or was taken out. */
+    internal fun moved(gameId: String, crewId: String, isOut: Boolean) {
+        takenOut = if (isOut) takenOut + gameId else takenOut - gameId
+        floors[crewId]?.isStale = true
+        puzzleMoves += 1
+    }
+
+    /** What there is to say in the room somebody has just started, once. */
+    fun takeRoomLine(): String? = roomLine.also { roomLine = null }
+
+    /** Something pressed on a page that may be gone before it is answered. */
+    internal fun outliving(work: suspend () -> Unit) {
+        scope.launch { work() }
     }
 
     // MARK: - Leaving a crew
@@ -708,6 +739,12 @@ class CrewsModel(
     /** The newest line takes the place of the one before, wherever either was said from. */
     fun say(text: String, stands: CrewMessage.Stands = CrewMessage.Stands.WHY_NOT) = say(CrewMessage(text), stands)
 
+    internal fun say(next: CrewMessage) = say(next, if (next.hasUndo) CrewMessage.Stands.UNDO else CrewMessage.Stands.WHY_NOT)
+
+    internal fun dismissMessage() {
+        message = null
+    }
+
     private fun say(next: CrewMessage, stands: CrewMessage.Stands) {
         message = next
         quiet?.cancel()
@@ -719,7 +756,7 @@ class CrewsModel(
 
     /** Another press on a crew's page: what the last one came to is over. A line with Undo is not. */
     fun hush() {
-        if (message?.undo == null) message = null
+        if (message?.hasUndo != true) message = null
     }
 
     // MARK: - Asking

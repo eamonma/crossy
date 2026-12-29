@@ -35,13 +35,14 @@ class CrewFloorModelTests {
     fun `a server with no stones has no floor`() = runTest {
         model.look()
         assertFalse(model.isThere)
-        assertTrue(model.isTold)
+        assertFalse(model.isStale, "it has said so")
         server.tiles[null] = CrewsAnswer.Got(CrewTiles(emptyList(), emptyList(), null))
         model.look()
         assertFalse(model.isThere, "a crew that has solved nothing has no floor to go to")
         server.tiles[null] = offline
         model.look()
         assertFalse(model.isThere)
+        assertTrue(model.isStale)
     }
 
     @Test
@@ -94,7 +95,71 @@ class CrewFloorModelTests {
         assertEquals(2, model.tiles.size)
     }
 
+    // A puzzle taken out
+
+    /** The five after number [out] was taken out: those after it are counted one lower and lie where they did. */
+    private class Without(val stones: List<CrewStone>, private val was: List<Int>, private val tile: (Int) -> CrewTile) {
+        fun tile(number: Int): CrewTile = tile.invoke(was[number - 1]).copy(number = number)
+        fun page(vararg numbers: Int, next: Int?) = CrewsAnswer.Got(CrewTiles(numbers.map { tile(it) }, stones, next))
+    }
+    private fun without(out: Int): Without {
+        val was = (1..5).filter { it != out }
+        return Without(was.mapIndexed { i, number -> stones[number - 1].copy(number = i + 1) }, was) { tile(it) }
+    }
+    private fun games() = model.tiles.toSortedMap().values.map { it.face.gameId }
+
+    /** Every number after it is now another puzzle's, on pages that have not been read again. */
+    @Test
+    fun `a puzzle taken out takes its tile, and none is left under another's number, PROTOCOL 12d`() = runTest {
+        server.tiles[null] = page(5, 4, next = 4)
+        server.tiles[4] = page(3, 2, 1, next = null)
+        model.look()
+        model.fill()
+        val now = without(2)
+        server.tiles[null] = now.page(4, next = 4)
+        server.tiles[4] = now.page(3, 2, 1, next = null)
+        model.look()
+        assertEquals(now.stones, model.stones)
+        assertEquals(listOf("g-1", "g-5"), games(), "the first is where it was, and the last came with the page")
+        model.fill()
+        assertEquals(listOf("g-1", "g-3", "g-4", "g-5"), games())
+    }
+
+    @Test
+    fun `the last puzzle laid, taken out, leaves the rest alone`() = runTest {
+        server.tiles[null] = page(5, 4, next = 4)
+        server.tiles[4] = page(3, 2, 1, next = null)
+        model.look()
+        model.fill()
+        server.tiles[null] = without(5).page(4, next = 4)
+        model.look()
+        assertEquals(listOf("g-1", "g-2", "g-3", "g-4"), games())
+        val asked = server.calls("tiles").size
+        model.fill()
+        assertEquals(asked, server.calls("tiles").size, "what is still where it was is not read again")
+    }
+
+    /** One that could not be read is not one that cannot be: the number is another puzzle's now. */
+    @Test
+    fun `a number that did not read is asked for again once it is another's number`() = runTest {
+        server.tiles[null] = page(5, 4, 2, 1, next = null)
+        model.look()
+        model.fill()
+        assertEquals(1, server.calls("tiles").size)
+        val now = without(1)
+        server.tiles[null] = now.page(4, next = 4)
+        server.tiles[4] = now.page(3, 2, 1, next = null)
+        model.look()
+        model.fill()
+        assertEquals(listOf("g-2", "g-3", "g-4", "g-5"), games())
+    }
+
     // What is drawn
+
+    /** What is drawn and what is said of it change together. */
+    @Test
+    fun `the floor as laid keeps the puzzles it was made from`() =
+        assertEquals(mapOf(5 to tile(5)), FloorLaid.of(stones, mapOf(5 to tile(5))).tiles)
 
     @Test
     fun `every stone is laid, and one whose page has not come is blank in its place`() {

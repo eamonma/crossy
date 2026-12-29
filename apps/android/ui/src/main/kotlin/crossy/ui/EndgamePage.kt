@@ -179,7 +179,8 @@ internal class EndgamePage(private val scope: CoroutineScope, private val snapPx
             }
             past = place.past
         }
-        return to - at
+        // Whole where nothing stopped it: whoever scrolls takes a hair less for an end, and gives up.
+        return if (to == at + delta) delta else to - at
     }
 
     /** The fling: the platform's own, onto a row where it ends in the log. */
@@ -206,10 +207,11 @@ internal class EndgamePage(private val scope: CoroutineScope, private val snapPx
         return object : FlingBehavior {
             override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
                 val left = with(snap) { performFling(initialVelocity) }
-                // Stopped by a press or a step, it has no speed to stretch an end with.
-                val isMine = isHeld
+                // Only a throw that ran into an end has speed left to stretch it with. One that came to rest, or was
+                // stopped by a press or a step, has none.
+                val stretches = isHeld && controller?.let { val at = offset(it); at < 0.5f || at > track(it).length - 0.5f } == true
                 land()
-                return if (isMine) left else 0f
+                return if (stretches) left else 0f
             }
         }
     }

@@ -4,6 +4,7 @@ import crossy.protocol.APIErrorCode
 import crossy.protocol.Crew
 import crossy.protocol.CrewBrief
 import crossy.protocol.Role
+import crossy.protocol.RoomCrew
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +33,7 @@ class FinishOfferModelTests {
         NextGame.Person(id, id.replaceFirstChar { it.uppercaseChar() }, avatarUrl = null, slot = slot, role = role)
 
     private fun room(vararg people: NextGame.Person, crew: CrewBrief? = null) =
-        FinishedRoom("g", "2026-12-22T19:58:00.000Z", people.toList(), crew)
+        FinishedRoom("g", "2026-12-22T19:58:00.000Z", "Tuesday Mini", people.toList(), CrewRoom(crew?.let { RoomCrew(it, canRemovePuzzle = false) }))
 
     private suspend fun TestScope.open(vararg list: Crew): FinishOfferModel {
         server.crewList = CrewsAnswer.Got(list.toList())
@@ -146,7 +147,7 @@ class FinishOfferModelTests {
     fun `with somebody of the crew missing, the next game remembers who was here`() = runTest {
         val model = open(Sample.crew("sun"))
         val room = room(seat("maya"), seat("theo"))
-        assertEquals(NextGame("sun", NextGame.Finished("g", room.people)), model.next(model.offer(room)!!, room))
+        assertEquals(NextGame("sun", NextGame.Finished("g", room.people, "Tuesday Mini")), model.next(model.offer(room)!!, room))
     }
 
     @Test

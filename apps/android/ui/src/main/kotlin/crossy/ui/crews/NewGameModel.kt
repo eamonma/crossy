@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import crossy.crews.NamedPerson
 import crossy.crews.NearCrew
 import crossy.crews.RoomPerson
+import crossy.crews.crewsToOffer
 import crossy.crews.nearestCrew
 import crossy.protocol.Crew
 import crossy.protocol.CrewPerson
@@ -33,10 +34,12 @@ data class NextGame(
             CrewPerson(userId, name, avatarUrl, slot, joinedAt = null, asked = asked)
     }
 
-    /** [people]: everyone with a seat, the reader too. */
-    data class Finished(val gameId: String, val people: List<Person>) {
+    /** [people]: everyone with a seat, the reader too. [puzzle] is the puzzle's name, and [crewId] the crew that has the
+     *  puzzle, for whoever makes these people a crew. A null name says nothing. */
+    data class Finished(val gameId: String, val people: List<Person>, val puzzle: String? = null, val crewId: String? = null) {
         /** Those who solved. A spectator's seat is a guest's, or somebody's who came to look. */
         val solvers: List<Person> get() = people.filter { it.role != Role.SPECTATOR }
+        internal val seats: List<RoomPerson> get() = people.map { RoomPerson(it.userId, it.role) }
     }
 }
 
@@ -71,8 +74,12 @@ class NewGameModel(val puzzleId: String, private val crews: CrewsModel, val next
 
     private val near: NearCrew?
         get() = next?.after?.let { after ->
-            nearestCrew(you, after.people.map { RoomPerson(it.userId, it.role) }, null, known.map { it.brief })
+            nearestCrew(you, after.seats, null, known.map { it.brief })
         }
+
+    /** The crew that some of these people share, where they are not nearly one. */
+    private val shared: String?
+        get() = next?.after?.let { after -> crewsToOffer(you, after.seats, null, known.map { it.brief }).firstOrNull()?.crewId }
 
     /** Everyone from the last puzzle, unless they are one of the crews already. */
     private val same: Choice?
@@ -101,7 +108,7 @@ class NewGameModel(val puzzleId: String, private val crews: CrewsModel, val next
 
     /** Who was chosen before anybody pressed anything here. */
     private val opening: Whom
-        get() = (made?.crewId ?: asked ?: near?.crewId)?.let(Whom::OfCrew) ?: Whom.Same
+        get() = (made?.crewId ?: asked ?: near?.crewId ?: shared)?.let(Whom::OfCrew) ?: Whom.Same
 
     /** What the reader has to be told before they press: that starting makes a crew, or that the crew they
      *  opened is not one of theirs. */
@@ -123,6 +130,8 @@ class NewGameModel(val puzzleId: String, private val crews: CrewsModel, val next
     }
 
     private suspend fun started(whom: Whom): String? {
+        // Where the last puzzle is, where making the crew moved it.
+        var said: String? = null
         val crewId = when (whom) {
             is Whom.OfCrew -> if (whom.crewId != NEW_CREW) whom.crewId else when (val crew = crews.keepNewCrew()) {
                 is CrewsAnswer.Got -> crew.value.crewId.also { starting = Whom.OfCrew(it) }
@@ -137,7 +146,14 @@ class NewGameModel(val puzzleId: String, private val crews: CrewsModel, val next
                 // One press makes the crew and starts its puzzle, and each of the others hears of it once.
                 val others = after.solvers.map { it.userId }.filter { it != you }
                 when (val crew = crews.port.makeCrew(MakeCrewRequest(fromGameId = after.gameId, people = others))) {
-                    is CrewsAnswer.Got -> crew.value.also { made = it }.crewId
+                    is CrewsAnswer.Got -> {
+                        val now = crew.value.crew
+                        made = now
+                        if (after.puzzle != null) {
+                            said = CrewWords.said(crews.landed(crew.value.puzzleIn, after.gameId, meant = now.crewId, was = after.crewId), after.puzzle, now.brief, you)
+                        }
+                        now.crewId
+                    }
                     is CrewsAnswer.Failed -> {
                         problem = CrewWords.whyNotStarted(crew.failure, forCrew = false)
                         return null
@@ -148,9 +164,9 @@ class NewGameModel(val puzzleId: String, private val crews: CrewsModel, val next
         val answer = crews.port.startGame(puzzleId, crewId)
         if (whom == Whom.Same) crews.reload()
         return when (answer) {
-            is CrewsAnswer.Got -> answer.value
+            is CrewsAnswer.Got -> answer.value.also { crews.roomLine = said }
             is CrewsAnswer.Failed -> {
-                problem = CrewWords.whyNotStarted(answer.failure, forCrew = crewId != null)
+                problem = listOfNotNull(CrewWords.whyNotStarted(answer.failure, forCrew = crewId != null), said).joinToString(" ")
                 null
             }
         }

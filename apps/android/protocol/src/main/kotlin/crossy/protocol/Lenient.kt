@@ -6,6 +6,7 @@ package crossy.protocol
 
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.nullable
@@ -43,8 +44,20 @@ internal abstract class AbsentIfUnreadable<T : Any>(
 internal object CrewNameOrAbsent :
     AbsentIfUnreadable<CrewName>(CrewName.serializer(), { readCrewName(JsonRead.of(it, "crew")) })
 
-internal object CrewBriefOrAbsent :
-    AbsentIfUnreadable<CrewBrief>(CrewBrief.serializer(), { readCrewBrief(JsonRead.of(it, "crew")) })
+internal object RoomCrewOrAbsent :
+    AbsentIfUnreadable<RoomCrew>(RoomCrewOnTheWire, { readRoomCrew(JsonRead.of(it, "crew")) })
+
+/** One object: what a crew says of itself, and the reader's own answer beside it. */
+private object RoomCrewOnTheWire : KSerializer<RoomCrew> {
+    @Serializable
+    private data class Flat(val crewId: String, val name: String?, val people: List<CrewPerson>, val canRemovePuzzle: Boolean)
+
+    override val descriptor: SerialDescriptor = Flat.serializer().descriptor
+    override fun serialize(encoder: Encoder, value: RoomCrew) =
+        encoder.encodeSerializableValue(Flat.serializer(), Flat(value.crewId, value.brief.name, value.people, value.canRemovePuzzle))
+    override fun deserialize(decoder: Decoder): RoomCrew =
+        decoder.decodeSerializableValue(Flat.serializer()).let { RoomCrew(CrewBrief(it.crewId, it.name, it.people), it.canRemovePuzzle) }
+}
 
 internal object TextOrAbsent :
     AbsentIfUnreadable<String>(String.serializer(), { value -> (value as? JsonPrimitive)?.takeIf { it.isString }?.content })

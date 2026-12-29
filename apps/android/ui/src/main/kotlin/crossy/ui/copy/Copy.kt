@@ -2332,12 +2332,6 @@ object Copy {
              */
             val keep: String get() = CopyRuntime.string(R.string.crews_finish_keep)
 
-            /**
-             * Hide offer
-             * Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
-             */
-            val close: String get() = CopyRuntime.string(R.string.crews_finish_close)
-
             object name {
                 /**
                  * Make a crew
