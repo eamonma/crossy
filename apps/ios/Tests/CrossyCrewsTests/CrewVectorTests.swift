@@ -37,10 +37,8 @@ final class CrewVectorTests: XCTestCase {
                 "README.md",
                 // The API's and the session's: which phone a body names.
                 "devices.json",
-                // The API's alone: how full a board is, as an invitation says it.
+                // The API counts. The words it can send are this app's to know.
                 "filled.json",
-                // Not run yet: this app does not invite a crew to a puzzle that is being solved. It is a
-                // client's, so the rule and a test of every case come together.
                 "inviting.json",
                 "names.json", "nearest.json",
                 // Its `read` is a phone's, once this app is sent notifications.
@@ -148,6 +146,33 @@ final class CrewVectorTests: XCTestCase {
             let said = offered.map { ["crewId": $0.crewId, "missing": $0.missing] as [String: Any] }
             assertJSON(said, c.object["then"], name)
         }
+    }
+
+    // MARK: - inviting.json, filled.json
+
+    func test_invitingVectors_whichCrewsCanBeInvitedToAPuzzleBeingSolved() throws {
+        let cases = try CrewVectors.cases("inviting.json", "inviting", all: ["purpose", "inviting"])
+        try each(cases, 19) { c, name in
+            try c.only(["name", "given", "then"])
+            let given = try c.inside("given")
+            try given.only(["you", "people", "crews", "roomCrewId"])
+            let people = try given.each("people").map { person in
+                try person.only(["userId", "role"])
+                let role = try XCTUnwrap(Role(rawValue: person.get("role")), name)
+                return RoomPerson(userId: try person.get("userId"), role: role)
+            }
+            let invited = crewsToInvite(
+                you: try given.get("you"), people: people, roomCrewId: try given.maybe("roomCrewId"),
+                crews: try given.each("crews").map(crew))
+            XCTAssertEqual(invited, try c.get("then"), name)
+        }
+    }
+
+    /// Every word the API can send for how full a board is, and no other.
+    func test_filledVectors_everyWordIsKnown() throws {
+        let cases = try CrewVectors.cases("filled.json", "filled", all: ["purpose", "filled"])
+        let words = try cases.compactMap { try $0.maybe("then", as: String.self) }
+        XCTAssertEqual(Set(words), Set(FilledPart.allCases.map(\.rawValue)))
     }
 
     private func crew(_ crew: Fields) throws -> CrewBrief {

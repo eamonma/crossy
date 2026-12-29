@@ -127,6 +127,24 @@ final class CrewsRoutesTests: XCTestCase {
         try assertSent("DELETE /crews/c-1/games/g-1")
     }
 
+    /// No body, and the answer of `POST /crews/{id}/people`.
+    func test_invitingACrewMidway_saysWhichCrewHasThePuzzle_PROTOCOL12d() async throws {
+        let page = try JSONSerialization.jsonObject(with: SharedRESTFixtures.data("crew-page"))
+        let crew = try XCTUnwrap((page as? [String: Any])?["crew"] as? [String: Any])
+        func answer(_ puzzleIn: Any) throws {
+            let body = try JSONSerialization.data(withJSONObject: ["crew": crew, "puzzleIn": puzzleIn])
+            StubURLProtocol.install { _ in (200, body) }
+        }
+        try answer(crew.merging(["canRemovePuzzle": true]) { $1 })
+        let mine = try await makeStubbedClient().inviteCrew("c-1", to: "g-1")
+        try assertSent("POST /crews/c-1/games/g-1/invite")
+        XCTAssertEqual(mine.puzzleIn, .crew(RoomCrew(brief: mine.crew.brief, canRemovePuzzle: true)))
+
+        try answer(NSNull())
+        let another = try await makeStubbedClient().inviteCrew("c-1", to: "g-1")
+        XCTAssertEqual(another.puzzleIn, .nowhere)
+    }
+
     func test_aNewLink_PROTOCOL12d() async throws {
         answer(200, #"{"link":"https://crossy.party/crew/\#(secret)"}"#)
         let link = try await makeStubbedClient().newCrewLink("c-1")

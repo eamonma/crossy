@@ -53,6 +53,8 @@ public protocol CrewsPort: Sendable {
     /// Whoever could not be asked is not in the answer, and the server does not say why. With nobody named it
     /// adds the room's puzzle to the crew and does nothing else.
     func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<CrewAndPuzzle>
+    /// Invite the crew to a puzzle that is being solved. `puzzleIn` says which crew has it now.
+    func inviteCrew(_ crewId: String, to gameId: String) async -> CrewsAnswer<CrewAndPuzzle>
     /// Take a puzzle out of the crew.
     func removePuzzle(_ gameId: String, from crewId: String) async -> CrewsAnswer<Void>
     /// The room as the server has it now.

@@ -44,6 +44,10 @@ public enum RoomNotice: Equatable, Sendable {
     case lastPuzzle(String)
     /// The reader is done with a clue they were asked about (A26), with Undo beside the line.
     case askDismissed(label: String)
+    /// A crew is about to be invited, with Undo beside the line. `isSent`: the server is hearing, and it is too late.
+    case crewInviting(String, isSent: Bool)
+    /// What became of the room's puzzle and a crew.
+    case crew(String)
     /// A plain tap on the call key sends nothing; this teaches the hold (F3).
     case flareHoldHint
 
@@ -65,6 +69,7 @@ public enum RoomNotice: Equatable, Sendable {
         case .roomMuted: return Copy.asking.mute.muted
         case .lastPuzzle(let line): return line
         case .askDismissed(let label): return Copy.asking.dismiss.done(label: label)
+        case .crewInviting(let line, _), .crew(let line): return line
         }
     }
 
@@ -96,6 +101,13 @@ public final class RoomNoticeModel {
     @ObservationIgnored private var undo: (() -> Void)?
     @ObservationIgnored private var gone: (() -> Void)?
 
+    /// A line that stands for as long as whoever set it says, under any that pass. What covers it is there and
+    /// gone, and it is there again after.
+    public private(set) var kept: RoomNotice?
+    @ObservationIgnored private var keeper: (undo: () -> Void, hold: (Bool) -> Void, away: () -> Void)?
+    /// What the room is saying.
+    var shown: RoomNotice? { current ?? kept }
+
     /// `wait` and `announce` are injected so tests pin the timing and the speech; the
     /// defaults sleep and post a VoiceOver announcement.
     public init(
@@ -115,6 +127,7 @@ public final class RoomNoticeModel {
         (self.undo, self.gone) = (undo, gone)
         current = notice
         before?()
+        keeper?.hold(true)
         announce(notice.text)
         time(notice)
     }
@@ -144,7 +157,34 @@ public final class RoomNoticeModel {
         (undo, gone) = (nil, nil)
         current = nil
         before?()
+        if current == nil { keeper?.hold(false) }
     }
+
+    // MARK: A line that is kept
+
+    /// Stand `notice` until `unkeep`, in the place of a line that is passing. Its time is the caller's: `onHeld`
+    /// says when to stop it, for a finger or the focus on the line and for another line over it.
+    func keep(
+        _ notice: RoomNotice, onUndo: @escaping () -> Void, onHeld: @escaping (Bool) -> Void,
+        onAway: @escaping () -> Void
+    ) {
+        dismiss()
+        kept = notice
+        keeper = (onUndo, onHeld, onAway)
+        announce(notice.text)
+    }
+
+    /// The same line, as it stands now.
+    func keepSaying(_ notice: RoomNotice) { if kept != nil { kept = notice } }
+
+    func unkeep() {
+        keeper = nil
+        if kept != nil { kept = nil }
+    }
+
+    func holdKept(_ isHeld: Bool) { if current == nil { keeper?.hold(isHeld) } }
+    func undoKept() { keeper?.undo() }
+    func putKeptAway() { keeper?.away() }
 
     private func time(_ notice: RoomNotice) {
         clearTask?.cancel()
@@ -175,7 +215,7 @@ struct RoomNoticeLayer: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
-                if let notice = model.current {
+                if let notice = model.shown {
                     line(notice)
                         .padding(.horizontal, 24)
                         .padding(.top, 8)
@@ -184,7 +224,7 @@ struct RoomNoticeLayer: ViewModifier {
                                 ? .opacity : .opacity.combined(with: .offset(y: -6)))
                 }
             }
-            .animation(reduceMotion ? nil : .crossyChrome, value: model.current)
+            .animation(reduceMotion ? nil : .crossyChrome, value: model.shown)
     }
 
     @ViewBuilder private func line(_ notice: RoomNotice) -> some View {
@@ -197,6 +237,10 @@ struct RoomNoticeLayer: ViewModifier {
             UndoLine(
                 text: notice.text, ground: ground, onHeld: model.hold, onUndo: model.pressUndo,
                 onAway: model.dismiss)
+        } else if case .crewInviting(_, let isSent) = notice {
+            UndoLine(
+                text: notice.text, ground: ground, isLate: isSent, onHeld: model.holdKept, onUndo: model.undoKept,
+                onAway: model.putKeptAway)
         } else {
             NoticeCapsule(text: notice.text, ground: ground)
         }
