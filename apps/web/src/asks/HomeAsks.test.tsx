@@ -13,6 +13,7 @@ import { ThemeProvider } from "../ui/useTheme";
 import { InvitationsProvider } from "../crews/InvitationsProvider";
 import { Home } from "../ui/Home";
 import type { GameSummary } from "../ui/homeData";
+import { dismissals } from "./dismissals";
 import { askBy, roomOf } from "./fixture";
 import { roomsShown } from "./useHomeAsks";
 
@@ -43,12 +44,14 @@ let rooms: AskedRoom[];
 let join: () => Response;
 let calls: string[];
 let opened: unknown[];
+let refuses: boolean;
 
 beforeEach(() => {
   (globalThis as Record<string, unknown>)["IS_REACT_ACT_ENVIRONMENT"] = true;
   vi.useFakeTimers();
   calls = [];
   opened = [];
+  refuses = false;
   join = () => Response.json({ gameId: "g2", role: "solver" });
   vi.stubGlobal(
     "fetch",
@@ -56,6 +59,8 @@ beforeEach(() => {
       const path = url.replace(API, "");
       const body = typeof init?.body === "string" ? ` ${init.body}` : "";
       calls.push(`${init?.method ?? "GET"} ${path}${body}`);
+      if (path.endsWith("/dismissed"))
+        return new Response(null, { status: refuses ? 503 : 204 });
       if (path === "/asks") return Response.json({ rooms });
       if (path.endsWith("/join")) return join();
       if (path.endsWith("/asks")) return new Response(null, { status: 204 });
@@ -66,6 +71,7 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => {
+  dismissals.belongTo("nobody");
   await act(async () => {
     dismissToasts();
     await vi.advanceTimersByTimeAsync(1000);
@@ -136,6 +142,12 @@ const button = (label: string) =>
 const press = async (label: string) => {
   await act(async () => button(label).click());
   await wait(50);
+};
+/** The keyboard leaves Undo, which it is given, and the time to undo runs out. */
+const outlastUndo = async () => {
+  await act(async () => (document.activeElement as HTMLElement).blur());
+  await wait(8100);
+  await wait(500);
 };
 const says = (text: string) => document.body.textContent!.includes(text);
 const cards = () => document.querySelectorAll("[data-ask-card]").length;
@@ -209,6 +221,41 @@ describe("A20 home", () => {
     const more = roomOf("g1", [askBy("ana", 2, "down"), ...one.asks]);
     expect(roomsShown([one], [more], false)).toEqual([more]);
     expect(roomsShown([one], [], false)).toEqual([one]);
+  });
+});
+
+describe("A26 dismiss", () => {
+  const asks = [askBy("greg", 36, "down"), askBy("ana", 4, "across")];
+  it("A26: a card goes under the press, Undo brings it back, and the server hears of each clue", async () => {
+    rooms = [roomOf("g1", asks), roomOf("g2", asks, { inRoom: false })];
+    await home([game("g1")]);
+    await press(Copy.asking.dismiss.button);
+    expect(cards()).toBe(1);
+    // The room is among the others again.
+    expect(says("Puzzle g1")).toBe(true);
+    expect(says("Dismissed 2 clues")).toBe(true);
+    await press(Copy.asking.dismiss.undo);
+    expect(cards()).toBe(2);
+    await wait(9000);
+    expect(calls.join()).not.toContain("dismissed");
+    await press(Copy.asking.dismiss.button);
+    await outlastUndo();
+    expect(calls.filter((c) => c.includes("dismissed"))).toEqual([
+      `POST /games/g1/asks/dismissed ${JSON.stringify({ clue: { number: 36, direction: "down" }, askedAt: asks[0]!.askedAt })}`,
+      `POST /games/g1/asks/dismissed ${JSON.stringify({ clue: { number: 4, direction: "across" }, askedAt: asks[1]!.askedAt })}`,
+    ]);
+    expect(cards()).toBe(1);
+  });
+
+  it("A26: what the server did not take is simply still there", async () => {
+    refuses = true;
+    rooms = [roomOf("g1", asks)];
+    await home([]);
+    await press(Copy.asking.dismiss.button);
+    expect(cards()).toBe(0);
+    await outlastUndo();
+    expect(cards()).toBe(1);
+    expect(document.querySelectorAll(".toast-card")).toHaveLength(0);
   });
 });
 

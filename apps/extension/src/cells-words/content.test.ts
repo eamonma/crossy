@@ -42,6 +42,12 @@ async function loadFrame(buffer: Entry[] = []): Promise<Frame> {
     runtime: {
       onMessage: { addListener: (added: Listener) => (listener = added) },
     },
+    // The pill is hidden here, so only the popup asks: pill.test.ts holds the pill.
+    storage: {
+      local: {
+        get: () => Promise.resolve({ pillDisabled: { "cells-words": true } }),
+      },
+    },
   });
   vi.stubGlobal(
     "PerformanceObserver",
@@ -80,7 +86,10 @@ function tab(frames: readonly Frame[]) {
 }
 
 beforeEach(() => {
+  const top = {};
+  vi.stubGlobal("window", Object.assign(top, { top }));
   vi.stubGlobal("performance", {
+    now: () => 0,
     getEntriesByType: (type: string) =>
       type === "resource" ? (current?.buffer ?? []) : [],
   });
@@ -157,7 +166,8 @@ describe("the cells-words content script", () => {
       [idle, other, holder],
     ])
       expect(await requestExtraction(tab(frames))).toEqual(found);
-    expect(send).toHaveBeenCalledTimes(3);
+    // The holder keeps what it read, so asking again sends nothing.
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("reports the holder's failure, not an idle frame's silence", async () => {

@@ -6,7 +6,7 @@ import { NEW_CREW } from "../nav";
 import { pageMoments } from "../net/moments";
 import type { WhyNot } from "./api";
 import type { CrewsDesk } from "./desk";
-import { readAgain, withOlder } from "./together";
+import { readAgain, withOlder, without } from "./together";
 
 export type CrewPageState =
   | { readonly phase: "loading" }
@@ -25,6 +25,8 @@ export interface CrewPageDesk {
   readonly show: (page: CrewPage) => void;
   /** Show what the server has just answered, or what it is about to. */
   readonly patch: (change: { crew?: Partial<Crew>; link?: string }) => void;
+  /** A solved puzzle was taken out of the crew. */
+  readonly drop: (gameId: string) => void;
   /** Ten more solved puzzles. Resolves to why not, or null. */
   readonly older: () => Promise<WhyNot | null>;
 }
@@ -104,6 +106,12 @@ export function useCrewPage(
                 link: link ?? was.page.link,
               },
             }
+          : was,
+      ),
+    drop: (gameId) =>
+      setState((was) =>
+        was.phase === "ready"
+          ? { ...was, page: { ...was.page, ...without(was.page, gameId) } }
           : was,
       ),
     older: async () => {

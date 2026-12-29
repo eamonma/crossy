@@ -88,6 +88,8 @@
               return "Show Play in Crossy on The Guardian";
             case "nyt":
               return "Show Play in Crossy on The New York Times";
+            case "cellsWords":
+              return "Show Play in Crossy on washingtonpost.com";
             default:
               return "Show Play in Crossy on this site";
           }
@@ -424,9 +426,12 @@
     }
   }
 
+  // src/cells-words/detect.ts
+  var GAME_PATH = "/games-static/games-crossword/";
+
   // src/pill/toggle.ts
   var PILL_DISABLED_KEY = "pillDisabled";
-  var SITES = ["guardian", "nyt"];
+  var SITES = ["guardian", "nyt", "cells-words"];
   function parsePillDisabled(raw) {
     if (typeof raw !== "object" || raw === null) return {};
     const disabled = {};
@@ -460,6 +465,9 @@
     }
     if (host === "www.nytimes.com" && parsed.pathname.startsWith("/crosswords/game/")) {
       return "nyt";
+    }
+    if (host === "www.washingtonpost.com" && (/^\/games\/crossword(\/|$)/.test(parsed.pathname) || parsed.pathname.startsWith(GAME_PATH))) {
+      return "cells-words";
     }
     return null;
   }

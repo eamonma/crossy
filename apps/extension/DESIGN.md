@@ -271,7 +271,8 @@ Two surfaces, one flow:
   works wherever an adapter works, including inside AmuseLabs embeds, whatever
   the pill's state, site toggles, or a publisher redesign have done.
   Add-to-library stays as the quieter secondary action.
-- **Inline pill, an enhancement.** Guardian and NYT top-level pages only.
+- **Inline pill, an enhancement.** Top-level pages only: Guardian, NYT and
+  the `cells-words` crossword page.
   Shadow root (no CSS bleed in either direction), mounted adjacent to the
   puzzle, re-mounted via MutationObserver when the SPA re-renders, and shown
   only after the adapter produced a successful extraction, so the button never
@@ -280,15 +281,37 @@ Two surfaces, one flow:
   the publisher's iframe, and a Crossy button there renders inside their
   player.
 
-`cells-words` pages are popup-only for now: no pill.
+**A puzzle in a frame, a pill on the page (`cells-words`).** The game sits in a
+same-host iframe of any size, so a pill inside it would not sit in the window's
+corner. The game frame finds the request and reads the puzzle; the top page
+shows the pill (`cells-words/pill.ts`). Between them the worker carries messages
+(`pill/relay.ts`), never `postMessage` or the DOM, which the page could read or
+forge. It takes them only from our own script on that site's games pages, stays
+inside the sender's tab, and keeps no state, so a restart loses nothing.
+
+- The frame reports a key, not the puzzle. The top page asks the frame for that
+  key as it mounts and on every play click, so a click never sends a puzzle the
+  frame has moved on from. If the relay fails, there is no pill.
+- The puzzle loads after the person starts it, so the pill mounts when the
+  observer reports the page's request, not at idle. A request for another date
+  takes the pill away at once and brings one back if the new puzzle reads.
+- A frame that leaves says so (`pagehide`). That message can be lost, so the top
+  page also asks whenever one of the host's frames loads or leaves.
+- Our own repeat lands in the same resource timing. It is told apart by address
+  and time (`latestPuzzleRequest`), so it never starts another.
+- The pill and the popup share one fetch; a failed one is not kept, so the popup
+  can retry.
+- The script matches all of the site's games, but only `/games/crossword` gets a
+  pill and the popup's offer to bring a hidden one back. The game's own document,
+  opened as the page, mounts its own.
 
 **The page's own request (`cells-words`).** The page fetches this format's
 document from another domain, so it is neither in the DOM nor at a same-origin
 endpoint. The content script may repeat that request only because the page
 already made it (D21). It never builds the URL, from a date or otherwise: it
 takes the latest matching entry (https, exact host, exact path) from its own
-document's resource timing and fetches exactly that, credentials omitted, when
-the popup asks. No matching entry means no request. A buffered
+document's resource timing and fetches exactly that, credentials omitted, for
+the pill or when the popup asks. No matching entry means no request. A buffered
 `PerformanceObserver` starts at `document_start`, because the 250-entry timing
 buffer can fill with ads before the puzzle loads. The response allows any
 origin, so this needs no host permission. An empty 200, how the service answers
@@ -312,10 +335,30 @@ API bases; `requestOriginPermissions` already takes a list), and the pill never
 prompts. If the API origin is missing at pill-click time anyway, the pill
 defers to the popup path instead of failing silently.
 
-Visual design: popup, options, and pill get a design pass to the product's
-language (the iOS and web direction; the current popup is dev scaffolding, not
-a spec). Icons (16/32/48/128) come from the committed CROSSY icon-generator
-precedent and land with this pass.
+## Look
+
+The popup, the options page and the pill wear the web's identity: the asleep lockup
+(the bare mark on the pill) and the web's design tokens, dark being Moonlight.
+
+- **Tokens.** Apps never import apps, so `scripts/tokens.ts` reads the web's generated
+  stylesheet (`apps/web/src/tokens.generated.css`) and writes the tokens used here to
+  `public/tokens.css` for the pages and `src/tokens.generated.ts` for the pill, whose
+  shadow root sees no stylesheet of ours. Run `pnpm --filter @crossy/extension tokens`
+  after a token changes on the web; `tokens.test.ts` fails until then, and fails on a
+  colour written by hand. Values are resolved to px: a publisher's page may set its own
+  root size, which a rem in the pill would follow.
+- **Controls** are the web's (`apps/web/src/components/ui`): its heights, radius, focus
+  colour and dashed quiet links, one gold action per surface. Where the pointer is
+  coarse, every target is 44px. The popup and the pill are the panel role, the options
+  page the page background. Dark follows the browser; the web's palettes do not reach here.
+- **No webfont.** The popup paints at once and offline, and the brand serif may not be
+  bundled (`docs/design/logo/README.md`), so the wordmark is its committed outlines and
+  the rest is the system face.
+- **Marks and icons.** The pages and the pill carry the mark by hand;
+  `docs/design/logo/generate.py --check` fails if one drifts. The icons come from
+  `docs/design/logo/app-icon/render-extension.sh`: flat and asleep at 16, 32 and 48, his
+  render at 128. Safari has no icon of its own to keep: the appex carries this build's
+  `icons/`, and its Xcode target has no asset catalog.
 
 ## Copy
 

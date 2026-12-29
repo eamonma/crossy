@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { toast } from "@/components/ui/sonner";
 import { CrewsDeskProvider } from "../crews/desk";
 import { crew, person, show, stubApi } from "../crews/crews.test-util";
 import type { Answers, Screen } from "../crews/crews.test-util";
@@ -14,6 +15,11 @@ import type { Identity } from "../identity";
 import { draftOf, dropDraft } from "../slop/draft";
 import { CreateGame } from "../ui/CreateGame";
 import type { GameSummary, PuzzleSummary } from "../ui/homeData";
+
+vi.mock("@/components/ui/sonner", async (real) => ({
+  ...(await real<object>()),
+  toast: vi.fn(),
+}));
 
 const puzzle = (
   n: number,
@@ -367,7 +373,11 @@ describe("the ways in", () => {
         "GET /crews": { json: { crews: [] } },
         "POST /crews": (body) => {
           made.push(body);
-          return { status: 201, json: { crew: crew({ crewId: "made" }) } };
+          const it = crew({ crewId: "made" });
+          return {
+            status: 201,
+            json: { crew: it, puzzleIn: { ...it, canRemovePuzzle: true } },
+          };
         },
       },
       { games: [AFTER] },
@@ -378,6 +388,12 @@ describe("the ways in", () => {
     await page.press("Start game");
     expect(made).toEqual([{ fromGameId: "g0", people: ["theo"] }]);
     expect(sent).toEqual([{ puzzleId: "p1", crewId: "made" }]);
+    // The puzzle they solved is the new crew's, and that is said.
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining("is in Sunday crew.") as string,
+      }),
+    );
   });
 
   it("a finish with nearly a crew: the crew is chosen, over everyone from the last puzzle", async () => {

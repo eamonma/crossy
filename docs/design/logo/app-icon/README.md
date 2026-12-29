@@ -172,7 +172,18 @@ the SVGs.
 
 ## Browser extension
 
-`render-extension.sh` rasterizes the grid mark's 2x2 reduction (`extension.svg`,
-the web favicon before the asleep mark) into the extension's
-manifest icons (`apps/extension/public/icons/`, 16/32/48/128). Requires
-`python3` + Pillow and macOS `qlmanage`.
+`render-extension.sh` writes the extension's manifest icons
+(`apps/extension/public/icons/`), all on a transparent ground:
+
+- 16, 32 and 48: the flat asleep mark, drawn from `generate.py`'s geometry. One PNG
+  serves light and dark toolbars, so it is the moonlight version. Judged at true 16
+  and 32 px on the toolbar greys of Chrome and Firefox: the plain mark's body sinks
+  into a dark bar and leaves only the gold; a bone ground reads on both but shrinks
+  him to two thirds and boxes him in; the moonlight edge holds him on dark and
+  disappears on light. Firefox's `theme_icons` would only swap the plain mark back in
+  on light bars, a difference too small to see at 16, so the manifest does not fork.
+- 128: the iOS icon's committed light render (`AppIcon.appiconset/light.png`), as a
+  rounded tile at 96 with 16 of clear space, the Chrome Web Store's layout. The
+  Safari build carries the same files.
+
+Requires `python3` + Pillow.

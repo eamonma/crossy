@@ -521,6 +521,7 @@ describe("a finish", () => {
   });
   const room = (some: Partial<FinishedRoom> = {}): FinishedRoom => ({
     gameId: "g0",
+    title: "Tuesday Mini",
     completedAt: "2026-12-22T19:00:00.000Z",
     mask: ["..#"],
     people: [
@@ -545,6 +546,7 @@ describe("a finish", () => {
       <FinishOffer
         room={finished}
         you="maya"
+        onCrewIs={vi.fn()}
         onNext={next}
         onCrew={went.crew}
       />
@@ -576,10 +578,15 @@ describe("a finish", () => {
     ],
   });
   const oskarAsked = person("oskar", { asked: true, joinedAt: null });
+  /** The ways on in the last row. The puzzle's own is above it (finishPuzzle.test.tsx). */
   const primary = (page: Screen) =>
     [
-      ...page.host.querySelectorAll<HTMLElement>(".crew-ticket-buttons button"),
+      ...[...page.host.querySelectorAll(".crew-finish")]
+        .at(-1)!
+        .querySelectorAll("button"),
     ].map((one) => one.textContent);
+  /** The room's own crew, as the room says it. */
+  const has = (one: Crew) => ({ ...one, canRemovePuzzle: false });
 
   it("offers the crew these people are, and gives that crew the room", async () => {
     const sent: unknown[] = [];
@@ -603,7 +610,7 @@ describe("a finish", () => {
       "GET /invitations": list({}),
       "GET /crews": crews(duo()),
     });
-    expect(page.host.querySelectorAll(".crew-finish button")).toHaveLength(1);
+    expect(page.find(/close|hide/i)).toBeUndefined();
   });
 
   it("shows an invitation that follows the finish in the same place", async () => {
@@ -664,7 +671,7 @@ describe("a finish", () => {
       <Finish
         it={room({
           people: [...withOskar.people, seat("lena", "solver")],
-          crew: duo(),
+          crew: has(duo()),
         })}
         playing={false}
       />,
@@ -679,7 +686,7 @@ describe("a finish", () => {
 
   it("offers a crew's own room its crew when the crews cannot be read", async () => {
     const { page } = await open(
-      <Finish it={{ ...withOskar, crew: duo() }} playing={false} />,
+      <Finish it={{ ...withOskar, crew: has(duo()) }} playing={false} />,
       {
         "GET /invitations": list({}),
         "GET /crews": { status: 503 },
@@ -691,7 +698,7 @@ describe("a finish", () => {
   it("adds somebody to a crew the reader is alone in, which has no name and nobody to name", async () => {
     const mine = crew({ name: null, people: [person("maya")] });
     const { page } = await open(
-      <Finish it={{ ...room(), crew: mine }} playing={false} />,
+      <Finish it={{ ...room(), crew: has(mine) }} playing={false} />,
       { "GET /invitations": list({}), "GET /crews": crews(mine) },
     );
     expect(said(page)).toContain("Add Theo to your crew?");
@@ -733,7 +740,7 @@ describe("a finish", () => {
       <Finish
         it={{
           ...withOskar,
-          crew: duo({ people: [...duo().people, ...twelve] }),
+          crew: has(duo({ people: [...duo().people, ...twelve] })),
         }}
         playing={false}
       />,

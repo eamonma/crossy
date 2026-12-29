@@ -2,11 +2,13 @@
 // from the pill's own dismiss affordance; re-enabling lives in the options page.
 // chrome.storage.local, same area as every other extension setting.
 
-export type PillSite = "guardian" | "nyt";
+import { GAME_PATH } from "../cells-words/detect";
+
+export type PillSite = "guardian" | "nyt" | "cells-words";
 
 export const PILL_DISABLED_KEY = "pillDisabled";
 
-const SITES: readonly PillSite[] = ["guardian", "nyt"];
+const SITES: readonly PillSite[] = ["guardian", "nyt", "cells-words"];
 
 /** Sites the solver hid the pill on; absence means the pill shows (default on). */
 export type PillDisabled = Readonly<Partial<Record<PillSite, true>>>;
@@ -40,7 +42,9 @@ export async function setPillDisabled(
 /**
  * The PillSite a page URL carries a pill for, or null. Scoped to exactly where the
  * pill content scripts run (manifest matches): Guardian crossword pages on
- * theguardian.com, NYT game pages under www.nytimes.com/crosswords/game. AmuseLabs
+ * theguardian.com, NYT game pages under www.nytimes.com/crosswords/game. The
+ * cells-words script matches all of its site's games, so here the address is held to
+ * the crossword page, or the game's own document opened as the page. AmuseLabs
  * runs inside the publisher iframe and grows no pill (D22), so it is never a site
  * here. Pure so the popup can decide the re-summon control off the active tab.
  */
@@ -64,6 +68,13 @@ export function pillSiteForUrl(url: string): PillSite | null {
     parsed.pathname.startsWith("/crosswords/game/")
   ) {
     return "nyt";
+  }
+  if (
+    host === "www.washingtonpost.com" &&
+    (/^\/games\/crossword(\/|$)/.test(parsed.pathname) ||
+      parsed.pathname.startsWith(GAME_PATH))
+  ) {
+    return "cells-words";
   }
   return null;
 }

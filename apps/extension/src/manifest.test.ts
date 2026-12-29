@@ -35,7 +35,7 @@ describe("manifest", () => {
     expect(manifest.background).toEqual({ service_worker: "background.js" });
   });
 
-  it("keeps pill surfaces top-level: only the adapters with no pill run all_frames (D22)", () => {
+  it("runs all_frames only where the puzzle sits in a frame (D22)", () => {
     const byEntry = new Map(manifest.content_scripts.map((s) => [s.js[0], s]));
     expect(byEntry.get("content.js")?.all_frames).toBeUndefined();
     expect(byEntry.get("nyt/content.js")?.all_frames).toBeUndefined();
@@ -146,6 +146,22 @@ describe("manifest", () => {
         ),
         `${path} must be committed (docs/design/logo/app-icon/render-extension.sh)`,
       ).toBe(true);
+    }
+  });
+
+  it("draws each icon at its named size on a transparent ground, so one set serves light and dark toolbars", () => {
+    for (const size of [16, 32, 48, 128]) {
+      const png = readFileSync(
+        fileURLToPath(
+          new URL(`../public/icons/icon-${size}.png`, import.meta.url),
+        ),
+      );
+      // IHDR: width, height, then bit depth and colour type (6 is RGBA).
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
+        size,
+        size,
+      ]);
+      expect(png[25], `icon-${size}.png has an alpha channel`).toBe(6);
     }
   });
 
