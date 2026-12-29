@@ -1066,7 +1066,7 @@ object Copy {
 
             /**
              * Remove puzzle from crew…
-             * Note: Button that takes a solved puzzle out of its crew, in the finished room and in the crew's list of solved puzzles. It opens a question before anything happens. Only somebody who may do it has the button.
+             * Note: Button that takes a puzzle out of its crew, in the finished room, in the crew's list of solved puzzles, and in Share this room while the puzzle is being solved. It opens a question before anything happens. Only somebody who may do it has the button.
              */
             val removePuzzle: String get() = CopyRuntime.string(R.string.crews_page_remove_puzzle)
 
@@ -1509,7 +1509,7 @@ object Copy {
             object removePuzzle {
                 /**
                  * Remove {puzzle} from {crew}?
-                 * Note: Heading of the question before taking a solved puzzle out of a crew. puzzle is its title, crew the crew's name.
+                 * Note: Heading of the question before taking a puzzle out of a crew. puzzle is its title, crew the crew's name.
                  */
                 fun title(puzzle: String, crew: String): String = CopyRuntime.string(R.string.crews_confirm_remove_puzzle_title, puzzle, crew)
 
@@ -1530,6 +1530,12 @@ object Copy {
                  * Note: Under Remove the puzzle from the crew?
                  */
                 val body: String get() = CopyRuntime.string(R.string.crews_confirm_remove_puzzle_body)
+
+                /**
+                 * Everyone in the room can keep solving. Unanswered invitations disappear. Nobody is notified.
+                 * Note: The same line while the puzzle is still being solved.
+                 */
+                val bodyOn: String get() = CopyRuntime.string(R.string.crews_confirm_remove_puzzle_body_on)
 
                 /**
                  * Remove puzzle
@@ -1606,7 +1612,7 @@ object Copy {
 
             /**
              * {puzzle} was removed from the crew.
-             * Note: Toast after taking a solved puzzle out of a crew, in the finished room or in the crew's list.
+             * Note: Toast after taking a puzzle out of a crew.
              */
             fun puzzleRemoved(puzzle: String): String = CopyRuntime.string(R.string.crews_said_puzzle_removed, puzzle)
 
@@ -1630,7 +1636,7 @@ object Copy {
 
             /**
              * Undo
-             * Note: Button on that toast, on the line that says the reader left a crew, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, or the puzzle is taken out of the crew.
+             * Note: Button on that toast, on the line that says the reader left a crew, beside a crew that is about to be invited to a puzzle, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, the crew is not invited, or the puzzle is taken out of the crew.
              */
             val undo: String get() = CopyRuntime.string(R.string.crews_said_undo)
         }
@@ -1947,6 +1953,19 @@ object Copy {
             fun here(names: String, count: Int): String = CopyRuntime.plural(R.plurals.crews_invitation_here, count, names, count)
 
             /**
+             * {part, select, quarter {About a quarter filled in.} third {About a third filled in.} half {About half filled in.} twoThirds {About two thirds filled in.} threeQuarters {About three quarters filled in.} other {Nearly done.}}
+             * Note: Last under the heading of a puzzle invitation, once some of the board is filled in. A half-full board needs help, and one that is nearly done is almost over. Never says whether the letters are right. part is quarter, third, half, twoThirds, threeQuarters or nearly. Left out when the server says nothing, or a part the app does not know.
+             */
+            fun filled(part: String): String = when (part) {
+                "quarter" -> CopyRuntime.string(R.string.crews_invitation_filled__quarter)
+                "third" -> CopyRuntime.string(R.string.crews_invitation_filled__third)
+                "half" -> CopyRuntime.string(R.string.crews_invitation_filled__half)
+                "twoThirds" -> CopyRuntime.string(R.string.crews_invitation_filled__two_thirds)
+                "threeQuarters" -> CopyRuntime.string(R.string.crews_invitation_filled__three_quarters)
+                else -> CopyRuntime.string(R.string.crews_invitation_filled__other)
+            }
+
+            /**
              * {name} invited you to {crew}
              * Note: Heading of an invitation to a crew with a name.
              */
@@ -2123,6 +2142,68 @@ object Copy {
             val titleUnnamed: String get() = CopyRuntime.string(R.string.crews_removed_title_unnamed)
         }
 
+        object invite {
+            /**
+             * Anyone in the crew can join until the puzzle is solved.
+             * Note: Under a crew's name in Share this room, over the button that invites the crew. Said once when there are several crews.
+             */
+            val body: String get() = CopyRuntime.string(R.string.crews_invite_body)
+
+            /**
+             * Invite {crew}
+             * Note: Button that invites a crew to the puzzle the reader is solving. With several crews, each has this button. crew is its name. The app waits eight seconds, with crews.said.undo, before anybody hears.
+             */
+            fun action(crew: String): String = CopyRuntime.string(R.string.crews_invite_action, crew)
+
+            /**
+             * Invite crew with {crew}
+             * Note: The same button for a crew nobody has named. crew is its people's names.
+             */
+            fun actionUnnamed(crew: String): String = CopyRuntime.string(R.string.crews_invite_action_unnamed, crew)
+
+            /**
+             * Inviting {crew}
+             * Note: In place of that button for eight seconds, with crews.said.undo beside this line. Nobody has heard yet. crew is its name.
+             */
+            fun inviting(crew: String): String = CopyRuntime.string(R.string.crews_invite_inviting, crew)
+
+            /**
+             * Inviting your crew with {crew}
+             * Note: The same for a crew nobody has named. crew is its people's names.
+             */
+            fun invitingUnnamed(crew: String): String = CopyRuntime.string(R.string.crews_invite_inviting_unnamed, crew)
+
+            /**
+             * {crew} is invited.
+             * Note: In the same place once the crew is invited, and a toast when the panel has been closed. crew is its name. Never says who in the crew was sent an invitation, because someone may have turned invitations off.
+             */
+            fun invited(crew: String): String = CopyRuntime.string(R.string.crews_invite_invited, crew)
+
+            /**
+             * Your crew with {crew} is invited.
+             * Note: The same for a crew nobody has named. crew is its people's names.
+             */
+            fun invitedUnnamed(crew: String): String = CopyRuntime.string(R.string.crews_invite_invited_unnamed, crew)
+
+            /**
+             * Someone else invited a crew first.
+             * Note: Under crews.finish.puzzle.joined, for somebody who pressed a moment later and had chosen another crew. Only said when the reader is in the crew that has the puzzle.
+             */
+            val first: String get() = CopyRuntime.string(R.string.crews_invite_first)
+
+            /**
+             * Couldn't invite {crew}.
+             * Note: Shown when the crew was not invited, with the button back. It gives no reason, because another crew may have the puzzle and the reader may not be in that crew. crew is its name.
+             */
+            fun failed(crew: String): String = CopyRuntime.string(R.string.crews_invite_failed, crew)
+
+            /**
+             * Couldn't invite your crew with {crew}.
+             * Note: The same for a crew nobody has named. crew is its people's names.
+             */
+            fun failedUnnamed(crew: String): String = CopyRuntime.string(R.string.crews_invite_failed_unnamed, crew)
+        }
+
         object newGame {
             /**
              * Play with
@@ -2156,7 +2237,7 @@ object Copy {
 
             /**
              * The crew has started a lot of puzzles today. Try again later.
-             * Note: Shown when starting a game for a crew is refused because of how many there have been.
+             * Note: Shown when starting a game for a crew, or inviting a crew to a puzzle, is refused because of how many there have been.
              */
             val tooMany: String get() = CopyRuntime.string(R.string.crews_new_game_too_many)
 
@@ -2279,7 +2360,7 @@ object Copy {
 
                 /**
                  * {puzzle} is in {crew}.
-                 * Note: The row once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
+                 * Note: In Share this room while the puzzle is being solved, and the row at the finish once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
                  */
                 fun joined(puzzle: String, crew: String): String = CopyRuntime.string(R.string.crews_finish_puzzle_joined, puzzle, crew)
 
