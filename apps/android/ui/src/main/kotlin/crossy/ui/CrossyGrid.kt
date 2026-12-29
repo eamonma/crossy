@@ -22,7 +22,7 @@
 // under Reduce Motion. The 24dp horizontal edge gutters yield to the system back gesture (iOS
 // popGutterWidth). The conflict flash (PROTOCOL.md §8, D02) still paints above every pass, its
 // per-frame time sampled through withFrameNanos while flashes are live; Reduce Motion holds the step.
-// A press held still on a square for HOLD_MILLIS opens a rebus entry there (design/solve/REBUS.md R2);
+// A press held still on a square for HOLD_MILLIS opens the menu of its clue (design/solve/ASKING.md A1);
 // the lift after it does nothing more, and a finger that moves past the touch slop first is a pan or
 // a swipe. Every square's value sets on the type ladder (RebusFace, R20 to R23).
 
@@ -180,7 +180,7 @@ fun CrossyGrid(
     // The board's TalkBack actions beyond moving the cursor: Rebus (R27).
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
     onCellTap: (Int) -> Unit = {},
-    // A press held still on a playable square (R2).
+    // A press held still on a playable square (ASKING.md A1).
     onCellHold: (Int) -> Unit = {},
     onSwipe: (SwipeIntent) -> Unit = {},
     // The live camera reported up to the room so a sibling overlay (ReactionStickerLayer) can ride the
@@ -251,7 +251,7 @@ fun CrossyGrid(
     val onCellTapState = rememberUpdatedState(onCellTap)
     val onCellHoldState = rememberUpdatedState(onCellHold)
     // Set while a press that became a hold is still down: the pan and the swipe stand down for the rest
-    // of it, so the lift after a hold does nothing more (R2).
+    // of it, so the lift after a hold does nothing more (ASKING.md A2).
     var holding by remember(geometry) { mutableStateOf(false) }
     val yieldsNow by rememberUpdatedState(yields)
 
@@ -382,7 +382,7 @@ fun CrossyGrid(
                             event.changes.firstOrNull { it.id == down.id }?.let { change ->
                                 if (change.pressed) velocityTracker.addPosition(change.uptimeMillis, change.position)
                             }
-                            // A press that became a hold owns the rest of its gesture (R2).
+                            // A press that became a hold owns the rest of its gesture (ASKING.md A2).
                             if (yieldsNow()) yielded = true
                             if (holding || yielded) {
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
@@ -447,7 +447,7 @@ fun CrossyGrid(
             }
             // The tap and the hold: resolve the cell through the camera's inverse transform; blocks are
             // ignored. A tap is a press and lift no other recognizer claimed (any consumed movement is a
-            // pan or a swipe). A hold is a press kept within the touch slop for HOLD_MILLIS (R2); once it
+            // pan or a swipe). A hold is a press kept within the touch slop for HOLD_MILLIS (ASKING.md A1); once it
             // fires, the rest of the gesture is its own, so the lift neither taps nor swipes.
             .pointerInput(geometry, occlusion) {
                 fun cellAt(offset: Offset): Int? {
@@ -955,7 +955,7 @@ private fun chromeSettleFraction(elapsedSeconds: Double): Double {
 private fun cellCenter(cell: Int, cols: Int, cellPx: Float, offX: Float, offY: Float): Offset =
     Offset(offX + (cell % cols) * cellPx + cellPx / 2f, offY + (cell / cols) * cellPx + cellPx / 2f)
 
-/** How long a press must stay still on a square to open a rebus entry there (R2: about 450 ms). */
+/** How long a press must stay still on a square to open the menu of its clue (ASKING.md A1). */
 internal const val HOLD_MILLIS: Long = 450L
 
 /**

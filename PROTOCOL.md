@@ -703,6 +703,7 @@ Barred and uniclue puzzles (section 12 table; DESIGN.md section 7) belong to the
 | `nyt` | object: the NYT v6 puzzle JSON as present in the nytimes.com puzzle page |
 | `guardian` | object: the Guardian crossword JSON embedded in its puzzle page |
 | `amuselabs` | string: the encoded AmuseLabs (PuzzleMe) blob as found in the page; decoding is translation and happens server-side, in the ACL |
+| `cells-words` | object: a JSON puzzle with a flat row-major `cells` array, a `width`, and a `words` array giving each slot's plain-text clue, direction, and cell indexes; a clue may be empty, and is then stored and sent as an empty `text` |
 
 Every translator lands on the same internal `ServerPuzzle` and the same domain checks, so the named rejections above apply to every format uniformly and the response shape (the `ClientPuzzle` view, INV-6) does not vary by format. Two codes join the REST vocabulary with this envelope:
 

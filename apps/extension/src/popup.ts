@@ -32,7 +32,7 @@ import {
 } from "./auth/store";
 import { silentSignInThenRender } from "./popup-silent";
 import { buildEnvelope } from "./envelope";
-import { EXTRACT_REQUEST } from "./messaging";
+import { requestExtraction } from "./messaging";
 import type { ExtractResponse } from "./messaging";
 import { applyPageText, popupText } from "./page-text";
 import {
@@ -105,14 +105,12 @@ function renderChecking(): void {
 async function extractFromActiveTab(): Promise<ExtractResponse | null> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return null;
-  try {
-    return (await chrome.tabs.sendMessage(tab.id, {
-      type: EXTRACT_REQUEST,
-    })) as ExtractResponse;
-  } catch {
-    // No content script in this tab: not a supported puzzle page.
-    return null;
-  }
+  const tabId = tab.id;
+  return requestExtraction((message, options) =>
+    options === undefined
+      ? chrome.tabs.sendMessage(tabId, message)
+      : chrome.tabs.sendMessage(tabId, message, options),
+  );
 }
 
 // The interactive sign-in gesture, shared by the provider buttons, the "continue as

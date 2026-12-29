@@ -1558,6 +1558,38 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
     });
     await expectRejectionNoLeak(res, 422, "SOLUTION_MISSING", "MARKERWORD");
   });
+
+  it("ingests a cells-words envelope: ClientPuzzle view, source format, a blank clue kept (INV-6)", async () => {
+    // A synthetic 2x2 (never real outlet content, DESIGN.md §7).
+    const token = await auth.mintUpgraded();
+    const res = await postJson("/puzzles", token, {
+      format: "cells-words",
+      document: {
+        width: 2,
+        cells: ["H", "I", "O", "N"].map((answer) => ({ answer })),
+        words: [
+          { clue: "", direction: "across", indexes: [0, 1] },
+          { clue: "Salt & <pepper>", direction: "across", indexes: [2, 3] },
+          { clue: "Up top", direction: "down", indexes: [0, 2] },
+          { clue: "And beside", direction: "down", indexes: [1, 3] },
+        ],
+      },
+    });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as {
+      puzzleId: string;
+      puzzle: { clues: { across: { text: string }[] } };
+    };
+    expect(hasKeyDeep(body.puzzle, "solution")).toBe(false);
+    expect(body.puzzle.clues.across.map((c) => c.text)).toEqual([
+      "",
+      "Salt & <pepper>",
+    ]);
+    expect(await storedSource(body.puzzleId)).toEqual({
+      kind: "upload",
+      format: "cells-words",
+    });
+  });
 });
 
 describe("POST /games (PROTOCOL.md §12; DESIGN.md §7, §8; INV-7)", () => {

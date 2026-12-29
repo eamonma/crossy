@@ -240,6 +240,31 @@ Two surfaces, one flow:
   the publisher's iframe, and a Crossy button there renders inside their
   player.
 
+`cells-words` pages are popup-only for now: no pill.
+
+**The page's own request (`cells-words`).** The page fetches this format's
+document from another domain, so it is neither in the DOM nor at a same-origin
+endpoint. The content script may repeat that request only because the page
+already made it (D21). It never builds the URL, from a date or otherwise: it
+takes the latest matching entry (https, exact host, exact path) from its own
+document's resource timing and fetches exactly that, credentials omitted, when
+the popup asks. No matching entry means no request. A buffered
+`PerformanceObserver` starts at `document_start`, because the 250-entry timing
+buffer can fill with ads before the puzzle loads. The response allows any
+origin, so this needs no host permission. An empty 200, how the service answers
+a date with no puzzle, is `unavailable`.
+
+**Several frames, one answer.** The `cells-words` script runs in every matching
+frame, since the game sits in a same-host iframe, and the browser gives the
+popup the first reply. So a frame that saw no request stays silent. If every
+frame is silent, the popup asks the top frame alone to settle it, and that one
+says `noPuzzle` (`requestExtraction`, `messaging.ts`). No timers, and no
+permission to list frames.
+
+A new publisher host in `content_scripts` also goes in `PUZZLE_SITE_ORIGINS`
+(`settings.ts`), which the popup's Turn on asks for; `manifest.test.ts` holds the
+two together.
+
 Permissions: content scripts cannot call `permissions.request`, and a
 background request relayed from a page click carries no gesture in Firefox. So
 the sign-in click requests every origin the product needs in one call (auth and
