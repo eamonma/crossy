@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -151,6 +152,9 @@ fun CrossyGrid(
     // default, outlined when the person turned on the Solving page's Board switch. Plain data resolved
     // by the composition root; the draw pass asks it for coats and rims and decides nothing itself.
     markStyle: BoardMarkStyle = BoardMarkStyle.TINT,
+    // Friends' pictures, for their pucks (PROTOCOL.md §4). Read here and never in the draw: with none, one
+    // on its way or one that failed, the puck is the initial.
+    avatars: RosterAvatars = RosterAvatars.none,
     // The squares whose letter is pencil (D33; PencilInput.cells): drawn in the board's graphite one
     // weight lighter, same face, size and place as ink, never a tint, italic or box. Empty on a solved
     // board and on every read-only surface, which draw every letter as ink.
@@ -223,6 +227,10 @@ fun CrossyGrid(
             )
         }
     }
+
+    // Who stands in each square with the picture their puck shows, settled before the draw so a frame only
+    // paints. A picture arriving makes a new map, which draws the board once.
+    val friends = rememberBoardFriends(presence, avatars)
 
     // A pencil letter's colour on a linked square that has come forward (SALIENCE.md Y11.4).
     val linkedPencil = remember(ground, cursorTint, markStyle) {
@@ -815,6 +823,11 @@ fun CrossyGrid(
         // On a linked square whose ground has deepened, pencil deepens with it so it keeps 4.5:1
         // (SALIENCE.md Y11.4). A square that paints another ground keeps its graphite.
         val linkedPencilColor = lerp(graphiteColor, linkedPencil, salienceLevel)
+        // A letter gives way to the picture beside it, and comes back to the middle as a call takes the
+        // square and puts the picture away (F8).
+        fun besidePicture(c: Int): Float =
+            if (friends[c]?.picture == null) 0f
+            else GridModule.GLYPH_PICTURE_SHIFT * (if (calledSquare(c) != null) 1f - flareOpacity else 1f)
         fun comesForward(c: Int): Boolean =
             forward != null && c in crossReference && c != viewerSquare && c !in checkedWrong
         for ((c, value) in values) {
@@ -832,6 +845,7 @@ fun CrossyGrid(
                     top = offY + (c / cols) * cellPx,
                     unit = s,
                     narrow = presence.containsKey(c),
+                    singleShift = besidePicture(c),
                     measure = squareValueMeasure(measurer, glyphColor, if (isPencil) pencilWeight else glyphWeight),
                 )
             }
@@ -867,8 +881,9 @@ fun CrossyGrid(
         // Pass 6: teammate presence, the bottom-right stack (Wave 2.1d). A ducked square's marks step
         // back with it (F9), and any outside the forward squares do for a linked clue (SALIENCE.md Y6);
         // a called square says who is there by itself, so no puck rides it (F8).
-        for ((c, marks) in presence) {
+        for ((c, here) in friends) {
             if (c in geometry.blocks || !onScreen(c)) continue
+            val marks = here.marks
             val theirs = if (marks.any { it.userId == lit?.userId }) 1f else others
             val underCall = (if (calledSquare(c) != null) 1f - flareOpacity else 1f) * theirs
             if (underCall <= 0f) continue
@@ -878,7 +893,14 @@ fun CrossyGrid(
                 paint(BoardLayer.FRIEND_ARROW) {
                     drawDirectionArrow(origin, s, mark, strength(BoardLayer.FRIEND_ARROW, c) * underCall)
                 }
-                paint(BoardLayer.FRIEND_PUCK) {
+                if (here.picture != null) {
+                    paint(BoardLayer.FRIEND_PUCK) {
+                        drawPictureGround(origin, s, mark.color.toColor(), strength(BoardLayer.FRIEND_PUCK, c) * underCall)
+                    }
+                    paint(BoardLayer.FRIEND_PHOTO) {
+                        drawPicture(origin, s, here.picture, strength(BoardLayer.FRIEND_PHOTO, c) * underCall)
+                    }
+                } else paint(BoardLayer.FRIEND_PUCK) {
                     drawPuck(origin, s, mark.color.toColor(), ground.initialInk(mark.color).toColor(), mark.initial, measurer, strength(BoardLayer.FRIEND_PUCK, c) * underCall)
                 }
             } else {
@@ -914,6 +936,7 @@ fun CrossyGrid(
                         top = origin.y,
                         unit = s,
                         narrow = presence.containsKey(c),
+                        singleShift = besidePicture(c),
                         measure = squareValueMeasure(measurer, tinted.copy(alpha = glyph.toFloat()), glyphWeightMosaic),
                     )
                 }
@@ -1009,6 +1032,28 @@ private fun DrawScope.drawPuck(cellOrigin: Offset, unitScale: Float, color: Colo
     if (initial.isEmpty()) return
     val layout = measurer.measure(initial, TextStyle(color = ink.copy(alpha = alpha), fontSize = (GridModule.AVATAR_INITIAL_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
     drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+}
+
+/** Under a picture: a disc of the person's colour in the badge's circle, whose edge is the picture's rim. */
+private fun DrawScope.drawPictureGround(cellOrigin: Offset, unitScale: Float, color: Color, alpha: Float) {
+    val center = Offset(cellOrigin.x + GridModule.BADGE_CENTER_X * unitScale, cellOrigin.y + GridModule.BADGE_CENTER_Y * unitScale)
+    drawCircle(color, GridModule.PICTURE_RADIUS * unitScale, center, alpha = alpha)
+}
+
+/** The picture itself, round and filling the rim. The circle is drawn in the picture's own pixels and scaled
+ *  to the square, so the brushes made when it arrived serve every place and zoom. */
+private fun DrawScope.drawPicture(cellOrigin: Offset, unitScale: Float, picture: PuckPicture, alpha: Float) {
+    val diameter = 2f * (GridModule.PICTURE_RADIUS - GridModule.PICTURE_RIM) * unitScale
+    val copy = picture.covering(diameter)
+    val scale = diameter / copy.side
+    val radius = copy.side / 2f
+    withTransform({
+        translate(cellOrigin.x + GridModule.BADGE_CENTER_X * unitScale, cellOrigin.y + GridModule.BADGE_CENTER_Y * unitScale)
+        scale(scale, scale, Offset.Zero)
+        translate(-radius, -radius)
+    }) {
+        drawCircle(copy.brush, radius, Offset(radius, radius), alpha = alpha)
+    }
 }
 
 /** The count badge, bottom-right: several teammates in one cell collapse here, never the top-right
