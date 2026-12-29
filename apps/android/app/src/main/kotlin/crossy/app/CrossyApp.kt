@@ -171,6 +171,7 @@ import crossy.ui.crews.CrewLinkSignIn
 import crossy.ui.crews.CrewSaidBars
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsOnRooms
+import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.NewGameSheet
 import crossy.ui.crews.NewGameModel
 import crossy.ui.crews.NextGame
@@ -1296,8 +1297,7 @@ private fun RoomsHost(
     asks: AskHomeModel,
 ) {
     val context = LocalContext.current
-    val avatars = rememberAvatarImageCache()
-    val selfAvatar = rememberAvatarBitmap(avatars, me?.avatarUrl)
+    val selfAvatar = LocalCrewAvatars.current.bitmap(me?.avatarUrl)
     val scope = rememberCoroutineScope()
     // The shelf's shape at its last load, read once as this host starts, so the first load draws
     // that many loading cards (docs/design/loading.md rule 4); each landed first page rewrites it.

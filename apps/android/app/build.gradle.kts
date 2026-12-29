@@ -185,6 +185,8 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.core)
     testImplementation(libs.junit.jupiter)
+    // Test-only: a server on this machine for the picture cache (AvatarImageCacheTests), as :api's and :session's.
+    testImplementation(libs.okhttp.mockwebserver)
     testRuntimeOnly(libs.junit.platform.launcher)
     // Test-only: the activity itself on the JVM, JUnit 4 under Robolectric run by the vintage engine, as :ui's.
     testImplementation(libs.robolectric)
