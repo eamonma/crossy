@@ -234,6 +234,42 @@ messages:
     platforms: [web]
     note: Button on the email link page, after a failure, that returns to the sign-in page.
 
+  # The email page the browser extension opens, web only: it asks for the address and the code
+  # (arrival.email, arrival.code) and hands the code to the extension, which signs itself in
+
+  arrival.extensionEmail.done.title:
+    text: You're signed in
+    platforms: [web]
+    note: Heading on the page the browser extension opened, once the code was accepted. The tab usually closes by itself a moment later.
+  arrival.extensionEmail.done.body:
+    text: The Crossy extension is ready. You can close this tab.
+    platforms: [web]
+    note: Line under You're signed in, on the page the browser extension opened.
+  arrival.extensionEmail.ended.title:
+    text: Start again from the extension
+    platforms: [web]
+    note: Heading on the page the browser extension opened, when the extension is no longer waiting for a code, for instance after an hour or after the browser restarted.
+  arrival.extensionEmail.ended.body:
+    text: This sign-in is over. Open the Crossy extension and choose Continue with email.
+    platforms: [web]
+    note: Line under Start again from the extension. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
+  arrival.extensionEmail.missing.title:
+    text: The extension isn't connected
+    platforms: [web]
+    note: Heading on the page the browser extension opens, when the extension does not answer, because it is not installed or may not read this site.
+  arrival.extensionEmail.missing.body:
+    text: This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.
+    platforms: [web]
+    note: Line under The extension isn't connected. crossy.party is the website's address; keep it as is. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
+  arrival.confirm.otherTab.title:
+    text: Enter the code in the other tab
+    platforms: [web]
+    note: Heading on the email link page when this browser asked for the email to sign in the browser extension. The link cannot sign in the extension; the code in the same email can.
+  arrival.confirm.otherTab.body:
+    text: You're signing in to the Crossy extension. Enter the code from your email in the tab it opened. If that tab is gone, start again from the extension.
+    platforms: [web]
+    note: Line under Enter the code in the other tab.
+
   # The first-run name prompt, shown once after the first sign-in
 
   arrival.name.title:

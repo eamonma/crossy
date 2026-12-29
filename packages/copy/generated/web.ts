@@ -383,6 +383,56 @@ export const arrival = {
      * Note: Button on the email link page, after a failure, that returns to the sign-in page.
      */
     back: "Back to sign in",
+    otherTab: {
+      /**
+       * Enter the code in the other tab
+       * Note: Heading on the email link page when this browser asked for the email to sign in the browser extension. The link cannot sign in the extension; the code in the same email can.
+       */
+      title: "Enter the code in the other tab",
+      /**
+       * You're signing in to the Crossy extension. Enter the code from your email in the tab it opened. If that tab is gone, start again from the extension.
+       * Note: Line under Enter the code in the other tab.
+       */
+      body: "You’re signing in to the Crossy extension. Enter the code from your email in the tab it opened. If that tab is gone, start again from the extension.",
+    },
+  },
+  extensionEmail: {
+    done: {
+      /**
+       * You're signed in
+       * Note: Heading on the page the browser extension opened, once the code was accepted. The tab usually closes by itself a moment later.
+       */
+      title: "You’re signed in",
+      /**
+       * The Crossy extension is ready. You can close this tab.
+       * Note: Line under You're signed in, on the page the browser extension opened.
+       */
+      body: "The Crossy extension is ready. You can close this tab.",
+    },
+    ended: {
+      /**
+       * Start again from the extension
+       * Note: Heading on the page the browser extension opened, when the extension is no longer waiting for a code, for instance after an hour or after the browser restarted.
+       */
+      title: "Start again from the extension",
+      /**
+       * This sign-in is over. Open the Crossy extension and choose Continue with email.
+       * Note: Line under Start again from the extension. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
+       */
+      body: "This sign-in is over. Open the Crossy extension and choose Continue with email.",
+    },
+    missing: {
+      /**
+       * The extension isn't connected
+       * Note: Heading on the page the browser extension opens, when the extension does not answer, because it is not installed or may not read this site.
+       */
+      title: "The extension isn’t connected",
+      /**
+       * This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.
+       * Note: Line under The extension isn't connected. crossy.party is the website's address; keep it as is. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
+       */
+      body: "This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.",
+    },
   },
   name: {
     /**
