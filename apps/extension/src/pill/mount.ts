@@ -10,6 +10,7 @@
 import * as Copy from "@crossy/copy/extension";
 import { warnDiagnostic } from "../diagnostic";
 import type { ExtractResponse } from "../messaging";
+import { DARK_TOKENS, LIGHT_TOKENS } from "../tokens.generated";
 import {
   IDLE_VIEW,
   isClickable,
@@ -33,66 +34,57 @@ const IDLE_RETURN_MS = 4000;
 // arms race: a page that wants to cover the pill wins, and that is fine.
 const HOST_Z_INDEX = 999999;
 
-// ui.css tokens (Sand neutral, one Gold accent), copied by value: the shadow root
-// cannot see the page's or the popup's custom properties, by design.
-const PILL_STYLES = `
+// The web's tokens, inlined: the shadow root cannot see the page's or the popup's custom
+// properties, by design.
+export const PILL_STYLES = `
   .pill {
-    --bg: #fdfdfc;
-    --text: #21201c;
-    --text-muted: #63635e;
-    --text-subtle: #82827c;
-    --border: #dad9d6;
-    --wash: #f1f0ef;
-    --gold-text: #71624b;
-    --danger: #ce2c31;
-    --shadow: 0 2px 12px rgba(33, 32, 28, 0.14);
-    --shadow-hover: 0 4px 16px rgba(33, 32, 28, 0.2);
+    ${LIGHT_TOKENS}
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--spacing-1);
     max-width: 320px;
-    padding: 8px 8px 8px 14px;
-    background: var(--bg);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    box-shadow: var(--shadow);
+    padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) var(--spacing-3);
+    background: var(--color-panel);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-md);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica,
       Arial, sans-serif;
-    font-size: 13px;
-    line-height: 1.2;
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
     -webkit-font-smoothing: antialiased;
     opacity: 0;
     transform: translateY(6px);
     transition:
-      opacity 180ms ease-out,
-      transform 180ms ease-out,
-      box-shadow 180ms ease-out;
+      opacity var(--duration-base) var(--ease-out),
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) var(--ease-out);
   }
   .pill.in {
     opacity: 1;
     transform: none;
   }
   .pill:hover {
-    box-shadow: var(--shadow-hover);
+    box-shadow: var(--shadow-lg);
   }
   @media (prefers-reduced-motion: reduce) {
     .pill {
       transition: none;
     }
   }
+  .night {
+    display: none;
+  }
   @media (prefers-color-scheme: dark) {
     .pill {
-      --bg: #111110;
-      --text: #eeeeec;
-      --text-muted: #b5b3ad;
-      --text-subtle: #7c7b74;
-      --border: #3b3a37;
-      --wash: #222221;
-      --gold-text: #cbb990;
-      --danger: #ff9592;
-      --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
-      --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.5);
+      ${DARK_TOKENS}
+    }
+    .day {
+      display: none;
+    }
+    .night {
+      display: inline;
     }
   }
   button {
@@ -103,78 +95,83 @@ const PILL_STYLES = `
     background: none;
     color: inherit;
     font: inherit;
+    border-radius: var(--radius-pill);
     cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
   }
   .play {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-weight: 500;
+    gap: var(--spacing-2);
+    font-weight: var(--font-weight-medium);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .play:disabled {
     cursor: default;
-    color: var(--text-muted);
+    color: var(--color-text-muted);
   }
   .play:hover:not(:disabled) {
-    color: var(--gold-text);
+    color: var(--color-text-accent);
   }
   .play .mark {
     flex: none;
     display: block;
+    width: 16px;
+    height: 16px;
   }
   .pill.error .play,
   .pill.error .play:disabled {
-    color: var(--danger);
+    color: var(--color-danger-text);
   }
   .hide {
     flex: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    color: var(--text-subtle);
-    font-size: 14px;
+    width: 24px;
+    height: 24px;
+    color: var(--color-text-muted);
+    font-size: var(--text-body);
     line-height: 1;
   }
   .hide:hover {
-    background: var(--wash);
-    color: var(--text);
+    background: var(--color-fill-quiet);
+    color: var(--color-text);
   }
   /* Touch devices (iOS Safari, the reason the pill ships to phones): scale the whole
-     pill up. A bigger label and mark for legibility at arm's length, and the padding
-     moves onto the buttons so the tap area grows with the look, clearing the 44px
-     finger target (play ~48px tall, close 44px). The 16px mark inset holds: 6 pill +
-     10 play. Desktop keeps the compact cursor-scale pill above. */
+     pill up. A bigger label and mark for legibility at arm's length, and each button
+     takes the full finger target. Desktop keeps the compact cursor-scale pill above. */
   @media (pointer: coarse) {
     .pill {
-      gap: 4px;
       max-width: 360px;
-      padding: 6px 6px 6px 16px;
-      font-size: 17px;
+      padding: 6px 6px 6px var(--spacing-4);
+      font-size: var(--text-body);
     }
     .play {
-      padding: 12px 6px;
-      gap: 12px;
+      min-height: var(--grid-touch-target);
+      padding-right: var(--spacing-2);
+      gap: var(--spacing-3);
     }
     .play .mark {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
     }
     .hide {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 44px;
-      height: 44px;
-      font-size: 20px;
+      width: var(--grid-touch-target);
+      height: var(--grid-touch-target);
+      font-size: var(--text-lead);
     }
   }
 `;
 
-// The 3x3 brand mark at pill scale; currentColor tracks the label, gold is gold.
-const MARK_SVG = `<svg class="mark" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><rect x="16" width="8" height="8" fill="currentColor"/><rect x="8" y="8" width="8" height="8" fill="currentColor"/><rect y="16" width="8" height="8" fill="currentColor"/><rect x="16" y="16" width="8" height="8" fill="#978365"/><path d="M8 0v24M16 0v24M0 8h24M0 16h24" stroke="currentColor" stroke-width="1.25" fill="none"/></svg>`;
+// The asleep mark (docs/design/logo), at 16, the smallest it holds. Night adds the moonlight.
+// generate.py fails if its numbers or fills drift.
+const MARK_SVG = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="13.7" y="6.5" width="18" height="18" rx="3.06" transform="rotate(4 22.7 15.5)" fill="#D9A43A"/><rect class="day" x="0.6" y="5.4" width="23.2" height="23.2" rx="3.944" transform="rotate(-5 12.2 17)" fill="#17161A"/><g class="night"><rect x="0.4747" y="4.2468" width="23.2" height="23.2" rx="3.944" transform="rotate(-6.2 12.0747 15.8468)" fill="#EDEAE2"/><rect x="0.6" y="5.4" width="23.2" height="23.2" rx="3.944" transform="rotate(-5 12.2 17)" fill="#0C0B10"/></g></svg>`;
 
 /**
  * The document_idle entry point for a top-level adapter: mount only after the

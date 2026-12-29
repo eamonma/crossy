@@ -272,10 +272,30 @@ API bases; `requestOriginPermissions` already takes a list), and the pill never
 prompts. If the API origin is missing at pill-click time anyway, the pill
 defers to the popup path instead of failing silently.
 
-Visual design: popup, options, and pill get a design pass to the product's
-language (the iOS and web direction; the current popup is dev scaffolding, not
-a spec). Icons (16/32/48/128) come from the committed CROSSY icon-generator
-precedent and land with this pass.
+## Look
+
+The popup, the options page and the pill wear the web's identity: the asleep lockup
+(the bare mark on the pill) and the web's design tokens, dark being Moonlight.
+
+- **Tokens.** Apps never import apps, so `scripts/tokens.ts` reads the web's generated
+  stylesheet (`apps/web/src/tokens.generated.css`) and writes the tokens used here to
+  `public/tokens.css` for the pages and `src/tokens.generated.ts` for the pill, whose
+  shadow root sees no stylesheet of ours. Run `pnpm --filter @crossy/extension tokens`
+  after a token changes on the web; `tokens.test.ts` fails until then, and fails on a
+  colour written by hand. Values are resolved to px: a publisher's page may set its own
+  root size, which a rem in the pill would follow.
+- **Controls** are the web's (`apps/web/src/components/ui`): its heights, radius, focus
+  colour and dashed quiet links, one gold action per surface. Where the pointer is
+  coarse, every target is 44px. The popup and the pill are the panel role, the options
+  page the page background. Dark follows the browser; the web's palettes do not reach here.
+- **No webfont.** The popup paints at once and offline, and the brand serif may not be
+  bundled (`docs/design/logo/README.md`), so the wordmark is its committed outlines and
+  the rest is the system face.
+- **Marks and icons.** The pages and the pill carry the mark by hand;
+  `docs/design/logo/generate.py --check` fails if one drifts. The icons come from
+  `docs/design/logo/app-icon/render-extension.sh`: flat and asleep at 16, 32 and 48, his
+  render at 128. Safari has no icon of its own to keep: the appex carries this build's
+  `icons/`, and its Xcode target has no asset catalog.
 
 ## Copy
 
