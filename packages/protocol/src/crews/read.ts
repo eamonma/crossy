@@ -23,6 +23,7 @@ import {
 import type { Fields } from "../reading";
 import { isSlot } from "../room-colors";
 import { crewBrief as brief } from "./brief";
+import { isFilledPart } from "./filled";
 import { isSlopLevel, isSlopSize, readGameSlop } from "../slop/read";
 import { CREW_TOKEN } from "./wire";
 import type {
@@ -339,6 +340,8 @@ function invitation(
   const game: InvitedPuzzle = {
     ...face(g),
     here: check(g.here, orNull(isTexts)),
+    // An older server does not say, and a newer one may have a word this build does not know.
+    filled: isFilledPart(g.filled) ? g.filled : null,
   };
   return { ...base, kind: o.kind, game, wait: null };
 }

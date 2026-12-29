@@ -62,6 +62,12 @@ extension CrossyAPIClient {
         try await send(Endpoint(method: "POST", path: ["crews", crewId, "people"], body: try encode(body)))
     }
 
+    /// `POST /crews/{id}/games/{gameId}/invite`: invite the crew to a puzzle that is being solved. `puzzleIn` says
+    /// which crew has the puzzle now, which can be another's press.
+    public func inviteCrew(_ crewId: String, to gameId: String) async throws -> CrewAndPuzzle {
+        try await send(Endpoint(method: "POST", path: ["crews", crewId, "games", gameId, "invite"]))
+    }
+
     /// `PATCH /crews/{id}`. Nil takes the name off.
     public func nameCrew(_ crewId: String, _ name: String?) async throws -> Crew {
         let answer: CrewAnswer = try await send(

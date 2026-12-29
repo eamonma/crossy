@@ -850,10 +850,7 @@ export function gameRoutes(
     }
 
     const found = await deps.db
-      .select({
-        inviteCode: schema.games.inviteCode,
-        crewId: schema.games.crewId,
-      })
+      .select({ inviteCode: schema.games.inviteCode })
       .from(schema.games)
       .where(eq(schema.games.gameId, gameId))
       .limit(1);
@@ -866,12 +863,7 @@ export function gameRoutes(
       return fail(c, "DENIED", "invalid invite code");
     }
 
-    const seated = await comeIntoRoom(
-      deps.db,
-      { gameId, crewId: found[0]!.crewId },
-      identity,
-      now(),
-    );
+    const seated = await comeIntoRoom(deps.db, { gameId }, identity, now());
     if (seated.denied) {
       return fail(c, "DENIED", "removed from this game");
     }

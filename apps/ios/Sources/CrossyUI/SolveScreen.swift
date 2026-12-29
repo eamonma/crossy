@@ -156,6 +156,8 @@ public struct SolveScreen: View {
     /// The room's crews, for what its finish offers (PROTOCOL.md section 12d).
     @Environment(\.crewFinish) private var crewFinish
     @State private var finishOffer: FinishOfferModel?
+    /// Inviting a crew while the puzzle is being solved.
+    @Environment(\.crewInvite) private var crewInvite
     /// The titles have been given once, so the next puzzle stands from then on.
     @State private var titlesGiven = false
     @State private var endgameReplay = EndgameReplayReading()
@@ -512,6 +514,7 @@ public struct SolveScreen: View {
                         surface: postGame, model: shareCard, ground: ground,
                         prepare: prepareShareCard),
                     shareLink: shareMenuLink,
+                    crewInvite: crewInviteHere,
                     status: status,
                     company: completionCompany,
                     selfUserId: store.selfUserId,
@@ -523,6 +526,7 @@ public struct SolveScreen: View {
                     // and the board both stand on the layout (Home Row).
                     reportFrame: { _, _ in }))
         )
+        .modifier(CrewInviteWatch(model: crewInvite, crews: crewFinish?.crews, room: crewInviteHere?.room))
         // The finish's titles ceremony holds the room: the bar's back, share and players stand
         // still until it has stepped away (ENDGAME-SURFACE.md 2.8 rule 21).
         .disabled(endgameCeremony)
@@ -1217,6 +1221,11 @@ public struct SolveScreen: View {
 
     private var finishWatch: FinishWatch {
         FinishWatch(room: finishedRoom, playing: titlesPlaying, crews: crewFinish?.crews.crews)
+    }
+
+    private var crewInviteHere: CrewInviteHere? {
+        guard let crewInvite, let crewFinish else { return nil }
+        return CrewInviteHere(model: crewInvite, room: crewFinish.inviting(store, puzzle))
     }
 
     private var finishedRoom: FinishedRoom? {

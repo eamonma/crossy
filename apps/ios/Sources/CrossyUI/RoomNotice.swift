@@ -42,6 +42,8 @@ public enum RoomNotice: Equatable, Sendable {
     case lastPuzzle(String)
     /// The reader is done with a clue they were asked about (A26), with Undo beside the line.
     case askDismissed(label: String)
+    /// What became of the room's puzzle and a crew.
+    case crew(String, isFailure: Bool = false)
     /// A plain tap on the call key sends nothing; this teaches the hold (F3).
     case flareHoldHint
 
@@ -63,6 +65,7 @@ public enum RoomNotice: Equatable, Sendable {
         case .roomMuted: return Copy.asking.mute.muted
         case .lastPuzzle(let line): return line
         case .askDismissed(let label): return Copy.asking.dismiss.done(label: label)
+        case .crew(let line, _): return line
         }
     }
 
@@ -82,6 +85,7 @@ public enum RoomNotice: Equatable, Sendable {
     var isFailure: Bool {
         switch self {
         case .endGameFailed, .removeFailed, .shareCardFailed, .joinInFailed: return true
+        case .crew(_, let isFailure): return isFailure
         default: return false
         }
     }
@@ -123,6 +127,23 @@ public final class RoomNoticeModel {
     func dismiss() { places.finish(.room(gameId)) }
 
     func pressUndo() { places.pressUndo(.room(gameId)) }
+
+    // MARK: A crew about to be invited
+
+    /// Said until `unkeep`, for as long as inviting it can be undone and the server is hearing. It has a place of its
+    /// own: another message has the bar before it, and it is there again after. Its time is the caller's, and
+    /// `onHeld` says when to stop that: for a finger or the focus on it, and for a message over it.
+    func keep(
+        _ text: String, onUndo: @escaping () -> Void, onHeld: @escaping (Bool) -> Void, onAway: @escaping () -> Void
+    ) {
+        dismiss()
+        places.post(text, at: .inviting(gameId), time: .owners(onHeld), undo: onUndo, gone: onAway)
+    }
+
+    /// The server is hearing, and it is too late for Undo.
+    func keepTooLate() { places.isTooLate(.inviting(gameId)) }
+
+    func unkeep() { places.withdraw(.inviting(gameId)) }
 }
 
 private struct RoomNoticeLayer: ViewModifier {

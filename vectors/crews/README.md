@@ -6,6 +6,7 @@ status: normative
 
 What an invitation is, when a crew stops asking, where an invitation shows, what a crew is called,
 which crew the people at a finish are, which crews its puzzle can be added to and who may take one out,
+which crews can be invited to a puzzle that is being solved, how full a board is,
 how a crew's table is drawn, where its solved puzzles lie, and an
 invitation as a notification. The law is PROTOCOL.md section 12d; the reasons are in
 `design/crews/ARCHITECTURE.md`. Each file was written before the code it pins (CLAUDE.md).
@@ -18,6 +19,8 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 | `names.json`        | what a crew nobody named is called for each person, a person's name as it is said, and an initial                                  | the API, web, iOS, Android                                                 |
 | `nearest.json`      | at a finish, which of the reader's crews these people are, or nearly are                                                           | web, iOS, Android                                                          |
 | `offered.json`      | at a finish, which of the reader's crews the puzzle can be added to, and who in each was not there                                 | web, iOS, Android                                                          |
+| `inviting.json`     | while a puzzle is being solved, which of the reader's crews can be invited to it                                                   | web, iOS, Android                                                          |
+| `filled.json`       | how full a board is, as an invitation says it                                                                                      | the API                                                                    |
 | `removing.json`     | who may take a puzzle out of a crew                                                                                                | the API                                                                    |
 | `table.json`        | the order of chairs, where each is drawn, and who has been in longest                                                              | the API (`order`, `longestIn`), web, iOS, Android (`seats`)                |
 | `places.json`       | where a crew's solved puzzles lie, one beside another round the table                                                              | the API                                                                    |
@@ -29,7 +32,7 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 
 `packages/protocol/src/crews/` implements all of them but `read` and `readAndroid`, which are the phones',
 and its tests run every case of the rest (`devices.json` is `packages/protocol/src/device.ts`'s). Swift and Kotlin
-port `placement.json`, `names.json`, `nearest.json`, `offered.json` and `table.json`'s `seats`, each reading the
+port `placement.json`, `names.json`, `nearest.json`, `offered.json`, `inviting.json` and `table.json`'s `seats`, each reading the
 file by path. The
 colour a person wears in a crew's room is `vectors/identity/room-colors.json`, its cases named
 "given first".
@@ -100,7 +103,9 @@ row is listed by its state, unless it is a question that is held back:
 
 ## `quiet.json`
 
-**`ask`.** Someone starts a puzzle for the crew. This is each other person with a chair. `then.ask`
+**`ask`.** Someone starts a puzzle for the crew, or invites the crew to one that is being solved. This is each
+other person with a chair, and at a puzzle that is being solved those only who have no seat in the room and
+were not removed from it by its host. `then.ask`
 is whether an invitation is written, `then.goesQuiet` whether the crew goes quiet for them now.
 `given.invitations` are this crew's puzzles they were asked to before, in any order, each with
 `askedAt`, `joined` (by any door) and `passedAt`. `over`, the puzzle is solved or closed, is there
@@ -242,10 +247,32 @@ seat after the puzzle was solved. `then` is every crew the puzzle can be added t
 - The fewest differences first: the people in the crew who are missing, and those who solved with no
   chair in the crew. Somebody only asked is neither. Between equals the order given stands.
 
+## `inviting.json`
+
+**`inviting`.** `given` is that of `nearest.json`, for a room whose puzzle is being solved. `then` is the ids of
+the crews that can be invited to it, in the order given.
+
+- Nothing when `roomCrewId` is set, and nothing when the reader has no seat in the room. A spectator has one.
+- A crew is in when the room's host is in it, not only asked. A room whose host has gone has nobody to ask by.
+- And when somebody with a chair in it, asked or in, has no seat in the room. A spectator has one.
+
+An app whose reader is not in the room's own crew has `roomCrewId` null and cannot tell. The server can, and says
+so when the button is pressed.
+
+## `filled.json`
+
+**`filled`.** `filled` of the board's `squares` hold something, right or wrong, pencilled or not; `squares` leaves
+the black ones out. `then` is the part that is nearest, or null where there is too little to say. In whole
+numbers, with `n = 48 * filled` and `s = squares`, the last of these that is true: `quarter` when `n >= 9s`,
+`third` when `n >= 14s`, `half` when `n >= 20s`, `twoThirds` when `n >= 28s`, `threeQuarters` when `n >= 34s`,
+`nearly` when `n >= 42s`. Null when none is, or when `s` is 0. A full board that is not solved is `nearly`: that it
+is full and not solved would say that a letter is wrong.
+
 ## `removing.json`
 
 **`mayRemove`.** `you` is who asks, `crew` the people in the crew, those only asked left out,
-`startedBy` whoever started the room, `withCrew` whether the crew started it, `solved` who had a seat
+`startedBy` whoever started the room, `withCrew` whether the crew started it, or was invited to it while it was
+being solved, `solved` who had a seat
 other than a spectator's when it was completed, empty before that. `then` is true for somebody in the
 crew who started a puzzle the crew started, or who solved one that was added.
 

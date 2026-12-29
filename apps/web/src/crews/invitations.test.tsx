@@ -24,6 +24,8 @@ import {
   useStandAtHome,
 } from "./HomeInvitations";
 import { InvitationsProvider } from "./InvitationsProvider";
+import type { AnyInvitation } from "./invitationStore";
+import { sayInvitation } from "./invitationWords";
 import { StayingToast } from "./StayingToast";
 import { SidebarWaiting } from "./WaitingCount";
 import { crew, maya, person, show, stubApi } from "./crews.test-util";
@@ -50,6 +52,7 @@ const puzzle = {
   cols: 3,
   mask: ["..#"],
   here: ["theo"] as readonly string[] | null,
+  filled: null,
 };
 const invited = (over: object = {}): WaitingInvitation =>
   ({
@@ -176,6 +179,33 @@ async function open(
 const said = (page: Screen) => page.text().replace(/\s+/g, " ");
 
 describe("home", () => {
+  it("says how full the board is, in words, and nothing where the server does not", () => {
+    const line = (filled: unknown): string =>
+      sayInvitation(
+        invited({ game: { ...puzzle, filled } }) as AnyInvitation,
+        "maya",
+      ).line;
+    const before = "For Sunday crew. Theo is solving now.";
+    expect(line(null)).toBe(before);
+    for (const [part, words] of [
+      ["quarter", "About a quarter filled in."],
+      ["third", "About a third filled in."],
+      ["half", "About half filled in."],
+      ["twoThirds", "About two thirds filled in."],
+      ["threeQuarters", "About three quarters filled in."],
+      ["nearly", "Nearly done."],
+    ])
+      expect(line(part)).toBe(`${before} ${words}`);
+    expect(
+      sayInvitation(
+        invited({
+          game: { ...puzzle, here: null, filled: "third" },
+        }) as AnyInvitation,
+        "maya",
+      ).line,
+    ).toBe("For Sunday crew. About a third filled in.");
+  });
+
   it("says who started what, for whom and who is there, with your chair in gold", async () => {
     const { page } = await open(<Home />, {
       "GET /invitations": list({ waiting: [invited()] }),

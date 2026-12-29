@@ -161,7 +161,7 @@ messages:
   crews.page.removePuzzle:
     text: Remove puzzle from crew…
     opensConfirmation: true
-    note: Button that takes a solved puzzle out of its crew, in the finished room and in the crew's list of solved puzzles. It opens a question before anything happens. Only somebody who may do it has the button.
+    note: Button that takes a puzzle out of its crew, in the finished room, in the crew's list of solved puzzles, and in Share this room while the puzzle is being solved. It opens a question before anything happens. Only somebody who may do it has the button.
   crews.page.removePuzzleNamed:
     text: "Remove {puzzle} from crew…"
     args: { puzzle: string }
@@ -442,7 +442,7 @@ messages:
   crews.confirm.removePuzzle.title:
     text: "Remove {puzzle} from {crew}?"
     args: { puzzle: string, crew: string }
-    note: Heading of the question before taking a solved puzzle out of a crew. puzzle is its title, crew the crew's name.
+    note: Heading of the question before taking a puzzle out of a crew. puzzle is its title, crew the crew's name.
   crews.confirm.removePuzzle.titleUnnamed:
     text: "Remove {puzzle} from your crew with {crew}?"
     args: { puzzle: string, crew: string }
@@ -454,6 +454,9 @@ messages:
   crews.confirm.removePuzzle.body:
     text: Everyone who solved the puzzle keeps the room. Nobody is notified.
     note: Under Remove the puzzle from the crew?
+  crews.confirm.removePuzzle.bodyOn:
+    text: Everyone in the room can keep solving. Unanswered invitations disappear. Nobody is notified.
+    note: The same line while the puzzle is still being solved.
   crews.confirm.removePuzzle.yes:
     text: Remove puzzle
     note: Button that takes the puzzle out of the crew.
@@ -501,7 +504,7 @@ messages:
   crews.said.puzzleRemoved:
     text: "{puzzle} was removed from the crew."
     args: { puzzle: string }
-    note: Toast after taking a solved puzzle out of a crew, in the finished room or in the crew's list.
+    note: Toast after taking a puzzle out of a crew.
   crews.said.takenBack:
     text: "Invitation to {name} withdrawn."
     args: { name: string }
@@ -672,6 +675,10 @@ messages:
     text: "{count, plural, one {{names} is solving now.} other {{names} are solving now.}}"
     args: { names: string, count: number }
     note: Added under the heading of a puzzle invitation while people of the crew have the room open. Left out when nobody has, or when that is not known.
+  crews.invitation.filled:
+    text: "{part, select, quarter {About a quarter filled in.} third {About a third filled in.} half {About half filled in.} twoThirds {About two thirds filled in.} threeQuarters {About three quarters filled in.} other {Nearly done.}}"
+    args: { part: string }
+    note: Last under the heading of a puzzle invitation, once some of the board is filled in. A half-full board needs help, and one that is nearly done is almost over. Never says whether the letters are right. part is quarter, third, half, twoThirds, threeQuarters or nearly. Left out when the server says nothing, or a part the app does not know.
   crews.invitation.asked:
     text: "{name} invited you to {crew}"
     args: { name: string, crew: string }
@@ -782,7 +789,7 @@ messages:
     note: Toast after Not now, with Undo for six seconds.
   crews.said.undo:
     text: Undo
-    note: Button on that toast, on the line that says the reader left a crew, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, or the puzzle is taken out of the crew.
+    note: Button on that toast, on the line that says the reader left a crew, beside a crew that is about to be invited to a puzzle, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, the crew is not invited, or the puzzle is taken out of the crew.
   crews.error.withdrawn:
     text: The invitation was withdrawn.
     note: Shown when answering an invitation that is no longer there for the reader.
@@ -792,6 +799,48 @@ messages:
   crews.error.gone:
     text: The crew has ended.
     note: Shown when joining a crew whose last person has left.
+
+  # Inviting a crew to a puzzle that is already being solved. In Share this room, over the invite link, and in
+  # Invite people under the room's name: a row for each crew the reader and the room's host are both in.
+
+  crews.invite.body:
+    text: Anyone in the crew can join until the puzzle is solved.
+    note: Under a crew's name in Share this room, over the button that invites the crew. Said once when there are several crews.
+  crews.invite.action:
+    text: "Invite {crew}"
+    args: { crew: string }
+    note: Button that invites a crew to the puzzle the reader is solving. With several crews, each has this button. crew is its name. The app waits eight seconds, with crews.said.undo, before anybody hears.
+  crews.invite.actionUnnamed:
+    text: "Invite crew with {crew}"
+    args: { crew: string }
+    note: The same button for a crew nobody has named. crew is its people's names.
+  crews.invite.inviting:
+    text: "Inviting {crew}"
+    args: { crew: string }
+    note: In place of that button for eight seconds, with crews.said.undo beside this line. Nobody has heard yet. crew is its name.
+  crews.invite.invitingUnnamed:
+    text: "Inviting your crew with {crew}"
+    args: { crew: string }
+    note: The same for a crew nobody has named. crew is its people's names.
+  crews.invite.invited:
+    text: "{crew} is invited."
+    args: { crew: string }
+    note: In the same place once the crew is invited, and a toast when the panel has been closed. crew is its name. Never says who in the crew was sent an invitation, because someone may have turned invitations off.
+  crews.invite.invitedUnnamed:
+    text: "Your crew with {crew} is invited."
+    args: { crew: string }
+    note: The same for a crew nobody has named. crew is its people's names.
+  crews.invite.first:
+    text: Someone else invited a crew first.
+    note: Under crews.finish.puzzle.joined, for somebody who pressed a moment later and had chosen another crew. Only said when the reader is in the crew that has the puzzle.
+  crews.invite.failed:
+    text: "Couldn't invite {crew}."
+    args: { crew: string }
+    note: Shown when the crew was not invited, with the button back. It gives no reason, because another crew may have the puzzle and the reader may not be in that crew. crew is its name.
+  crews.invite.failedUnnamed:
+    text: "Couldn't invite your crew with {crew}."
+    args: { crew: string }
+    note: The same for a crew nobody has named. crew is its people's names.
 
   # Choosing who a new game is with
 
@@ -834,7 +883,7 @@ messages:
     note: What starting does when Everyone from the last puzzle is chosen.
   crews.newGame.tooMany:
     text: The crew has started a lot of puzzles today. Try again later.
-    note: Shown when starting a game for a crew is refused because of how many there have been.
+    note: Shown when starting a game for a crew, or inviting a crew to a puzzle, is refused because of how many there have been.
   crews.newGame.keptFirst:
     text: Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.
     note: Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew, or added the reader to one, a moment before.
@@ -921,7 +970,7 @@ messages:
   crews.finish.puzzle.joined:
     text: "{puzzle} is in {crew}."
     args: { puzzle: string, crew: string }
-    note: The row once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
+    note: In Share this room while the puzzle is being solved, and the row at the finish once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
   crews.finish.puzzle.joinedUnnamed:
     text: "{puzzle} is in your crew with {crew}."
     args: { puzzle: string, crew: string }

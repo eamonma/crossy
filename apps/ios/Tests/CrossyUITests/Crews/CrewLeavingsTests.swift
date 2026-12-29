@@ -349,7 +349,7 @@ final class CrewLeavingsTests: XCTestCase {
 }
 
 @MainActor
-private final class Gate {
+final class Gate {
     var isOpen = false
 }
 

@@ -255,6 +255,8 @@ the page moves for a message or for its going, and no message is queued behind a
   message in the quiet ink, as Dismiss has, on 44 points.
 - **In a room** the next key gives the clue back. An Undo that is still open, or a failure,
   stays small at the end of the bar. Somebody calling the room has the bar first.
+  The newest message has the words. A crew about to be invited waits under a newer one with
+  its time stopped, and is there again after it.
 - **Anything new** calls `Places.post` with a place. There is no line over the tabs and no
   capsule under the room's bar to put it in.
 

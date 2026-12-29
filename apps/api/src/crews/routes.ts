@@ -28,6 +28,7 @@ import { fail } from "../http/errors";
 import { requireFeature } from "../http/features";
 import { parseBefore } from "../http/pagination";
 import { clientIpKey, createRateLimiter, rateLimit } from "../http/rate-limit";
+import type { RateLimiter } from "../http/rate-limit";
 import {
   answerTagged,
   byUser,
@@ -48,6 +49,7 @@ import {
 import { isRefusal, refuse } from "./errors";
 import type { Refusal } from "./errors";
 import { invitationsFor } from "./invitations";
+import { inviteCrew } from "./inviting";
 import { makeCrew } from "./making";
 import { joinByLink, leaveCrew, removePerson } from "./people";
 import { removePuzzle } from "./removing";
@@ -71,8 +73,12 @@ const MINUTE_MS = 60_000;
 const fullAccounts = fullAccount("crews need a full account");
 const noCrew: Refusal = { error: "CREW_NOT_FOUND" };
 
-/** `/crews` and `/invitations`, made together because they share one budget for joining. */
-export function crewsRoutes(deps: AppDeps): {
+/** `/crews` and `/invitations`, made together because they share one budget for joining. `crewStarts` counts one
+ * person's starts for a crew, with the ones `POST /games` makes and the ones asked of Slop. */
+export function crewsRoutes(
+  deps: AppDeps,
+  crewStarts: RateLimiter,
+): {
   readonly crews: Hono<ApiEnv>;
   readonly invitations: Hono<ApiEnv>;
 } {
@@ -89,7 +95,7 @@ export function crewsRoutes(deps: AppDeps): {
   // One budget for every way of joining something of a crew's (section 12d, "Limits and errors").
   const limitJoins = limit(30, MINUTE_MS, byUser);
   return {
-    crews: crewRoutes(deps, now, limit, limitJoins),
+    crews: crewRoutes(deps, now, limit, limitJoins, crewStarts),
     invitations: invitationRoutes(deps, now, limitJoins),
   };
 }
@@ -105,6 +111,7 @@ function crewRoutes(
   now: () => Date,
   limit: Limit,
   limitJoins: MiddlewareHandler<ApiEnv>,
+  crewStarts: RateLimiter,
 ): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
   app.use("*", noStore);
@@ -241,6 +248,24 @@ function crewRoutes(
     );
     if (isRefusal(joined)) return refuse(c, joined);
     return c.json(joined satisfies JoinedGame);
+  });
+
+  // Invite the crew to a puzzle that is being solved, which is the crew's from then on.
+  app.post("/:id/games/:gameId/invite", async (c) => {
+    const crewId = readId(c.req.param("id"));
+    if (crewId === null) return refuse(c, noCrew);
+    const who = byUser(c);
+    // An id no game has is a room the caller has no seat in.
+    const gameId = readId(c.req.param("gameId")) ?? NOBODY;
+    const invited = await inviteCrew(deps.db, crewId, gameId, who, now(), () =>
+      crewStarts.check(who),
+    );
+    if (isRefusal(invited)) return refuse(c, invited);
+    deps.invitationNotifier?.written(invited.asked);
+    const crew = await crewSeenBy(deps, who, crewId);
+    if (crew === null) return refuse(c, noCrew);
+    const puzzleIn = await roomCrewFor(deps.db, gameId, who);
+    return c.json({ crew, puzzleIn } satisfies CrewAndPuzzle);
   });
 
   // Take a puzzle out. One that is not this crew's is out already, so nothing is said of where it is.

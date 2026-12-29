@@ -54,7 +54,8 @@ export async function removePuzzle(
   });
 }
 
-async function free(tx: DbTx, gameId: string, now: Date): Promise<void> {
+/** Leave a room with no crew, and everyone in it with a colour of their own. The room is held, and its crew. */
+export async function free(tx: DbTx, gameId: string, now: Date): Promise<void> {
   await keepColours(tx, gameId);
   await clearRoom(tx, gameId, now);
 }

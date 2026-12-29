@@ -41,7 +41,8 @@
         init(
             on phone: Phone = .proMax, ground: GridGround = .studio, roster: [Participant]? = nil,
             status: GameStatus = .ongoing, role: Role = .host, type: DynamicTypeSize = .large,
-            crews: [Crew] = [], waits: [ClueAsk] = [], landing: ClueName? = nil, isStill: Bool = true
+            crews: [Crew] = [], waits: [ClueAsk] = [], landing: ClueName? = nil, isStill: Bool = true,
+            finish: CrewFinishRoom? = nil, invite: CrewInviteModel? = nil
         ) {
             self.phone = phone
             let fixture = EndgameFixtures.room("five")
@@ -64,6 +65,8 @@
                 notice: notice
             )
             .environment(\.askRoom, asks)
+            .environment(\.crewFinish, finish)
+            .environment(\.crewInvite, invite)
             .roomNotice(notice)
             // Said, not read off the machine, as FinishedRoomRig says it.
             .environment(\._accessibilityReduceMotion, isStill)
@@ -125,6 +128,9 @@
                     cells: word.cells, isAcross: way == .across)
             }
         }
+
+        /// The reader goes out of the room.
+        func leave() { window.contentView = nil }
 
         // MARK: - Until, and never for a while
 

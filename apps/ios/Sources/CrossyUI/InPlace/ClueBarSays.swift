@@ -104,7 +104,8 @@ struct ClueBarSays: View {
         HStack(spacing: 0) {
             Text(verbatim: said.text)
                 .font(PlaceType.clue(slotType)).foregroundStyle(ink)
-                .lineLimit(3).minimumScaleFactor(0.8)
+                // A sentence with a whole name in it is never cut.
+                .lineLimit(6).minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if said.hasUndo {
                 PlaceUndo(places: places, place: place, font: PlaceType.clue(slotType), text: said.text) {
@@ -142,6 +143,8 @@ struct ClueBarSays: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(CrewPressStyle())
+        .disabled(said.isTooLate)
+        .opacity(said.isTooLate ? 0.4 : 1)
         .accessibilityLabel(Text(verbatim: said.hasUndo ? place.undo : said.text))
         .accessibilityHint(Text(verbatim: said.hasUndo ? said.text : ""))
     }
