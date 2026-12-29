@@ -120,6 +120,17 @@ describe("the TV's session", () => {
     expect(sockets[0]!.connected).toBe(1);
   });
 
+  it("calls a room with no name by its puzzle's title", async () => {
+    writeSeat(storage, SEAT);
+    viewAnswers = [
+      () => json(200, { ...VIEW, name: null, puzzleTitle: "Themeless 12" }),
+    ];
+    start();
+    await flush();
+    const s = session.state();
+    expect(s.kind === "room" && s.room.name).toBe("Themeless 12");
+  });
+
   it("reconnects a stored seat on reload without a new code", async () => {
     writeSeat(storage, SEAT);
     viewAnswers = [() => json(200, VIEW)];
