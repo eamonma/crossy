@@ -44,6 +44,7 @@ const {
   crewMembers,
   crewRemovals,
   crews,
+  crewTimes,
   crewTiles,
   crewWaits: waits,
   gameDenylist,
@@ -365,15 +366,31 @@ export async function endInvitations(
     );
 }
 
-/** Take a person out of a crew. When that was the last one, the crew has gone. */
+/**
+ * Take a person out of a crew, and write down when they were in it (`crew_times`, told to nobody). When that
+ * was the last one, the crew has gone and so have all its times.
+ */
 export async function takeOut(
   tx: DbTx,
   crewId: string,
   userId: string,
   now: Date,
 ): Promise<void> {
-  const gone = await tx.delete(crewMembers).where(isMember(crewId, userId));
-  if (gone.rowCount === 0) return;
+  const [gone] = await tx
+    .delete(crewMembers)
+    .where(isMember(crewId, userId))
+    .returning({ joinedAt: crewMembers.joinedAt });
+  if (gone === undefined) return;
+  await tx
+    .insert(crewTimes)
+    .values({
+      crewId,
+      userId,
+      joinedAt: gone.joinedAt,
+      // Two servers' clocks can disagree, and that must keep nobody in a crew.
+      leftAt: gone.joinedAt > now ? gone.joinedAt : now,
+    })
+    .onConflictDoNothing();
   await endInvitations(tx, crewId, userId, now);
   const left = await tx
     .select({ userId: crewMembers.userId })
@@ -382,6 +399,12 @@ export async function takeOut(
     .limit(1);
   if (left.length > 0) return;
   await tx.update(crews).set({ endedAt: now }).where(eq(crews.crewId, crewId));
+  await tx.delete(crewTimes).where(eq(crewTimes.crewId, crewId));
+}
+
+/** Forget when a person was in any crew, for the deletion of their account. */
+export async function forgetTimes(tx: DbTx, userId: string): Promise<void> {
+  await tx.delete(crewTimes).where(eq(crewTimes.userId, userId));
 }
 
 /**

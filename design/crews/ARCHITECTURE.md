@@ -33,17 +33,18 @@ a room's screen once its puzzle is solved.
 
 ## 1. Data
 
-**Seven tables and two nullable columns on `games`, all written by the API alone** (INV-7).
+**Eight tables and two nullable columns on `games`, all written by the API alone** (INV-7).
 
-| Table              | Key                  | Holds                                                                                                                                                                                                               |
-| ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `crews`            | `crew_id`            | `name` (null when nobody named the crew), `created_by`, `created_at`, `ended_at`                                                                                                                                    |
-| `crew_members`     | `(crew_id, user_id)` | `joined_at`, `slot` (0 to 11, the person's colour in this crew), `muted_at`, `quiet_at`, `quiet_told_at`, `counting_from`                                                                                           |
-| `crew_links`       | `token`              | `crew_id`, `created_by`, `created_at`, `replaced_at`                                                                                                                                                                |
-| `crew_removals`    | `(crew_id, user_id)` | `removed_by`, `removed_at`, `told_at`                                                                                                                                                                               |
-| `crew_invitations` | `invitation_id`      | `crew_id`, `game_id` (null for a question), `user_id`, `asked_by`, `from_game_id`, `slot` (a question's), `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` (taken back, left or removed), `told_at`     |
-| `crew_waits`       | `invitation_id`      | An invitation while its puzzle is being made: `crew_id`, `room_id` (the waiting room, null once it is deleted), `user_id`, `asked_by`, `from_game_id`, `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` |
-| `crew_tiles`       | `game_id`            | A solved puzzle where it lies round the table, and as colours: `crew_id`, `number`, `x`, `y`, `stone_x`, `stone_y`, `people`, `squares`, `placed`                                                                   |
+| Table              | Key                             | Holds                                                                                                                                                                                                               |
+| ------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crews`            | `crew_id`                       | `name` (null when nobody named the crew), `created_by`, `created_at`, `ended_at`                                                                                                                                    |
+| `crew_members`     | `(crew_id, user_id)`            | `joined_at`, `slot` (0 to 11, the person's colour in this crew), `muted_at`, `quiet_at`, `quiet_told_at`, `counting_from`                                                                                           |
+| `crew_times`       | `(crew_id, user_id, joined_at)` | `left_at`: a time somebody was in the crew, once it is over. The API can write one and not read its dates (DESIGN.md D43)                                                                                           |
+| `crew_links`       | `token`                         | `crew_id`, `created_by`, `created_at`, `replaced_at`                                                                                                                                                                |
+| `crew_removals`    | `(crew_id, user_id)`            | `removed_by`, `removed_at`, `told_at`                                                                                                                                                                               |
+| `crew_invitations` | `invitation_id`                 | `crew_id`, `game_id` (null for a question), `user_id`, `asked_by`, `from_game_id`, `slot` (a question's), `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` (taken back, left or removed), `told_at`     |
+| `crew_waits`       | `invitation_id`                 | An invitation while its puzzle is being made: `crew_id`, `room_id` (the waiting room, null once it is deleted), `user_id`, `asked_by`, `from_game_id`, `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` |
+| `crew_tiles`       | `game_id`                       | A solved puzzle where it lies round the table, and as colours: `crew_id`, `number`, `x`, `y`, `stone_x`, `stone_y`, `people`, `squares`, `placed`                                                                   |
 
 On `games`: `crew_id`, null for a room of no crew, and `crew_slots`, a small JSON map of user id to
 slot, copied from the crew's chairs when the game starts (section 6).
@@ -98,16 +99,16 @@ newest person. `created_by` stays, for the words "Made the crew".
 
 ### What survives
 
-| What happens             | Result                                                                                                                                          |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Someone leaves           | Their row goes. Their rooms and letters stay. Their open invitations from this crew get `ended_at` and say nothing. The link lets them back in. |
-| Someone is removed       | The same, and a row in `crew_removals`. They are told once, at home. The link does not let them back in.                                        |
-| A question is taken back | Its `ended_at` is set, and so is that of the one puzzle that went with it. The chair is free. The link still works for that person.             |
-| An account is deleted    | The same as leaving, for every crew, inside the deletion's own transaction. Questions they asked stay open with nobody's name on them.          |
-| The last person leaves   | `ended_at` is set on the crew and the link stops. Open questions say so once. An hourly job deletes the crew after 30 days.                     |
-| A crew is deleted        | Its rooms stay, with no crew.                                                                                                                   |
-| A puzzle is taken out    | Its room stays, with no crew, and with everyone who came in. Its tile goes, and its open invitations get `ended_at` and say nothing.            |
-| A room is deleted        | No route deletes one. If one ever does, its invitations go with it.                                                                             |
+| What happens             | Result                                                                                                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone leaves           | Their row goes, and when they were in the crew is written to `crew_times`, which nobody is told. Their rooms and letters stay. Their open invitations from this crew get `ended_at` and say nothing. The link lets them back in. |
+| Someone is removed       | The same, and a row in `crew_removals`. They are told once, at home. The link does not let them back in.                                                                                                                         |
+| A question is taken back | Its `ended_at` is set, and so is that of the one puzzle that went with it. The chair is free. The link still works for that person.                                                                                              |
+| An account is deleted    | The same as leaving, for every crew, inside the deletion's own transaction, and their rows in `crew_times` go. Questions they asked stay open with nobody's name on them.                                                        |
+| The last person leaves   | `ended_at` is set on the crew and the link stops. Its rows in `crew_times` go at once. Open questions say so once. An hourly job deletes the crew after 30 days.                                                                 |
+| A crew is deleted        | Its rooms stay, with no crew.                                                                                                                                                                                                    |
+| A puzzle is taken out    | Its room stays, with no crew, and with everyone who came in. Its tile goes, and its open invitations get `ended_at` and say nothing.                                                                                             |
+| A room is deleted        | No route deletes one. If one ever does, its invitations go with it.                                                                                                                                                              |
 
 Account deletion takes a list of clean-up functions (`apps/api/src/identity/deletion.ts`, composed in
 `apps/api/src/app.ts`), and crews adds one. The Studio's hourly job (`apps/api/src/studio/upkeep.ts`) is

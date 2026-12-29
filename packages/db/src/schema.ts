@@ -1096,6 +1096,35 @@ export const crewMembers = pgTable(
 );
 
 /**
+ * `crew_times` (writer: API). When somebody was in a crew, written as they leave it or are removed, from
+ * the `crew_members` row that goes. So the time a person is in now is there and the ones before are here,
+ * and somebody who comes back and leaves again has two. All of a crew's go when its last person leaves, and
+ * all of a person's with their account.
+ *
+ * Nobody is told any of it, the crew least of all. The API can write a time and find it by its crew or its
+ * person, and has no grant to read the two dates.
+ */
+export const crewTimes = pgTable(
+  "crew_times",
+  {
+    crewId: uuid("crew_id")
+      .notNull()
+      .references(() => crews.crewId, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull(),
+    leftAt: timestamp("left_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.crewId, t.userId, t.joinedAt] }),
+    // The deletion of an account, which takes a person's from every crew they were ever in.
+    index("crew_times_user_id_idx").on(t.userId),
+    check("crew_times_left_after_joined", sql`${t.leftAt} >= ${t.joinedAt}`),
+  ],
+);
+
+/**
  * `crew_links` (writer: API). A crew's link, one live at a time. A replaced one is kept, so its
  * reader can be told that it was replaced. `token` is a secret stored in plain text, because the
  * crew's page shows the link again, so no other role may read this table.

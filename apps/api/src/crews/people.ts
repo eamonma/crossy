@@ -13,6 +13,7 @@ import {
   crewOfLink,
   crewsToLeave,
   endInvitations,
+  forgetTimes,
   hasAsked,
   isFull,
   lockCrew,
@@ -117,7 +118,8 @@ export async function removePerson(
 
 /**
  * What deleting an account does to crews, inside the deletion's transaction: the same as leaving every
- * one, and as every open question to them being taken back. Locks in order of id.
+ * one, and as every open question to them being taken back. When they were in each goes too, and in the
+ * ones they left long ago. Locks in order of id.
  */
 export async function leaveEveryCrew(
   tx: DbTx,
@@ -129,4 +131,5 @@ export async function leaveEveryCrew(
     await takeOut(tx, crewId, userId, now);
     await endInvitations(tx, crewId, userId, now);
   }
+  await forgetTimes(tx, userId);
 }
