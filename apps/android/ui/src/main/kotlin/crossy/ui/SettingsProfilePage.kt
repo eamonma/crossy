@@ -152,7 +152,7 @@ internal fun SettingsProfilePage(
                 userId = identity.userId,
                 displayName = pucksName,
                 ground = g.ground,
-                diameter = 96.dp,
+                diameter = LARGEST_FACE,
                 avatar = if (identity.isGuest) null else avatar,
             )
         }
