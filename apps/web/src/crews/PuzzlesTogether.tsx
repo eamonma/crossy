@@ -5,7 +5,13 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { CrewGames, CrewPerson, CrewPuzzleSolved } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
+import { MinusCircledIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ErrorLine } from "../ui/ErrorLine";
 import { relativeTime } from "../ui/homeData";
 import { joinList } from "../ui/listJoin";
@@ -25,6 +31,7 @@ export function PuzzlesTogether({
   now,
   onOlder,
   onRoom,
+  onRemove,
 }: {
   games: CrewGames;
   people: readonly CrewPerson[];
@@ -32,6 +39,8 @@ export function PuzzlesTogether({
   now: Date;
   onOlder: () => Promise<WhyNot | null>;
   onRoom: (gameId: string) => void;
+  /** Ask whether to take a puzzle out of the crew, for a reader who may. */
+  onRemove: (game: CrewPuzzleSolved) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
@@ -49,7 +58,7 @@ export function PuzzlesTogether({
       </h2>
       <ul className="crew-rows">
         {games.games.map((game) => (
-          <li key={game.gameId}>
+          <li key={game.gameId} className="crew-solved">
             {game.open ? (
               <button
                 type="button"
@@ -62,6 +71,23 @@ export function PuzzlesTogether({
               <div className="crew-row">
                 <SolvedRow {...{ game, people, you, now }} />
               </div>
+            )}
+            {game.canRemovePuzzle && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    aria-label={Copy.crews.page.removePuzzleNamed({
+                      puzzle: puzzleName(game),
+                    })}
+                    onClick={() => onRemove(game)}
+                  >
+                    <MinusCircledIcon />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{Copy.crews.page.removePuzzle}</TooltipContent>
+              </Tooltip>
             )}
           </li>
         ))}
