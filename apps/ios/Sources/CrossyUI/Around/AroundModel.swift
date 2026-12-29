@@ -7,7 +7,8 @@
 // apps/web/src/around/useStepBack.tsx. The motion is AroundMotion's; this runs its clock and says who.
 //
 // The screen reads `isOpen`, `isShown` and `picked`. Only the board reads `motion` and `light`, which
-// change a frame at a time, so nothing else in the room renders for them.
+// change a frame at a time, so nothing else in the room renders for them, and only the free colours read
+// `fan`, so the board is not drawn again while they move.
 
 import CrossyDesign
 import Foundation
@@ -31,9 +32,14 @@ final class AroundModel {
     private(set) var isShown = false
     /// Whose place is pressed.
     private(set) var picked: String?
-    /// Everybody round the board, and the free colours once they are out.
+    /// Everybody round the board who has a place there, the reader first, and then the free colours.
     private(set) var standing: [AroundOne] = []
+    /// The free colours in the order they stand in, and where. Known before they are asked for, and there
+    /// until they have gone back.
+    private(set) var free: [Int] = []
+    private(set) var colours: [AroundPlaces.Colour] = []
     private(set) var motion = AroundMotion()
+    private(set) var fan = AroundFan()
     private(set) var light = AroundLight()
 
     /// How the board stands stepped back; nil where there is too little room, or too many people.
@@ -63,29 +69,50 @@ final class AroundModel {
     }
 
     var people: [AroundOne] { standing.filter { !$0.stands.isFree } }
-    var canStep: Bool { back != nil && people.count > 1 }
+    /// The people in the room. An outline is nobody's company.
+    var here: Int { people.filter { $0.stands != .toCome }.count }
+    /// Alone too: only a room that opens this way by itself wants somebody else there (`AroundOpening`).
+    var canStep: Bool { back != nil && here > 0 }
+
+    /// The reader's own place is pressed, and there are colours to change to.
+    var offers: Bool { isOpen && picked != nil && picked == standing.first?.id && !free.isEmpty }
 
     // MARK: - Who stands there
 
-    /// The board as it lies in its band, for the people there are.
+    /// The board as it lies in its band, for everybody there is, the ones still to come among them. They have
+    /// a place in the order they are given, as far as places go.
     func measure(board: CGRect, room: CGRect, people: [AroundOne], free: [Int]) {
-        let next = AroundPlaces.stepBack(board: board, room: room, people: people.count)
+        let toCome = people.filter { $0.stands == .toCome }
+        let here = people.count - toCome.count
+        let outlines = AroundPlaces.outlines(board: board, room: room, people: here, toCome: toCome.count)
+        let next = AroundPlaces.stepBack(board: board, room: room, people: here + outlines)
         if next != back { back = next }
         isMeasured = true
-        stand(people, free: free)
+        let without = Set(toCome.dropFirst(outlines).map(\.id))
+        stand(people.filter { !without.contains($0.id) }, free: free)
     }
 
     func stand(_ people: [AroundOne], free: [Int]) {
         let at = AroundPlaces.places(people.map(\.id))
-        let gaps = AroundPlaces.gaps(free.count, between: Array(at.values))
-        let places = free.indices.map(AroundOne.free)
-        var walks = at
-        for (one, walk) in zip(places, gaps) { walks[one.id] = walk }
-        let next = people + places
+        let next = people + free.indices.map(AroundOne.free)
         if next != standing { standing = next }
-        motion.stand(walks)
+        if free != self.free { self.free = free }
+        let spots = back.map { AroundPlaces.colours(free.count, between: people.compactMap { at[$0.id] }, $0) } ?? []
+        if spots != colours { colours = spots }
+        var walks = at
+        for (i, spot) in spots.enumerated() { walks[AroundOne.free(i).id] = spot.walk }
+        // Under the board nobody is seen walking.
+        motion.stand(walks, unseen: fan.isIn ? Set(spots.indices.map { AroundOne.free($0).id }) : [])
         if let picked, !people.contains(where: { $0.id == picked }) { self.picked = nil }
         if isShown, !canStep { drop() }
+        turnColours()
+    }
+
+    /// Out while the reader's own place is pressed, and back under the board as it is let go of.
+    private func turnColours() {
+        var next = fan
+        next.go(out: offers, still: reduceMotion)
+        if next != fan { fan = next }
         if isShown { run() }
     }
 
@@ -113,7 +140,7 @@ final class AroundModel {
         picked = nil
         isOpen = false
         motion.go(toBoard: true, still: reduceMotion, at: clock())
-        run()
+        turnColours()
     }
 
     /// The board as it was, at once: a finish is a finish on that board.
@@ -125,6 +152,7 @@ final class AroundModel {
         isShown = false
         picked = nil
         motion.stop()
+        fan.stop()
         light = AroundLight()
     }
 
@@ -145,6 +173,7 @@ final class AroundModel {
         looking?.cancel()
         guard isOpen else { return }
         picked = picked == id ? nil : id
+        turnColours()
     }
 
     /// Whoever is lit on a finished board already, by their part of what everyone was like. Somebody with
@@ -152,7 +181,9 @@ final class AroundModel {
     func show(_ id: String?) {
         guard isOpen else { return }
         let next = id.flatMap { id in people.contains { $0.id == id } ? id : nil }
-        if next != picked { picked = next }
+        guard next != picked else { return }
+        picked = next
+        turnColours()
     }
 
     /// One person's squares, lit on the board. Nil puts everyone else's back.
@@ -187,6 +218,7 @@ final class AroundModel {
         guard isBack != isOpen else { return }
         isOpen = isBack
         if !isBack { picked = nil }
+        turnColours()
     }
 
     /// The fingers are up. Said twice where one of them lifts first, and once is enough.
@@ -197,7 +229,7 @@ final class AroundModel {
         if !isBack { picked = nil }
         isFelt = isBack
         motion.go(toBoard: !isBack, still: reduceMotion, at: clock())
-        run()
+        turnColours()
     }
 
     // MARK: - The clock
@@ -206,14 +238,22 @@ final class AroundModel {
     @discardableResult
     func tick() -> Bool {
         let now = clock()
-        let moves = motion.step(to: now)
-        let fades = light.step(to: now)
+        // Each is written only as it moves: whoever reads one is not drawn again for another.
+        func advance<T: Equatable>(_ path: ReferenceWritableKeyPath<AroundModel, T>, _ on: (inout T) -> Bool) -> Bool {
+            var next = self[keyPath: path]
+            let moves = on(&next)
+            if next != self[keyPath: path] { self[keyPath: path] = next }
+            return moves
+        }
+        let moves = advance(\.motion) { $0.step(to: now) }
+        let fades = advance(\.light) { $0.step(to: now) }
+        let fans = advance(\.fan) { $0.step(to: now, depth: motion.depth) }
         if motion.isAway, isFelt {
             isFelt = false
             onSettledAway()
         }
-        if motion.isAtBoard, !isOpen, isShown { isShown = false }
-        return moves || fades
+        if motion.isAtBoard, fan.isIn, !isOpen, isShown { isShown = false }
+        return moves || fades || fans
     }
 
     private func run() {
@@ -237,8 +277,8 @@ final class AroundModel {
 
 // MARK: - How a room opens
 
-/// A room with company opens stepped back, once: for as long as a look round takes, and for whoever has
-/// just started the puzzle, until their first press or letter. Never a finished one
+/// A room with somebody else in it opens stepped back, once: for as long as a look round takes, and for
+/// whoever has just started the puzzle, until their first press or letter. Never a finished one
 /// (apps/web/src/LiveApp.tsx, `opens`).
 enum AroundOpening: Equatable {
     case look, wait, never
@@ -248,12 +288,12 @@ enum AroundOpening: Equatable {
     static let lookSeconds = 1.8
 
     static func of(
-        isLive: Bool, isClear: Bool, isOver: Bool, canStep: Bool, hasLooked: Bool, isHost: Bool,
-        hasStarted: Bool, isAllowed: Bool
+        isLive: Bool, isClear: Bool, isOver: Bool, canStep: Bool, hasCompany: Bool, hasLooked: Bool,
+        isHost: Bool, hasStarted: Bool, isAllowed: Bool
     ) -> AroundOpening {
         if isOver { return .never }
         guard isLive, isClear else { return .notYet }
-        guard isAllowed, canStep, !hasLooked else { return .never }
+        guard isAllowed, canStep, hasCompany, !hasLooked else { return .never }
         return isHost && !hasStarted ? .wait : .look
     }
 }

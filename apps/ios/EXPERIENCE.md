@@ -191,13 +191,17 @@ States, each honest and distinct:
 Pinch the board smaller past its whole self, or press the faces in the bar, and it draws
 back with everyone in the room standing round it (`Sources/CrossyUI/Around/`, PROTOCOL.md
 section 12g). The clue, your square and the keys stay where they are, so a letter typed
-there goes in and brings the board back; so do a press on the board, a larger pinch and
-the faces again. Press a person and their squares light, with who they are in the clue's
-place, Go to, and Remove for the host. Press yourself and the colours nobody has come out
-as empty places: press one to have it. A room with somebody else in it opens this way
-once, for about 1.8 seconds, or until the first press for the host of a puzzle nobody has
-started. Never under VoiceOver, and never a finished one, whose faces open the menu below.
-With over 24 people, or no room for it, a press opens the menu too.
+there goes in and brings the board back; so do a press on the board, a larger pinch and the
+faces again. Press a person and their squares light, with who they are in the clue's place,
+Go to, and Remove for the host. Press yourself and the colours nobody has come out from you
+both ways round, as small empty places: press one to have it. It works alone too, where it
+is you and the colours. In a crew's puzzle the people of the crew who have not come stand in
+their places as outlines, for somebody in that crew, and each fills as that person comes in;
+press one and the line says who, and "Not here yet". They never make the board or a place
+smaller, and once the puzzle is over nobody is still to come. A room with somebody else in
+it opens this way once, for about 1.8 seconds, or until the first press for the host of a
+puzzle nobody has started. Never under VoiceOver, and never a finished one, whose faces open
+the menu below. With over 24 people, or no room for it, a press opens the menu too.
 
 ### Roster menu
 

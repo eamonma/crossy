@@ -6,15 +6,21 @@ import CoreGraphics
 import Foundation
 
 /// A spring with no bounce.
-private struct AroundSpring: Equatable, Sendable {
+struct AroundSpring: Equatable, Sendable {
     var x: Double
     var v = 0.0
     var to: Double
-    let speed: Double
+    private var speed: Double
 
     init(_ x: Double, seconds: Double) {
         self.x = x
         to = x
+        speed = 2 * .pi / seconds
+    }
+
+    /// Go somewhere from where it is, as fast as it is going.
+    mutating func go(to end: Double, seconds: Double) {
+        to = end
         speed = 2 * .pi / seconds
     }
 
@@ -81,10 +87,11 @@ struct AroundMotion: Equatable, Sendable {
     /// Where each of them stands now. Somebody whose place changed walks there the short way, if they are to
     /// be seen. With the board at its own size no frame runs, so a walk begun there would wait for the next
     /// step back and be seen then.
-    mutating func stand(_ at: [String: Double]) {
+    /// So is somebody who is `unseen` for another reason, a free colour under the board.
+    mutating func stand(_ at: [String: Double], unseen: Set<String> = []) {
         walks = walks.filter { at[$0.key] != nil }
         for (id, walk) in at {
-            if let here = walks[id], board.x < Self.hidden {
+            if let here = walks[id], board.x < Self.hidden, !unseen.contains(id) {
                 walks[id]?.to = AroundPlaces.nearest(walk, to: here.x)
             } else {
                 walks[id] = AroundSpring(walk, seconds: 0.5)
@@ -198,6 +205,55 @@ struct AroundMotion: Equatable, Sendable {
         for id in walks.keys { moves = walks[id]!.step(dt) || moves }
         if !moves { last = nil }
         return moves
+    }
+}
+
+// MARK: - The free colours
+
+/// How far the free colours are out from under the board. They come in one wave from the reader's own place,
+/// both ways round, and go back the way they came. One number, apart from the board's own, so that nothing
+/// but the colours is drawn while they move.
+struct AroundFan: Equatable, Sendable {
+    /// 0 with every one under the board, 1 with every one in its place.
+    private var out = AroundSpring(0, seconds: 0.5)
+    private var last: Double?
+    /// Reduce Motion: they fade where they stand.
+    private var fades = false
+
+    static let outSeconds = 0.5
+    static let inSeconds = 0.36
+    /// The last sets off this long after the first, in lengths of one's own way.
+    static let wave = 0.7
+    /// How far along the edge each comes from, toward the reader, in walks.
+    static let lean = 0.1
+    /// How far back the board is before they set off.
+    static let backEnough = 0.2
+
+    /// Under the board, all of them, and staying there.
+    var isIn: Bool { out.x == 0 && out.to == 0 }
+
+    mutating func go(out isOut: Bool, still: Bool) {
+        out.go(to: isOut ? 1 : 0, seconds: isOut ? Self.outSeconds : Self.inSeconds)
+        fades = still
+    }
+
+    mutating func stop() { self = AroundFan() }
+
+    /// On to `now`, with the board this far from being stepped back. False once nothing moves.
+    mutating func step(to now: Double, depth: Double) -> Bool {
+        let dt = min(0.032, max(0.001, now - (last ?? now)))
+        last = now
+        guard out.to == 0 || depth < Self.backEnough else { return out.x != out.to }
+        let moves = out.step(dt)
+        if !moves { last = nil }
+        return moves
+    }
+
+    /// How far one is on its own way, and how much of it shows.
+    func way(_ colour: AroundPlaces.Colour) -> (way: Double, shows: Double) {
+        if fades { return (1, min(1, max(0, out.x))) }
+        let way = min(1, max(0, out.x * (1 + Self.wave) - colour.after * Self.wave))
+        return (way, way > 0 ? 1 : 0)
     }
 }
 

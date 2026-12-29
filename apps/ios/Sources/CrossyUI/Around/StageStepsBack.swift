@@ -11,7 +11,7 @@ extension AroundModel {
         return AroundPicture(
             motion: motion,
             board: camera.steppedBack(back, depth: motion.depth, cols: puzzle.cols)
-                .frame(rows: puzzle.rows, cols: puzzle.cols), back: back)
+                .frame(rows: puzzle.rows, cols: puzzle.cols), back: back, colours: colours)
     }
 }
 
