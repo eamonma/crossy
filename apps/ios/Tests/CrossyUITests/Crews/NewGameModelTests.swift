@@ -94,6 +94,35 @@ final class NewGameModelTests: XCTestCase {
         XCTAssertEqual(model.choices.map(\.whom), [.crew("new")])
     }
 
+    /// Two of a crew of three: the crew they share comes before a crew of the two alone.
+    func test_afterAFinish_withSomeOfACrew_thatCrewIsBeforeANewOne() async {
+        let model = await open(
+            [Sample.crew("a", name: "A", [Sample.maya]), Sample.crew("b", name: "B")],
+            next: after([seat("maya", "Maya"), seat("theo", "Theo"), seat("wes", "Wes"), seat("dot", "Dot")]))
+        XCTAssertEqual(model.choices.map(\.whom), [.crew("b"), .same, .crew("a")])
+    }
+
+    /// The sheet has gone by the time there is somewhere to say it, so the room that opens says it.
+    func test_startingWithEveryone_saysThatTheLastPuzzleJoinedTheirCrew_PROTOCOL12d() async {
+        let made = Sample.crew("new", name: nil, [Sample.maya, Sample.person("wes", "Wes", asked: true)])
+        let next = NextGame(
+            crewId: nil,
+            after: .init(gameId: "g", people: [seat("maya", "Maya"), seat("wes", "Wes")], puzzle: "Tuesday Mini"))
+        let said = Copy.crews.finish.puzzle.joinedUnnamed(puzzle: "Tuesday Mini", crew: "Wes")
+        server.made = .success(made)
+        server.puzzleIn = .crew(RoomCrew(brief: made.brief, canRemovePuzzle: true))
+        var model = await open([], next: next)
+        _ = await model.start(with: .same)
+        XCTAssertEqual(crews.takeRoomLine(), said)
+        XCTAssertNil(crews.takeRoomLine(), "once")
+
+        server.started = .failure(CrewsFailure(.offline))
+        model = await open([], next: next)
+        _ = await model.start(with: .same)
+        XCTAssertEqual(model.problem, Copy.common.errors.network + " " + said)
+        XCTAssertNil(crews.takeRoomLine())
+    }
+
     func test_whySomethingDidNotStart_isAboutTheGame() async {
         let model = await open([Sample.crew("a")])
         server.started = .failure(CrewsFailure(.busy))

@@ -36,14 +36,20 @@ public struct NextGame: Equatable, Sendable {
         public let gameId: String
         /// Everyone with a seat, the reader too.
         public let people: [Person]
+        /// The puzzle's name, and the crew that has it, for whoever makes these people a crew. Nil says nothing.
+        let puzzle: String?
+        let crewId: String?
 
-        public init(gameId: String, people: [Person]) {
+        public init(gameId: String, people: [Person], puzzle: String? = nil, crewId: String? = nil) {
             self.gameId = gameId
             self.people = people
+            self.puzzle = puzzle
+            self.crewId = crewId
         }
 
         /// Those who solved. A spectator's seat is a guest's, or somebody's who came to look.
         var solvers: [Person] { people.filter { $0.role != .spectator } }
+        var seats: [RoomPerson] { people.map { RoomPerson(userId: $0.userId, role: $0.role) } }
     }
 
     /// The crew that was chosen, if one was.
@@ -102,9 +108,14 @@ final class NewGameModel {
 
     private var near: NearCrew? {
         guard let after = next?.after else { return nil }
-        return nearestCrew(
-            you: you, people: after.people.map { RoomPerson(userId: $0.userId, role: $0.role) },
-            roomCrewId: nil, crews: known.map(\.brief))
+        return nearestCrew(you: you, people: after.seats, roomCrewId: nil, crews: known.map(\.brief))
+    }
+
+    /// The crew that some of these people share, where they are not nearly one.
+    private var shared: String? {
+        next?.after.flatMap {
+            crewsToOffer(you: you, people: $0.seats, roomCrewId: nil, crews: known.map(\.brief)).first?.crewId
+        }
     }
 
     /// Everyone from the last puzzle, unless they are one of the crews already.
@@ -136,7 +147,7 @@ final class NewGameModel {
     /// Who was chosen before anybody pressed anything here.
     private var opening: Whom {
         if let made { return .crew(made.crewId) }
-        if let crewId = asked ?? near?.crewId { return .crew(crewId) }
+        if let crewId = asked ?? near?.crewId ?? shared { return .crew(crewId) }
         return .same
     }
 
@@ -156,6 +167,8 @@ final class NewGameModel {
         problem = nil
         defer { starting = nil }
         var crewId: String?
+        /// Where the last puzzle is, where making the crew moved it.
+        var said: String?
         switch whom {
         case .crew(NewCrew.id):
             switch await crews.keepNewCrew() {
@@ -173,9 +186,14 @@ final class NewGameModel {
             // One press makes the crew and starts its puzzle, and each of the others hears of it once.
             let others = after.solvers.map(\.userId).filter { $0 != you }
             switch await crews.makeCrew(MakeCrewRequest(fromGameId: after.gameId, people: others)) {
-            case .success(let crew):
-                made = crew
-                crewId = crew.crewId
+            case .success(let answer):
+                made = answer.crew
+                crewId = answer.crew.crewId
+                if let puzzle = after.puzzle {
+                    let join = await crews.landed(
+                        answer.puzzleIn, after.gameId, meant: answer.crew.crewId, was: after.crewId)
+                    said = CrewWords.said(join, of: puzzle, meant: answer.crew.brief, you: you)
+                }
             case .failure(let failure):
                 problem = CrewWords.whyNotStarted(failure, forCrew: false)
                 return nil
@@ -184,9 +202,12 @@ final class NewGameModel {
         let answer = await crews.start(puzzleId, for: crewId)
         if made != nil, whom == .same { await crews.reload() }
         switch answer {
-        case .success(let gameId): return gameId
+        case .success(let gameId):
+            crews.roomLine = said
+            return gameId
         case .failure(let failure):
-            problem = CrewWords.whyNotStarted(failure, forCrew: crewId != nil)
+            problem = [CrewWords.whyNotStarted(failure, forCrew: crewId != nil), said]
+                .compactMap { $0 }.joined(separator: " ")
             return nil
         }
     }

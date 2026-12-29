@@ -24,7 +24,7 @@ public struct CrewBanner: View {
             switch crews.overTabs {
             case .message(let message):
                 CrewLine(
-                    text: message.text, onUndo: message.undo.map { id in { Task { await crews.undo(id) } } },
+                    text: message.text, onUndo: message.hasUndo ? { Task { await crews.undo(message) } } : nil,
                     onHeld: crews.holdMessage, onAway: crews.dismissMessage
                 )
                 .id(message)

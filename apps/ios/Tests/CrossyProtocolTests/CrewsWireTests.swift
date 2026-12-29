@@ -86,6 +86,29 @@ final class CrewsWireTests: XCTestCase {
         XCTAssertTrue(solved.open)
     }
 
+    func test_aSolvedPuzzle_saysWhetherTheReaderMayTakeItOut_PROTOCOL12d() throws {
+        var page = try fixture("crew-page")
+        var games = try XCTUnwrap(page["games"] as? [[String: Any]])
+        XCTAssertEqual(try read(CrewPage.self, json: page).games.map(\.canRemovePuzzle), [false])
+        games[0]["canRemovePuzzle"] = true
+        page["games"] = games
+        XCTAssertEqual(try read(CrewPage.self, json: page).games.map(\.canRemovePuzzle), [true])
+    }
+
+    /// Null is a crew the reader is not told of. No key is a server that says nothing at all.
+    func test_whereAPuzzleIsNow_isACrew_nowhere_orUnsaid_PROTOCOL12d() throws {
+        let page = try fixture("crew-page")
+        var answer: [String: Any] = ["crew": try XCTUnwrap(page["crew"])]
+        XCTAssertEqual(try read(CrewAndPuzzle.self, json: answer).puzzleIn, .unsaid)
+        answer["puzzleIn"] = NSNull()
+        XCTAssertEqual(try read(CrewAndPuzzle.self, json: answer).puzzleIn, .nowhere)
+        answer["puzzleIn"] = ["crewId": "c-2", "name": "Lunch", "people": [Any](), "canRemovePuzzle": true]
+        let lunch = CrewBrief(crewId: "c-2", name: "Lunch", people: [])
+        XCTAssertEqual(
+            try read(CrewAndPuzzle.self, json: answer).puzzleIn,
+            .crew(RoomCrew(brief: lunch, canRemovePuzzle: true)))
+    }
+
     func test_nobodyKnownToBeHereIsNotNobodyHere_PROTOCOL12d() throws {
         var list = try fixture("crews-list")
         var crews = try XCTUnwrap(list["crews"] as? [[String: Any]])

@@ -42,7 +42,7 @@ final class NewCrew {
     private func kept(_ name: String?, _ crews: CrewsModel) async -> CrewsAnswer<Crew> {
         let mine =
             asked
-            ?? Asked(name: name, answer: Task { await crews.makeCrew(MakeCrewRequest(name: name)) })
+            ?? Asked(name: name, answer: Task { await crews.makeCrew(MakeCrewRequest(name: name)).map(\.crew) })
         asked = mine
         var answer = await mine.answer.value
         guard case .success(let made) = answer else {

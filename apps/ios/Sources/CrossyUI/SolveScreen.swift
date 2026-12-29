@@ -670,6 +670,7 @@ public struct SolveScreen: View {
             voteMirror = vote
         }
         .onAppear {
+            finishOffer?.hasLeft = false
             observeRoomState()
             // Seed the close-state mirror: a rejoin mid-vote heals `checkVote` from the
             // snapshot before this view observes any change, and without the seed the
@@ -704,6 +705,7 @@ public struct SolveScreen: View {
             fan = ReactionFanModel(emojis: slots)
         }
         .onDisappear {
+            finishOffer?.hasLeft = true
             callHold?.cancel()
             relayTrailing?.cancel()
             relay.trailingCancelled()
@@ -829,9 +831,21 @@ public struct SolveScreen: View {
         // The endgame room's clue list (18.5.4), resting in the record's space.
         .sheet(isPresented: $clueListPresented) { endgameClueList(layout: layout) }
         .sheet(isPresented: Binding(get: { finishOffer?.isMaking == true }, set: { finishOffer?.isMaking = $0 })) {
-            if let next = finishNext {
-                MakeCrewForm(room: next.room, crews: next.model.crews) { next.made($0) }
+            if let finishOffer, let room = finishedRoom {
+                MakeCrewForm(finishOffer.form(at: room)) { crewFinish?.made($0, finishOffer) }
             }
+        }
+        .confirmationDialog(
+            finishOffer?.question?.title ?? "",
+            isPresented: Binding(
+                get: { finishOffer?.question != nil }, set: { if !$0 { finishOffer?.question = nil } }),
+            titleVisibility: .visible, presenting: finishOffer?.question
+        ) { question in
+            Button(question.yes, role: .destructive) {
+                if let finishOffer, let room = finishedRoom { Task { await finishOffer.confirm(at: room) } }
+            }
+        } message: { question in
+            Text(verbatim: question.body)
         }
         // The withheld birth's settle beat (the one-host arrival) rides one spring for
         // the whole room: the grid and the clue slot fade in place, the instrument
@@ -1108,7 +1122,7 @@ public struct SolveScreen: View {
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: analysis.bundle?.owners,
             personalities: endgamePersonalities, me: me,
-            finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: finishNext,
+            finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: finishRows,
             around: aroundOffered || around.isShown ? aroundBoard : nil)
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
         // replay's moment (the time pill shows it). Both go back to nil with the endgame.
@@ -1144,7 +1158,7 @@ public struct SolveScreen: View {
         }
     }
 
-    // MARK: - What the finish offers (Crews/FinishNext.swift)
+    // MARK: - What the finish offers (Crews/FinishPuzzle.swift, Crews/FinishNext.swift)
 
     /// What a finish says of itself to the crews, whenever any of it changes.
     private struct FinishWatch: Equatable {
@@ -1161,7 +1175,7 @@ public struct SolveScreen: View {
         guard roomStatus == .completed, postGame.showsEndgame,
             store.sync != .connecting || FinishedOpening.saysWho(store.participants, me: me)
         else { return nil }
-        return crewFinish?.finished(store)
+        return crewFinish?.finished(store, puzzle)
     }
 
     /// The finish is still giving its titles, or has not come to them.
@@ -1172,11 +1186,9 @@ public struct SolveScreen: View {
     }
 
     /// What the timeline ends on: nothing while the titles run for the first time.
-    private var finishNext: FinishNext? {
-        guard titlesGiven, let crewFinish, let finishOffer, let room = finishedRoom,
-            let offer = finishOffer.offer(at: room)
-        else { return nil }
-        return FinishNext(room: room, finish: crewFinish, model: finishOffer, offer: offer)
+    private var finishRows: [any FinishRow] {
+        guard titlesGiven, let crewFinish, let finishOffer, let room = finishedRoom else { return [] }
+        return crewFinish.rows(room, finishOffer)
     }
 
     /// Tell the crews that this is a finish, titles and all, so an invitation that follows it is asked for
@@ -1185,6 +1197,7 @@ public struct SolveScreen: View {
         guard let crewFinish, let room = finishedRoom else { return }
         let model = finishOffer ?? FinishOfferModel(crews: crewFinish.crews)
         if finishOffer == nil { finishOffer = model }
+        Task { await model.learn(room) }
         let playing = titlesPlaying && !titlesGiven
         if !playing, !titlesGiven {
             withAnimation(reduceMotion ? CrewMotion.fade : CrewMotion.arrive) { titlesGiven = true }

@@ -61,7 +61,7 @@ public struct CrewPageScreen: View {
             .environment(\.avatarImageCache, avatarCache)
             .toolbar { bar }
             .onAppear { model.opened() }
-            .task(id: scene) {
+            .task(id: Reading(scene: scene, moves: model.crews.puzzleMoves)) {
                 // Who is solving changes while the page is open. Nothing is asked from behind.
                 while scene != .background, !Task.isCancelled {
                     await model.reload()
@@ -86,6 +86,12 @@ public struct CrewPageScreen: View {
             } message: { question in
                 Text(verbatim: question.body)
             }
+    }
+
+    /// What the page starts reading again for: the app coming back, and a puzzle a press elsewhere has moved.
+    private struct Reading: Equatable {
+        let scene: ScenePhase
+        let moves: Int
     }
 
     private var asking: Binding<Bool> {
@@ -328,12 +334,15 @@ public struct CrewPageScreen: View {
             Section(Copy.crews.page.together.title) {
                 way(crew)
                 ForEach(games.games, id: \.face.gameId) { game in
-                    if game.open {
-                        Button { onSolved(game.face.gameId, game.completedAt) } label: { CrewSolvedRow(game: game, people: crew.people) }
-                            .buttonStyle(.plain)
-                    } else {
-                        CrewSolvedRow(game: game, people: crew.people)
+                    Group {
+                        if game.open {
+                            Button { onSolved(game.face.gameId, game.completedAt) } label: { CrewSolvedRow(game: game, people: crew.people) }
+                                .buttonStyle(.plain)
+                        } else {
+                            CrewSolvedRow(game: game, people: crew.people)
+                        }
                     }
+                    .modifier(CrewPuzzleWayOut(game: game, isBusy: model.isBusy) { model.ask(to: $0) })
                 }
                 if games.nextBefore != nil {
                     Button(Copy.crews.page.together.more) { Task { await model.older() } }
@@ -393,6 +402,33 @@ public struct CrewPageScreen: View {
         TextField(Copy.crews.settings.nameLabel, text: $typed)
         Button(Copy.crews.settings.cancel, role: .cancel) {}
         Button(Copy.crews.settings.nameSave) { Task { await model.rename(typed) } }
+    }
+}
+
+/// A swipe on a solved puzzle, or holding it, offers to take it out of the crew, to whoever may. The question comes
+/// first, so the button is not one that takes the row away.
+private struct CrewPuzzleWayOut: ViewModifier {
+    let game: CrewPuzzleSolved
+    let isBusy: Bool
+    let ask: (CrewQuestion.Act) -> Void
+
+    func body(content: Content) -> some View {
+        if game.canRemovePuzzle {
+            content
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) { button.tint(.red) }
+                .contextMenu { button }
+        } else {
+            content
+        }
+    }
+
+    private var button: some View {
+        let name = CrewWords.puzzle(game.face)
+        return Button(Copy.crews.page.removePuzzle, systemImage: "minus.circle") {
+            ask(.removePuzzle(gameId: game.face.gameId, puzzle: name))
+        }
+        .disabled(isBusy)
+        .accessibilityLabel(Text(verbatim: Copy.crews.page.removePuzzleNamed(puzzle: name)))
     }
 }
 

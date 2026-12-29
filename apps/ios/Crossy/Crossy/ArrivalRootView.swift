@@ -697,7 +697,8 @@ struct ArrivalRootView: View {
                             onStarted: { gameId, puzzleId, isForCrew in
                                 nextGame = nil
                                 arrival = CrewsArrival(
-                                    gameId: gameId, you: model.crews.you, kind: isForCrew ? .started : .byLink)
+                                    gameId: gameId, you: model.crews.you, kind: isForCrew ? .started : .byLink,
+                                    line: model.crews.takeRoomLine())
                                 puzzlesZoomSourceID = RoomZoomSource.sourceID(forPuzzle: puzzleId)
                                 puzzlesPath = [roomRoute(for: gameId)]
                             },
@@ -895,7 +896,7 @@ struct ArrivalRootView: View {
         case .fixtureRoom:
             DemoRoomView(
                 reactionSets: model.reactionSets, typingPrefs: typingPrefs, onBack: pop)
-                .environment(\.crewFinish, crewFinish("fixture", nil))
+                .environment(\.crewFinish, crewFinish("fixture", CrewRoom(), title: nil))
                 .modifier(RoomNavBarChrome())
         }
     }
@@ -927,7 +928,7 @@ struct ArrivalRootView: View {
                     makesRoom: { typingPrefs.makesRoom }),
                 arrival: arrival?.gameId == gameId ? arrival : nil,
                 landing: landing,
-                finish: { crewFinish(gameId, $0) },
+                finish: { crewFinish(gameId, $0, title: $1) },
                 asking: roomAsking,
                 // The model's shared personal-set store (D25): the fan is born
                 // wearing the synced five and follows a Settings edit live.
@@ -1154,10 +1155,10 @@ struct ArrivalRootView: View {
     }
 
     /// What a finished room offers its people, and where that leads.
-    private func crewFinish(_ gameId: String, _ crew: CrewBrief?) -> CrewFinishRoom? {
+    private func crewFinish(_ gameId: String, _ room: CrewRoom, title: String?) -> CrewFinishRoom? {
         guard model.crews.isOn else { return nil }
         return CrewFinishRoom(
-            crews: model.crews, gameId: gameId, crew: crew, onNext: choosePuzzle(for:),
+            crews: model.crews, gameId: gameId, title: title, room: room, onNext: choosePuzzle(for:),
             onCrew: { crewId in
                 puzzlesPath.removeAll()
                 tab = .rooms
