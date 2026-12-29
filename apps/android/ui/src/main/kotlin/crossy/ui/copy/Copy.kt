@@ -4081,7 +4081,7 @@ object Copy {
         val everyoneName: String get() = CopyRuntime.string(R.string.personality_everyone_name)
 
         /**
-         * Lights the squares on the board.
+         * Light the squares on the board
          * Note: Spoken hint on a person's part of the sentence. Pressing it lights the squares that person placed, and pressing it again puts the board back. Not visible.
          */
         val light: String get() = CopyRuntime.string(R.string.personality_light)

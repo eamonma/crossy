@@ -8,6 +8,8 @@
 //
 //   room   four | seven | big | solo | sittings          (default four)
 //   form   play | list | rest | loading                  (default play)
+//   live   1: as at a live finish, the reader's own squares lit under the sentence that says what
+//          everyone was like (invented, FixturePersonalities)
 //   perf   1: the frame times of the replay's first seconds, a baseline for KilnPerf's
 //
 // The titles reveal over a room of apps/android/fixtures/titles, the finished board at rest:
@@ -97,6 +99,7 @@ import crossy.ui.ReactionSticker
 import crossy.ui.ReactionStickerLayer
 import crossy.ui.RoomBar
 import crossy.ui.copy.CopyRuntime
+import crossy.ui.personalities.PersonalitiesStaging
 import crossy.ui.reactionNow
 import crossy.ui.rememberReduceMotion
 import kotlinx.coroutines.delay
@@ -213,6 +216,10 @@ class EndgameLabActivity : ComponentActivity() {
                             remote = remote,
                             // The first right letter in each square, as the analysis sends it.
                             owners = keystrokes.events.filter { it.first }.associate { it.cell to it.userId },
+                            personalities = PersonalitiesStaging(
+                                FixturePersonalities.of(keystrokes.events), members.first().first, finish.toString(),
+                                live = intent.getStringExtra("live") == "1",
+                            ),
                             // The baseline plays the replay from the top, as Watch replay does.
                             opening = if (intent.getStringExtra("perf") == "1") OpeningSlot(RoomOpening.REPLAY) else null,
                         )

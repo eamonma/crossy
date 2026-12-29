@@ -15,6 +15,7 @@
 
 package crossy.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.offset
@@ -102,6 +104,16 @@ import crossy.store.endgame.Reveal
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import crossy.ui.copy.Copy
+import crossy.ui.personalities.PersonalitiesRoom
+import crossy.ui.personalities.PersonalitiesStaging
+import crossy.ui.personalities.PersonalitiesView
+import crossy.ui.personalities.PersonalityLight
+import crossy.ui.personalities.PersonalityPlace
+import crossy.ui.personalities.PersonalityPress
+import crossy.ui.personalities.PersonalityScroll
+import crossy.ui.personalities.PersonalityTarget
+import crossy.ui.personalities.PersonalityWordsSet
+import crossy.ui.personalities.rememberPersonalityPress
 import kotlin.math.min
 
 /** The two reads, closed over by the composition root (the AAD-2 split: :ui never sees the REST
@@ -133,6 +145,12 @@ class EndgameRemote(
 )
 
 internal val EndgameActionsHeight = 56.dp
+
+/** The strip under the board, the play's controls until they are measured, and the least of the stepped
+ *  list an offer at the foot leaves. */
+private val STRIP = 48.dp
+private val PLAY_HEAD = 58.dp
+private val LIST_LEAST = 120.dp
 
 /** Where the board and the bay go in the space below the room's bar: the board where Home Row's solve
  *  screen stood it (SolveLayout.boardFrame over the same space and text size), so a live finish
@@ -187,6 +205,8 @@ fun EndgameRoom(
     onTitles: (Boolean) -> Unit = {},
     /** What stands over the actions at the foot, with the bay laid out in what it leaves. */
     foot: @Composable () -> Unit = {},
+    /** What everyone was like (design/post-game/PERSONALITIES.md); null while the picks are on their way. */
+    personalities: PersonalitiesStaging? = null,
     // Where the chosen speed is remembered on the device (section 2.6).
     speedMemory: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
 ) {
@@ -242,6 +262,15 @@ fun EndgameRoom(
     // Whose each square is, for the closing wave's glaze: the log's first right letters, else the
     // analysis's owners.
     val ownerOf = remember(log, owners) { { cell: Int -> log?.ownerOf(cell) ?: owners?.get(cell) } }
+    // What everyone was like, once the ceremony is over on this phone, or on the TV and this phone's own board
+    // has fired: nothing says who while either runs.
+    val told = remember(personalities) { personalities?.told() }
+    var press by remember(puzzle) { mutableStateOf(PersonalityPress()) }
+    val said = told?.takeIf { !titlesRun && reveal.moment == null }?.let { PersonalitiesRoom(it, press, personalities?.live == true) { next -> press = next } }
+    // Whose each square is, whole, for a person's light.
+    val placed = remember(log, owners, geometry) {
+        if (log == null) owners.orEmpty() else (0 until geometry.cols * geometry.rows).mapNotNull { c -> log.ownerOf(c)?.let { c to it } }.toMap()
+    }
     // The quiet phone's page shows no one's colour until its reveal is over (ENDGAME.md rulings 50
     // and 52): the log under the board draws everyone in the neutral. The board under the reveal's
     // own plain board keeps them, so they fade back in at rest as before; the reveal keeps them too.
@@ -256,9 +285,31 @@ fun EndgameRoom(
         val arrive = remember { Animatable(if (reduceMotion) 1f else 0f) }
         LaunchedEffect(settled) { if (settled) arrive.animateTo(1f, tween(240)) }
         // The Marquee's names, stacked in the bay's top, take more of it than the head: the log gives way.
-        val marqueeUp = settled && reveal.said.isNotEmpty() && !reveal.showing && reveal.moment == null
         var marqueeClear by remember { mutableStateOf(0.dp) }
+        var marqueeInBay by remember { mutableStateOf(false) }
         var footHeight by remember { mutableStateOf(0.dp) }
+        // The sentence shares the bay with the play's controls, the credits and what stands at the foot.
+        val hasCredits = settled && reveal.said.isNotEmpty() && !reveal.showing && reveal.moment == null
+        val isPlay = form == EndgameForm.PLAY && log != null
+        var headHeight by remember { mutableStateOf(PLAY_HEAD) }
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val least = remember(told, people, ground, maxWidth, density) {
+            with(density) { told?.let { PersonalityWordsSet.least(it, people, ground, (maxWidth - 40.dp).roundToPx(), measurer, density).toDp() } }
+        }
+        val wordsPlace = least?.let {
+            PersonalityPlace.of(
+                bay = (frame.bayH - footHeight).value, strip = STRIP.value + if (hasCredits) marqueeClear.value else 0f, head = headHeight.value,
+                least = it.value, credits = hasCredits && marqueeInBay, offer = footHeight > 0.dp,
+            )
+        }
+        val footMost = when {
+            least == null -> frame.bayH
+            isPlay -> frame.bayH - headHeight - least
+            else -> frame.bayH - LIST_LEAST
+        }.coerceIn(minOf(PersonalityPlace.OFFER_LEAST.dp, frame.bayH), frame.bayH)
+        // On a page too short for both the credits step aside, and come back with the offer closed.
+        val marqueeUp = hasCredits && !(isPlay && said != null && marqueeInBay && wordsPlace?.overControls == true)
         val bayModifier = Modifier
             .offset(y = frame.bayY)
             .fillMaxWidth()
@@ -268,7 +319,7 @@ fun EndgameRoom(
 
         if (!settled) {
             bloomBoard(boardModifier)
-        } else if (form == EndgameForm.PLAY && log != null) {
+        } else if (isPlay && log != null) {
             PlayForm(
                 geometry, ground, log, rows, picks, words, people, dots, boardModifier, bayModifier, onStepTick,
                 clueRequest = clueRequest,
@@ -284,6 +335,10 @@ fun EndgameRoom(
                 chosenSpeed = chosenSpeed,
                 onChooseSpeed = chooseSpeed,
                 bayPeople = bayPeople,
+                said = said,
+                wordsPlace = wordsPlace,
+                placed = placed,
+                onHeadHeight = { headHeight = it },
             )
         } else {
             ListForm(
@@ -298,6 +353,8 @@ fun EndgameRoom(
                 reduceMotion = reduceMotion,
                 bayPeople = bayPeople,
                 owners = if (form == EndgameForm.LIST) owners.orEmpty() else emptyMap(),
+                said = said,
+                placed = placed,
             )
         }
         Box(boardModifier, content = boardOverlay)
@@ -310,9 +367,8 @@ fun EndgameRoom(
             )
         }
         // Never over the board: what does not fit in the bay scrolls in itself. An open word needs the bay.
-        val density = LocalDensity.current
         Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight).heightIn(max = frame.bayH)
+            Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight).heightIn(max = footMost)
                 .onSizeChanged { footHeight = with(density) { it.height.toDp() } },
         ) { if (openClue == null) foot() }
         EndgameActions(
@@ -338,7 +394,10 @@ fun EndgameRoom(
         }
         // The Marquee: the room's titles as credits in its head, once the reveal is not playing.
         if (marqueeUp) {
-            EndgameMarquee(reveal, people, ground, frame, Modifier.fillMaxWidth()) { marqueeClear = it }
+            EndgameMarquee(reveal, people, ground, frame, Modifier.fillMaxWidth()) { clear, inBay ->
+                marqueeClear = clear
+                marqueeInBay = inBay
+            }
         }
         if (settled) {
             TitlesRevealLayer(
@@ -382,6 +441,11 @@ private fun PlayForm(
     onChooseSpeed: (Double) -> Unit,
     /** The people the bay draws: plain on a quiet phone mid-reveal (ENDGAME.md ruling 52). */
     bayPeople: EndgamePeople = people,
+    /** What everyone was like, where it stands, and whose each square is for the light. */
+    said: PersonalitiesRoom? = null,
+    wordsPlace: PersonalityPlace? = null,
+    placed: Map<Int, String> = emptyMap(),
+    onHeadHeight: (Dp) -> Unit = {},
 ) {
     val stage = remember(log) { StageState(log) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -421,6 +485,30 @@ private fun PlayForm(
         }
     }
     SideEffect { onReactionCellChanged(target) }
+    // With a TV in the room, the play is the room's remote (RoomFollower over the follow fold).
+    val scope = rememberCoroutineScope()
+    val view = androidx.compose.ui.platform.LocalView.current
+    val follower = remember(controller, remote) {
+        remote?.let { r ->
+            RoomFollower(
+                me = r.me,
+                fp = crossy.store.endgame.sharedRows(rows).fingerprint,
+                kinds = RoomFollower.kinds(rows),
+                handle = controller.handle.asRemote(),
+                send = r.send,
+                // The play form never shows under Reduce Motion (the stepped list does), so this
+                // follower glides and plays.
+                reduceMotion = false,
+                nameOf = r.nameOf,
+                times = rows.map { it.t },
+                clueName = { w -> Copy.solve.clueName(number = w.num, direction = if (w.dir == crossy.party.WordDirection.Across) "across" else "down") },
+                schedule = { ms, block -> scope.launch { kotlinx.coroutines.delay(ms); block() } },
+                say = { line -> @Suppress("DEPRECATION") view.announceForAccessibility(line) },
+            )
+        }
+    }
+    val rests = controller.atFinish && detail == null && follower?.quiet != true
+    val light = said?.takeIf { rests }?.light(placed, people)
     EndgameBoard(
         geometry, ground, log, stage, people,
         boardModifier.pointerInput(controller) {
@@ -473,30 +561,9 @@ private fun PlayForm(
         },
         dots = dots,
         description = controller.boardLabel,
+        light = light,
     )
-    RestGlazeOver(restGlaze, stage, log, geometry, ground, letters, people, boardModifier, animate = true)
-    // With a TV in the room, the play is the room's remote (RoomFollower over the follow fold).
-    val scope = rememberCoroutineScope()
-    val view = androidx.compose.ui.platform.LocalView.current
-    val follower = remember(controller, remote) {
-        remote?.let { r ->
-            RoomFollower(
-                me = r.me,
-                fp = crossy.store.endgame.sharedRows(rows).fingerprint,
-                kinds = RoomFollower.kinds(rows),
-                handle = controller.handle.asRemote(),
-                send = r.send,
-                // The play form never shows under Reduce Motion (the stepped list does), so this
-                // follower glides and plays.
-                reduceMotion = false,
-                nameOf = r.nameOf,
-                times = rows.map { it.t },
-                clueName = { w -> Copy.solve.clueName(number = w.num, direction = if (w.dir == crossy.party.WordDirection.Across) "across" else "down") },
-                schedule = { ms, block -> scope.launch { kotlinx.coroutines.delay(ms); block() } },
-                say = { line -> @Suppress("DEPRECATION") view.announceForAccessibility(line) },
-            )
-        }
-    }
+    RestGlazeOver(restGlaze, stage, log, geometry, ground, letters, people, boardModifier, animate = true, light = light)
     DisposableEffect(follower) {
         onFollower(follower)
         onDispose { follower?.stop() }
@@ -507,7 +574,7 @@ private fun PlayForm(
         f.heard(r.now())
         r.frames.collect { f.heard(it) }
     }
-    PlayBay(controller, picks, words, bayPeople, ground, geometry.playableCellCount, onStepTick, bayModifier, follower, onChooseSpeed)
+    PlayBay(controller, picks, words, bayPeople, ground, geometry.playableCellCount, onStepTick, bayModifier, follower, onChooseSpeed, said, wordsPlace, onHeadHeight)
 }
 
 /** The remote's one line over the bar (iOS RoomRemote): who is showing which word, a tap opening it
@@ -630,6 +697,9 @@ private fun ListForm(
     bayPeople: EndgamePeople = people,
     /** Who put each square right first, for somebody without the keystrokes. */
     owners: Map<Int, String> = emptyMap(),
+    /** What everyone was like, and whose each square is for the light. */
+    said: PersonalitiesRoom? = null,
+    placed: Map<Int, String> = emptyMap(),
 ) {
     val stage = remember(log) { StageState(log) }
     val announce = rememberAnnouncer()
@@ -709,6 +779,16 @@ private fun ListForm(
         moments.firstOrNull { it.row == current }?.let { draw(it) }
     }
 
+    // One person's squares, on the finished board; a moment chosen or a word takes them off it.
+    val rests = current == moments.last().row && detail == null
+    val light = said?.takeIf { rests }?.light(placed, people)
+    val stood = remember { booleanArrayOf(false) }
+    LaunchedEffect(rests) {
+        if (stood[0] && !rests) said?.release()
+        stood[0] = rests
+    }
+    val wordsScroll = remember { PersonalityScroll() }
+    val pressWords = rememberPersonalityPress(said, wordsScroll)
     EndgameBoard(
         geometry, ground, log, stage, people,
         if (log == null) boardModifier else boardModifier.pointerInput(log) {
@@ -728,9 +808,11 @@ private fun ListForm(
         owners = owners,
         dots = dots,
         description = label,
+        light = light,
     )
-    RestGlazeOver(restGlaze, stage, log, geometry, ground, letters, people, boardModifier, animate = !reduceMotion)
-    Box(bayModifier) {
+    RestGlazeOver(restGlaze, stage, log, geometry, ground, letters, people, boardModifier, animate = !reduceMotion, light = light)
+    BoxWithConstraints(bayModifier) {
+        val wordsWidth = maxWidth - 40.dp
         val open = detail
         if (open == null) {
             if (showMoments) MomentsBay(
@@ -758,6 +840,19 @@ private fun ListForm(
                     }
                 },
                 foot = if (log == null) Copy.endgame.moments.replayKept else null,
+                head = said?.let { said ->
+                    {
+                        PersonalitiesView(
+                            said, bayPeople, ground, wordsWidth, tall = null, wordsScroll, enabled = true,
+                            onPress = { target ->
+                                // A person's squares are the finished board's.
+                                if (target is PersonalityTarget.Person && current != moments.last().row) choose(moments.last(), aloud = false)
+                                pressWords(target)
+                            },
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                        )
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         } else if (log != null) {
@@ -793,9 +888,15 @@ private fun RestGlazeOver(
     people: EndgamePeople,
     boardModifier: Modifier,
     animate: Boolean,
+    light: PersonalityLight?,
 ) {
     if (rest.empty) return
     val finished = stage.override == null && !stage.strong && (log == null || stage.pos >= log.count - 1e-9)
     val shown by androidx.compose.animation.core.animateFloatAsState(if (finished) 1f else 0f, tween(if (animate) 200 else 0))
-    RestKiln(rest, geometry, ground, people, letters, boardModifier.graphicsLayer { alpha = shown })
+    // While one person is lit the other tiles step away with their squares, one person's fading into another's
+    // as the board under them does. The animals stay.
+    Crossfade(light, boardModifier.graphicsLayer { alpha = shown }, tween(PersonalityLight.FADE_MS), label = "") { lit ->
+        RestKiln(remember(rest, lit) { RestScene(PersonalityLight.glazes(rest.tiles, lit), emptyList()) }, geometry, ground, people, letters, Modifier.fillMaxSize())
+    }
+    RestKiln(remember(rest) { RestScene(emptyList(), rest.animals) }, geometry, ground, people, letters, boardModifier.graphicsLayer { alpha = shown })
 }
