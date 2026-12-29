@@ -3,24 +3,37 @@
 // rotation never races between contexts; the popup only renders stored state and
 // asks for a fresh access token when it ingests.
 
-import type { Provider } from "./flow";
+import type { Provider, SignInMethod } from "./flow";
 
 export const AUTH_SIGN_IN = "crossy/auth/sign-in" as const;
 export const AUTH_SILENT_SIGN_IN = "crossy/auth/silent-sign-in" as const;
 export const AUTH_WEB_SIGNAL = "crossy/auth/web-signal" as const;
 export const AUTH_SIGN_OUT = "crossy/auth/sign-out" as const;
 export const AUTH_TOKEN = "crossy/auth/token" as const;
+/** The popup asks for the email page. Answered as AUTH_SIGN_IN is, once the tab is open. */
+export const AUTH_EMAIL_START = "crossy/auth/email-start" as const;
+/** The email page's content script asks whether a code from its tab is awaited: a boolean. */
+export const AUTH_EMAIL_STATE = "crossy/auth/email-state" as const;
+/** That script hands over an address and a code; answered with an EmailCodeResult. */
+export const AUTH_EMAIL_CODE = "crossy/auth/email-code" as const;
+
+/**
+ * How the sign-in with a code went, as the page words it. "rejected": wrong or too old, which GoTrue
+ * does not tell apart; another code may be tried. "ended": nothing is waiting for this tab's code.
+ */
+export type EmailCodeResult =
+  "ok" | "rejected" | "rate_limited" | "network" | "ended";
 
 /**
  * The account identity of the crossy.party web session, read by the content script
  * from the web app's stored session. NEVER a token: only the Supabase user id (the
- * alignment key), the OAuth provider (to steer the extension's sign-in to the same
+ * alignment key), how it signed in (to steer the extension's sign-in to the same
  * account), and a display name (to name the account in the popup). Present only for a
  * live web session signed in with a provider the extension can also use.
  */
 export interface WebIdentity {
   readonly userId: string;
-  readonly provider: Provider;
+  readonly provider: SignInMethod;
   readonly displayName: string;
 }
 

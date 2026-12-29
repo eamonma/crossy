@@ -1,4 +1,4 @@
-// The three GoTrue calls the extension makes, hand-rolled over fetch (DESIGN.md in
+// The GoTrue calls the extension makes, hand-rolled over fetch (DESIGN.md in
 // this app: no supabase-js). Every call sends the publishable key as the apikey
 // header; it is public by design, the same key the web client ships in /config.json.
 
@@ -54,6 +54,24 @@ export function exchangeCode(
     target,
     "/auth/v1/token?grant_type=pkce",
     { auth_code: authCode, code_verifier: codeVerifier },
+    fetchFn,
+  );
+}
+
+/**
+ * Trade an emailed one-time code for a token pair. No captcha: GoTrue asks for one on /otp, which
+ * sends the email, and never on /verify. It answers a wrong code and an old one alike.
+ */
+export function verifyEmailCode(
+  target: AuthTarget,
+  email: string,
+  code: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<GoTrueResult> {
+  return post(
+    target,
+    "/auth/v1/verify",
+    { type: "email", email, token: code },
     fetchFn,
   );
 }

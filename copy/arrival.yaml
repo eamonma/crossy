@@ -23,19 +23,18 @@ messages:
   arrival.welcome.continueWith:
     text: "{provider, select, apple {Continue with Apple} discord {Continue with Discord} hisbaan {Continue with Hisbaan} email {Continue with email} other {Continue}}"
     args: { provider: string }
-    note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup, which offers Discord and Apple.
+    note: Button that starts sign-in with one provider. Apple, Discord and Hisbaan are brand names; keep them as is. The email case signs in with a one-time code sent by email. Also the sign-in buttons in the browser extension's popup.
   arrival.welcome.anotherWay:
     text: Continue another way
-    platforms: [web, ios, android]
-    note: Quiet link under the sign-in buttons. It shows the other ways to sign in, Hisbaan and an email code.
+    note: Quiet link under the sign-in buttons, and in the browser extension's popup. It shows the other ways to sign in, Hisbaan and an email code.
   arrival.welcome.anotherWayTitle:
     text: Another way in
     platforms: [web, ios]
     note: Title of the sheet (iOS) or dialog (web) that lists the other ways to sign in.
   arrival.welcome.anotherWayHint:
     text: Sign in with Hisbaan, or get a one-time code by email.
-    platforms: [web]
-    note: Line under the title of the web dialog that lists the other ways to sign in. Hisbaan is a brand name.
+    platforms: [web, extension]
+    note: Line under the title of the web dialog that lists the other ways to sign in, and over the same two buttons in the browser extension's popup. Hisbaan is a brand name.
   arrival.welcome.signInFailed:
     text: Sign-in didn't finish. Try again.
     note: Shown on the sign-in screen, or in the browser extension's popup, when signing in with a provider failed or was cancelled. The buttons stay, so the person can try again.
@@ -122,8 +121,8 @@ messages:
     note: Label of the Send code button while the email is being sent.
   arrival.email.back:
     text: Back
-    platforms: [android]
-    note: Button under Send code that returns to the sign-in buttons.
+    platforms: [android, extension]
+    note: Button that returns to the first sign-in buttons. Under Send code on Android, under the other ways to sign in in the browser extension's popup.
   arrival.email.error.sendFailed:
     text: Couldn't send the code. Check the address and try again.
     platforms: [web, ios, android]

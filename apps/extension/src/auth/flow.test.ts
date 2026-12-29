@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildAuthorizeUrl, extractCode } from "./flow";
+import {
+  buildAuthorizeUrl,
+  extractCode,
+  isSignInMethod,
+  signInMethodOf,
+} from "./flow";
 
 const REDIRECT = "https://abcdefghijklmnop.chromiumapp.org/";
 
@@ -29,6 +34,29 @@ describe("buildAuthorizeUrl", () => {
       buildAuthorizeUrl("https://api.crossy.party", "apple", REDIRECT, "c"),
     );
     expect(url.searchParams.get("provider")).toBe("apple");
+  });
+});
+
+describe("provider names (the boundary with Supabase)", () => {
+  it("asks for Hisbaan by Supabase's id for it", () => {
+    const url = new URL(
+      buildAuthorizeUrl("https://api.crossy.party", "hisbaan", REDIRECT, "c"),
+    );
+    expect(url.searchParams.get("provider")).toBe("custom:hisbaan");
+  });
+
+  it("reads Supabase's names back as ours, and nothing else", () => {
+    expect(signInMethodOf("custom:hisbaan")).toBe("hisbaan");
+    expect(signInMethodOf("email")).toBe("email");
+    for (const other of ["hisbaan", "toString", "", null, undefined])
+      expect(signInMethodOf(other)).toBeNull();
+  });
+
+  it("accepts a stored name only when it is one of the four", () => {
+    for (const method of ["discord", "apple", "hisbaan", "email"])
+      expect(isSignInMethod(method)).toBe(true);
+    for (const other of ["custom:hisbaan", "toString", 1, null])
+      expect(isSignInMethod(other)).toBe(false);
   });
 });
 

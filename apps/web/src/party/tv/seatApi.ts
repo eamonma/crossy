@@ -24,6 +24,7 @@ export interface SeatGameView {
   readonly puzzle: ViewPuzzle;
   readonly session: { readonly ws: string };
   readonly name?: string | null;
+  readonly puzzleTitle?: string | null;
   readonly inviteCode?: string | null;
 }
 

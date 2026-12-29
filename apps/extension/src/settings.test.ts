@@ -14,6 +14,7 @@ import {
   requestOriginPermissions,
   requestPuzzleSitePermissions,
   selectPlayUrl,
+  signInOrigins,
 } from "./settings";
 
 afterEach(() => {
@@ -141,5 +142,26 @@ describe("loadBases", () => {
   it("a development build applies them", async () => {
     stubStorage();
     expect(await loadBases(true)).toEqual(stored.overrides);
+  });
+});
+
+describe("signInOrigins (one request inside the click)", () => {
+  const bases = {
+    apiBaseUrl: DEFAULT_API_BASE,
+    authBaseUrl: DEFAULT_AUTH_BASE,
+    publishableKey: DEFAULT_PUBLISHABLE_KEY,
+  };
+
+  it("asks for the two servers, and for the page's site too when it is email", () => {
+    for (const method of ["discord", "apple", "hisbaan"] as const)
+      expect(signInOrigins(method, bases)).toEqual([
+        DEFAULT_AUTH_BASE,
+        DEFAULT_API_BASE,
+      ]);
+    expect(signInOrigins("email", bases)).toEqual([
+      DEFAULT_AUTH_BASE,
+      DEFAULT_API_BASE,
+      "https://crossy.party",
+    ]);
   });
 });

@@ -75,9 +75,17 @@
   }
 
   // src/auth/flow.ts
+  var SUPABASE_PROVIDER = {
+    discord: "discord",
+    apple: "apple",
+    hisbaan: "custom:hisbaan"
+  };
+  function isSignInMethod(value) {
+    return value === "email" || typeof value === "string" && Object.hasOwn(SUPABASE_PROVIDER, value);
+  }
   function buildAuthorizeUrl(authBaseUrl, provider, redirectUri, codeChallenge) {
     const params = new URLSearchParams({
-      provider,
+      provider: SUPABASE_PROVIDER[provider],
       redirect_to: redirectUri,
       code_challenge: codeChallenge,
       code_challenge_method: "s256"
@@ -132,6 +140,14 @@
       target,
       "/auth/v1/token?grant_type=pkce",
       { auth_code: authCode, code_verifier: codeVerifier },
+      fetchFn
+    );
+  }
+  function verifyEmailCode(target, email2, code, fetchFn = fetch) {
+    return post(
+      target,
+      "/auth/v1/verify",
+      { type: "email", email: email2, token: code },
       fetchFn
     );
   }
@@ -197,9 +213,9 @@
       const value = meta[key];
       if (typeof value === "string" && value.trim() !== "") return value;
     }
-    const email = typeof user["email"] === "string" ? user["email"] : "";
-    if (email !== "" && !email.endsWith(APPLE_PRIVATE_RELAY_SUFFIX)) {
-      const local = email.split("@")[0];
+    const email2 = typeof user["email"] === "string" ? user["email"] : "";
+    if (email2 !== "" && !email2.endsWith(APPLE_PRIVATE_RELAY_SUFFIX)) {
+      const local = email2.split("@")[0];
       if (local !== void 0 && local !== "") return local;
     }
     return common.someone;
@@ -220,14 +236,14 @@
       return null;
     }
     const user = typeof r["user"] === "object" && r["user"] !== null ? r["user"] : {};
-    const email = typeof user["email"] === "string" ? user["email"] : null;
+    const email2 = typeof user["email"] === "string" ? user["email"] : null;
     const userId = typeof user["id"] === "string" ? user["id"] : null;
     return {
       accessToken,
       refreshToken,
       expiresAt,
       userId,
-      email,
+      email: email2,
       displayName: displayNameOf(user)
     };
   }
@@ -251,6 +267,13 @@
       get: (key) => chrome.storage.local.get(key),
       set: (items) => chrome.storage.local.set(items),
       remove: (key) => chrome.storage.local.remove(key)
+    };
+  }
+  function chromeSessionArea() {
+    return {
+      get: (key) => chrome.storage.session.get(key),
+      set: (items) => chrome.storage.session.set(items),
+      remove: (key) => chrome.storage.session.remove(key)
     };
   }
   async function loadSession(area2) {
@@ -282,7 +305,7 @@
     if (typeof raw !== "object" || raw === null) return null;
     const w = raw;
     if (typeof w.userId !== "string" || w.userId === "") return null;
-    if (w.provider !== "discord" && w.provider !== "apple") return null;
+    if (!isSignInMethod(w.provider)) return null;
     if (typeof w.displayName !== "string") return null;
     return { userId: w.userId, provider: w.provider, displayName: w.displayName };
   }
@@ -387,6 +410,174 @@
     }
   };
 
+  // src/settings.ts
+  var DEFAULT_API_BASE = "https://rest.crossy.party";
+  var DEFAULT_AUTH_BASE = "https://api.crossy.party";
+  var WEB_ORIGIN = "https://crossy.party";
+  function playIntentUrl(puzzleId) {
+    return `${WEB_ORIGIN}/puzzles?play=${encodeURIComponent(puzzleId)}`;
+  }
+  function appPlayUrl(puzzleId) {
+    return `crossy://play/${encodeURIComponent(puzzleId)}`;
+  }
+  function selectPlayUrl(userAgent) {
+    return /iP(hone|ad|od)/.test(userAgent) ? appPlayUrl : playIntentUrl;
+  }
+  var AUTH_CALLBACK_URL = `${WEB_ORIGIN}/auth/ext/callback`;
+  var EMAIL_PAGE_URL = `${WEB_ORIGIN}/auth/ext/email`;
+  var DEFAULT_PUBLISHABLE_KEY = "sb_publishable_Ms9_XHXO1KwRAbtxM0JrSA_drJ0r7Pd";
+  var OVERRIDES_KEY = "overrides";
+  async function loadOverrides() {
+    const stored = await chrome.storage.local.get(OVERRIDES_KEY);
+    const raw = stored[OVERRIDES_KEY];
+    if (typeof raw !== "object" || raw === null) return {};
+    const { apiBaseUrl, authBaseUrl, publishableKey } = raw;
+    const overrides = {};
+    if (typeof apiBaseUrl === "string" && apiBaseUrl !== "")
+      overrides.apiBaseUrl = apiBaseUrl;
+    if (typeof authBaseUrl === "string" && authBaseUrl !== "")
+      overrides.authBaseUrl = authBaseUrl;
+    if (typeof publishableKey === "string" && publishableKey !== "")
+      overrides.publishableKey = publishableKey;
+    return overrides;
+  }
+  async function loadBases(dev) {
+    const overrides = dev ? await loadOverrides() : {};
+    return {
+      apiBaseUrl: overrides.apiBaseUrl ?? DEFAULT_API_BASE,
+      authBaseUrl: overrides.authBaseUrl ?? DEFAULT_AUTH_BASE,
+      publishableKey: overrides.publishableKey ?? DEFAULT_PUBLISHABLE_KEY
+    };
+  }
+  function originPattern(baseUrl) {
+    const parsed = new URL(baseUrl);
+    return `${parsed.protocol}//${parsed.hostname}/*`;
+  }
+
+  // src/auth/email.ts
+  var ATTEMPT_KEY = "emailAttempt";
+  var ATTEMPT_TTL_MS = 60 * 60 * 1e3;
+  var MAX_EMAIL = 320;
+  var CODE = /^\d{6,10}$/;
+  async function loadAttempt(area2, nowMs) {
+    const raw = (await area2.get(ATTEMPT_KEY))[ATTEMPT_KEY];
+    if (typeof raw !== "object" || raw === null) return null;
+    const { tabId, startedAtMs } = raw;
+    if (typeof tabId !== "number" || typeof startedAtMs !== "number") return null;
+    return nowMs - startedAtMs <= ATTEMPT_TTL_MS ? { tabId, startedAtMs } : null;
+  }
+  function emailPageTab(sender) {
+    if (sender.frameId !== 0 || sender.url === void 0) return null;
+    let url;
+    try {
+      url = new URL(sender.url);
+    } catch {
+      return null;
+    }
+    if (`${url.origin}${url.pathname}` !== EMAIL_PAGE_URL) return null;
+    return sender.tab?.id ?? null;
+  }
+  var EmailSignIn = class {
+    constructor(deps) {
+      this.deps = deps;
+    }
+    deps;
+    /** The page may ask before the tab it is in is on record; everyone waits for that. */
+    starting = Promise.resolve();
+    delivering = false;
+    /** Open the page and wait for its code. A page already waiting comes forward instead: it may hold
+     *  an address whose code is on its way, and it keeps that across the reload. */
+    start() {
+      const started = this.starting.then(() => this.open());
+      this.starting = started.catch(() => void 0);
+      return started;
+    }
+    async open() {
+      const { attempts, openTab, showTab, nowMs } = this.deps;
+      const now = await loadAttempt(attempts, nowMs());
+      let tabId = now?.tabId;
+      if (tabId === void 0 || !await showTab(tabId, EMAIL_PAGE_URL))
+        tabId = await openTab(EMAIL_PAGE_URL).catch(() => void 0);
+      if (tabId === void 0) {
+        await attempts.remove(ATTEMPT_KEY);
+        return { ok: false, reason: "failed" };
+      }
+      const attempt = { tabId, startedAtMs: nowMs() };
+      await attempts.set({ [ATTEMPT_KEY]: attempt });
+      return { ok: true };
+    }
+    async current() {
+      await this.starting;
+      return loadAttempt(this.deps.attempts, this.deps.nowMs());
+    }
+    /** Whether any code is awaited. */
+    async waiting() {
+      return await this.current() !== null;
+    }
+    /** Whether a code is awaited from this sender. */
+    async awaits(sender) {
+      const tabId = emailPageTab(sender);
+      return tabId !== null && (await this.current())?.tabId === tabId;
+    }
+    /** Stop waiting: another sign-in took over. */
+    async cancel() {
+      await this.starting;
+      await this.deps.attempts.remove(ATTEMPT_KEY);
+    }
+    /** A closed tab gives up, unless its code is already being checked: that one was sent. */
+    async tabClosed(tabId) {
+      if (this.delivering) return;
+      if ((await this.current())?.tabId === tabId) await this.cancel();
+    }
+    /**
+     * Check the code the page handed over and, if it is good, keep the session and stop waiting. Any
+     * other answer leaves the attempt as it was, so the person can correct the code or ask for another.
+     */
+    async deliver(sender, email2, code) {
+      if (this.delivering) return "ended";
+      this.delivering = true;
+      try {
+        const attempt = await this.current();
+        if (attempt === null || emailPageTab(sender) !== attempt.tabId)
+          return "ended";
+        if (typeof email2 !== "string" || email2 === "" || email2.length > MAX_EMAIL)
+          return "rejected";
+        if (typeof code !== "string" || !CODE.test(code)) return "rejected";
+        return await this.verify(attempt, email2, code);
+      } finally {
+        this.delivering = false;
+      }
+    }
+    async verify(attempt, email2, code) {
+      const { attempts, sessions, nowMs, fetchFn, onSignedIn } = this.deps;
+      const target = await this.deps.target();
+      const result = await verifyEmailCode(target, email2, code, fetchFn);
+      if (!result.ok) {
+        const { status } = result;
+        warnDiagnostic("emailSignIn", { step: "verify", status });
+        if (status === null || status >= 500) return "network";
+        return status === 429 ? "rate_limited" : "rejected";
+      }
+      const session = sessionFromTokenResponse(
+        result.body,
+        Math.floor(nowMs() / 1e3)
+      );
+      if (session === null) {
+        warnDiagnostic("emailSignIn", { step: "session" });
+        return "rejected";
+      }
+      const now = await loadAttempt(attempts, attempt.startedAtMs);
+      if (now?.tabId !== attempt.tabId) {
+        await revokeSession(target, session.accessToken, fetchFn);
+        return "ended";
+      }
+      await saveSession(session, sessions);
+      await attempts.remove(ATTEMPT_KEY);
+      onSignedIn(session, attempt.tabId);
+      return "ok";
+    }
+  };
+
   // src/auth/launcher.ts
   function identityLauncher(identity) {
     return {
@@ -422,6 +613,9 @@
   var AUTH_WEB_SIGNAL = "crossy/auth/web-signal";
   var AUTH_SIGN_OUT = "crossy/auth/sign-out";
   var AUTH_TOKEN = "crossy/auth/token";
+  var AUTH_EMAIL_START = "crossy/auth/email-start";
+  var AUTH_EMAIL_STATE = "crossy/auth/email-state";
+  var AUTH_EMAIL_CODE = "crossy/auth/email-code";
 
   // src/auth/refresh.ts
   async function refreshStoredSession(deps) {
@@ -444,6 +638,10 @@
   }
 
   // src/auth/silent.ts
+  function silentProviderFor(web) {
+    if (web === null) return "discord";
+    return web.provider === "email" ? null : web.provider;
+  }
   var SilentSignIn = class {
     constructor(deps) {
       this.deps = deps;
@@ -458,7 +656,7 @@
     }
     async once() {
       try {
-        if (this.deps.interactiveInFlight()) return { ok: false };
+        if (await this.deps.interactiveInFlight()) return { ok: false };
         if (await this.deps.alreadySignedIn()) return { ok: false };
         return await this.deps.attempt();
       } catch {
@@ -478,49 +676,6 @@
   var PILL_SHOW = "crossy/pill/show";
   var PILL_ASK = "crossy/pill/ask";
   var PILL_HELD = "crossy/pill/held";
-
-  // src/settings.ts
-  var DEFAULT_API_BASE = "https://rest.crossy.party";
-  var DEFAULT_AUTH_BASE = "https://api.crossy.party";
-  var WEB_ORIGIN = "https://crossy.party";
-  function playIntentUrl(puzzleId) {
-    return `${WEB_ORIGIN}/puzzles?play=${encodeURIComponent(puzzleId)}`;
-  }
-  function appPlayUrl(puzzleId) {
-    return `crossy://play/${encodeURIComponent(puzzleId)}`;
-  }
-  function selectPlayUrl(userAgent) {
-    return /iP(hone|ad|od)/.test(userAgent) ? appPlayUrl : playIntentUrl;
-  }
-  var AUTH_CALLBACK_URL = `${WEB_ORIGIN}/auth/ext/callback`;
-  var DEFAULT_PUBLISHABLE_KEY = "sb_publishable_Ms9_XHXO1KwRAbtxM0JrSA_drJ0r7Pd";
-  var OVERRIDES_KEY = "overrides";
-  async function loadOverrides() {
-    const stored = await chrome.storage.local.get(OVERRIDES_KEY);
-    const raw = stored[OVERRIDES_KEY];
-    if (typeof raw !== "object" || raw === null) return {};
-    const { apiBaseUrl, authBaseUrl, publishableKey } = raw;
-    const overrides = {};
-    if (typeof apiBaseUrl === "string" && apiBaseUrl !== "")
-      overrides.apiBaseUrl = apiBaseUrl;
-    if (typeof authBaseUrl === "string" && authBaseUrl !== "")
-      overrides.authBaseUrl = authBaseUrl;
-    if (typeof publishableKey === "string" && publishableKey !== "")
-      overrides.publishableKey = publishableKey;
-    return overrides;
-  }
-  async function loadBases(dev) {
-    const overrides = dev ? await loadOverrides() : {};
-    return {
-      apiBaseUrl: overrides.apiBaseUrl ?? DEFAULT_API_BASE,
-      authBaseUrl: overrides.authBaseUrl ?? DEFAULT_AUTH_BASE,
-      publishableKey: overrides.publishableKey ?? DEFAULT_PUBLISHABLE_KEY
-    };
-  }
-  function originPattern(baseUrl) {
-    const parsed = new URL(baseUrl);
-    return `${parsed.protocol}//${parsed.hostname}/*`;
-  }
 
   // src/pill/play-handler.ts
   async function handlePlayRequest(envelope, deps) {
@@ -584,7 +739,6 @@
   var ext = typeof browser === "undefined" ? chrome : browser;
   var REFRESH_ALARM = "crossy/auth/refresh";
   var LEGACY_SETTINGS_KEY = "settings";
-  var SILENT_PROVIDER = "discord";
   var area = chromeLocalArea();
   var AUTH_TAB_TIMEOUT_MS = 5 * 6e4;
   var pending = new PendingCaptures();
@@ -651,9 +805,39 @@
     crypto.getRandomValues(out);
   }
   var interactiveInFlight = false;
+  var EMAIL_TAB_LINGER_MS = 1200;
+  var EMAIL_VERIFY_TIMEOUT_MS = 2e4;
+  var email = new EmailSignIn({
+    attempts: chromeSessionArea(),
+    sessions: area,
+    target: authTarget,
+    openTab: async (url) => (await ext.tabs.create({ url })).id,
+    showTab: async (tabId, url) => {
+      try {
+        const tab = await ext.tabs.update(tabId, { active: true, url });
+        if (tab === void 0) return false;
+        await ext.windows?.update(tab.windowId, { focused: true });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    nowMs: () => Date.now(),
+    fetchFn: (input, init) => fetch(input, {
+      ...init,
+      signal: AbortSignal.timeout(EMAIL_VERIFY_TIMEOUT_MS)
+    }),
+    onSignedIn: (session, tabId) => {
+      armAlarm(session.expiresAt);
+      setTimeout(() => {
+        ext.tabs.remove(tabId).catch(() => void 0);
+      }, EMAIL_TAB_LINGER_MS);
+    }
+  });
   async function signIn(provider) {
     interactiveInFlight = true;
     try {
+      await email.cancel();
       const result = await runPkceAttempt(provider, {
         target: await authTarget(),
         area,
@@ -673,11 +857,12 @@
     }
   }
   var silent = new SilentSignIn({
-    interactiveInFlight: () => interactiveInFlight,
+    interactiveInFlight: async () => interactiveInFlight || await email.waiting(),
     alreadySignedIn: async () => await loadSession(area) !== null,
     attempt: async () => {
-      const web = await loadWebIdentity(area);
-      const result = await runPkceAttempt(web?.provider ?? SILENT_PROVIDER, {
+      const provider = silentProviderFor(await loadWebIdentity(area));
+      if (provider === null) return { ok: false };
+      const result = await runPkceAttempt(provider, {
         target: await authTarget(),
         area,
         redirectUri: launcher.redirectUri,
@@ -758,6 +943,19 @@
       void signIn(provider).then(sendResponse);
       return true;
     }
+    if (type === AUTH_EMAIL_START) {
+      void email.start().then(sendResponse);
+      return true;
+    }
+    if (type === AUTH_EMAIL_STATE) {
+      void email.awaits(sender).then(sendResponse);
+      return true;
+    }
+    if (type === AUTH_EMAIL_CODE) {
+      const handed = message;
+      void email.deliver(sender, handed.email, handed.code).then(sendResponse);
+      return true;
+    }
     if (type === AUTH_SILENT_SIGN_IN) {
       void silent.run().then(sendResponse);
       return true;
@@ -784,6 +982,7 @@
   });
   ext.tabs.onRemoved.addListener((tabId) => {
     pending.cancel(tabId);
+    void email.tabClosed(tabId);
   });
   async function rearm() {
     const session = await loadSession(area);
