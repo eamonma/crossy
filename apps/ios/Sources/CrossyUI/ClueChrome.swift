@@ -62,6 +62,10 @@ struct ClueChrome: View {
     var marks: [String: AskMark] = [:]
     /// The named action that opens a clue's menu, for VoiceOver (A5). Nil where nobody can be asked.
     var asking: ClueAsking? = nil
+    /// Done with a clue somebody asked about (A26).
+    var onDismissAsk: (ClueEntry) -> Void = { _ in }
+    /// The end of the bar that the line about an ask has once it is small (A25): the clue's words keep clear.
+    var askReserve: CGFloat = 0
 
     @State private var dragBase: CGFloat = 0
     @State private var isDragActive = false
@@ -137,7 +141,7 @@ struct ClueChrome: View {
         .overlay(alignment: .topTrailing) {
             if let current, let mark = marks[current.id], !yieldsToLine {
                 AskBarMark(mark: mark, clue: current)
-                    .offset(x: -14, y: -AskBarMark.diameter / 2)
+                    .offset(x: -14 - askReserve, y: -AskBarMark.diameter / 2)
                     .transition(.opacity)
             }
         }
@@ -180,7 +184,7 @@ struct ClueChrome: View {
     private var openHeaderHeight: CGFloat {
         guard unrolls, let current else { return morph.rest.height }
         let measured = ClueSlotContent.measuredLines(
-            current, scale: slotType, labelColumn: labelColumn, slotWidth: morph.rest.width)
+            current, scale: slotType, labelColumn: labelColumn, slotWidth: morph.rest.width - askReserve)
         let step = ClueSlotType.openStep(
             scale: slotType, linesAtRegular: measured.regular, linesAtSmall: measured.small)
         let lines = ClueSlotType.shownLines(
@@ -224,7 +228,8 @@ struct ClueChrome: View {
             ZStack {
                 ClueSlotContent(
                     ground: ground, current: current, deviceClass: deviceClass,
-                    slotType: slotType, labelColumn: labelColumn, slotSize: slotSize,
+                    slotType: slotType, labelColumn: labelColumn,
+                    slotSize: CGSize(width: slotSize.width - askReserve, height: slotSize.height),
                     // Open over the keys, the header shows the clue in full
                     // (17.4); at rest the slot keeps its own steps.
                     expanded: open && unrolls
@@ -297,7 +302,9 @@ struct ClueChrome: View {
     /// One direction's heading and rows (ClueListSection, shared with the endgame room's
     /// sheet). A row lands the cursor and pours the list back.
     private func section(title: String, rows: [ClueBrowserList.Row]) -> some View {
-        ClueListSection(ground: ground, title: title, rows: rows, marks: marks, asking: asking) { clue in
+        ClueListSection(
+            ground: ground, title: title, rows: rows, marks: marks, asking: asking, onDismissAsk: onDismissAsk
+        ) { clue in
             onJump(clue)
             settle(open: false)
         }
@@ -539,7 +546,7 @@ struct ClueSlotContent: View {
     }
 
     /// The slot's side air: the text column is the slot's width less this twice.
-    static let horizontalPadding: CGFloat = 16
+    nonisolated static let horizontalPadding: CGFloat = 16
 
     private var textWidth: CGFloat {
         max(0, slotSize.width - Self.horizontalPadding * 2)

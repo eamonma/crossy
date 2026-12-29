@@ -8,13 +8,23 @@ import SwiftUI
 
 /// Up to three faces leaning on each other, the latest in front, and then a number.
 struct AskFaces: View {
+    /// How far each face goes under the one before, and the number's size, as parts of a face.
+    nonisolated static let lean: CGFloat = 0.32
+    nonisolated static let number: CGFloat = 0.55
+
     let mark: AskMark
     let diameter: CGFloat
     @Environment(\.gridGround) private var ground
 
+    nonisolated static func width(of mark: AskMark, diameter: CGFloat) -> CGFloat {
+        let faces = diameter * (1 + CGFloat(mark.shown.count - 1) * (1 - lean))
+        guard mark.more > 0 else { return faces }
+        return faces + 4 + ClueSlotMeasure.labelWidth(Copy.room.overflow(count: mark.more), size: diameter * number)
+    }
+
     var body: some View {
         HStack(spacing: 4) {
-            HStack(spacing: -diameter * 0.32) {
+            HStack(spacing: -diameter * Self.lean) {
                 ForEach(Array(mark.shown.enumerated()), id: \.element.userId) { index, person in
                     RosterPuckView(member: person, ground: ground, diameter: diameter)
                         .zIndex(Double(-index))
@@ -22,7 +32,7 @@ struct AskFaces: View {
             }
             if mark.more > 0 {
                 Text(verbatim: Copy.room.overflow(count: mark.more))
-                    .font(.system(size: diameter * 0.55, weight: .semibold))
+                    .font(.system(size: diameter * Self.number, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(ground.crewQuiet)
             }
@@ -47,6 +57,38 @@ struct AskRowNote: View {
         }
         .padding(.top, 5)
         .accessibilityHidden(true)
+    }
+}
+
+/// The way to be done with a marked clue in the list (A26): a × at the row's end, the mark swiped off to the
+/// side, and by name for VoiceOver.
+struct AskRowClose: ViewModifier {
+    static let width: CGFloat = 44
+
+    let clue: ClueEntry
+    let isMarked: Bool
+    @Binding var x: CGFloat
+    let onDismiss: () -> Void
+
+    func body(content: Content) -> some View {
+        if isMarked {
+            content
+                .accessibilityAction(
+                    named: Text(verbatim: Copy.asking.dismiss.clue(label: clue.spokenName)), onDismiss
+                )
+                .overlay(alignment: .bottomTrailing) {
+                    CrewCloseButton(label: Copy.asking.dismiss.clue(label: clue.spokenName), action: onDismiss)
+                        .padding(.trailing, 8)
+                        // The row has it by name.
+                        .accessibilityHidden(true)
+                }
+                .crewSwipeOff($x) {
+                    onDismiss()
+                    x = 0
+                }
+        } else {
+            content
+        }
     }
 }
 

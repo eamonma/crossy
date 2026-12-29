@@ -24,7 +24,7 @@ public struct CrewBanner: View {
             switch crews.overTabs {
             case .message(let message):
                 CrewLine(
-                    text: message.text, onUndo: message.undo.map { id in { Task { await crews.undo(id) } } },
+                    text: message.text, onUndo: undo(of: message),
                     onHeld: crews.holdMessage, onAway: crews.dismissMessage
                 )
                 .id(message)
@@ -35,6 +35,11 @@ public struct CrewBanner: View {
         }
         .padding(.horizontal, 16).padding(.bottom, 8)
         .animation(CrewMotion.settle(reduceMotion), value: crews.overTabs)
+    }
+
+    private func undo(of message: CrewMessage) -> (() -> Void)? {
+        if message.lent != nil { return crews.undoLent }
+        return message.undo.map { id in { Task { await crews.undo(id) } } }
     }
 
     @ViewBuilder

@@ -1047,6 +1047,13 @@ struct ArrivalRootView: View {
                 model.crews.say(line, isFailure: isFailure)
             }
         }
+        model.asks.sayUndo = { [crews = model.crews] line, undo, gone in
+            crews.say(line, for: AskHomeModel.undoSeconds, undo: undo, gone: gone)
+        }
+        model.asks.unsay = { [crews = model.crews] in crews.unsayLent() }
+        model.asks.onUnheard = { [openRoom = model.openRoom] gameId, clue in
+            if openRoom.gameId == gameId { openRoom.asks?.release(dismissed: clue) }
+        }
         model.asks.onRead = { rooms in notifications.asksWait(in: rooms) }
         model.asks.onMuted = { gameId, muted in
             if model.openRoom.gameId == gameId { model.openRoom.asks?.wasMuted(muted) }
@@ -1060,6 +1067,14 @@ struct ArrivalRootView: View {
                 askedAbout = nil
                 asks.onMuted = { [weak home = model.asks] in home?.wasMuted($0, in: gameId) }
                 asks.onVisited = { [weak home = model.asks] in home?.visited($0, askedAt: $1, in: gameId) }
+                asks.hold(dismissed: model.asks.dismissals(in: gameId))
+                asks.onDismissed = { [weak home = model.asks] clue, askedAt in
+                    if let askedAt {
+                        home?.holdDismissed(clue, askedAt: askedAt, in: gameId)
+                    } else {
+                        home?.releaseDismissed(clue, in: gameId)
+                    }
+                }
                 model.openRoom.opened(gameId, asks)
                 notifications.takeAwayAsks(in: gameId)
             },

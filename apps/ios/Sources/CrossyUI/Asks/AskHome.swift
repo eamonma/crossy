@@ -19,6 +19,8 @@ public protocol AskHomePort: Sendable {
     /// `POST /games/{id}/asks/join`.
     func join(_ gameId: String) async -> Result<Void, ArrivalFailure>
     func mute(_ muted: Bool, in gameId: String) async -> Bool
+    /// `POST /games/{id}/asks/dismissed`. Whether it arrived.
+    func dismissed(_ clue: ClueName, askedAt: String, in gameId: String) async -> Bool
 }
 
 @MainActor
@@ -33,9 +35,16 @@ public final class AskHomeModel {
     @ObservationIgnored public var onOpen: (_ gameId: String, _ clue: ClueName) -> Void = { _, _ in }
     /// One line over the page, for a press that came to nothing.
     @ObservationIgnored public var say: (_ line: String, _ isFailure: Bool) -> Void = { _, _ in }
+    /// The one line with Undo beside it, for eight seconds. `gone` is called once, as it goes by any way but Undo.
+    @ObservationIgnored public var sayUndo:
+        (_ line: String, _ undo: @escaping () -> Void, _ gone: @escaping () -> Void) -> Void = { _, _, gone in gone() }
+    /// Takes that line away.
+    @ObservationIgnored public var unsay: () -> Void = {}
     /// The rooms something waits in, each time they are read: a notification of any other is out of date.
     @ObservationIgnored public var onRead: (Set<String>) -> Void = { _ in }
     @ObservationIgnored public var onMuted: (_ gameId: String, _ muted: Bool) -> Void = { _, _ in }
+    /// The server did not hear that a clue was dismissed, for the room that is open to have as well.
+    @ObservationIgnored public var onUnheard: (_ gameId: String, _ clue: ClueName) -> Void = { _, _ in }
 
     /// The page is scrolled to its top.
     @ObservationIgnored var isAtTop = true { didSet { if isAtTop, !oldValue { settle() } } }
@@ -43,11 +52,19 @@ public final class AskHomeModel {
     @ObservationIgnored private let port: any AskHomePort
     @ObservationIgnored private let clock: () -> TimeInterval
     @ObservationIgnored private let sleep: @MainActor (Double) async throws -> Void
-    @ObservationIgnored private var latest: [AskedRoom] = []
+    /// As it was last read.
+    @ObservationIgnored private var listed: [AskedRoom] = []
+    /// What is to be drawn of it, and is once nothing moves under a finger.
+    private var latest: [AskedRoom] { standing(listed) }
     @ObservationIgnored private var tag: String?
     /// The clues the reader has been on in each room, with the latest ask of each: a read that was out as they
     /// left the room still has it.
     @ObservationIgnored private var visits: [String: [ClueName: String]] = [:]
+    /// The clues they are done with in each room, with the latest ask of each: a read has them until the server
+    /// does.
+    @ObservationIgnored private var dismissed: [String: [ClueName: String]] = [:]
+    /// The room that Undo still brings back, and what was dismissed of it before.
+    @ObservationIgnored private var held: Held?
     @ObservationIgnored private var pressedAt: TimeInterval = -.infinity
     @ObservationIgnored private var isHome = false
     @ObservationIgnored private var isFront = false
@@ -57,6 +74,14 @@ public final class AskHomeModel {
     @ObservationIgnored private var looking: Task<Void, Never>?
     @ObservationIgnored private var settling: Task<Void, Never>?
 
+    private struct Held {
+        let gameId: String
+        let clues: [ClueName: String]
+        let before: [ClueName: String]
+    }
+
+    /// How long the line with Undo stands.
+    public static let undoSeconds = AskDismissal.undoSeconds
     /// Between two reads while a person looks at home.
     static let every = 30.0
     /// After a finger, before anything moves under it.
@@ -78,7 +103,9 @@ public final class AskHomeModel {
         guard isSignedIn != self.isSignedIn else { return }
         self.isSignedIn = isSignedIn
         if !isSignedIn {
-            (rooms, latest, tag, busy, hasRead, visits) = ([], [], nil, [], false, [:])
+            (rooms, listed, tag, busy, hasRead, visits) = ([], [], nil, [], false, [:])
+            (held, dismissed) = (nil, [:])
+            unsay()
             reading += 1
         }
         look()
@@ -87,12 +114,15 @@ public final class AskHomeModel {
     public func stand(atHome isHome: Bool) {
         guard isHome != self.isHome else { return }
         self.isHome = isHome
+        if !isHome { sendDismissed() }
         look()
     }
 
     public func inFront(_ isFront: Bool) {
         guard isFront != self.isFront else { return }
         self.isFront = isFront
+        // It may not be back, so nothing is left to undo.
+        if !isFront { sendDismissed() }
         look()
     }
 
@@ -118,7 +148,7 @@ public final class AskHomeModel {
         guard let answer = await port.asks(tag: tag), mine == reading, case .asks(let all, let tag) = answer
         else { return }
         self.tag = tag
-        latest = unvisited(all.rooms)
+        listed = all.rooms
         onRead(Set(latest.map(\.face.gameId)))
         settle()
         hasRead = true
@@ -127,14 +157,18 @@ public final class AskHomeModel {
     /// They have been on a clue in the room, and what was asked about it as it stood filled in is over (A13).
     public func visited(_ clue: ClueName, askedAt: String, in gameId: String) {
         visits[gameId, default: [:]][clue] = askedAt
-        rooms = unvisited(rooms)
-        latest = unvisited(latest)
+        rooms = standing(rooms)
     }
 
-    private func unvisited(_ rooms: [AskedRoom]) -> [AskedRoom] {
+    /// Without what the reader has been to or is done with.
+    private func standing(_ rooms: [AskedRoom]) -> [AskedRoom] {
         rooms.compactMap { room in
             let been = visits[room.face.gameId] ?? [:]
-            let left = room.asks.filter { ask in !(been[ask.clue].map(ask.isGone) ?? false) }
+            let done = dismissed[room.face.gameId] ?? [:]
+            let left = room.asks.filter { ask in
+                !(been[ask.clue].map(ask.isGone(visited:)) ?? false)
+                    && !(done[ask.clue].map(ask.isGone(dismissed:)) ?? false)
+            }
             return left.isEmpty ? nil : room.with(left)
         }
     }
@@ -142,10 +176,11 @@ public final class AskHomeModel {
     /// What was read is drawn, unless that would move the page under a finger.
     private func settle() {
         settling?.cancel()
-        guard rooms != latest else { return }
+        let next = latest
+        guard rooms != next else { return }
         let isLookedAt = isHome && isFront && hasRead
         let isStill = clock() - pressedAt >= Self.stillness
-        guard isLookedAt, !(isAtTop && isStill) else { return rooms = latest }
+        guard isLookedAt, !(isAtTop && isStill) else { return rooms = next }
         guard isAtTop else { return }
         settling = Task { [weak self, sleep] in
             guard (try? await sleep(Self.stillness)) != nil, !Task.isCancelled else { return }
@@ -172,6 +207,68 @@ public final class AskHomeModel {
         await read()
     }
 
+    // MARK: - Dismissing (A26)
+
+    /// Done with everything that waits in a room. It is gone at once, and the server hears once the line with
+    /// Undo has gone.
+    func dismiss(_ room: AskedRoom) {
+        sendDismissed()
+        let gameId = room.face.gameId
+        let before = dismissed[gameId] ?? [:]
+        let clues = AskDismissal.latest(room.asks)
+        guard !clues.isEmpty else { return }
+        held = Held(gameId: gameId, clues: clues, before: before)
+        dismissed[gameId] = before.merging(clues) { $1 }
+        rooms = standing(rooms)
+        sayUndo(
+            AskWords.dismissed(Array(clues.keys)), { [weak self] in self?.bringBack() },
+            { [weak self] in self?.commitDismissed(gameId, clues) })
+    }
+
+    private func bringBack() {
+        guard let held else { return }
+        self.held = nil
+        dismissed[held.gameId] = held.before
+        rooms = latest
+    }
+
+    private func sendDismissed() {
+        guard let held else { return }
+        commitDismissed(held.gameId, held.clues)
+        unsay()
+    }
+
+    private func commitDismissed(_ gameId: String, _ clues: [ClueName: String]) {
+        guard held?.gameId == gameId, held?.clues == clues else { return }
+        held = nil
+        for (clue, time) in clues {
+            Task {
+                guard await !port.dismissed(clue, askedAt: time, in: gameId),
+                    dismissed[gameId]?[clue] == time
+                else { return }
+                // Nobody heard, so the ask is simply still there, and nothing says so.
+                releaseDismissed(clue, in: gameId)
+                onUnheard(gameId, clue)
+            }
+        }
+    }
+
+    /// The clues they are done with in a room, for the room as it opens.
+    public func dismissals(in gameId: String) -> [ClueName: String] { dismissed[gameId] ?? [:] }
+
+    /// Dismissed in the room itself.
+    public func holdDismissed(_ clue: ClueName, askedAt: String, in gameId: String) {
+        dismissed[gameId, default: [:]][clue] = askedAt
+        rooms = standing(rooms)
+        settle()
+    }
+
+    /// Undone there, or a server that did not hear.
+    public func releaseDismissed(_ clue: ClueName, in gameId: String) {
+        dismissed[gameId]?[clue] = nil
+        settle()
+    }
+
     // MARK: - Mute (A21)
 
     public func mute(_ muted: Bool, in gameId: String) async {
@@ -188,7 +285,7 @@ public final class AskHomeModel {
         // The next read says so too, and is not to be told that nothing changed.
         tag = nil
         rooms = rooms.map { $0.face.gameId == gameId ? $0.muted(muted) : $0 }
-        latest = latest.map { $0.face.gameId == gameId ? $0.muted(muted) : $0 }
+        listed = listed.map { $0.face.gameId == gameId ? $0.muted(muted) : $0 }
     }
 }
 

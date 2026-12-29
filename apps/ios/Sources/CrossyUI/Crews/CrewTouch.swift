@@ -57,12 +57,21 @@ import SwiftUI
         let onHeld: (Bool) -> Void
         let away: () -> Void
         @State private var x: CGFloat = 0
+
+        func body(content: Content) -> some View {
+            content.crewSwiped(x).modifier(SwipeOff(x: $x, onHeld: onHeld, away: away))
+        }
+    }
+
+    /// The finger's half of it, for what moves something else than the view it is on.
+    private struct SwipeOff: ViewModifier {
+        @Binding var x: CGFloat
+        let onHeld: (Bool) -> Void
+        let away: () -> Void
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         func body(content: Content) -> some View {
             content
-                .offset(x: x)
-                .opacity(1 - min(0.6, abs(x) / 400))
                 .gesture(
                     SidewaysPan(onHeld: onHeld, onChange: { x = $0 }) { end, velocity in
                         // Where the finger was going, not only where it stopped.
@@ -102,6 +111,18 @@ import SwiftUI
 #endif
 
 extension View {
+    /// As far to the side as a finger has it.
+    func crewSwiped(_ x: CGFloat) -> some View { offset(x: x).opacity(1 - min(0.6, abs(x) / 400)) }
+
+    /// A finger on this view moves `x`, and past enough of it is `away`.
+    @ViewBuilder func crewSwipeOff(_ x: Binding<CGFloat>, _ away: @escaping () -> Void) -> some View {
+        #if os(iOS)
+            modifier(SwipeOff(x: x, onHeld: { _ in }, away: away))
+        #else
+            self
+        #endif
+    }
+
     /// `onHeld`: a finger rests on the card, or has gone from it.
     @ViewBuilder func crewSwipeAway(
         onHeld: @escaping (Bool) -> Void = { _ in }, _ away: @escaping () -> Void

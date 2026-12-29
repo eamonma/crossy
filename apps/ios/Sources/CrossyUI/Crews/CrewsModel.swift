@@ -90,10 +90,13 @@ public struct CrewMessage: Hashable, Sendable {
     public let text: String
     /// The invitation Undo brings back.
     public let undo: String?
+    /// A line of somebody else's with an Undo of its own.
+    let lent: Int?
 
-    init(_ text: String, undo: String? = nil) {
+    init(_ text: String, undo: String? = nil, lent: Int? = nil) {
         self.text = text
         self.undo = undo
+        self.lent = lent
     }
 }
 
@@ -166,7 +169,13 @@ public final class CrewsModel {
     /// stays on screen after the list has let it go.
     public private(set) var rows: [String: CrewInvitation] = [:]
     public private(set) var notices: [CrewNotice] = []
-    public private(set) var message: CrewMessage?
+    public private(set) var message: CrewMessage? {
+        didSet {
+            guard let lent, message?.lent != lent.id else { return }
+            self.lent = nil
+            lent.gone()
+        }
+    }
     /// A message goes first. What it covered is there again after it.
     var overTabs: CrewsOverTabs? {
         if let message { return .message(message) }
@@ -236,6 +245,9 @@ public final class CrewsModel {
     @ObservationIgnored private var tick: Task<Void, Never>?
     @ObservationIgnored private var held: Task<Void, Never>?
     @ObservationIgnored private var quiet: Task<Void, Never>?
+    /// What Undo does on a line that is not the crews' own, and what is done once the line has gone without it.
+    @ObservationIgnored private var lent: (id: Int, undo: () -> Void, gone: () -> Void)?
+    @ObservationIgnored private var lentCount = 0
     /// How long the message was meant to stand, and whether a finger is on it.
     @ObservationIgnored private var messageSeconds = 0.0
     @ObservationIgnored private var isMessageHeld = false
@@ -747,6 +759,29 @@ public final class CrewsModel {
 
     /// One line for something the crews had no part in: a press on an ask that led nowhere.
     public func say(_ line: String, isFailure: Bool) { say(line, as: isFailure ? .failure : .plain) }
+
+    /// The same, with an Undo of the caller's. `gone` is called once, as the line goes by any way but Undo.
+    public func say(
+        _ line: String, for seconds: Double, undo: @escaping () -> Void, gone: @escaping () -> Void
+    ) {
+        lentCount += 1
+        message = CrewMessage(line, lent: lentCount)
+        lent = (lentCount, undo, gone)
+        messageSeconds = seconds
+        isMessageHeld = false
+        timeMessage()
+        announce(line, true)
+    }
+
+    func undoLent() {
+        let undo = lent?.undo
+        lent = nil
+        dismissMessage()
+        undo?()
+    }
+
+    /// Takes down the line a caller lent, and no other.
+    public func unsayLent() { if message?.lent != nil { dismissMessage() } }
 
     private func timeMessage() {
         quiet?.cancel()

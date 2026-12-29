@@ -172,7 +172,7 @@ final class RealRoom {
         roomName = ""
         api = CrossyAPIClient(baseURL: apiBaseURL, tokenProvider: tokenProvider)
         asks = AskRoomModel(port: RealRoomAsks(api: api, gameId: gameId))
-        asks.say = { [notice] in notice.post($0) }
+        asks.stand(in: notice)
         if let askedAbout { asks.land(on: askedAbout) }
         screens = .live(
             store: store, port: LiveScreensPort(api: api, gameId: gameId),

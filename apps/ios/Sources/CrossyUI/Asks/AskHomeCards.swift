@@ -42,7 +42,7 @@ struct AskedCard: View {
         }
         .background(CardPaper(cornerRadius: 18, ground: ground))
         .disabled(isBusy)
-        .modifier(AskMuteMenu(room: room, asks: asks))
+        .modifier(AskRoomMenu(room: room, asks: asks))
         .accessibilityElement(children: .contain)
     }
 
@@ -60,9 +60,13 @@ struct AskedCard: View {
                     .lineLimit(2)
             }
             if !stands { Spacer(minLength: 0) }
-            if !room.inRoom {
-                CrewMainButton(Copy.asking.home.join, isWide: false, isBusy: isBusy, action: open)
+            HStack(spacing: 8) {
+                CrewOtherButton(Copy.asking.dismiss.button, isWide: false) { asks.dismiss(room) }
+                if !room.inRoom {
+                    CrewMainButton(Copy.asking.home.join, isWide: false, isBusy: isBusy, action: open)
+                }
             }
+            .fixedSize()
         }
     }
 
@@ -73,29 +77,62 @@ struct AskedCard: View {
 struct AskedNote: View {
     /// How far the note goes under the card.
     static let tuck: CGFloat = 14
+    private static let face: CGFloat = 28
 
     let room: AskedRoom
     let asks: AskHomeModel
+    var isNarrow = false
     @Environment(\.gridGround) private var ground
 
     var body: some View {
-        Button { Task { await asks.press(room) } } label: {
-            AskedWords(room: room, diameter: 28, isSmall: true)
-                .padding(.horizontal, 12)
-                .padding(.top, Self.tuck + 9)
-                .padding(.bottom, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color(rgb: ground.tokens.ink).opacity(ground.isDark ? 0.12 : 0.07))
-                }
+        layout {
+            Button { Task { await asks.press(room) } } label: {
+                AskedWords(room: room, diameter: Self.face, isSmall: true)
+                    .padding(.horizontal, 12)
+                    .padding(.top, Self.tuck + 9)
+                    .padding(.bottom, isNarrow ? 0 : 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(CrewPressStyle())
+            dismiss
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(rgb: ground.tokens.ink).opacity(ground.isDark ? 0.12 : 0.07))
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .disabled(asks.busy.contains(room.face.gameId))
+        .modifier(AskRoomMenu(room: room, asks: asks))
+        .padding(.top, -Self.tuck)
+        .padding(.horizontal, 2)
+    }
+
+    /// Under the words where the card is half the page, and beside them where it is all of it.
+    private var layout: AnyLayout {
+        isNarrow
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
+    }
+
+    /// The button stands under the words, however many faces are before them.
+    private var wordsBegin: CGFloat {
+        12 + AskFaces.width(of: AskMark(people: room.people), diameter: Self.face) + 10
+    }
+
+    private var dismiss: some View {
+        Button { asks.dismiss(room) } label: {
+            Text(verbatim: Copy.asking.dismiss.button)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(ground.crewQuiet)
+                .padding(.trailing, 14)
+                .padding(.leading, isNarrow ? wordsBegin : 14)
+                .frame(minHeight: 44)
+                .padding(.top, isNarrow ? -4 : Self.tuck)
                 .contentShape(Rectangle())
         }
         .buttonStyle(CrewPressStyle())
-        .disabled(asks.busy.contains(room.face.gameId))
-        .modifier(AskMuteMenu(room: room, asks: asks))
-        .padding(.top, -Self.tuck)
-        .padding(.horizontal, 2)
+        .accessibilityHint(Text(verbatim: room.line))
     }
 }
 
@@ -127,12 +164,14 @@ private struct AskedWords: View {
     }
 }
 
-/// Muting the room, by holding its card (A21), and by name for whoever does not hold.
-private struct AskMuteMenu: ViewModifier {
+/// Muting the room (A21) and being done with what waits in it (A26), by holding its card, and by name for
+/// whoever does not hold.
+private struct AskRoomMenu: ViewModifier {
     let room: AskedRoom
     let asks: AskHomeModel
 
     private var title: String { room.muted ? Copy.asking.mute.unmute : Copy.asking.mute.mute }
+    private func dismiss() { asks.dismiss(room) }
     private func turn() { Task { await asks.mute(!room.muted, in: room.face.gameId) } }
 
     func body(content: Content) -> some View {
@@ -142,7 +181,12 @@ private struct AskMuteMenu: ViewModifier {
                     Text(verbatim: title)
                     if room.muted { Image(systemName: "bell") } else { Image(systemName: "bell.slash") }
                 }
+                Button(action: dismiss) {
+                    Text(verbatim: Copy.asking.dismiss.button)
+                    Image(systemName: "xmark")
+                }
             }
+            .accessibilityAction(named: Text(verbatim: Copy.asking.dismiss.button), dismiss)
             .accessibilityAction(named: Text(verbatim: title), turn)
     }
 }

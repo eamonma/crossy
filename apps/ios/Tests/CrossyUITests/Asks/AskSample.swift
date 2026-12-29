@@ -75,6 +75,13 @@ final class AskHomeStandIn: AskHomePort {
     private(set) var tags: [String?] = []
     private(set) var joined: [String] = []
     private(set) var muted: [String] = []
+    var takesDismissals = true
+    private(set) var dismissed: [String] = []
+
+    func dismissed(_ clue: ClueName, askedAt: String, in gameId: String) async -> Bool {
+        dismissed.append("\(gameId) \(clue.number) \(askedAt)")
+        return takesDismissals
+    }
 
     func asks(tag: String?) async -> AsksAnswer? {
         tags.append(tag)
@@ -116,11 +123,19 @@ final class AskStandIn: AskPort {
     }
 
     var takesVisits = true
-    private(set) var visited: [VisitedAskRequest] = []
+    private(set) var visited: [EndAsksRequest] = []
 
     func visited(_ clue: ClueName, askedAt: String) async -> Bool {
-        visited.append(VisitedAskRequest(clue: clue, askedAt: askedAt))
+        visited.append(EndAsksRequest(clue: clue, askedAt: askedAt))
         return takesVisits
+    }
+
+    var takesDismissals = true
+    private(set) var dismissed: [EndAsksRequest] = []
+
+    func dismissed(_ clue: ClueName, askedAt: String) async -> Bool {
+        dismissed.append(EndAsksRequest(clue: clue, askedAt: askedAt))
+        return takesDismissals
     }
 
     func mute(_ muted: Bool) async -> Bool {

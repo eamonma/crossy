@@ -187,7 +187,7 @@ final class AskRoomModelTests: XCTestCase {
         model.stand(on: ClueName(number: 1, direction: .down))
         XCTAssertEqual(model.book.asks.count, 0)
         while port.visited.isEmpty { await Task.yield() }
-        XCTAssertEqual(port.visited, [VisitedAskRequest(clue: clue, askedAt: AskSample.time(1))])
+        XCTAssertEqual(port.visited, [EndAsksRequest(clue: clue, askedAt: AskSample.time(1))])
         XCTAssertEqual(home, ["4 \(AskSample.time(1))"])
         // A read that was out has the ask still, and a later ask is another.
         await model.refresh()
@@ -246,6 +246,131 @@ final class AskRoomModelTests: XCTestCase {
         await model.ask(leon, about: clue)
         await model.ask(leon, about: ClueName(number: 1, direction: .down))
         XCTAssertEqual(port.asked.map(\.filled), [true, false])
+    }
+
+    // MARK: - A26
+
+    /// A room with an ask of Leon's about 4 Across, whose line is up, and whatever the room says.
+    private func asked(_ port: AskStandIn) async -> (AskRoomModel, RoomNoticeModel) {
+        port.waits = RoomAsks(muted: false, asks: [AskSample.ask(4, .across, by: "leon", at: 1)])
+        let model = room(port)
+        let notice = RoomNoticeModel(wait: { _ in await withCheckedContinuation { _ in } }, announce: { _ in })
+        model.stand(in: notice)
+        await model.refresh()
+        model.freeLine(true)
+        _ = model.receive(AskedNotice(by: "leon", clue: clue, askedAt: AskSample.time(1)), in: context())
+        return (model, notice)
+    }
+
+    func test_A26_dismissing_isAtOnceEverywhere_andTheServerHearsWhenTheLineHasGone() async {
+        let port = AskStandIn()
+        let (model, notice) = await asked(port)
+        var home: [String] = []
+        model.onDismissed = { home.append("\($0.number) \($1 ?? "back")") }
+        model.dismiss(clue)
+        XCTAssertEqual(model.book.asks.count, 0)
+        XCTAssertNil(model.line.showing)
+        XCTAssertEqual(home, ["4 \(AskSample.time(1))"])
+        XCTAssertEqual(notice.current?.text, "Dismissed 4 Across")
+        XCTAssertEqual(notice.current?.seconds, 8)
+        await model.refresh()
+        XCTAssertEqual(model.book.asks.count, 0, "a read has it still")
+        XCTAssertEqual(port.dismissed, [])
+        notice.dismiss()
+        while port.dismissed.isEmpty { await Task.yield() }
+        XCTAssertEqual(port.dismissed, [EndAsksRequest(clue: clue, askedAt: AskSample.time(1))])
+        await model.refresh()
+        XCTAssertEqual(model.book.asks.count, 0)
+    }
+
+    func test_A26_undo_isAsItWas_andTheServerHearsNothing() async {
+        let port = AskStandIn()
+        let (model, notice) = await asked(port)
+        let (book, line) = (model.book, model.line)
+        model.dismiss(clue)
+        model.undo()
+        XCTAssertNil(notice.current)
+        XCTAssertEqual(model.book, book)
+        XCTAssertEqual(model.line, line)
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(port.dismissed, [])
+    }
+
+    func test_A26_leavingTheRoom_orTheAppGoingOutOfSight_sendsAtOnce_andThereIsNoUndoLeft() async {
+        for leave in [{ $0.leave() }, { $0.sendDismissed() }] as [(AskRoomModel) -> Void] {
+            let port = AskStandIn()
+            let (model, notice) = await asked(port)
+            model.dismiss(clue)
+            leave(model)
+            while port.dismissed.isEmpty { await Task.yield() }
+            XCTAssertNil(notice.current)
+            model.undo()
+            XCTAssertEqual(model.book.asks.count, 0)
+            XCTAssertEqual(port.dismissed.count, 1)
+        }
+    }
+
+    func test_A26_anotherLineInItsPlace_putsItAway_andASecondDismissalHasAnUndoOfItsOwn() async {
+        let port = AskStandIn()
+        let (model, notice) = await asked(port)
+        let other = ClueName(number: 3, direction: .down)
+        _ = model.receive(AskedNotice(by: "leon", clue: other, askedAt: AskSample.time(2)), in: context())
+        model.dismiss(clue)
+        model.dismiss(other)
+        while port.dismissed.isEmpty { await Task.yield() }
+        XCTAssertEqual(port.dismissed.map(\.clue), [clue])
+        model.undo()
+        XCTAssertEqual(model.book.asks.map(\.clue), [other])
+        model.dismiss(other)
+        notice.post(.linkCopied)
+        while port.dismissed.count < 2 { await Task.yield() }
+    }
+
+    func test_A26_oneThatComesMeanwhile_isAnAskOfItsOwn() async {
+        let port = AskStandIn()
+        let (model, notice) = await asked(port)
+        model.dismiss(clue)
+        _ = model.receive(AskedNotice(by: "leon", clue: clue, askedAt: AskSample.time(7)), in: context())
+        XCTAssertEqual(model.line.showing?.clue.id, "4A")
+        notice.dismiss()
+        while port.dismissed.isEmpty { await Task.yield() }
+        XCTAssertEqual(port.dismissed.first?.askedAt, AskSample.time(1))
+        XCTAssertEqual(model.book.asks.count, 1)
+    }
+
+    func test_A26_aSendThatFails_saysNothing_andTheAskIsSimplyThere() async {
+        let port = AskStandIn()
+        port.takesDismissals = false
+        let (model, notice) = await asked(port)
+        var home: [String?] = []
+        model.onDismissed = { home.append($1) }
+        model.dismiss(clue)
+        notice.dismiss()
+        while home.count < 2 { await Task.yield() }
+        XCTAssertEqual(home, [AskSample.time(1), nil])
+        await model.refresh()
+        XCTAssertEqual(model.book.asks.count, 1)
+        XCTAssertNil(notice.current)
+        XCTAssertEqual(said, [])
+    }
+
+    func test_A26_whatHomeDismissed_isGoneFromTheRoom_whateverItsReadStillHas() async {
+        let port = AskStandIn()
+        port.waits = RoomAsks(muted: false, asks: [AskSample.ask(4, .across, by: "leon", at: 1)])
+        let model = room(port)
+        model.hold(dismissed: [clue: AskSample.time(1)])
+        await model.refresh()
+        XCTAssertEqual(model.book.asks.count, 0)
+    }
+
+    func test_A25_anAskThatWaitedAsTheRoomOpened_hasItsMark_andNoLine() async {
+        let port = AskStandIn()
+        port.waits = RoomAsks(muted: false, asks: [AskSample.ask(4, .across, by: "leon", at: 1)])
+        let model = room(port)
+        model.freeLine(true)
+        await model.refresh()
+        XCTAssertEqual(model.book.asks.count, 1)
+        XCTAssertNil(model.line.showing)
     }
 
     // MARK: - A21
