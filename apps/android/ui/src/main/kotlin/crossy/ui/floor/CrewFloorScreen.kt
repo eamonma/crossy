@@ -71,9 +71,15 @@ fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onSolv
         floor.fill()
     }
     LaunchedEffect(floor.stones, floor.tiles) { floor.laid(laid?.plan)?.let { laid = it } }
+    // The last of them was taken out of the crew, and there is no floor to be on.
+    var wasThere by remember(floor) { mutableStateOf(floor.isThere) }
+    LaunchedEffect(floor.isThere) {
+        if (wasThere && !floor.isThere) onBack()
+        wasThere = floor.isThere
+    }
     Box(Modifier.fillMaxSize()) {
         FloorScreen(
-            stage, laid, floor.tiles, remember(people, crews.you) { FloorWords(people, crews.you) }, remember(people, crews.you) { FloorChair.of(people, crews.you) },
+            stage, laid, laid?.tiles ?: floor.tiles, remember(people, crews.you) { FloorWords(people, crews.you) }, remember(people, crews.you) { FloorChair.of(people, crews.you) },
             currentGround(), name = crew?.let { CrewWords.name(it.brief, crews.you) }.orEmpty(), onBack = onBack, onOpen = { onSolved(it.face.gameId, it.completedAt) },
             showsTimes = showsTimes, onThree = { showsTimes = !showsTimes && stage.isDebug },
         )

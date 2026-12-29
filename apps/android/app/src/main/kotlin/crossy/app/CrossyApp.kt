@@ -164,6 +164,7 @@ import crossy.ui.crews.CrewBanner
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewDestination
 import crossy.ui.crews.CrewFinishRoom
+import crossy.ui.crews.CrewRoom
 import crossy.ui.crews.CrewLinkSheet
 import crossy.ui.crews.CrewLinkSignIn
 import crossy.ui.crews.CrewSaidBars
@@ -244,8 +245,10 @@ internal sealed interface Screen {
         val opening: RoomOpening = RoomOpening.ROOM,
         // Where back goes: the page the room was opened from.
         val from: Screen = Shell,
-        // The crew the room is of, for somebody in it.
-        val crew: CrewBrief? = null,
+        // The crew the room is of, for somebody in it, and who had come when the room was opened.
+        val crew: CrewRoom = CrewRoom(),
+        // The puzzle's title, where it has one.
+        val puzzleTitle: String? = null,
         // How the person came in, where it was from their crews.
         val arrival: CrewsArrival? = null,
         // The waiting room this room has grown out of left its board where it stands.
@@ -502,7 +505,8 @@ fun CrossyApp(
             ending = view.ending.since(known),
             opening = opening,
             from = from,
-            crew = view.crew,
+            crew = CrewRoom.of(view),
+            puzzleTitle = view.puzzleTitle,
             arrival = arrival,
             landing = landing,
             askedAbout = askedAbout,
@@ -821,11 +825,11 @@ fun CrossyApp(
                         opening = s.opening,
                         // The personal five (null -> the protocol defaults): read at room entry.
                         reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
-                        crew = s.crew,
+                        crew = s.crew.crew?.brief,
                         arrival = s.arrival,
                         landing = s.landing,
                         crewFinish = remember(crews, s.gameId, s.crew) {
-                            s.gameId?.let { CrewFinishRoom(crews, it, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
+                            s.gameId?.let { CrewFinishRoom(crews, it, s.puzzleTitle, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
                         },
                         away = away,
                         asks = asks,
@@ -1903,6 +1907,13 @@ private fun RoomHost(
     // The room's notice (RoomNotice): what End game, remove and the share card say when they fail after
     // their sheet or button is gone, and the Copy link confirmation below Android 13. RoomScreen shows it.
     val notices = remember(puzzle) { RoomNoticeModel(scope) }
+    // Making the crew for this game put the last puzzle in it, and New game has gone.
+    val lastPuzzle = remember(gameId) { crewFinish?.crews?.takeRoomLine() }
+    LaunchedEffect(notices, lastPuzzle) {
+        if (lastPuzzle == null) return@LaunchedEffect
+        delay(900)
+        notices.post(RoomNotice.lastPuzzle(lastPuzzle))
+    }
     val roomAsks = rememberRoomAsks(session, gameId, scope, notices, asks, crews, isGuest, askedAbout)
     // The room's TV switches (PROTOCOL.md §9b) while it is being solved, null otherwise: a narrow
     // flow, so only the share sheet that reads it recomposes when a switch moves.

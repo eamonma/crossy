@@ -1195,8 +1195,10 @@ rows' size in semibold and the crew pages' buttons under it: the first filled wi
 capsules, each a finger tall. It has no picture.
 
 Android has the same rows and the same question, scrolled by the platform's own fling and stretch
-(`EndgamePage.kt`, ENDGAME-SURFACE section 2.4), with the play's controls over the page and never moved. A
-row that comes before the next puzzle goes in `EndgameRoom`'s `after`, before it. On a page too short for a
+(`EndgamePage.kt`, ENDGAME-SURFACE section 2.4), with the play's controls over the page and never moved. The
+puzzle that was solved has a row of the same kind before the next one, while the reader can add the puzzle
+to a crew or take it out of one (`PROTOCOL.md` section 12d, `crews/FinishOffer.kt`): only its button adds the
+puzzle, and one button on the page is filled. What a press came to is brought into sight. On a page too short for a
 log under the strip and the controls, the strip lies over the top of the log and the titles' credits step
 aside. Where neither the keystrokes nor the picks came, what follows stands under the board by itself.
 

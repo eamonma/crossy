@@ -1,5 +1,7 @@
 package crossy.ui.crews
 
+import crossy.protocol.RoomCrew
+import crossy.protocol.PuzzleIn
 import crossy.protocol.Crew
 import crossy.protocol.Role
 import crossy.ui.copy.Copy
@@ -61,6 +63,36 @@ class NewGameModelTests {
         )
         assertEquals(listOf("B", "A"), model.choices.map { it.title })
         assertNull(model.line)
+    }
+
+    /** Two of a crew of three: the crew they share comes before a crew of the two alone. */
+    @Test
+    fun `after a finish with some of a crew, that crew is before a new one`() = runTest {
+        val model = open(
+            listOf(Sample.crew("a", "A", listOf(Sample.maya)), Sample.crew("b", "B")),
+            after(seat("maya", "Maya"), seat("theo", "Theo"), seat("wes", "Wes"), seat("dot", "Dot")),
+        )
+        assertEquals(listOf(NewGameModel.Whom.OfCrew("b"), NewGameModel.Whom.Same, NewGameModel.Whom.OfCrew("a")), model.choices.map { it.whom })
+    }
+
+    /** The sheet has gone by the time there is somewhere to say it, so the room that opens says it. */
+    @Test
+    fun `starting with everyone says that the last puzzle joined their crew, PROTOCOL 12d`() = runTest {
+        val made = Sample.crew("new", null, listOf(Sample.maya, Sample.person("wes", "Wes", asked = true)))
+        val next = NextGame(crewId = null, after = NextGame.Finished("g", listOf(seat("maya", "Maya"), seat("wes", "Wes")), puzzle = "Tuesday Mini"))
+        val said = Copy.crews.finish.puzzle.joinedUnnamed(puzzle = "Tuesday Mini", crew = "Wes")
+        server.made = CrewsAnswer.Got(made)
+        server.puzzleIn = PuzzleIn.InCrew(RoomCrew(made.brief, canRemovePuzzle = true))
+        val crews = crews(emptyList())
+        NewGameModel("p", crews, next).start(NewGameModel.Whom.Same)
+        assertEquals(said, crews.takeRoomLine())
+        assertNull(crews.takeRoomLine(), "once")
+
+        server.started = offline
+        val model = NewGameModel("p", crews, next)
+        model.start(NewGameModel.Whom.Same)
+        assertEquals(Copy.common.errors.network + " " + said, model.problem)
+        assertNull(crews.takeRoomLine())
     }
 
     @Test

@@ -4,6 +4,7 @@
 
 package crossy.api
 
+import crossy.protocol.PuzzleIn
 import crossy.protocol.APIErrorCode
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.CreateGameRequest
@@ -83,8 +84,10 @@ class CrewsRoutesTests : MockServerTest() {
 
     @Test
     fun makingNamingAndAdding_answerTheCrew_PROTOCOL12d(): Unit = runBlocking {
-        repeat(3) { answer(200, """{"crew":$CREW}""") }
-        assertEquals("Sunday crew", client().makeCrew(MakeCrewRequest(fromGameId = "g-1", people = listOf("u-theo"))).name)
+        repeat(2) { answer(200, """{"crew":$CREW,"puzzleIn":null}""") }
+        answer(200, """{"crew":$CREW}""")
+        val made = client().makeCrew(MakeCrewRequest(fromGameId = "g-1", people = listOf("u-theo")))
+        assertEquals("Sunday crew" to PuzzleIn.Nowhere, made.crew.name to made.puzzleIn)
         assertSent("POST /crews", """{"fromGameId":"g-1","people":["u-theo"]}""")
         client().addPeople("c-1", AddPeopleRequest("g-1", listOf("u-oskar")))
         assertSent("POST /crews/c-1/people", """{"fromGameId":"g-1","people":["u-oskar"]}""")
@@ -103,6 +106,13 @@ class CrewsRoutesTests : MockServerTest() {
         assertSent("DELETE /crews/c-1/me")
         client().removePerson("c-1", "u-theo")
         assertSent("DELETE /crews/c-1/people/u-theo")
+    }
+
+    @Test
+    fun takingAPuzzleOut_PROTOCOL12d(): Unit = runBlocking {
+        answerNothing()
+        client().removePuzzle("c-1", "g-1")
+        assertSent("DELETE /crews/c-1/games/g-1")
     }
 
     @Test

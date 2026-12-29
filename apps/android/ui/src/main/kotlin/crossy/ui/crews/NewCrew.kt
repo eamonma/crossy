@@ -11,10 +11,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import crossy.protocol.Crew
+import crossy.protocol.CrewAndPuzzle
 import crossy.protocol.MakeCrewRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+
+private fun CrewsAnswer<CrewAndPuzzle>.onlyCrew(): CrewsAnswer<Crew> = when (this) {
+    is CrewsAnswer.Got -> CrewsAnswer.Got(value.crew)
+    is CrewsAnswer.Failed -> this
+}
 
 /** What the crew that is not made yet goes by, where a crew has its id. */
 const val NEW_CREW: String = "new"
@@ -44,7 +50,7 @@ internal class NewCrew(
     suspend fun keep(name: String?): CrewsAnswer<Crew> = scope.async { kept(name) }.await()
 
     private suspend fun kept(name: String?): CrewsAnswer<Crew> {
-        val mine = asked ?: Asked(name, scope.async { port.makeCrew(MakeCrewRequest(name = name)) }).also { asked = it }
+        val mine = asked ?: Asked(name, scope.async { port.makeCrew(MakeCrewRequest(name = name)).onlyCrew() }).also { asked = it }
         val made = mine.answer.await()
         if (made !is CrewsAnswer.Got) {
             if (asked === mine) asked = null

@@ -128,7 +128,8 @@ fun CrewPageScreen(
 
     LaunchedEffect(model) { crews.comesBack(model.crewId) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(model) {
+    // And at once for a puzzle that a press elsewhere has moved.
+    LaunchedEffect(model, crews.puzzleMoves) {
         // Nothing is asked from behind.
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -274,10 +275,11 @@ private fun NameCrewDialog(model: CrewPageModel, onDone: () -> Unit) {
 }
 
 @Composable
-private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, onInstead: () -> Unit, onYes: () -> Unit) {
+internal fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, onInstead: () -> Unit, onYes: () -> Unit) {
     val yes = @Composable {
         TextButton(onYes) {
-            val isPlain = question.act == CrewQuestion.Act.NewLink
+            // A puzzle taken out can be added again.
+            val isPlain = question.act == CrewQuestion.Act.NewLink || question.act is CrewQuestion.Act.RemovePuzzle
             Text(question.yes, color = if (isPlain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
         }
     }
@@ -358,7 +360,9 @@ private fun CrewPageBody(
                 games.games.forEachIndexed { index, game ->
                     key(game.face.gameId) {
                         if (index > 0) SettingsDivider(g)
-                        CrewSolvedRow(game, crew.people, onOpen = if (game.open) ({ onSolved(game.face.gameId, game.completedAt) }) else null)
+                        CrewSolvedRow(game, crew.people, onOpen = if (game.open) ({ onSolved(game.face.gameId, game.completedAt) }) else null) {
+                            if (game.canRemovePuzzle) PuzzleWayOut(game, enabled = !model.isBusy) { model.ask(it) }
+                        }
                     }
                 }
                 if (games.nextBefore != null) {
@@ -516,7 +520,7 @@ private fun InvitationsSwitch(model: CrewPageModel, g: SettingsGround, notificat
 
 /** A solved puzzle in a crew's list: its pattern, its name, when and in how long, and who was there. */
 @Composable
-internal fun CrewSolvedRow(game: CrewPuzzleSolved, people: List<CrewPerson>, onOpen: (() -> Unit)?) {
+internal fun CrewSolvedRow(game: CrewPuzzleSolved, people: List<CrewPerson>, onOpen: (() -> Unit)?, more: @Composable () -> Unit = {}) {
     val now by minuteClock()
     val ago = CrewWords.ago(game.completedAt, now)
     val line = game.solve.seconds?.let { Copy.crews.page.together.solvedIn(ago = ago, time = CrewWords.time(it)) }
@@ -529,6 +533,25 @@ internal fun CrewSolvedRow(game: CrewPuzzleSolved, people: List<CrewPerson>, onO
         { CrewPuzzlePicture(game.face, 44.dp) }, CrewWords.puzzle(game.face), line,
     ) {
         if (!isLargeText() && names.isNotEmpty()) CrewFaces(by, game.solve.others, Copy.crews.page.together.by(names = names))
+        more()
+    }
+}
+
+/** Takes a solved puzzle out of the crew, for whoever may. The question comes first. */
+@Composable
+private fun PuzzleWayOut(game: CrewPuzzleSolved, enabled: Boolean, onAsk: (CrewQuestion.Act) -> Unit) {
+    val name = CrewWords.puzzle(game.face)
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }, enabled = enabled) {
+            Icon(Icons.Filled.MoreVert, contentDescription = Copy.crews.page.removePuzzleNamed(puzzle = name), tint = CrewColors.quiet(currentGround()))
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            DropdownMenuItem({ Text(Copy.crews.page.removePuzzle) }, onClick = {
+                open = false
+                onAsk(CrewQuestion.Act.RemovePuzzle(CrewPuzzle(game.face.gameId, name)))
+            })
+        }
     }
 }
 

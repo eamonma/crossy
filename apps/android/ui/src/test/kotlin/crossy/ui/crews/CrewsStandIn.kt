@@ -5,6 +5,8 @@ package crossy.ui.crews
 
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.Crew
+import crossy.protocol.CrewAndPuzzle
+import crossy.protocol.PuzzleIn
 import crossy.protocol.CrewBrief
 import crossy.protocol.CrewGames
 import crossy.protocol.CrewInvitations
@@ -47,6 +49,19 @@ internal class CrewsStandIn : CrewsPort {
     /** The pages of laid puzzles, by the number each is asked for before. With none the server has no stones. */
     val tiles = HashMap<Int?, CrewsAnswer<CrewTiles>>()
     var made: CrewsAnswer<Crew> = failed(CrewsFailure.Why.NotOpen)
+
+    /** Where a room's puzzle is once a crew was made or asked. */
+    var puzzleIn: PuzzleIn = PuzzleIn.Nowhere
+    var takenOut: CrewsAnswer<Unit> = CrewsAnswer.Got(Unit)
+    var room: CrewsAnswer<CrewRoom> = offline
+
+    /** Runs before `POST /crews/{id}/people` answers. */
+    var beforeAdded: suspend () -> Unit = {}
+
+    private fun CrewsAnswer<Crew>.withPuzzle(): CrewsAnswer<CrewAndPuzzle> = when (this) {
+        is CrewsAnswer.Got -> CrewsAnswer.Got(CrewAndPuzzle(value, puzzleIn))
+        is CrewsAnswer.Failed -> this
+    }
     var changed: CrewsAnswer<Unit> = CrewsAnswer.Got(Unit)
     var joined: CrewsAnswer<JoinedInvitation> = offline
     var link: CrewsAnswer<CrewLinkView> = offline
@@ -84,14 +99,19 @@ internal class CrewsStandIn : CrewsPort {
         note("tiles $crewId ${before ?: "first"}")
         return tiles[before] ?: CrewsAnswer.Got(CrewTiles(emptyList(), stones = null, nextBefore = null))
     }
-    override suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<Crew> {
+    override suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<CrewAndPuzzle> {
         lastMade = body
         note("make ${body.people?.joinToString(",") ?: body.name ?: "alone"}")
         beforeMade()
-        return made
+        return made.withPuzzle()
     }
-    override suspend fun addPeople(crewId: String, body: AddPeopleRequest): CrewsAnswer<Crew> =
-        made.also { note("add $crewId ${body.people.joinToString(",")}") }
+    override suspend fun addPeople(crewId: String, body: AddPeopleRequest): CrewsAnswer<CrewAndPuzzle> {
+        note("add $crewId ${body.people.joinToString(",")}")
+        beforeAdded()
+        return made.withPuzzle()
+    }
+    override suspend fun removePuzzle(gameId: String, crewId: String): CrewsAnswer<Unit> = takenOut.also { note("takeOut $gameId $crewId") }
+    override suspend fun room(gameId: String): CrewsAnswer<CrewRoom> = room.also { note("room $gameId") }
     override suspend fun nameCrew(crewId: String, name: String?): CrewsAnswer<Crew> = made.also { note("name ${name ?: "none"}") }
     override suspend fun updateMe(crewId: String, body: CrewMeRequest): CrewsAnswer<Unit> =
         changed.also { note("me $crewId ${body.invitations ?: "seen ${body.seen}"}") }

@@ -4,6 +4,8 @@
 
 package crossy.ui.crews
 
+import crossy.protocol.RoomCrew
+import crossy.protocol.PuzzleIn
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -128,7 +130,7 @@ class CrewRoomTests {
                 store = store, puzzle = PUZZLE, roomName = "Room",
                 endgame = endgame,
                 crewFinish = androidx.compose.runtime.remember {
-                    CrewFinishRoom(model, "g", crew = null, onNext = { nexts += it }, onCrew = { crewsOpened += it })
+                    CrewFinishRoom(model, "g", "Tuesday Mini", CrewRoom(), onNext = { nexts += it }, onCrew = { crewsOpened += it })
                 },
             )
         }
@@ -152,7 +154,7 @@ class CrewRoomTests {
 
     @Test
     fun withEveryoneLeftOut_noCrewIsMade() {
-        val room = FinishedRoom("g", "", listOf("maya", "wes").map { NextGame.Person(it, it, null, 0, Role.SOLVER) }, null)
+        val room = FinishedRoom("g", "", "Tuesday Mini", listOf("maya", "wes").map { NextGame.Person(it, it, null, 0, Role.SOLVER) }, CrewRoom())
         show { MakeCrewForm(androidx.compose.runtime.remember { MakeCrewModel(room, model) }) {} }
         val make = compose.onAllNodesWithText(Copy.crews.finish.keep).onLast()
         make.assertIsEnabled()
@@ -169,6 +171,33 @@ class CrewRoomTests {
         compose.onNodeWithText(Copy.crews.finish.againWith(crew = "Duo")).assertIsDisplayed()
         compose.onNodeWithText(Copy.crews.finish.next).performClick()
         assertEquals(listOf(NextGame("duo")), nexts)
+    }
+
+    /** The puzzle comes before the next one, and one button on the page is filled. Only a button adds a puzzle, since
+     *  people who were not there will see who solved what. */
+    @Test
+    fun aSharedCrewIsAskedAboutThePuzzleFirst_andUndoStandsWhereTheButtonStood_PROTOCOL12d() {
+        val sun = Sample.crew("sun", "Sunday crew")
+        server.crewList = CrewsAnswer.Got(listOf(sun))
+        server.made = CrewsAnswer.Got(sun)
+        server.puzzleIn = PuzzleIn.InCrew(RoomCrew(sun.brief, canRemovePuzzle = true))
+        finish("maya", "theo", "dot")
+        val words = Copy.crews.finish.puzzle
+        val question = compose.onNodeWithText(words.title(puzzle = "Tuesday Mini", crew = "Sunday crew")).assertIsDisplayed()
+        compose.onNodeWithText(words.body(names = "Priya Raman")).assertIsDisplayed()
+        assertTrue(question.fetchSemanticsNode().positionInRoot.y < compose.onNodeWithText(Copy.crews.finish.next).fetchSemanticsNode().positionInRoot.y)
+        question.performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), server.calls("add"))
+        compose.onNodeWithText(words.add(crew = "Sunday crew")).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("add sun "), server.calls("add"))
+        compose.onNodeWithText(words.joined(puzzle = "Tuesday Mini", crew = "Sunday crew")).assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.said.undo).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("takeOut g sun"), server.calls("takeOut"))
+        question.assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.said.puzzleRemoved(puzzle = "Tuesday Mini")).assertIsDisplayed()
     }
 
     /** Nothing stands over the timeline, however small the phone (design/post-game/ENDGAME.md section 5.10). */

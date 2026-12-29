@@ -485,7 +485,7 @@ public data class GameView(
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val puzzleTitle: String? = null,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val puzzleAuthor: String? = null,
     /** The room's crew with its people, under the row's rule ([GameSummary.crew], §12d). */
-    @Serializable(with = CrewBriefOrAbsent::class) val crew: CrewBrief? = null,
+    @Serializable(with = RoomCrewOrAbsent::class) val crew: RoomCrew? = null,
     /** Whether the game is over (§12), read as [ending]. An older server sends neither key, which null is not. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) internal val completedAt: String? = GameEnding.NOT_SENT,
     @EncodeDefault(EncodeDefault.Mode.NEVER) internal val abandonedAt: String? = GameEnding.NOT_SENT,

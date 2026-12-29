@@ -10,7 +10,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import crossy.protocol.Crew
+import crossy.protocol.CrewAndPuzzle
 import crossy.protocol.CrewToken
 import crossy.protocol.MakeCrewRequest
 import kotlinx.coroutines.CoroutineScope
@@ -153,7 +153,7 @@ internal class CrewLeavings(
 
 /** Being in too many crews is judged by the server, and it has to know of the ones just left. */
 internal class LeavingFirst(private val port: CrewsPort, private val leavings: CrewLeavings) : CrewsPort by port {
-    override suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<Crew> {
+    override suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<CrewAndPuzzle> {
         leavings.sendNow()
         return port.makeCrew(body)
     }

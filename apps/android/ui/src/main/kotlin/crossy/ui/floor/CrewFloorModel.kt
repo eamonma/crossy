@@ -20,9 +20,12 @@ class CrewFloorModel(val crewId: String, private val port: CrewsPort) {
     var stones by mutableStateOf<List<CrewStone>?>(null)
         private set
 
-    /** The server has answered, if only to say that it has no floor. */
-    internal var isTold = false
-        private set
+    /** The first page is wanted: it did not come, or a puzzle has joined the crew or left it since. */
+    internal var isStale = false
+
+    /** Counts the pages asked for, so that one asked for before another is not taken after it. */
+    private var asked = 0
+    private var taken = 0
 
     /** The puzzles whose page has come, by number. */
     var tiles by mutableStateOf<Map<Int, CrewTile>>(emptyMap())
@@ -37,8 +40,15 @@ class CrewFloorModel(val crewId: String, private val port: CrewsPort) {
 
     /** The first page: what is laid now, and the colours of the last of it. */
     suspend fun look() {
-        val page = (port.crewTiles(crewId, before = null) as? CrewsAnswer.Got)?.value ?: return
-        isTold = true
+        isStale = false
+        val page = when (val read = read(before = null)) {
+            is Page.Came -> read.page
+            Page.Overtaken -> return
+            Page.None -> {
+                isStale = true
+                return
+            }
+        }
         val stones = page.stones
         if (stones == null) {
             this.stones = null
@@ -55,12 +65,32 @@ class CrewFloorModel(val crewId: String, private val port: CrewsPort) {
         try {
             while (true) {
                 val last = missing ?: return
-                val page = (port.crewTiles(crewId, before = last + 1) as? CrewsAnswer.Got)?.value ?: return
-                take(page, page.stones ?: return, before = last + 1)
+                when (val read = read(before = last + 1)) {
+                    is Page.Came -> take(read.page, read.page.stones ?: return, before = last + 1)
+                    Page.Overtaken -> continue
+                    Page.None -> return
+                }
             }
         } finally {
             isFilling = false
         }
+    }
+
+    private sealed interface Page {
+        data class Came(val page: CrewTiles) : Page
+
+        /** One asked for later is here already, and may say another number for each puzzle. */
+        data object Overtaken : Page
+        data object None : Page
+    }
+
+    private suspend fun read(before: Int?): Page {
+        asked += 1
+        val mine = asked
+        val page = (port.crewTiles(crewId, before) as? CrewsAnswer.Got)?.value ?: return Page.None
+        if (mine <= taken) return Page.Overtaken
+        taken = mine
+        return Page.Came(page)
     }
 
     /** The last laid of those with no colours yet. */
@@ -68,10 +98,23 @@ class CrewFloorModel(val crewId: String, private val port: CrewsPort) {
 
     private fun take(page: CrewTiles, stones: List<CrewStone>, before: Int?) {
         val sorted = stones.sortedBy { it.number }
-        if (sorted != this.stones) this.stones = sorted
+        if (sorted != this.stones) {
+            forget(sorted)
+            this.stones = sorted
+        }
         val known = tiles + page.tiles.associateBy { it.number }
         if (known != tiles) tiles = known
         val read = (page.nextBefore ?: 0) until (before ?: Int.MAX_VALUE)
         for (stone in sorted) if (stone.number in read && stone.number !in known) unread += stone.number
+    }
+
+    /** A puzzle taken out of the crew has each one after it counted one lower, so a number says nothing by itself: what
+     *  was read under one still holds while its stone lies where it did (PROTOCOL.md section 12d). */
+    private fun forget(next: List<CrewStone>) {
+        val was = stones.orEmpty().associateBy { it.number }
+        val now = next.associateBy { it.number }
+        fun holds(number: Int) = now[number] != null && now[number] == was[number]
+        if (!tiles.keys.all(::holds)) tiles = tiles.filterKeys(::holds)
+        unread.retainAll(::holds)
     }
 }
