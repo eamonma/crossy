@@ -1,0 +1,205 @@
+{
+  "purpose": "How full a board is, as an invitation says it (PROTOCOL.md section 12d, \"How full the board is\"). Shapes and rules: README.md.",
+  "filled": [
+    {
+      "name": "nothing filled in",
+      "given": {
+        "filled": 0,
+        "squares": 189
+      },
+      "then": null
+    },
+    {
+      "name": "a few squares",
+      "given": {
+        "filled": 12,
+        "squares": 189
+      },
+      "then": null
+    },
+    {
+      "name": "one square short of a quarter's part",
+      "given": {
+        "filled": 35,
+        "squares": 192
+      },
+      "then": null
+    },
+    {
+      "name": "the first square of a quarter's part",
+      "given": {
+        "filled": 36,
+        "squares": 192
+      },
+      "then": "quarter"
+    },
+    {
+      "name": "a quarter",
+      "given": {
+        "filled": 48,
+        "squares": 192
+      },
+      "then": "quarter"
+    },
+    {
+      "name": "the last square of a quarter's part",
+      "given": {
+        "filled": 55,
+        "squares": 192
+      },
+      "then": "quarter"
+    },
+    {
+      "name": "the first square of a third's part",
+      "given": {
+        "filled": 56,
+        "squares": 192
+      },
+      "then": "third"
+    },
+    {
+      "name": "a third",
+      "given": {
+        "filled": 64,
+        "squares": 192
+      },
+      "then": "third"
+    },
+    {
+      "name": "the last square of a third's part",
+      "given": {
+        "filled": 79,
+        "squares": 192
+      },
+      "then": "third"
+    },
+    {
+      "name": "the first square of a half's part",
+      "given": {
+        "filled": 80,
+        "squares": 192
+      },
+      "then": "half"
+    },
+    {
+      "name": "half",
+      "given": {
+        "filled": 96,
+        "squares": 192
+      },
+      "then": "half"
+    },
+    {
+      "name": "the last square of a half's part",
+      "given": {
+        "filled": 111,
+        "squares": 192
+      },
+      "then": "half"
+    },
+    {
+      "name": "the first square of two thirds' part",
+      "given": {
+        "filled": 112,
+        "squares": 192
+      },
+      "then": "twoThirds"
+    },
+    {
+      "name": "two thirds",
+      "given": {
+        "filled": 128,
+        "squares": 192
+      },
+      "then": "twoThirds"
+    },
+    {
+      "name": "the last square of two thirds' part",
+      "given": {
+        "filled": 135,
+        "squares": 192
+      },
+      "then": "twoThirds"
+    },
+    {
+      "name": "the first square of three quarters' part",
+      "given": {
+        "filled": 136,
+        "squares": 192
+      },
+      "then": "threeQuarters"
+    },
+    {
+      "name": "three quarters",
+      "given": {
+        "filled": 144,
+        "squares": 192
+      },
+      "then": "threeQuarters"
+    },
+    {
+      "name": "the last square of three quarters' part",
+      "given": {
+        "filled": 167,
+        "squares": 192
+      },
+      "then": "threeQuarters"
+    },
+    {
+      "name": "the first square of nearly",
+      "given": {
+        "filled": 168,
+        "squares": 192
+      },
+      "then": "nearly"
+    },
+    {
+      "name": "four squares left of a Sunday",
+      "given": {
+        "filled": 361,
+        "squares": 365
+      },
+      "then": "nearly"
+    },
+    {
+      "name": "every square, and not solved",
+      "given": {
+        "filled": 189,
+        "squares": 189
+      },
+      "then": "nearly"
+    },
+    {
+      "name": "a mini, one of seven",
+      "given": {
+        "filled": 1,
+        "squares": 7
+      },
+      "then": null
+    },
+    {
+      "name": "a mini, two of seven",
+      "given": {
+        "filled": 2,
+        "squares": 7
+      },
+      "then": "quarter"
+    },
+    {
+      "name": "a mini, three of seven",
+      "given": {
+        "filled": 3,
+        "squares": 7
+      },
+      "then": "half"
+    },
+    {
+      "name": "a puzzle of no squares",
+      "given": {
+        "filled": 0,
+        "squares": 0
+      },
+      "then": null
+    }
+  ]
+}

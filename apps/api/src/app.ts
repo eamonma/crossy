@@ -140,7 +140,7 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   // alone. No other module reads it (INV-S10); the deletion of an account clears it.
   app.route("/studio", studioRoutes(deps));
   // Crews (PROTOCOL.md section 12d): people who keep solving together, and their one secret link.
-  const { crews, invitations } = crewsRoutes(deps);
+  const { crews, invitations } = crewsRoutes(deps, crewStarts);
   app.route("/crews", crews);
   app.route("/invitations", invitations);
   // The phones that are sent an account's notifications (section 12d, "Notifications").

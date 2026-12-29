@@ -45,6 +45,7 @@ import {
   reject,
 } from "./ingest";
 import type { IngestResult, PuzzleFeatures, RunClue, WordRun } from "./ingest";
+import { NOTHING_PRINTED } from "./printed";
 
 /** PuzzleMe marks a block with a NUL character in the box (xword-dl reference). */
 const BLOCK_TOKEN = "\u0000";
@@ -421,5 +422,14 @@ export function translateAmuseLabs(body: unknown): IngestResult {
   const title = readMetadata(doc["title"]);
   const author = readMetadata(doc["author"]);
 
-  return { ok: true, puzzle, features, title, author };
+  // `publishTime` is the moment it went online. Which day that was depends on whose clock, and the document
+  // does not say. It has no number, and no publisher or editor in the reference.
+  return {
+    ok: true,
+    puzzle,
+    features,
+    title,
+    author,
+    printed: NOTHING_PRINTED,
+  };
 }

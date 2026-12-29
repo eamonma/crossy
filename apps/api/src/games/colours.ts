@@ -18,9 +18,13 @@ const { gameState, games, memberships } = schema;
 
 /**
  * Hold a room until the transaction ends, and its crew after it: whoever comes in, goes or chooses a colour
- * does so one at a time. A path that has the crew of a crew's room already holds what it needs.
+ * does so one at a time. A path that has the crew of a crew's room already holds what it needs. Answers
+ * with the crew.
  */
-export async function holdRoom(tx: DbTx, gameId: string): Promise<void> {
+export async function holdRoom(
+  tx: DbTx,
+  gameId: string,
+): Promise<string | null> {
   const rows = await tx
     .select({ crewId: games.crewId })
     .from(games)
@@ -28,6 +32,7 @@ export async function holdRoom(tx: DbTx, gameId: string): Promise<void> {
     .for("no key update");
   const crewId = rows[0]?.crewId ?? null;
   if (crewId !== null) await lockCrew(tx, crewId);
+  return crewId;
 }
 
 interface Colours {
@@ -256,7 +261,7 @@ export async function chooseColour(
 }
 
 /** Null while it is being solved. The session writes it (INV-7). */
-async function endOf(tx: DbTx, gameId: string): Promise<GameEnd | null> {
+export async function endOf(tx: DbTx, gameId: string): Promise<GameEnd | null> {
   const [state] = await tx
     .select({
       completedAt: gameState.completedAt,

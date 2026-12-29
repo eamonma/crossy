@@ -74,7 +74,7 @@
     </plurals>
     <!-- Button under a crew's solved puzzles. It adds ten more to the list. -->
     <string name="crews_page_together_more">Show older puzzles</string>
-    <!-- Button that takes a solved puzzle out of its crew, in the finished room and in the crew's list of solved puzzles. It opens a question before anything happens. Only somebody who may do it has the button. -->
+    <!-- Button that takes a puzzle out of its crew, in the finished room, in the crew's list of solved puzzles, and in Share this room while the puzzle is being solved. It opens a question before anything happens. Only somebody who may do it has the button. -->
     <string name="crews_page_remove_puzzle">Remove puzzle from crew…</string>
     <!-- Spoken label of the same button in the list, where each puzzle has one. puzzle is the puzzle's title. -->
     <string name="crews_page_remove_puzzle_named">Remove %1$s from crew…</string>
@@ -228,7 +228,7 @@
     <string name="crews_confirm_remove_body">%1$s will see a notice on their home page and can\'t rejoin with the crew link.</string>
     <!-- Button that removes the person. -->
     <string name="crews_confirm_remove_yes">Remove %1$s</string>
-    <!-- Heading of the question before taking a solved puzzle out of a crew. puzzle is its title, crew the crew's name. -->
+    <!-- Heading of the question before taking a puzzle out of a crew. puzzle is its title, crew the crew's name. -->
     <string name="crews_confirm_remove_puzzle_title">Remove %1$s from %2$s?</string>
     <!-- The same heading for a crew nobody has named. crew is its people's names. -->
     <string name="crews_confirm_remove_puzzle_title_unnamed">Remove %1$s from your crew with %2$s?</string>
@@ -236,6 +236,8 @@
     <string name="crews_confirm_remove_puzzle_title_alone">Remove %1$s from your crew?</string>
     <!-- Under Remove the puzzle from the crew? -->
     <string name="crews_confirm_remove_puzzle_body">Everyone who solved the puzzle keeps the room. Nobody is notified.</string>
+    <!-- The same line while the puzzle is still being solved. -->
+    <string name="crews_confirm_remove_puzzle_body_on">Everyone in the room can keep solving. Unanswered invitations disappear. Nobody is notified.</string>
     <!-- Button that takes the puzzle out of the crew. -->
     <string name="crews_confirm_remove_puzzle_yes">Remove puzzle</string>
     <!-- Heading of the question before withdrawing an invitation to a crew. -->
@@ -258,7 +260,7 @@
     <string name="crews_said_joined">You\'re in %1$s.</string>
     <!-- Toast after removing a person from a crew. -->
     <string name="crews_said_removed">%1$s was removed from the crew.</string>
-    <!-- Toast after taking a solved puzzle out of a crew, in the finished room or in the crew's list. -->
+    <!-- Toast after taking a puzzle out of a crew. -->
     <string name="crews_said_puzzle_removed">%1$s was removed from the crew.</string>
     <!-- Toast after withdrawing an invitation. -->
     <string name="crews_said_taken_back">Invitation to %1$s withdrawn.</string>
@@ -365,6 +367,13 @@
         <item quantity="one">%1$s is solving now.</item>
         <item quantity="other">%1$s are solving now.</item>
     </plurals>
+    <!-- Last under the heading of a puzzle invitation, once some of the board is filled in. A half-full board needs help, and one that is nearly done is almost over. Never says whether the letters are right. part is quarter, third, half, twoThirds, threeQuarters or nearly. Left out when the server says nothing, or a part the app does not know. -->
+    <string name="crews_invitation_filled__quarter">About a quarter filled in.</string>
+    <string name="crews_invitation_filled__third">About a third filled in.</string>
+    <string name="crews_invitation_filled__half">About half filled in.</string>
+    <string name="crews_invitation_filled__two_thirds">About two thirds filled in.</string>
+    <string name="crews_invitation_filled__three_quarters">About three quarters filled in.</string>
+    <string name="crews_invitation_filled__other">Nearly done.</string>
     <!-- Heading of an invitation to a crew with a name. -->
     <string name="crews_invitation_asked">%1$s invited you to %2$s</string>
     <!-- Heading of an invitation to a crew nobody has named. -->
@@ -423,7 +432,7 @@
     <string name="crews_removed_title_unnamed">You\'re no longer in one of your crews.</string>
     <!-- Toast after Not now, with Undo for six seconds. -->
     <string name="crews_said_passed">Moved below your rooms. Nobody is notified.</string>
-    <!-- Button on that toast, on the line that says the reader left a crew, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, or the puzzle is taken out of the crew. -->
+    <!-- Button on that toast, on the line that says the reader left a crew, beside a crew that is about to be invited to a puzzle, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, the crew is not invited, or the puzzle is taken out of the crew. -->
     <string name="crews_said_undo">Undo</string>
     <!-- Shown when answering an invitation that is no longer there for the reader. -->
     <string name="crews_error_withdrawn">The invitation was withdrawn.</string>
@@ -431,6 +440,26 @@
     <string name="crews_error_never_made">The puzzle was never made.</string>
     <!-- Shown when joining a crew whose last person has left. -->
     <string name="crews_error_gone">The crew has ended.</string>
+    <!-- Under a crew's name in Share this room, over the button that invites the crew. Said once when there are several crews. -->
+    <string name="crews_invite_body">Anyone in the crew can join until the puzzle is solved.</string>
+    <!-- Button that invites a crew to the puzzle the reader is solving. With several crews, each has this button. crew is its name. The app waits eight seconds, with crews.said.undo, before anybody hears. -->
+    <string name="crews_invite_action">Invite %1$s</string>
+    <!-- The same button for a crew nobody has named. crew is its people's names. -->
+    <string name="crews_invite_action_unnamed">Invite crew with %1$s</string>
+    <!-- In place of that button for eight seconds, with crews.said.undo beside this line. Nobody has heard yet. crew is its name. -->
+    <string name="crews_invite_inviting">Inviting %1$s</string>
+    <!-- The same for a crew nobody has named. crew is its people's names. -->
+    <string name="crews_invite_inviting_unnamed">Inviting your crew with %1$s</string>
+    <!-- In the same place once the crew is invited, and a toast when the panel has been closed. crew is its name. Never says who in the crew was sent an invitation, because someone may have turned invitations off. -->
+    <string name="crews_invite_invited">%1$s is invited.</string>
+    <!-- The same for a crew nobody has named. crew is its people's names. -->
+    <string name="crews_invite_invited_unnamed">Your crew with %1$s is invited.</string>
+    <!-- Under crews.finish.puzzle.joined, for somebody who pressed a moment later and had chosen another crew. Only said when the reader is in the crew that has the puzzle. -->
+    <string name="crews_invite_first">Someone else invited a crew first.</string>
+    <!-- Shown when the crew was not invited, with the button back. It gives no reason, because another crew may have the puzzle and the reader may not be in that crew. crew is its name. -->
+    <string name="crews_invite_failed">Couldn\'t invite %1$s.</string>
+    <!-- The same for a crew nobody has named. crew is its people's names. -->
+    <string name="crews_invite_failed_unnamed">Couldn\'t invite your crew with %1$s.</string>
     <!-- Heading over the choice of who a new game is with. -->
     <string name="crews_new_game_with">Play with</string>
     <!-- Over Start game when a link to New game names a crew the reader is not in, or one that has ended. Another choice is made for the reader. -->
@@ -441,7 +470,7 @@
     <string name="crews_new_game_same">Everyone from the last puzzle</string>
     <!-- What starting does when Everyone from the last puzzle is chosen. -->
     <string name="crews_new_game_same_line">Starting the game makes a crew and sends everyone listed an invitation.</string>
-    <!-- Shown when starting a game for a crew is refused because of how many there have been. -->
+    <!-- Shown when starting a game for a crew, or inviting a crew to a puzzle, is refused because of how many there have been. -->
     <string name="crews_new_game_too_many">The crew has started a lot of puzzles today. Try again later.</string>
     <!-- Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew, or added the reader to one, a moment before. -->
     <string name="crews_new_game_kept_first">Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.</string>
@@ -484,7 +513,7 @@
     <string name="crews_finish_puzzle_add">Add puzzle to %1$s</string>
     <!-- The same button for a crew nobody has named. crew is its people's names. -->
     <string name="crews_finish_puzzle_add_unnamed">Add puzzle to crew with %1$s</string>
-    <!-- The row once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name. -->
+    <!-- In Share this room while the puzzle is being solved, and the row at the finish once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name. -->
     <string name="crews_finish_puzzle_joined">%1$s is in %2$s.</string>
     <!-- The same for a crew nobody has named. crew is its people's names. -->
     <string name="crews_finish_puzzle_joined_unnamed">%1$s is in your crew with %2$s.</string>

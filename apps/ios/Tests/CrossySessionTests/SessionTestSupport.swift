@@ -172,7 +172,8 @@ struct TransportHarness {
 func makeTransport(
     token: String? = "jwt",
     tokenThrows: Bool = false,
-    resumeFromSeq: Int? = nil
+    resumeFromSeq: Int? = nil,
+    utcOffsetMinutes: Int? = nil
 ) -> TransportHarness {
     let socket = ScriptedSocket()
     let probe = TransportProbe()
@@ -182,6 +183,7 @@ func makeTransport(
             return token
         },
         resumeFromSeq: resumeFromSeq,
+        utcOffsetMinutes: { utcOffsetMinutes },
         makeSocket: {
             probe.recordSocket()
             return socket

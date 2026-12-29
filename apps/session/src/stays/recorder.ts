@@ -27,11 +27,17 @@ export interface Stay {
   readonly seenAt: number;
   /** When they went, or null while they are there. */
   readonly wentAt: number | null;
+  /**
+   * How far their clock was from UTC as they came, in minutes, ahead positive (PROTOCOL.md §2), from the
+   * device they came in on. Null when it did not say.
+   */
+  readonly utcOffsetMinutes: number | null;
 }
 
 interface Kept {
   readonly userId: string;
   readonly cameAt: number;
+  readonly utcOffsetMinutes: number | null;
   seenAt: number;
   gone: boolean;
   /** `seenAt` as last written; null before the first write. */
@@ -69,8 +75,12 @@ export class StayRecorder {
     return this.here.size > 0 || this.ended.length > 0;
   }
 
-  /** Somebody's first socket opened. */
-  come(userId: string, at: number): void {
+  /** Somebody's first socket opened, on a device whose clock is this far from UTC. */
+  come(
+    userId: string,
+    at: number,
+    utcOffsetMinutes: number | null = null,
+  ): void {
     if (at >= this.until || this.here.has(userId)) return;
     const had = this.had.get(userId) ?? { n: 0, cameAt: -Infinity };
     if (had.n >= STAYS_PER_PERSON) return;
@@ -80,6 +90,7 @@ export class StayRecorder {
     this.here.set(userId, {
       userId,
       cameAt,
+      utcOffsetMinutes,
       seenAt: cameAt,
       gone: false,
       writtenSeenAt: null,
@@ -137,6 +148,7 @@ export class StayRecorder {
       cameAt: s.cameAt,
       seenAt: s.seenAt,
       wentAt: s.gone ? s.seenAt : null,
+      utcOffsetMinutes: s.utcOffsetMinutes,
     }));
     return {
       stays,

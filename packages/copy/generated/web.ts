@@ -1901,7 +1901,7 @@ export const crews = {
     },
     /**
      * Remove puzzle from crew…
-     * Note: Button that takes a solved puzzle out of its crew, in the finished room and in the crew's list of solved puzzles. It opens a question before anything happens. Only somebody who may do it has the button.
+     * Note: Button that takes a puzzle out of its crew, in the finished room, in the crew's list of solved puzzles, and in Share this room while the puzzle is being solved. It opens a question before anything happens. Only somebody who may do it has the button.
      */
     removePuzzle: "Remove puzzle from crew…",
     /**
@@ -2326,7 +2326,7 @@ export const crews = {
     removePuzzle: {
       /**
        * Remove {puzzle} from {crew}?
-       * Note: Heading of the question before taking a solved puzzle out of a crew. puzzle is its title, crew the crew's name.
+       * Note: Heading of the question before taking a puzzle out of a crew. puzzle is its title, crew the crew's name.
        */
       title: (args: { puzzle: string; crew: string }): string => "Remove " + args.puzzle + " from " + args.crew + "?",
       /**
@@ -2344,6 +2344,11 @@ export const crews = {
        * Note: Under Remove the puzzle from the crew?
        */
       body: "Everyone who solved the puzzle keeps the room. Nobody is notified.",
+      /**
+       * Everyone in the room can keep solving. Unanswered invitations disappear. Nobody is notified.
+       * Note: The same line while the puzzle is still being solved.
+       */
+      bodyOn: "Everyone in the room can keep solving. Unanswered invitations disappear. Nobody is notified.",
       /**
        * Remove puzzle
        * Note: Button that takes the puzzle out of the crew.
@@ -2408,7 +2413,7 @@ export const crews = {
     removed: (args: { name: string }): string => args.name + " was removed from the crew.",
     /**
      * {puzzle} was removed from the crew.
-     * Note: Toast after taking a solved puzzle out of a crew, in the finished room or in the crew's list.
+     * Note: Toast after taking a puzzle out of a crew.
      */
     puzzleRemoved: (args: { puzzle: string }): string => args.puzzle + " was removed from the crew.",
     /**
@@ -2428,7 +2433,7 @@ export const crews = {
     passed: "Moved below your rooms. Nobody is notified.",
     /**
      * Undo
-     * Note: Button on that toast, on the line that says the reader left a crew, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, or the puzzle is taken out of the crew.
+     * Note: Button on that toast, on the line that says the reader left a crew, beside a crew that is about to be invited to a puzzle, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, the crew is not invited, or the puzzle is taken out of the crew.
      */
     undo: "Undo",
   },
@@ -2716,6 +2721,26 @@ export const crews = {
       }
     },
     /**
+     * {part, select, quarter {About a quarter filled in.} third {About a third filled in.} half {About half filled in.} twoThirds {About two thirds filled in.} threeQuarters {About three quarters filled in.} other {Nearly done.}}
+     * Note: Last under the heading of a puzzle invitation, once some of the board is filled in. A half-full board needs help, and one that is nearly done is almost over. Never says whether the letters are right. part is quarter, third, half, twoThirds, threeQuarters or nearly. Left out when the server says nothing, or a part the app does not know.
+     */
+    filled: (args: { part: string }): string => {
+      switch (args.part) {
+        case "quarter":
+          return "About a quarter filled in.";
+        case "third":
+          return "About a third filled in.";
+        case "half":
+          return "About half filled in.";
+        case "twoThirds":
+          return "About two thirds filled in.";
+        case "threeQuarters":
+          return "About three quarters filled in.";
+        default:
+          return "Nearly done.";
+      }
+    },
+    /**
      * {name} invited you to {crew}
      * Note: Heading of an invitation to a crew with a name.
      */
@@ -2864,6 +2889,58 @@ export const crews = {
      */
     titleUnnamed: "You’re no longer in one of your crews.",
   },
+  invite: {
+    /**
+     * Anyone in the crew can join until the puzzle is solved.
+     * Note: Under a crew's name in Share this room, over the button that invites the crew. Said once when there are several crews.
+     */
+    body: "Anyone in the crew can join until the puzzle is solved.",
+    /**
+     * Invite {crew}
+     * Note: Button that invites a crew to the puzzle the reader is solving. With several crews, each has this button. crew is its name. The app waits eight seconds, with crews.said.undo, before anybody hears.
+     */
+    action: (args: { crew: string }): string => "Invite " + args.crew,
+    /**
+     * Invite crew with {crew}
+     * Note: The same button for a crew nobody has named. crew is its people's names.
+     */
+    actionUnnamed: (args: { crew: string }): string => "Invite crew with " + args.crew,
+    /**
+     * Inviting {crew}
+     * Note: In place of that button for eight seconds, with crews.said.undo beside this line. Nobody has heard yet. crew is its name.
+     */
+    inviting: (args: { crew: string }): string => "Inviting " + args.crew,
+    /**
+     * Inviting your crew with {crew}
+     * Note: The same for a crew nobody has named. crew is its people's names.
+     */
+    invitingUnnamed: (args: { crew: string }): string => "Inviting your crew with " + args.crew,
+    /**
+     * {crew} is invited.
+     * Note: In the same place once the crew is invited, and a toast when the panel has been closed. crew is its name. Never says who in the crew was sent an invitation, because someone may have turned invitations off.
+     */
+    invited: (args: { crew: string }): string => args.crew + " is invited.",
+    /**
+     * Your crew with {crew} is invited.
+     * Note: The same for a crew nobody has named. crew is its people's names.
+     */
+    invitedUnnamed: (args: { crew: string }): string => "Your crew with " + args.crew + " is invited.",
+    /**
+     * Someone else invited a crew first.
+     * Note: Under crews.finish.puzzle.joined, for somebody who pressed a moment later and had chosen another crew. Only said when the reader is in the crew that has the puzzle.
+     */
+    first: "Someone else invited a crew first.",
+    /**
+     * Couldn't invite {crew}.
+     * Note: Shown when the crew was not invited, with the button back. It gives no reason, because another crew may have the puzzle and the reader may not be in that crew. crew is its name.
+     */
+    failed: (args: { crew: string }): string => "Couldn’t invite " + args.crew + ".",
+    /**
+     * Couldn't invite your crew with {crew}.
+     * Note: The same for a crew nobody has named. crew is its people's names.
+     */
+    failedUnnamed: (args: { crew: string }): string => "Couldn’t invite your crew with " + args.crew + ".",
+  },
   newGame: {
     /**
      * Play with
@@ -2917,7 +2994,7 @@ export const crews = {
     sameLine: "Starting the game makes a crew and sends everyone listed an invitation.",
     /**
      * The crew has started a lot of puzzles today. Try again later.
-     * Note: Shown when starting a game for a crew is refused because of how many there have been.
+     * Note: Shown when starting a game for a crew, or inviting a crew to a puzzle, is refused because of how many there have been.
      */
     tooMany: "The crew has started a lot of puzzles today. Try again later.",
     /**
@@ -3039,7 +3116,7 @@ export const crews = {
       addUnnamed: (args: { crew: string }): string => "Add puzzle to crew with " + args.crew,
       /**
        * {puzzle} is in {crew}.
-       * Note: The row once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
+       * Note: In Share this room while the puzzle is being solved, and the row at the finish once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
        */
       joined: (args: { puzzle: string; crew: string }): string => args.puzzle + " is in " + args.crew + ".",
       /**
