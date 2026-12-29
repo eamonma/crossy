@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Crew, CrewPuzzleSolved } from "@crossy/protocol";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Identity } from "../identity";
 import { CrewsRoute } from "./CrewsRoute";
 import { CrewsDeskProvider, useCrewsDesk } from "./desk";
@@ -47,7 +48,7 @@ const under = (identity: Identity, node: React.ReactNode) => (
       bearer={bearer}
       epoch="1"
     >
-      {node}
+      <TooltipProvider>{node}</TooltipProvider>
     </CrewsDeskProvider>
   </SidebarProvider>
 );
@@ -332,6 +333,45 @@ describe("a crew's page", () => {
     expect(
       screen.host.querySelector('[role="img"]')?.getAttribute("aria-label"),
     ).toBe("Solved by Theo and 1 other");
+  });
+
+  it("a solved puzzle can be taken out by somebody who may, which asks first and takes it off the list", async () => {
+    const solved = (gameId: string, title: string, may: boolean) => ({
+      gameId,
+      title,
+      rows: 1,
+      cols: 3,
+      mask: ["..#"],
+      seconds: 60,
+      by: ["maya", "theo"],
+      others: 0,
+      open: true,
+      completedAt: "2026-12-20T10:00:00.000Z",
+      slop: null,
+      canRemovePuzzle: may,
+    });
+    let out = false;
+    const { screen, calls } = await openCrew(crew({ name: null }), {
+      "GET /crews/c1": () =>
+        pageOf(crew({ name: null }), [
+          ...(out ? [] : [solved("g2", "Loose Change", true)]),
+          solved("g3", "Small Hours", false),
+        ]),
+      "DELETE /crews/c1/games/g2": () => {
+        out = true;
+        return { status: 204 };
+      },
+    });
+    expect(screen.find("Remove Small Hours from crew…")).toBeUndefined();
+    await screen.press("Remove Loose Change from crew…");
+    expect(screen.text()).toContain(
+      "Remove Loose Change from your crew with Theo and Priya?",
+    );
+    expect(calls).not.toContain("DELETE /crews/c1/games/g2");
+    await screen.press("Remove puzzle");
+    expect(calls).toContain("DELETE /crews/c1/games/g2");
+    expect(screen.find(/Loose Change/)).toBeUndefined();
+    expect(screen.find(/Small Hours/)).toBeDefined();
   });
 
   it("says the crew is not here for one the reader is not in", async () => {

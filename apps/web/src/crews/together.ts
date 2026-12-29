@@ -22,6 +22,12 @@ export function readAgain(newest: CrewGames, listed: CrewGames): CrewGames {
       };
 }
 
+/** What is listed once a puzzle was taken out of the crew. A page read again would leave it, past its end. */
+export const without = (listed: CrewGames, gameId: string): CrewGames => ({
+  games: listed.games.filter((game) => game.gameId !== gameId),
+  nextBefore: listed.nextBefore,
+});
+
 /** An older page under what is listed. */
 export function withOlder(listed: CrewGames, older: CrewGames): CrewGames {
   const there = new Set(listed.games.map((game) => game.gameId));

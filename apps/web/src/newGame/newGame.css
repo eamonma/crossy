@@ -442,6 +442,11 @@
   border-top: 1px solid var(--color-border);
   background: var(--color-panel);
 }
+/* Where the foot is the screen's, a passing toast stands above it: one says that the last puzzle joined a crew,
+ * for as long as that can be undone, and Start game is not under it. An invitation there comes first. */
+:where(:root:has(.ng:not([data-wide]))) {
+  --stay-inset: 5rem;
+}
 .ng[data-wide] > .ng-foot {
   grid-area: foot;
   gap: var(--spacing-3);
