@@ -994,7 +994,7 @@ final class ArrivalModel {
         }
         self.crews = CrewsModel(
             port: crews, lessMotion: { UIAccessibility.isReduceMotionEnabled },
-            stands: stands, stayAwake: { BackgroundTime.ask(for: "crew-leaving") },
+            stands: stands, stayAwake: { BackgroundTime.ask(for: "crew-undo") },
             announce: { text, isUrgent in
                 var spoken = AttributedString(text)
                 spoken.accessibilitySpeechAnnouncementPriority = isUrgent ? .high : .default

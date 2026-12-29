@@ -214,7 +214,7 @@ public final class CrewsModel {
     /// The floors that have been looked at, so that going back to one has it as it was.
     @ObservationIgnored private var floors: [String: CrewFloorModel] = [:]
     /// Something to say that came while the app was behind another.
-    @ObservationIgnored private var owed: String?
+    @ObservationIgnored private var owed: (text: String, tone: CrewMessage.Tone)?
     /// What the reader is called, and their picture, for the chair of a crew that is not made yet.
     @ObservationIgnored private var me: (name: String?, avatarUrl: String?) = (nil, nil)
 
@@ -238,7 +238,9 @@ public final class CrewsModel {
     @ObservationIgnored private let lessMotion: () -> Bool
     /// How long something meant to stand for so many seconds stands, for whoever is reading now.
     @ObservationIgnored private let stands: (Double) -> Duration
-    @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
+    @ObservationIgnored let sleep: @MainActor (Duration) async throws -> Void
+    /// Keeps the app running behind another until what it answers is called.
+    @ObservationIgnored let stayAwake: () -> () -> Void
     /// Tells a screen reader. Urgent is what a press came to, which nothing else may talk over.
     @ObservationIgnored private let announce: @MainActor (_ text: String, _ isUrgent: Bool) -> Void
     /// The invitations a screen reader has heard of, or found on Rooms.
@@ -290,8 +292,9 @@ public final class CrewsModel {
         self.stands = stands
         let sleep = sleep ?? { try await Task.sleep(for: $0) }
         self.sleep = sleep
+        self.stayAwake = stayAwake
         self.announce = announce
-        leavings = CrewLeavings(undoFor: { stands(8) }, stayAwake: stayAwake, sleep: sleep) { await port.leave($0) }
+        leavings = CrewLeavings(undoFor: { stands(Self.undoSeconds) }, stayAwake: stayAwake, sleep: sleep) { await port.leave($0) }
         leavings.onTold = { [weak self] in self?.told(of: $0, isGone: $1) }
         leavings.onHidden = { [weak self] in
             self?.settle()
@@ -394,7 +397,7 @@ public final class CrewsModel {
     public func inFront(_ front: Bool) {
         self.front = front
         if front {
-            if let owed { say(owed, as: .failure) }
+            if let owed { say(owed.text, as: owed.tone) }
             owed = nil
         } else {
             leavings.sendAll()
@@ -521,6 +524,10 @@ public final class CrewsModel {
         return await port.joinCrew(token)
     }
 
+    /// How long a press that sends something for good waits with Undo beside it: leaving a crew, and inviting one.
+    private static let undoSeconds = 8.0
+    var timeToUndo: Duration { stands(Self.undoSeconds) }
+
     // MARK: - Leaving a crew
 
     /// Leave a crew, with a while to undo it.
@@ -572,7 +579,7 @@ public final class CrewsModel {
             return
         }
         let sentence = Copy.crews.error.notLeft(crew: crew.called)
-        if front { say(sentence, as: .failure) } else { owed = sentence }
+        sayOnceInFront(sentence, as: .failure)
     }
 
     // MARK: - A new crew
@@ -789,6 +796,11 @@ public final class CrewsModel {
         isMessageHeld = false
         timeMessage()
         announce(text, true)
+    }
+
+    /// The same, and kept for when the app is back in front where it is not.
+    func sayOnceInFront(_ text: String, as tone: CrewMessage.Tone) {
+        if front { say(text, as: tone) } else { owed = (text, tone) }
     }
 
     /// What a press came to where the page itself shows it, for a screen reader.

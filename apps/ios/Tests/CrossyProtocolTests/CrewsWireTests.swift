@@ -242,18 +242,30 @@ final class CrewsWireTests: XCTestCase {
         }
     }
 
-    /// A crew invited to a puzzle that is being solved sends an ordinary invitation, with how full the board
-    /// is beside it. A build that does not know the word reads the rest as it always did.
-    func test_anInvitationThatSaysHowFullTheBoardIs_isAnOrdinaryOne_PROTOCOL12d() throws {
-        let ordinary = try read(Invitations.self, "invitations")
-        for filled in ["third", "sevenEighths", NSNull(), 0.4, ["part": "half"]] as [Any] {
+    /// A crew invited to a puzzle that is being solved sends an ordinary invitation, with about how full the
+    /// board is beside it. A word nobody here knows says nothing, and the rest reads as it always did.
+    func test_anInvitation_saysHowFullTheBoardIs_andIsAnOrdinaryOneWhereTheWordIsNotKnown_PROTOCOL12d() throws {
+        func reading(_ filled: Any?) throws -> Invitations {
             var list = try fixture("invitations")
             var waiting = try XCTUnwrap(list["waiting"] as? [[String: Any]])
             var game = try XCTUnwrap(waiting[0]["game"] as? [String: Any])
             game["filled"] = filled
             waiting[0]["game"] = game
             list["waiting"] = waiting
-            XCTAssertEqual(try read(Invitations.self, json: list), ordinary, "\(filled)")
+            return try read(Invitations.self, json: list)
+        }
+        func part(_ list: Invitations) -> FilledPart? {
+            guard case .puzzle(let game)? = list.waiting.first?.invitation.subject else { return nil }
+            return game.filled
+        }
+        let ordinary = try reading(nil)
+        XCTAssertFalse(ordinary.waiting.isEmpty)
+        XCTAssertNil(part(ordinary))
+        for known in FilledPart.allCases {
+            XCTAssertEqual(part(try reading(known.rawValue)), known)
+        }
+        for unknown in ["sevenEighths", "Half", "", NSNull(), 0.4, ["part": "half"]] as [Any] {
+            XCTAssertEqual(try reading(unknown), ordinary, "\(unknown)")
         }
     }
 

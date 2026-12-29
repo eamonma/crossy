@@ -31,35 +31,46 @@ extension AskWords {
 struct UndoLine: View {
     let text: String
     let ground: GridGround
+    /// Undo stands where it stood, and does nothing more.
+    var isLate = false
     let onHeld: (Bool) -> Void
     let onUndo: () -> Void
     let onAway: () -> Void
     @AccessibilityFocusState private var isFocused: Bool
     @State private var isTouched = false
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.noticeFont) private var font
 
     private var ink: Color { Color(rgb: ground.tokens.ink) }
 
     var body: some View {
-        HStack(spacing: 4) {
+        // Beside Undo the largest letters have no room for a whole word.
+        let stack =
+            type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))
+        stack {
             Text(verbatim: text)
-                .font(.subheadline.weight(.semibold))
+                .font(font)
                 .monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 6)
             Button(action: onUndo) {
                 Text(verbatim: Copy.asking.dismiss.undo)
-                    .font(.subheadline.weight(.semibold))
+                    .font(font)
                     .underline()
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, type.isAccessibilitySize ? 0 : 14)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(isLate)
             .accessibilityFocused($isFocused)
             .accessibilityHint(Text(verbatim: text))
         }
         .foregroundStyle(ink)
         .padding(.leading, 18)
-        .padding(.trailing, 4)
+        .padding(.trailing, type.isAccessibilitySize ? 18 : 4)
+        .padding(.vertical, type.isAccessibilitySize ? 12 : 0)
         .modifier(NoticePaper(ground: ground, cornerRadius: 20))
         .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .crewSwipeAway(onHeld: { isTouched = $0 }, onAway)

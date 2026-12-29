@@ -141,6 +141,8 @@ struct DemoRoomView: View {
     @State private var notice: RoomNoticeModel
     /// Asking, offline: whoever is asked is asked, and nobody asks back.
     @State private var asks: AskRoomModel
+    /// Inviting a crew, of the made-up ones (-i3Crews).
+    @State private var crewInvite: CrewInviteModel
     @Environment(\.gridGround) private var ground
     /// The personal reaction set the fan wears (D25): the arrival flow passes the
     /// model's shared store so a Settings edit reaches this room live; the standalone
@@ -170,6 +172,10 @@ struct DemoRoomView: View {
         let asks = AskRoomModel(port: FixtureAsks())
         asks.stand(in: notice)
         _asks = State(initialValue: asks)
+        // The id the walk's finish has.
+        let crewInvite = CrewInviteModel(gameId: "fixture")
+        crewInvite.stand(in: notice)
+        _crewInvite = State(initialValue: crewInvite)
         _screens = State(
             initialValue: Self.screens(
                 arguments ?? ProcessInfo.processInfo.arguments, store: room.store,
@@ -253,6 +259,7 @@ struct DemoRoomView: View {
         // -demoScreens (ScreensStandIn, debug only): the share menu's TVs, offline.
         .environment(\.screens, screens)
         .environment(\.askRoom, asks)
+        .environment(\.crewInvite, crewInvite)
         .roomNotice(notice, ground: ground) { person, clue in Task { await asks.ask(person, about: clue) } }
         // The island (I5a): starts on backgrounding an ongoing room, per the
         // policy the composition root feeds (SolveActivityController). `total` is
@@ -566,6 +573,7 @@ struct RealRoomView: View {
                 )
                 .environment(\.aroundRoom, aroundRoom)
                 .environment(\.crewFinish, ready ? finish?(room.crewRoom, room.puzzleTitle) : nil)
+                .environment(\.crewInvite, room.crewInvite)
                 .environment(\.askRoom, room.asks)
                 // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
                 // member is once the welcome says. Only the endgame reads it.
