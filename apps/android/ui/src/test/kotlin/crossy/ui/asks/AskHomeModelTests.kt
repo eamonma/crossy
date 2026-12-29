@@ -1,5 +1,6 @@
 package crossy.ui.asks
 
+import org.junit.jupiter.api.Assertions.assertFalse
 import crossy.protocol.ClueName
 import crossy.protocol.Direction
 import crossy.ui.ArrivalFailure
@@ -27,7 +28,13 @@ class AskHomeModelTests {
     private val one = room("g1", ask(down36, by = "greg", text = "Sharp turn"))
     private val two = room("g2", ask(6, Direction.ACROSS, "ana", "Ana", at = 5), ask(down36, by = "greg"), inRoom = false)
 
-    private fun TestScope.home(port: AskHomeStandIn) = AskHomeModel(port, backgroundScope, now = { testScheduler.currentTime }).also {
+    private val heard = mutableListOf<String>()
+    private lateinit var dismissals: AskDismissals
+
+    private fun TestScope.home(port: AskHomeStandIn) = AskHomeModel(
+        port, backgroundScope, now = { testScheduler.currentTime },
+        dismissals = AskDismissals(backgroundScope) { gameId, clue, at -> heard.add("$gameId ${clue.number} $at") }.also { dismissals = it },
+    ).also {
         it.onOpen = { gameId, clue -> opened += "$gameId ${clue.number} ${clue.direction}" }
         it.say = said::add
     }
@@ -167,5 +174,56 @@ class AskHomeModelTests {
         val model = looking(AskHomeStandIn(one))
         model.account(isSignedIn = false)
         assertTrue(model.rooms.isEmpty())
+    }
+
+    // MARK: Dismissing
+
+    @Test
+    fun `A26 dismissing takes everything that waits in the room at once, and the server hears when Undo has gone`() = runTest {
+        val port = AskHomeStandIn(two, one)
+        val model = looking(port)
+        var waits = emptySet<String>()
+        model.onRead = { waits = it }
+        model.dismiss(two)
+        assertEquals(listOf(one), model.rooms)
+        assertEquals("Dismissed 2 clues", dismissals.standing?.line)
+        model.read()
+        assertEquals(listOf(one), model.rooms, "a read has it still")
+        assertEquals(setOf("g1"), waits, "its notification is out of date")
+        assertTrue(heard.isEmpty())
+        advanceTimeBy(8_100)
+        assertEquals(setOf("g2 6 ${AskSample.time(5)}", "g2 36 ${AskSample.time(0)}"), heard.toSet())
+        assertTrue(said.isEmpty())
+    }
+
+    @Test
+    fun `A26 undo brings the room back in its place`() = runTest {
+        val model = looking(AskHomeStandIn(two, one))
+        model.dismiss(two)
+        dismissals.undo()
+        assertEquals(listOf(two, one), model.rooms)
+        advanceTimeBy(20_000)
+        assertTrue(heard.isEmpty())
+    }
+
+    @Test
+    fun `A26 leaving home, or the app going out of sight, sends at once`() = runTest {
+        for (leaves in listOf<AskHomeModel.() -> Unit>({ stand(isHome = false) }, { inFront(false) })) {
+            heard.clear()
+            val model = looking(AskHomeStandIn(one))
+            model.dismiss(one)
+            model.leaves()
+            runCurrent()
+            assertEquals(1, heard.size)
+        }
+    }
+
+    @Test
+    fun `A26 nothing is left for the next account`() = runTest {
+        val model = looking(AskHomeStandIn(one))
+        model.dismiss(one)
+        model.account(isSignedIn = false)
+        assertNull(dismissals.standing)
+        assertFalse(dismissals.isDone(one.asks[0], "g1"))
     }
 }

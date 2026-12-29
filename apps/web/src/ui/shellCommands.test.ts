@@ -7,6 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { LIVE_ROOMS_SHOWN, shellCommands } from "./shellCommands";
 import type { ShellCommandInput } from "./shellCommands";
 import type { GameSummary } from "./homeData";
+import type { Crew } from "@crossy/protocol";
+import { crew, person } from "../crews/crews.test-util";
 import type { Command } from "../commands/types";
 import {
   gameGroup,
@@ -33,6 +35,9 @@ function input(overrides: Partial<ShellCommandInput> = {}): ShellCommandInput {
   return {
     routeKind: "home",
     studio: false,
+    slop: false,
+    crews: null,
+    activeCrewId: null,
     overPuzzle: false,
     activeGameId: null,
     games: {
@@ -60,6 +65,9 @@ function input(overrides: Partial<ShellCommandInput> = {}): ShellCommandInput {
       newGame: () => {},
       settings: () => {},
       studio: () => {},
+      slop: () => {},
+      crew: () => {},
+      allCrews: () => {},
       room: () => {},
       toggleSidebar: () => {},
       theme: () => {},
@@ -194,6 +202,22 @@ describe("places and preferences", () => {
     expect(studio({ studio: true, routeKind: "studio" })).toBeUndefined();
   });
 
+  it("offers Slop only to an account that has it, and not on the page it leads to", () => {
+    const go = vi.fn();
+    const slop = (over: Partial<ShellCommandInput>) =>
+      shown(shellCommands(input(over)), "navigate").find(
+        (c) => c.id === "shell.slop",
+      );
+    expect(slop({})).toBeUndefined();
+    const row = slop({ slop: true, on: { ...input().on, slop: go } })!;
+    expect(row.label).toBe(Copy.command.nav.slop);
+    row.run?.();
+    expect(go).toHaveBeenCalledOnce();
+    expect(slop({ slop: true, routeKind: "slop" })).toBeUndefined();
+    // A waiting room is not the page where Slop is asked, so the way there stays.
+    expect(slop({ slop: true, routeKind: "slop-link" })).toBeDefined();
+  });
+
   it("over an open puzzle comes after the Studio's own, and leaves the list of keys to it", () => {
     const rows = shown(
       shellCommands(
@@ -258,5 +282,82 @@ describe("places and preferences", () => {
     ]);
     rows[0]!.run?.();
     expect(theme).toHaveBeenCalledWith("light");
+  });
+});
+
+describe("crews in the command menu", () => {
+  const sunday = crew({ crewId: "c1", name: "Sunday crew" });
+  const unnamed = crew({
+    crewId: "c2",
+    name: null,
+    people: [person("me"), person("theo"), person("priya")],
+  });
+  const desk = (data: readonly Crew[]): Partial<ShellCommandInput> => ({
+    crews: { you: "me", all: { phase: "ready", data } },
+  });
+  const folder = (over: Partial<ShellCommandInput>): Command | undefined =>
+    shown(shellCommands(input(over))).find((c) => c.id === "shell.crews");
+  const labels = (over: Partial<ShellCommandInput>) =>
+    folder(over)?.page?.items.map((i) => i.label);
+
+  it("is one row with its count, a searchable page of every crew by the sidebar's names, then All crews", () => {
+    const row = folder(desk([sunday, unnamed]))!;
+    expect(row.label).toBe(Copy.command.crews.goTo);
+    expect(row.hint).toBe("2");
+    expect(row.group).toBe(navigateGroup);
+    expect(row.page!.placeholder).toBe(Copy.command.crews.placeholder);
+    expect(row.page!.searchable).toBe(true);
+    expect(row.page!.items.map((i) => i.label)).toEqual([
+      "Sunday crew",
+      "Theo and Priya",
+      Copy.crews.all,
+    ]);
+  });
+
+  it("lists every crew, however many the sidebar shows", () => {
+    const many = Array.from({ length: 9 }, (_, i) =>
+      crew({ crewId: `c${i}`, name: `Crew ${i}` }),
+    );
+    expect(labels(desk(many))).toHaveLength(10);
+  });
+
+  it("leaves out the crew you are on, and its count with it", () => {
+    const on = { routeKind: "crews", activeCrewId: "c1" } as const;
+    const row = folder({ ...desk([sunday, unnamed]), ...on })!;
+    expect(row.hint).toBe("1");
+    expect(row.page!.items.map((i) => i.label)).toEqual([
+      "Theo and Priya",
+      Copy.crews.all,
+    ]);
+    // On your only crew the row is still the way to the page of them all.
+    const only = folder({ ...desk([sunday]), ...on })!;
+    expect(only.hint).toBeUndefined();
+    expect(only.page!.items.map((i) => i.label)).toEqual([Copy.crews.all]);
+  });
+
+  it("leaves out All crews on the page of them all", () => {
+    expect(labels({ ...desk([sunday]), routeKind: "crews" })).toEqual([
+      "Sunday crew",
+    ]);
+  });
+
+  it("is absent without crews, while they load, when they failed and when there are none", () => {
+    expect(folder({ crews: null })).toBeUndefined();
+    for (const phase of ["loading", "error"] as const)
+      expect(folder({ crews: { you: "me", all: { phase } } })).toBeUndefined();
+    expect(folder(desk([]))).toBeUndefined();
+  });
+
+  it("opens a crew, and the page of them all, through the shell's navigation", () => {
+    const open = vi.fn();
+    const allCrews = vi.fn();
+    const items = folder({
+      ...desk([sunday]),
+      on: { ...input().on, crew: open, allCrews },
+    })!.page!.items;
+    items[0]!.run();
+    expect(open).toHaveBeenCalledWith("c1");
+    items[1]!.run();
+    expect(allCrews).toHaveBeenCalledOnce();
   });
 });

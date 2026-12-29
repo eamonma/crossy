@@ -5,9 +5,12 @@
 # sentence case; a row's label starts with its verb; a keywords entry is never shown, only
 # searched, so it lists words a person might type, separated by spaces.
 # Read from other surfaces: the game's rows reuse the words its controls already wear
-# (check.action, check.emptySquares, room.share.send, room.share.copied, room.endGame.action)
+# (check.action, check.emptySquares, room.share.send, room.share.copied, room.endGame.action,
+# remote.tv.show)
 # and the solving rows the words of the controls they stand in for
-# (room.flare.button, room.flare.resting, asking.menu.shortcut);
+# (room.flare.button, room.flare.resting, asking.menu.shortcut), and a finished game's play row the
+# play button's (endgame.play.start, endgame.play.pause, endgame.word.pauseReplay,
+# endgame.word.resumeReplay);
 # a clue's short label is solve.clueTag and a direction's name solve.direction.name.
 surface: command
 platforms: [web]
@@ -64,6 +67,12 @@ messages:
   command.nav.puzzlesKeywords:
     text: puzzles library upload crosswords
     note: Never shown. Words someone might type to find Open puzzles, separated by spaces.
+  command.nav.slop:
+    text: Open Slop
+    note: Row that opens the page where someone asks Slop for a crossword. Slop is a name (slop.name); keep it as is. Only some accounts have it.
+  command.nav.slopKeywords:
+    text: slop make generate crossword puzzle words theme new
+    note: Never shown. Words someone might type to find Open Slop, separated by spaces.
   command.nav.studio:
     text: Open the Studio
     note: Row that opens the Studio, the part of Crossy for making crosswords. Only some accounts have it.
@@ -79,6 +88,21 @@ messages:
   command.nav.roomKeywords:
     text: room game open switch
     note: Never shown. Words someone might type to find one of their rooms, separated by spaces, in addition to the room's name.
+
+  # Crews wait one row down too: a row that opens a list, whose last row is crews.all.
+
+  command.crews.goTo:
+    text: Go to a crew
+    note: Row that opens a list of the person's crews; picking one opens its page. A crew is a group of people who solve together. The count of them shows at the row's end.
+  command.crews.placeholder:
+    text: Search your crews
+    note: Placeholder in the search field of the command menu's list of crews.
+  command.crews.keywords:
+    text: crews groups friends people teams
+    note: Never shown. Words someone might type to find Go to a crew, separated by spaces.
+  command.crews.rowKeywords:
+    text: crew open
+    note: Never shown. Words someone might type to find one of their crews, separated by spaces, in addition to the crew's name.
 
   # Rooms past the first few, and finished rooms, wait one row down: a row that opens a list.
 
@@ -144,7 +168,7 @@ messages:
 
   command.game.goToClue:
     text: Go to clue
-    note: Row that opens a list of the puzzle's clues; picking one moves the cursor there.
+    note: Row that opens a list of the puzzle's clues; picking one moves the cursor there or, in a finished game, opens how that word was solved.
   command.game.goToClueKeywords:
     text: clue jump find across down number
     note: Never shown. Words someone might type to find Go to clue, separated by spaces.
@@ -181,6 +205,15 @@ messages:
   command.game.askKeywords:
     text: ask someone person help clue hint friend crew
     note: Never shown. Words someone might type to find Ask about the clue (asking.menu.shortcut), separated by spaces.
+  command.game.playKeywords:
+    text: play pause resume stop replay watch solve playback word
+    note: Never shown. Words someone might type to find a finished game's play row (endgame.play.start, endgame.play.pause, endgame.word.pauseReplay or endgame.word.resumeReplay), separated by spaces.
+  command.game.titles:
+    text: Watch the titles again
+    note: Row in a finished game that plays the titles from the top, as after the last square. The titles are the honors people earned in the solve, like The sprinter. Only in a room that earned some.
+  command.game.titlesKeywords:
+    text: titles honors awards credits reveal ceremony replay play again
+    note: Never shown. Words someone might type to find Watch the titles again, separated by spaces.
   command.game.checkKeywords:
     text: check verify mistakes wrong errors
     note: Never shown. Words someone might type to find Check puzzle, separated by spaces.
@@ -205,6 +238,9 @@ messages:
   command.game.partyKeywords:
     text: party projector tv screen present big
     note: Never shown. Words someone might type to find Open party mode, separated by spaces.
+  command.game.showOnTvKeywords:
+    text: party mode projector tv screen present big cast television code
+    note: Never shown. Words someone might type to find Show on a TV (remote.tv.show), separated by spaces. That row stands in for Open party mode where the room can be shown on a TV, so keep every word of command.game.partyKeywords here.
   command.game.endGameKeywords:
     text: end stop finish abandon quit
     note: Never shown. Words someone might type to find End game, separated by spaces.

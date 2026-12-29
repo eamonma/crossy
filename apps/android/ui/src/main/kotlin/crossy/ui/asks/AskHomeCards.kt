@@ -1,9 +1,12 @@
 // Home's word of an ask (design/solve/ASKING.md A20): a note tucked under the card of a room the reader is in, and a
-// card of its own for a room they are not. The person who asked comes first in both. Holding either mutes the room
-// (A21), and it is an action by name for whoever does not hold.
+// card of its own for a room they are not. The person who asked comes first in both. Either has Dismiss for all that
+// waits in the room (A26). Holding either mutes the room (A21) or dismisses, and both are actions by name for whoever
+// does not hold.
 
 package crossy.ui.asks
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -47,6 +50,7 @@ import crossy.protocol.AskedRoom
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewMainButton
+import crossy.ui.crews.CrewOtherButton
 import crossy.ui.crews.CrewPaper
 import crossy.ui.crews.CrewPuzzlePicture
 import crossy.ui.crews.LocalCrewAvatars
@@ -78,7 +82,10 @@ internal fun AskedCard(room: AskedRoom, asks: AskHomeModel, modifier: Modifier =
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (!room.inRoom) CrewMainButton(Copy.asking.home.join, isWide = false, enabled = !isBusy, onClick = open)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CrewOtherButton(Copy.asking.dismiss.button, isWide = false) { asks.dismiss(room) }
+                if (!room.inRoom) CrewMainButton(Copy.asking.home.join, isWide = false, enabled = !isBusy, onClick = open)
+            }
         }
     }
 }
@@ -92,7 +99,25 @@ internal fun AskedNote(room: AskedRoom, asks: AskHomeModel, isNarrow: Boolean = 
     Pressable(
         room, asks, shape, room.face.gameId !in asks.busy, { scope.launch { asks.press(room) } },
         Modifier.tucked(TUCK).padding(horizontal = 3.dp).clip(shape).background(ground.tokens.ink.toColor().copy(alpha = if (ground.isDark) 0.14f else 0.07f)),
-    ) { AskedWords(room, if (isNarrow) 24.dp else 28.dp, isSmall = true, Modifier.padding(horizontal = 12.dp).padding(top = TUCK + 9.dp, bottom = 10.dp)) }
+    ) {
+        val dismiss = @Composable { modifier: Modifier ->
+            TextButton({ asks.dismiss(room) }, modifier, colors = ButtonDefaults.textButtonColors(contentColor = CrewColors.quiet(ground))) {
+                Text(Copy.asking.dismiss.button, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        // Under the words where the card is half the page, and beside them where it is all of it.
+        if (isNarrow || isLargeText()) {
+            Column {
+                AskedWords(room, 24.dp, isSmall = true, Modifier.padding(horizontal = 12.dp).padding(top = TUCK + 9.dp))
+                dismiss(Modifier.align(Alignment.End).padding(end = 2.dp))
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { AskedWords(room, 28.dp, isSmall = true, Modifier.padding(start = 12.dp).padding(top = TUCK + 9.dp, bottom = 10.dp)) }
+                dismiss(Modifier.padding(top = TUCK, end = 2.dp))
+            }
+        }
+    }
 }
 
 private val TUCK = 12.dp
@@ -149,6 +174,10 @@ private fun Pressable(
         menu = false
         scope.launch { asks.mute(!room.muted, room.face.gameId) }
     }
+    fun dismiss() {
+        menu = false
+        asks.dismiss(room)
+    }
     Box {
         Box(
             modifier.clip(shape)
@@ -160,10 +189,15 @@ private fun Pressable(
                     },
                     onClick = onClick,
                 )
-                .semantics(mergeDescendants = true) { customActions = listOf(CustomAccessibilityAction(title) { turn(); true }) },
+                .semantics(mergeDescendants = true) {
+                    customActions = listOf(CustomAccessibilityAction(title) { turn(); true }, CustomAccessibilityAction(Copy.asking.dismiss.button) { dismiss(); true })
+                },
         ) { content() }
         DropdownMenu(
             menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(16.dp), containerColor = CrewColors.tableLit(currentGround()),
-        ) { DropdownMenuItem({ Text(title) }, onClick = ::turn) }
+        ) {
+            DropdownMenuItem({ Text(Copy.asking.dismiss.button) }, onClick = ::dismiss)
+            DropdownMenuItem({ Text(title) }, onClick = ::turn)
+        }
     }
 }

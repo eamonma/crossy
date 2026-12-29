@@ -80,6 +80,7 @@ import { DeluxeCard } from "../plan/DeluxeCard";
 import { usePlan } from "../plan/PlanProvider";
 import { showsPlan } from "../plan/PlanSection";
 import { SidebarCrews } from "../crews/SidebarCrews";
+import { useCrewsDesk } from "../crews/desk";
 import { StayingToast } from "../crews/StayingToast";
 import { HeaderWaiting, SidebarWaiting } from "../crews/WaitingCount";
 import { ShortcutsOpener } from "../shortcuts/opener";
@@ -230,6 +231,7 @@ export function AppShell({
           <ShellCommands
             route={route}
             studio={studio}
+            slop={slop}
             params={params}
             navigate={navigate}
             games={games}
@@ -279,11 +281,12 @@ export function AppShell({
 }
 
 /** The shell's command menu rows (shellCommands.tsx), live wherever the shell is: the sidebar's
- * places and rooms, the sidebar toggle and the theme, and the key that opens Settings. Inside the
+ * places, crews and rooms, the sidebar toggle and the theme, and the key that opens Settings. Inside the
  * provider, for the sidebar's state. */
 function ShellCommands({
   route,
   studio,
+  slop,
   params,
   navigate,
   games,
@@ -294,6 +297,8 @@ function ShellCommands({
   route: Route;
   /** The account has the Studio. */
   studio: boolean;
+  /** The account has Slop. */
+  slop: boolean;
   params: URLSearchParams;
   navigate: Navigate;
   games: Resource<GameSummary[]>;
@@ -305,6 +310,10 @@ function ShellCommands({
   const { open, toggleSidebar, setOpenMobile } = useSidebar();
   const { setOpen: setMenuOpen } = useCommandMenu();
   const { preference, setPreference } = useTheme();
+  // The desk is a new object each render; what the rows need of it is not.
+  const desk = useCrewsDesk();
+  const you = desk?.you ?? null;
+  const crews = desk?.crews ?? null;
   const now = useRoomClock();
   const mac = useMemo(
     () =>
@@ -328,6 +337,9 @@ function ShellCommands({
       shellCommands({
         routeKind: route.kind,
         studio,
+        slop,
+        crews: you === null || crews === null ? null : { you, all: crews },
+        activeCrewId: route.kind === "crews" ? (route.crewId ?? null) : null,
         overPuzzle: overPuzzle(route),
         activeGameId,
         games,
@@ -341,6 +353,9 @@ function ShellCommands({
           newGame: () => navigate(createHref(params)),
           settings: openSettings,
           studio: () => navigate(studioHref(params)),
+          slop: () => navigate(slopHref(params)),
+          crew: (crewId) => navigate(crewHref(crewId, params)),
+          allCrews: () => navigate(crewsHref(params)),
           room: (gameId) => navigate(gameHref(gameId, params)),
           toggleSidebar,
           theme: setPreference,
@@ -350,6 +365,9 @@ function ShellCommands({
     [
       route,
       studio,
+      slop,
+      you,
+      crews,
       activeGameId,
       games,
       now,

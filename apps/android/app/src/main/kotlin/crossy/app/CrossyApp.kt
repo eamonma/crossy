@@ -161,6 +161,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import crossy.ui.asks.LocalAskDismissals
 import crossy.ui.crews.CrewBanner
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewDestination
@@ -810,7 +811,7 @@ fun CrossyApp(
                         },
                     )
 
-                    is Screen.Room -> RoomHost(
+                    is Screen.Room -> CompositionLocalProvider(LocalAskDismissals provides asks.dismissals) { RoomHost(
                         session = session,
                         factory = factory,
                         puzzle = s.puzzle,
@@ -839,7 +840,7 @@ fun CrossyApp(
                         askedAbout = s.askedAbout,
                         onExit = { screen = s.from },
                         onHeldInvite = if (saidInvite == null) null else ({ screen = Screen.Shell }),
-                    )
+                    ) }
                 }
             }
         }
@@ -850,6 +851,7 @@ fun CrossyApp(
             exit = fadeOut(),
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp),
         ) { HeldInviteBar(onJoin = { screen = Screen.Shell }) }
+        AskUndoOverPages(asks.dismissals, isRoom = screen is Screen.Room)
         notificationAsk?.let { reason ->
             fun answered() {
                 notificationAsk = null

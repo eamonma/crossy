@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import crossy.protocol.AskedRoom
 import crossy.protocol.Asks
+import crossy.protocol.ClueAsk
 import crossy.protocol.ClueName
 import crossy.ui.ArrivalFailure
 import crossy.ui.RosterMember
@@ -41,10 +42,14 @@ class AskHomeModel(
     private val scope: CoroutineScope,
     /** Milliseconds. */
     private val now: () -> Long = System::currentTimeMillis,
+    /** What the reader is done with, here and in a room (A26). */
+    private val dismissals: AskDismissals = AskDismissals(scope) { _, _, _ -> true },
 ) {
-    /** As drawn, the room asked in last first. */
-    var rooms by mutableStateOf<List<AskedRoom>>(emptyList())
-        private set
+    /** The rooms on the page, the room asked in last first, with what the reader is done with. */
+    private var drawn by mutableStateOf<List<AskedRoom>>(emptyList())
+
+    /** As drawn. */
+    val rooms: List<AskedRoom> get() = drawn.undismissed()
 
     /** The rooms with a press out. */
     var busy by mutableStateOf<Set<String>>(emptySet())
@@ -90,7 +95,8 @@ class AskHomeModel(
         if (isSignedIn == this.isSignedIn) return
         this.isSignedIn = isSignedIn
         if (!isSignedIn) {
-            rooms = emptyList()
+            drawn = emptyList()
+            dismissals.forget()
             latest = emptyList()
             tag = null
             busy = emptySet()
@@ -104,12 +110,15 @@ class AskHomeModel(
     fun stand(isHome: Boolean) {
         if (isHome == this.isHome) return
         this.isHome = isHome
+        if (!isHome) dismissals.send()
         look()
     }
 
     fun inFront(isFront: Boolean) {
         if (isFront == this.isFront) return
         this.isFront = isFront
+        // It may not be back, so nothing is left to undo.
+        if (!isFront) dismissals.send()
         look()
     }
 
@@ -138,7 +147,7 @@ class AskHomeModel(
         if (mine != reading) return
         tag = answer.tag
         latest = answer.asks.rooms.unvisited()
-        onRead(latest.map { it.face.gameId }.toSet())
+        onRead(latest.undismissed().map { it.face.gameId }.toSet())
         settle()
         hasRead = true
     }
@@ -146,24 +155,34 @@ class AskHomeModel(
     /** They have been on a clue in the room, and what was asked about it as it stood filled in is over (A13). */
     fun visited(clue: ClueName, askedAt: String, gameId: String) {
         visits.getOrPut(gameId, ::HashMap)[clue] = askedAt
-        rooms = rooms.unvisited()
+        drawn = drawn.unvisited()
         latest = latest.unvisited()
     }
 
     private fun List<AskedRoom>.unvisited(): List<AskedRoom> = mapNotNull { room ->
         val been = visits[room.face.gameId].orEmpty()
-        val left = room.asks.filterNot { ask -> been[ask.clue]?.let(ask::isGone) == true }
-        room.takeIf { left.isNotEmpty() }?.copy(asks = left)
+        room.without { ask -> been[ask.clue]?.let(ask::isGone) == true }
     }
+
+    private fun List<AskedRoom>.undismissed(): List<AskedRoom> = mapNotNull { room -> room.without { dismissals.isDone(it, room.face.gameId) } }
+
+    /** Null where nothing is left. */
+    private fun AskedRoom.without(isOver: (ClueAsk) -> Boolean): AskedRoom? =
+        if (asks.none(isOver)) this else asks.filterNot(isOver).takeIf { it.isNotEmpty() }?.let { copy(asks = it) }
+
+    // MARK: Dismissing (A26)
+
+    /** Done with everything that waits in a room, answered or not. */
+    fun dismiss(room: AskedRoom) = dismissals.dismiss(room.asks, room.face.gameId)
 
     /** What was read is drawn, unless that would move the page under a finger. */
     private fun settle() {
         settling?.cancel()
-        if (rooms == latest) return
+        if (drawn == latest) return
         val isLookedAt = isHome && isFront && hasRead
         val isStill = pressedAt?.let { now() - it >= STILL_MS } ?: true
         if (!isLookedAt || (isAtTop && isStill)) {
-            rooms = latest
+            drawn = latest
         } else if (isAtTop) {
             settling = scope.launch {
                 delay(STILL_MS)
@@ -206,7 +225,7 @@ class AskHomeModel(
         // The next read says so too, and is not to be told that nothing changed.
         tag = null
         fun List<AskedRoom>.turned() = map { if (it.face.gameId == gameId) it.copy(muted = muted) else it }
-        rooms = rooms.turned()
+        drawn = drawn.turned()
         latest = latest.turned()
     }
 

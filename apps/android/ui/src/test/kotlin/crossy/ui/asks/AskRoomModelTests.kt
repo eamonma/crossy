@@ -5,7 +5,7 @@ import crossy.protocol.AskedNotice
 import crossy.protocol.ClueName
 import crossy.protocol.Direction
 import crossy.protocol.RoomAsks
-import crossy.protocol.VisitedAskRequest
+import crossy.protocol.EndAsksRequest
 import crossy.ui.ArrivalFailure
 import crossy.ui.GridSelection
 import crossy.ui.RoomNotice
@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,8 +33,16 @@ class AskRoomModelTests {
     private val leon = member("leon", "Leon Fischer")
     private val said = mutableListOf<RoomNotice>()
 
-    private fun TestScope.room(port: AskStandIn) =
-        AskRoomModel(port, backgroundScope, clock = { testScheduler.currentTime / 1000.0 }).also { it.say = said::add }
+    /** What the server heard was dismissed, and whether it hears. */
+    private val heard = mutableListOf<String>()
+    private var hears = true
+    private fun TestScope.dismissals() = AskDismissals(backgroundScope) { gameId, clue, at ->
+        heard += "$gameId ${clue.number} $at"
+        hears
+    }
+
+    private fun TestScope.room(port: AskStandIn, dismissals: AskDismissals = dismissals()) =
+        AskRoomModel(port, backgroundScope, clock = { testScheduler.currentTime / 1000.0 }, gameId = "g1", dismissals = dismissals).also { it.say = said::add }
 
     private fun context(filled: Set<Int> = emptySet(), isOngoing: Boolean = true) = AskContext(AskSample.clues, filled, listOf(leon), isOngoing)
 
@@ -105,14 +114,18 @@ class AskRoomModelTests {
     // MARK: Being asked
 
     @Test
-    fun `A14 a notice adds the mark and one line, is spoken, and goes in five seconds`() = runTest {
+    fun `A14 a notice adds the mark and one line, is spoken, and stays until its reader acts`() = runTest {
         val model = room(AskStandIn())
+        model.freeLine(true)
         assertEquals("Leon Fischer asked you about 4 Across: Cat's cry", model.receive(notice(), context()))
         assertEquals("4 Across", model.line.showing?.clue?.label)
         assertEquals(1, model.book.asks.size)
         assertTrue(said.isEmpty(), "the asker's line is not the reader's")
-        advanceTimeBy(5_100)
-        assertNull(model.line.showing)
+        advanceTimeBy(60_000)
+        assertTrue(model.line.isWhole)
+        model.act()
+        assertFalse(model.line.isWhole)
+        assertNotNull(model.line.showing)
         assertEquals(1, model.book.asks.size)
     }
 
@@ -178,7 +191,7 @@ class AskRoomModelTests {
         model.stand(oneDown)
         assertTrue(model.book.asks.isEmpty())
         runCurrent()
-        assertEquals(listOf(VisitedAskRequest(fourAcross, AskSample.time(1))), port.visited)
+        assertEquals(listOf(EndAsksRequest(fourAcross, AskSample.time(1))), port.visited)
         assertEquals(listOf("4 ${AskSample.time(1)}"), home)
         // A read that was out has the ask still, and a later ask is another.
         model.refresh()
@@ -217,6 +230,118 @@ class AskRoomModelTests {
         assertTrue(model.book.asks.isEmpty())
         model.refresh()
         assertEquals(2, port.visited.size)
+    }
+
+    // MARK: Dismissing
+
+    /** A room with an ask of Leon's about 4 Across, whose line is up. */
+    private suspend fun TestScope.asked(port: AskStandIn, dismissals: AskDismissals): AskRoomModel {
+        port.waits = RoomAsks(muted = false, asks = listOf(ask(fourAcross, by = "leon", at = 1)))
+        return room(port, dismissals).also {
+            it.refresh()
+            it.freeLine(true)
+            it.receive(notice(), context())
+        }
+    }
+
+    @Test
+    fun `A26 dismissing is at once everywhere, and the server hears when Undo has gone`() = runTest {
+        val dismissals = dismissals()
+        val port = AskStandIn()
+        val model = asked(port, dismissals)
+        model.dismiss(fourAcross)
+        assertTrue(model.book.asks.isEmpty())
+        assertNull(model.line.showing)
+        assertEquals("Dismissed 4 Across", dismissals.standing?.line)
+        model.refresh()
+        assertTrue(model.book.asks.isEmpty(), "a read has it still")
+        advanceTimeBy(7_900)
+        assertTrue(heard.isEmpty())
+        advanceTimeBy(200)
+        assertEquals(listOf("g1 4 ${AskSample.time(1)}"), heard)
+        assertNull(dismissals.standing)
+        model.refresh()
+        assertTrue(model.book.asks.isEmpty())
+        assertTrue(said.isEmpty(), "the message is not one of the room's")
+    }
+
+    @Test
+    fun `A26 undo brings everything back as it was, and the server hears nothing`() = runTest {
+        val dismissals = dismissals()
+        val model = asked(AskStandIn(), dismissals)
+        val was = model.book to model.line
+        model.dismiss(fourAcross)
+        dismissals.undo()
+        assertEquals(was, model.book to model.line)
+        advanceTimeBy(20_000)
+        assertTrue(heard.isEmpty())
+    }
+
+    @Test
+    fun `A26 one that comes meanwhile is a new ask, and stays`() = runTest {
+        val dismissals = dismissals()
+        val model = asked(AskStandIn(), dismissals)
+        model.dismiss(fourAcross)
+        model.receive(notice(at = 9), context())
+        assertEquals(listOf(AskSample.time(9)), model.book.asks.map { it.askedAt })
+        assertNotNull(model.line.showing)
+        advanceTimeBy(9_000)
+        assertEquals(listOf("g1 4 ${AskSample.time(1)}"), heard)
+        assertEquals(1, model.book.asks.size)
+    }
+
+    @Test
+    fun `A26 leaving the room, or the game's end, sends at once`() = runTest {
+        for (leaves in listOf(AskRoomModel::leave, AskRoomModel::end)) {
+            heard.clear()
+            val model = asked(AskStandIn(), dismissals())
+            model.dismiss(fourAcross)
+            leaves(model)
+            runCurrent()
+            assertEquals(1, heard.size)
+        }
+    }
+
+    @Test
+    fun `A26 a send that fails says nothing, and the ask is simply there`() = runTest {
+        hears = false
+        val dismissals = dismissals()
+        val model = asked(AskStandIn(), dismissals)
+        model.dismiss(fourAcross)
+        dismissals.send()
+        runCurrent()
+        assertEquals(1, model.book.asks.size)
+        assertTrue(said.isEmpty())
+        assertNull(dismissals.standing)
+    }
+
+    @Test
+    fun `A26 a finger on the message stops its time, and another dismissal ends it`() = runTest {
+        val dismissals = dismissals()
+        val port = AskStandIn()
+        val model = asked(port, dismissals)
+        model.receive(notice(oneDown, at = 2), context())
+        model.dismiss(fourAcross)
+        dismissals.hold(true)
+        advanceTimeBy(60_000)
+        assertTrue(heard.isEmpty())
+        dismissals.hold(false)
+        advanceTimeBy(7_000)
+        model.dismiss(oneDown)
+        runCurrent()
+        assertEquals(listOf("g1 4 ${AskSample.time(1)}"), heard)
+        assertEquals("Dismissed 1 Down", dismissals.standing?.line)
+    }
+
+    /** Dismissed on home a moment before the room was opened. */
+    @Test
+    fun `A26 what is dismissed anywhere is dismissed in the room`() = runTest {
+        val dismissals = dismissals()
+        dismissals.dismiss(listOf(ask(fourAcross, by = "leon", at = 1), ask(oneDown, by = "ana", at = 2)), "g1")
+        assertEquals("Dismissed 2 clues", dismissals.standing?.line)
+        val model = room(AskStandIn(RoomAsks(false, listOf(ask(fourAcross, by = "leon", at = 1), ask(oneDown, by = "leon", at = 5)))), dismissals)
+        model.refresh()
+        assertEquals(listOf(oneDown), model.book.asks.map { it.clue }, "one asked about since still waits")
     }
 
     // MARK: Arriving

@@ -137,6 +137,8 @@ import crossy.ui.asks.AskMenuOnBoard
 import crossy.ui.asks.AskMenuView
 import crossy.ui.asks.AskPeople
 import crossy.ui.asks.AskRoomModel
+import crossy.ui.asks.AskTile
+import crossy.ui.asks.LocalAskDismissals
 import crossy.ui.asks.CalledLine
 import crossy.ui.asks.isFilledIn
 import crossy.ui.asks.label
@@ -960,6 +962,7 @@ fun RoomScreen(
     // both take): the rebus entry, pencil, and every cursor rule through InputActions. False hands the
     // key back.
     fun performKey(action: HardwareKeyAction): Boolean {
+        asks?.act()
         val step = SolveKeys.perform(action, env(), keyMode()) { values[it] }
         applyStep(step)
         return step.handled
@@ -975,6 +978,7 @@ fun RoomScreen(
     // A clue step and the direction bar are moves, so an open rebus entry writes first (R13).
     fun onVerb(verb: VerbKey) {
         stepping.close()
+        asks?.act()
         when (verb) {
             VerbKey.PREVIOUS_CLUE -> moveAway { InputActions.previousWord(it) }
             VerbKey.NEXT_CLUE -> moveAway { InputActions.nextWord(it) }
@@ -1241,6 +1245,7 @@ fun RoomScreen(
     // A press held on a square opens the menu of the word it is in, the way the cursor is going, and the cursor
     // moves there (A1). A move, so an open rebus entry writes first (REBUS.md R13).
     fun holdSquare(cell: Int) {
+        asks?.act()
         if (!canAsk || (render.showVoteBench && !voteCardDismissed)) return
         val clue = askClues.held(cell, selection.isAcross) ?: return
         val menu = AskMenu.of(clue, askPeople, flareButton.isResting(flareNow()), cell) ?: return
@@ -1282,7 +1287,7 @@ fun RoomScreen(
         DisposableEffect(asks, askClues) {
             asks.isFilled = { name -> askClues.of(name)?.isFilledIn(filledNow.value) }
             asks.onAsked = { haptics.play(SolveHaptic.ASKED) }
-            onDispose { asks.stand(null) }
+            onDispose { asks.leave() }
         }
         LaunchedEffect(asks, store) { store.asked.collect { announceVote(asks.receive(it, context.value)) } }
         LaunchedEffect(asks, welcomes) { if (welcomes > 0) asks.refresh() }
@@ -1307,6 +1312,12 @@ fun RoomScreen(
     val askMarks = remember(asks?.book, filled, members, ongoing) {
         if (ongoing) asks?.book?.marks(askClues, filled, members).orEmpty() else emptyMap()
     }
+
+    val dismissals = LocalAskDismissals.current
+    val barEnds = with(LocalDensity.current) { roomBarHeight.toDp() }
+    if (dismissals != null && roomBarHeight > 0) SideEffect { dismissals.under = barEnds }
+    // The line goes with its ask (A25).
+    if (asks != null) LaunchedEffect(asks, askMarks) { asks.keepLine(askMarks) }
 
     // A hardware keyboard (design/solve/ACCESSIBILITY.md A8): a seated player's keys, while no card
     // owns the stage, through the web's keyboard map. Android repeats every held key: Delete and the
@@ -1790,13 +1801,19 @@ fun RoomScreen(
                             yields = { stepping.isOpen || stepping.motion.isHeld },
                             // A tap moves the cursor, writing an open rebus entry first (R13); a tap on the
                             // composing square keeps its value to add to (R18).
-                            onCellTap = { cell -> if (!bare) SolveKeys.tap(env(), keyMode(), cell)?.let { applyStep(it) } },
+                            onCellTap = { cell ->
+                                asks?.act()
+                                if (!bare) SolveKeys.tap(env(), keyMode(), cell)?.let { applyStep(it) }
+                            },
                             // A press held on a square opens the menu of its clue (ASKING.md A1).
                             onCellHold = { if (!bare) holdSquare(it) },
                             // A grid swipe drives the same navigation the deck and clue chevrons do (iOS
                             // SelectionModel.swipe): along the solving axis is next/prev word, across it toggles.
                             // A move, so an open rebus entry writes first (R13).
-                            onSwipe = { intent -> if (!bare) moveAway { InputActions.swipe(it, intent) } },
+                            onSwipe = { intent ->
+                                asks?.act()
+                                if (!bare) moveAway { InputActions.swipe(it, intent) }
+                            },
                         )
                         // The sticker overlay ABOVE the grid, sized to it (same fillMaxWidth + aspectRatio, so
                         // one module edge governs both): reactions render at their cell as native emoji. It
@@ -1890,6 +1907,11 @@ fun RoomScreen(
                     avatars = avatars,
                     onAsk = if (!offersAsking) null else { row ->
                         askClues.at(row.firstCell, row.isAcross)?.let(::askByName)
+                    },
+                    onDismissAsk = { row -> askClues.at(row.firstCell, row.isAcross)?.let { asks?.dismiss(it.named) } },
+                    // It keeps its end of the bar while the list is up, so that the clue's words stay where they are.
+                    asked = asks?.line?.takeIf { ongoing && !it.isWhole && shownFlare == null && pickedMember == null }?.let { line ->
+                        line.showing?.let { AskTile(it, line.more, asks::openLine) }
                     },
                 )
                 // A menu asked for by name opens from the clue slot.
@@ -2090,7 +2112,7 @@ fun RoomScreen(
           }
       }
       // The line that says somebody asked (ASKING.md A14), in the same place and on its turn.
-      val askedNow = asks?.line?.showing?.takeIf { ongoing && shownFlare == null && boardOnScreen }
+      val askedNow = asks?.line?.takeIf { it.isWhole && ongoing && shownFlare == null && boardOnScreen }?.showing
       val lastAsked = remember(puzzle) { arrayOfNulls<AskLine.Showing>(1) }
       askedNow?.let { lastAsked[0] = it }
       AnimatedVisibility(
@@ -2113,7 +2135,7 @@ fun RoomScreen(
                   backTo = (action as? AskLine.Action.Back)?.let { FlareWords.back(flareClueAnyWay(it.to) ?: asked.clue) },
                   height = with(LocalDensity.current) { roomBarHeight.toDp() }, ground = ground, avatars = avatars,
                   onPress = { asks?.pressLine(selection, filled)?.let { target -> moveAway { InputEffect(target) } } },
-                  onDismiss = { asks?.dismissLine() },
+                  onDismiss = { asks?.dismiss(asked.clue.named) },
               )
           }
       }

@@ -865,6 +865,16 @@ export const command = {
      */
     puzzlesKeywords: "puzzles library upload crosswords",
     /**
+     * Open Slop
+     * Note: Row that opens the page where someone asks Slop for a crossword. Slop is a name (slop.name); keep it as is. Only some accounts have it.
+     */
+    slop: "Open Slop",
+    /**
+     * slop make generate crossword puzzle words theme new
+     * Note: Never shown. Words someone might type to find Open Slop, separated by spaces.
+     */
+    slopKeywords: "slop make generate crossword puzzle words theme new",
+    /**
      * Open the Studio
      * Note: Row that opens the Studio, the part of Crossy for making crosswords. Only some accounts have it.
      */
@@ -889,6 +899,28 @@ export const command = {
      * Note: Never shown. Words someone might type to find one of their rooms, separated by spaces, in addition to the room's name.
      */
     roomKeywords: "room game open switch",
+  },
+  crews: {
+    /**
+     * Go to a crew
+     * Note: Row that opens a list of the person's crews; picking one opens its page. A crew is a group of people who solve together. The count of them shows at the row's end.
+     */
+    goTo: "Go to a crew",
+    /**
+     * Search your crews
+     * Note: Placeholder in the search field of the command menu's list of crews.
+     */
+    placeholder: "Search your crews",
+    /**
+     * crews groups friends people teams
+     * Note: Never shown. Words someone might type to find Go to a crew, separated by spaces.
+     */
+    keywords: "crews groups friends people teams",
+    /**
+     * crew open
+     * Note: Never shown. Words someone might type to find one of their crews, separated by spaces, in addition to the crew's name.
+     */
+    rowKeywords: "crew open",
   },
   rooms: {
     /**
@@ -986,7 +1018,7 @@ export const command = {
   game: {
     /**
      * Go to clue
-     * Note: Row that opens a list of the puzzle's clues; picking one moves the cursor there.
+     * Note: Row that opens a list of the puzzle's clues; picking one moves the cursor there or, in a finished game, opens how that word was solved.
      */
     goToClue: "Go to clue",
     /**
@@ -1050,6 +1082,21 @@ export const command = {
      */
     askKeywords: "ask someone person help clue hint friend crew",
     /**
+     * play pause resume stop replay watch solve playback word
+     * Note: Never shown. Words someone might type to find a finished game's play row (endgame.play.start, endgame.play.pause, endgame.word.pauseReplay or endgame.word.resumeReplay), separated by spaces.
+     */
+    playKeywords: "play pause resume stop replay watch solve playback word",
+    /**
+     * Watch the titles again
+     * Note: Row in a finished game that plays the titles from the top, as after the last square. The titles are the honors people earned in the solve, like The sprinter. Only in a room that earned some.
+     */
+    titles: "Watch the titles again",
+    /**
+     * titles honors awards credits reveal ceremony replay play again
+     * Note: Never shown. Words someone might type to find Watch the titles again, separated by spaces.
+     */
+    titlesKeywords: "titles honors awards credits reveal ceremony replay play again",
+    /**
      * check verify mistakes wrong errors
      * Note: Never shown. Words someone might type to find Check puzzle, separated by spaces.
      */
@@ -1089,6 +1136,11 @@ export const command = {
      * Note: Never shown. Words someone might type to find Open party mode, separated by spaces.
      */
     partyKeywords: "party projector tv screen present big",
+    /**
+     * party mode projector tv screen present big cast television code
+     * Note: Never shown. Words someone might type to find Show on a TV (remote.tv.show), separated by spaces. That row stands in for Open party mode where the room can be shown on a TV, so keep every word of command.game.partyKeywords here.
+     */
+    showOnTvKeywords: "party mode projector tv screen present big cast television code",
     /**
      * end stop finish abandon quit
      * Note: Never shown. Words someone might type to find End game, separated by spaces.

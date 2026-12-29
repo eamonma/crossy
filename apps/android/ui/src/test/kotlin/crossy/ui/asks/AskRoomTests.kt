@@ -3,6 +3,10 @@
 
 package crossy.ui.asks
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
@@ -37,7 +41,7 @@ import crossy.protocol.Participant
 import crossy.protocol.RoomAsks
 import crossy.protocol.RoomColour
 import crossy.protocol.ServerMessage
-import crossy.protocol.VisitedAskRequest
+import crossy.protocol.EndAsksRequest
 import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
 import crossy.ui.GridCamera
@@ -247,10 +251,74 @@ class AskRoomTests {
         step(300)
         assertEquals(cursor(row = 1, column = 1), gridState())
         node("Leon Fischer asked you about 2 Down").assertDoesNotExist()
+    }
+
+    @Test
+    fun aKeyAfterFiveSecondsMakesTheLineSmall_andTheKeyTypes_andPressingTheSmallOneMovesNoCursor_A25() {
+        open()
         receive()
         step(5_500)
+        node("Leon Fischer asked you about 2 Down").assertExists()
+        key("Q").performClick()
+        step(300)
+        assertEquals("Q", store.render.value.renderValue(0))
+        node("Leon Fischer asked you about 2 Down").assertDoesNotExist()
+        val was = gridState()
+        small().assertExists().performSemanticsAction(SemanticsActions.OnClick)
+        step(300)
+        step(300)
+        assertEquals(was, gridState())
+        node("Leon Fischer asked you about 2 Down").assertExists()
+        board().performTouchInput { down(centre(4)); up() }
         step(300)
         node("Leon Fischer asked you about 2 Down").assertDoesNotExist()
+        small().assertExists()
+    }
+
+    @Test
+    fun theSmallLineStandsOnTheClueBar_aFingerWide_clearOfTheCluesWords_A25() {
+        open()
+        receive()
+        step(5_500)
+        key("Q").performClick()
+        step(300)
+        val tile = small().getBoundsInRoot()
+        val bar = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, Copy.solve.clueList.show)).getBoundsInRoot()
+        assertTrue("$tile in $bar", tile.top >= bar.top && tile.bottom <= bar.bottom && tile.right <= bar.right)
+        assertTrue("$tile", tile.right - tile.left >= 48.dp)
+        val words = compose.onNode(hasText("Sharp turn"), useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("$words and $tile", words.right <= tile.left)
+    }
+
+    @Test
+    fun theLinesCross_dismissesTheClue_everywhereInTheRoom_A26() {
+        open(waits = listOf(AskSample.ask(2, Direction.DOWN, by = "leon", at = 1)))
+        receive()
+        compose.onNode(hasContentDescription(Copy.asking.dismiss.clue(label = "2 Down")), useUnmergedTree = true).performClick()
+        step(300)
+        node("Leon Fischer asked you about 2 Down").assertDoesNotExist()
+        small().assertDoesNotExist()
+        assertTrue(asks.book.asks.isEmpty())
+    }
+
+    /** On a screen so short that the list is longer than the half of it that opens first. */
+    @Test
+    @Config(qualifiers = "w411dp-h480dp-xxhdpi")
+    fun aRowOfTheClueList_hasDismissByName_onlyWhereSomebodyAsked_andTheListHasTheMessage_A26() {
+        open(waits = listOf(AskSample.ask(2, Direction.DOWN, by = "leon", at = 1)))
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, Copy.solve.clueList.show)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        val dismiss = Copy.asking.dismiss.clue(label = "2 Down")
+        fun offers() = compose.onAllNodes(SemanticsMatcher("$dismiss") { node -> node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == dismiss } })
+        custom(offers()[0], dismiss)
+        assertEquals(0, offers().fetchSemanticsNodes().size)
+        assertTrue(asks.book.asks.isEmpty())
+        // The list is over the app, so it has the message, where the list can be seen however far it is open.
+        node(Copy.asking.dismiss.done(label = "2 Down")).assertIsDisplayed()
+        node(Copy.asking.dismiss.undo).assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(1, offers().fetchSemanticsNodes().size)
+        node(Copy.asking.dismiss.undo).assertDoesNotExist()
     }
 
     @Test
@@ -286,7 +354,7 @@ class AskRoomTests {
         assertTrue(port.visited.isEmpty())
         board().performTouchInput { down(centre(7)); up() }
         compose.waitForIdle()
-        assertEquals(listOf(VisitedAskRequest(AskSample.fourAcross, waits.askedAt)), port.visited)
+        assertEquals(listOf(EndAsksRequest(AskSample.fourAcross, waits.askedAt)), port.visited)
     }
 
     // MARK: Arriving
@@ -337,12 +405,17 @@ class AskRoomTests {
         port = AskStandIn(RoomAsks(muted = false, asks = waits))
         store = GameStore().also { it.receive(welcome(role, letters, alone = alone)) }
         val clock = { compose.mainClock.currentTime / 1000.0 }
-        asks = AskRoomModel(port, scope, clock = clock)
+        val dismissals = AskDismissals(scope) { _, _, _ -> true }
+        asks = AskRoomModel(port, scope, clock = clock, gameId = "g1", dismissals = dismissals)
         landing?.let(asks::land)
         val notices = RoomNoticeModel(scope)
         asks.say = notices::post
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
-            it.setContent { RoomScreen(store, AskSample.puzzle, "Asking", notices = notices, flareClock = clock, asks = asks) }
+            it.setContent {
+                CompositionLocalProvider(LocalAskDismissals provides dismissals) {
+                    RoomScreen(store, AskSample.puzzle, "Asking", notices = notices, flareClock = clock, asks = asks)
+                }
+            }
         }
         compose.waitForIdle()
     }
@@ -385,6 +458,10 @@ class AskRoomTests {
         if (inMenu) compose.onNode(hasText(text) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)) else compose.onNode(hasText(text))
 
     private fun person(name: String, about: String = "4 Across") = compose.onNode(hasContentDescription(Copy.asking.menu.person(name = name, label = about)))
+
+    private fun key(letter: String) = compose.onNode(hasContentDescription(letter) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+
+    private fun small() = compose.onNode(hasContentDescription(Copy.asking.asked(names = "Leon Fischer", label = "2 Down")))
 
     private fun line() = compose.onNode(hasContentDescription(Copy.asking.askedClue(names = "Leon Fischer", label = "2 Down", clue = "Tea, in Tours")))
 

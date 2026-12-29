@@ -10,7 +10,7 @@ import crossy.protocol.Asks
 import crossy.protocol.ClueName
 import crossy.protocol.MuteAsksRequest
 import crossy.protocol.RoomAsks
-import crossy.protocol.VisitedAskRequest
+import crossy.protocol.EndAsksRequest
 
 /** `GET /asks`: the answer with the tag to name next time, or that it is as that tag had it. */
 public sealed interface AsksRead {
@@ -27,8 +27,14 @@ public suspend fun CrossyApiClient.ask(userId: String, clue: ClueName, filled: B
 
 /** `POST /games/{id}/asks/visited`: the caller has been on a clue and left it. Whoever asked is told nothing. */
 public suspend fun CrossyApiClient.visitedAsk(clue: ClueName, askedAt: String, gameId: String) {
-    val body = encode(VisitedAskRequest.serializer(), VisitedAskRequest(clue, askedAt))
+    val body = encode(EndAsksRequest.serializer(), EndAsksRequest(clue, askedAt))
     sendNoContent(Endpoint("POST", listOf("games", gameId, "asks", "visited"), body = body))
+}
+
+/** `POST /games/{id}/asks/dismissed`: the caller is done with a clue, answered or not. Whoever asked is told nothing. */
+public suspend fun CrossyApiClient.dismissAsk(clue: ClueName, askedAt: String, gameId: String) {
+    val body = encode(EndAsksRequest.serializer(), EndAsksRequest(clue, askedAt))
+    sendNoContent(Endpoint("POST", listOf("games", gameId, "asks", "dismissed"), body = body))
 }
 
 /** `GET /games/{id}/asks`: what waits for the caller in one room. */

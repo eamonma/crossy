@@ -11,14 +11,17 @@ import CrossyDesign
 import CrossyProtocol
 import Foundation
 
-/// A member as the book needs them: a name and the wire colour their roster slot comes from.
+/// A member as the book needs them: a name, the wire colour their roster slot comes from, and their picture.
 public struct FlareMember: Equatable, Sendable {
     public let name: String
     public let wireColor: String
+    /// Opaque, nil when the server has none (PROTOCOL.md §4). No default, as RosterMember has none.
+    public let avatarUrl: String?
 
-    public init(name: String, wireColor: String) {
+    public init(name: String, wireColor: String, avatarUrl: String?) {
         self.name = name
         self.wireColor = wireColor
+        self.avatarUrl = avatarUrl
     }
 }
 
@@ -92,6 +95,8 @@ public struct FlareCaller: Equatable, Sendable {
     public let identity: IdentityColor
     /// The puck's initial (PersonName.initial), ASCII-uppercased.
     public let initial: String
+    /// Their picture as the room knew it when they called, nil for none.
+    public let avatarUrl: String?
     public var cell: Int
 }
 
@@ -201,7 +206,7 @@ public struct FlareBook: Equatable, Sendable {
         return FlareCaller(
             userId: userId, name: name,
             identity: GridPresence.rosterColor(wireColor: member?.wireColor ?? "", userId: userId),
-            initial: PersonName.initial(of: name), cell: cell)
+            initial: PersonName.initial(of: name), avatarUrl: member?.avatarUrl, cell: cell)
     }
 
     // MARK: - Clearing

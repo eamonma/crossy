@@ -3,6 +3,18 @@
 
 package crossy.ui.asks
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -56,15 +68,23 @@ internal fun AskFaces(mark: AskMark, size: Dp, ground: GridGround, avatars: Rost
     }
 }
 
-/** On the clue's row in the list, under its words: the face, and who it is. */
+/** On the clue's row in the list, under its words: the face, and who it is. Its × is done with the clue (A26), and so is
+ *  swiping it off to the side. The row has the same by name for a screen reader. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AskRowNote(mark: AskMark, ground: GridGround, avatars: RosterAvatars) {
-    Row(
-        Modifier.padding(top = 6.dp).clearAndSetSemantics {},
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AskFaces(mark, 20.dp, ground, avatars)
-        Text(Copy.asking.tag(names = mark.names), color = CrewColors.quiet(ground), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium)
+internal fun AskRowNote(mark: AskMark, ground: GridGround, avatars: RosterAvatars, onDismiss: () -> Unit) {
+    val dismiss by rememberUpdatedState(onDismiss)
+    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { to -> (to != SwipeToDismissBoxValue.Settled).also { if (it) dismiss() } })
+    // Undo brings the mark back in its place.
+    LaunchedEffect(swipe) { swipe.snapTo(SwipeToDismissBoxValue.Settled) }
+    SwipeToDismissBox(swipe, backgroundContent = {}, Modifier.clearAndSetSemantics {}) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AskFaces(mark, 20.dp, ground, avatars)
+            Text(
+                Copy.asking.tag(names = mark.names), Modifier.weight(1f), color = CrewColors.quiet(ground), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium,
+            )
+            IconButton(onDismiss) { Icon(Icons.Filled.Close, contentDescription = null, Modifier.size(20.dp), tint = CrewColors.quiet(ground)) }
+        }
     }
 }
 

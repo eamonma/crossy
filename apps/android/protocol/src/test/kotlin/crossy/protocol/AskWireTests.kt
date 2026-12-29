@@ -77,6 +77,17 @@ class AskWireTests {
         }
     }
 
+    @Test
+    fun whenDismissingAClueEndsAnAsk_everyCase_A26() {
+        val cases = list("standing.json", "dismissed")
+        assertEquals(6, cases.size)
+        for (case in cases) {
+            val given = case.at("given")
+            val ask = ClueAsk(ClueName(1, Direction.ACROSS), "", Asker("u1", null, null, null), given.text("askedAt"), given.flag("wasFilled"))
+            assertEquals(case.at("then").flag("gone"), ask.isDismissed(given.text("dismissed")), case.name())
+        }
+    }
+
     // MARK: - The notification
 
     private fun json(read: AskNotification?): JsonElement = if (read == null) JsonNull else JsonObject(
@@ -131,7 +142,7 @@ class AskWireTests {
         val clue = ClueName(36, Direction.DOWN)
         assertEquals("""{"userId":"u-1","clue":{"number":36,"direction":"down"},"filled":true}""", sent(AskRequest.serializer(), AskRequest("u-1", clue, filled = true)))
         assertEquals("""{"userId":"u-1","clue":{"number":36,"direction":"down"}}""", sent(AskRequest.serializer(), AskRequest("u-1", clue)))
-        assertEquals("""{"clue":{"number":36,"direction":"down"},"askedAt":"t"}""", sent(VisitedAskRequest.serializer(), VisitedAskRequest(clue, "t")))
+        assertEquals("""{"clue":{"number":36,"direction":"down"},"askedAt":"t"}""", sent(EndAsksRequest.serializer(), EndAsksRequest(clue, "t")))
         assertEquals("""{"notifications":"muted"}""", sent(MuteAsksRequest.serializer(), MuteAsksRequest.of(muted = true)))
         assertEquals("""{"notifications":"on"}""", sent(MuteAsksRequest.serializer(), MuteAsksRequest.of(muted = false)))
     }

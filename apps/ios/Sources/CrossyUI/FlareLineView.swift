@@ -104,16 +104,8 @@ struct FlareLineView: View {
         let shown = Array(line.callers.suffix(3))
         return ZStack(alignment: .leading) {
             ForEach(Array(shown.enumerated()), id: \.element.userId) { index, caller in
-                let color = ground.rosterColor(caller.identity)
-                ZStack {
-                    Circle().fill(Color(rgb: color))
-                    Text(verbatim: caller.initial)
-                        .font(.system(size: diameter * 0.52, weight: .bold))
-                        .foregroundStyle(Color(rgb: FlarePaint.glyph(on: color, ground: ground)))
-                }
-                .frame(width: diameter, height: diameter)
-                .overlay(Circle().strokeBorder(Color(rgb: ground.board.cell), lineWidth: 1.5))
-                .offset(x: CGFloat(index) * diameter * 0.62)
+                FlareLinePuck(caller: caller, ground: ground, diameter: diameter)
+                    .offset(x: CGFloat(index) * diameter * 0.62)
             }
         }
         .frame(
@@ -133,6 +125,36 @@ struct FlareLineView: View {
         .buttonStyle(.plain)
     }
 
+}
+
+/// One caller's puck: their initial on their colour, and their picture over it once the room's cache has it
+/// (PROTOCOL.md §4), inside a rim of that colour.
+private struct FlareLinePuck: View {
+    let caller: FlareLine.Puck
+    let ground: GridGround
+    let diameter: CGFloat
+    @Environment(\.avatarImageCache) private var cache
+
+    private static let edge: CGFloat = 1.5
+
+    var body: some View {
+        let color = ground.rosterColor(caller.identity)
+        ZStack {
+            Circle().fill(Color(rgb: color))
+            Text(verbatim: caller.initial)
+                .font(.system(size: diameter * 0.52, weight: .bold))
+                .foregroundStyle(Color(rgb: FlarePaint.glyph(on: color, ground: ground)))
+            if let url = caller.avatarUrl, let picture = cache?.image(for: url) {
+                // The paper edge lies wholly inside this puck and half inside the roster's, so the picture
+                // gives up that half too and as much of the colour shows on both.
+                let side = diameter - PersonRim.width(diameter) * 2 - Self.edge
+                picture.resizable().scaledToFill().frame(width: side, height: side).clipShape(Circle())
+            }
+        }
+        .frame(width: diameter, height: diameter)
+        .overlay(Circle().strokeBorder(Color(rgb: ground.board.cell), lineWidth: Self.edge))
+        .task(id: caller.avatarUrl) { if let url = caller.avatarUrl { cache?.load(url) } }
+    }
 }
 
 /// The line's default action for assistive tech: go, or back; none when the word is already
