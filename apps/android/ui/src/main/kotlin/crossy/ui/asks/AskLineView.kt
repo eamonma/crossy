@@ -60,7 +60,7 @@ import crossy.ui.crews.CappedText
 import crossy.ui.crews.CrewColors
 import crossy.ui.toColor
 
-/** [height] is the bar's. At the largest text the line is taller than the bar and stands over the top of the board. */
+/** The line whole. Its × is done with the clue (A26). [height] is the bar's. At the largest text the line is taller than the bar and stands over the top of the board. */
 @Composable
 internal fun AskLineView(
     showing: AskLine.Showing, action: AskLine.Action, backTo: String?, height: Dp, ground: GridGround, avatars: RosterAvatars,
@@ -70,6 +70,7 @@ internal fun AskLineView(
     val mark = AskMark(showing.people)
     val label = showing.clue.label
     val spoken = Copy.asking.askedClue(names = mark.names, label = label, clue = showing.clue.text)
+    val dismiss = Copy.asking.dismiss.clue(label = label)
     val does = when (action) {
         is AskLine.Action.Go -> Copy.asking.goTo(label = label)
         is AskLine.Action.Back -> backTo
@@ -84,7 +85,7 @@ internal fun AskLineView(
                     .then(if (does == null) Modifier else Modifier.clickable(onClickLabel = does, role = Role.Button, onClick = onPress))
                     .semantics(mergeDescendants = true) {
                         contentDescription = spoken
-                        customActions = listOf(CustomAccessibilityAction(Copy.room.flare.dismiss) { onDismiss(); true })
+                        customActions = listOf(CustomAccessibilityAction(dismiss) { onDismiss(); true })
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -104,7 +105,7 @@ internal fun AskLineView(
                         )
                     }
                 }
-                IconButton(onDismiss) { Icon(Icons.Filled.Close, contentDescription = Copy.room.flare.dismiss, tint = CrewColors.quiet(ground)) }
+                IconButton(onDismiss) { Icon(Icons.Filled.Close, contentDescription = dismiss, tint = CrewColors.quiet(ground)) }
             }
         }
     }

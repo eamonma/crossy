@@ -38,6 +38,9 @@ data class AskBook(
         return over.firstOrNull()?.let { AskBook(asks - over.toSet()) to it.askedAt }
     }
 
+    /** Without whatever [isOver] says is. */
+    fun without(isOver: (ClueAsk) -> Boolean): AskBook = if (asks.none(isOver)) this else AskBook(asks.filterNot(isOver))
+
     /** Whether somebody asked about a clue as it stood filled in. */
     fun waitsFilled(clue: ClueName): Boolean = asks.any { it.clue == clue && it.wasFilled }
 
