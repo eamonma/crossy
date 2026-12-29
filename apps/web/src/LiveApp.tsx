@@ -1355,8 +1355,10 @@ export function LiveGame({
     }
     if (!isPlainKey(e)) return;
     // The call key (design/solve/FLARE.md F6): held, it calls the room to your word. It takes Enter
-    // and nothing else, so every other key types as if no call were showing (F13).
-    if (flare.keyDown(e.key, e.repeat)) {
+    // and nothing else, so every other key types as if no call were showing (F13). Pressed with a rebus
+    // entry open it writes the entry (REBUS.md R12); its repeats stay here, where they do nothing, so
+    // one press never writes twice, nor calls once the entry has closed.
+    if ((rebus.entry === null || e.repeat) && flare.keyDown(e.key, e.repeat)) {
       e.preventDefault();
       return;
     }
