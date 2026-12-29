@@ -128,7 +128,10 @@ function completedBoard(playback: RoomPlayback | null): Board {
   };
 }
 
-function screeningRoom(playback: RoomPlayback | null): {
+function screeningRoom(
+  playback: RoomPlayback | null,
+  people: Participant[] = participants(),
+): {
   store: GameStore;
   screening: TvScreening;
 } {
@@ -143,7 +146,10 @@ function screeningRoom(playback: RoomPlayback | null): {
     })),
     reduceMotion: true,
   });
-  store.receive({ type: "sync", board: completedBoard(playback) });
+  store.receive({
+    type: "sync",
+    board: { ...completedBoard(playback), participants: people },
+  });
   const follower = createFollower({
     role: "tv",
     userId: null,
@@ -166,6 +172,67 @@ const fp = () =>
   }).log.fp;
 
 const tvOf = () => host.querySelector(".tv")!;
+
+describe("the screening's cast key shows people's pictures (PROTOCOL.md section 4)", () => {
+  const PICTURE = "data:image/gif;base64,R0lGODlhAQABAAAAACw7";
+  const screen = (people: Participant[]) => {
+    const { store, screening } = screeningRoom(
+      {
+        rev: 1,
+        touchRev: 1,
+        fp: fp(),
+        row: 3,
+        state: "playing",
+        by: MOVER.userId,
+      },
+      people,
+    );
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+  };
+  const faces = () => [
+    ...host.querySelectorAll<HTMLElement>(".tv-cast .tv-cast-face"),
+  ];
+
+  it("a picture lies over the initial, for whoever has one", () => {
+    const people = participants().map((p, i) =>
+      i === 1 ? { ...p, avatarUrl: PICTURE } : p,
+    );
+    screen(people);
+    expect(host.querySelector(".tv-cast")?.getAttribute("data-form")).toBe(
+      "faces",
+    );
+    expect(
+      faces().map((f) => f.querySelector("img")?.getAttribute("src") ?? null),
+    ).toEqual(people.map((p) => p.avatarUrl));
+    expect(faces().map((f) => f.textContent)).toEqual(
+      people.map((p) => p.displayName[0]),
+    );
+  });
+
+  it("a crowd's dots stay dots", () => {
+    screen(
+      Array.from({ length: 10 }, (_, i) => ({
+        ...participants()[0]!,
+        userId: `p${i}`,
+        displayName: `Bartholomew ${i}`,
+        avatarUrl: PICTURE,
+      })),
+    );
+    expect(host.querySelector(".tv-cast")?.getAttribute("data-form")).not.toBe(
+      "faces",
+    );
+    expect(faces()).toHaveLength(10);
+    expect(host.querySelector(".tv-cast img")).toBeNull();
+  });
+});
 
 describe("the screening", () => {
   it("§9a: rests on the finished board, with the room's names, until someone presses play", () => {

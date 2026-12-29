@@ -374,7 +374,6 @@ function RoomPeople({
         const member = {
           ...m,
           initial: initialOf(m.name),
-          avatarUrl: null,
           connected: true,
           color: colorForUser(m.userId),
         };

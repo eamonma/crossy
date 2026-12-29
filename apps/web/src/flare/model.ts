@@ -14,13 +14,16 @@ export const FLARE_FADE_MS = 300;
 /** How long the way back stays after going (F12). */
 export const FLARE_BACK_MS = 4000;
 
-/** One person calling the room to the word: their square, their name (null when unknown, F15). */
+/** One person calling the room to the word: their square, their name (null when unknown, F15), their
+ * picture. */
 export interface FlareCaller {
   readonly userId: string;
   readonly name: string | null;
   /** The wire colour, whose roster slot the view paints; null for someone the roster does not
    * hold, whom the view paints in a neutral (F15). */
   readonly color: string | null;
+  /** Their picture, opaque; null for none (PROTOCOL.md section 4). */
+  readonly avatarUrl: string | null;
   readonly cell: number;
 }
 
@@ -55,10 +58,12 @@ export interface FlareRoom {
   readonly ongoing: boolean;
   /** The board is on screen: no sheet, list or card over it, the page visible (F16). */
   readonly boardShown: boolean;
-  /** A member's name and wire colour, or null for someone the roster does not hold. */
-  readonly person: (
-    userId: string,
-  ) => { readonly name: string | null; readonly color: string } | null;
+  /** A member's name, wire colour and picture, or null for someone the roster does not hold. */
+  readonly person: (userId: string) => {
+    readonly name: string | null;
+    readonly color: string;
+    readonly avatarUrl: string | null;
+  } | null;
 }
 
 /**
@@ -93,6 +98,7 @@ export function receiveFlare(
     userId: notice.userId,
     name: person?.name ?? null,
     color: person?.color ?? null,
+    avatarUrl: person?.avatarUrl ?? null,
     cell: notice.cell,
   };
   const until = now + holdMs;

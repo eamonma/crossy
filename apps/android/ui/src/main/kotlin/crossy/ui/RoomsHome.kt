@@ -80,6 +80,7 @@ import crossy.design.IdentityRoster
 import crossy.design.RGBColor
 import crossy.protocol.GameSummary
 import crossy.ui.copy.Copy
+import crossy.ui.crews.LocalCrewAvatars
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -103,7 +104,7 @@ fun SelfAvatarButton(self: SelfPuck, ground: GridGround, onOpenSettings: () -> U
     }
 }
 
-/** The people in a room as pucks (iOS Crew): up to four initials overlapping, then +N. One spoken
+/** The people in a room as pucks (iOS Crew): up to four faces overlapping, then +N. One spoken
  *  line of their names. */
 @Composable
 internal fun Crew(game: GameSummary, ground: GridGround, modifier: Modifier = Modifier) {
@@ -120,10 +121,7 @@ internal fun Crew(game: GameSummary, ground: GridGround, modifier: Modifier = Mo
             return@Row
         }
         people.take(dots).forEachIndexed { i, person ->
-            RosterPuck(
-                person.userId, person.name, ground, diameter = 22.dp,
-                modifier = if (i == 0) Modifier else Modifier.offset(x = (-4 * i).dp),
-            )
+            CrewPuck(person, ground, if (i == 0) Modifier else Modifier.offset(x = (-4 * i).dp))
         }
         if (overflow > 0) {
             Text(
@@ -135,6 +133,12 @@ internal fun Crew(game: GameSummary, ground: GridGround, modifier: Modifier = Mo
         }
     }
 }
+
+/** One of them. It reads the cache by itself, so a picture that arrives while the list scrolls draws
+ *  faces again and no card. */
+@Composable
+private fun CrewPuck(person: GameSummary.Member, ground: GridGround, modifier: Modifier) =
+    RosterPuck(person.userId, person.name, ground, 22.dp, modifier, avatar = LocalCrewAvatars.current.bitmap(person.avatarUrl))
 
 /** How long ago, in the card's own short units (iOS RoomAge.compactAge). Pure. */
 internal fun compactAge(seconds: Long): String {

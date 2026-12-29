@@ -4,11 +4,7 @@
 // freshness, OAuth redirect) without a vendor or a socket.
 import { describe, expect, it, vi } from "vitest";
 import type { User } from "@supabase/supabase-js";
-import {
-  avatarUrlOf,
-  createSupabaseIdentity,
-  providerOf,
-} from "./supabaseAdapter";
+import { createSupabaseIdentity, providerOf } from "./supabaseAdapter";
 import type { SupabaseIdentityDeps } from "./supabaseAdapter";
 
 type AuthChangeCb = (event: string, session: unknown) => void;
@@ -932,40 +928,123 @@ describe("supabase identity adapter", () => {
       }
     });
 
-    it("adopts the /me avatar and keeps it when a same-user refresh omits it", async () => {
-      const avatarUrl = "https://cdn.test/profile.png";
-      const profile = { ...(await meResponse("u-me").json()), avatarUrl };
+    // The picture is the server's to give: provider metadata is user-editable, so a URL in it is
+    // never shown, whatever /me has answered so far (PROTOCOL.md section 12).
+    const TOKEN_PICTURE = {
+      avatar_url: "https://cdn.test/token.png",
+      picture: "https://cdn.test/token.png",
+    };
+    const ME_PICTURE = "https://cdn.test/me.png";
+    const meWithPicture = async (avatarUrl: string | null) =>
+      jsonResponse(200, { ...(await meResponse("u-me").json()), avatarUrl });
+
+    it("the picture is null until /me answers, whatever the token's metadata holds", async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(() => Promise.resolve(jsonResponse(200, profile))),
+        vi.fn(() => meWithPicture(ME_PICTURE)),
       );
       try {
-        const { deps, fireAuthChange } = makeDepsWithSession("u-me");
+        const { deps } = makeDepsWithSession("u-me", {
+          user_metadata: TOKEN_PICTURE,
+        });
         const identity = createSupabaseIdentity(deps);
-        await identity.load();
+        expect((await identity.load())?.avatarUrl).toBeNull();
         const seen = vi.fn();
         identity.onChange(seen);
-
-        expect(identity.getSession()?.avatarUrl).toBeNull();
         await identity.loadProfile();
+        expect(identity.getSession()?.avatarUrl).toBe(ME_PICTURE);
+        // The name and the picture land in one change, so nothing is drawn twice.
+        expect(seen).toHaveBeenCalledTimes(1);
         expect(seen).toHaveBeenCalledWith(
-          expect.objectContaining({ avatarUrl }),
+          expect.objectContaining({ avatarUrl: ME_PICTURE }),
           "refreshed",
         );
-        fireAuthChange(reemitted("u-me"), "TOKEN_REFRESHED");
-        expect(identity.getSession()?.avatarUrl).toBe(avatarUrl);
-        fireAuthChange(reemitted("u-other"), "SIGNED_IN");
+        await identity.loadProfile();
+        expect(seen).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("null from /me is no picture, and a later event for the same user brings none", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => meWithPicture(null)),
+      );
+      try {
+        const { deps, fireAuthChange } = makeDepsWithSession("u-me", {
+          user_metadata: TOKEN_PICTURE,
+        });
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        await identity.loadProfile();
+        expect(identity.getSession()?.avatarUrl).toBeNull();
+        fireAuthChange(
+          reemitted("u-me", { user_metadata: TOKEN_PICTURE }),
+          "TOKEN_REFRESHED",
+        );
         expect(identity.getSession()?.avatarUrl).toBeNull();
       } finally {
         vi.unstubAllGlobals();
       }
     });
 
+    it("another user signing in starts with no picture, theirs or the last one's", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => meWithPicture(ME_PICTURE)),
+      );
+      try {
+        const { deps, fireAuthChange } = makeDepsWithSession("u-me");
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        await identity.loadProfile();
+        fireAuthChange(
+          reemitted("u-other", { user_metadata: TOKEN_PICTURE }),
+          "SIGNED_IN",
+        );
+        expect(identity.getSession()?.userId).toBe("u-other");
+        expect(identity.getSession()?.avatarUrl).toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("INV-11: a /me that fails leaves the session standing with no picture, and a later failure keeps the one /me gave", async () => {
+      const fetch = vi.fn(() => Promise.resolve(jsonResponse(500, {})));
+      vi.stubGlobal("fetch", fetch);
+      try {
+        const { deps } = makeDepsWithSession("u-me", {
+          user_metadata: TOKEN_PICTURE,
+        });
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        await expect(identity.loadProfile()).rejects.toThrow();
+        expect(identity.getSession()?.userId).toBe("u-me");
+        expect(identity.getSession()?.avatarUrl).toBeNull();
+        fetch.mockImplementationOnce(() => meWithPicture(ME_PICTURE));
+        await identity.loadProfile();
+        await expect(identity.loadProfile()).rejects.toThrow();
+        expect(identity.getSession()?.avatarUrl).toBe(ME_PICTURE);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("a guest has no picture, even with a url in the metadata", async () => {
+      const { deps } = makeDepsWithSession("u-me", {
+        is_anonymous: true,
+        user_metadata: TOKEN_PICTURE,
+      });
+      const identity = createSupabaseIdentity(deps);
+      expect((await identity.load())?.avatarUrl).toBeNull();
+    });
+
     for (const event of ["TOKEN_REFRESHED", "SIGNED_IN"]) {
-      it(`R5: a same-user ${event} re-emission keeps the /me display name and reaction set`, async () => {
+      it(`R5: a same-user ${event} re-emission keeps the /me display name, picture and reaction set`, async () => {
         vi.stubGlobal(
           "fetch",
-          vi.fn(() => Promise.resolve(meResponse("u-me"))),
+          vi.fn(() => meWithPicture(ME_PICTURE)),
         );
         try {
           const { deps, fireAuthChange } = makeDepsWithSession("u-me");
@@ -976,15 +1055,14 @@ describe("supabase identity adapter", () => {
           identity.onChange(seen);
           fireAuthChange(
             reemitted("u-me", {
-              user_metadata: { avatar_url: "https://cdn.test/new.png" },
+              user_metadata: TOKEN_PICTURE,
             }),
             event,
           );
           const after = identity.getSession();
           expect(after?.displayName).toBe("Real Name");
           expect(after?.reactionSet).toEqual(CUSTOM_SET);
-          // Token metadata stays fresh: the re-emission's avatar lands.
-          expect(after?.avatarUrl).toBe("https://cdn.test/new.png");
+          expect(after?.avatarUrl).toBe(ME_PICTURE);
           // Still no churn: the identity did not change.
           expect(seen).not.toHaveBeenCalled();
         } finally {
@@ -1223,51 +1301,6 @@ describe("supabase identity adapter", () => {
       } finally {
         vi.unstubAllGlobals();
       }
-    });
-  });
-
-  // The user's own profile picture: extracted for the chrome so the auth chip can lay the
-  // image over the initial in a reserved box (the #93 cure), never reflowing when it lands.
-  describe("avatarUrlOf", () => {
-    it("reads a Discord avatar_url from user_metadata", () => {
-      const user = fakeUser({
-        user_metadata: {
-          full_name: "Ada",
-          avatar_url: "https://cdn.discordapp.com/avatars/1/abc.png",
-        },
-      });
-      expect(avatarUrlOf(user as unknown as User)).toBe(
-        "https://cdn.discordapp.com/avatars/1/abc.png",
-      );
-    });
-
-    it("falls back to the 'picture' key when avatar_url is absent", () => {
-      const user = fakeUser({
-        user_metadata: { picture: "https://example.com/me.jpg" },
-      });
-      expect(avatarUrlOf(user as unknown as User)).toBe(
-        "https://example.com/me.jpg",
-      );
-    });
-
-    it("is null when no picture metadata is present (Apple ships none)", () => {
-      const user = fakeUser({ user_metadata: { full_name: "Ada" } });
-      expect(avatarUrlOf(user as unknown as User)).toBeNull();
-    });
-
-    it("is null for a guest even if metadata carries a stray url", () => {
-      const user = fakeUser({
-        is_anonymous: true,
-        user_metadata: { avatar_url: "https://example.com/ghost.png" },
-      });
-      expect(avatarUrlOf(user as unknown as User)).toBeNull();
-    });
-
-    it("rejects a non-http value so the chrome shows the initial, not a broken image", () => {
-      const user = fakeUser({
-        user_metadata: { avatar_url: "javascript:alert(1)" },
-      });
-      expect(avatarUrlOf(user as unknown as User)).toBeNull();
     });
   });
 });

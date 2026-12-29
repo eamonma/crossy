@@ -15,9 +15,12 @@ import {
 import type { FlareRoom, FlareShown } from "./model";
 
 const puzzle = fixturePuzzle();
-const PEOPLE: Record<string, { name: string; color: string }> = {
-  mara: { name: "Mara", color: "#6F66D4" },
-  jun: { name: "Jun", color: "#DE5722" },
+const PEOPLE: Record<
+  string,
+  { name: string; color: string; avatarUrl: string | null }
+> = {
+  mara: { name: "Mara", color: "#6F66D4", avatarUrl: "x:mara" },
+  jun: { name: "Jun", color: "#DE5722", avatarUrl: null },
 };
 
 function room(over: Partial<FlareRoom> = {}): FlareRoom {
@@ -48,7 +51,13 @@ describe("F7 pinned", () => {
     expect(s.clue.cells).toEqual([7, 8, 9]);
     expect(s.clue.direction).toBe("across");
     expect(s.callers).toEqual([
-      { userId: "mara", name: "Mara", color: "#6F66D4", cell: 8 },
+      {
+        userId: "mara",
+        name: "Mara",
+        color: "#6F66D4",
+        avatarUrl: "x:mara",
+        cell: 8,
+      },
     ]);
   });
 
@@ -156,7 +165,11 @@ describe("F15 whose flare", () => {
     const s = shown(
       receiveFlare(null, notice("stranger", 8, "across"), room(), 0),
     );
-    expect(s.callers[0]).toMatchObject({ userId: "stranger", name: null });
+    expect(s.callers[0]).toMatchObject({
+      userId: "stranger",
+      name: null,
+      avatarUrl: null,
+    });
   });
 
   it("F10: nothing shows outside an ongoing game", () => {
