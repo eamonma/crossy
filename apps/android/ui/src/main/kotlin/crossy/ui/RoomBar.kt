@@ -262,6 +262,11 @@ private fun ShareChip(ground: GridGround, onShare: () -> Unit) {
     }
 }
 
+/** What a room is called: its own name, else its puzzle's title, as its lobby card reads
+ *  ([headline]). Null when neither has one, and [roomTitle] says the grid's size. */
+fun roomName(name: String?, puzzleTitle: String?): String? =
+    name?.takeIf { it.isNotBlank() } ?: puzzleTitle?.takeIf { it.isNotBlank() }
+
 /** The room's title: its name, or the untitled room's name from its grid, width first (the same
  *  words its card shows in the lobby). */
 internal fun roomTitle(roomName: String?, cols: Int, rows: Int): String =
