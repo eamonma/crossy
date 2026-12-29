@@ -928,7 +928,13 @@ describe("the crew on a room (GET /games, GET /games/{id})", () => {
     const { crew } = await h.ok<CrewPage>(maya!, "GET", `/crews/${crewId}`);
     expect(await crewOn(maya!)).toEqual([
       { crewId, name: "Sunday crew" },
-      { crewId, name: "Sunday crew", people: crew.people },
+      {
+        crewId,
+        name: "Sunday crew",
+        people: crew.people,
+        // Maya started it.
+        canRemovePuzzle: true,
+      },
     ]);
     // Theo has been asked and has not answered. The stranger is not told that there is a crew.
     for (const who of [theo!, stranger!])

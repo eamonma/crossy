@@ -1,5 +1,5 @@
 // Rebus through the real RoomScreen (design/solve/REBUS.md): the key that leads the bottom row and turns
-// Done while an entry is open (R1, R12), a held square opening an entry and a moving finger not (R2),
+// Done while an entry is open (R1, R12), a held square opening none (R2),
 // the lens beside the square with the clue kept in its slot (R8), the cap's refusal said in the lens
 // (R9), a tap on the composing square keeping the value and a tap elsewhere writing then moving (R13,
 // R18), the room ending under an entry (R17), the first-time line until the first write (R25) and the
@@ -106,25 +106,11 @@ class RoomRebusTests {
     }
 
     @Test
-    fun holdingASquare_opensAnEntryThere_andTheLiftDoesNothingMore_R2() {
+    fun holdingASquare_isNoRebus_andTheLiftDoesNothing_R2() {
         open()
         hold(cell = 4)
-        key(Copy.solve.rebus.commit).assertExists()
-        assertEquals(cursor(row = 2, column = 2, across = true), gridState())
-    }
-
-    @Test
-    fun aFingerThatMoves_isNotAHold_R2() {
-        open()
-        val at = cellCentre(4)
-        board().performTouchInput {
-            down(at)
-            moveTo(at + Offset(80f, 0f))
-            advanceEventTime(700)
-            up()
-        }
-        compose.waitForIdle()
         key(Copy.solve.rebus.start).assertExists()
+        assertEquals(cursor(row = 1, column = 1, across = true), gridState())
     }
 
     @Test

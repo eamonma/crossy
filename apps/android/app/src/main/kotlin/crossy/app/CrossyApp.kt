@@ -79,6 +79,8 @@ import crossy.app.liveroom.liveRoomFacts
 import crossy.app.notifications.NotificationsInApp
 import crossy.protocol.AnalysisView
 import crossy.protocol.ClientPuzzle
+import crossy.protocol.ClueName
+import crossy.protocol.Crew
 import crossy.protocol.CrewBrief
 import crossy.protocol.CreateGameRequest
 import crossy.protocol.CrewNotification
@@ -150,6 +152,7 @@ import crossy.ui.AccountProvider
 import crossy.ui.AppVersion
 import crossy.ui.displayNameErrorCopy
 import crossy.ui.around.AroundRoom
+import crossy.ui.asks.AskHomeModel
 import crossy.ui.copy.Copy
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -247,6 +250,8 @@ internal sealed interface Screen {
         val arrival: CrewsArrival? = null,
         // The waiting room this room has grown out of left its board where it stands.
         val landing: RoomLanding? = null,
+        // The clue somebody was asked about, for the room to open on (design/solve/ASKING.md A18).
+        val askedAbout: ClueName? = null,
     ) : Screen
 
     /** A crew's page, over Rooms. */
@@ -383,6 +388,7 @@ fun CrossyApp(
     val plan = rememberPlanModel(session)
     val slop = rememberSlopModel(session, plan)
     val account = remember(crews, plan, slop) { AccountModels(crews, plan, slop) }
+    val asks = rememberAsksInApp(session, phone.notifications, isHome = standsOn == CrewsScreen.Home, isSignedIn = me != null)
     // Who is signed in, and so whose crews these are, or nobody.
     fun signedInAs(next: MeResponse?) {
         me = next
@@ -483,6 +489,7 @@ fun CrossyApp(
         from: Screen = Screen.Shell,
         arrival: CrewsArrival? = null,
         landing: RoomLanding? = null,
+        askedAbout: ClueName? = null,
     ) {
         screen = Screen.Room(
             puzzle = view.puzzle,
@@ -498,6 +505,7 @@ fun CrossyApp(
             crew = view.crew,
             arrival = arrival,
             landing = landing,
+            askedAbout = askedAbout,
         )
     }
 
@@ -511,13 +519,16 @@ fun CrossyApp(
             onFailure = { if (it is CancellationException) throw it else it.arrivalFailure().sentence },
         )
     // A room by its id alone, from a crew: its view first, then the room.
-    fun openGame(gameId: String, arrival: CrewsArrival = CrewsArrival.JOINED, known: GameEnding = GameEnding.Unsaid) {
-        // Already in: its notification was still up.
-        if ((screen as? Screen.Room)?.gameId == gameId) return
+    fun openGame(gameId: String, arrival: CrewsArrival? = CrewsArrival.JOINED, known: GameEnding = GameEnding.Unsaid, askedAbout: ClueName? = null) {
+        // Already in: its notification was still up. The room only goes to the clue.
+        if ((screen as? Screen.Room)?.gameId == gameId) {
+            askedAbout?.let { asks.room(gameId)?.land(it) }
+            return
+        }
         val from = screen.takeIf { it is Screen.Crew || it is Screen.CrewFloor } ?: Screen.Shell
         scope.launch {
             runCatching { session.api.game(gameId) }
-                .onSuccess { openRoom(it, known, from = from, arrival = arrival) }
+                .onSuccess { openRoom(it, known, from = from, arrival = arrival, askedAbout = askedAbout) }
                 .onFailure {
                     from.floor?.comeBack()
                     if (it !is CancellationException) crews.say(it.arrivalFailure().sentence)
@@ -575,6 +586,13 @@ fun CrossyApp(
             tab = ShellTab.ROOMS
             screen = Screen.Shell
         }
+        asks.leads(
+            onOpen = { gameId, clue ->
+                joinPrefill = null
+                openGame(gameId, arrival = null, askedAbout = clue)
+            },
+            say = { crews.say(it) },
+        )
     }
 
     // A press on an invitation's notification (PROTOCOL.md section 12d): its puzzle's room opens, or the
@@ -592,6 +610,13 @@ fun CrossyApp(
                 is CrewNotification.Answer.NotNow -> Unit
             }
         }
+    }
+    // A press on the notification of somebody who asked about a clue: in by the ask, and the room on the clue.
+    val pressedAsk = phone.notifications.pendingAsk
+    LaunchedEffect(pressedAsk, isIn) {
+        if (pressedAsk == null || !isIn) return@LaunchedEffect
+        phone.notifications.took(pressedAsk)
+        scope.launch { asks.home.open(pressedAsk.gameId, pressedAsk.clue) }
     }
     // A press on the notification of the room this phone had left leads back into it.
     val leftRoom = away.rooms.pressed
@@ -710,6 +735,7 @@ fun CrossyApp(
                         slop = SlopOnPuzzles(slop, onAsk = ::askSlop, onRoom = { openWait(it) }, onGame = { openGame(it) }),
                         plan = plan,
                         planStands = PlanCardPlace.stands(standsOn, crews.standing),
+                        asks = asks.home,
                     )
                     joinPrefill?.let { prefill ->
                         JoinHost(
@@ -802,6 +828,10 @@ fun CrossyApp(
                             s.gameId?.let { CrewFinishRoom(crews, it, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
                         },
                         away = away,
+                        asks = asks,
+                        crews = crews.known,
+                        isGuest = me?.isAnonymous == true,
+                        askedAbout = s.askedAbout,
                         onExit = { screen = s.from },
                         onHeldInvite = if (saidInvite == null) null else ({ screen = Screen.Shell }),
                     )
@@ -898,6 +928,7 @@ private fun SignedInShell(
     slop: SlopOnPuzzles,
     plan: PlanModel,
     planStands: Boolean,
+    asks: AskHomeModel,
 ) {
     val scope = rememberCoroutineScope()
     ShellFrame(tab, onTabChange, crews.model, plan, planStands) { selected ->
@@ -918,6 +949,7 @@ private fun SignedInShell(
                     onOpenMaking = { crew, making -> scope.launch { crews.model.enter(making, crew.crewId) } },
                     onStart = crews.onStart,
                 ),
+                asks = asks,
             )
             ShellTab.PUZZLES -> PuzzlesHost(
                 session = session,
@@ -1256,6 +1288,7 @@ private fun RoomsHost(
     me: MeResponse?,
     onOpenSettings: () -> Unit,
     crews: CrewsOnRooms,
+    asks: AskHomeModel,
 ) {
     val context = LocalContext.current
     val avatars = rememberAvatarImageCache()
@@ -1313,6 +1346,7 @@ private fun RoomsHost(
         onRefresh = {
             scope.launch { rooms.refresh() }
             scope.launch { crews.model.reload() }
+            scope.launch { asks.read() }
         },
         onLoadMore = { scope.launch { rooms.more() } },
         onJoinByCode = onJoin,
@@ -1320,6 +1354,7 @@ private fun RoomsHost(
         onOpenDemo = onOpenDemo,
         rememberedShape = rememberedShape,
         crews = crews,
+        asks = asks,
         dev = devAffordances,
     )
 }
@@ -1816,6 +1851,10 @@ private fun RoomHost(
     landing: RoomLanding?,
     crewFinish: CrewFinishRoom?,
     away: LiveRoomsInApp,
+    asks: AsksInApp,
+    crews: List<Crew>,
+    isGuest: Boolean,
+    askedAbout: ClueName?,
     onExit: () -> Unit,
     onHeldInvite: (() -> Unit)?,
 ) {
@@ -1864,6 +1903,7 @@ private fun RoomHost(
     // The room's notice (RoomNotice): what End game, remove and the share card say when they fail after
     // their sheet or button is gone, and the Copy link confirmation below Android 13. RoomScreen shows it.
     val notices = remember(puzzle) { RoomNoticeModel(scope) }
+    val roomAsks = rememberRoomAsks(session, gameId, scope, notices, asks, crews, isGuest, askedAbout)
     // The room's TV switches (PROTOCOL.md §9b) while it is being solved, null otherwise: a narrow
     // flow, so only the share sheet that reads it recomposes when a switch moves.
     val tvOptions by remember(store) {
@@ -1992,12 +2032,14 @@ private fun RoomHost(
             markStyle = navPrefs.boardMarkStyle,
             makesRoom = navPrefs.makesRoom,
             around = remember(gameId, crew, session, landing) {
-                gameId?.let { AroundRoom(opensAs = it.takeIf { landing == null }, colours = roomColours(session.api, it, crew)) }
+                // Somebody who came for a clue is shown the board it is on.
+                gameId?.let { AroundRoom(opensAs = it.takeIf { landing == null && askedAbout == null }, colours = roomColours(session.api, it, crew)) }
             },
             crewFinish = crewFinish,
             landing = landing,
             me = selfUserId,
             endingUnsaid = ending == GameEnding.Unsaid,
+            asks = roomAsks,
             haptics = haptics,
             receiveReactionHaptics = reactionSettings.receiveHapticsEnabled,
             rebusHint = rebusHint,

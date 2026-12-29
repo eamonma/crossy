@@ -55,8 +55,9 @@ internal class PrefsCrewsShelf(private val prefs: SharedPreferences) : CrewsShel
         prefs.edit().putBoolean("crews.notificationsAnswered.$userId", true).apply()
 }
 
-/** Sends a crew just left while the screens are taken down with the app behind another, or by a turned phone. */
-private val farewells = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+/** Sends a crew just left, or a clue somebody has been on, while the screens are taken down: with the app behind
+ *  another, or as a room closes. */
+internal val farewells = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 /** The account's crews, for as long as the app is open, standing where [screen] says the person is. */
 @Composable

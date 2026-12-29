@@ -115,6 +115,11 @@ public enum class APIErrorCode(public val httpStatus: Int) {
 
     // Colours (§12g): carries the caller's own and the free ones, `slot` and `free`.
     COLOUR_TAKEN(409),
+
+    // Asking about a clue (§12h).
+    CANNOT_ASK(422),
+    CLUE_NOT_FOUND(404),
+    ASK_ENDED(409),
     ;
 
     public companion object {

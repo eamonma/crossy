@@ -161,7 +161,7 @@ async function giveToCrew(
     const game = await lockGame(tx, gameId);
     const room = await lockWithCrew(tx, byId(roomId));
     const crewId = room?.crewId ?? null;
-    // Somebody may have kept its people as another crew at the finish, and it is that crew's for good.
+    // Somebody may have kept its people as another crew at the finish, and it is that crew's.
     if (game === null || game.crewId !== null || crewId === null) return;
     await giveRoom(tx, gameId, crewId, slotsOf(await chairsIn(tx, crewId)));
     await moveWaits(tx, roomId, gameId);

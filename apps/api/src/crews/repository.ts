@@ -12,6 +12,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -693,6 +694,10 @@ export async function replaceLink(
 /** A room, for keeping its people together. */
 export interface TogetherRoom {
   readonly crewId: string | null;
+  /** That crew has ended, and holds nothing. */
+  readonly crewEnded: boolean;
+  /** A crew started it. That says so even once the crew's row is gone. */
+  readonly withCrew: boolean;
   readonly crewSlots: Record<string, number>;
   readonly completed: boolean;
   /** Everyone with a seat, as the session orders and colours them. */
@@ -701,8 +706,14 @@ export interface TogetherRoom {
     readonly joinedAt: string;
     readonly guest: boolean;
     readonly slot: number | null;
+    /** They were there as it was solved, and not to watch. */
+    readonly solved: boolean;
   }[];
 }
+
+/** A seat its person solved the puzzle in: taken by the time it was completed, and not a spectator's. */
+const isSolver = sql<boolean>`coalesce(${memberships.role} <> 'spectator'
+  and ${memberships.joinedAt} <= ${gameState.completedAt}, false)`;
 
 /** Find a room and hold it, so that two people at its finish make a crew or add to one in turn. */
 export async function lockRoom(
@@ -715,6 +726,14 @@ export async function lockRoom(
     .where(eq(games.gameId, gameId))
     .for("no key update");
   if (found[0] === undefined) return null;
+  const { crewId } = found[0];
+  const ended =
+    crewId === null
+      ? []
+      : await tx
+          .select({ crewId: crews.crewId })
+          .from(crews)
+          .where(and(eq(crews.crewId, crewId), isNotNull(crews.endedAt)));
   const state = await tx
     .select({ completedAt: gameState.completedAt })
     .from(gameState)
@@ -725,12 +744,16 @@ export async function lockRoom(
       joinedAt: memberships.joinedAt,
       guest: users.isAnonymous,
       slot: memberships.slot,
+      solved: isSolver,
     })
     .from(memberships)
     .innerJoin(users, eq(users.userId, memberships.userId))
+    .leftJoin(gameState, eq(gameState.gameId, memberships.gameId))
     .where(eq(memberships.gameId, gameId));
   return {
-    crewId: found[0].crewId,
+    crewId,
+    crewEnded: ended.length > 0,
+    withCrew: found[0].crewSlots !== null,
     crewSlots: found[0].crewSlots ?? {},
     completed: (state[0]?.completedAt ?? null) !== null,
     seats: seats.map((s) => ({ ...s, joinedAt: s.joinedAt.toISOString() })),
@@ -748,6 +771,62 @@ export async function giveRoom(
     .update(games)
     .set({ crewId, ...(slots !== undefined && { crewSlots: slots }) })
     .where(and(eq(games.gameId, gameId), isNull(games.crewId)));
+}
+
+/**
+ * Take a room out of whatever crew it is of: its place is given up, and what the crew was still asking
+ * people to it ends. The room and its crew are held, and everyone's colour in it is written down, since
+ * the crew's colours go with this (crews/removing.ts).
+ */
+export async function clearRoom(
+  tx: DbTx,
+  gameId: string,
+  now: Date,
+): Promise<void> {
+  await tx
+    .update(games)
+    .set({ crewId: null, crewSlots: null })
+    .where(eq(games.gameId, gameId));
+  await tx.delete(crewTiles).where(eq(crewTiles.gameId, gameId));
+  await tx
+    .update(invitations)
+    .set({ endedAt: now })
+    .where(
+      and(
+        eq(invitations.gameId, gameId),
+        isNull(invitations.joinedAt),
+        isNull(invitations.endedAt),
+      ),
+    );
+}
+
+/** What `mayRemovePuzzle` asks of a room. */
+export interface KeptFacts {
+  readonly startedBy: string;
+  readonly withCrew: boolean;
+  readonly solved: readonly string[];
+}
+
+const keptColumns = {
+  startedBy: games.createdBy,
+  withCrew: sql<boolean>`${games.crewSlots} is not null`,
+  solved: sql<
+    string[]
+  >`array(select ${memberships.userId}::text from ${memberships}
+    where ${memberships.gameId} = ${games.gameId} and ${isSolver})`,
+};
+
+/** Which crew a room is of, and who may take it out. Null for no room. */
+export async function keptIn(
+  db: Reader,
+  gameId: string,
+): Promise<(KeptFacts & { readonly crewId: string | null }) | null> {
+  const [row] = await db
+    .select({ crewId: games.crewId, ...keptColumns })
+    .from(games)
+    .leftJoin(gameState, eq(gameState.gameId, games.gameId))
+    .where(eq(games.gameId, gameId));
+  return row ?? null;
 }
 
 /**
@@ -848,7 +927,7 @@ export const solveColumns = {
     where ${memberships.gameId} = ${games.gameId} and ${memberships.joinedAt} <= ${gameState.completedAt})`,
 };
 
-export interface RoomSolved extends SolveFacts {
+export interface RoomSolved extends SolveFacts, KeptFacts {
   readonly puzzleId: string;
   readonly face: CrewPuzzleFace;
   readonly completedAt: string;
@@ -900,6 +979,7 @@ export async function roomsSolved(
     .select({
       ...faceColumns,
       ...solveColumns,
+      ...keptColumns,
       puzzleId: games.puzzleId,
       completedAt: gameState.completedAt,
       open: hasSeat(viewer),
@@ -924,6 +1004,9 @@ export async function roomsSolved(
     seated: row.seated,
     completedAt: row.completedAt!.toISOString(),
     open: row.open,
+    startedBy: row.startedBy,
+    withCrew: row.withCrew,
+    solved: row.solved,
   }));
 }
 
@@ -954,7 +1037,8 @@ export async function lastSolved(
 
 /**
  * When a crew started each of its puzzles since `after`, newest first, `limit` at most. A room it was made
- * from is none. One asked of Slop counts from when it was asked for, and as its game once it is one.
+ * from is none. One asked of Slop counts from when it was asked for, and as its game once it is one. One
+ * that was taken out of the crew since is known by the invitations it sent, and with none it asked nobody.
  */
 export async function startsOf(
   db: Reader,
@@ -986,7 +1070,24 @@ export async function startsOf(
     )
     .orderBy(desc(slopRooms.createdAt))
     .limit(limit);
-  return [...started, ...asked]
+  const takenOut = await db
+    .selectDistinct({ gameId: games.gameId, at: games.createdAt })
+    .from(invitations)
+    .innerJoin(games, eq(games.gameId, invitations.gameId))
+    .where(
+      and(
+        eq(invitations.crewId, crewId),
+        gt(games.createdAt, after),
+        or(
+          isNull(games.crewId),
+          ne(games.crewId, crewId),
+          isNull(games.crewSlots),
+        ),
+      ),
+    )
+    .orderBy(desc(games.createdAt))
+    .limit(limit);
+  return [...started, ...asked, ...takenOut]
     .map((row) => row.at)
     .sort((a, b) => b.getTime() - a.getTime())
     .slice(0, limit);
@@ -1326,7 +1427,7 @@ export interface NewTile extends TilePlace {
   readonly painting: Painting;
 }
 
-/** Lay puzzles for good. The caller holds the crew. */
+/** Lay puzzles, each for as long as it is the crew's. The caller holds the crew. */
 export async function addTiles(
   tx: DbTx,
   crewId: string,
@@ -1359,7 +1460,7 @@ export interface TileRow extends SolveFacts {
   readonly painting: Painting;
 }
 
-/** A crew's laid puzzles, the last laid first, before a number when one is given. */
+/** A crew's laid puzzles, the last laid first, before a stored number when one is given. */
 export async function tilesOf(
   db: Reader,
   crewId: string,
