@@ -39,6 +39,7 @@ function Room(props: Partial<YourColourInput>) {
   };
   now = useYourColour({
     on: true,
+    pressed: true,
     key: color,
     api,
     selfId: "me",
@@ -96,17 +97,38 @@ const crew = (people: number): CrewBrief => ({
 });
 
 describe("your colour, once your place is pressed", () => {
-  it("asks what is free, and not before", async () => {
-    await show({ on: false });
+  it("asks what is free as the board steps back, so that a press finds the answer", async () => {
+    await show({ on: false, pressed: false });
     expect(asked).not.toHaveBeenCalled();
     answers = [{ body: { slot: 3, free: [2, 9] } }];
-    await show();
-    expect(asked).toHaveBeenCalledWith(
+    await show({ pressed: false });
+    expect(asked).toHaveBeenCalledExactlyOnceWith(
       "GET",
       "https://api.test/games/g/colour",
       undefined,
     );
     expect([...now.free].sort()).toEqual([2, 9]);
+    await show();
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(now.says).toBe("Pink");
+  });
+
+  it("asks again at a press where nobody could say", async () => {
+    await show({ pressed: false });
+    expect(now.free).toEqual([]);
+    answers = [{ body: { slot: 3, free: [2, 9] } }];
+    await show();
+    expect(asked).toHaveBeenCalledTimes(2);
+    expect([...now.free].sort()).toEqual([2, 9]);
+  });
+
+  it("says a refusal until the place is let go of, and not at the next press", async () => {
+    answers = [{ body: { slot: 3, free: [2, 9] } }];
+    await show();
+    await take(9);
+    expect(now.says).toBe(C.failed);
+    await show({ pressed: false });
+    await show();
     expect(now.says).toBe("Pink");
   });
 

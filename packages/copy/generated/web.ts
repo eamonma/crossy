@@ -6500,13 +6500,15 @@ export const room = {
      */
     back: "Back to the board",
     /**
-     * {here, select, away {{name}, {colour}, away} other {{name}, {colour}}}
-     * Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible.
+     * {here, select, away {{name}, {colour}, away} toCome {{name}, {colour}, not here yet} other {{name}, {colour}}}
+     * Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open, and toCome for somebody of the crew who has not come into the room. Not visible.
      */
     person: (args: { here: string; name: string; colour: string }): string => {
       switch (args.here) {
         case "away":
           return args.name + ", " + args.colour + ", away";
+        case "toCome":
+          return args.name + ", " + args.colour + ", not here yet";
         default:
           return args.name + ", " + args.colour;
       }
@@ -6516,6 +6518,11 @@ export const room = {
      * Note: Under the name of somebody round the board whose connection dropped.
      */
     away: "Away",
+    /**
+     * Not here yet
+     * Note: Beside the name of somebody of the crew who has not come into the room, once their outline round the board is pressed. The line says nothing of why, and never that the person was not asked.
+     */
+    toCome: "Not here yet",
     /**
      * {count, plural, one {# square} other {# squares}}
      * Note: Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs.

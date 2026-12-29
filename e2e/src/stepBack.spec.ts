@@ -32,6 +32,7 @@ interface Lab {
     renderValue(cell: number): string | null;
   };
   steal(): void;
+  arrive(): void;
 }
 const lab = <T>(page: Page, read: (room: Lab) => T): Promise<T> =>
   page.evaluate(
@@ -76,6 +77,37 @@ async function stepBack(page: Page): Promise<void> {
   await page.keyboard.press("-");
   await still(page);
   await expect(people(page).first()).toBeVisible();
+}
+
+const PHONE: BrowserContextOptions = {
+  viewport: { width: 375, height: 667 },
+  isMobile: true,
+  hasTouch: true,
+};
+/** Two fingers over the middle of the board, this far from it and then that far. */
+async function fingers(page: Page, from: number, to: number): Promise<void> {
+  const box = (await board(page).boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const cdp = await page.context().newCDPSession(page);
+  const at = (d: number) => [
+    { x: x - d, y, id: 1 },
+    { x: x + d, y, id: 2 },
+  ];
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: at(from),
+  });
+  for (let i = 1; i <= 12; i++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: at(from + ((to - from) * i) / 12),
+    });
+    await frames(page, 1);
+  }
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
 }
 
 test("the minus key steps back and the next letter goes into your square and brings the board back", async () => {
@@ -366,8 +398,222 @@ test("a room being solved opens with a look round and then the board, once in a 
   await started.keyboard.press("a");
   await expect(started.locator(".around")).toHaveCount(0);
 
-  const alone = await room("n=1&opens=1");
-  await staysAt(() => alone.locator(".around").count(), 0, 400);
+  // Nobody is company but somebody here: not alone, nor with everybody else of the crew still to come.
+  for (const query of ["n=1&opens=1", "n=1&crew=5&opens=1"]) {
+    const alone = await room(query);
+    await staysAt(() => alone.locator(".around").count(), 0, 400);
+  }
+});
+
+test("alone it steps back as anywhere, by the key, a pinch and Change colour, and eleven colours are free", async () => {
+  const page = await room("n=1&crew=none");
+  const full = await still(page);
+  await stepBack(page);
+  expect(await width(page)).toBeLessThan(full * 0.75);
+  await expect(people(page)).toHaveCount(1);
+  // It waits for a press, as with anybody else there.
+  await staysAt(() => people(page).count(), 1, 600);
+  await page.keyboard.press("Escape");
+  expect(await still(page)).toBe(full);
+  await page.locator("[data-part=self]").click();
+  await page.getByRole("button", { name: "Change colour" }).click();
+  await expect(line(page)).toContainText("Your colour");
+  await expect(free(page)).toHaveCount(11);
+
+  const phone = await room("n=1&crew=none", PHONE);
+  const size = await still(phone);
+  await fingers(phone, 120, 50);
+  await expect(people(phone)).toHaveCount(1);
+  expect(await still(phone)).toBeLessThan(size * 0.75);
+  await fingers(phone, 40, 90);
+  await expect(phone.locator(".around")).toHaveCount(0);
+  expect(await still(phone)).toBe(size);
+});
+
+test("whoever of the crew has not come has an outline, which says so and fills where it stands as they come in", async () => {
+  const page = await room("n=2&crew=5", PHONE);
+  await still(page);
+  await page.keyboard.press("-");
+  await still(page);
+  const outlines = page.locator('.around-one[data-stands="toCome"]');
+  await expect(people(page)).toHaveCount(5);
+  await expect(outlines).toHaveCount(3);
+  const sena = page.getByRole("button", { name: "Sena, teal, not here yet" });
+  await sena.click();
+  await expect(line(page)).toContainText("Not here yet");
+  await expect(line(page).getByRole("button")).toHaveCount(0);
+  await expect(page.locator("g[data-lit]")).toHaveCount(0);
+  const spots = () =>
+    page
+      .locator(".around-one")
+      .evaluateAll((all) =>
+        all.map((el) => (el as HTMLElement).style.transform),
+      );
+  const before = await spots();
+  await lab(page, (r) => r.arrive());
+  await expect(outlines).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: "Sena, teal", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(line(page)).not.toContainText("Not here yet");
+  expect(await spots()).toEqual(before);
+
+  // Not to somebody who is not in the crew, and nobody is still to come once the puzzle is over.
+  for (const query of ["n=2&crew=none", "n=2&crew=5&solved=1"]) {
+    const other = await room(query);
+    if (query.includes("solved"))
+      await expect(other.locator("[data-form=play]")).toBeVisible();
+    await stepBack(other);
+    await expect(people(other)).toHaveCount(2);
+  }
+});
+
+/** Everything round the board, a frame at a time from now on. */
+interface Seen {
+  readonly t: number;
+  readonly board: readonly number[];
+  readonly people: readonly (readonly [number, number])[];
+  readonly free: readonly (readonly [number, number, number])[];
+}
+const record = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const w = window as unknown as { seen: Seen[] };
+    w.seen = [];
+    const spot = (el: Element): [number, number] => {
+      const m = new DOMMatrix(getComputedStyle(el).transform);
+      return [m.e, m.f];
+    };
+    const all = (which: string) => Array.from(document.querySelectorAll(which));
+    const look = (t: number) => {
+      const r = document
+        .querySelector("[data-place=board]")!
+        .getBoundingClientRect();
+      w.seen.push({
+        t,
+        board: [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10)),
+        people: all('.around-one:not([data-stands="free"])').map(spot),
+        free: all('.around-one[data-stands="free"]').map((el) => {
+          const { opacity, visibility } = getComputedStyle(el);
+          return [
+            ...spot(el),
+            visibility === "hidden" ? 0 : Number(opacity),
+          ] as const;
+        }),
+      });
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+const seen = (page: Page): Promise<Seen[]> =>
+  page.evaluate(() => (window as unknown as { seen: Seen[] }).seen);
+
+for (const n of [1, 2, 5])
+  test(`the free colours of a room of ${n} come in clear of everything on the smallest phone, and nothing at rest moves`, async () => {
+    const page = await room(`n=${n}&crew=none`, PHONE);
+    await still(page);
+    await page.keyboard.press("-");
+    await still(page);
+    await record(page);
+    await people(page).first().click();
+    await expect(free(page)).toHaveCount(12 - n);
+    await atRest(page, async () =>
+      (await seen(page)).at(-1)!.free.flat().join(),
+    );
+    const said = await seen(page);
+    expect(new Set(said.map((one) => one.board.join())).size).toBe(1);
+    expect(new Set(said.map((one) => one.people.join())).size).toBe(1);
+    // What is drawn: a seat fills 0.86 of its place. A name is its letters.
+    const { seats, names } = await page.evaluate(() => ({
+      seats: Array.from(document.querySelectorAll(".around-press")).map(
+        (el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            x: r.x + r.width / 2,
+            y: r.y + r.height / 2,
+            r: r.width * 0.43,
+            free: el.closest('[data-stands="free"]') !== null,
+          };
+        },
+      ),
+      names: Array.from(document.querySelectorAll(".around-name b")).map(
+        (el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, w: r.width, h: r.height };
+        },
+      ),
+    }));
+    for (const [i, one] of seats.entries()) {
+      for (const other of seats.slice(i + 1)) {
+        const far = Math.hypot(one.x - other.x, one.y - other.y);
+        expect(far).toBeGreaterThan(one.r + other.r + 4);
+        if (one.free || other.free) expect(far).toBeGreaterThanOrEqual(44);
+      }
+      if (!one.free) continue;
+      for (const name of names) {
+        const dx = Math.max(name.x - one.x, 0, one.x - name.x - name.w);
+        const dy = Math.max(name.y - one.y, 0, one.y - name.y - name.h);
+        expect(Math.hypot(dx, dy)).toBeGreaterThan(one.r);
+      }
+    }
+  });
+
+test("the free colours turn round wherever they are, and come once an answer that is late has come", async () => {
+  /** The furthest anything seen went in one frame, for each millisecond of it. */
+  const fastest = (said: readonly Seen[]): number =>
+    Math.max(
+      ...said.slice(1).map((one, i) => {
+        const was = said[i]!;
+        return Math.max(
+          0,
+          ...one.free.map(([x, y, shows], k) => {
+            const from = was.free[k];
+            return from === undefined || shows === 0 || from[2] === 0
+              ? 0
+              : Math.hypot(x - from[0], y - from[1]) / (one.t - was.t);
+          }),
+        );
+      }),
+    );
+  /** Nothing that is out disappears between two frames: they go under the board. */
+  const vanish = (said: readonly Seen[]): number =>
+    said
+      .slice(1)
+      .filter(
+        (one, i) =>
+          one.free.length === 0 &&
+          said[i]!.free.some(([, , shows]) => shows > 0),
+      ).length;
+  const page = await room("n=2&crew=none", PHONE);
+  await still(page);
+  await page.keyboard.press("-");
+  await still(page);
+  await record(page);
+  const you = people(page).first();
+  await you.click();
+  await frames(page, 6);
+  await you.click();
+  await frames(page, 4);
+  await you.click();
+  await frames(page, 8);
+  // Somebody else is pressed while they come, and then the board comes back with them half way.
+  await people(page).nth(1).click();
+  await expect(line(page)).toContainText("Ivo");
+  await expect(free(page)).toHaveCount(0);
+  await you.click();
+  await frames(page, 8);
+  await page.keyboard.press("-");
+  await expect(page.locator(".around")).toHaveCount(0);
+  const said = await seen(page);
+  expect(fastest(said)).toBeLessThan(1.2);
+  expect(vanish(said)).toBe(0);
+
+  const late = await room("n=2&crew=none&late=900", PHONE);
+  await still(late);
+  await late.keyboard.press("-");
+  await still(late);
+  await people(late).first().click();
+  await expect(line(late)).toContainText("Your colour");
+  await expect(free(late)).toHaveCount(10);
 });
 
 test("a pinch on a trackpad goes there and back, and Control and a scroll stays the browser's", async () => {
@@ -426,40 +672,15 @@ test("a pinch on a trackpad goes there and back, and Control and a scroll stays 
 
 test("two fingers on a phone go there and back, and leave no square pressed", async () => {
   const page = await room("n=7", {
+    ...PHONE,
     viewport: { width: 390, height: 760 },
-    isMobile: true,
-    hasTouch: true,
   });
   const full = await still(page);
   const at = await yours(page);
-  const box = (await board(page).boundingBox())!;
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  const cdp = await page.context().newCDPSession(page);
-  const fingers = async (from: number, to: number) => {
-    const at = (d: number) => [
-      { x: x - d, y, id: 1 },
-      { x: x + d, y, id: 2 },
-    ];
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: at(from),
-    });
-    for (let i = 1; i <= 12; i++) {
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchMove",
-        touchPoints: at(from + ((to - from) * i) / 12),
-      });
-      await frames(page, 1);
-    }
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
-  };
-  await fingers(120, 50);
+  await fingers(page, 120, 50);
   await expect(people(page)).toHaveCount(7);
   expect(await still(page)).toBeLessThan(full * 0.75);
-  await fingers(40, 90);
+  await fingers(page, 40, 90);
   await expect(page.locator(".around")).toHaveCount(0);
   expect(await still(page)).toBe(full);
   expect(await yours(page)).toBe(at);
@@ -548,8 +769,28 @@ test("with Reduce Motion the board is there or away, and never in between", asyn
   expect(small).toBeLessThan(full * 0.75);
   await page.keyboard.press("-");
   await still(page);
-  const seen = await page.evaluate(
+  const widths = await page.evaluate(
     () => (window as unknown as { widths: number[] }).widths,
   );
-  expect(new Set(seen)).toEqual(new Set([Math.round(full), Math.round(small)]));
+  expect(new Set(widths)).toEqual(
+    new Set([Math.round(full), Math.round(small)]),
+  );
+
+  // And the free colours fade where they stand.
+  const other = await room("n=4", { reducedMotion: "reduce" });
+  await stepBack(other);
+  await record(other);
+  await people(other).first().click();
+  await expect
+    .poll(async () => (await seen(other)).at(-1)!.free.map(([, , o]) => o))
+    .toEqual(Array.from({ length: 8 }, () => 1));
+  await people(other).first().click();
+  await expect(free(other)).toHaveCount(0);
+  const shown = (await seen(other)).filter((one) => one.free.length > 0);
+  expect(
+    new Set(shown.map((one) => one.free.map(([x, y]) => [x, y]).join())).size,
+  ).toBe(1);
+  expect(shown.some((one) => one.free.some(([, , o]) => o > 0 && o < 1))).toBe(
+    true,
+  );
 });

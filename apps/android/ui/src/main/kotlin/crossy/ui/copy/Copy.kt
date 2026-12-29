@@ -4901,11 +4901,12 @@ object Copy {
             val back: String get() = CopyRuntime.string(R.string.room_around_back)
 
             /**
-             * {here, select, away {{name}, {colour}, away} other {{name}, {colour}}}
-             * Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible.
+             * {here, select, away {{name}, {colour}, away} toCome {{name}, {colour}, not here yet} other {{name}, {colour}}}
+             * Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open, and toCome for somebody of the crew who has not come into the room. Not visible.
              */
             fun person(here: String, name: String, colour: String): String = when (here) {
                 "away" -> CopyRuntime.string(R.string.room_around_person__away, here, name, colour)
+                "toCome" -> CopyRuntime.string(R.string.room_around_person__to_come, here, name, colour)
                 else -> CopyRuntime.string(R.string.room_around_person__other, here, name, colour)
             }
 
@@ -4914,6 +4915,12 @@ object Copy {
              * Note: Under the name of somebody round the board whose connection dropped.
              */
             val away: String get() = CopyRuntime.string(R.string.room_around_away)
+
+            /**
+             * Not here yet
+             * Note: Beside the name of somebody of the crew who has not come into the room, once their outline round the board is pressed. The line says nothing of why, and never that the person was not asked.
+             */
+            val toCome: String get() = CopyRuntime.string(R.string.room_around_to_come)
 
             /**
              * {count, plural, one {# square} other {# squares}}

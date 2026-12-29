@@ -4032,11 +4032,12 @@ public enum Copy {
             /// Note: Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible.
             public static var back: String { CopyTable.string("room.around.back", "Room") }
 
-            /// {here, select, away {{name}, {colour}, away} other {{name}, {colour}}}
-            /// Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible.
+            /// {here, select, away {{name}, {colour}, away} toCome {{name}, {colour}, not here yet} other {{name}, {colour}}}
+            /// Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open, and toCome for somebody of the crew who has not come into the room. Not visible.
             public static func person(here: String, name: String, colour: String) -> String {
                 switch here {
                 case "away": return CopyTable.format("room.around.person#away", "Room", here, name, colour)
+                case "toCome": return CopyTable.format("room.around.person#toCome", "Room", here, name, colour)
                 default: return CopyTable.format("room.around.person#other", "Room", here, name, colour)
                 }
             }
@@ -4044,6 +4045,10 @@ public enum Copy {
             /// Away
             /// Note: Under the name of somebody round the board whose connection dropped.
             public static var away: String { CopyTable.string("room.around.away", "Room") }
+
+            /// Not here yet
+            /// Note: Beside the name of somebody of the crew who has not come into the room, once their outline round the board is pressed. The line says nothing of why, and never that the person was not asked.
+            public static var toCome: String { CopyTable.string("room.around.toCome", "Room") }
 
             /// {count, plural, one {# square} other {# squares}}
             /// Note: Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs.

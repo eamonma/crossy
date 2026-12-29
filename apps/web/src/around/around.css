@@ -83,7 +83,7 @@
 /* A finger's reach, past the edge of a small place. */
 .around-press::after {
   position: absolute;
-  inset: min(0px, calc((var(--around-place) - 44px) / 2)) -3px;
+  inset: min(0px, calc((var(--around-place) - 44px) / 2));
   content: "";
 }
 .around-press:focus-visible {
@@ -121,7 +121,8 @@
     opacity: 0.62;
   }
 }
-.around-one[data-stands="watching"] {
+/* An outline: somebody watching, and somebody of the crew who has not come. */
+.around-one:is([data-stands="watching"], [data-stands="toCome"]) {
   .crew-chair-shell {
     fill: var(--color-panel);
     stroke: var(--person);
@@ -129,32 +130,28 @@
     stroke-dasharray: 5 4;
   }
   .crew-chair-seat {
-    fill: none;
+    fill: transparent;
   }
   .crew-chair {
     filter: none;
   }
 }
-.around-one[data-stands="free"] {
-  .crew-chair {
-    animation: around-out 220ms var(--ease-out) var(--around-turn-in) both;
-  }
-  .around-press {
-    transition: scale 120ms var(--ease-out);
-  }
-  .around-press:active {
-    scale: 0.94;
-  }
+/* The free colours. The camera brings them out and takes them back, under everybody. */
+.around-one:not([data-stands="free"]) {
+  z-index: 1;
+}
+.around-one[data-stands="free"] .around-press {
+  transition: scale 120ms var(--ease-out);
+}
+.around-one[data-stands="free"] .around-press:active {
+  scale: 0.94;
+}
+.around[data-open] .around-one[data-leaves] .around-press {
+  pointer-events: none;
 }
 @media (hover: hover) {
   .around-one[data-stands="free"] .around-press:hover {
-    scale: 1.06;
-  }
-}
-@keyframes around-out {
-  from {
-    opacity: 0;
-    scale: 0.6;
+    scale: 1.08;
   }
 }
 /* While one person's squares are lit everybody else steps back. */
@@ -163,6 +160,11 @@
 }
 .around-one[data-dim] .around-name {
   opacity: calc(var(--around-names) * 0.45);
+}
+
+/* Nobody in it, whoever is pressed. It fills as they come in. */
+.around-one[data-stands="toCome"] .around-press > .around-face {
+  opacity: 0;
 }
 
 .around-name {
@@ -197,6 +199,9 @@
     font-size: var(--text-caption);
     line-height: 1.2;
   }
+}
+.around-one[data-stands="toCome"] .around-name {
+  color: var(--color-text-muted);
 }
 .around-one[data-edge="1"] .around-name {
   direction: rtl;
@@ -238,12 +243,19 @@
   justify-content: center;
   padding-inline: var(--spacing-2);
   background: var(--color-panel);
-  animation: around-line-in 160ms var(--ease-out);
+  transition: opacity 160ms var(--ease-out);
 }
-@keyframes around-line-in {
-  from {
+@starting-style {
+  .around-line {
     opacity: 0;
   }
+}
+.around-line[data-leaves] {
+  opacity: 0;
+  transition-duration: 140ms;
+}
+.around-line:not([data-leaves]) .around-line-in {
+  pointer-events: auto;
 }
 .around-line-in {
   display: flex;
@@ -251,7 +263,6 @@
   gap: 0.625rem;
   min-width: 0;
   max-width: 34rem;
-  pointer-events: auto;
 }
 .around-line-text {
   display: grid;
@@ -276,10 +287,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .around-line,
-  .around-one[data-stands="free"] .crew-chair {
-    animation: none;
-  }
   .around-press,
   .around-press > .crew-chair,
   .around-face {
