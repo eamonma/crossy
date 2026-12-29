@@ -22,7 +22,8 @@ public struct CrewPageScreen: View {
     private let onShare: (_ link: @escaping () async -> URL?) -> Void
     private let onHome: () -> Void
     /// To the crew's solved puzzles where they lie round its table. Nil where nothing can draw them.
-    private let onFloor: ((String) -> Void)?
+    /// Onto the crew's floor, for the puzzles or for air hockey.
+    private let onFloor: ((_ crewId: String, _ playsHockey: Bool) -> Void)?
     @State private var isNaming = false
     @State private var typed = ""
     /// To iPhone Settings, for somebody who has notifications off. Nil for anybody else.
@@ -34,13 +35,14 @@ public struct CrewPageScreen: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scene
+    @Environment(\.accessibilityVoiceOverEnabled) private var hearsScreen
 
     public init(
         crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
         onSolved: @escaping (_ gameId: String, _ completedAt: String) -> Void,
         onWait: @escaping (String) -> Void, onStart: @escaping (String) -> Void,
         onShare: @escaping (_ link: @escaping () async -> URL?) -> Void, onHome: @escaping () -> Void,
-        onFloor: ((String) -> Void)? = nil, onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
+        onFloor: ((_ crewId: String, _ playsHockey: Bool) -> Void)? = nil, onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
     ) {
         _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
         self.zoom = zoom
@@ -359,7 +361,7 @@ public struct CrewPageScreen: View {
     private func way(_ crew: Crew) -> some View {
         #if os(iOS)
             if let onFloor, let floor = model.floor {
-                CrewFloorWay(floor: floor, chairs: FloorChair.of(crew.people, you: model.you)) { onFloor(floor.crewId) }
+                CrewFloorWay(floor: floor, chairs: FloorChair.of(crew.people, you: model.you)) { onFloor(floor.crewId, false) }
                     .listRowInsets(EdgeInsets())
             }
         #endif
@@ -381,6 +383,7 @@ public struct CrewPageScreen: View {
                         Button(Copy.crews.settings.newLink, systemImage: "arrow.triangle.2.circlepath") {
                             model.ask(to: .newLink)
                         }
+                        hockeyRows
                         Divider()
                         Button(
                             Copy.crews.settings.leave, systemImage: "rectangle.portrait.and.arrow.right",
@@ -392,6 +395,30 @@ public struct CrewPageScreen: View {
                 }
             }
         }
+    }
+
+    /// Air hockey, once the reader has found the mallets on the floor.
+    @ViewBuilder private var hockeyRows: some View {
+        #if os(iOS)
+            let hockey = model.crews.hockey
+            let rows = model.floor == nil || onFloor == nil ? [] : hockey.rows(isSpoken: hearsScreen)
+            if !rows.isEmpty { Divider() }
+            ForEach(rows, id: \.self) { row in
+                switch row {
+                case .play:
+                    Button {
+                        onFloor?(model.crewId, true)
+                    } label: {
+                        Text(verbatim: Copy.crews.hockey.name)
+                        // A menu says a second line and no hint.
+                        if hearsScreen { Text(verbatim: Copy.crews.hockey.spoken) }
+                        Image(systemName: "hockey.puck")
+                    }
+                case .turnOff: Button(Copy.crews.hockey.turnOff, systemImage: "circle.slash") { hockey.turn(on: false) }
+                case .turnOn: Button(Copy.crews.hockey.turnOn, systemImage: "hockey.puck") { hockey.turn(on: true) }
+                }
+            }
+        #endif
     }
 
     private var renameTitle: String {
