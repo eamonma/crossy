@@ -61,3 +61,33 @@ describe("latestPuzzleRequest", () => {
     ).toBeNull();
   });
 });
+
+describe("the extension's own repeat in the page's timing (D21)", () => {
+  const day = (n: number, startTime: number) => ({
+    name: `https://games-service-prod.site.aws.wapo.pub/crossword/levels/daily/2026/12/${n}`,
+    startTime,
+  });
+  const repeat = { name: day(27, 0).name, page: 1, from: 20, until: 30 };
+
+  it("does not count as the page's latest request", () => {
+    expect(
+      latestPuzzleRequest([day(27, 1), day(28, 10), day(27, 20)], [repeat]),
+    ).toEqual(day(28, 10));
+  });
+
+  it("excuses one entry, so the page may come back to that date", () => {
+    expect(
+      latestPuzzleRequest([day(27, 25), day(28, 10), day(27, 20)], [repeat]),
+    ).toEqual(day(27, 25));
+    // A browser that never reports our repeat: a later page request still counts.
+    expect(
+      latestPuzzleRequest([day(27, 1), day(28, 10), day(27, 40)], [repeat]),
+    ).toEqual(day(27, 40));
+  });
+
+  it("never excuses the page's own request when a coarse clock ties the two", () => {
+    expect(
+      latestPuzzleRequest([day(27, 20)], [{ ...repeat, page: 20 }]),
+    ).toEqual(day(27, 20));
+  });
+});

@@ -231,24 +231,34 @@ Two surfaces, one flow:
   works wherever an adapter works, including inside AmuseLabs embeds, whatever
   the pill's state, site toggles, or a publisher redesign have done.
   Add-to-library stays as the quieter secondary action.
-- **Inline pill, an enhancement.** Guardian and NYT top-level pages only.
+- **Inline pill, an enhancement.** Guardian and NYT top-level pages, and the
+  `cells-words` game frame.
   Shadow root (no CSS bleed in either direction), mounted adjacent to the
   puzzle, re-mounted via MutationObserver when the SPA re-renders, and shown
   only after the adapter produced a successful extraction, so the button never
   appears on a page we cannot ingest. Per-site toggle, default on. No publisher
   trademarks. AmuseLabs embeds are excluded: the content script lives inside
   the publisher's iframe, and a Crossy button there renders inside their
-  player.
+  player. The `cells-words` frame differs: it is the site's own page, on the
+  site's own host, filling the window, not somebody else's embedded player.
 
-`cells-words` pages are popup-only for now: no pill.
+**The pill follows the request (`cells-words`).** The puzzle loads after the
+person starts it, so the pill mounts when the observer reports the page's
+request, not at idle, and only in the frame that made it; the top frame never
+shows one. A request for another date takes the pill away at once and mounts a
+new one if that puzzle reads. Our own repeat lands in the same resource timing,
+so it is told apart by address and time (`latestPuzzleRequest`) and never starts
+another. The pill and the popup share one fetch; a failed one is not kept, so
+the popup can retry. The popup offers to bring a hidden pill back only at
+`/games/crossword`, since that site's other games share the script's match.
 
 **The page's own request (`cells-words`).** The page fetches this format's
 document from another domain, so it is neither in the DOM nor at a same-origin
 endpoint. The content script may repeat that request only because the page
 already made it (D21). It never builds the URL, from a date or otherwise: it
 takes the latest matching entry (https, exact host, exact path) from its own
-document's resource timing and fetches exactly that, credentials omitted, when
-the popup asks. No matching entry means no request. A buffered
+document's resource timing and fetches exactly that, credentials omitted, for
+the pill or when the popup asks. No matching entry means no request. A buffered
 `PerformanceObserver` starts at `document_start`, because the 250-entry timing
 buffer can fill with ads before the puzzle loads. The response allows any
 origin, so this needs no host permission. An empty 200, how the service answers

@@ -80,7 +80,11 @@ function tab(frames: readonly Frame[]) {
 }
 
 beforeEach(() => {
+  // A top frame, which grows no pill: pill.test.ts holds the frame that does.
+  const top = {};
+  vi.stubGlobal("window", Object.assign(top, { top }));
   vi.stubGlobal("performance", {
+    now: () => 0,
     getEntriesByType: (type: string) =>
       type === "resource" ? (current?.buffer ?? []) : [],
   });
@@ -157,7 +161,8 @@ describe("the cells-words content script", () => {
       [idle, other, holder],
     ])
       expect(await requestExtraction(tab(frames))).toEqual(found);
-    expect(send).toHaveBeenCalledTimes(3);
+    // The holder keeps what it read, so asking again sends nothing.
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("reports the holder's failure, not an idle frame's silence", async () => {
