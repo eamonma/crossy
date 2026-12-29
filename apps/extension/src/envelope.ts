@@ -3,7 +3,7 @@
 // untransformed, and the server ACL is the single translation point.
 
 /** A format registered in PROTOCOL.md section 12 that this extension can extract. */
-export type PuzzleFormat = "guardian" | "nyt" | "amuselabs";
+export type PuzzleFormat = "guardian" | "nyt" | "amuselabs" | "cells-words";
 
 /** The envelope `POST /puzzles` accepts. `document`'s shape is per-format (section 12). */
 export interface Envelope {

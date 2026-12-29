@@ -127,7 +127,9 @@ describe("the extension's copy ratchet", () => {
         // words, so only a template piece is let through there, never a quoted string.
         const allowed =
           literal.startsWith("`Bearer ${") ||
-          (file === "pill/mount.ts" && /^[`}]/.test(literal));
+          (file === "pill/mount.ts" && /^[`}]/.test(literal)) ||
+          // The design tokens the pill inlines: custom properties, no words.
+          file === "tokens.generated.ts";
         if (!allowed) found.push(`${file}:${m.line}: ${literal.slice(0, 40)}`);
       }
     }

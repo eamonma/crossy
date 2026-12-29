@@ -139,9 +139,11 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   );
   await says(her, "Solve another puzzle with Theo Adeyemi?");
   // It is a row of the log, with one way on and nothing to put away.
-  await expect(her.locator(".ec-page .crew-finish button")).toHaveText([
-    "Choose next puzzle",
-  ]);
+  await expect(
+    her.locator(".ec-page .crew-finish").last().getByRole("button"),
+  ).toHaveText(["Choose next puzzle"]);
+  // She started this one with the crew, so the way to take it out is hers.
+  await says(her, "Second Breakfast is in your crew with Theo Adeyemi.");
 });
 
 test("away from a finish: a toast that stays, a count on a board, and home", async () => {

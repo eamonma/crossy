@@ -1,7 +1,7 @@
 // What waits for the reader, for home (design/solve/ASKING.md A20): the rooms the desk has read. A room
 // that arrives, or goes, waits for the page to be left alone, as an invitation does (PROTOCOL.md section
 // 12d), so nothing moves under a finger.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { STILL_MS } from "@crossy/protocol";
 import type { AskedRoom } from "@crossy/protocol";
@@ -11,6 +11,7 @@ import {
   useInvitationsView,
 } from "../crews/InvitationsProvider";
 import type { InvitationsDesk } from "../crews/InvitationsProvider";
+import { useRoomsNotDismissed } from "./dismissals";
 
 /** `shown` is null while home is being opened. */
 export function roomsShown(
@@ -78,10 +79,16 @@ export function useHomeAsks(page: RefObject<HTMLElement | null>): HomeAsks {
     }, STILL_MS / 2);
     return () => clearInterval(timer);
   }, [latest, page]);
-  useAsksOnScreen(shown);
+  // A card goes under the press that dismissed it, and comes back under Undo.
+  const left = useRoomsNotDismissed<AskedRoom>();
+  const rooms = useMemo(
+    () => (shown === null ? null : left(shown)),
+    [shown, left],
+  );
+  useAsksOnScreen(rooms);
 
   return {
-    rooms: shown ?? NONE,
+    rooms: rooms ?? NONE,
     arrived: (gameId) => first.current?.has(gameId) === false,
     desk,
   };

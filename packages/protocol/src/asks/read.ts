@@ -23,7 +23,7 @@ import type {
   ClueRef,
   MuteAsksRequest,
   RoomAsks,
-  VisitedAskRequest,
+  EndAsksRequest,
 } from "./wire";
 
 const isDirection = (v: unknown): v is ClueRef["direction"] =>
@@ -48,7 +48,7 @@ export const readAskRequest = (value: unknown): AskRequest | null =>
     };
   });
 
-export const readVisitedAsk = (value: unknown): VisitedAskRequest | null =>
+export const readEndAsks = (value: unknown): EndAsksRequest | null =>
   attempt(() => {
     const o = fields(value);
     return { clue: clueRef(o.clue), askedAt: check(o.askedAt, isTime) };

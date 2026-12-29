@@ -82,6 +82,8 @@
               return "Show Play in Crossy on The Guardian";
             case "nyt":
               return "Show Play in Crossy on The New York Times";
+            case "cellsWords":
+              return "Show Play in Crossy on washingtonpost.com";
             default:
               return "Show Play in Crossy on this site";
           }
@@ -302,6 +304,10 @@
 
   // src/messaging.ts
   var EXTRACT_REQUEST = "crossy/extract";
+  async function requestExtraction(send) {
+    const ask = async (reply) => await reply.catch(() => null) ?? null;
+    return await ask(send({ type: EXTRACT_REQUEST })) ?? await ask(send({ type: EXTRACT_REQUEST, settle: true }, { frameId: 0 }));
+  }
 
   // src/page-text.ts
   function popupText() {
@@ -317,9 +323,12 @@
     }
   }
 
+  // src/cells-words/detect.ts
+  var GAME_PATH = "/games-static/games-crossword/";
+
   // src/pill/toggle.ts
   var PILL_DISABLED_KEY = "pillDisabled";
-  var SITES = ["guardian", "nyt"];
+  var SITES = ["guardian", "nyt", "cells-words"];
   function parsePillDisabled(raw) {
     if (typeof raw !== "object" || raw === null) return {};
     const disabled = {};
@@ -353,6 +362,9 @@
     }
     if (host === "www.nytimes.com" && parsed.pathname.startsWith("/crosswords/game/")) {
       return "nyt";
+    }
+    if (host === "www.washingtonpost.com" && (/^\/games\/crossword(\/|$)/.test(parsed.pathname) || parsed.pathname.startsWith(GAME_PATH))) {
+      return "cells-words";
     }
     return null;
   }
@@ -473,7 +485,8 @@
     "https://www.nytimes.com/*",
     "https://www.theguardian.com/*",
     "https://theguardian.com/*",
-    "https://*.amuselabs.com/*"
+    "https://*.amuselabs.com/*",
+    "https://www.washingtonpost.com/*"
   ];
   function requestPuzzleSitePermissions() {
     return chrome.permissions.request({ origins: [...PUZZLE_SITE_ORIGINS] });
@@ -516,13 +529,10 @@
   async function extractFromActiveTab() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) return null;
-    try {
-      return await chrome.tabs.sendMessage(tab.id, {
-        type: EXTRACT_REQUEST
-      });
-    } catch {
-      return null;
-    }
+    const tabId = tab.id;
+    return requestExtraction(
+      (message, options) => options === void 0 ? chrome.tabs.sendMessage(tabId, message) : chrome.tabs.sendMessage(tabId, message, options)
+    );
   }
   function startSignIn(provider, signOutFirst) {
     void (async () => {

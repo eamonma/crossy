@@ -1,6 +1,6 @@
 // The one quiet line when somebody asks while the reader is in the room (design/solve/ASKING.md A14): who
 // asked, about what, and the clue's words. Pressing it goes to the clue; after going it offers the way
-// back.
+// back. Its close dismisses the clue (A26).
 import { Copy } from "@crossy/copy/web";
 import { identityColor } from "../ui/identityRoster";
 import { useTheme } from "../ui/useTheme";
@@ -8,13 +8,14 @@ import { RoomLine } from "../flare/RoomLine";
 import type { LineAct } from "../flare/RoomLine";
 import { AskFaces } from "./AskFaces";
 import type { AskShown } from "./useAskLine";
+import type { Clue } from "../domain/types";
 import type { Askable } from "./people";
 import { wordTag } from "../flare/lines";
 import { askedLine, clueName } from "./words";
 
 export function AskLine({
-  shown,
-  phase,
+  clue,
+  went,
   reduced,
   people,
   names,
@@ -24,8 +25,8 @@ export function AskLine({
   onDismiss,
   onFocusLost,
 }: {
-  shown: AskShown;
-  phase: "on" | "fading";
+  clue: Clue;
+  went: AskShown["went"];
   reduced: boolean;
   people: readonly Askable[];
   names: string;
@@ -37,7 +38,6 @@ export function AskLine({
   onFocusLost: () => void;
 }) {
   const isDark = useTheme().theme === "dark";
-  const { clue, went } = shown;
   const go: LineAct | null =
     went !== null || onClue
       ? null
@@ -45,7 +45,7 @@ export function AskLine({
   return (
     <RoomLine
       about="ask"
-      phase={phase}
+      phase={went?.phase ?? "on"}
       reduced={reduced}
       who={identityColor(people[0]?.color ?? "", isDark)}
       go={go}
@@ -57,7 +57,10 @@ export function AskLine({
               run: onBack,
             }
       }
-      onDismiss={onDismiss}
+      close={{
+        label: Copy.asking.dismiss.clue({ label: clueName(clue) }),
+        run: onDismiss,
+      }}
       onFocusLost={onFocusLost}
     >
       <AskFaces people={people} px={22} />
