@@ -5,7 +5,9 @@
 # sentence case; a row's label starts with its verb; a keywords entry is never shown, only
 # searched, so it lists words a person might type, separated by spaces.
 # Read from other surfaces: the game's rows reuse the words its controls already wear
-# (check.action, check.emptySquares, room.share.send, room.share.copied, room.endGame.action);
+# (check.action, check.emptySquares, room.share.send, room.share.copied, room.endGame.action)
+# and the solving rows the words of the controls they stand in for
+# (room.flare.button, room.flare.resting, asking.menu.shortcut);
 # a clue's short label is solve.clueTag and a direction's name solve.direction.name.
 surface: command
 platforms: [web]
@@ -133,6 +135,11 @@ messages:
     args: { key: string }
     note: A keyboard shortcut at the end of a row, off a Mac. key is a letter, like B. Ctrl is the Control key's name as printed on keyboards.
 
+  command.shortcut.held:
+    text: Hold {key}
+    args: { key: string }
+    note: A keyboard shortcut at the end of a row, for a key that works when it is held down rather than pressed. key is the key's name, like Enter, or ↩ on a Mac.
+
   # The game's own rows
 
   command.game.goToClue:
@@ -153,6 +160,27 @@ messages:
   command.game.personPlaceholder:
     text: Search people in this room
     note: Placeholder in the search field of the command menu's list of people.
+  command.game.pencilOn:
+    text: Turn pencil on
+    note: Row that turns pencil on. Shown while it is off. While pencil is on, typed letters are guesses, drawn lighter for everyone in the room.
+  command.game.pencilOff:
+    text: Turn pencil off
+    note: Row that turns pencil off. Shown while it is on.
+  command.game.pencilKeywords:
+    text: pencil pen ink guess unsure maybe tentative
+    note: Never shown. Words someone might type to find Turn pencil on or Turn pencil off, separated by spaces.
+  command.game.rebus:
+    text: Enter a rebus
+    note: Row that opens a small box beside the square the cursor is on, for typing several letters into that one square. A rebus is the crossword term for such a square.
+  command.game.rebusKeywords:
+    text: rebus multiple letters several many one square box
+    note: Never shown. Words someone might type to find Enter a rebus, separated by spaces.
+  command.game.callKeywords:
+    text: call flare show everyone look clue here point attention
+    note: Never shown. Words someone might type to find Call the room here (room.flare.button), separated by spaces.
+  command.game.askKeywords:
+    text: ask someone person help clue hint friend crew
+    note: Never shown. Words someone might type to find Ask about the clue (asking.menu.shortcut), separated by spaces.
   command.game.checkKeywords:
     text: check verify mistakes wrong errors
     note: Never shown. Words someone might type to find Check puzzle, separated by spaces.

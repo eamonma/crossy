@@ -977,6 +977,11 @@ export const command = {
      * Note: A keyboard shortcut at the end of a row, off a Mac. key is a letter, like B. Ctrl is the Control key's name as printed on keyboards.
      */
     ctrl: (args: { key: string }): string => "Ctrl+" + args.key,
+    /**
+     * Hold {key}
+     * Note: A keyboard shortcut at the end of a row, for a key that works when it is held down rather than pressed. key is the key's name, like Enter, or ↩ on a Mac.
+     */
+    held: (args: { key: string }): string => "Hold " + args.key,
   },
   game: {
     /**
@@ -1009,6 +1014,41 @@ export const command = {
      * Note: Placeholder in the search field of the command menu's list of people.
      */
     personPlaceholder: "Search people in this room",
+    /**
+     * Turn pencil on
+     * Note: Row that turns pencil on. Shown while it is off. While pencil is on, typed letters are guesses, drawn lighter for everyone in the room.
+     */
+    pencilOn: "Turn pencil on",
+    /**
+     * Turn pencil off
+     * Note: Row that turns pencil off. Shown while it is on.
+     */
+    pencilOff: "Turn pencil off",
+    /**
+     * pencil pen ink guess unsure maybe tentative
+     * Note: Never shown. Words someone might type to find Turn pencil on or Turn pencil off, separated by spaces.
+     */
+    pencilKeywords: "pencil pen ink guess unsure maybe tentative",
+    /**
+     * Enter a rebus
+     * Note: Row that opens a small box beside the square the cursor is on, for typing several letters into that one square. A rebus is the crossword term for such a square.
+     */
+    rebus: "Enter a rebus",
+    /**
+     * rebus multiple letters several many one square box
+     * Note: Never shown. Words someone might type to find Enter a rebus, separated by spaces.
+     */
+    rebusKeywords: "rebus multiple letters several many one square box",
+    /**
+     * call flare show everyone look clue here point attention
+     * Note: Never shown. Words someone might type to find Call the room here (room.flare.button), separated by spaces.
+     */
+    callKeywords: "call flare show everyone look clue here point attention",
+    /**
+     * ask someone person help clue hint friend crew
+     * Note: Never shown. Words someone might type to find Ask about the clue (asking.menu.shortcut), separated by spaces.
+     */
+    askKeywords: "ask someone person help clue hint friend crew",
     /**
      * check verify mistakes wrong errors
      * Note: Never shown. Words someone might type to find Check puzzle, separated by spaces.
