@@ -168,18 +168,15 @@ public struct SolveScreen: View {
     /// replacing the inflate-from-the-pill morph). A mid-solve surface only, so
     /// openFacts gates it to `ongoing` and a terminal transition dismisses it.
     @State private var factsPresented = false
-    // The check vote (PROTOCOL.md §10, D32; Wave 15.10 card). `voteMirror` mirrors
-    // `store.checkVote` so a close callback can read the pre-close vote (the store has already
-    // cleared it when the close beat fires); `voteAct` is what plays after a close (the in-card
-    // resolution, the pass's "Checking…" capsule, the landed count), token-guarded against a
-    // newer vote superseding a scheduled withdrawal; `voteCardDismissed` is a viewer WITHOUT a
-    // ballot putting the card away (CheckVoteCardPolicy — the wire has no vote-cancel, so the
-    // proposer and a non-elector are never held for the timebox; the elector's ballot is the
-    // exit and also sets this).
+    // The check vote (PROTOCOL.md §10, D32; Vote/). `voteMirror` mirrors `store.checkVote` so a close callback can
+    // read the pre-close vote (the store has already cleared it when the close beat fires); `voteAct` is what plays
+    // after a close, token-guarded against a newer vote superseding a scheduled withdrawal.
     @State private var voteMirror: CheckVoteState?
     @State private var voteAct: CheckVoteAct = .none
     @State private var voteActToken = 0
-    @State private var voteCardDismissed = false
+    /// The reader's side of the vote, and the keyboard's way to its two keys and back.
+    @State private var voteKeys = VoteKeys()
+    @State private var keyTurn = KeyTurn()
     /// The mark wash (U6): the reference-date instant a passing check's coats begin revealing
     /// in ascending cell order. Set on a live attributed check (never on snapshot healing, never
     /// under Reduce Motion), a breath after the marks apply, and retired once the wash finishes;
@@ -415,7 +412,7 @@ public struct SolveScreen: View {
             // frame published as the keyboard's.
             let claimRoom = DeckClaimRoom(
                 opening: opening || isBare, status: status, spectating: spectating,
-                voteCardStanding: voteCardStanding, sheetPresented: factsPresented,
+                sheetPresented: factsPresented,
                 voiceOverRunning: voiceOverRunning)
             roomStack(
                 layout: layout, weather: weather, spectating: spectating, status: status
@@ -540,7 +537,7 @@ public struct SolveScreen: View {
     }
 
     /// The room's state observers: the relay, the haptics, the celebration, the analysis,
-    /// the room's own transitions and the vote card's arrival.
+    /// the room's own transitions.
     private func roomObservers(_ content: some View) -> some View {
         let spectating = RosterList.selfIsSpectator(rosterMembers, selfUserId: store.selfUserId)
         return content
@@ -601,21 +598,6 @@ public struct SolveScreen: View {
         // fact can move alone; the gate is idempotent on repeats.
         .onChange(of: store.status) { _, _ in observeRoomState() }
         .onChange(of: store.sync) { _, _ in observeRoomState() }
-        // Mirror the open vote so a close beat AND the resolution card can read the pre-close
-        // vote (the store nils `checkVote` before the close renders, so the mirror keeps the
-        // LAST vote standing rather than following it to nil — the recess card reads it for
-        // its role and tally). A NEW vote (a different openedSeq — snapshot healing can swap
-        // one in with no open beat) resets the dismissed flag so the fresh question presents.
-        // The fan yields to the vote card (design/solve/UX.md): its arrival closes
-        // the fan whatever its phase, a held one included.
-        .onChange(of: voteCardStanding) { _, standing in
-            // On the fan's own spring: the row re-gathers under the arriving scrim
-            // instead of snapping.
-            if standing { withAnimation(reduceMotion ? nil : .crossyChrome) { fan.yield() } }
-            if standing { askByName = nil }
-            // A blocking card over the board ends a flare on this screen (FLARE.md F16).
-            if standing { dismissFlare() }
-        }
     }
 
     /// The flare's surroundings and its clock (design/solve/FLARE.md F2, F16): the clue list
@@ -668,10 +650,17 @@ public struct SolveScreen: View {
             guard let action = chrome.endgameScriptAction else { return }
             endgameCommand = EndgameCommand(id: (endgameCommand?.id ?? 0) + 1, action: action)
         }
-        .onChange(of: store.checkVote) { old, vote in
-            guard let vote else { return }
-            if vote.openedSeq != old?.openedSeq { voteCardDismissed = false }
-            voteMirror = vote
+        .onChange(of: store.checkVote) { _, vote in
+            standAtVote()
+            // The last vote is kept: its close is read against it.
+            if let vote { voteMirror = vote }
+        }
+        .onChange(of: store.welcomes) {
+            standAtVote()
+            voteKeys.reconnected()
+        }
+        .onChange(of: store.lastRejection) { _, no in
+            if let no { voteKeys.refused(no.code, commandId: no.commandId) }
         }
         .onAppear {
             finishOffer?.hasLeft = false
@@ -680,6 +669,8 @@ public struct SolveScreen: View {
             // snapshot before this view observes any change, and without the seed the
             // eventual close would find no pre-close vote to resolve against.
             voteMirror = store.checkVote
+            voteKeys.cast = { [store] in store.castCheckVote(voteSeq: $0, approve: $1, commandId: $2) }
+            standAtVote()
             // Seed the haptic fold (the first observation never buzzes) and
             // keep the generators warm (the KeyHaptics discipline).
             observeHaptics()
@@ -724,7 +715,7 @@ public struct SolveScreen: View {
     /// The room's layers in screen space, every frame read off the layout (Home Row,
     /// design/solve/UX.md): the board in its band, the deck (or the deck-less state's
     /// words) in the deck's frame, the reaction key in its verb-row frame in every
-    /// state, the clue slot's glass at its constant frame, the vote card on top.
+    /// state, the clue slot's glass at its constant frame, a check vote's two keys over the letters.
     private func roomStack(
         layout: SolveLayout, weather: RoomWeather, spectating: Bool, status: RoomStatus
     ) -> some View {
@@ -752,7 +743,7 @@ public struct SolveScreen: View {
             .simultaneousGesture(
                 TapGesture().onEnded {
                     dismissTransients()
-                    askRoom?.act()
+                    actInRoom()
                 })
 
             // The instrument (17.1b): the letter rows (or a deck-less state's words)
@@ -764,6 +755,7 @@ public struct SolveScreen: View {
             // its solving frame, Home Row superseding the 2026-07-10 reshape).
             if !opening && keepsTheSlot {
                 instrument(layout: layout, status: status, spectating: spectating)
+                    .modifier(LettersAway(turn: keyTurn))
                     .modifier(instrumentUnderList(layout: layout))
                     .transition(
                         reduceMotion
@@ -816,11 +808,9 @@ public struct SolveScreen: View {
 
             if !opening && keepsTheSlot { clueBarSays(layout: layout) }
 
-            // The check vote (PROTOCOL.md §10, D32; Wave 15.10): the centered blocking card
-            // over its scrim. Mounted ABOVE the clue chrome (a pending vote is never buried;
-            // a facts sheet or open browser yields at the open beat), and it never appears for
-            // a solo electorate (the auto-pass shows no chrome for a frame).
-            checkVoteLayer(layout: layout)
+            // The check vote (PROTOCOL.md §10, D32): two keys where the letters are, or a small pair in the clue bar.
+            // Nothing for a solo electorate.
+            if !opening && keepsTheSlot { checkVoteLayer(layout: layout) }
 
             #if DEBUG
                 // The rest line (evidence only): where a floating video's bottom edge
@@ -897,13 +887,20 @@ public struct SolveScreen: View {
             marks: askMarks(filled: filledCells),
             asking: clueAsking,
             onDismissAsk: { askRoom?.dismiss($0.ref) },
-            askReserve: askReserve(layout: layout) + clueBar.tile)
+            askReserve: askReserve(layout: layout) + clueBar.tile + clueBar.pair)
     }
 
     private func askReserve(layout: SolveLayout) -> CGFloat { askTile(layout: layout)?.reserve ?? 0 }
 
     /// The clue bar has a message in it and not the clue. As the heading of the clue list it has the clue.
     private var isBarSaying: Bool { clueBar.isSaying && !isClueListOpen }
+
+    /// The clue bar, short of a vote's small pair of keys at its end.
+    private func lineSlot(_ layout: SolveLayout) -> CGRect {
+        var slot = layout.clueSlot
+        slot.size.width -= clueBar.pair
+        return slot
+    }
 
     private var isClueListOpen: Bool { chrome.isBrowserOpen || chrome.meltProgress > 0 }
 
@@ -913,7 +910,7 @@ public struct SolveScreen: View {
         let isOther = flareLine != nil || aroundPicked != nil
         let isAside = isClueListOpen || clueBar.isSmall && isOther
         return ClueBarSays(
-            places: notice.places, gameId: notice.gameId, bar: clueBar, slot: layout.clueSlot,
+            places: notice.places, gameId: notice.gameId, bar: clueBar, slot: lineSlot(layout),
             slotType: layout.slotType, end: askReserve(layout: layout)
         ) { person, clue in
             if let askRoom { Task { await askRoom.ask(person, about: clue) } }
@@ -1055,12 +1052,12 @@ public struct SolveScreen: View {
             // the swipe still navigates.
             onSwipe: { intent in
                 dismissTransients()
-                askRoom?.act()
+                actInRoom()
                 act(intent)
             },
             onPlaceCursor: { cell in
                 dismissTransients()
-                askRoom?.act()
+                actInRoom()
                 model.tap(cell: cell)
             }
         )
@@ -1152,11 +1149,11 @@ public struct SolveScreen: View {
             page: EndgameSurface.page(in: layout),
             takesBoard: endgameTakesBoard,
             command: endgameCommand,
-            // The room's one fan, so its dismissal seam, the vote card and a change of the five
+            // The room's one fan, so its dismissal seam and a change of the five
             // still close it. A reaction lands where the endgame's target rule says, since the
             // endgame shows no cursor; the cursor is its last resort.
             reactions: EndgameReactionKey(
-                fan: $fan, isEnabled: !voteCardStanding, cursor: model.selection.cell,
+                fan: $fan, cursor: model.selection.cell,
                 send: { emoji, cell in fireReaction(emoji, cell: cell) }),
             // Watch replay's arrival: the replay plays from the top, once.
             takeOpening: { chrome.takeOpening() },
@@ -1640,7 +1637,7 @@ public struct SolveScreen: View {
 
     /// Nothing stands over the board that has to be seen through.
     private var aroundClear: Bool {
-        !factsPresented && !chrome.isBrowserOpen && !voteCardStanding && !clueListPresented
+        !factsPresented && !chrome.isBrowserOpen && !clueListPresented
             && (roomStatus != .completed || finishedRests)
     }
 
@@ -1818,121 +1815,39 @@ public struct SolveScreen: View {
         return AroundLine(
             person: person, isSelf: isSelf, isToCome: isToCome, squares: aroundSquares(person).count, isOver: isOver,
             yours: yourColour.says(slot: slot, you: store.selfUserId), ground: ground,
-            slotType: layout.slotType, size: layout.clueSlot.size,
+            slotType: layout.slotType, size: lineSlot(layout).size,
             goTo: !isOver && !isSelf && RosterList.canJump(person) ? { goTo(person) } : nil,
             remove: !isOver && !isSelf && !isToCome && isHost ? { aroundRemoving = person } : nil,
             joinIn: !isOver && isSelf && person.isSpectator ? onJoinIn : nil
         )
         .id(person.userId)
-        .position(x: layout.clueSlot.midX, y: layout.clueSlot.midY)
+        .position(x: lineSlot(layout).midX, y: lineSlot(layout).midY)
         .transition(.opacity)
     }
 
     // MARK: - The check vote (PROTOCOL.md §10, D32; Wave 15.10)
 
-    /// The card layer. A live multiplayer vote presents the blocking card over its scrim
-    /// (never for a solo electorate); a viewer without a ballot may have put it away
-    /// (`voteCardDismissed`; the wire has no vote-cancel, so the proposer and a non-elector
-    /// are never held for the timebox), in which case the board stands and the resolution
-    /// re-presents. After the close, `voteAct` plays: the in-card resolution for its ~2.5 s
-    /// recess (scrim lifted — the room has answered, the board is already back), or the
-    /// pass's condensed capsule ("Checking…", then "{n} to fix") above the clue bar while
-    /// the wash owns the board (U6).
-    @ViewBuilder private func checkVoteLayer(layout: SolveLayout) -> some View {
-        Group {
-            if let vote = store.checkVote, CheckVoteCardModel.shouldPresent(vote: vote),
-                let model = checkVoteCardModel(vote), !voteCardDismissed
-            {
-                CheckVoteScrim(ground: ground) {
-                    guard
-                        CheckVoteCardPolicy.isDismissible(
-                            role: model.viewerRole,
-                            hasOpenBallot: model.showsVerbs(selfUserId: store.selfUserId))
-                    else { return }
-                    withAnimation(reduceMotion ? nil : .crossyChrome) {
-                        voteCardDismissed = true
-                    }
-                }
-                .transition(.opacity)
-                CheckVoteCard(
-                    model: model, selfUserId: store.selfUserId, ground: ground,
-                    reduceMotion: reduceMotion, resolution: nil,
-                    memberFor: checkVoteMember,
-                    onApprove: {
-                        store.castCheckVote(voteSeq: model.voteSeq, approve: true)
-                        castBallotExit()
-                    },
-                    onReject: {
-                        store.castCheckVote(voteSeq: model.voteSeq, approve: false)
-                        castBallotExit()
-                    },
-                    onDismiss: {
-                        withAnimation(reduceMotion ? nil : .crossyChrome) {
-                            voteCardDismissed = true
-                        }
-                    })
-                    .modifier(SafeAreaCentred(safeArea: layout.safeArea))
-                    .transition(voteCardTransition)
-            } else if case .resolution(let resolution) = voteAct,
-                let vote = voteMirror, let model = checkVoteCardModel(vote)
-            {
-                CheckVoteCard(
-                    model: model, selfUserId: store.selfUserId, ground: ground,
-                    reduceMotion: reduceMotion, resolution: resolution,
-                    memberFor: checkVoteMember,
-                    onApprove: {}, onReject: {}, onDismiss: {})
-                    .modifier(SafeAreaCentred(safeArea: layout.safeArea))
-                    .allowsHitTesting(false)
-                    .transition(voteCardTransition)
-            } else if case .checking = voteAct {
-                voteStatusCapsule(Copy.check.vote.checking, layout: layout)
-            } else if case .revealed(let count) = voteAct {
-                voteStatusCapsule(Copy.check.vote.toFix(count: count), layout: layout)
-            }
-        }
-        // The card arrives on its own spring (a people surface, a whisper of life); every
-        // act change settles on the chrome spring. Reduce Motion crossfades via the
-        // transitions' opacity halves.
-        .animation(
-            reduceMotion ? nil : .checkVoteArrival,
-            value: store.checkVote?.openedSeq)
-        .animation(reduceMotion ? nil : .crossyChrome, value: voteAct)
-        .animation(reduceMotion ? nil : .crossyChrome, value: voteCardDismissed)
+    private func checkVoteLayer(layout: SolveLayout) -> some View {
+        VoteLayer(
+            keys: voteKeys, turn: keyTurn, bar: clueBar, layout: layout, ground: ground,
+            model: (store.checkVote ?? voteMirror).flatMap(checkVoteModel), act: voteAct, me: store.selfUserId,
+            isBusy: model.isRebusActive || isClueListOpen || fan.isOpen || factsPresented, isListOpen: isClueListOpen,
+            member: checkVoteMember)
     }
 
-    private var voteCardTransition: AnyTransition {
-        reduceMotion ? .opacity : .scale(scale: 0.94).combined(with: .opacity)
+    /// The vote as the store has it. One found in a snapshot opens with no beat, and ends by its own `expiresAt`.
+    private func standAtVote() {
+        guard let vote = store.checkVote, CheckVoteModel.shouldPresent(vote: vote) else { return voteKeys.stand(nil) }
+        voteKeys.stand(OpenVote(vote, me: store.selfUserId, end: OpenVote.end(expires: vote.expiresAt, now: .now)))
     }
 
-    /// Is the blocking card up right now? (The open posture only; the inert resolution and
-    /// the capsule never block.) Read by the fan so nothing floats over the scrim.
-    private var voteCardStanding: Bool {
-        store.checkVote != nil && CheckVoteCardModel.shouldPresent(vote: store.checkVote)
-            && !voteCardDismissed
-    }
-
-    /// The pass's condensed voice: the capsule floats centered just above the clue bar's
-    /// slot (the board is the star during the wash; the count is its caption, at the line
-    /// the eye already reads). The slot is the layout's constant frame.
-    private func voteStatusCapsule(_ text: String, layout: SolveLayout) -> some View {
-        NoticeCapsule(text: text, ground: ground)
-            .position(x: layout.clueSlot.midX, y: layout.clueSlot.minY - 32)
-            .transition(.opacity)
-    }
-
-    /// Casting a ballot is the exit (owner ruling 2026-07-18): the card withdraws with the
-    /// ballot on the wire; the resolution re-presents when the room answers.
-    private func castBallotExit() {
-        withAnimation(reduceMotion ? nil : .crossyChrome) { voteCardDismissed = true }
-    }
-
-    private func checkVoteCardModel(_ vote: CheckVoteState) -> CheckVoteCardModel? {
-        CheckVoteCardModel.make(vote: vote, selfUserId: store.selfUserId) { id in
+    private func checkVoteModel(_ vote: CheckVoteState) -> CheckVoteModel? {
+        CheckVoteModel.make(vote: vote, selfUserId: store.selfUserId) { id in
             store.participants.first { $0.userId == id }?.displayName
         }
     }
 
-    /// An elector's roster identity for the card's pucks (real avatars and colors). A
+    /// An elector's roster identity for the vote's pucks (real avatars and colors). A
     /// departed member reads as the neutral unnamed person (common.someone), never a raw
     /// userId, colored by the id hash exactly as GridPresence colors an unknown cursor.
     private func checkVoteMember(_ userId: String) -> RosterMember {
@@ -1950,35 +1865,33 @@ public struct SolveScreen: View {
         #endif
     }
 
-    /// Wire the vote beats (PROTOCOL.md §6, §10; D32) to the card, the haptics (U9), and the
+    /// Wire the vote beats (PROTOCOL.md §6, §10; D32) to the two keys, the haptics (U9), and the
     /// VoiceOver announcements (U10). Fired only under the store's §7 seq gate, so snapshot
     /// healing stays silent; solo votes are skipped entirely (no chrome, no beat).
     private func wireCheckVoteBeats() {
-        store.onCheckVoteOpened = { _ in
+        store.onCheckVoteOpened = { msg in
             guard let vote = store.checkVote, !vote.isSolo else { return }
             voteActToken += 1  // a fresh question supersedes any standing recess
-            withAnimation(reduceMotion ? nil : .checkVoteArrival) {
-                voteAct = .none
-                voteCardDismissed = false
-            }
-            // The vote wins the stage (the collision ruling): the facts sheet and an open
-            // clue browser yield, so a pending vote is never invisible. Other transients
-            // (the fan) yield through the same seam.
-            dismissTransients()
-            chrome.pourBackMeltUnlessDragging(animated: !reduceMotion)
+            voteAct = .none
+            // Nothing is taken out of the hands: a list or a sheet stays, and the keyboard turns after it.
+            voteKeys.stand(
+                OpenVote(
+                    vote, me: store.selfUserId,
+                    end: OpenVote.end(opened: msg.at, expires: msg.expiresAt, now: .now)), isNew: true)
             SolveHaptics.shared.play(.checkVoteOpened)  // one firm impact: the floor is called
-            if let model = checkVoteCardModel(vote) {
+            if let model = checkVoteModel(vote) {
                 announceVote(CheckVoteAnnouncement.opened(model: model))
             }
         }
-        store.onCheckVoteCast = { _ in
-            guard store.checkVote != nil else { return }
+        store.onCheckVoteCast = { msg in
+            // The reader's own was felt as it was given.
+            guard store.checkVote != nil, msg.by != store.selfUserId || voteKeys.mine == nil else { return }
             SolveHaptics.shared.play(.checkVoteBallot)  // the division counts, one light tick
         }
         store.onCheckVoteClosed = { msg in
             // The store cleared `checkVote` already; read the pre-close vote from the mirror
             // (seeded on appear, so a rejoin mid-vote resolves cleanly too).
-            guard let vote = voteMirror, !vote.isSolo, let model = checkVoteCardModel(vote)
+            guard let vote = voteMirror, !vote.isSolo, let model = checkVoteModel(vote)
             else {
                 voteAct = .none
                 return
@@ -1990,20 +1903,20 @@ public struct SolveScreen: View {
                 approvals: vote.approvals.count, needed: vote.needed)
             switch act {
             case .none:
-                // Terminal: the card vanishes silently (completion/abandon supersedes, U1).
+                // Terminal: nothing is said (completion/abandon supersedes, U1).
                 withAnimation(reduceMotion ? nil : .crossyChrome) { voteAct = .none }
             case .checking:
-                // The pass: the card condenses to "Checking…" and yields the board to the
+                // The pass: the clue bar says "Checking…" and the board has the
                 // breath and the wash (onPuzzleChecked). The success haptic fires there,
                 // timed to the wash (U6), never here.
                 withAnimation(reduceMotion ? nil : .crossyChrome) { voteAct = .checking }
                 announceVote(Copy.check.vote.checking)
                 // A pass close is always followed by puzzleChecked at the next seq; if a
-                // drop swallows it, the capsule still stands down.
+                // drop swallows it, "Checking…" still stands down.
                 scheduleActWithdraw(token: token, after: 5000)
             case .resolution(let resolution):
-                // The recess (U7): two soft taps, the one calm line (plus the proposer's
-                // tally) stands ~2.5 s in the card, then it withdraws.
+                // The recess (U7): two soft taps, and the one calm line (plus the proposer's
+                // tally) in the clue bar.
                 if let haptic = CheckVoteHaptics.forClose(
                     outcome: msg.outcome, reason: msg.reason)
                 {
@@ -2016,7 +1929,7 @@ public struct SolveScreen: View {
                 break  // never staged by a close
             }
         }
-        // The check landing (PROTOCOL.md §6, §10; D32). A vote pass (the capsule holds
+        // The check landing (PROTOCOL.md §6, §10; D32). A vote pass (the clue bar says
         // "Checking…") runs the U6 ceremony: the just-applied coats hide, one deliberate
         // ~600 ms breath, then they wash in ascending cell order (< 900 ms) with the success
         // haptic timed to the wash start, and "{n} to fix" lands LAST, after the wash
@@ -2132,10 +2045,11 @@ public struct SolveScreen: View {
             chrome.pourBackMeltUnlessDragging(animated: !reduceMotion)
             return true
         default:
+            keyTurn.press()
             goOnFromMessage()
             dismissTransients()
             around.close()
-            askRoom?.act()
+            actInRoom()
             return model.perform(action)
         }
     }
@@ -2275,7 +2189,7 @@ public struct SolveScreen: View {
     /// Whether the board is on screen for a flare (F16): nothing over it, the room in hand.
     private var boardOnScreen: Bool {
         !opening && !sceneAway && !factsPresented && !chrome.isBrowserOpen
-            && !voteCardStanding && !clueListPresented && postGame.keepsTheSlot
+            && !clueListPresented && postGame.keepsTheSlot
     }
 
     /// The fade for the line and marks leaving or arriving: 300 ms, or 150 ms under Reduce
@@ -2312,12 +2226,12 @@ public struct SolveScreen: View {
     private func flareLineView(_ line: FlareLine, layout: SolveLayout) -> some View {
         FlareLineView(
             line: line, ground: ground, slotType: layout.slotType,
-            labelColumn: clueLabelColumn(layout.slotType), size: layout.clueSlot.size,
+            labelColumn: clueLabelColumn(layout.slotType), size: lineSlot(layout).size,
             onAction: performFlareLine, onDismiss: dismissFlare
         )
         .opacity(flareLineLeaving ? 0 : 1)
         .animation(flareFade, value: flareLineLeaving)
-        .position(x: layout.clueSlot.midX, y: layout.clueSlot.midY)
+        .position(x: lineSlot(layout).midX, y: lineSlot(layout).midY)
         // It arrives with a short fade, no travel: the board's own marks carry the moment.
         .transition(.opacity)
     }
@@ -2574,7 +2488,7 @@ public struct SolveScreen: View {
 
     /// What holding a square of the board does (A1), or nil where nobody can be asked.
     private var boardHold: BoardHold? {
-        guard canAsk, !voteCardStanding else { return nil }
+        guard canAsk else { return nil }
         let (people, isAcross) = (askPeople, model.selection.isAcross)
         guard !people.isEmpty else { return nil }
         return BoardHold(
@@ -2585,7 +2499,7 @@ public struct SolveScreen: View {
             },
             onOpen: { square in
                 dismissTransients()
-                askRoom?.act()
+                actInRoom()
                 model.jump(to: square.selection)
             },
             onChoose: chooseFromMenu)
@@ -2654,7 +2568,7 @@ public struct SolveScreen: View {
         guard roomStatus == .ongoing, flareLine == nil, aroundPicked == nil, !isBarSaying, let line = askRoom?.line,
             !line.isWhole, let showing = line.showing
         else { return nil }
-        return AskLineTile(showing, more: line.more, slot: layout.clueSlot, type: layout.slotType)
+        return AskLineTile(showing, more: line.more, slot: lineSlot(layout), type: layout.slotType)
     }
 
     @ViewBuilder private func askLineSmall(_ tile: AskLineTile, layout: SolveLayout) -> some View {
@@ -2686,9 +2600,9 @@ public struct SolveScreen: View {
         }
         return AskLineView(
             showing: asked, action: action, backTo: backTo, ground: ground, slotType: layout.slotType,
-            size: layout.clueSlot.size, onPress: pressAskLine, onDismiss: { askRoom?.dismiss(asked.clue.ref) }
+            size: lineSlot(layout).size, onPress: pressAskLine, onDismiss: { askRoom?.dismiss(asked.clue.ref) }
         )
-        .position(x: layout.clueSlot.midX, y: layout.clueSlot.midY)
+        .position(x: lineSlot(layout).midX, y: lineSlot(layout).midY)
         .transition(.opacity)
     }
 
@@ -2775,8 +2689,8 @@ public struct SolveScreen: View {
     /// and the verb keys while the deck stands. One container, so the room's entrance
     /// moves it whole; status and seat changes inside it settle on the chrome spring.
     /// The verb row stands outside the letter rows' dismissal gesture, so a touch on the
-    /// fan is the fan's alone; it yields to the check vote card (the card's arrival
-    /// closes it; it stands under the scrim untouchable).
+    /// fan is the fan's alone. A check vote waits for the fan, and then turns all of it into
+    /// two keys.
     private func instrument(
         layout: SolveLayout, status: RoomStatus, spectating: Bool
     ) -> some View {
@@ -2785,7 +2699,6 @@ public struct SolveScreen: View {
                 .simultaneousGesture(TapGesture().onEnded { dismissTransients() })
             ReactionKeyFan(
                 fan: $fan, ground: ground, layout: layout,
-                isEnabled: !voteCardStanding,
                 showsVerbKeys: status == .ongoing && !spectating,
                 isAcross: model.selection.isAcross,
                 isPencilOn: model.isPencilOn,
@@ -2795,7 +2708,7 @@ public struct SolveScreen: View {
                     backspaceRepeat.cancel()
                     dismissTransients()
                     around.close()
-                    askRoom?.act()
+                    actInRoom()
                     pressVerb(verb)
                 },
                 onFire: fireReaction,
@@ -2807,7 +2720,7 @@ public struct SolveScreen: View {
         .animation(reduceMotion ? nil : .crossyChrome, value: status)
         .animation(reduceMotion ? nil : .crossyChrome, value: spectating)
         // A held Backspace (17.6) stops when the deck stops being the deck: a terminal
-        // status, a seat change, the vote card, the clue list over it, the fan opening,
+        // status, a seat change, a vote's two keys, the clue list over it, the fan opening,
         // the app resigning active, the room leaving.
         .onChange(of: deckTakesHold(status: status, spectating: spectating)) { _, holds in
             if !holds { backspaceRepeat.cancel() }
@@ -2823,14 +2736,21 @@ public struct SolveScreen: View {
         }
     }
 
+    /// The person did something in the room.
+    private func actInRoom() {
+        askRoom?.act()
+        clueBar.act()
+    }
+
     /// A letter-row key at touch-down. A press is intent (DESIGN.md §4): panels yield
     /// at touch-down (the deck presses on first contact), the letter still lands.
     /// Backspace arms its repeat (17.6); any other key, a second finger, ends a held one.
     private func pressDeck(_ key: DeckKey) {
+        keyTurn.press()
         goOnFromMessage()
         dismissTransients()
         around.close()
-        askRoom?.act()
+        actInRoom()
         model.press(key)
         if key == .backspace {
             backspaceRepeat.down { model.repeatBackspace() }
@@ -2846,7 +2766,7 @@ public struct SolveScreen: View {
     /// Whether the letter rows stand free for a held key: nothing covers them and
     /// nothing has replaced them.
     private func deckTakesHold(status: RoomStatus, spectating: Bool) -> Bool {
-        status == .ongoing && !spectating && !voteCardStanding && !fan.isOpen
+        status == .ongoing && !spectating && !fan.isOpen
             && !chrome.isBrowserOpen
     }
 
@@ -2956,18 +2876,5 @@ private struct CoveredByList: ViewModifier {
             .allowsHitTesting(coverBottom == nil)
             // Covered keys are gone for VoiceOver too, not only for fingers.
             .accessibilityHidden(coverBottom != nil)
-    }
-}
-
-/// Centres a surface in the room's safe area while the room itself spans the screen
-/// (Home Row places the room in screen space): the vote card keeps the centre it always
-/// had.
-private struct SafeAreaCentred: ViewModifier {
-    let safeArea: SolveSafeArea
-
-    func body(content: Content) -> some View {
-        content
-            .padding(.top, max(0, safeArea.top))
-            .padding(.bottom, max(0, safeArea.bottom))
     }
 }

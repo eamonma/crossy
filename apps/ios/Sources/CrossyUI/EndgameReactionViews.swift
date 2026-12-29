@@ -1,6 +1,6 @@
 // The reaction key's homes in the endgame, drawn (EndgameReactions.swift holds the rule and the
 // gate, EndgameDock.swift the bar's geometry). One fan model, the room's own, so the room's
-// dismissal seam, the check vote card and a change of the five still close it. Each home reports
+// dismissal seam and a change of the five still close it. Each home reports
 // touches through a handle and the form that holds it names the square: the grammar stays
 // ReactionFanModel's, the faces keep the verb row's (GlyphReplace, the ink coat and the 1.22 lift
 // under the finger), and the fan rides the chrome spring. Nothing travels under Reduce Motion:
@@ -10,21 +10,18 @@ import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
-/// The room's reaction fan as the endgame takes it: the room's one fan model, whether the key
-/// takes a touch (not under the check vote card), the room's cursor as the last-resort target,
+/// The room's reaction fan as the endgame takes it: the room's one fan model, the room's cursor as the last-resort target,
 /// and the send path, handed an emoji and the square it lands on.
 public struct EndgameReactionKey {
     let fan: Binding<ReactionFanModel>
-    let isEnabled: Bool
     let cursor: Int
     let send: (_ emoji: String, _ cell: Int) -> Void
 
     public init(
-        fan: Binding<ReactionFanModel>, isEnabled: Bool, cursor: Int,
+        fan: Binding<ReactionFanModel>, cursor: Int,
         send: @escaping (_ emoji: String, _ cell: Int) -> Void
     ) {
         self.fan = fan
-        self.isEnabled = isEnabled
         self.cursor = cursor
         self.send = send
     }
@@ -99,7 +96,7 @@ struct EndgameReactDriver {
     /// What a home's view needs: the faces, whether the fan stands in this home, and the calls.
     func handle(open: Bool, before: @escaping () -> Void = {}) -> EndgameReactHandle {
         EndgameReactHandle(
-            emojis: fan.emojis, highlighted: fan.highlighted, open: open, isEnabled: key.isEnabled,
+            emojis: fan.emojis, highlighted: fan.highlighted, open: open,
             landsOn: landsOn,
             began: {
                 before()
@@ -119,7 +116,6 @@ struct EndgameReactHandle {
     let highlighted: Int?
     /// The fan stands in this home.
     let open: Bool
-    let isEnabled: Bool
     /// Where a reaction lands, said as the key's hint.
     let landsOn: String
     let began: () -> Void
@@ -240,7 +236,7 @@ struct EndgameDockView<Faces: View>: View {
         .modifier(EndgameReactGlass(corner: radius, hidden: !open))
         .contentShape(Rectangle())
         .onTapGesture { if open { react.tap(index) } }
-        .allowsHitTesting(open && react.isEnabled)
+        .allowsHitTesting(open)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(Text(verbatim: ClueSpeech.reactWith(react.emojis[index])))
@@ -265,8 +261,7 @@ struct EndgameDockView<Faces: View>: View {
                 value: keyPressed
             )
             .gesture(holdSlide(d))
-            .allowsHitTesting(react.isEnabled)
-            .modifier(EndgameReactKeyAccess(react: react))
+                .modifier(EndgameReactKeyAccess(react: react))
     }
 
     /// HOLD-SLIDE-RELEASE on the circle: touch-down opens, the finger maps through the open
@@ -362,7 +357,6 @@ struct EndgameReactCapsule: View {
         .frame(width: capsule.width, height: capsule.height)
         .modifier(EndgameReactGlass(corner: capsule.height / 2))
         .environment(\.colorScheme, ground.isDark ? .dark : .light)
-        .allowsHitTesting(react.isEnabled)
         .transition(still ? .opacity : .scale(scale: 0.9, anchor: anchor).combined(with: .opacity))
         .position(x: capsule.midX, y: capsule.midY)
     }

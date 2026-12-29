@@ -1,10 +1,7 @@
-// The check vote's presentation core (PROTOCOL.md §10, D32; Wave 15.10 card rulings), pure and
-// testable, so the exact copy, the viewer's role, the chip states, the solo suppression, the
-// close act, the card's dismissal policy, and the announcements are asserted in XCTest without
-// a running view. The card, the status capsule, and the hold-to-propose control read this;
-// nothing here draws or animates. The words are in copy/check.yaml (the owner-ratified UX
-// contract, design/check-vote/UX.md U1, amended 2026-07-18) and read through the generated
-// `Copy` accessors; this decides which message each viewer and beat reads.
+// The check vote's presentation core (PROTOCOL.md §10, D32), pure and testable: who sees what, what each person
+// has answered, what a close comes to, its haptic and what a screen reader hears. The two keys and the clue bar
+// (VoteLayer.swift) draw it; nothing here draws or animates. The words are in copy/check.yaml and read through the
+// generated `Copy` accessors (design/check-vote/UX.md U1); this decides which message each viewer and beat reads.
 // CopyRatchetTests fails on an English literal here.
 
 import CrossyCopy
@@ -12,9 +9,8 @@ import CrossyProtocol
 import CrossyStore
 import Foundation
 
-/// The viewer's relation to the open vote (PROTOCOL.md §10, D32): the proposer sees pucks and
-/// no verbs (their proposal already approved); an elector who has not voted sees the verbs; a
-/// non-elector reads only.
+/// The viewer's relation to the open vote (PROTOCOL.md §10, D32): the proposer has answered by asking; an elector
+/// has an answer to give; a non-elector watches.
 public enum CheckVoteViewerRole: Equatable, Sendable {
     case proposer
     case elector
@@ -43,11 +39,9 @@ public struct ElectorChip: Equatable, Sendable {
     }
 }
 
-/// The card's presentation, derived purely from the open vote and the viewer's identity. The
-/// SwiftUI card renders pucks with the app's identity system and the two verbs; this decides
-/// what to show and to whom. `shouldPresent` is false for a solo electorate, so the auto-pass
-/// never shows chrome for a frame (PROTOCOL.md §10, D32).
-public struct CheckVoteCardModel: Equatable, Sendable {
+/// The open vote as one viewer has it, derived purely from the vote and who they are. `shouldPresent` is false for a
+/// solo electorate, so the auto-pass never shows chrome for a frame (PROTOCOL.md §10, D32).
+public struct CheckVoteModel: Equatable, Sendable {
     public let proposerId: String
     /// The proposer's display name, nil when they left the room or have no name: they then
     /// read as a teammate (check.vote.proposalUnknown), never the raw userId.
@@ -67,13 +61,21 @@ public struct CheckVoteCardModel: Equatable, Sendable {
         self.voteSeq = voteSeq
     }
 
-    /// The card's headline. The proposer reads the wait, never their own name back (owner
-    /// ruling 2026-07-18); everyone else reads the attributed question, or the teammate
-    /// sentence when the proposer is unknown.
-    public var proposalLine: String {
+    /// The question, attributed, or the teammate sentence when the proposer is unknown. The proposer reads the
+    /// wait, never their own name back (owner ruling 2026-07-18).
+    public var question: String {
         if viewerRole == .proposer { return Copy.check.vote.waiting }
         return knownProposerName.map { Copy.check.vote.proposal(name: $0) }
             ?? Copy.check.vote.proposalUnknown
+    }
+
+    /// The same, with this person's answer in it.
+    func answered(by userId: String) -> CheckVoteModel {
+        CheckVoteModel(
+            proposerId: proposerId, proposerName: proposerName,
+            electors: electors.map { one in
+                one.userId == userId && !one.ballot.hasVoted ? ElectorChip(userId: userId, ballot: .approved) : one
+            }, viewerRole: viewerRole, voteSeq: voteSeq)
     }
 
     /// The proposer's name when it can be said: nil for a departed proposer or a blank name.
@@ -82,21 +84,13 @@ public struct CheckVoteCardModel: Equatable, Sendable {
         return proposerName
     }
 
-    /// Present the two verbs? Only to an elector who has not yet cast a ballot. The proposer
-    /// (pucks, no verbs) and non-electors (read-only) never see them.
-    public func showsVerbs(selfUserId: String?) -> Bool {
-        guard viewerRole == .elector, let selfUserId else { return false }
-        guard let chip = electors.first(where: { $0.userId == selfUserId }) else { return false }
-        return !chip.ballot.hasVoted
-    }
-
-    /// Build the card model from the store's open vote and the viewer's identity, or nil when
+    /// Build it from the store's open vote and the viewer's identity, or nil when
     /// no vote is open. `nameFor` resolves a display name (roster lookup); a missing roster
     /// entry leaves the name nil, read as a teammate, never the raw userId (owner ruling
     /// 2026-07-18).
     public static func make(
         vote: CheckVoteState?, selfUserId: String?, nameFor: (String) -> String?
-    ) -> CheckVoteCardModel? {
+    ) -> CheckVoteModel? {
         guard let vote else { return nil }
         let approvals = Set(vote.approvals)
         let rejections = Set(vote.rejections)
@@ -110,7 +104,7 @@ public struct CheckVoteCardModel: Equatable, Sendable {
             if let selfUserId, vote.electorate.contains(selfUserId) { return .elector }
             return .nonElector
         }()
-        return CheckVoteCardModel(
+        return CheckVoteModel(
             proposerId: vote.by,
             proposerName: nameFor(vote.by),
             electors: electors,
@@ -118,7 +112,7 @@ public struct CheckVoteCardModel: Equatable, Sendable {
             voteSeq: vote.openedSeq)
     }
 
-    /// Whether a vote should present the card at all (PROTOCOL.md §10, D32): only a live
+    /// Whether a vote is shown at all (PROTOCOL.md §10, D32): only a live
     /// multiplayer vote does. A solo electorate auto-passes, so it shows no vote chrome.
     public static func shouldPresent(vote: CheckVoteState?) -> Bool {
         guard let vote else { return false }
@@ -152,24 +146,23 @@ public struct CheckVoteResolution: Equatable, Sendable {
         self.proposerTally = proposerTally
     }
 
-    /// The one calm line (check.vote.closed).
-    public var line: String { Copy.check.vote.closed(reason: reason.rawValue) }
+    /// What happened, and not how the vote works (check.vote.ended).
+    public var line: String { Copy.check.vote.ended(reason: reason.rawValue) }
 
-    /// The proposer's "{approvals} of {needed}" (check.vote.tally), nil for the room.
+    /// The proposer's count (check.vote.saidCheck), nil for the room.
     public var tally: String? {
-        proposerTally.map { Copy.check.vote.tally(approvals: $0.approvals, needed: $0.needed) }
+        proposerTally.map { Copy.check.vote.saidCheck(approvals: $0.approvals, needed: $0.needed) }
     }
 }
 
 /// What the vote surface plays after the store's beats, pure so the beat sequence is testable:
-/// nothing (idle or terminal-silent), an in-card resolution, the pass's "Checking…" hold, or
-/// the landed count.
+/// nothing (idle or terminal-silent), how it ended, the pass's "Checking…" hold, or the landed count. The clue bar
+/// says each of them, and keeps the last until the person does something in the room.
 public enum CheckVoteAct: Equatable, Sendable {
     case none
-    /// The close line (and the proposer's tally) standing in the card for the ~2.5 s recess.
+    /// The close line, and the proposer's tally.
     case resolution(CheckVoteResolution)
-    /// A pass closed: the card has condensed to the status capsule reading "Checking…" while
-    /// the breath and the mark wash play on the board (U6).
+    /// A pass closed: "Checking…" stands while the breath and the mark wash play on the board (U6).
     case checking
     /// The reveal's landing: "{n} to fix", last (U6).
     case revealed(Int)
@@ -191,18 +184,6 @@ public enum CheckVoteCloseAct {
             viewerRole == .proposer && outcome == .failed
             ? CheckVoteResolution.Tally(approvals: approvals, needed: needed) : nil
         return .resolution(CheckVoteResolution(reason: code, proposerTally: tally))
-    }
-}
-
-/// The card's dismissal policy (Wave 15.10 design decision, flagged for the owner): the wire
-/// has no vote-cancel, so a blocking card with no verb could hold its viewer the whole 30 s
-/// timebox. The elector's ballot is the exit and their card never dismisses; everyone without
-/// a castable ballot (the proposer, a non-elector, an elector who already voted — a rejoin can
-/// land there) may put the card away and return to the board. The vote stays live in the
-/// store; the resolution re-presents for its recess.
-public enum CheckVoteCardPolicy {
-    public static func isDismissible(role: CheckVoteViewerRole, hasOpenBallot: Bool) -> Bool {
-        !(role == .elector && hasOpenBallot)
     }
 }
 
@@ -237,7 +218,7 @@ public enum CheckVoteAnnouncement {
     /// The open announcement, per viewer role: an elector hears the question and that actions
     /// exist; the proposer hears their proposal confirmed; a non-elector hears the question
     /// alone (no actions to offer). An unknown proposer is a teammate.
-    public static func opened(model: CheckVoteCardModel) -> String {
+    public static func opened(model: CheckVoteModel) -> String {
         let name = model.knownProposerName
         switch model.viewerRole {
         case .proposer:

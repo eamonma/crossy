@@ -72,8 +72,8 @@ enum EndgameReactionPress {
 
     /// Whether a press on the board opens the fan. At rest only: during play a press is the hold
     /// for 2x. Never while a word is open (Story has the page) or while the key takes no touch.
-    static func opens(playing: Bool, wordOpen: Bool, enabled: Bool) -> Bool {
-        enabled && !playing && !wordOpen
+    static func opens(playing: Bool, wordOpen: Bool) -> Bool {
+        !playing && !wordOpen
     }
 
     /// The floating fan over a pressed square, clear of the finger; under it when the square is

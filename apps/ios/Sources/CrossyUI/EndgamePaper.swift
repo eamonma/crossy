@@ -1581,9 +1581,8 @@ struct EndgamePaperForm: View {
 
     /// D opens at rest only: during play a press is the hold for 2x.
     private var pressOpens: Bool {
-        guard let key = reactions else { return false }
-        return EndgameReactionPress.opens(
-            playing: player.isPlaying, wordOpen: detail != nil, enabled: key.isEnabled)
+        guard reactions != nil else { return false }
+        return EndgameReactionPress.opens(playing: player.isPlaying, wordOpen: detail != nil)
     }
 
     /// D: a still press at rest opens the fan over its square once it has waited out a tap.

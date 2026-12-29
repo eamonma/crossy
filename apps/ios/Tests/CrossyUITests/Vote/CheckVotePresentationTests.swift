@@ -1,8 +1,8 @@
-// The check vote's presentation core (PROTOCOL.md §10, D32; Wave 15.10 card rulings). The words
+// The check vote's presentation core (PROTOCOL.md §10, D32). The words
 // are in copy/check.yaml (design/check-vote/UX.md U1); these tests hold which message each
 // viewer and beat reads, against the accessors, never their English: the role derivation, chip
 // states, solo suppression, the close act (resolution line + proposer tally as ONE value), the
-// card's dismissal policy, the landing haptic, and the VoiceOver announcements, without a view.
+// landing haptic, and the VoiceOver announcements, without a view.
 
 import CrossyCopy
 import CrossyProtocol
@@ -38,9 +38,9 @@ final class CheckVotePresentationTests: XCTestCase {
             else { return nil }
             return resolution.line
         }
-        XCTAssertEqual(line(.failed, .rejected), Copy.check.vote.closed(reason: "rejected"))
-        XCTAssertEqual(line(.failed, .expired), Copy.check.vote.closed(reason: "expired"))
-        XCTAssertEqual(line(.cancelled, .gridBroken), Copy.check.vote.closed(reason: "gridBroken"))
+        XCTAssertEqual(line(.failed, .rejected), Copy.check.vote.ended(reason: "rejected"))
+        XCTAssertEqual(line(.failed, .expired), Copy.check.vote.ended(reason: "expired"))
+        XCTAssertEqual(line(.cancelled, .gridBroken), Copy.check.vote.ended(reason: "gridBroken"))
         XCTAssertEqual(
             Set([line(.failed, .rejected), line(.failed, .expired), line(.cancelled, .gridBroken)])
                 .count, 3, "one calm line per reason")
@@ -50,55 +50,38 @@ final class CheckVotePresentationTests: XCTestCase {
 
     // MARK: - Role derivation (PROTOCOL.md §10, D32)
 
-    func test_proposerSeesNoVerbs_D32() {
-        let model = CheckVoteCardModel.make(vote: vote(), selfUserId: "u1", nameFor: { _ in "Ada" })!
-        XCTAssertEqual(model.viewerRole, .proposer)
-        XCTAssertFalse(model.showsVerbs(selfUserId: "u1"), "the proposer already approved: no verbs")
+    func test_roles_D32() {
+        for (me, role) in [("u1", CheckVoteViewerRole.proposer), ("u2", .elector), ("u9", .nonElector)] {
+            XCTAssertEqual(
+                CheckVoteModel.make(vote: vote(), selfUserId: me, nameFor: { _ in "Ada" })?.viewerRole, role)
+        }
     }
 
     // The proposer never reads their own name back (owner ruling 2026-07-18): their line is
     // the wait itself.
     func test_proposerLineIsWaitingForTheRoom_U1() {
-        let proposer = CheckVoteCardModel.make(vote: vote(), selfUserId: "u1", nameFor: { _ in "Ada" })!
-        XCTAssertEqual(proposer.proposalLine, Copy.check.vote.waiting)
-        let elector = CheckVoteCardModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in "Ada" })!
-        XCTAssertEqual(elector.proposalLine, Copy.check.vote.proposal(name: "Ada"))
-    }
-
-    func test_unvotedElectorSeesVerbs_D32() {
-        let model = CheckVoteCardModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in "Ada" })!
-        XCTAssertEqual(model.viewerRole, .elector)
-        XCTAssertTrue(model.showsVerbs(selfUserId: "u2"))
-    }
-
-    func test_votedElectorLosesVerbs_D32() {
-        let v = vote(approvals: ["u1"], rejections: ["u2"])
-        let model = CheckVoteCardModel.make(vote: v, selfUserId: "u2", nameFor: { _ in "Ada" })!
-        XCTAssertFalse(model.showsVerbs(selfUserId: "u2"), "one immutable ballot: no more verbs")
-    }
-
-    func test_nonElectorReadsOnly_D32() {
-        let model = CheckVoteCardModel.make(vote: vote(), selfUserId: "u9", nameFor: { _ in "Ada" })!
-        XCTAssertEqual(model.viewerRole, .nonElector)
-        XCTAssertFalse(model.showsVerbs(selfUserId: "u9"))
+        let proposer = CheckVoteModel.make(vote: vote(), selfUserId: "u1", nameFor: { _ in "Ada" })!
+        XCTAssertEqual(proposer.question, Copy.check.vote.waiting)
+        let elector = CheckVoteModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in "Ada" })!
+        XCTAssertEqual(elector.question, Copy.check.vote.proposal(name: "Ada"))
     }
 
     // A departed or unknown proposer reads as a neutral teammate, its own sentence, never the
     // raw userId (owner ruling 2026-07-18: a raw user id never renders). A blank name too.
     func test_departedProposerReadsAsATeammate_U1() {
-        let model = CheckVoteCardModel.make(vote: vote(by: "u1"), selfUserId: "u2", nameFor: { _ in nil })!
+        let model = CheckVoteModel.make(vote: vote(by: "u1"), selfUserId: "u2", nameFor: { _ in nil })!
         XCTAssertNil(model.proposerName)
-        XCTAssertEqual(model.proposalLine, Copy.check.vote.proposalUnknown)
-        XCTAssertFalse(model.proposalLine.contains("u1"))
-        let blank = CheckVoteCardModel.make(vote: vote(by: "u1"), selfUserId: "u2", nameFor: { _ in "" })!
-        XCTAssertEqual(blank.proposalLine, Copy.check.vote.proposalUnknown)
+        XCTAssertEqual(model.question, Copy.check.vote.proposalUnknown)
+        XCTAssertFalse(model.question.contains("u1"))
+        let blank = CheckVoteModel.make(vote: vote(by: "u1"), selfUserId: "u2", nameFor: { _ in "" })!
+        XCTAssertEqual(blank.question, Copy.check.vote.proposalUnknown)
     }
 
     // MARK: - Chip states, electorate order, dimming (U5: faces, not numbers)
 
     func test_chipsFollowElectorateOrderWithBallots_D32() {
         let v = vote(electorate: ["u1", "u2", "u3"], approvals: ["u1"], rejections: ["u3"])
-        let model = CheckVoteCardModel.make(vote: v, selfUserId: "u2", nameFor: { _ in nil })!
+        let model = CheckVoteModel.make(vote: v, selfUserId: "u2", nameFor: { _ in nil })!
         XCTAssertEqual(model.electors.map(\.userId), ["u1", "u2", "u3"])
         XCTAssertEqual(model.electors.map(\.ballot), [.approved, .unvoted, .rejected])
         XCTAssertFalse(model.electors[1].ballot.hasVoted, "an unvoted chip is dimmed")
@@ -107,22 +90,22 @@ final class CheckVotePresentationTests: XCTestCase {
 
     // MARK: - Solo suppression (PROTOCOL.md §10, D32)
 
-    func test_soloVoteShowsNoCard_D32() {
+    func test_soloVoteShowsNothing_D32() {
         XCTAssertFalse(
-            CheckVoteCardModel.shouldPresent(vote: vote(electorate: ["u1"], needed: 1)),
+            CheckVoteModel.shouldPresent(vote: vote(electorate: ["u1"], needed: 1)),
             "a solo electorate auto-passes: no chrome for a frame")
     }
 
-    func test_multiplayerVoteShowsCard_D32() {
-        XCTAssertTrue(CheckVoteCardModel.shouldPresent(vote: vote()))
+    func test_multiplayerVoteIsShown_D32() {
+        XCTAssertTrue(CheckVoteModel.shouldPresent(vote: vote()))
     }
 
-    func test_noVoteShowsNoCard_D32() {
-        XCTAssertFalse(CheckVoteCardModel.shouldPresent(vote: nil))
-        XCTAssertNil(CheckVoteCardModel.make(vote: nil, selfUserId: "u1", nameFor: { _ in nil }))
+    func test_noVoteShowsNothing_D32() {
+        XCTAssertFalse(CheckVoteModel.shouldPresent(vote: nil))
+        XCTAssertNil(CheckVoteModel.make(vote: nil, selfUserId: "u1", nameFor: { _ in nil }))
     }
 
-    // MARK: - The close act (Wave 15.10): the line and the tally are ONE value
+    // MARK: - The close act: the line and the tally are ONE value
 
     // A failed close carries the calm line AND the proposer's tally together. Main's if/else
     // rendered the line OR the tally, shadowing the tally into dead code; the act is one
@@ -133,8 +116,8 @@ final class CheckVotePresentationTests: XCTestCase {
         let expected = CheckVoteResolution(
             reason: .rejected, proposerTally: .init(approvals: 1, needed: 2))
         XCTAssertEqual(act, .resolution(expected))
-        XCTAssertEqual(expected.line, Copy.check.vote.closed(reason: "rejected"))
-        XCTAssertEqual(expected.tally, Copy.check.vote.tally(approvals: 1, needed: 2))
+        XCTAssertEqual(expected.line, Copy.check.vote.ended(reason: "rejected"))
+        XCTAssertEqual(expected.tally, Copy.check.vote.saidCheck(approvals: 1, needed: 2))
     }
 
     func test_electorAndReaderSeeNoTally_U5() {
@@ -171,7 +154,7 @@ final class CheckVotePresentationTests: XCTestCase {
     func test_passedCloseResolvesToChecking_U6() {
         let act = CheckVoteCloseAct.forClose(
             outcome: .passed, reason: nil, viewerRole: .elector, approvals: 2, needed: 2)
-        XCTAssertEqual(act, .checking, "the card resolves to Checking… and yields to the wash")
+        XCTAssertEqual(act, .checking, "the clue bar says Checking… while the board has the wash")
     }
 
     func test_terminalCloseIsSilent_U1() {
@@ -179,24 +162,6 @@ final class CheckVotePresentationTests: XCTestCase {
             outcome: .cancelled, reason: .terminal, viewerRole: .proposer, approvals: 1,
             needed: 2)
         XCTAssertEqual(act, CheckVoteAct.none, "completion or abandon supersedes; silence")
-    }
-
-    // MARK: - The card's dismissal policy (Wave 15.10 design decision)
-
-    // The wire has no vote-cancel, so a blocking card with no verb could hold its viewer the
-    // whole 30 s timebox. The elector's ballot is the exit and their card never dismisses;
-    // everyone without a castable ballot (proposer, non-elector, an elector who already
-    // voted — a rejoin can land there) can put the card away.
-    func test_electorWithOpenBallotCannotDismiss_U2() {
-        XCTAssertFalse(CheckVoteCardPolicy.isDismissible(role: .elector, hasOpenBallot: true))
-    }
-
-    func test_everyoneWithoutABallotCanDismiss_U2() {
-        XCTAssertTrue(CheckVoteCardPolicy.isDismissible(role: .proposer, hasOpenBallot: false))
-        XCTAssertTrue(CheckVoteCardPolicy.isDismissible(role: .nonElector, hasOpenBallot: false))
-        XCTAssertTrue(
-            CheckVoteCardPolicy.isDismissible(role: .elector, hasOpenBallot: false),
-            "a rejoin can land an elector who already voted; they are never held")
     }
 
     // MARK: - Close haptics (U9)
@@ -233,14 +198,14 @@ final class CheckVotePresentationTests: XCTestCase {
     // MARK: - VoiceOver announcements (U10; main posted none)
 
     func test_openAnnouncementPerRole_U10() {
-        let elector = CheckVoteCardModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in "Ada" })!
+        let elector = CheckVoteModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in "Ada" })!
         XCTAssertEqual(
             CheckVoteAnnouncement.opened(model: elector),
             Copy.check.vote.announce.elector(name: "Ada"))
-        let proposer = CheckVoteCardModel.make(vote: vote(), selfUserId: "u1", nameFor: { _ in "Ada" })!
+        let proposer = CheckVoteModel.make(vote: vote(), selfUserId: "u1", nameFor: { _ in "Ada" })!
         XCTAssertEqual(
             CheckVoteAnnouncement.opened(model: proposer), Copy.check.vote.announce.proposed)
-        let reader = CheckVoteCardModel.make(vote: vote(), selfUserId: "u9", nameFor: { _ in "Ada" })!
+        let reader = CheckVoteModel.make(vote: vote(), selfUserId: "u9", nameFor: { _ in "Ada" })!
         XCTAssertEqual(
             CheckVoteAnnouncement.opened(model: reader),
             Copy.check.vote.announce.observer(name: "Ada"), "a non-elector hears no actions offer")
@@ -250,10 +215,10 @@ final class CheckVotePresentationTests: XCTestCase {
 
     // An unknown proposer is its own sentence for both who can vote and who cannot.
     func test_openAnnouncementForAnUnknownProposer_U10() {
-        let elector = CheckVoteCardModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in nil })!
+        let elector = CheckVoteModel.make(vote: vote(), selfUserId: "u2", nameFor: { _ in nil })!
         XCTAssertEqual(
             CheckVoteAnnouncement.opened(model: elector), Copy.check.vote.announce.electorUnknown)
-        let reader = CheckVoteCardModel.make(vote: vote(), selfUserId: "u9", nameFor: { _ in nil })!
+        let reader = CheckVoteModel.make(vote: vote(), selfUserId: "u9", nameFor: { _ in nil })!
         XCTAssertEqual(
             CheckVoteAnnouncement.opened(model: reader), Copy.check.vote.announce.observerUnknown)
     }
