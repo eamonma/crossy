@@ -423,11 +423,7 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
       touchPoints: type === "touchEnd" ? [] : [{ x, y }],
     });
   const track = () =>
-    a.evaluate(
-      () =>
-        (document.querySelector(".ec-rows") as HTMLElement | null)?.style
-          .transform ?? "",
-    );
+    a.locator(".ec-page").evaluate((el) => Math.round(el.scrollTop));
 
   // A drag that starts on a word's squares moves the log and opens nothing.
   const row = await wordOnLine(a);
@@ -522,19 +518,32 @@ test("the room fits the window and a wheel over the log moves the log, never the
     await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
     expect(await scrolled(a), `${width} at rest`).toEqual([]);
 
-    // Every wheel that reaches the window says whether the log took it. One the log leaves
-    // unconsumed goes on to the page: to its scroll where it has one, and in Chrome on a Mac
-    // to the root's elastic overscroll, which drags the whole page even when nothing scrolls.
+    // Every wheel that reaches the window says whether the column kept it. One left to pass goes on to
+    // the page: to its scroll where it has one, and in Chrome on a Mac to the root's elastic
+    // overscroll, which drags the whole page even when nothing scrolls. The log is a scroll box that
+    // keeps what it cannot use (`overscroll-behavior`); Story takes the wheel itself.
     await a.evaluate(() => {
       const w = window as unknown as { __wheels: boolean[] };
       w.__wheels = [];
-      window.addEventListener(
-        "wheel",
-        (e) => w.__wheels.push(e.defaultPrevented),
-        {
-          passive: true,
-        },
-      );
+      const kept = (e: WheelEvent): boolean => {
+        if (e.defaultPrevented) return true;
+        for (
+          let el = e.target as Element | null;
+          el !== null && el !== document.documentElement;
+          el = el.parentElement
+        ) {
+          const { overflowY, overscrollBehaviorY } = getComputedStyle(el);
+          if (
+            /auto|scroll/.test(overflowY) &&
+            el.scrollHeight > el.clientHeight
+          )
+            return overscrollBehaviorY !== "auto";
+        }
+        return false;
+      };
+      window.addEventListener("wheel", (e) => w.__wheels.push(kept(e)), {
+        passive: true,
+      });
     });
     const wheels = async (dy: number, n: number): Promise<boolean[]> => {
       await a.evaluate(() => {
@@ -557,11 +566,7 @@ test("the room fits the window and a wheel over the log moves the log, never the
     if (page === null) throw new Error("the log is not drawn");
     await a.mouse.move(page.x + page.width / 2, page.y + page.height / 2);
     const track = () =>
-      a.evaluate(
-        () =>
-          (document.querySelector(".ec-rows") as HTMLElement | null)?.style
-            .transform ?? "",
-      );
+      a.locator(".ec-page").evaluate((el) => Math.round(el.scrollTop));
     // At rest the log stands at its end: a wheel down there has nowhere to go.
     const atEnd = await wheels(240, 8);
     expect(atEnd.length).toBeGreaterThan(0);

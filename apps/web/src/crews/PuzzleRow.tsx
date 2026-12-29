@@ -123,19 +123,11 @@ export function PuzzleRow({
         >
           {crew.canRemovePuzzle &&
             (added ? (
-              <Way
-                does
-                back
-                ref={first}
-                disabled={busy}
-                onClick={() => void undo(crew)}
-              >
+              <Way ref={first} disabled={busy} onClick={() => void undo(crew)}>
                 {Copy.crews.said.undo}
               </Way>
             ) : (
               <Way
-                does
-                quiet
                 ref={first}
                 disabled={busy}
                 onClick={() =>
@@ -193,7 +185,6 @@ export function PuzzleRow({
       >
         {offered.map((each, i) => (
           <Way
-            does
             key={each.crewId}
             ref={i === 0 ? first : undefined}
             disabled={busy}

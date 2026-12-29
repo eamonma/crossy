@@ -1111,7 +1111,7 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
 }
 .crew-finish .crew-ticket-title {
   font-size: var(--text-body);
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.5rem;
   text-wrap: pretty;
 }
@@ -1122,61 +1122,23 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
 }
 .crew-finish .crew-ticket-buttons {
   grid-column: 2;
-  column-gap: var(--spacing-5);
-  row-gap: 0;
+  margin-top: 10px;
 }
-.crew-finish .crew-ticket-buttons > .crew-way {
+.crew-finish .crew-ticket-buttons > button {
   flex: none;
-  height: auto;
-}
-.crew-way {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   max-width: 100%;
-  min-height: 44px;
-  /* One line is as tall as it was, and two of these that wrap are seen to be two. */
-  padding-block: 12px;
-  border-radius: var(--radius-2);
-  color: var(--color-text);
-  font-size: var(--text-ui);
+  /* A crew's name can be longer than the row. */
+  height: auto;
+  min-height: 2.25rem;
+  padding-block: 6px;
   line-height: 1.25rem;
-  font-weight: 600;
-  text-align: start;
+  white-space: normal;
   overflow-wrap: anywhere;
-  touch-action: manipulation;
-
-  & > svg {
-    flex: none;
-    margin-top: 1px;
-  }
-  &[data-quiet] {
-    color: var(--color-text-muted);
-    font-weight: 400;
-  }
-  &:disabled {
-    opacity: 0.5;
-  }
-  &:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-  }
-  /* One way on is the row's. */
-  &:only-child:not([data-does])::after {
-    position: absolute;
-    inset: 0;
-    content: "";
-  }
+  text-align: start;
 }
-@media (hover: hover) {
-  .crew-way > svg {
-    transition: translate 150ms var(--ease-out);
-  }
-  .crew-way:hover > svg {
-    translate: 2px 0;
-  }
-  .crew-way[data-quiet]:hover {
-    color: var(--color-text);
+@media (max-width: 39.99rem) {
+  .crew-finish .crew-ticket-buttons > button {
+    min-height: 2.75rem;
   }
 }
 /* Somebody has asked already: their invitation keeps its ground and its buttons. */
@@ -1186,15 +1148,6 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
 }
 .crew-finish[data-asks] .crew-ticket-title {
   font-weight: 600;
-}
-.crew-finish[data-asks] .crew-ticket-buttons {
-  gap: var(--spacing-2);
-  margin-top: 10px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .crew-way > svg {
-    transition: none;
-  }
 }
 
 .crew-keep {

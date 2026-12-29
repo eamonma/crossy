@@ -85,7 +85,7 @@ export interface EndgameProps {
   next?: ReactNode;
   /** Whose place round the board is pressed while it is stepped back (around/), and their squares. */
   picked?: Placed | null | undefined;
-  /** The light went from that place: to a part of the sentence, or with the board off its finish. */
+  /** The light went from that place: to a row, or with the board off its finish. */
   onTaken?: (() => void) | undefined;
   /** Whether the titles are playing, or may be about to. */
   onTitles?: ((playing: boolean) => void) | undefined;

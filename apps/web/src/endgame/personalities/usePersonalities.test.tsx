@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // One person's squares lit at a time on a finished board, whichever way they were asked for: a part of
-// the sentence, or their place round the board while it is stepped back (around/). One light for both.
+// the rows, or their place round the board while it is stepped back (around/). One light for both.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -76,8 +76,8 @@ const draw = (node: React.ReactNode) => act(async () => root.render(node));
 const press = (el: Element | null | undefined) =>
   act(async () => (el as HTMLElement).click());
 const part = (name: string) =>
-  [...host.querySelectorAll(".ps-part")].find((el) =>
-    el.textContent?.startsWith(name),
+  [...host.querySelectorAll(".ps-row")].find((el) =>
+    el.querySelector(".ps-name")?.textContent?.startsWith(name),
   );
 const lit = () =>
   now.light === null ? null : [now.light.userId, [...now.light.cells]];
@@ -112,9 +112,9 @@ describe("one light", () => {
     expect(lit()).toBeNull();
   });
 
-  it("the sentence shows whose chair it is, and a part takes the light from a chair", async () => {
+  it("the rows show whose chair it is, and a row takes the light from a chair", async () => {
     await draw(<Page picked={chair(ivo)} />);
-    await press(host.querySelector(".ps-all"));
+    await press(host.querySelector(".ps-all > button"));
     expect(part("Ivo")?.getAttribute("aria-pressed")).toBe("true");
     await press(part("Sena"));
     expect(onTaken).toHaveBeenCalled();
@@ -142,22 +142,22 @@ describe("Escape", () => {
       );
     });
 
-  it("closes the sentence from anywhere in the room, and the keyboard stays on the button", async () => {
+  it("puts everyone away from anywhere in the room, and the keyboard stays on the button", async () => {
     await draw(<Page />);
-    await press(host.querySelector(".ps-all"));
+    await press(host.querySelector(".ps-all > button"));
     (part("Ivo") as HTMLElement).focus();
     await escape();
     expect(part("Ivo")).toBeUndefined();
-    expect(document.activeElement).toBe(host.querySelector(".ps-all"));
-    await press(host.querySelector(".ps-all"));
+    expect(document.activeElement).toBe(host.querySelector(".ps-all > button"));
+    await press(host.querySelector(".ps-all > button"));
     (document.activeElement as HTMLElement).blur();
     await escape();
     expect(part("Ivo")).toBeUndefined();
   });
 
-  it("is left alone when something nearer took it, and with the sentence closed", async () => {
+  it("is left alone when something nearer took it, and with everyone put away", async () => {
     await draw(<Page />);
-    await press(host.querySelector(".ps-all"));
+    await press(host.querySelector(".ps-all > button"));
     const took = (e: Event) => e.preventDefault();
     document.body.addEventListener("keydown", took);
     await escape();

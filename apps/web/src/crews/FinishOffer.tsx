@@ -1,10 +1,11 @@
 // The last row of a finished room's log once its titles have played (PROTOCOL.md section 12d, "Where an
 // invitation shows"; endgame/Tail.tsx). It is set as the log sets its rows, with the crew's table where a
-// row has its time, and it covers nothing, so there is nothing to put away. It says the invitation that follows
-// this finish, if somebody has asked, or else the crew these people are or nearly are, with whoever is extra to
-// add and its next puzzle, or else a crew to make of them. People who share a crew that is not near are asked
-// for the next puzzle, and only then for a crew of their own. Above it stands the puzzle they have just
-// solved, and the crew it is in or can be added to (PuzzleRow.tsx). Nothing of it shows while the titles run.
+// row has its time and the crew pages' own buttons under it, and it covers nothing, so there is nothing to put
+// away. It says the invitation that follows this finish, if somebody has asked, or else the crew these people
+// are or nearly are, with whoever is extra to add and its next puzzle, or else a crew to make of them. People
+// who share a crew that is not near are asked for the next puzzle, and only then for a crew of their own. Above
+// it stands the puzzle they have just solved, and the crew it is in or can be added to (PuzzleRow.tsx). Nothing
+// of it shows while the titles run.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   assignRoomSlots,
@@ -320,6 +321,7 @@ export function FinishOffer({
           refused={refused}
         >
           <Way
+            main
             onClick={() =>
               onNext({ crewId: shared.crewId, afterGameId: room.gameId })
             }
@@ -327,7 +329,6 @@ export function FinishOffer({
             {C.next}
           </Way>
           <Way
-            quiet
             onClick={() => {
               setRefused(null);
               setKeeping(true);
@@ -371,6 +372,7 @@ export function FinishOffer({
         refused={refused}
       >
         <Way
+          main
           onClick={() => {
             setRefused(null);
             setKeeping(true);
@@ -536,15 +538,15 @@ function CrewOffer({
       refused={refused ?? late}
     >
       {count > 0 && (
-        <Way ref={add} disabled={busy} onClick={() => void addThem()}>
+        <Way main ref={add} disabled={busy} onClick={() => void addThem()}>
           {C.addPeople({ names: say(toAdd), count })}
         </Way>
       )}
-      <Way ref={next} disabled={busy} onClick={choose}>
+      <Way main={count === 0} ref={next} disabled={busy} onClick={choose}>
         {C.next}
       </Way>
       {(count > 0 || not.size > 0) && (
-        <Way quiet disabled={busy} onClick={onNewCrew}>
+        <Way disabled={busy} onClick={onNewCrew}>
           {C.newCrew}
         </Way>
       )}

@@ -1,7 +1,7 @@
 // One of the last rows of a finished room's log: something to say, and what can be done about it. Set as the
 // log sets its rows (crews.css, `.crew-finish`).
 import { useId } from "react";
-import { ChevronRightIcon } from "@radix-ui/react-icons";
+import { Button } from "@/components/ui/button";
 import { ErrorLine } from "../ui/ErrorLine";
 
 export function Offer({
@@ -40,30 +40,12 @@ export function Offer({
   );
 }
 
-/** One way on from here, as plain as the log's own words. Alone, it has the whole row to press. */
+/** One way on from here: the first is the main one, where one is. */
 export function Way({
-  quiet = false,
-  does = false,
-  back = false,
-  children,
+  main = false,
   ...button
-}: React.ComponentProps<"button"> & {
-  quiet?: boolean;
-  /** It changes something and leads nowhere, so a press beside it is not one on it. */
-  does?: boolean;
-  /** It undoes what was just done, and points nowhere. */
-  back?: boolean;
-}) {
+}: React.ComponentProps<"button"> & { main?: boolean }) {
   return (
-    <button
-      type="button"
-      className="crew-way"
-      data-quiet={quiet || undefined}
-      data-does={does || undefined}
-      {...button}
-    >
-      {children}
-      {!quiet && !back && <ChevronRightIcon aria-hidden />}
-    </button>
+    <Button variant={main ? "inverse" : "secondary"} size="lg" {...button} />
   );
 }
