@@ -8,6 +8,7 @@ import crossy.protocol.CrewPerson
 import crossy.protocol.RoomColour
 import crossy.ui.copy.EnglishCopy
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -50,6 +51,52 @@ class YourColourTests {
         assertEquals("Pink", m.said())
         m.close()
         assertEquals(emptyList<Int>(), m.free)
+    }
+
+    /** What is free is asked as the board steps back, and a press asks again only where nobody could say. */
+    @Test
+    fun `a press finds the answer there, and asks again where there was none`() = runTest {
+        val m = model()
+        m.open()
+        assertEquals(emptyList<Int>(), m.free)
+        asks += RoomColour(3, listOf(2, 9))
+        m.press()
+        assertEquals(listOf(2, 9), m.free.sorted())
+        val before = asked
+        m.press()
+        assertEquals(before, asked)
+        // Nor does an answer that fails take away what was free a moment ago.
+        m.open()
+        assertEquals(listOf(2, 9), m.free.sorted())
+    }
+
+    @Test
+    fun `a press asks nothing while an answer is on its way, and does once that ask is given up`() = runTest {
+        val answers = CompletableDeferred<RoomColour?>()
+        var asked = 0
+        val m = YourColour(RoomColours(null, ask = { asked += 1; if (asked == 1) answers.await() else RoomColour(3, listOf(2)) }, change = { RoomColourChange.Failed }))
+        val asking = launch { m.open() }
+        runCurrent()
+        m.press()
+        assertEquals(1, asked)
+        asking.cancelAndJoin()
+        m.press()
+        assertEquals(listOf(2), m.free)
+    }
+
+    @Test
+    fun `a refusal is said until your place is let go of, and not at the next press`() = runTest {
+        asks += RoomColour(3, listOf(2, 9))
+        asks += RoomColour(3, listOf(2, 9))
+        val m = model()
+        m.open()
+        m.take(9)
+        assertEquals("Your colour did not change. Try again.", m.said())
+        m.letGo()
+        m.press()
+        assertEquals("Pink", m.said())
+        assertNull(m.heard)
+        assertEquals(listOf(2, 9), m.free.sorted(), "and they are there for the next press")
     }
 
     @Test

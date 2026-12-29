@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -110,6 +111,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import crossy.ui.around.AroundActs
+import crossy.ui.around.AroundEveryone
 import crossy.ui.around.AroundLayer
 import crossy.ui.around.AroundLine
 import crossy.ui.around.AroundLit
@@ -119,13 +121,11 @@ import crossy.ui.around.AroundOne
 import crossy.ui.around.AroundOpening
 import crossy.ui.around.AroundPeople
 import crossy.ui.around.AroundPicture
-import crossy.ui.around.AroundPlaces
 import crossy.ui.around.AroundRoom
+import crossy.ui.around.LocalAroundClock
 import crossy.ui.around.YourColour
 import crossy.ui.around.aroundFacts
-import crossy.ui.around.aroundPeople
 import crossy.ui.around.aroundTitle
-import crossy.ui.around.aroundStands
 import crossy.ui.around.slot
 import crossy.ui.around.stepsBack
 import crossy.ui.asks.AskClues
@@ -872,8 +872,11 @@ fun RoomScreen(
     var gridCamera by remember(puzzle) { mutableStateOf<GridCamera?>(null) }
 
     // Everyone round the board, a step back from it, and your colour there (around/).
-    val stepping = remember(puzzle) { AroundModel() }
+    val aroundClock = LocalAroundClock.current
+    val stepping = remember(puzzle) { AroundModel(aroundClock) }
     val yourColour = remember(puzzle, around) { YourColour(around?.colours) }
+    // Everybody who has been in the room since it was opened (AroundEveryone).
+    val aroundWere = remember(puzzle) { HashSet<String>() }
     var removing by remember(puzzle) { mutableStateOf<RosterMember?>(null) }
     stepping.reduceMotion = reduceMotion
 
@@ -1403,20 +1406,25 @@ fun RoomScreen(
     var aroundPlace by remember { mutableStateOf<BoardPlace?>(null) }
     fun aroundPicture(): AroundPicture? {
         val place = aroundPlace ?: return null
-        return AroundPicture.of(stepping.motion, stepping.back ?: return null, place.camera(gridCamera), place.at, geometry.rows, geometry.cols)
+        return AroundPicture.of(stepping.motion, stepping.back ?: return null, stepping.colours, place.camera(gridCamera), place.at, geometry.rows, geometry.cols)
     }
 
     // MARK: Everyone round the board (around/)
 
     // Nothing stands over the board that has to be seen through.
     val aroundClear = !factsOpen && !clueListOpen && !rosterOpen && !(render.showVoteBench && !voteCardDismissed) && voteResolution !is VoteResolution.Ended
-    val aroundMembers = remember(members, render.selfUserId) { aroundPeople(members, render.selfUserId) }
+    val roomsCrew = around?.colours?.crew
+    val everyone = remember(members, roomsCrew, render.selfUserId, ongoing) {
+        AroundEveryone.of(members, roomsCrew, render.selfUserId, isOver = !ongoing, were = aroundWere)
+    }
+    SideEffect { members.mapTo(aroundWere) { it.userId } }
+    val aroundMembers = everyone.all
     val pickedMember = stepping.picked?.takeIf { stepping.isOpen }?.let { id -> aroundMembers.firstOrNull { it.userId == id } }
     val writers = remember(render.cells) { sequencedWriters(render.cells) }
     fun squaresOf(person: RosterMember): Set<Int> = writers.filterValues { it == person.userId }.keys
     // The squares whoever is pressed has filled, and the one they are on.
-    val lit = remember(pickedMember, writers, selection, ground) {
-        pickedMember?.let { person ->
+    val lit = remember(pickedMember, everyone, writers, selection, ground) {
+        pickedMember?.takeIf { it.userId !in everyone.toCome }?.let { person ->
             val on = if (person.userId == render.selfUserId) selection.cell else person.cursor?.cell
             AroundLit(person.userId, squaresOf(person) + listOfNotNull(on), ground.rosterColor(puckIdentity(person.userId, person.wireColor)), ground)
         }
@@ -1426,7 +1434,7 @@ fun RoomScreen(
         stepping.leave = { if (rebus != null) latestPerformKey.value(HardwareKeyAction.Deck(DeckKey.Rebus)) }
         stepping.onSettledAway = { haptics.play(SolveHaptic.TRAVEL_TICK) }
     }
-    LaunchedEffect(stepping.isMoving) { while (stepping.isMoving) withFrameMillis { stepping.tick() } }
+    LaunchedEffect(stepping.isMoving) { while (stepping.isMoving) withFrameNanos { stepping.tick(it / 1e9) } }
     // A finish is a finish on this board, so it is back at once. A card or a list over it brings it back the way a
     // press does.
     LaunchedEffect(ongoing) { if (!ongoing) stepping.drop() }
@@ -1441,14 +1449,14 @@ fun RoomScreen(
     val touchExploration = rememberTouchExploration()
     var aroundOpened by remember(puzzle) { mutableStateOf(false) }
     // Everybody the room said is here has been given a place, or there is none to give.
-    val everybodyStands = stepping.isMeasured && stepping.people.size == aroundMembers.size
-    LaunchedEffect(render.sync, everybodyStands, aroundClear, stepping.canStep, ongoing, around) {
+    val everybodyStands = stepping.isMeasured && stepping.here == everyone.here.size
+    LaunchedEffect(render.sync, everybodyStands, aroundClear, stepping.canStep, stepping.here, ongoing, around) {
         if (aroundOpened) return@LaunchedEffect
         val opensAs = around?.opensAs
         val how = AroundOpening.of(
             isLive = render.sync == SyncState.LIVE && everybodyStands, isClear = aroundClear, isOver = !ongoing,
-            canStep = stepping.canStep, hasLooked = opensAs == null || AroundLooked.has(opensAs), isHost = selfIsHost,
-            hasStarted = render.firstFillAt != null, isAllowed = opensAs != null && !touchExploration,
+            canStep = stepping.canStep, hasCompany = stepping.here > 1, hasLooked = opensAs == null || AroundLooked.has(opensAs),
+            isHost = selfIsHost, hasStarted = render.firstFillAt != null, isAllowed = opensAs != null && !touchExploration,
         )
         if (how == AroundOpening.NOT_YET) return@LaunchedEffect
         aroundOpened = true
@@ -1456,15 +1464,18 @@ fun RoomScreen(
         AroundLooked.set(opensAs)
         stepping.open(how)
     }
-    // Your own place: what is free is asked as it is pressed, and again as anybody's colour changes.
-    val coloursWorn = if (pickedMember != null && pickedMember.userId == render.selfUserId && ongoing) aroundMembers.map { it.slot } else null
+    // What is free is asked as the board steps back, and again as anybody's colour changes. A press on your own place
+    // asks only where nobody has said.
+    val coloursWorn = if (stepping.isShown && ongoing) everyone.here.map { it.slot } else null
     LaunchedEffect(coloursWorn, yourColour) { if (coloursWorn == null) yourColour.close() else yourColour.open() }
+    val isYours = pickedMember != null && pickedMember.userId == render.selfUserId
+    LaunchedEffect(isYours, yourColour) { if (isYours) yourColour.press() else yourColour.letGo() }
     LaunchedEffect(yourColour.heard) { announceVote(yourColour.heard) }
     // A screen reader hears who was pressed as the line says it.
     LaunchedEffect(pickedMember?.userId) {
         val person = pickedMember ?: return@LaunchedEffect
         val isSelf = person.userId == render.selfUserId
-        announceVote("${aroundTitle(person, isSelf)} ${aroundFacts(person, isSelf, squaresOf(person).size, yourColour.says(person.slot, render.selfUserId))}")
+        announceVote("${aroundTitle(person, isSelf)} ${aroundFacts(person, isSelf, person.userId in everyone.toCome, squaresOf(person).size, yourColour.says(person.slot, render.selfUserId))}")
     }
     fun takeColour(slot: Int) {
         val me = aroundMembers.firstOrNull { it.userId == render.selfUserId } ?: return
@@ -1475,17 +1486,14 @@ fun RoomScreen(
     fun goTo(cursor: RosterCursor) = moveAway { InputEffect(GridSelection(cursor.cell, cursor.isAcross)) }
     val aroundActs = AroundActs(
         press = { id ->
-            if (stepping.standing.firstOrNull { it.id == id }?.stands == AroundOne.Stands.Free) {
-                stepping.standing.filter { it.stands == AroundOne.Stands.Free }.indexOfFirst { it.id == id }.let(yourColour.free::getOrNull)?.let(::takeColour)
-            } else {
-                stepping.pick(id)
-            }
+            val free = stepping.free.indices.firstOrNull { AroundOne.free(it).id == id }
+            if (free == null) stepping.pick(id) else if (stepping.offers) takeColour(stepping.free[free])
         },
         goTo = { person -> person.cursor?.takeIf { person.userId != render.selfUserId }?.let { { goTo(it) } } },
-        remove = { person -> if (selfIsHost && RosterList.canKick(person, render.selfUserId)) ({ removing = person }) else null },
+        remove = { person -> if (selfIsHost && person.userId !in everyone.toCome && RosterList.canKick(person, render.selfUserId)) ({ removing = person }) else null },
     )
     val pressAround = rememberUpdatedState { point: Offset ->
-        val id = aroundPicture()?.hit(point, stepping.standing)
+        val id = aroundPicture()?.hit(point, stepping.standing, stepping.fan.takeIf { stepping.offers })
         if (id == null) stepping.close() else aroundActs.press(id)
     }
     // The system's back goes in to the board before it leaves the room, and leans it there under the finger.
@@ -1554,7 +1562,7 @@ fun RoomScreen(
             onJoinIn = onJoinIn,
             reconnectRetryAt = reconnectRetryAt,
             onRosterOpenChange = { rosterOpen = it },
-            // While the board is solved on, with somebody else in the room and room round it. A finished board is the
+            // While the board is solved on, with room round it, alone or not. A finished board is the
             // endgame's, and its faces keep their list.
             onStepBack = if (ongoing && stepping.canStep) ({ if (aroundClear) stepping.toggle() }) else null,
             // The finish's titles ceremony holds the room: the bar's exit and share wait until it is over.
@@ -1741,14 +1749,14 @@ fun RoomScreen(
                 val boardFrame = solveLayout.boardFrame(geometry.rows, geometry.cols)
                 val place = remember(boardFrame, solveLayout, geometry) { BoardPlace.of(boardFrame, solveLayout, geometry) }
                 SideEffect { aroundPlace = place }
-                val standing = aroundMembers.map { AroundOne(it.userId, aroundStands(it)) }
-                LaunchedEffect(place, standing, yourColour.free.size) {
-                    stepping.measure(AroundPlaces.stepBack(place.board, solveLayout.boardBand, standing.size), standing, yourColour.free.size)
+                val standing = everyone.standing
+                LaunchedEffect(place, standing, yourColour.free) {
+                    stepping.measure(place.board, solveLayout.boardBand, standing, yourColour.free)
                 }
                 if (stepping.isShown) {
                     CompositionLocalProvider(LocalCrewAvatars provides avatars) {
                         AroundPeople(
-                            stepping, aroundMembers, render.selfUserId, yourColour.free, picture = ::aroundPicture,
+                            stepping, aroundMembers, render.selfUserId, picture = ::aroundPicture,
                             width = maxWidth.value, ground = ground, acts = aroundActs,
                         )
                     }
@@ -1929,7 +1937,7 @@ fun RoomScreen(
                     val person = id?.let { aroundMembers.firstOrNull { member -> member.userId == it } } ?: return@AnimatedContent
                     val isSelf = person.userId == render.selfUserId
                     AroundLine(
-                        person, isSelf, squaresOf(person).size, yours = yourColour.says(person.slot, render.selfUserId), ground = ground, avatars = avatars,
+                        person, isSelf, isToCome = person.userId in everyone.toCome, squaresOf(person).size, yours = yourColour.says(person.slot, render.selfUserId), ground = ground, avatars = avatars,
                         type = solveLayout.slotType, goTo = aroundActs.goTo(person), remove = aroundActs.remove(person),
                         joinIn = if (isSelf && person.isSpectator) onJoinIn else null,
                     )

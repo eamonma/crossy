@@ -1,11 +1,11 @@
 // Everyone round the board while it is stepped back. Each person is a seat seen from above in their colour with their
-// face in it, turned to the board; somebody away has moved back from it, somebody watching has an outline, and a free
-// colour is an empty place. They stand under the board, so they come out from its edges and go back there. The words
+// face in it, turned to the board; somebody away has moved back from it, somebody watching has an outline,
+// somebody of the crew who has not come has one with no face in it, and a free colour is a smaller place with nobody in
+// it. They stand under the board, so they come out from its edges and go back there. The words
 // for the furniture never appear on a screen: the drawing says it.
 
 package crossy.ui.around
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -48,6 +47,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,10 +64,11 @@ import crossy.ui.copy.Copy
 import crossy.ui.crews.CappedText
 import crossy.ui.crews.CrewChair
 import crossy.ui.crews.CrewChairPicture
+import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewFace
-import crossy.ui.rememberReduceMotion
 import crossy.ui.toColor
 import kotlin.math.abs
+import kotlin.math.floor
 
 /** Where each of them is on the page this frame: what is drawn, and what a finger lands on. In dp of the space under
  *  the room's bar. */
@@ -76,6 +77,8 @@ internal class AroundPicture(
     /** The board as it is drawn now. */
     val board: Rect,
     val back: AroundBack,
+    /** Where the free colours stand, and how they come. */
+    private val colours: List<AroundPlaces.Colour> = emptyList(),
 ) {
     private fun smooth(a: Double, b: Double, x: Double): Float {
         val t = ((x - a) / (b - a)).coerceIn(0.0, 1.0)
@@ -89,27 +92,55 @@ internal class AroundPicture(
     /** How far the board has come off the page. */
     val lift: Float get() = ((1 - motion.depth).coerceIn(0.0, 1.0) * motion.opacity).toFloat()
 
-    fun spot(one: AroundOne): AroundPlaces.Spot? {
-        val walk = motion.walk(one.id) ?: return null
-        val tuck = motion.depth.coerceIn(0.0, 1.0).toFloat() * 1.05f
-        val spot = AroundPlaces.spot(walk, board.size, out = (one.stands.out - tuck) * back.place)
+    /** Under the edge of the board, on the way there and back. */
+    private val tuck: Float get() = motion.depth.coerceIn(0.0, 1.0).toFloat() * 1.05f * back.place
+
+    private fun at(walk: Double, out: Float): AroundPlaces.Spot {
+        val spot = AroundPlaces.spot(walk, board.size, out = out - tuck)
         return AroundPlaces.Spot(board.center.x + spot.x, board.center.y + spot.y, spot.turn)
     }
 
-    /** Whoever's place is under a finger: the nearest, within a finger's reach of its middle. */
-    fun hit(point: Offset, all: List<AroundOne>): String? {
-        val reach = maxOf(24f, back.place / 2) + 3
-        return all.mapNotNull { one -> spot(one)?.let { one.id to (Offset(it.x, it.y) - point).getDistance() } }
-            .filter { it.second <= reach }.minByOrNull { it.second }?.first
+    /** Where a person is. A free colour's place is [spot] with how far it has come. */
+    fun spot(one: AroundOne): AroundPlaces.Spot? {
+        if (one.stands == AroundOne.Stands.Free) return null
+        return at(motion.walk(one.id) ?: return null, out = one.stands.out * back.place)
+    }
+
+    /** A free colour on its way. It slides out from under the board, a little away from the reader, along its own edge
+     *  and never round a corner, where it would show too soon. */
+    fun spot(free: Int, fan: AroundFan): AroundPlaces.Spot? {
+        val colour = colours.getOrNull(free) ?: return null
+        val walk = motion.walk(AroundOne.free(free).id) ?: return null
+        val left = 1 - fan.way(colour)
+        val edge = floor(walk)
+        val leans = (walk - colour.side * AroundFan.LEAN * left).coerceIn(edge, maxOf(edge + AroundPlaces.SHARE, walk))
+        return at(leans, out = (AroundOne.Stands.Free.out - AroundFan.UNDER * left) * back.free)
+    }
+
+    /** How much of a free colour shows. */
+    fun shows(free: Int, fan: AroundFan): Float = people * (colours.getOrNull(free)?.let(fan::shows) ?: 0f)
+
+    /** Whoever's place is under a finger: the nearest, within a finger's reach of its middle. The free colours are
+     *  there to press only while they are offered, which is while there is a [fan]. */
+    fun hit(point: Offset, all: List<AroundOne>, fan: AroundFan? = null): String? {
+        var free = 0
+        return all.mapNotNull { one ->
+            val isFree = one.stands == AroundOne.Stands.Free
+            val spot = if (isFree) free++.let { i -> fan?.takeIf { shows(i, it) > 0 }?.let { spot(i, it) } } else spot(one)
+            val far = spot?.let { (Offset(it.x, it.y) - point).getDistance() } ?: return@mapNotNull null
+            (one.id to far).takeIf { far <= maxOf(AroundPlaces.TOUCH, if (isFree) back.free else back.place) / 2 + 3 }
+        }.minByOrNull { it.second }?.first
     }
 
     companion object {
         /** [camera] has the board in a frame whose corner is [at]. */
-        fun of(motion: AroundMotion, back: AroundBack, camera: GridCamera, at: Offset, rows: Int, cols: Int): AroundPicture {
+        fun of(
+            motion: AroundMotion, back: AroundBack, colours: List<AroundPlaces.Colour>, camera: GridCamera, at: Offset, rows: Int, cols: Int,
+        ): AroundPicture {
             val layer = AroundLayer.of(camera, at, back, motion.depth.toFloat(), cols)
             val scale = camera.scale * layer.scale * GridModule.UNIT
             val corner = at + Offset(layer.x + camera.offsetX * layer.scale, layer.y + camera.offsetY * layer.scale)
-            return AroundPicture(motion, Rect(corner, Size(cols * scale, rows * scale)), back)
+            return AroundPicture(motion, Rect(corner, Size(cols * scale, rows * scale)), back, colours)
         }
     }
 }
@@ -117,15 +148,8 @@ internal class AroundPicture(
 /** The place in the room's palette a member has, by the room's own word. */
 internal val RosterMember.slot: Int get() = IdentityRoster.slotForWireColor(wireColor) ?: IdentityRoster.slot(userId)
 
-/** Everybody the board has a place for, the reader first: the people here, and the ones away who play. */
-internal fun aroundPeople(members: List<RosterMember>, selfUserId: String?): List<RosterMember> =
-    AroundPlaces.starting(members.filter { it.userId == selfUserId || it.connected || !it.isSpectator }) { it.userId == selfUserId }
-
-internal fun aroundStands(member: RosterMember): AroundOne.Stands = when {
-    member.isSpectator -> AroundOne.Stands.Watching
-    member.connected -> AroundOne.Stands.Here
-    else -> AroundOne.Stands.Away
-}
+/** How long an outline takes to fill. */
+private const val FILL_MS = 250
 
 /** What can be done to a person from their place, for a screen reader and for the line. */
 internal class AroundActs(
@@ -137,10 +161,9 @@ internal class AroundActs(
 @Composable
 internal fun AroundPeople(
     model: AroundModel,
+    /** Everybody there could be a place for, the ones still to come among them ([AroundEveryone]). */
     people: List<RosterMember>,
     selfUserId: String?,
-    /** The free colours, in the order they stand in. */
-    free: List<Int>,
     picture: () -> AroundPicture?,
     /** What the picture may cover, for how long a name beside the board can be. */
     width: Float,
@@ -165,12 +188,24 @@ internal fun AroundPeople(
                 onClick { model.close(); true }
             },
         )
+        // Under everybody, whoever they pass.
+        AroundColours(model, picture, back, acts)
         for (person in people) key(person.userId) {
             val one = model.standing.firstOrNull { it.id == person.userId }
-            if (one != null) Seat(model, person, one, person.userId == selfUserId, selfUserId, people.size, picture, back, width, ground, acts)
+            if (one != null) Seat(model, person, one, person.userId == selfUserId, selfUserId, picture, back, width, ground, acts)
         }
-        free.forEachIndexed { i, slot -> key("free", i) { FreePlace(i, slot, picture, back, acts) } }
+        // The squares of a board drawn small have a hair of nothing between them, and nobody under it is to be seen there.
+        Box(Modifier.fillMaxSize().drawBehind { picture()?.let { drawBoardsBack(it, ground) } })
     }
+}
+
+private fun DrawScope.drawBoardsBack(picture: AroundPicture, ground: GridGround) {
+    if (picture.lift <= 0f) return
+    val board = picture.board
+    drawRect(
+        ground.board.cell.toColor(), Offset(board.left, board.top) * density, Size(board.width, board.height) * density,
+        alpha = picture.motion.opacity.toFloat(),
+    )
 }
 
 /** The board lies on the page while it is smaller than itself. */
@@ -183,20 +218,20 @@ private fun DrawScope.drawBoardsShadow(picture: AroundPicture, ground: GridGroun
     drawIntoCanvas { it.nativeCanvas.drawRect(board.left * density, board.top * density, board.right * density, board.bottom * density, paint) }
 }
 
-/** Where a place is this frame, moved in its layer so that nothing is laid out again for it. */
-private fun Modifier.stands(one: AroundOne, back: AroundBack, picture: () -> AroundPicture?): Modifier = graphicsLayer {
-    val spot = picture()?.spot(one)
-    if (spot == null) {
+/** Where a place [side] wide is this frame, moved in its layer so that nothing is laid out again for it. */
+private fun Modifier.stands(side: Float, spot: () -> AroundPlaces.Spot?): Modifier = graphicsLayer {
+    val at = spot()
+    if (at == null) {
         alpha = 0f
     } else {
-        translationX = (spot.x - back.place / 2) * density
-        translationY = (spot.y - back.place / 2) * density
+        translationX = (at.x - side / 2) * density
+        translationY = (at.y - side / 2) * density
     }
 }
 
 @Composable
 private fun Seat(
-    model: AroundModel, person: RosterMember, one: AroundOne, isSelf: Boolean, selfUserId: String?, count: Int,
+    model: AroundModel, person: RosterMember, one: AroundOne, isSelf: Boolean, selfUserId: String?,
     picture: () -> AroundPicture?, back: AroundBack, width: Float, ground: GridGround, acts: AroundActs,
 ) {
     val shown by rememberUpdatedState(picture)
@@ -210,10 +245,14 @@ private fun Seat(
     val strength by animateFloatAsState(if (isDim) 0.32f else 1f, tween((AroundLight.SECONDS * 1000).toInt()), label = "dim")
     val name = if (isSelf) Copy.room.you else RosterList.displayName(person)
     val slot = person.slot
-    val spoken = Copy.room.around.person(here = if (person.connected) "here" else "away", name = name, colour = ColourWords.name(slot))
+    val isToCome = one.stands == AroundOne.Stands.ToCome
+    val here = if (isToCome) "toCome" else if (person.connected) "here" else "away"
+    val spoken = Copy.room.around.person(here = here, name = name, colour = ColourWords.name(slot))
+    // An outline fills as its person comes in.
+    val fills by animateFloatAsState(if (isToCome) 0f else 1f, tween(FILL_MS), label = "fills")
     val initial = DisplayName.initialOf(person.displayName)
     Box(
-        Modifier.stands(one, back, picture).size(back.place.dp).clearAndSetSemantics {
+        Modifier.stands(back.place) { shown()?.spot(one) }.size(back.place.dp).clearAndSetSemantics {
             contentDescription = spoken
             role = Role.Button
             selected = picked == person.userId
@@ -231,14 +270,21 @@ private fun Seat(
                 AroundOne.Stands.Away -> CrewChair.Stands.BACK
                 else -> CrewChair.Stands.UP
             }
-            CrewChairPicture(CrewChair(person.userId, "", initial, person.avatarUrl, slot, stands), back.place.dp, turn)
-            if (one.stands == AroundOne.Stands.Watching) CrewFace(initial, person.avatarUrl, slot, back.place.dp * 0.52f)
+            if (fills < 1f) {
+                val outline = CrewChair(person.userId, "", initial, null, slot, CrewChair.Stands.ASKED)
+                CrewChairPicture(outline, back.place.dp, turn, Modifier.graphicsLayer { alpha = 1 - fills })
+            }
+            if (fills > 0f) Box(Modifier.graphicsLayer { alpha = fills }, contentAlignment = Alignment.Center) {
+                CrewChairPicture(CrewChair(person.userId, "", initial, person.avatarUrl, slot, stands), back.place.dp, turn)
+                if (one.stands == AroundOne.Stands.Watching) CrewFace(initial, person.avatarUrl, slot, back.place.dp * 0.52f)
+            }
         }
-        AroundName.room(edge, count, width, back)?.let { room ->
+        AroundName.room(edge, model.people.size, width, back)?.let { room ->
             // The whole name is in the line at the reader's own size once their place is pressed.
             CappedText(1.15f) {
                 Text(
-                    name, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, color = ground.tokens.ink.toColor(),
+                    name, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (isToCome) CrewColors.quiet(ground) else ground.tokens.ink.toColor(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                     modifier = Modifier.requiredWidth(room.most.dp).offset(room.at.x.dp, room.at.y.dp)
                         .graphicsLayer { alpha = (0.45f + 0.55f * (strength - 0.32f) / 0.68f) * (picture()?.names ?: 0f) },
@@ -259,7 +305,7 @@ internal data class AroundName(val most: Float, val at: Offset) {
             if (beside == 0) return null
             if (edge % 2 == 1) {
                 // Three at one side of a small phone stand too near each other for a name between them.
-                if (back.size.height * 0.84f / beside < back.place + 14) return null
+                if (!AroundPlaces.namedAtSides(people, back)) return null
                 // A place stands nearer the board than the middle of the space beside it.
                 val aside = margin / 2 - back.place * AroundOne.Stands.Here.out
                 return AroundName(margin - 4, Offset(if (edge == 1) -aside else aside, down))
@@ -270,32 +316,48 @@ internal data class AroundName(val most: Float, val at: Offset) {
     }
 }
 
-/** A colour nobody has: an empty place. */
+/** The colours nobody has, on their way out from under the board or back. They alone read [AroundModel.fan], and only in
+ *  their layers, so while they move nothing is composed, laid out or drawn again: each is moved as it is. */
 @Composable
-private fun FreePlace(index: Int, slot: Int, picture: () -> AroundPicture?, back: AroundBack, acts: AroundActs) {
+private fun AroundColours(model: AroundModel, picture: () -> AroundPicture?, back: AroundBack, acts: AroundActs) {
+    val isOut by remember(model) { derivedStateOf { model.offers || !model.fan.isIn } }
+    if (!isOut) return
+    val touch = remember(model.colours, model.people, back) {
+        fun at(walk: Double, out: Float) = AroundPlaces.spot(walk, back.size, out).let { Offset(it.x, it.y) }
+        val walks = AroundPlaces.places(model.people.map { it.id })
+        AroundPlaces.touch(
+            model.colours.map { at(it.walk, AroundOne.Stands.Free.out * back.free) },
+            model.people.map { at(walks.getValue(it.id), it.stands.out * back.place) }, back,
+        )
+    }
+    model.free.forEachIndexed { i, slot ->
+        key(i) { if (i < touch.size) FreePlace(model, i, slot, touch[i], picture, back, acts) }
+    }
+}
+
+/** A colour nobody has: an empty place, with a finger's room round it. */
+@Composable
+private fun FreePlace(model: AroundModel, index: Int, slot: Int, touch: Float, picture: () -> AroundPicture?, back: AroundBack, acts: AroundActs) {
     val one = AroundOne.free(index)
-    val still = rememberReduceMotion()
     val shown by rememberUpdatedState(picture)
-    val turn by remember(one) { derivedStateOf { shown()?.spot(one)?.turn ?: 0.0 } }
-    val here = remember { Animatable(0f) }
-    LaunchedEffect(here) { here.animateTo(1f, tween(220, delayMillis = index * 16)) }
+    // It keeps to its own edge on the way, so it is turned the one way all along.
+    val turn by remember(model, one) { derivedStateOf { AroundPlaces.spot(model.motion.walk(one.id) ?: 0.0, Size.Zero, 0f).turn } }
     val label = Copy.room.around.take(colour = ColourWords.name(slot))
     Box(
-        Modifier.stands(one, back, picture).size(back.place.dp).clearAndSetSemantics {
-            contentDescription = label
-            role = Role.Button
-            onClick { acts.press(one.id); true }
-        },
+        Modifier.stands(touch) { shown()?.spot(index, model.fan) }.size(touch.dp).then(
+            if (!model.offers) Modifier.clearAndSetSemantics {} else Modifier.clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+                // After everybody.
+                traversalIndex = 1f
+                onClick { acts.press(one.id); true }
+            },
+        ),
+        contentAlignment = Alignment.Center,
     ) {
         CrewChairPicture(
-            CrewChair(one.id, "", "", null, slot, CrewChair.Stands.UP), back.place.dp, turn,
-            Modifier.graphicsLayer {
-                alpha = here.value * (picture()?.people ?: 0f)
-                val size = if (still) 1f else 0.6f + 0.4f * here.value
-                scaleX = size
-                scaleY = size
-            },
-            showsFace = false,
+            CrewChair(one.id, "", "", null, slot, CrewChair.Stands.UP), back.free.dp, turn,
+            Modifier.graphicsLayer { alpha = shown()?.shows(index, model.fan) ?: 0f }, showsFace = false,
         )
     }
 }

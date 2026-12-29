@@ -4269,12 +4269,15 @@ describe("stays: when people were in a room (DESIGN.md §9, D41)", () => {
       const again = (await connectAndHelloOn(srv, gameId, bo)).client;
       again.close();
       await clock.until(() => a.ofType("playerDisconnected").length === 2);
-      await clock.advance(5000);
-      vi.useRealTimers();
-      const rows = await staysOnce(
-        gameId,
-        (r) => r.filter((x) => x.went_at !== null).length === 2,
-      );
+      // Stays are written every five seconds of the standing clock, and a turn is passed over while the
+      // write before it is still on its way to Postgres, which takes as long as it takes. So each look at
+      // the table gives another turn. Waiting with the clock stopped waits for a write nobody will make.
+      let rows: StayRow[];
+      do {
+        await clock.advance(5000);
+        await beat(a);
+        rows = await staysIn(gameId);
+      } while (rows.filter((r) => r.went_at !== null).length < 2);
       const bos = rows.filter((r) => r.user_id === bo);
       expect(
         bos.map((r) => [r.came_at.getTime(), r.went_at!.getTime()]),
