@@ -21,7 +21,7 @@
     <string name="asking_failed_often">Give everyone a minute.</string>
     <!-- Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person. -->
     <string name="asking_failed_person">%1$s isn\'t in the room or in your crews.</string>
-    <!-- Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down". -->
+    <!-- Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, as the spoken label of the small mark that the line about an ask leaves behind, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down". -->
     <string name="asking_asked">%1$s asked you about %2$s</string>
     <!-- Spoken by a screen reader, quietly and never over the person's own typing, when somebody asks while the reader is in the room. names and label as in asking.asked; clue is the clue's text. -->
     <string name="asking_asked_clue">%1$s asked you about %2$s: %3$s</string>
@@ -31,8 +31,18 @@
     <string name="asking_go_to">Go to %1$s</string>
     <!-- One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter, put in since the question. The cursor goes to the clue all the same. label is the clue's name, like "36 Down". -->
     <string name="asking_arrived_filled_in">%1$s is filled in now.</string>
-    <!-- Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which. -->
-    <string name="asking_ended">Too late. The puzzle is over, or whoever asked has left.</string>
+    <!-- Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the three is true, and Crossy does not say which. The last is when they dismissed the clue on another device. -->
+    <string name="asking_ended">Too late. The puzzle is over, whoever asked has left, or you dismissed the clue.</string>
+    <!-- Spoken label of the × on the line that says who asked, and of the button or the action on the clue's mark in the clue list. Nothing about the clue waits for the reader any more, on any of their devices, and nobody is told. The clue itself stays in the puzzle. label is the clue's name, like "36 Down". -->
+    <string name="asking_dismiss_clue">Dismiss %1$s</string>
+    <!-- Button on home's card for a room where somebody asked the reader about clues. It dismisses every clue that waits in the room. The card names the room. -->
+    <string name="asking_dismiss_button">Dismiss</string>
+    <!-- One quiet line after a clue was dismissed, with asking.dismiss.undo beside it for eight seconds. The server hears of it only then. label is the clue's name, like "36 Down". -->
+    <string name="asking_dismiss_done">Dismissed %1$s</string>
+    <!-- The same after home's button dismissed more than one clue. count is always more than one. -->
+    <string name="asking_dismiss_done_many">Dismissed %1$,d clues</string>
+    <!-- Button on that line. Everything that was dismissed waits again, as before. -->
+    <string name="asking_dismiss_undo">Undo</string>
     <!-- On a room's card on home, when more than one clue waits for the reader in the room. One clue is asking.asked, which names the clue. names is everybody who asked, joined with common.list; count is how many clues. -->
     <plurals name="asking_home_many">
         <item quantity="one">%1$s asked you about %2$,d clue</item>

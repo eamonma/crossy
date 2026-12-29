@@ -9,14 +9,14 @@ the notice a room is told by. The law is PROTOCOL.md section 12h; what each app 
 `design/solve/ASKING.md`, and no vector pins it. Each file was written before the code it pins
 (CLAUDE.md).
 
-| File                | Pins                                                                                                                                                                         | Readers                                                                                      |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `who.json`          | what becomes of `POST /games/{id}/asks`: written, or which refusal                                                                                                           | the API                                                                                      |
-| `standing.json`     | whether an ask stands and is listed (`asks`), what it keeps of its clue (`wasFilled`), when a visit ends it (`visited`), and what `POST /games/{id}/asks/join` does (`join`) | the API                                                                                      |
-| `filled.json`       | whether a clue is filled in                                                                                                                                                  | the API, web, iOS, Android                                                                   |
-| `phone.json`        | whether an ask reaches a phone (`muted`) and makes a sound there (`sounds`)                                                                                                  | the API                                                                                      |
-| `notification.json` | an ask as a phone's notification: the clue's line (`line`), what is sent (`made`, `madeAndroid`), and what a phone takes from what arrives (`read`, `readAndroid`)           | the API (`line`), the session (`made`, `madeAndroid`), iOS (`read`), Android (`readAndroid`) |
-| `receive.json`      | how the `asked` notice decodes                                                                                                                                               | every decoder: web, iOS, Android                                                             |
+| File                | Pins                                                                                                                                                                                                          | Readers                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `who.json`          | what becomes of `POST /games/{id}/asks`: written, or which refusal                                                                                                                                            | the API                                                                                      |
+| `standing.json`     | whether an ask stands and is listed (`asks`), what it keeps of its clue (`wasFilled`), when a visit ends it (`visited`) or its person does (`dismissed`), and what `POST /games/{id}/asks/join` does (`join`) | the API; iOS (`visited`)                                                                     |
+| `filled.json`       | whether a clue is filled in                                                                                                                                                                                   | the API, web, iOS, Android                                                                   |
+| `phone.json`        | whether an ask reaches a phone (`muted`) and makes a sound there (`sounds`)                                                                                                                                   | the API                                                                                      |
+| `notification.json` | an ask as a phone's notification: the clue's line (`line`), what is sent (`made`, `madeAndroid`), and what a phone takes from what arrives (`read`, `readAndroid`)                                            | the API (`line`), the session (`made`, `madeAndroid`), iOS (`read`), Android (`readAndroid`) |
+| `receive.json`      | how the `asked` notice decodes                                                                                                                                                                                | every decoder: web, iOS, Android                                                             |
 
 `packages/protocol/src/asks/` implements all of them but `read` and `readAndroid`, which are the phones',
 and its tests run every case of the rest. Swift and Kotlin read the files by path.
@@ -60,6 +60,10 @@ is none.
 
 **`visited`.** Whether an ask is over when its person has been on the clue: `gone` when `wasFilled`, and
 `askedAt` is not after `visited`, the latest ask about the clue that their app had.
+
+**`dismissed`.** Whether an ask is over when its person has dismissed the clue: `gone` when `askedAt` is not after
+`dismissed`, the latest ask about the clue that their app had. `wasFilled` changes nothing. An app holds what it
+shows to the same rule until the server has heard.
 
 **`join`.** `asked` says that at least one ask to the person stands in the room, filled in or not. The first
 that fits: in the room, `already`; removed by the host, `denied`; no ask stands, `ended`; else `in`.
