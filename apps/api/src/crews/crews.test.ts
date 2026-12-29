@@ -123,6 +123,7 @@ describe("making a crew (PROTOCOL.md section 12d)", () => {
         others: 0,
         open: true,
         slop: null,
+        canRemovePuzzle: true,
       },
     ]);
     expect(page.nextBefore).toBeNull();
@@ -648,6 +649,7 @@ describe("leaving, removal and the end", () => {
   it("ends with the last person: the link stops, and the rooms go on without it", async () => {
     const [maya, theo] = await h.people("Maya", "Theo");
     const { crew, gameId, token } = await ask(maya!, [theo!]);
+    const later = await h.start(maya!, crew.crewId);
     await h.ok(maya!, "POST", `/crews/${crew.crewId}/link`);
     await h.ok(maya!, "DELETE", `/crews/${crew.crewId}/me`);
     const gone = { status: 404, error: "CREW_LINK_NOT_FOUND" };
@@ -662,6 +664,7 @@ describe("leaving, removal and the end", () => {
       people: [maya!.id],
     });
     expect(again.status).toBe(201);
+    const next = ((await again.json()) as { crew: Crew }).crew;
 
     const there = () =>
       h.rows("select 1 from crews where crew_id = $1", [crew.crewId]);
@@ -671,9 +674,10 @@ describe("leaving, removal and the end", () => {
     h.wait(1);
     expect(await tidyCrews(h.db, new Date(h.clock.now))).toBe(1);
     expect(await there()).toHaveLength(0);
-    expect(
-      await h.rows("select crew_id from games where game_id = $1", [gameId]),
-    ).toEqual([{ crew_id: null }]);
+    const crewOf = (id: string) =>
+      h.rows("select crew_id from games where game_id = $1", [id]);
+    expect(await crewOf(later.gameId)).toEqual([{ crew_id: null }]);
+    expect(await crewOf(gameId)).toEqual([{ crew_id: next.crewId }]);
     expect((await h.call(theo!, "GET", `/games/${gameId}`)).status).toBe(200);
   });
 

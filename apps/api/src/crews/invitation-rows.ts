@@ -279,6 +279,8 @@ export async function askedSince(
       passedAt: invitations.passedAt,
       // By any door. Only somebody who had come in can have been put out of the room by its host.
       joined: sql<boolean>`(${invitations.joinedAt} is not null or ${hasSeat} or ${isBarred})`,
+      // Taken out of the crew before they came. It went by nobody, as one that was never made did not.
+      neverMade: sql<boolean>`(${invitations.endedAt} is not null)`,
     })
     .from(invitations)
     .where(

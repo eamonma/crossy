@@ -227,7 +227,11 @@ route; owner-set in Railway once the Apple app record exists, see `deploy/README
 origins coincide), `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (the admin credentials
 for vendor identity deletion; both unset disables it), `POSTHOG_TOKEN` (product analytics
 and feature flags; unset selects a noop for each, every flag is off, and posthog-node is
-never constructed), and `POSTHOG_HOST` (defaults to `https://us.i.posthog.com`).
+never constructed), `POSTHOG_HOST` (defaults to `https://us.i.posthog.com`), and
+`AVATAR_HOSTS` (extra hosts a sign-in provider's avatar may come from, comma-separated bare
+host names such as `pictures.example,id.example`, matched exactly over https; Discord's CDN
+is built in, and unset adds none. The stored URL drops any query, so a host that needs one
+will not work).
 It constructs the live ports and listens. Deployment provisions a login role carrying
 `crossy_api`'s privileges (see the migration note), so no `SET ROLE` is needed in
 production.

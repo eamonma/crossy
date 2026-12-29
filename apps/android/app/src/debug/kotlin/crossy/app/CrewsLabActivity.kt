@@ -7,6 +7,7 @@
 //     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish | settings
 //     --es with    room and finish: who else is in it, by id (maya,theo,priya)
 //     --es came    room: started (default) | joined, which has it under way; finish: late, after the puzzle was solved
+//     --ez slow true   finish and room: opened on a slow line, the welcome last; a room's server does not say whether it is over
 //     --es colour  room: taken or failed, for what a change of colour comes to
 //     --es crew    the crew whose page opens (sun), or new
 //     --es phone   crew and settings: off, as somebody with notifications off sees the page; ask, as one not asked yet
@@ -123,7 +124,7 @@ class CrewsLabActivity : ComponentActivity() {
         val people = (intent.getStringExtra("with") ?: "maya,theo,priya").split(",")
         val came = intent.getStringExtra("came")
         val room = if (at == "room" || at == "finish") {
-            CrewsLabRoom(assets, people, fixture, isFinished = at == "finish", isLate = came == "late", isUnderWay = came == "joined")
+            CrewsLabRoom(assets, people, fixture, isFinished = at == "finish", isLate = came == "late", isUnderWay = came == "joined", isSlow = intent.getBooleanExtra("slow", false))
         } else null
 
         setContent {
@@ -227,7 +228,8 @@ class CrewsLabActivity : ComponentActivity() {
                         if (room != null && inRoom) {
                             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
                                 RoomScreen(
-                                    store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame, fetchAnalysis = { room.analysis },
+                                    store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame, fetchAnalysis = { room.analysis }, me = FixtureCrews.YOU,
+                                    endingUnsaid = intent.getBooleanExtra("slow", false) && at == "room",
                                     around = remember { AroundRoom(opensAs = "lab".takeIf { at == "room" }, colours = FixtureColours(room.store, intent.getStringExtra("colour")).port) },
                                     crewFinish = remember {
                                         CrewFinishRoom(
@@ -265,7 +267,7 @@ class CrewsLabActivity : ComponentActivity() {
                         val shown = page
                         val laid = floor
                         if (laid != null) {
-                            CrewFloorScreen(laid.first, crews, laid.second, onRoom = {}, onBack = { floor = null })
+                            CrewFloorScreen(laid.first, crews, laid.second, onSolved = { _, _ -> }, onBack = { floor = null })
                             DisposableEffect(laid) { onDispose { laid.second.close() } }
                         } else if (shown != null) {
                             CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")), onFloor = { floor = it to FloorStage(this@CrewsLabActivity) })

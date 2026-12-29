@@ -12,6 +12,7 @@ import {
   asc,
   desc,
   eq,
+  exists,
   gt,
   gte,
   inArray,
@@ -44,6 +45,7 @@ import { mintToken } from "../http/secret-link";
 import type { Facts } from "./limits";
 
 const {
+  crewWaits,
   gameDenylist,
   gameState,
   games,
@@ -714,7 +716,11 @@ export async function documentOf(tx: DbTx, askId: string): Promise<unknown> {
   return row?.document;
 }
 
-/** Crews' waiting rooms that code from before crews turned into a game of nobody's, asked in since a time. */
+/**
+ * Crews' waiting rooms that code from before crews turned into a game of nobody's, asked in since a time. Its
+ * invitations still wait, since that code knew of none to move. A game that was the crew's and was taken out
+ * of it since has none waiting, and is left alone.
+ */
 export async function roomsLandedAlone(
   db: Reader,
   since: Date,
@@ -728,6 +734,12 @@ export async function roomsLandedAlone(
         isNotNull(rooms.crewId),
         gt(rooms.createdAt, since),
         isNull(games.crewId),
+        exists(
+          db
+            .select({ id: crewWaits.invitationId })
+            .from(crewWaits)
+            .where(eq(crewWaits.roomId, rooms.roomId)),
+        ),
       ),
     );
 }
@@ -740,14 +752,15 @@ export async function setGame(
   await tx.update(rooms).set({ gameId }).where(byId(roomId));
 }
 
-/** The game, and where one person stands in it. */
+/** The game, whose crew it is now, and where one person stands in it. */
 export async function gameFactsFor(
   db: Reader,
   gameId: string,
   userId: string,
-): Promise<SlopGameFacts> {
+): Promise<SlopGameFacts & { readonly crewId: string | null }> {
   const [row] = await db
     .select({
+      crewId: games.crewId,
       completedAt: gameState.completedAt,
       abandonedAt: gameState.abandonedAt,
       seated: sql<boolean>`exists (select 1 from ${memberships}
@@ -759,6 +772,7 @@ export async function gameFactsFor(
     .leftJoin(gameState, eq(gameState.gameId, games.gameId))
     .where(eq(games.gameId, gameId));
   return {
+    crewId: row!.crewId,
     completedAt: iso(row!.completedAt),
     abandonedAt: iso(row!.abandonedAt),
     seated: row!.seated,

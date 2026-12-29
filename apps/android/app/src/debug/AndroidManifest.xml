@@ -48,6 +48,11 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The asks lab (AsksLabActivity): somebody asked about a clue, on the real screens. -->
+        <activity
+            android:name=".AsksLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The floor lab (FloorLabActivity): a crew's floor of made-up puzzles. A link opens it too, for a phone
              with no computer beside it. -->
         <activity

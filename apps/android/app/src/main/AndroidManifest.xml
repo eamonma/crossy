@@ -180,6 +180,9 @@
             android:name=".notifications.NotNowReceiver"
             android:exported="false" />
         <receiver
+            android:name=".notifications.MuteRoomReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".liveroom.LiveRoomDismissedReceiver"
             android:exported="false" />
 

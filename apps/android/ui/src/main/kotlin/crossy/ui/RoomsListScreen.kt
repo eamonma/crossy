@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items as rowItems
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,7 +55,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import crossy.protocol.AskedRoom
 import crossy.protocol.GameSummary
+import crossy.ui.asks.AskHomeModel
+import crossy.ui.asks.AskedCard
+import crossy.ui.asks.AskedNote
+import crossy.ui.asks.AskedOnHome
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.CrewsPassed
@@ -100,6 +107,8 @@ fun RoomsListScreen(
     // The account's crews and invitations, over the rooms (PROTOCOL.md section 12d). Null, or an account
     // without the feature, draws the page as it was before crews.
     crews: CrewsOnRooms? = null,
+    // Whoever asked this account about a clue (design/solve/ASKING.md A20). Null says nothing of anybody.
+    asks: AskHomeModel? = null,
 ) {
     // The shelf grammar (Home.tsx GamesList): live rooms lead, then solved, then host-ended, each
     // gathered off the ONE activity-ordered list by the pure helper. The featured slice leads the
@@ -114,19 +123,28 @@ fun RoomsListScreen(
     val showsSkeleton = isLoading && games.isEmpty()
 
     val page = rememberLazyGridState()
-    if (crews != null) {
-        // No card moves the page under somebody who has scrolled away from its top.
-        LaunchedEffect(page, crews.model) {
-            snapshotFlow { page.firstVisibleItemIndex == 0 && page.firstVisibleItemScrollOffset == 0 }
-                .collect { crews.model.homeAtTop = it }
+    // No card moves the page under somebody who has scrolled away from its top.
+    LaunchedEffect(page, crews?.model, asks) {
+        snapshotFlow { page.firstVisibleItemIndex == 0 && page.firstVisibleItemScrollOffset == 0 }
+            .collect {
+                crews?.model?.homeAtTop = it
+                asks?.isAtTop = it
+            }
+    }
+    val touched = remember(crews?.model, asks) {
+        {
+            crews?.model?.pressed()
+            asks?.pressed()
+            Unit
         }
     }
+    val asked = AskedOnHome.of(asks?.rooms.orEmpty(), shelf = if (isLoading && games.isEmpty()) null else games.mapTo(HashSet()) { it.gameId })
 
     Scaffold { inner ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize().padding(inner).then(crews?.model?.let { Modifier.hearsTouch(it::pressed) } ?: Modifier),
+            modifier = Modifier.fillMaxSize().padding(inner).hearsTouch(touched),
         ) {
             CompositionLocalProvider(LocalSkeletonClock provides if (showsSkeleton) rememberSkeletonClock() else null) {
                 LazyVerticalGrid(
@@ -172,13 +190,17 @@ fun RoomsListScreen(
                     }
 
                     if (crews != null && crews.model.isOn) fullSpan("crews") { CrewsSection(crews) }
+                    // After invitations and before the rest.
+                    if (asks != null) {
+                        items(asked.own, key = { "asked-${it.face.gameId}" }, span = { GridItemSpan(maxLineSpan) }) { AskedCard(it, asks, Modifier.animateItem()) }
+                    }
 
                     when {
                         // The first load: the shelves' own cards in their loading form, in the shape the
                         // list had last visit (docs/design/loading.md), so the rooms land where the cards
                         // stand. A refresh over a standing list rides the pull-to-refresh indicator.
                         showsSkeleton -> loadingShelf(LoadingPlan.rooms(rememberedShape), ground)
-                        games.isEmpty() -> fullSpan("empty") {
+                        games.isEmpty() -> if (asked.own.isEmpty()) fullSpan("empty") {
                             if (crews != null && crews.model.hasPassed) CrewsPassed(crews.model)
                             else Text(
                                 Copy.rooms.empty,
@@ -192,17 +214,21 @@ fun RoomsListScreen(
                             // live room sits in the first cell at the same size as a full 2x2, never
                             // ballooning to a lone full-width hero.
                             items(featured, key = { it.gameId }) { game ->
-                                FeaturedRoomCard(
-                                    game, ground, onOpen = { onOpen(game) },
-                                    inviteLink = game.inviteLink(inviteHost), onCopyInvite = onCopyInvite,
-                                )
+                                AskedUnder(asked.onCards[game.gameId], asks, isNarrow = true) {
+                                    FeaturedRoomCard(
+                                        game, ground, onOpen = { onOpen(game) },
+                                        inviteLink = game.inviteLink(inviteHost), onCopyInvite = onCopyInvite,
+                                    )
+                                }
                                 LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                             }
                             fullSpanItems(restLive) { game ->
-                                PuzzleCard(
-                                    game, ground, onOpen = { onOpen(game) },
-                                    inviteLink = game.inviteLink(inviteHost), onCopyInvite = onCopyInvite,
-                                )
+                                AskedUnder(asked.onCards[game.gameId], asks) {
+                                    PuzzleCard(
+                                        game, ground, onOpen = { onOpen(game) },
+                                        inviteLink = game.inviteLink(inviteHost), onCopyInvite = onCopyInvite,
+                                    )
+                                }
                                 LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                             }
                             if (crews != null && crews.model.hasPassed) fullSpan("crews-passed") { CrewsPassed(crews.model) }
@@ -300,6 +326,16 @@ private fun DemoRoomButton(onOpenDemo: () -> Unit) {
         onClick = onOpenDemo,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     ) { Text("Open demo room (scripted)") }
+}
+
+/** A room's card, over the note that says who asked about its clues where somebody has. */
+@Composable
+private fun AskedUnder(room: AskedRoom?, asks: AskHomeModel?, isNarrow: Boolean = false, card: @Composable () -> Unit) {
+    if (room == null || asks == null) return card()
+    Column {
+        Box(Modifier.zIndex(1f)) { card() }
+        AskedNote(room, asks, isNarrow)
+    }
 }
 
 /** Hears that a finger came down, and takes nothing from whatever is under the finger. */

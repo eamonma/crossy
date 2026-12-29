@@ -237,7 +237,7 @@ export const games = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // The crew this room is one of the puzzles of, for good, or null. A room outlives its crew.
+    // The crew this room is one of the puzzles of, or null. A room outlives its crew, and can be taken out.
     crewId: uuid("crew_id").references(() => crews.crewId, {
       onDelete: "set null",
     }),
@@ -1278,7 +1278,8 @@ export const crewWaits = pgTable(
  * `crew_tiles` (writer: API). A crew's solved puzzles where they lie round its table, and each as colours
  * (PROTOCOL.md section 12d, "Puzzles laid out"). A finished game does not change, so a row is written
  * once, the first time anyone in the crew asks after the puzzle is solved, and never changed: `number`, `x`
- * and `y`, and `stoneX` and `stoneY`, are where the puzzle lies for good. A row from before stones has none,
+ * and `y`, and `stoneX` and `stoneY`, are where the puzzle lies for as long as it is the crew's: taking it
+ * out deletes the row and leaves a gap in the numbers. A row from before stones has none,
  * and is given its own once.
  *
  * `people` is `[{ userId, slot }]`, those who first placed a square with the colour each wore in that room;
@@ -1288,7 +1289,7 @@ export const crewWaits = pgTable(
 export const crewTiles = pgTable(
   "crew_tiles",
   {
-    // A game belongs to one crew or none, for good, so it is laid once.
+    // A game belongs to one crew or none, so it is laid once.
     gameId: uuid("game_id")
       .primaryKey()
       .references(() => games.gameId, { onDelete: "cascade" }),
