@@ -107,6 +107,7 @@ import { useGameAnalysis } from "./ui/useGameAnalysis";
 import { useReplayClock } from "./ui/useReplayClock";
 import { Endgame } from "./endgame/Endgame";
 import { PartyRemote } from "./party/remote/PartyRemote";
+import { EndgameCommands } from "./endgame/EndgameCommands";
 import { endgameOptedOut } from "./endgame/optOut";
 import { ENDGAME_LOADING, useEndgameData } from "./endgame/useEndgameData";
 import { lettersLeft } from "./endgame/playLog";
@@ -2107,7 +2108,15 @@ export function LiveGame({
             clue={activeClue}
             cursor={selection.cell}
             onClock={setEndgameClock}
-            head={<PartyRemote store={store} selfId={ready.selfId} />}
+            head={
+              <>
+                <EndgameCommands
+                  heading={title}
+                  titlesPlaying={titlesPlaying}
+                />
+                <PartyRemote store={store} selfId={ready.selfId} />
+              </>
+            }
             finishAt={caughtUpAt(store.finalCell !== null, store.completedAt)}
             selfId={ready.selfId}
             tvInRoom={tvInRoom}

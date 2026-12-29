@@ -8,7 +8,9 @@
 # (check.action, check.emptySquares, room.share.send, room.share.copied, room.endGame.action,
 # remote.tv.show)
 # and the solving rows the words of the controls they stand in for
-# (room.flare.button, room.flare.resting, asking.menu.shortcut);
+# (room.flare.button, room.flare.resting, asking.menu.shortcut), and a finished game's play row the
+# play button's (endgame.play.start, endgame.play.pause, endgame.word.pauseReplay,
+# endgame.word.resumeReplay);
 # a clue's short label is solve.clueTag and a direction's name solve.direction.name.
 surface: command
 platforms: [web]
@@ -166,7 +168,7 @@ messages:
 
   command.game.goToClue:
     text: Go to clue
-    note: Row that opens a list of the puzzle's clues; picking one moves the cursor there.
+    note: Row that opens a list of the puzzle's clues; picking one moves the cursor there or, in a finished game, opens how that word was solved.
   command.game.goToClueKeywords:
     text: clue jump find across down number
     note: Never shown. Words someone might type to find Go to clue, separated by spaces.
@@ -203,6 +205,15 @@ messages:
   command.game.askKeywords:
     text: ask someone person help clue hint friend crew
     note: Never shown. Words someone might type to find Ask about the clue (asking.menu.shortcut), separated by spaces.
+  command.game.playKeywords:
+    text: play pause resume stop replay watch solve playback word
+    note: Never shown. Words someone might type to find a finished game's play row (endgame.play.start, endgame.play.pause, endgame.word.pauseReplay or endgame.word.resumeReplay), separated by spaces.
+  command.game.titles:
+    text: Watch the titles again
+    note: Row in a finished game that plays the titles from the top, as after the last square. The titles are the honors people earned in the solve, like The sprinter. Only in a room that earned some.
+  command.game.titlesKeywords:
+    text: titles honors awards credits reveal ceremony replay play again
+    note: Never shown. Words someone might type to find Watch the titles again, separated by spaces.
   command.game.checkKeywords:
     text: check verify mistakes wrong errors
     note: Never shown. Words someone might type to find Check puzzle, separated by spaces.

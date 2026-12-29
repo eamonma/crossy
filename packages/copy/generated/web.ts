@@ -1018,7 +1018,7 @@ export const command = {
   game: {
     /**
      * Go to clue
-     * Note: Row that opens a list of the puzzle's clues; picking one moves the cursor there.
+     * Note: Row that opens a list of the puzzle's clues; picking one moves the cursor there or, in a finished game, opens how that word was solved.
      */
     goToClue: "Go to clue",
     /**
@@ -1081,6 +1081,21 @@ export const command = {
      * Note: Never shown. Words someone might type to find Ask about the clue (asking.menu.shortcut), separated by spaces.
      */
     askKeywords: "ask someone person help clue hint friend crew",
+    /**
+     * play pause resume stop replay watch solve playback word
+     * Note: Never shown. Words someone might type to find a finished game's play row (endgame.play.start, endgame.play.pause, endgame.word.pauseReplay or endgame.word.resumeReplay), separated by spaces.
+     */
+    playKeywords: "play pause resume stop replay watch solve playback word",
+    /**
+     * Watch the titles again
+     * Note: Row in a finished game that plays the titles from the top, as after the last square. The titles are the honors people earned in the solve, like The sprinter. Only in a room that earned some.
+     */
+    titles: "Watch the titles again",
+    /**
+     * titles honors awards credits reveal ceremony replay play again
+     * Note: Never shown. Words someone might type to find Watch the titles again, separated by spaces.
+     */
+    titlesKeywords: "titles honors awards credits reveal ceremony replay play again",
     /**
      * check verify mistakes wrong errors
      * Note: Never shown. Words someone might type to find Check puzzle, separated by spaces.

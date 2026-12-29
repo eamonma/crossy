@@ -31,6 +31,7 @@ import { ClueText } from "../ui/ClueText";
 import { keepInView } from "../ui/keepInView";
 import { clueSections, firstFocus, stepRow } from "./clueList";
 import type { ClueRow, ClueSection } from "./clueList";
+import { chooseClue } from "./controls";
 import { useEngine, useSnap } from "./playerContext";
 import { Chips } from "./textParts";
 import { TitlesSection, useRestingTitles } from "./titles/TitlesSection";
@@ -145,12 +146,14 @@ function ClueRows({
     was.current = open;
   }, [open, engine, opener]);
 
-  // A word opened from anywhere else (the board, the band) closes the list.
-  const story = useRef(snap.storyKey);
+  // A word opened from anywhere else (the board, the band, the command menu) closes the list, the
+  // word already open in Story as well: each opening has parts of its own.
+  const opened = engine.story?.parts ?? null;
+  const story = useRef(opened);
   useEffect(() => {
-    if (open && story.current !== snap.storyKey) onClose?.();
-    story.current = snap.storyKey;
-  }, [open, snap.storyKey, onClose]);
+    if (open && story.current !== opened) onClose?.();
+    story.current = opened;
+  }, [open, opened, onClose]);
 
   // Standing, the list keeps the word open in Story in view.
   useLayoutEffect(() => {
@@ -194,8 +197,7 @@ function ClueRows({
     if (first instanceof HTMLElement) first.focus({ preventScroll: true });
   };
   const choose = (row: ClueRow) => {
-    engine.hover(null);
-    engine.openClue(row.clue);
+    chooseClue(engine, row.clue);
     onClose?.();
   };
   const onKeyDown = (e: KeyboardEvent) => {

@@ -19,6 +19,7 @@ import { ReactionTray } from "../reactions/ReactionTray";
 import { STORY, TapeLayout } from "./wordStory";
 import { useEngine, useFrame, useSnap } from "./playerContext";
 import { useFrameState } from "../solveLayout/SolveFrame";
+import { PLAY_LABEL, playOffer } from "./controls";
 import { useRoomBits } from "./roomBits";
 import { digits } from "./textParts";
 import type { WordFold } from "./wordFold";
@@ -144,20 +145,13 @@ function StepKey({ dir }: { dir: 1 | -1 }) {
 function PlayKey() {
   const engine = useEngine();
   const snap = useSnap();
-  const story = snap.storyKey !== null;
-  const playing = story ? snap.storyRunning : snap.playing;
-  const labelText = story
-    ? playing
-      ? Copy.endgame.word.pauseReplay
-      : Copy.endgame.word.resumeReplay
-    : playing
-      ? Copy.endgame.play.pause
-      : Copy.endgame.play.start;
+  const offer = playOffer(snap);
+  const playing = offer === "pause" || offer === "pauseWord";
   return (
     <button
       type="button"
       className="er-key er-play"
-      aria-label={labelText}
+      aria-label={PLAY_LABEL[offer]}
       onClick={() => engine.toggle()}
     >
       {playing ? <PauseGlyph /> : <PlayGlyph />}
@@ -245,7 +239,7 @@ function FoldPlayKey({ fold }: { fold: WordFold }) {
     <button
       type="button"
       className="er-key er-play"
-      aria-label={Copy.endgame.play.start}
+      aria-label={PLAY_LABEL.play}
       onClick={() => fold.play()}
     >
       <PlayGlyph />
