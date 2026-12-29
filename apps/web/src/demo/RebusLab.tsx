@@ -338,7 +338,7 @@ export default function RebusLab({ params }: { params: URLSearchParams }) {
           ))}
           <p className="text-text-muted">
             Escape or Insert opens an entry on the cursor's square; a press held
-            on any square does too. Enter puts the letters in; Escape cancels.
+            on any square does too. Enter or Escape puts the letters in.
           </p>
         </aside>
       </main>

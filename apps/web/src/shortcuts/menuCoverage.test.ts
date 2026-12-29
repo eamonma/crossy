@@ -40,7 +40,6 @@ const ENTRIES: Readonly<Record<string, Entry>> = {
   pencilOnce: { no: BY_KEY },
   rebus: { commands: ["solve.rebus"] },
   rebusDone: { no: IN_ENTRY },
-  rebusCancel: { no: IN_ENTRY },
   hideClues: { commands: ["board.clues.hidden", "board.clues.shown"] },
   stepBack: { no: "The menu has no command for stepping back." },
 
