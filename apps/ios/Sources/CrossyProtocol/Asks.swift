@@ -29,8 +29,9 @@ public struct AskRequest: Sendable, Equatable, Encodable {
     }
 }
 
-/// `POST /games/{id}/asks/visited`: the reader has been on a clue and left it, or left the room.
-public struct VisitedAskRequest: Sendable, Equatable, Encodable {
+/// `POST /games/{id}/asks/visited`, the reader has been on a clue and left it, or left the room, and
+/// `POST /games/{id}/asks/dismissed`, they are done with it.
+public struct EndAsksRequest: Sendable, Equatable, Encodable {
     public let clue: ClueName
     /// The latest ask about it that this app had.
     public let askedAt: String
@@ -118,6 +119,14 @@ extension ClueAsk {
         else { return false }
         return asked <= last
     }
+
+    /// Whether an ask is over because the reader dismissed its clue (the same file, `dismissed`): every one as
+    /// late as the last this app had.
+    public static func isGone(askedAt: String, dismissed: String) -> Bool {
+        isGone(wasFilled: true, askedAt: askedAt, visited: dismissed)
+    }
+
+    public func isGone(dismissed: String) -> Bool { Self.isGone(askedAt: askedAt, dismissed: dismissed) }
 
     public func isGone(visited: String) -> Bool {
         Self.isGone(wasFilled: wasFilled, askedAt: askedAt, visited: visited)

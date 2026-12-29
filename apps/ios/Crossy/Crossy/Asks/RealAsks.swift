@@ -34,7 +34,21 @@ struct RealRoomAsks: AskPort {
         return isSent
     }
 
+    /// The same: it is often sent because the room or the app is going.
+    @MainActor func dismissed(_ clue: ClueName, askedAt: String) async -> Bool {
+        await api.dismissed(clue, askedAt: askedAt, in: gameId)
+    }
+
     func mute(_ muted: Bool) async -> Bool { (try? await api.muteAsks(muted, in: gameId)) != nil }
+}
+
+extension CrossyAPIClient {
+    @MainActor fileprivate func dismissed(_ clue: ClueName, askedAt: String, in gameId: String) async -> Bool {
+        let done = BackgroundTime.ask(for: "ask-dismissed")
+        let isSent = (try? await dismissAsk(about: clue, askedAt: askedAt, in: gameId)) != nil
+        done()
+        return isSent
+    }
 }
 
 /// Home's.
@@ -61,6 +75,10 @@ struct RealAsks: AskHomePort {
     func mute(_ muted: Bool, in gameId: String) async -> Bool {
         (try? await api.muteAsks(muted, in: gameId)) != nil
     }
+
+    @MainActor func dismissed(_ clue: ClueName, askedAt: String, in gameId: String) async -> Bool {
+        await api.dismissed(clue, askedAt: askedAt, in: gameId)
+    }
 }
 
 /// The offline walk: nobody has asked anything, and whoever is asked is asked.
@@ -68,6 +86,8 @@ struct FixtureAsks: AskHomePort, AskPort {
     func waiting() async -> RoomAsks? { RoomAsks(muted: false, asks: []) }
 
     func visited(_ clue: ClueName, askedAt: String) async -> Bool { true }
+    func dismissed(_ clue: ClueName, askedAt: String) async -> Bool { true }
+    func dismissed(_ clue: ClueName, askedAt: String, in gameId: String) async -> Bool { true }
 
     func ask(_ userId: String, about clue: ClueName, filled: Bool?) async -> Result<Void, ArrivalFailure> {
         try? await Task.sleep(for: .milliseconds(250))

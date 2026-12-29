@@ -45,6 +45,13 @@ struct AskBook: Equatable, Sendable {
         return over.first?.time
     }
 
+    /// The reader is done with a clue: everything asked about it, by everybody, up to the latest (A26).
+    mutating func dismiss(_ clue: ClueName) -> [Ask] {
+        let over = asks.filter { $0.clue == clue }
+        asks.removeAll { $0.clue == clue }
+        return over
+    }
+
     /// Whether somebody asked about a clue as it stood filled in.
     func waitsFilled(_ clue: ClueName) -> Bool { asks.contains { $0.clue == clue && $0.wasFilled } }
 

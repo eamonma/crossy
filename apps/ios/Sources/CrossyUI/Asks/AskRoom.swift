@@ -17,6 +17,8 @@ public protocol AskPort: Sendable {
     func ask(_ userId: String, about clue: ClueName, filled: Bool?) async -> Result<Void, ArrivalFailure>
     /// `POST /games/{id}/asks/visited`. Whether it arrived.
     func visited(_ clue: ClueName, askedAt: String) async -> Bool
+    /// `POST /games/{id}/asks/dismissed`. Whether it arrived.
+    func dismissed(_ clue: ClueName, askedAt: String) async -> Bool
     /// `PATCH /games/{id}/asks`. Whether it was written.
     func mute(_ muted: Bool) async -> Bool
 }
@@ -49,6 +51,9 @@ public final class AskRoomModel {
     @ObservationIgnored public var onMuted: (Bool) -> Void = { _ in }
     /// The reader has been on a clue asked about as it stood filled in, for home to have as well.
     @ObservationIgnored public var onVisited: (ClueName, _ askedAt: String) -> Void = { _, _ in }
+    /// The reader is done with a clue up to an ask, for home to have as well. Nil brings its asks back: Undo,
+    /// or a server that did not hear.
+    @ObservationIgnored public var onDismissed: (ClueName, _ askedAt: String?) -> Void = { _, _ in }
     /// Whether a clue is filled in on the room's live board. Nil for one it does not have.
     @ObservationIgnored var isFilled: (ClueName) -> Bool? = { _ in nil }
 
@@ -64,17 +69,35 @@ public final class AskRoomModel {
     /// The clues they have been on, with the latest ask of each. A read that was out meanwhile still has it.
     @ObservationIgnored private var visits: [ClueName: String] = [:]
     @ObservationIgnored private var unsent: Set<ClueName> = []
+    /// The clues they are done with, with the latest ask of each: a read has them until the server does.
+    @ObservationIgnored private var dismissals: [ClueName: String] = [:]
+    /// The one that Undo still brings back.
+    @ObservationIgnored private var held: Held?
+    @ObservationIgnored private var notice: RoomNoticeModel?
     /// A clue arrived on and found filled in, until it is known whether it was when it was asked about.
     @ObservationIgnored private var arrivedFilled: (clue: ClueName, label: String)?
     @ObservationIgnored private var lineEnds: Task<Void, Never>?
-    /// The line is nobody else's and the board is on the screen (A14).
-    @ObservationIgnored private var isLineFree = true
+
+    private struct Held {
+        let clue: ClueName
+        let askedAt: String
+        /// What was dismissed of the clue before, and still is after Undo.
+        let before: String?
+        let asks: [AskBook.Ask]
+        let line: AskLine.Gone?
+    }
 
     public init(
         port: any AskPort, clock: @escaping () -> TimeInterval = { Date().timeIntervalSinceReferenceDate }
     ) {
         self.port = port
         self.clock = clock
+    }
+
+    /// The room's one line, which has the Undo.
+    public func stand(in notice: RoomNoticeModel) {
+        self.notice = notice
+        say = { [weak notice] in notice?.post($0) }
     }
 
     // MARK: - Asking
@@ -109,7 +132,10 @@ public final class AskRoomModel {
         defer { sayIfFilledSince() }
         guard let answer else { return arrivedFilled = nil }
         hasRead = true
-        let asks = answer.asks.filter { ask in !(visits[ask.clue].map(ask.isGone) ?? false) }
+        let asks = answer.asks.filter { ask in
+            !(visits[ask.clue].map(ask.isGone(visited:)) ?? false)
+                && !(dismissals[ask.clue].map(ask.isGone(dismissed:)) ?? false)
+        }
         book.replace(with: asks, since: arrivedInRead)
         isMuted = answer.muted
     }
@@ -122,6 +148,8 @@ public final class AskRoomModel {
         guard clue != isOn else { return }
         let left = isOn
         isOn = clue
+        line.stand(on: clue)
+        timeLine()
         guard let left, let time = book.visited(left) else { return }
         arrivedInRead.removeAll { $0.clue == left && $0.wasFilled }
         visits[left] = time
@@ -146,7 +174,7 @@ public final class AskRoomModel {
             notice.wasFilled || !ClueBrowserList.isFilled(entry, filled: room.filled)
         else { return nil }
         let person = RosterMember(asker: ask.by, roster: room.roster)
-        line.arrive(entry, by: person, isFree: isLineFree, at: clock())
+        line.arrive(entry, by: [person], at: clock())
         timeLine()
         return Copy.asking.askedClue(names: person.displayName, label: entry.spokenName, clue: entry.text)
     }
@@ -154,15 +182,92 @@ public final class AskRoomModel {
     /// The puzzle is over: every mark and line goes (A13).
     func end() {
         lineEnds?.cancel()
+        sendDismissed()
         line.clear()
         book = AskBook()
     }
 
+    // MARK: - Dismissing (A26)
+
+    /// Done with a clue, answered or not. It is gone from everywhere at once, and the server hears once the
+    /// line with Undo has gone.
+    func dismiss(_ clue: ClueName) {
+        sendDismissed()
+        let asks = book.dismiss(clue)
+        let gone = line.dismiss(clue)
+        timeLine()
+        guard let time = asks.first?.time else { return }
+        arrivedInRead.removeAll { $0.clue == clue }
+        held = Held(clue: clue, askedAt: time, before: dismissals[clue], asks: asks, line: gone)
+        dismissals[clue] = time
+        onDismissed(clue, time)
+        guard let notice else { return sendDismissed() }
+        notice.post(
+            .askDismissed(label: AskWords.label(clue)), undo: { [weak self] in self?.bringBack() },
+            // The room's own to finish, whatever becomes of the screen.
+            gone: { self.commitDismissed(clue, askedAt: time) })
+    }
+
+    /// Undo: everything as it was.
+    func undo() { if held != nil { notice?.pressUndo() } }
+
+    private func bringBack() {
+        guard let held else { return }
+        self.held = nil
+        dismissals[held.clue] = held.before
+        for ask in held.asks.reversed() { book.add(ask) }
+        line.restore(held.line)
+        timeLine()
+        onDismissed(held.clue, held.before)
+    }
+
+    /// The room is left, or the app goes out of sight and may not be back: nothing is left to undo.
+    func sendDismissed() {
+        guard let held else { return }
+        guard let notice else { return commitDismissed(held.clue, askedAt: held.askedAt) }
+        notice.dismiss()
+    }
+
+    func leave() {
+        stand(on: nil)
+        sendDismissed()
+    }
+
+    private func commitDismissed(_ clue: ClueName, askedAt: String) {
+        guard held?.clue == clue, held?.askedAt == askedAt else { return }
+        held = nil
+        Task {
+            guard await !port.dismissed(clue, askedAt: askedAt), dismissals[clue] == askedAt else { return }
+            // Nobody heard, so the ask is simply still there, and nothing says so.
+            dismissals[clue] = nil
+            onDismissed(clue, nil)
+        }
+    }
+
+    /// Dismissed on home, a moment before the room was opened.
+    public func hold(dismissed clues: [ClueName: String]) { dismissals.merge(clues) { $1 } }
+
+    /// The server did not hear of that one, so it is there at the next read.
+    public func release(dismissed clue: ClueName) { dismissals[clue] = nil }
+
     // MARK: - The line
 
     func freeLine(_ isFree: Bool) {
-        isLineFree = isFree
-        line.turn(isFree: isFree, at: clock())
+        line.see(isFree, at: clock())
+        timeLine()
+    }
+
+    /// A key, or a press on the board (A25).
+    func act() {
+        line.act(on: isOn, at: clock())
+        timeLine()
+    }
+
+    func openLine() { line.open() }
+
+    /// The marks as they stand on the board.
+    func keepLine(_ marks: [String: AskMark]) {
+        line.keep(marks)
         timeLine()
     }
 
@@ -173,11 +278,6 @@ public final class AskRoomModel {
     func pressLine(selection: GridSelection, filled: Set<Int>) -> GridSelection? {
         defer { timeLine() }
         return line.press(selection: selection, filled: filled, at: clock())
-    }
-
-    func dismissLine() {
-        lineEnds?.cancel()
-        line.dismiss()
     }
 
     private func timeLine() {

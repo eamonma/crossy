@@ -44,9 +44,85 @@
             let rig = await AskRoomRig().settled()
             rig.store.receive(.flare(FlareNotice(userId: "ana", cell: 30, direction: .across)))
             rig.store.receive(notice(empty(rig, after: 3)))
-            await rig.until("the ask waits") { rig.asks.line.waiting != nil }
-            XCTAssertNil(rig.asks.line.showing)
-            await rig.until("its turn has come") { rig.asks.line.showing != nil }
+            await rig.until("the ask waits") { rig.asks.line.showing != nil && !rig.asks.line.isSeen }
+            await rig.until("its turn has come") { rig.asks.line.isSeen }
+            XCTAssertTrue(rig.asks.line.isWhole)
+        }
+
+        // MARK: - A25
+
+        /// A room with an ask about another clue whose line is whole, and has been seen for five seconds.
+        private func seen(_ rig: AskRoomRig, _ asked: ClueEntry) async {
+            rig.store.receive(notice(asked))
+            await rig.until("the line is up") { rig.asks.line.showing != nil && rig.asks.line.isSeen }
+            rig.ahead.seconds += 6
+        }
+
+        func test_A25_aKeyMakesTheLineSmall_andTypesAsIfTheLineWereNotThere() async {
+            let rig = await AskRoomRig().settled()
+            let was = rig.selection.selection
+            await seen(rig, empty(rig, after: 3))
+            XCTAssertTrue(rig.asks.line.isWhole, "and it stays for as long as nobody touches the room")
+            rig.chrome.scriptDeckTouch(.letter("Q"), down: true)
+            await rig.until("small") { !rig.asks.line.isWhole }
+            XCTAssertEqual(rig.store.renderValue(was.cell), "Q")
+            XCTAssertNotNil(rig.asks.line.showing)
+        }
+
+        func test_A25_A14_goneOnceTheReaderIsOnTheClue_andTheMarkIsThere() async {
+            let rig = await AskRoomRig().settled()
+            let clue = empty(rig, after: 3)
+            await seen(rig, clue)
+            rig.selection.jump(to: GridSelection(cell: clue.cells[1], isAcross: true))
+            await rig.until("gone") { rig.asks.line.showing == nil }
+            XCTAssertEqual(rig.asks.book.asks.count, 1)
+        }
+
+        func test_A13_A25_theLineGoesWithItsAsk_whenTheClueIsFilledIn() async {
+            let rig = await AskRoomRig().settled()
+            let clue = empty(rig, after: 3)
+            await seen(rig, clue)
+            fill(clue, in: rig)
+            await rig.until("gone") { rig.asks.line.showing == nil }
+        }
+
+        /// Small, it covers no letter and no key, a finger can press it, and the clue's words end before it.
+        func test_A25_theSmallOne_coversNothing_onEveryPhone_atEveryTextSize() {
+            let people = ["a", "b", "c", "d", "e"].map { AskSample.member($0) }
+            let long = ClueEntry(number: 128, text: "", cells: [0], isAcross: false)
+            for (width, height, top, bottom) in [(375.0, 667.0, 64.0, 0.0), (393, 852, 103, 34), (440, 956, 106, 34)] {
+                for text in SlotTextSize.allCases {
+                    let layout = SolveLayout.make(
+                        screen: CGSize(width: width, height: height),
+                        safeArea: SolveSafeArea(top: top, bottom: bottom), textSize: text)
+                    for (count, more) in [(1, 0), (2, 1), (5, 12)] {
+                        let line = AskLine.Showing(clue: long, people: Array(people.prefix(count)))
+                        let tile = AskLineTile(line, more: more, slot: layout.clueSlot, type: layout.slotType)
+                        XCTAssertTrue(layout.clueSlot.contains(tile.frame), "in the bar, so over no letter and no key")
+                        XCTAssertGreaterThanOrEqual(tile.frame.height, 44)
+                        XCTAssertGreaterThanOrEqual(tile.frame.width, 44)
+                        let words = layout.clueSlot.maxX - tile.reserve - ClueSlotContent.horizontalPadding
+                        XCTAssertLessThanOrEqual(words, tile.frame.minX - AskLineTile.gap)
+                        XCTAssertGreaterThan(words - layout.clueSlot.minX, layout.clueSlot.width / 2)
+                    }
+                }
+            }
+        }
+
+        // MARK: - A26
+
+        func test_A26_dismissedInTheRoom_theNoticeHasUndo_andNothingElseMoves() async {
+            let rig = await AskRoomRig().settled()
+            let was = rig.selection.selection
+            let clue = empty(rig, after: 3)
+            await seen(rig, clue)
+            rig.asks.dismiss(clue.ref)
+            XCTAssertEqual(rig.notice.current, .askDismissed(label: clue.spokenName))
+            _ = await rig.settled()
+            XCTAssertEqual(rig.selection.selection, was)
+            rig.notice.pressUndo()
+            XCTAssertEqual(rig.asks.line.showing?.clue.id, clue.id)
+            XCTAssertEqual(rig.port.dismissed, [])
         }
 
         // MARK: - A1, A4
@@ -89,7 +165,7 @@
             XCTAssertEqual(rig.port.visited, [])
             rig.selection.jump(to: GridSelection(cell: rig.clues.across[3].cells[0], isAcross: true))
             await rig.until("told") { !rig.port.visited.isEmpty }
-            XCTAssertEqual(rig.port.visited, [VisitedAskRequest(clue: name, askedAt: waits.askedAt)])
+            XCTAssertEqual(rig.port.visited, [EndAsksRequest(clue: name, askedAt: waits.askedAt)])
             XCTAssertFalse(rig.asks.book.waitsFilled(name))
         }
 

@@ -193,6 +193,31 @@ final class CrewsModelTests: XCTestCase {
         XCTAssertNil(model.message)
     }
 
+    /// A line with an Undo of somebody else's (design/solve/ASKING.md A26): what follows it happens once, however
+    /// the line goes, and never after Undo.
+    func test_aLentLine_isOverOnce_howeverItGoes_andNotAfterUndo() async {
+        var heard: [String] = []
+        func lend(_ line: String) {
+            model.say(line, for: 60, undo: { heard.append("undo \(line)") }, gone: { heard.append("gone \(line)") })
+        }
+        lend("a")
+        lend("b")
+        XCTAssertEqual(heard, ["gone a"])
+        model.undoLent()
+        XCTAssertEqual(heard, ["gone a", "undo b"])
+        XCTAssertNil(model.message)
+        lend("c")
+        model.say("another", as: .plain)
+        XCTAssertEqual(heard.last, "gone c")
+        model.unsayLent()
+        XCTAssertEqual(model.message?.text, "another", "the crews' own line stands")
+        lend("d")
+        model.dismissMessage()
+        lend("e")
+        model.forget()
+        XCTAssertEqual(heard.suffix(2), ["gone d", "gone e"])
+    }
+
     /// Somebody who moves by swipes or a switch needs longer than a hand does to reach Undo.
     func test_aMessage_standsForAsLongAsItsReaderNeeds() async {
         _ = timed(slow: true)

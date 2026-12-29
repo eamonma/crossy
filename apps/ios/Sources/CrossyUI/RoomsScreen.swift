@@ -388,7 +388,7 @@ public struct RoomsScreen: View {
                 roomCard(room, featured: featured).zIndex(1)
                 // A note left at this person's place, tucked under the room's own card.
                 if let asks, let note = asked.onCards[room.gameId] {
-                    AskedNote(room: note, asks: asks)
+                    AskedNote(room: note, asks: asks, isNarrow: featured)
                         .environment(\.avatarImageCache, avatarCache)
                         .transition(.opacity)
                 }

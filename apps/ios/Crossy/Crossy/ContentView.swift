@@ -168,7 +168,7 @@ struct DemoRoomView: View {
         let notice = RoomNoticeModel()
         _notice = State(initialValue: notice)
         let asks = AskRoomModel(port: FixtureAsks())
-        asks.say = { notice.post($0) }
+        asks.stand(in: notice)
         _asks = State(initialValue: asks)
         _screens = State(
             initialValue: Self.screens(

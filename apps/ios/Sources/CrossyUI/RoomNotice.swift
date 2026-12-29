@@ -42,6 +42,8 @@ public enum RoomNotice: Equatable, Sendable {
     case roomMuted
     /// Which crew the puzzle before this one is in, or that it was not added.
     case lastPuzzle(String)
+    /// The reader is done with a clue they were asked about (A26), with Undo beside the line.
+    case askDismissed(label: String)
     /// A plain tap on the call key sends nothing; this teaches the hold (F3).
     case flareHoldHint
 
@@ -62,6 +64,7 @@ public enum RoomNotice: Equatable, Sendable {
         case .clueFilledIn(let label): return Copy.asking.arrived.filledIn(label: label)
         case .roomMuted: return Copy.asking.mute.muted
         case .lastPuzzle(let line): return line
+        case .askDismissed(let label): return Copy.asking.dismiss.done(label: label)
         }
     }
 
@@ -72,6 +75,7 @@ public enum RoomNotice: Equatable, Sendable {
         case .linkCopied: return 1.6
         case .flareSent, .asked, .roomMuted: return FlareCall.sentLineSeconds
         case .roomCalled: return 6
+        case .askDismissed: return AskDismissal.undoSeconds
         case .flareHoldHint: return FlareCall.hintSeconds
         default: return 4
         }
@@ -88,6 +92,9 @@ public final class RoomNoticeModel {
     @ObservationIgnored private let wait: @MainActor (Double) async -> Void
     @ObservationIgnored private let announce: @MainActor (String) -> Void
     @ObservationIgnored private var clearTask: Task<Void, Never>?
+    /// What Undo on the standing line does, and what is done once the line has gone without it.
+    @ObservationIgnored private var undo: (() -> Void)?
+    @ObservationIgnored private var gone: (() -> Void)?
 
     /// `wait` and `announce` are injected so tests pin the timing and the speech; the
     /// defaults sleep and post a VoiceOver announcement.
@@ -101,9 +108,13 @@ public final class RoomNoticeModel {
         self.announce = announce
     }
 
-    /// Say `notice` now, replacing any standing line, and take it down when its time is up.
-    public func post(_ notice: RoomNotice) {
+    /// Say `notice` now, replacing any standing line, and take it down when its time is up. `gone` is called
+    /// once, as the line goes by any way but Undo.
+    public func post(_ notice: RoomNotice, undo: (() -> Void)? = nil, gone: (() -> Void)? = nil) {
+        let before = self.gone
+        (self.undo, self.gone) = (undo, gone)
         current = notice
+        before?()
         announce(notice.text)
         time(notice)
     }
@@ -117,7 +128,22 @@ public final class RoomNoticeModel {
     /// Pressed: the line has done what it was for.
     func dismiss() {
         clearTask?.cancel()
+        takeDown()
+    }
+
+    /// Undo was pressed on the line.
+    func pressUndo() {
+        let bringBack = undo
+        gone = nil
+        dismiss()
+        bringBack?()
+    }
+
+    private func takeDown() {
+        let before = gone
+        (undo, gone) = (nil, nil)
         current = nil
+        before?()
     }
 
     private func time(_ notice: RoomNotice) {
@@ -126,7 +152,7 @@ public final class RoomNoticeModel {
         clearTask = Task { @MainActor [weak self] in
             await wait(notice.seconds)
             guard !Task.isCancelled else { return }
-            self?.current = nil
+            self?.takeDown()
         }
     }
 
@@ -167,6 +193,10 @@ struct RoomNoticeLayer: ViewModifier {
                 model.dismiss()
                 onAsk($0, clue)
             }
+        } else if case .askDismissed = notice {
+            UndoLine(
+                text: notice.text, ground: ground, onHeld: model.hold, onUndo: model.pressUndo,
+                onAway: model.dismiss)
         } else {
             NoticeCapsule(text: notice.text, ground: ground)
         }
