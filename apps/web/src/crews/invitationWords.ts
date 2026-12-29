@@ -71,6 +71,7 @@ export function sayInvitation(invitation: AnyInvitation, you: string): Said {
   const by = asker(invitation, called);
   if (invitation.kind === "puzzle") {
     const title = puzzleName(invitation.game);
+    const { filled } = invitation.game;
     const here = (invitation.game.here ?? []).filter((id) => id !== you);
     return {
       title:
@@ -86,6 +87,7 @@ export function sayInvitation(invitation: AnyInvitation, you: string): Said {
               count: here.length,
             })
           : null,
+        filled === null ? null : C.invitation.filled({ part: filled }),
       ),
     };
   }

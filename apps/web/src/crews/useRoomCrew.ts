@@ -1,4 +1,4 @@
-// The crew a finished room is of, as it is now: a puzzle joins a crew and leaves one while people look at its
+// The crew a room is of, as it is now: a puzzle joins a crew and leaves one while people solve it or look at its
 // finish, by their own press or somebody else's (PROTOCOL.md section 12d). The room says so in its own view,
 // with when each person came, which tells who was there for the solve.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -32,7 +32,11 @@ export function useRoomCrew({
   firstIsOver: boolean;
   /** The finish is on screen, for an account with crews. Before that nothing is asked. */
   over: boolean;
-}): Said & { readonly crewIs: (crew: RoomCrew | null) => void } {
+}): Said & {
+  readonly crewIs: (crew: RoomCrew | null) => void;
+  /** Ask the room again, for a panel that has just been opened. */
+  readonly readAgain: () => void;
+} {
   const [said, setSaid] = useState(first);
   // An answer from before a press here does not undo what the press did.
   const turn = useRef(0);
@@ -40,29 +44,27 @@ export function useRoomCrew({
     turn.current += 1;
     setSaid((was) => ({ ...was, crew }));
   }, []);
+  const read = useCallback(async (): Promise<void> => {
+    const mine = ++turn.current;
+    try {
+      const answer = await authedFetch(bearer, `${apiBase}/games/${gameId}`);
+      if (!answer.ok) return;
+      const view = (await answer.json()) as Partial<Said>;
+      if (mine === turn.current && Array.isArray(view.members))
+        setSaid({ crew: view.crew ?? null, members: view.members });
+    } catch {
+      // What is on screen stands, and the next moment asks again.
+    }
+  }, [apiBase, bearer, gameId]);
+  // An answer for a room that is no longer this one is nobody's.
+  useEffect(() => () => void (turn.current += 1), [read]);
   useEffect(() => {
     if (!over) return;
-    let live = true;
-    const read = async (): Promise<void> => {
-      const mine = ++turn.current;
-      try {
-        const answer = await authedFetch(bearer, `${apiBase}/games/${gameId}`);
-        if (!answer.ok) return;
-        const view = (await answer.json()) as Partial<Said>;
-        if (live && mine === turn.current && Array.isArray(view.members))
-          setSaid({ crew: view.crew ?? null, members: view.members });
-      } catch {
-        // What is on screen stands, and the next moment asks again.
-      }
-    };
     if (!firstIsOver) void read();
-    const stop = pageMoments((moment) => {
+    return pageMoments((moment) => {
       if (moment !== "tick") void read();
     });
-    return () => {
-      live = false;
-      stop();
-    };
-  }, [apiBase, bearer, gameId, firstIsOver, over]);
-  return { ...said, crewIs };
+  }, [read, firstIsOver, over]);
+  const readAgain = useCallback((): void => void read(), [read]);
+  return { ...said, crewIs, readAgain };
 }
