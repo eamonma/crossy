@@ -31,6 +31,8 @@ function person(userId: string, displayName: string): Participant {
   };
 }
 
+const PICTURE = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+
 const JOHNNY = person("johnny", "Johnny");
 const BO = person("bo", "Bo");
 const CY = person("cy", "Cy");
@@ -147,5 +149,30 @@ describe("Roll call on a live TV", () => {
 
     const cy = roll().find((r) => r.name === "Cy");
     expect(cy?.where).not.toBeNull();
+  });
+
+  it("PROTOCOL.md section 4: a person's picture lies over their initial, whose colour and glow the face keeps; a failed one is the initial", () => {
+    const store = seatTv();
+    act(() =>
+      store.receive({ type: "playerConnected", ...BO, avatarUrl: PICTURE }),
+    );
+    const face = (name: string) =>
+      [...host.querySelectorAll(".tv-roll-list .tv-roll-row")]
+        .find((li) => li.querySelector(".tv-roll-name")?.textContent === name)
+        ?.querySelector<HTMLElement>(".tv-roll-face");
+
+    expect(face("Johnny")?.querySelector("img")).toBeNull();
+    const bo = face("Bo");
+    const img = bo?.querySelector("img");
+    expect(img?.getAttribute("src")).toBe(PICTURE);
+    expect(img?.getAttribute("alt")).toBe("");
+    expect(bo?.textContent).toBe("B");
+    expect(bo?.dataset["glow"]).toBeDefined();
+
+    act(() => {
+      img?.dispatchEvent(new Event("error"));
+    });
+    expect(face("Bo")?.querySelector("img")).toBeNull();
+    expect(face("Bo")?.textContent).toBe("B");
   });
 });

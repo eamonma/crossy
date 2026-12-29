@@ -23,6 +23,7 @@ function shown(names: (string | null)[]): FlareShown {
       userId: `u${i}`,
       name,
       color: "#6F66D4",
+      avatarUrl: null,
       cell: 7 + i,
     })),
     until: 5000,
