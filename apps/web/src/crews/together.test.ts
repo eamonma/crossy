@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CrewGames, CrewPuzzleSolved } from "@crossy/protocol";
-import { readAgain, withOlder } from "./together";
+import { readAgain, withOlder, without } from "./together";
 
 const game = (n: number): CrewPuzzleSolved => ({
   gameId: `g${n}`,
@@ -42,4 +42,14 @@ describe("puzzles together", () => {
     );
     expect(readAgain(page([3], "t3"), page([3], "t3")).nextBefore).toBe("t3");
   });
+});
+
+it("a puzzle taken out goes from the list, however far down it was read", () => {
+  const listed = page([5, 4, 3, 2], "before 2");
+  expect(without(listed, "g3").games.map((g) => g.gameId)).toEqual([
+    "g5",
+    "g4",
+    "g2",
+  ]);
+  expect(without(listed, "g3").nextBefore).toBe("before 2");
 });

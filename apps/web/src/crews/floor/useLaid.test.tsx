@@ -1,0 +1,52 @@
+// @vitest-environment happy-dom
+// A crew's laid puzzles while somebody looks at them: read again when they may have changed.
+import { act, useState } from "react";
+import { afterEach, expect, it } from "vitest";
+import type { CrewTiles } from "@crossy/protocol";
+import type { CrewsApi } from "../api";
+import { show } from "../crews.test-util";
+import type { Screen } from "../crews.test-util";
+import { laid } from "./floor.test-util";
+import { useLaid } from "./useLaid";
+
+let screen: Screen | null = null;
+afterEach(async () => {
+  await screen?.close();
+  screen = null;
+});
+
+it("a puzzle laid leaves what is drawn as it is, and one taken out has it drawn anew", async () => {
+  let page: CrewTiles = { ...laid(3), nextBefore: null };
+  const api = {
+    tiles: () => Promise.resolve({ ok: true as const, value: page }),
+  } as unknown as CrewsApi;
+  function Floor() {
+    const [epoch, setEpoch] = useState(0);
+    const { laid: now, gone } = useLaid(api, "c1", String(epoch));
+    return (
+      <>
+        <p>{`${now.tiles.map((tile) => tile.number).join()} gone ${gone}`}</p>
+        <button onClick={() => setEpoch(epoch + 1)}>Again</button>
+      </>
+    );
+  }
+  screen = await show(<Floor />);
+  const says = () => screen!.host.querySelector("p")!.textContent;
+  expect(says()).toBe("3,2,1 gone 0");
+  const four = laid(4);
+  page = { ...four, nextBefore: null };
+  await screen.press("Again");
+  expect(says()).toBe("4,3,2,1 gone 0");
+  // The second is taken out: the third and the fourth are counted one lower.
+  const lower = <T extends { readonly number: number }>(one: T): T =>
+    one.number > 2 ? { ...one, number: one.number - 1 } : one;
+  page = {
+    ...four,
+    stones: four.stones!.filter((one) => one.number !== 2).map(lower),
+    tiles: four.tiles.filter((one) => one.number !== 2).map(lower),
+    nextBefore: null,
+  };
+  await screen.press("Again");
+  await act(async () => undefined);
+  expect(says()).toBe("3,2,1 gone 1");
+});
