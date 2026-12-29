@@ -252,7 +252,7 @@
     <string name="crews_confirm_new_link_yes">Replace link</string>
     <!-- On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then. -->
     <string name="crews_said_left">You left %1$s.</string>
-    <!-- Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. -->
+    <!-- Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page. -->
     <string name="crews_said_stayed">You\'re still in %1$s.</string>
     <!-- Toast on a crew's page after making a crew, or joining by link or invitation. -->
     <string name="crews_said_joined">You\'re in %1$s.</string>

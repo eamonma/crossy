@@ -55,7 +55,7 @@
                 let away = roster.map { AskSample.member($0.id, $0.name, slot: $0.slot) }
                 let clue = rig.clues.across[3]
                 rig.notice.post(.roomCalled(label: clue.spokenName, clue: clue.ref, away: away))
-                rig.notice.hold(true)
+                rig.notice.places.hold(.room("rig"), true, by: .finger)
                 _ = await rig.settled()
                 try save(rig, "called-with-faces-\(light)")
                 rig.notice.post(.asked(name: "Leon Fischer", label: clue.spokenName))

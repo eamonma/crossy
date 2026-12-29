@@ -1,15 +1,13 @@
-// The room's notice: one short line the room says after an action whose own surface has
-// already closed. Ending the game confirms in the facts sheet, which closes; removing someone
-// confirms from the roster menu, which closes; the share card is a share menu row, and the
-// menu closes on the tap; Copy link closes its menu too. So when the request fails, or the
-// link lands on the pasteboard, nothing the person was touching is left to say so. Show on a TV
-// closes itself once its code is accepted, a moment before the TV shows the room. The room
-// says it instead: the room's one transient caption (NoticeCapsule), just under the bar the action came from, for a few seconds, and
-// VoiceOver reads it out in the same beat.
+// What the room says of itself: one short line after an action whose own surface has already closed. Ending the
+// game confirms in the facts sheet, which closes; removing someone confirms from the roster menu, which closes; the
+// share card is a share menu row, and the menu closes on the tap; Copy link closes its menu too. So when the request
+// fails, or the link lands on the pasteboard, nothing the person was touching is left to say so. Show on a TV closes
+// itself once its code is accepted, a moment before the TV shows the room. The clue bar says it instead, which is
+// the room's heading (InPlace/ClueBarSays.swift), for a few seconds, and VoiceOver reads it out in the same beat.
+// A finished room and one that could not open have no clue bar, and say it on paper under the room's own bar.
 //
-// The composition root posts (it owns the REST calls and the pasteboard, AD-2); this file
-// owns the words, how long each stands, and the capsule. One line at a time: a newer notice
-// replaces the standing one and keeps its own clock.
+// The composition root posts (it owns the REST calls and the pasteboard, AD-2); this file owns the words, how long
+// each stands, and where. A newer line takes the place of the one standing and keeps its own time.
 
 import CrossyCopy
 import CrossyDesign
@@ -31,7 +29,7 @@ public enum RoomNotice: Equatable, Sendable {
     /// `label` is the clue's spoken name, "12 Across".
     case flareSent(label: String)
     /// The same, where somebody of the room is away (design/solve/ASKING.md A8): their faces stand beside
-    /// the line, and pressing one asks that person about the clue.
+    /// the words, and pressing one asks that person about the clue.
     case roomCalled(label: String, clue: ClueName, away: [RosterMember])
     /// Somebody was asked (A9). The same words whatever becomes of the question.
     case asked(name: String, label: String)
@@ -80,138 +78,66 @@ public enum RoomNotice: Equatable, Sendable {
         default: return 4
         }
     }
+
+    var isFailure: Bool {
+        switch self {
+        case .endGameFailed, .removeFailed, .shareCardFailed, .joinInFailed: return true
+        default: return false
+        }
+    }
+
+    /// Join in is still there to say why it did nothing. The rest have nothing left that was pressed.
+    func place(in gameId: String) -> Place {
+        if case .joinInFailed = self { return .joinIn(gameId) }
+        return .room(gameId)
+    }
+
+    fileprivate var away: PlaceMessage.Away? {
+        if case .roomCalled(_, let clue, let away) = self { return .init(clue: clue, people: away) }
+        return nil
+    }
 }
 
-@available(iOS 17.0, macOS 14.0, *)
+/// One room's own place among what the app says. What it said is there when the person comes back within its time,
+/// and Undo still works then.
 @MainActor
 @Observable
 public final class RoomNoticeModel {
-    /// The line standing now, or nil.
-    public private(set) var current: RoomNotice?
+    public let places: Places
+    let gameId: String
+    /// The clue bar is on the screen, and says it.
+    var hasBar = false
 
-    @ObservationIgnored private let wait: @MainActor (Double) async -> Void
-    @ObservationIgnored private let announce: @MainActor (String) -> Void
-    @ObservationIgnored private var clearTask: Task<Void, Never>?
-    /// What Undo on the standing line does, and what is done once the line has gone without it.
-    @ObservationIgnored private var undo: (() -> Void)?
-    @ObservationIgnored private var gone: (() -> Void)?
-
-    /// `wait` and `announce` are injected so tests pin the timing and the speech; the
-    /// defaults sleep and post a VoiceOver announcement.
-    public init(
-        wait: (@MainActor (Double) async -> Void)? = nil,
-        announce: @escaping @MainActor (String) -> Void = { text in
-            AccessibilityNotification.Announcement(text).post()
-        }
-    ) {
-        self.wait = wait ?? { try? await Task.sleep(for: .seconds($0)) }
-        self.announce = announce
+    public init(places: Places = Places(), gameId: String = "") {
+        (self.places, self.gameId) = (places, gameId)
     }
 
-    /// Say `notice` now, replacing any standing line, and take it down when its time is up. `gone` is called
-    /// once, as the line goes by any way but Undo.
+    /// `gone` is called once, as the line goes by any way but Undo.
     public func post(_ notice: RoomNotice, undo: (() -> Void)? = nil, gone: (() -> Void)? = nil) {
-        let before = self.gone
-        (self.undo, self.gone) = (undo, gone)
-        current = notice
-        before?()
-        announce(notice.text)
-        time(notice)
+        places.post(
+            notice.text, at: notice.place(in: gameId), isFailure: notice.isFailure, time: .seconds(notice.seconds),
+            away: notice.away, undo: undo, gone: gone)
     }
 
-    /// A finger or the focus is on the line, or has gone from it. Its time starts again then.
-    func hold(_ isHeld: Bool) {
-        guard let current else { return }
-        if isHeld { clearTask?.cancel() } else { time(current) }
-    }
+    /// What stands is over.
+    func dismiss() { places.finish(.room(gameId)) }
 
-    /// Pressed: the line has done what it was for.
-    func dismiss() {
-        clearTask?.cancel()
-        takeDown()
-    }
-
-    /// Undo was pressed on the line.
-    func pressUndo() {
-        let bringBack = undo
-        gone = nil
-        dismiss()
-        bringBack?()
-    }
-
-    private func takeDown() {
-        let before = gone
-        (undo, gone) = (nil, nil)
-        current = nil
-        before?()
-    }
-
-    private func time(_ notice: RoomNotice) {
-        clearTask?.cancel()
-        let wait = wait
-        clearTask = Task { @MainActor [weak self] in
-            await wait(notice.seconds)
-            guard !Task.isCancelled else { return }
-            self?.takeDown()
-        }
-    }
-
-    /// Wait out the standing line's clock (tests).
-    func settle() async {
-        await clearTask?.value
-    }
+    func pressUndo() { places.pressUndo(.room(gameId)) }
 }
 
-/// The capsule under the room's bar. Inert to touch (the capsule passes every tap through), and
-/// it fades in and out on the chrome spring; Reduce Motion keeps only the fade.
-@available(iOS 17.0, macOS 14.0, *)
-struct RoomNoticeLayer: ViewModifier {
+private struct RoomNoticeLayer: ViewModifier {
     let model: RoomNoticeModel
-    let ground: GridGround
-    var onAsk: (RosterMember, ClueName) -> Void = { _, _ in }
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content
-            .overlay(alignment: .top) {
-                if let notice = model.current {
-                    line(notice)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 8)
-                        .transition(
-                            reduceMotion
-                                ? .opacity : .opacity.combined(with: .offset(y: -6)))
-                }
-            }
-            .animation(reduceMotion ? nil : .crossyChrome, value: model.current)
-    }
-
-    @ViewBuilder private func line(_ notice: RoomNotice) -> some View {
-        if case .roomCalled(_, let clue, let away) = notice {
-            CalledLine(text: notice.text, clue: clue, away: away, ground: ground, onHeld: model.hold) {
-                model.dismiss()
-                onAsk($0, clue)
-            }
-        } else if case .askDismissed = notice {
-            UndoLine(
-                text: notice.text, ground: ground, onHeld: model.hold, onUndo: model.pressUndo,
-                onAway: model.dismiss)
-        } else {
-            NoticeCapsule(text: notice.text, ground: ground)
+        content.overlay {
+            HeadingWords(
+                said: model.hasBar ? nil : model.places.heading(inRoom: model.gameId), places: model.places, title: nil)
         }
     }
 }
 
-@available(iOS 17.0, macOS 14.0, *)
 extension View {
-    /// Stand the room's notice under the bar (RoomNoticeLayer). The view it modifies is the
-    /// room's safe-area frame, so the capsule's top edge sits just below the bar. `onAsk` is a press on a
-    /// face beside the line that says the room was called.
-    public func roomNotice(
-        _ model: RoomNoticeModel, ground: GridGround,
-        onAsk: @escaping (RosterMember, ClueName) -> Void = { _, _ in }
-    ) -> some View {
-        modifier(RoomNoticeLayer(model: model, ground: ground, onAsk: onAsk))
-    }
+    /// Where a room with no clue bar on the screen says what it has to: at the top of the room's safe area, just
+    /// under its bar.
+    public func roomNotice(_ model: RoomNoticeModel) -> some View { modifier(RoomNoticeLayer(model: model)) }
 }

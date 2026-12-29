@@ -447,7 +447,8 @@ to invite, no link and nothing to leave. Making a crew at a finish has people in
 {crew}." stands with Undo. The time starts again when the pointer or the keyboard leaves the line. Undo
 sends nothing, so it brings back what a leave and a rejoin would lose: the colour, how long somebody has
 been in the crew, who can remove people, and a crew of one, which would have ended. Opening the crew's
-page or its link meanwhile is Undo too. Each crew that is left has a line and a time of its own.
+page or its link meanwhile is Undo too. Each crew that is left has a line and a time of its own. On an
+iPhone the line is on the crew's picture on Rooms, whose space stays until the page is moved.
 
 - The app sends at once when it may not be there later: the page is hidden or closed, or the reader signs
   out. It also sends before the reader joins or makes a crew, or the limit of twenty would count a crew

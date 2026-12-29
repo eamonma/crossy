@@ -56,15 +56,15 @@
             asks.crews = crews
             port.waits = RoomAsks(muted: false, asks: waits)
             if let landing { asks.land(on: landing) }
-            let notice = RoomNoticeModel(announce: { _ in })
+            let notice = RoomNoticeModel(places: Places(announce: { _ in }), gameId: "rig")
             self.notice = notice
             let asks = asks
             let room = SolveScreen(
                 store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
-                onNotice: { notice.post($0) }
+                notice: notice
             )
             .environment(\.askRoom, asks)
-            .roomNotice(notice, ground: ground) { person, clue in Task { await asks.ask(person, about: clue) } }
+            .roomNotice(notice)
             // Said, not read off the machine, as FinishedRoomRig says it.
             .environment(\._accessibilityReduceMotion, isStill)
             .environment(\.dynamicTypeSize, type)

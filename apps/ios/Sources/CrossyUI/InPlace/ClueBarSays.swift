@@ -1,0 +1,267 @@
+// A room's heading is its clue bar, and what the room has to say is said there. The clue steps aside for the
+// words, in the bar's own glass, and is back at the next key: whoever types has their clue, and an Undo that is
+// still open is small at the end of the bar.
+
+import CrossyCopy
+import CrossyDesign
+import CrossyProtocol
+import SwiftUI
+
+/// Who has the clue bar's words, and what stands small at its end.
+@MainActor
+@Observable
+final class ClueBarState {
+    /// A message has the words.
+    private(set) var isSaying = false
+    /// How much of the bar's end a small message takes.
+    private(set) var tile: CGFloat = 0
+    /// The message stands small, because the person went on with the puzzle.
+    private(set) var isSmall = false
+    /// The clue is under a message that a finger is taking away, and is back before it has gone.
+    @ObservationIgnored private var isLeaving = false
+
+    static let small: CGFloat = 60
+
+    /// The message in the bar is another, or none.
+    func stand(_ said: PlaceMessage?) {
+        (isSmall, isLeaving) = (false, false)
+        tell(said)
+    }
+
+    /// The person pressed a key or took up something else that is said in the bar. Words with nothing to press are
+    /// done; an Undo, or why something failed, stays small. Answers whether the message is over.
+    func goOn(from said: PlaceMessage) -> Bool {
+        guard !isSmall else { return false }
+        guard said.hasUndo || said.isFailure else { return true }
+        isSmall = true
+        tell(said)
+        return false
+    }
+
+    func open(_ said: PlaceMessage) {
+        isSmall = false
+        tell(said)
+    }
+
+    func take(_ said: PlaceMessage, by far: CGFloat) {
+        let leaves = abs(far) >= 60
+        guard leaves != isLeaving else { return }
+        isLeaving = leaves
+        tell(said)
+    }
+
+    private func tell(_ said: PlaceMessage?) {
+        let says = said != nil && !isSmall && !isLeaving
+        let end = said != nil && isSmall ? Self.small + 6 : 0
+        if isSaying != says { isSaying = says }
+        if tile != end { tile = end }
+    }
+}
+
+struct ClueBarSays: View {
+    let places: Places
+    let gameId: String
+    let bar: ClueBarState
+    let slot: CGRect
+    let slotType: SlotTypeScale
+    /// What else stands at the bar's end.
+    var end: CGFloat = 0
+    let onAsk: (RosterMember, ClueName) -> Void
+    @State private var glide = FingerGlide()
+    @Environment(\.gridGround) private var ground
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var ink: Color { Color(rgb: ground.tokens.ink) }
+
+    var body: some View {
+        let now = places.heading(inRoom: gameId)
+        let small = CGRect(
+            x: slot.maxX - 5 - end - ClueBarState.small, y: slot.minY + 5, width: ClueBarState.small,
+            height: slot.height - 10)
+        let frame = bar.isSmall ? small : slot
+        ZStack {
+            if let now {
+                Group { if bar.isSmall { tile(now.said, now.place) } else { words(now.said, now.place) } }
+                    .frame(width: frame.width, height: frame.height)
+                    .contentShape(Rectangle())
+                    .offset(glide.at)
+                    .opacity(1 - min(0.8, abs(glide.at.width) / 300))
+                    .position(x: frame.midX, y: frame.midY)
+                    .id("\(now.said.id) \(bar.isSmall)")
+                    .transition(PlaceTurn.transition(reduceMotion))
+            }
+        }
+        .animation(PlaceTurn.animation(reduceMotion), value: now?.said.id)
+        .animation(PlaceTurn.animation(reduceMotion), value: bar.isSmall)
+        .onChange(of: now?.said.id, initial: true) {
+            glide.put(.zero, presence: 1)
+            bar.stand(now?.said)
+        }
+        .onDisappear { bar.stand(nil) }
+    }
+
+    private func words(_ said: PlaceMessage, _ place: Place) -> some View {
+        HStack(spacing: 0) {
+            Text(verbatim: said.text)
+                .font(PlaceType.clue(slotType)).foregroundStyle(ink)
+                .lineLimit(3).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if said.hasUndo {
+                PlaceUndo(places: places, place: place, font: PlaceType.clue(slotType), text: said.text) {
+                    glide.travelled < 8
+                }
+            } else if let away = said.away {
+                AwayFaces(away: away, slotType: slotType, onFocus: { places.hold(place, $0, by: .focus) }) { person in
+                    guard glide.travelled < 8 else { return }
+                    places.finish(place)
+                    onAsk(person, away.clue)
+                }
+                .layoutPriority(1)
+            }
+        }
+        .padding(.leading, ClueSlotContent.horizontalPadding)
+        .padding(.trailing, said.hasUndo ? 2 : said.away != nil ? 6 : ClueSlotContent.horizontalPadding)
+        .accessibilityElement(children: .contain)
+        .modifier(BarHeld(grab: { grab(place) }, drag: { drag($0, said) }, release: { release($0, said, place) }))
+    }
+
+    private func tile(_ said: PlaceMessage, _ place: Place) -> some View {
+        Button {
+            if said.hasUndo { places.pressUndo(place) } else { bar.open(said) }
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: said.hasUndo ? "arrow.uturn.backward" : "exclamationmark.triangle.fill")
+                if said.hasUndo { Text(verbatim: place.undo) }
+            }
+            .font(PlaceType.tag(slotType))
+            .minimumScaleFactor(0.7).lineLimit(1)
+            .foregroundStyle(ink).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                RoundedRectangle(cornerRadius: 13, style: .continuous).fill(ink.opacity(ground.isDark ? 0.14 : 0.08))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(CrewPressStyle())
+        .accessibilityLabel(Text(verbatim: said.hasUndo ? place.undo : said.text))
+        .accessibilityHint(Text(verbatim: said.hasUndo ? said.text : ""))
+    }
+
+    // MARK: - A finger on the words
+
+    private func grab(_ place: Place) {
+        glide.grab()
+        places.hold(place, true, by: .finger)
+    }
+
+    private func drag(_ by: CGSize, _ said: PlaceMessage) {
+        glide.drag(CGSize(width: by.width, height: 0))
+        bar.take(said, by: by.width)
+    }
+
+    private func release(_ speed: CGSize, _ said: PlaceMessage, _ place: Place) {
+        glide.release()
+        let goes = FingerGlide.throwing(glide.at.width, speed.width)
+        guard abs(goes) > 120 else {
+            places.hold(place, false, by: .finger)
+            bar.take(said, by: 0)
+            return glide.go(to: .zero, presence: 1, speed: speed)
+        }
+        bar.take(said, by: goes)
+        glide.go(
+            to: CGSize(width: (goes > 0 ? 1.2 : -1.2) * slot.width, height: 0), presence: 1, speed: speed, response: 0.4)
+        Task {
+            try? await Task.sleep(for: .milliseconds(260))
+            // Undo pressed on the way, or a newer message, has its own end.
+            if places.said[place]?.id == said.id { places.finish(place) }
+        }
+    }
+}
+
+/// Whoever is away of a room that was just called, beside the words that say so (design/solve/ASKING.md A8), the
+/// most recently here first and as many as fit. Without the line over them and their names, they read as whoever
+/// was called.
+private struct AwayFaces: View {
+    let away: PlaceMessage.Away
+    let slotType: SlotTypeScale
+    let onFocus: (Bool) -> Void
+    let onAsk: (RosterMember) -> Void
+    @AccessibilityFocusState private var focused: String?
+    @Environment(\.gridGround) private var ground
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 1) {
+            Text(verbatim: Copy.asking.menu.people)
+                .font(PlaceType.tag(slotType)).foregroundStyle(ground.crewQuiet)
+                .lineLimit(1)
+                .padding(.trailing, 6)
+            // The words beside them come first: two faces, or one with a longer name.
+            ViewThatFits(in: .horizontal) {
+                ForEach(Array((1...max(1, min(away.people.count, 3))).reversed()), id: \.self) { count in
+                    HStack(spacing: 0) { ForEach(away.people.prefix(count)) { face($0) } }
+                }
+            }
+        }
+        .frame(maxWidth: 210, alignment: .trailing)
+        .onChange(of: focused) { _, on in onFocus(on != nil) }
+    }
+
+    private func face(_ person: RosterMember) -> some View {
+        Button { onAsk(person) } label: {
+            HStack(spacing: 6) {
+                RosterPuckView(member: person.atFullStrength, ground: ground, diameter: 24)
+                Text(verbatim: AskWords.name(person.displayName))
+                    .font(PlaceType.tag(slotType)).foregroundStyle(Color(rgb: ground.tokens.ink))
+                    .lineLimit(1)
+            }
+            .padding(.leading, 4).padding(.trailing, 10).padding(.vertical, 3)
+            .background(ground.turnedPaper, in: Capsule())
+            .padding(.horizontal, 2).padding(.vertical, 7)
+            .contentShape(Rectangle())
+            .padding(.vertical, -7)
+        }
+        .buttonStyle(CrewPressStyle())
+        .accessibilityFocused($focused, equals: person.userId)
+        .accessibilityLabel(
+            Text(
+                verbatim: Copy.asking.menu.person(
+                    name: AskWords.name(person.displayName), label: AskWords.label(away.clue))))
+    }
+}
+
+/// A finger on the words: down stops their time and their motion, and up lets go at the finger's own speed.
+private struct BarHeld: ViewModifier {
+    let grab: () -> Void
+    let drag: (CGSize) -> Void
+    let release: (CGSize) -> Void
+    /// It resets on a system cancel too, where a gesture's end never runs.
+    @GestureState private var isDown = false
+    @State private var wasDown = false
+
+    func body(content: Content) -> some View {
+        content
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .updating($isDown) { _, down, _ in down = true }
+                    .onChanged { value in
+                        if !wasDown {
+                            wasDown = true
+                            grab()
+                        }
+                        drag(value.translation)
+                    }
+                    .onEnded { value in
+                        wasDown = false
+                        release(value.velocity)
+                    }
+            )
+            .onChange(of: isDown) { _, down in
+                guard !down else { return }
+                // The gesture's own end comes first where there is one.
+                Task { @MainActor in
+                    guard wasDown else { return }
+                    wasDown = false
+                    release(.zero)
+                }
+            }
+    }
+}

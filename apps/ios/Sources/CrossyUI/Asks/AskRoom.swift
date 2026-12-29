@@ -1,5 +1,5 @@
 // Asking, and being asked, in one room (design/solve/ASKING.md). The composition root makes one for each
-// room it opens and hands it down, so the solve screen, the room's quiet line and a pressed notification all
+// room it opens and hands it down, so the solve screen, what the room says and a pressed notification all
 // speak to the same one. It asks the server through a port and never says anything of the person asked: a
 // `204` is one quiet line, and there is no state between the press and that line (A9, A22).
 
@@ -45,7 +45,7 @@ public final class AskRoomModel {
     private(set) var book = AskBook()
     private(set) var line = AskLine()
 
-    /// The room's quiet line.
+    /// What the room says, in its clue bar.
     @ObservationIgnored public var say: (RoomNotice) -> Void = { _ in }
     /// Something of the room's was muted, unmuted or read, for home to have as well.
     @ObservationIgnored public var onMuted: (Bool) -> Void = { _ in }
@@ -94,7 +94,7 @@ public final class AskRoomModel {
         self.clock = clock
     }
 
-    /// The room's one line, which has the Undo.
+    /// The room's own place, which has the Undo.
     public func stand(in notice: RoomNoticeModel) {
         self.notice = notice
         say = { [weak notice] in notice?.post($0) }
@@ -204,13 +204,11 @@ public final class AskRoomModel {
         guard let notice else { return sendDismissed() }
         notice.post(
             .askDismissed(label: AskWords.label(clue)), undo: { [weak self] in self?.bringBack() },
-            // The room's own to finish, whatever becomes of the screen.
+            // The room's own to finish, though its screen may have gone.
             gone: { self.commitDismissed(clue, askedAt: time) })
     }
 
     /// Undo: everything as it was.
-    func undo() { if held != nil { notice?.pressUndo() } }
-
     private func bringBack() {
         guard let held else { return }
         self.held = nil
@@ -221,17 +219,15 @@ public final class AskRoomModel {
         onDismissed(held.clue, held.before)
     }
 
-    /// The room is left, or the app goes out of sight and may not be back: nothing is left to undo.
+    /// The app goes out of sight and may not be back, or the puzzle is over: nothing is left to undo.
     func sendDismissed() {
         guard let held else { return }
         guard let notice else { return commitDismissed(held.clue, askedAt: held.askedAt) }
         notice.dismiss()
     }
 
-    func leave() {
-        stand(on: nil)
-        sendDismissed()
-    }
+    /// The room is left. What was dismissed in it can still be undone, by whoever comes back in time.
+    func leave() { stand(on: nil) }
 
     private func commitDismissed(_ clue: ClueName, askedAt: String) {
         guard held?.clue == clue, held?.askedAt == askedAt else { return }
@@ -249,6 +245,12 @@ public final class AskRoomModel {
 
     /// The server did not hear of that one, so it is there at the next read.
     public func release(dismissed clue: ClueName) { dismissals[clue] = nil }
+
+    /// Undone, or not heard, by this room as it was before the reader left it and came back.
+    public func follow(_ clue: ClueName, dismissedAt askedAt: String?) async {
+        dismissals[clue] = askedAt
+        await refresh()
+    }
 
     // MARK: - The line
 

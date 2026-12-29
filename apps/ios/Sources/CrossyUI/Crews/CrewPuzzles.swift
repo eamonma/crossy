@@ -91,27 +91,21 @@ extension CrewsModel {
         }
     }
 
-    /// Say over the tabs what became of a puzzle, with Undo where the reader's own press put it there.
+    /// Say what became of a puzzle whose own control has gone, with Undo where the reader's own press put it there.
     func say(_ join: PuzzleJoin, of puzzle: CrewPuzzle, meant crew: CrewBrief) {
         guard let text = CrewWords.said(join, of: puzzle.name, meant: crew, you: you) else { return }
         switch join {
         case .joined(let crew) where crew.canRemovePuzzle:
-            say(text, as: .plain, puzzle: .init(puzzle: puzzle, crewId: crew.crewId))
-        case .joined, .first, .was, .unknown: say(text, as: .plain)
-        case .not, .failed: say(text, as: .failure)
+            say(text) { [weak self] in Task { await self?.undoAdding(puzzle, to: crew.crewId) } }
+        case .joined, .first, .was, .unknown: say(text)
+        case .not, .failed: say(text, isFailure: true)
         }
     }
 
-    /// Undo was pressed on a line.
-    func undo(_ message: CrewMessage) async {
-        if let id = message.undo { return await undo(id) }
-        guard let added = message.added else { return }
-        dismissMessage()
-        let failure = await takeOut(added.puzzle.gameId, of: added.crewId)
-        let name = added.puzzle.name
-        say(
-            failure == nil ? Copy.crews.said.puzzleRemoved(puzzle: name) : Copy.crews.error.removePuzzle(puzzle: name),
-            as: failure == nil ? .plain : .failure)
+    private func undoAdding(_ puzzle: CrewPuzzle, to crewId: String) async {
+        let failure = await takeOut(puzzle.gameId, of: crewId)
+        let words = failure == nil ? Copy.crews.said.puzzleRemoved : Copy.crews.error.removePuzzle
+        say(words(puzzle.name), isFailure: failure != nil)
         await reload()
     }
 }

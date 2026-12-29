@@ -28,8 +28,7 @@ struct NoticePaper: ViewModifier {
     }
 }
 
-/// The room's one short caption: what an action came to under the bar (RoomNotice), and a passed vote's
-/// "Checking…" and "{n} to fix" above the clue. Every tap goes through to the board.
+/// A room's one short caption: a passed vote's "Checking…" and "{n} to fix" above the clue. Every tap goes through to the board.
 @available(iOS 17.0, macOS 14.0, *)
 struct NoticeCapsule: View {
     let text: String

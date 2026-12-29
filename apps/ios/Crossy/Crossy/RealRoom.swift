@@ -37,8 +37,9 @@ final class RealRoom {
     let screens: ScreensModel
     let chrome = RoomChromeModel()
     /// The room's notice (RoomNotice): what a host action that failed after its sheet or menu
-    /// closed says, under the bar, and the Copy link confirmation. RealRoomView stands it.
-    let notice = RoomNoticeModel()
+    /// closed says, in the clue bar, and the Copy link confirmation. The places are the app's, so that what
+    /// this room said is there when the person comes back to it within its time.
+    let notice: RoomNoticeModel
     /// Asking one person about one clue, and being asked (PROTOCOL.md section 12h).
     let asks: AskRoomModel
 
@@ -159,9 +160,11 @@ final class RealRoom {
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default },
         swipeTuning: @escaping () -> SwipeTuning = { .standard },
         outlinedMarks: @escaping () -> Bool = { false },
-        makesRoom: @escaping () -> Bool = { true }
+        makesRoom: @escaping () -> Bool = { true },
+        places: Places? = nil
     ) {
         self.gameId = gameId
+        notice = RoomNoticeModel(places: places ?? Places(), gameId: gameId)
         self.sessionBaseURL = sessionBaseURL
         self.tokenProvider = tokenProvider
         self.navigationPrefs = navigationPrefs

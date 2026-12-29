@@ -180,7 +180,6 @@ final class CrewsWalk: XCTestCase {
         misses("Open Sunday crew two")
         still("55-rooms-left")
         press("Undo")
-        sees("You're still in Sunday crew two.")
         XCTAssertTrue(button("Open Sunday crew two").exists)
     }
 
