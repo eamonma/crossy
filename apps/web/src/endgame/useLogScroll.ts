@@ -230,13 +230,15 @@ function makeLog(
     owed = room > 1 ? el.scrollTop : null;
     hand();
   };
-  /** The log is where the page is: under the hand, or on its finished board. */
+  /** The log is where the page is: under the hand, or on its finished board. A hand that has the log on its
+   * last row, on the line or risen, holds it there, since it may yet go back up. */
   const follow = () => {
     const at = box()?.scrollTop ?? 0;
-    inLog = at < p.last - 0.5;
+    inLog =
+      at < p.last - 0.5 || (at <= p.home + 0.5 && !engine.atRestOnFinish());
     if (inLog) engine.dragTo(rowAt(p, at));
     else if (!engine.atRestOnFinish()) {
-      // The hand has brought the log to its end, and the room with it. Going on past it is no part of that.
+      // The hand has gone on past the end of the log, which leaves the room there. The rest is only a page.
       engine.dragTo(p.stops.length - 1);
       engine.release(false);
     }
@@ -281,7 +283,9 @@ function makeLog(
       });
       return quiet();
     }
-    engine.release();
+    // On a row already, it stands there at once.
+    const y = rowAt(p, at);
+    engine.release(Math.abs(y - Math.round(y)) > 0.02);
     by = "player";
     loose = false;
     last = want(engine.frame());

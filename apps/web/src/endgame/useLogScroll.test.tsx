@@ -136,6 +136,11 @@ beforeEach(async () => {
   document.body.append(host);
   root = createRoot(host);
   await draw(0);
+  // A smooth scroll that the page asks for itself is there by the next frame.
+  Object.assign(page(), {
+    scrollTo: (to: { top: number }) =>
+      requestAnimationFrame(() => scrollTo(to.top)),
+  });
   // The finished board, at rest.
   run(2);
   expect(engine.atRestOnFinish()).toBe(true);
@@ -245,5 +250,59 @@ describe("a hand", () => {
     run(1);
     expect(kinds().filter((k) => k !== "scrub")).toEqual(["release"]);
     expect(engine.handle.row).toBe(engine.rows.length - 3);
+  });
+
+  // Play on its last row, holding the finished board, with what follows the finish under it.
+  const playToTheEnd = async () => {
+    follows = 300;
+    await draw(1);
+    run(1);
+    const end = engine.rows.length - 1;
+    engine.handle.seek(end - 1, false);
+    engine.handle.play();
+    for (let i = 0; i < 3000 && engine.frame().y < end; i++) run(1 / 60);
+    // Long enough for the last row to have come down to the line, and well within the hold.
+    run(1);
+    expect(engine.handle.state).toBe("playing");
+    expect(engine.frame().y).toBe(end);
+    return end;
+  };
+
+  it("that meets play on its last row and goes back up is one hand", async () => {
+    const end = await playToTheEnd();
+    fire("wheel", { deltaY: -120 });
+    expect(touches).toEqual([{ kind: "scrub", row: end }]);
+    run(0.05);
+    const from = page().scrollTop;
+    scrollTo(from - ROW);
+    scrollTo(from - 2 * ROW);
+    run(1);
+    expect(kinds().filter((k) => k !== "scrub")).toEqual(["release"]);
+    expect(engine.handle.row).toBe(end - 2);
+  });
+
+  it("that meets play on its last row and goes on down is one hand, and the board is finished at once", async () => {
+    const end = await playToTheEnd();
+    fire("wheel", { deltaY: 120 });
+    run(0.05);
+    // Past where Finished board rests: into what follows it.
+    scrollTo(parseFloat(page().style.getPropertyValue("--home")) + ROW);
+    expect(engine.atRestOnFinish()).toBe(true);
+    run(1);
+    expect(touches).toEqual([
+      { kind: "scrub", row: end },
+      { kind: "release", row: end, state: "paused" },
+    ]);
+  });
+
+  it("that meets play on its last row and moves nothing is one hand", async () => {
+    const end = await playToTheEnd();
+    fire("wheel", { deltaY: 20 });
+    run(1.5);
+    expect(touches).toEqual([
+      { kind: "scrub", row: end },
+      { kind: "release", row: end, state: "paused" },
+    ]);
+    expect(engine.atRestOnFinish()).toBe(true);
   });
 });

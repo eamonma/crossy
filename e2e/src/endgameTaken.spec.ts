@@ -36,29 +36,43 @@ const state = (page: Page) =>
     };
   });
 
-/** Wait for the play on this page to come to that moment. Looked for every frame, since each is short. The
- * end is within `near` pixels of the last row: a page that follows a TV and runs behind is taken to the
- * finish without playing the last of the way. */
-const reach = (page: Page, moment: Moment, near = 2): Promise<unknown> =>
-  page.waitForFunction(
-    ({ m, near }) => {
-      const log = document.querySelector<HTMLElement>(".ec-page")!;
-      if (document.querySelector(".er-board[data-playing]") === null)
-        return false;
-      const last = Array.from(log.querySelectorAll<HTMLElement>(".ec-row")).at(
-        -1,
-      )!;
-      const tick = log.querySelector(".ec-tick")!.getBoundingClientRect();
-      const row = last.getBoundingClientRect();
-      // The last row stands on the line, or above it where the page can go no further.
-      const over = row.top - tick.top < near;
-      if (m === "start") return log.scrollTop < 1;
-      if (m === "end") return over;
-      return log.scrollTop > 60 && row.top - tick.top > 60;
-    },
-    { m: moment, near },
-    { polling: "raf", timeout: 60_000 },
-  );
+/** Whether this page has played since it was last asked to forget. */
+type Seen = { __played?: boolean };
+const forget = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    (window as unknown as Seen).__played = false;
+  });
+
+/** Wait for the play on this page to come to that moment, and say whether it did. Looked for every frame, since
+ * each is short. The end is within `near` pixels of the last row. A page that follows a TV and runs behind is
+ * taken to the finish without playing the last of the way: that play had no such moment. */
+const reach = (page: Page, moment: Moment, near = 2): Promise<boolean> =>
+  page
+    .waitForFunction(
+      ({ m, near }) => {
+        const log = document.querySelector<HTMLElement>(".ec-page")!;
+        const seen = window as unknown as Seen;
+        if (document.querySelector(".er-board[data-playing]") === null)
+          return seen.__played === true && log.hasAttribute("data-at-end")
+            ? "missed"
+            : false;
+        seen.__played = true;
+        const last = Array.from(
+          log.querySelectorAll<HTMLElement>(".ec-row"),
+        ).at(-1)!;
+        const tick = log.querySelector(".ec-tick")!.getBoundingClientRect();
+        const row = last.getBoundingClientRect();
+        // The last row stands on the line, or above it where the page can go no further.
+        const over = row.top - tick.top < near;
+        if (m === "start") return log.scrollTop < 1;
+        if (m === "end") return over;
+        return log.scrollTop > 60 && row.top - tick.top > 60;
+      },
+      { m: moment, near },
+      { polling: "raf", timeout: 60_000 },
+    )
+    .then((found) => found.jsonValue())
+    .then((found) => found !== "missed");
 
 /** The middle of the log, and the pointer over it. */
 async function overLog(page: Page): Promise<{ x: number; y: number }> {
@@ -145,7 +159,7 @@ test.describe("on one page", () => {
         if (name === "Page Up")
           await page.locator(".ec-page").evaluate((el) => el.focus());
         await page.keyboard.press("Space");
-        await reach(page, moment);
+        expect(await reach(page, moment)).toBe(true);
         await act(page, at);
         await expect
           .poll(async () => (await state(page)).playing, {
@@ -171,8 +185,11 @@ test.describe("in a room with a TV", () => {
     await harness.start();
     browser = await launchBrowser(["--disable-audio-output"]);
   });
+  // A room left open goes on playing, and takes time from the next.
+  test.afterEach(async () => {
+    for (const c of contexts.splice(0)) await c.close().catch(() => undefined);
+  });
   test.afterAll(async () => {
-    for (const c of contexts) await c.close().catch(() => undefined);
     await browser?.close();
     await harness?.stop();
   });
@@ -259,18 +276,25 @@ test.describe("in a room with a TV", () => {
 
     for (const [name, act] of Object.entries(HANDS))
       for (const moment of MOMENTS) {
-        // Everybody at the finish, and for the end back one moment, since play from there is short.
-        await expect(async () => {
-          if (!(await state(ada)).end) await ada.keyboard.press("ArrowRight");
-          await frames(ada, 30);
-          expect((await state(ada)).end).toBe(true);
-        }).toPass();
-        if (moment === "end") await ada.keyboard.press("ArrowLeft");
-        await atRest(bo, async () => (await state(bo)).at);
-        await heard();
-        await ada.locator(".er-play").click();
-        await expect(mover).toHaveText("Ada pressed play");
-        await reach(bo, moment, 110);
+        const play = async (): Promise<boolean> => {
+          // Everybody at the finish, and for the end back one moment, since play from there is short.
+          await expect(async () => {
+            if (!(await state(ada)).end) await ada.keyboard.press("ArrowRight");
+            await frames(ada, 30);
+            expect((await state(ada)).end).toBe(true);
+          }).toPass();
+          if (moment === "end") await ada.keyboard.press("ArrowLeft");
+          await atRest(bo, async () => (await state(bo)).at);
+          await heard();
+          await forget(bo);
+          await ada.locator(".er-play").click();
+          await expect(mover).toHaveText("Ada pressed play");
+          return reach(bo, moment, 110);
+        };
+        // A play whose moment Bo's page was carried past is no try at all.
+        let came = await play();
+        for (let again = 0; !came && again < 4; again += 1) came = await play();
+        expect(came, `${name}, ${moment}`).toBe(true);
         await act(bo, at);
         const says =
           name === "a step key" ? "Bo paused" : "Bo moved the replay";
