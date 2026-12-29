@@ -1,6 +1,7 @@
 package crossy.ui.crews
 
 import crossy.crews.NamedPerson
+import crossy.protocol.BoardFilled
 import crossy.protocol.APIErrorCode
 import crossy.protocol.CrewInvitations
 import crossy.protocol.CrewName
@@ -111,6 +112,18 @@ class CrewWordsTests {
             CrewWords.say(Sample.puzzle("p", here = listOf("maya", "priya")), "priya").line,
         )
         assertEquals("Loose Change is in progress.", CrewWords.pageLine(Sample.crew(on = listOf(Sample.on(here = null))), "priya", true))
+    }
+
+    @Test
+    fun `an invitation ends on how full the board is, where that is known, PROTOCOL 12d`() {
+        fun line(filled: BoardFilled?) = CrewWords.say(Sample.puzzle("p", here = listOf("maya"), filled = filled), "priya").line
+        val before = "For Sunday crew. Maya Lindqvist is solving now."
+        assertEquals(before, line(null))
+        val said = listOf(
+            "About a quarter filled in.", "About a third filled in.", "About half filled in.", "About two thirds filled in.",
+            "About three quarters filled in.", "Nearly done.",
+        )
+        assertEquals(said.map { "$before $it" }, BoardFilled.entries.map(::line))
     }
 
     @Test

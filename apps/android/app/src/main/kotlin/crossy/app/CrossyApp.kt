@@ -179,6 +179,7 @@ import crossy.ui.crews.NextGame
 import crossy.ui.crews.NotificationAskSheet
 import crossy.ui.crews.NotificationReason
 import crossy.ui.crews.hasChoice
+import crossy.ui.crews.rememberCrewInvite
 import crossy.ui.floor.CrewFloorScreen
 import crossy.ui.floor.FloorStage
 import crossy.ui.plan.LocalPageFoot
@@ -1915,7 +1916,7 @@ private fun RoomHost(
     LaunchedEffect(notices, lastPuzzle) {
         if (lastPuzzle == null) return@LaunchedEffect
         delay(900)
-        notices.post(RoomNotice.lastPuzzle(lastPuzzle))
+        notices.post(RoomNotice.ofCrews(lastPuzzle))
     }
     val roomAsks = rememberRoomAsks(session, gameId, scope, notices, asks, crews, isGuest, askedAbout)
     // The room's TV switches (PROTOCOL.md §9b) while it is being solved, null otherwise: a narrow
@@ -1925,6 +1926,10 @@ private fun RoomHost(
             .map { if (it.status == crossy.protocol.GameStatus.ONGOING) it.screenOptions else null }
             .distinctUntilChanged()
     }.collectAsState(initial = null)
+    // Inviting a crew while the puzzle is being solved (PROTOCOL.md §12d), from the share sheet.
+    val crewInvite = rememberCrewInvite(crewFinish, store, puzzle, isOut = { kicked || refused != null }) { notices.post(RoomNotice.ofCrews(it)) }
+    // The room's crew as it is now, for the finish and for a change of colour.
+    val crewNow = if (crewInvite == null) crew else crewInvite.crew?.brief
     // The room's TVs and Show on a TV (PROTOCOL.md §12b): the share sheet lists them with
     // Disconnect and opens the camera sheet. Null for the demo room, which has no game to show.
     val screens = remember(gameId) {
@@ -2045,11 +2050,11 @@ private fun RoomHost(
             swipeTuning = navPrefs.swipeSensitivity.tuning,
             markStyle = navPrefs.boardMarkStyle,
             makesRoom = navPrefs.makesRoom,
-            around = remember(gameId, crew, session, landing) {
+            around = remember(gameId, crewNow, session, landing) {
                 // Somebody who came for a clue is shown the board it is on.
-                gameId?.let { AroundRoom(opensAs = it.takeIf { landing == null && askedAbout == null }, colours = roomColours(session.api, it, crew)) }
+                gameId?.let { AroundRoom(opensAs = it.takeIf { landing == null && askedAbout == null }, colours = roomColours(session.api, it, crewNow)) }
             },
-            crewFinish = crewFinish,
+            crewFinish = remember(crewFinish, crewInvite?.crew) { crewFinish?.of(crewInvite?.crew) },
             landing = landing,
             me = selfUserId,
             endingUnsaid = ending == GameEnding.Unsaid,
@@ -2208,6 +2213,7 @@ private fun RoomHost(
             onDismiss = { shareOpen = false },
             screens = screens,
             onShowOnTv = { tvSheetOpen = true },
+            crews = crewInvite,
         )
     }
     // Show on a TV: the camera sheet, its six squares in two threes. It closes itself once the code

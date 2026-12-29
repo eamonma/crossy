@@ -6,6 +6,7 @@ package crossy.app
 
 import crossy.protocol.APIErrorCode
 import crossy.protocol.AddPeopleRequest
+import crossy.protocol.BoardFilled
 import crossy.protocol.Crew
 import crossy.protocol.CrewAndPuzzle
 import crossy.protocol.PuzzleIn
@@ -53,8 +54,12 @@ import kotlinx.coroutines.withContext
 
 /** [state]: empty, none, one, three, unnamed, question, solved, passed, quiet, arriving, making, slop (two crews
  *  have a puzzle being made and nobody was invited). [count]: how many
- *  are in the first crew. [laid]: how many puzzles lie round its table. [name]: null for the usual, "none" for no name, "long" for 40 characters. */
-internal class FixtureCrews(private val state: String, count: Int = 4, name: String? = null, hardNames: Boolean = false, private val laid: Int = 0) : CrewsPort {
+ *  are in the first crew. [laid]: how many puzzles lie round its table. [name]: null for the usual, "none" for no name, "long" for 40 characters.
+ *  [filled]: how full the board of an invitation's puzzle is. [shows]: how many of the three crews there are. */
+internal class FixtureCrews(
+    private val state: String, count: Int = 4, name: String? = null, hardNames: Boolean = false, private val laid: Int = 0,
+    private val filled: BoardFilled? = null, shows: Int = 3,
+) : CrewsPort {
     private val ids = listOf("maya", "theo", "priya", "lena", "jun", "bea", "sam", "ines", "ravi", "wes", "dot")
     private val names =
         if (hardNames) listOf(
@@ -101,7 +106,7 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
 
     private fun asker(i: Int) = Invitation.Asker(ids[i], names[i], inCrew = true)
     private fun puzzle(id: String, crew: Crew, title: String, by: Int, vararg here: String) =
-        Invitation(id, time(0.1), asker(by), crew.brief, null, Invitation.Puzzle(face("g-$id", title), here.toList()))
+        Invitation(id, time(0.1), asker(by), crew.brief, null, Invitation.Puzzle(face("g-$id", title), here.toList(), filled))
 
     init {
         val called = when (name) {
@@ -113,7 +118,7 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
         val lunch = crew("lunch", "Lunch minis", people(7, 4), solved = 26.0)
         val plain = crew("plain", null, people(1, 2, 3), solved = 190.0)
         if (state != "empty") {
-            crewList = listOf(sun, lunch, plain)
+            crewList = listOf(sun, lunch, plain).take(shows)
             val first = puzzle("p1", sun, "Loose Change", 0, "maya", "priya")
             val asking = CrewBrief("asking", null, listOf(person(8), person(9), person(10), me.copy(joinedAt = null, asked = true)))
             val question = Invitation("q1", time(0.3), asker(8), asking, null, Invitation.ToCrew)
@@ -213,7 +218,7 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
     private val puzzles = HashMap<String, String>()
     private val takenOut = HashSet<String>()
 
-    /** How a press to add a puzzle goes: one, first (another crew was before), not, or no answer at all. */
+    /** How a press to add a puzzle or invite a crew goes: one, first (another crew was before), not, busy, or offline. */
     var adds: String = "one"
 
     /** A puzzle in no crew joins this one. */
@@ -222,7 +227,7 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
         val first = if (adds == "first") crewList.firstOrNull { it.crewId != crew.crewId } else null
         val has = crewList.firstOrNull { it.crewId == puzzles[gameId] } ?: first ?: crew
         puzzles[gameId] = has.crewId
-        return PuzzleIn.InCrew(RoomCrew(has.brief, canRemovePuzzle = true))
+        return PuzzleIn.InCrew(RoomCrew(has.brief, mayRemove))
     }
 
     override suspend fun removePuzzle(gameId: String, crewId: String) = soon {
@@ -231,8 +236,23 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
         Unit
     }
 
+    /** The reader may take the room's puzzle out of its crew. */
+    var mayRemove = true
+
+    /** A room whose puzzle is the first crew's already. */
+    fun has(gameId: String): RoomCrew = RoomCrew(sunday, mayRemove).also { puzzles[gameId] = it.crewId }
+
+    /** The presses to add a puzzle and to invite a crew to one go alike. */
+    override suspend fun inviteCrew(gameId: String, crewId: String): CrewsAnswer<CrewAndPuzzle> {
+        delay(250)
+        if (adds == "offline") return CrewsAnswer.Failed(CrewsFailure(CrewsFailure.Why.Offline))
+        if (adds == "busy") return CrewsAnswer.Failed(CrewsFailure(CrewsFailure.Why.Busy))
+        val crew = crewList.first { it.crewId == crewId }
+        return CrewsAnswer.Got(CrewAndPuzzle(crew, put(gameId, crew)))
+    }
+
     override suspend fun room(gameId: String) =
-        soon { CrewRoom(crewList.firstOrNull { it.crewId == puzzles[gameId] }?.let { RoomCrew(it.brief, canRemovePuzzle = true) }) }
+        soon { CrewRoom(crewList.firstOrNull { it.crewId == puzzles[gameId] }?.let { RoomCrew(it.brief, mayRemove) }) }
 
     override suspend fun addPeople(crewId: String, body: AddPeopleRequest): CrewsAnswer<CrewAndPuzzle> {
         delay(250)
