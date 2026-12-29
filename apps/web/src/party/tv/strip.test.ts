@@ -178,10 +178,34 @@ describe("strip: how each face is lit", () => {
 describe("the screening's cast key", () => {
   it("every member, here or gone, in room order, never the TV or a watcher; each by name, whole, and initial", () => {
     expect(castOf([TV, ADA, BO, CY, DEE], "tv")).toEqual([
-      { userId: "ada", name: "Ada Lovelace", initial: "A", color: "#e5484d" },
-      { userId: "bo", name: "Bo", initial: "B", color: "#e5484d" },
-      { userId: "cy", name: "Cy", initial: "C", color: "#e5484d" },
+      {
+        userId: "ada",
+        name: "Ada Lovelace",
+        initial: "A",
+        color: "#e5484d",
+        avatarUrl: null,
+      },
+      {
+        userId: "bo",
+        name: "Bo",
+        initial: "B",
+        color: "#e5484d",
+        avatarUrl: null,
+      },
+      {
+        userId: "cy",
+        name: "Cy",
+        initial: "C",
+        color: "#e5484d",
+        avatarUrl: null,
+      },
     ]);
+  });
+
+  it("carries each person's picture as the room sent it (PROTOCOL.md section 4)", () => {
+    const [ada, bo] = castOf([{ ...ADA, avatarUrl: "x:ada" }, BO], null);
+    expect(ada?.avatarUrl).toBe("x:ada");
+    expect(bo?.avatarUrl).toBeNull();
   });
 
   it("an initial is upper-cased in ASCII only (INV-1)", () => {

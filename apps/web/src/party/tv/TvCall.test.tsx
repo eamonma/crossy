@@ -26,6 +26,7 @@ function call(names: [string, string, number][]): FlareShown {
       userId,
       name,
       color: "#000000",
+      avatarUrl: null,
       cell,
     })),
     until: 8000,

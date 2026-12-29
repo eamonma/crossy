@@ -21,11 +21,16 @@ import { fixturePuzzle } from "./fixture";
 
 const puzzle = fixturePuzzle();
 
+const GIF =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+/** Pictures by person, as the room sends them. */
+const pictures: Record<string, string> = { jun: GIF };
+
 function board(): Board {
   const person = (userId: string, displayName: string, color: string) => ({
     userId,
     displayName,
-    avatarUrl: null,
+    avatarUrl: pictures[userId] ?? null,
     color,
     role: "solver" as const,
     connected: true,
@@ -147,6 +152,36 @@ describe("F11 the line", () => {
       Copy.solve.clueTag({ number: 4, direction: "across" }),
     );
     expect(text).toContain("Harbor sight at dawn");
+  });
+});
+
+describe("F11 the caller's face", () => {
+  const faces = () => [
+    ...line()!.querySelectorAll<HTMLElement>("[aria-hidden] > span"),
+  ];
+
+  it("F11: a caller's picture lies over their initial on their colour; no picture is the initial", () => {
+    flare("mara", 8, "across");
+    flare("jun", 9, "across");
+    const [mara, jun] = faces();
+    expect(mara?.textContent).toBe("M");
+    expect(mara?.querySelector("img")).toBeNull();
+    const img = jun?.querySelector("img");
+    expect(img?.getAttribute("src")).toBe(GIF);
+    expect(img?.getAttribute("alt")).toBe("");
+    expect(jun?.textContent).toBe("J");
+    expect(jun?.style.background).not.toBe("");
+    // The line still says who in words, so the picture is never the only name.
+    expect(line()!.textContent).toContain("Mara and Jun are here");
+  });
+
+  it("PROTOCOL.md section 4: a picture that fails is the initial", () => {
+    flare("jun", 9, "across");
+    act(() => {
+      faces()[0]!.querySelector("img")!.dispatchEvent(new Event("error"));
+    });
+    expect(faces()[0]!.querySelector("img")).toBeNull();
+    expect(faces()[0]!.textContent).toBe("J");
   });
 });
 

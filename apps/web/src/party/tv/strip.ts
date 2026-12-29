@@ -84,6 +84,7 @@ export interface CastMember {
   readonly initial: string;
   /** The wire colour; the view lifts it for the TV (tvColor.ts). */
   readonly color: string;
+  readonly avatarUrl: string | null;
 }
 
 /** Everyone in the room's replay: every member, here or gone, in room order; never the TV's own
@@ -97,6 +98,7 @@ export function castOf(
     name: p.displayName,
     initial: initialOf(p.displayName),
     color: p.color,
+    avatarUrl: p.avatarUrl,
   }));
 }
 

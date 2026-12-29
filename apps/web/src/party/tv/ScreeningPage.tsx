@@ -17,6 +17,7 @@ import { Copy } from "@crossy/copy/web";
 import type { Puzzle } from "../../domain/types";
 import { formatDuration } from "../../ui/gameTime";
 import { ClueText } from "../../ui/ClueText";
+import { FacePhoto } from "../../ui/FacePhoto";
 import { Logo } from "../../ui/primitives";
 import type { ScreenPlayer, ScreenSnapshot } from "../follower/screen";
 import {
@@ -232,7 +233,12 @@ function CastKey({
             }
           >
             <span className="tv-cast-face" aria-hidden>
-              {form === "faces" ? m.initial : null}
+              {form === "faces" && (
+                <>
+                  {m.initial}
+                  <FacePhoto avatarUrl={m.avatarUrl} />
+                </>
+              )}
             </span>
             <span className="tv-cast-name">{m.name}</span>
           </li>

@@ -1016,6 +1016,7 @@
   align-items: center;
 }
 .tv-roll-face {
+  position: relative;
   display: grid;
   place-items: center;
   width: calc(var(--u) * 4.4);
@@ -1030,6 +1031,17 @@
   transition:
     box-shadow 1200ms ease-out,
     opacity 1200ms ease-out;
+}
+/* A picture leaves a rim of its person's colour round it, wide enough to read from a sofa once the
+   glow is out. */
+.tv-roll-face img,
+.tv-cast-face img {
+  position: absolute;
+  inset: 9%;
+  width: 82%;
+  height: 82%;
+  border-radius: 999px;
+  object-fit: cover;
 }
 .tv-roll-row[data-slim] .tv-roll-face {
   justify-self: center;
@@ -1055,6 +1067,9 @@
   background: transparent;
   color: var(--who);
   border: calc(var(--u) * 0.2) dashed var(--who);
+}
+.tv-roll-face[data-glow="undecided"] img {
+  display: none;
 }
 /* roll.ts counts these lines (nameLines). */
 .tv-roll-meta {
@@ -1722,6 +1737,7 @@
   min-width: 0;
 }
 .tv-cast-face {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
