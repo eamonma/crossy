@@ -71,6 +71,23 @@ final class AskWireTests: XCTestCase {
         }
     }
 
+    func test_A26_dismissedVectors_everyCase() throws {
+        let file = try XCTUnwrap(json("standing.json") as? [String: Any])
+        let cases = try XCTUnwrap(file["dismissed"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 6)
+        for one in cases {
+            let name = try XCTUnwrap(one["name"] as? String)
+            let given = try XCTUnwrap(one["given"] as? [String: Any], name)
+            let ask = ClueAsk(
+                clue: ClueName(number: 1, direction: .across), text: "",
+                by: Asker(userId: "u1", name: nil, avatarUrl: nil, slot: nil),
+                askedAt: try XCTUnwrap(given["askedAt"] as? String),
+                wasFilled: try XCTUnwrap(given["wasFilled"] as? Bool))
+            let gone = ask.isGone(dismissed: try XCTUnwrap(given["dismissed"] as? String))
+            XCTAssertEqual(gone, (one["then"] as? [String: Any])?["gone"] as? Bool, name)
+        }
+    }
+
     // MARK: - notification.json
 
     func test_notificationVectors_read_everyCase_PROTOCOL12h() throws {
@@ -208,7 +225,7 @@ final class AskWireTests: XCTestCase {
             ["userId": "u2", "clue": ["number": 36, "direction": "down"] as [String: Any], "filled": true])
         XCTAssertEqual(
             try sent(
-                VisitedAskRequest(
+                EndAsksRequest(
                     clue: ClueName(number: 36, direction: .down), askedAt: "2026-12-27T20:00:00.000Z")),
             ["clue": ["number": 36, "direction": "down"] as [String: Any], "askedAt": "2026-12-27T20:00:00.000Z"])
         XCTAssertEqual(try sent(MuteAsksRequest(muted: true)), ["notifications": "muted"])

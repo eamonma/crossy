@@ -49,9 +49,14 @@ public protocol CrewsPort: Sendable {
     func crewGames(_ crewId: String, before: String) async -> CrewsAnswer<CrewGames>
     /// The crew's solved puzzles where they lie round its table. Nil is the last laid.
     func crewTiles(_ crewId: String, before: Int?) async -> CrewsAnswer<CrewTiles>
-    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew>
-    /// Whoever could not be asked is not in the answer, and the server does not say why.
-    func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<Crew>
+    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<CrewAndPuzzle>
+    /// Whoever could not be asked is not in the answer, and the server does not say why. With nobody named it
+    /// adds the room's puzzle to the crew and does nothing else.
+    func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<CrewAndPuzzle>
+    /// Take a puzzle out of the crew.
+    func removePuzzle(_ gameId: String, from crewId: String) async -> CrewsAnswer<Void>
+    /// The room as the server has it now.
+    func room(_ gameId: String) async -> CrewsAnswer<CrewRoom>
     func nameCrew(_ crewId: String, _ name: String?) async -> CrewsAnswer<Crew>
     func updateMe(_ crewId: String, _ body: CrewMeRequest) async -> CrewsAnswer<Void>
     func leave(_ crewId: String) async -> CrewsAnswer<Void>

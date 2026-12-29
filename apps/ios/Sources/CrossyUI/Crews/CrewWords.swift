@@ -68,8 +68,12 @@ public enum CrewWords {
 
     /// A puzzle's name, or its size where it has none.
     public static func puzzle(_ face: CrewPuzzleFace) -> String {
-        let title = face.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return title.isEmpty ? Copy.common.untitledRoom(cols: face.cols, rows: face.rows) : title
+        puzzle(face.title, cols: face.cols, rows: face.rows)
+    }
+
+    static func puzzle(_ title: String?, cols: Int, rows: Int) -> String {
+        let title = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return title.isEmpty ? Copy.common.untitledRoom(cols: cols, rows: rows) : title
     }
 
     /// How long a puzzle took, inside a sentence: "41 minutes", "1 hour 12 minutes".

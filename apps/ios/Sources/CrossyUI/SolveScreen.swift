@@ -626,7 +626,10 @@ public struct SolveScreen: View {
         .onChange(of: factsPresented) { _, presented in if presented { dismissFlare() } }
         .onChange(of: scenePhase) { _, phase in
             sceneAway = phase == .background
-            if sceneAway { dismissFlare() }
+            if sceneAway {
+                dismissFlare()
+                askRoom?.sendDismissed()
+            }
         }
         .onChange(of: reduceMotion) { _, quiet in flareQuiet = quiet }
         .onChange(of: callFace == nil) { _, gone in if gone { cancelCall() } }
@@ -670,6 +673,7 @@ public struct SolveScreen: View {
             voteMirror = vote
         }
         .onAppear {
+            finishOffer?.hasLeft = false
             observeRoomState()
             // Seed the close-state mirror: a rejoin mid-vote heals `checkVote` from the
             // snapshot before this view observes any change, and without the seed the
@@ -704,6 +708,7 @@ public struct SolveScreen: View {
             fan = ReactionFanModel(emojis: slots)
         }
         .onDisappear {
+            finishOffer?.hasLeft = true
             callHold?.cancel()
             relayTrailing?.cancel()
             relay.trailingCancelled()
@@ -743,7 +748,11 @@ public struct SolveScreen: View {
                         .accessibilityHidden(stickersOnStage)
                 }
             }
-            .simultaneousGesture(TapGesture().onEnded { dismissTransients() })
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    dismissTransients()
+                    askRoom?.act()
+                })
 
             // The instrument (17.1b): the letter rows (or a deck-less state's words)
             // and the verb row with the reaction key, ONE object. It rises on the
@@ -829,9 +838,21 @@ public struct SolveScreen: View {
         // The endgame room's clue list (18.5.4), resting in the record's space.
         .sheet(isPresented: $clueListPresented) { endgameClueList(layout: layout) }
         .sheet(isPresented: Binding(get: { finishOffer?.isMaking == true }, set: { finishOffer?.isMaking = $0 })) {
-            if let next = finishNext {
-                MakeCrewForm(room: next.room, crews: next.model.crews) { next.made($0) }
+            if let finishOffer, let room = finishedRoom {
+                MakeCrewForm(finishOffer.form(at: room)) { crewFinish?.made($0, finishOffer) }
             }
+        }
+        .confirmationDialog(
+            finishOffer?.question?.title ?? "",
+            isPresented: Binding(
+                get: { finishOffer?.question != nil }, set: { if !$0 { finishOffer?.question = nil } }),
+            titleVisibility: .visible, presenting: finishOffer?.question
+        ) { question in
+            Button(question.yes, role: .destructive) {
+                if let finishOffer, let room = finishedRoom { Task { await finishOffer.confirm(at: room) } }
+            }
+        } message: { question in
+            Text(verbatim: question.body)
         }
         // The withheld birth's settle beat (the one-host arrival) rides one spring for
         // the whole room: the grid and the clue slot fade in place, the instrument
@@ -871,7 +892,9 @@ public struct SolveScreen: View {
             slotAccessibility: slotAccessibility,
             yieldsToLine: flareLine != nil || aroundPicked != nil || askLineShowing != nil,
             marks: askMarks(filled: filledCells),
-            asking: clueAsking)
+            asking: clueAsking,
+            onDismissAsk: { askRoom?.dismiss($0.ref) },
+            askReserve: askTile(layout: layout)?.reserve ?? 0)
     }
 
     /// The clue slot as VoiceOver's hub (SlotAccessibility): the word as the value, the
@@ -995,10 +1018,12 @@ public struct SolveScreen: View {
             // the swipe still navigates.
             onSwipe: { intent in
                 dismissTransients()
+                askRoom?.act()
                 act(intent)
             },
             onPlaceCursor: { cell in
                 dismissTransients()
+                askRoom?.act()
                 model.tap(cell: cell)
             }
         )
@@ -1108,7 +1133,7 @@ public struct SolveScreen: View {
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: analysis.bundle?.owners,
             personalities: endgamePersonalities, me: me,
-            finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: finishNext,
+            finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: finishRows,
             around: aroundOffered || around.isShown ? aroundBoard : nil)
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
         // replay's moment (the time pill shows it). Both go back to nil with the endgame.
@@ -1144,7 +1169,7 @@ public struct SolveScreen: View {
         }
     }
 
-    // MARK: - What the finish offers (Crews/FinishNext.swift)
+    // MARK: - What the finish offers (Crews/FinishPuzzle.swift, Crews/FinishNext.swift)
 
     /// What a finish says of itself to the crews, whenever any of it changes.
     private struct FinishWatch: Equatable {
@@ -1161,7 +1186,7 @@ public struct SolveScreen: View {
         guard roomStatus == .completed, postGame.showsEndgame,
             store.sync != .connecting || FinishedOpening.saysWho(store.participants, me: me)
         else { return nil }
-        return crewFinish?.finished(store)
+        return crewFinish?.finished(store, puzzle)
     }
 
     /// The finish is still giving its titles, or has not come to them.
@@ -1172,11 +1197,9 @@ public struct SolveScreen: View {
     }
 
     /// What the timeline ends on: nothing while the titles run for the first time.
-    private var finishNext: FinishNext? {
-        guard titlesGiven, let crewFinish, let finishOffer, let room = finishedRoom,
-            let offer = finishOffer.offer(at: room)
-        else { return nil }
-        return FinishNext(room: room, finish: crewFinish, model: finishOffer, offer: offer)
+    private var finishRows: [any FinishRow] {
+        guard titlesGiven, let crewFinish, let finishOffer, let room = finishedRoom else { return [] }
+        return crewFinish.rows(room, finishOffer)
     }
 
     /// Tell the crews that this is a finish, titles and all, so an invitation that follows it is asked for
@@ -1185,6 +1208,7 @@ public struct SolveScreen: View {
         guard let crewFinish, let room = finishedRoom else { return }
         let model = finishOffer ?? FinishOfferModel(crews: crewFinish.crews)
         if finishOffer == nil { finishOffer = model }
+        Task { await model.learn(room) }
         let playing = titlesPlaying && !titlesGiven
         if !playing, !titlesGiven {
             withAnimation(reduceMotion ? CrewMotion.fade : CrewMotion.arrive) { titlesGiven = true }
@@ -2073,6 +2097,7 @@ public struct SolveScreen: View {
         default:
             dismissTransients()
             around.close()
+            askRoom?.act()
             return model.perform(action)
         }
     }
@@ -2522,6 +2547,7 @@ public struct SolveScreen: View {
             },
             onOpen: { square in
                 dismissTransients()
+                askRoom?.act()
                 model.jump(to: square.selection)
             },
             onChoose: chooseFromMenu)
@@ -2556,6 +2582,8 @@ public struct SolveScreen: View {
         ZStack {
             if !opening && postGame.keepsTheSlot, let asked = askLineShowing {
                 askLineView(asked, layout: layout).accessibilitySortPriority(0.5)
+            } else if !opening, boardOnScreen, let tile = askTile(layout: layout) {
+                askLineSmall(tile, layout: layout).accessibilitySortPriority(0.5)
             }
             #if os(iOS)
                 AskMenuButton(
@@ -2567,7 +2595,7 @@ public struct SolveScreen: View {
                 .position(x: layout.clueSlot.midX, y: layout.clueSlot.midY)
             #endif
         }
-        .animation(.easeOut(duration: FlareBook.reducedFadeSeconds), value: askLineShowing)
+        .animation(.easeOut(duration: FlareBook.reducedFadeSeconds), value: askRoom?.line)
     }
 
     /// Whoever asked, on each clue (A11). It goes the instant the clue is filled in on this board (A13).
@@ -2576,10 +2604,36 @@ public struct SolveScreen: View {
         return askRoom.book.marks(clues: clues, filled: filled, roster: rosterMembers)
     }
 
-    /// The line that says somebody asked, on its turn (A14).
+    /// The line that says somebody asked, whole, on its turn (A14).
     private var askLineShowing: AskLine.Showing? {
-        guard roomStatus == .ongoing, let showing = askRoom?.line.showing, isAskLineFree else { return nil }
-        return showing
+        guard roomStatus == .ongoing, let line = askRoom?.line, line.isWhole, isAskLineFree else { return nil }
+        return line.showing
+    }
+
+    /// The line once it is small (A25). It keeps its end of the bar while the list opens, so that the clue's
+    /// words stay where they are.
+    private func askTile(layout: SolveLayout) -> AskLineTile? {
+        guard roomStatus == .ongoing, flareLine == nil, aroundPicked == nil, let line = askRoom?.line,
+            !line.isWhole, let showing = line.showing
+        else { return nil }
+        return AskLineTile(showing, more: line.more, slot: layout.clueSlot, type: layout.slotType)
+    }
+
+    @ViewBuilder private func askLineSmall(_ tile: AskLineTile, layout: SolveLayout) -> some View {
+        if let line = askRoom?.line, let showing = line.showing {
+            AskLineSmall(
+                showing: showing, more: line.more, ground: ground, slotType: layout.slotType,
+                size: tile.frame.size, onOpen: openAskLine
+            )
+            .position(x: tile.frame.midX, y: tile.frame.midY)
+            .transition(.opacity)
+        }
+    }
+
+    /// It moves no cursor.
+    private func openAskLine() {
+        dismissTransients()
+        askRoom?.openLine()
     }
 
     /// Nobody else's line is in the clue bar's place, and the board is on the screen.
@@ -2594,7 +2648,7 @@ public struct SolveScreen: View {
         }
         return AskLineView(
             showing: asked, action: action, backTo: backTo, ground: ground, slotType: layout.slotType,
-            size: layout.clueSlot.size, onPress: pressAskLine, onDismiss: { askRoom?.dismissLine() }
+            size: layout.clueSlot.size, onPress: pressAskLine, onDismiss: { askRoom?.dismiss(asked.clue.ref) }
         )
         .position(x: layout.clueSlot.midX, y: layout.clueSlot.midY)
         .transition(.opacity)
@@ -2650,7 +2704,8 @@ public struct SolveScreen: View {
             .onChange(of: canAsk) { _, can in if !can { askByName = nil } }
             // Being on a clue and leaving it, or the room, ends an ask that found it filled in (A13).
             .onChange(of: askStandsOn, initial: true) { _, clue in askRoom?.stand(on: clue) }
-            .onDisappear { askRoom?.stand(on: nil) }
+            .onDisappear { askRoom?.leave() }
+            .onChange(of: askMarks(filled: filledCells)) { _, marks in askRoom?.keepLine(marks) }
             .onChange(of: clues, initial: true) { _, clues in readBoardForAsks(clues) }
             // Their pictures are in hand before a menu has to draw them.
             .task(id: askPictures) { for url in askPictures { avatarCache.load(url) } }
@@ -2702,6 +2757,7 @@ public struct SolveScreen: View {
                     backspaceRepeat.cancel()
                     dismissTransients()
                     around.close()
+                    askRoom?.act()
                     pressVerb(verb)
                 },
                 onFire: fireReaction,
@@ -2735,6 +2791,7 @@ public struct SolveScreen: View {
     private func pressDeck(_ key: DeckKey) {
         dismissTransients()
         around.close()
+        askRoom?.act()
         model.press(key)
         if key == .backspace {
             backspaceRepeat.down { model.repeatBackspace() }

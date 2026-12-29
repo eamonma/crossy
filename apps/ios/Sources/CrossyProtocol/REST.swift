@@ -816,7 +816,7 @@ public struct GameView: Sendable, Equatable, Codable {
     /// sends neither key, which is `unsaid` and never ongoing.
     public let ending: GameEnding
     /// The room's crew with its people, under the row's rule (`GameSummary.crew`, §12d).
-    public let crew: CrewBrief?
+    public let crew: RoomCrew?
 
     public init(
         gameId: String,
@@ -830,7 +830,7 @@ public struct GameView: Sendable, Equatable, Codable {
         members: [Member],
         session: SessionEndpoint,
         ending: GameEnding = .unsaid,
-        crew: CrewBrief? = nil
+        crew: RoomCrew? = nil
     ) {
         self.gameId = gameId
         self.createdBy = createdBy
@@ -882,7 +882,7 @@ public struct GameView: Sendable, Equatable, Codable {
                 completedAt: try container.decode(String?.self, forKey: .completedAt),
                 abandonedAt: try container.decode(String?.self, forKey: .abandonedAt))
             : .unsaid
-        crew = try? container.decode(CrewBrief.self, forKey: .crew)
+        crew = try? container.decode(RoomCrew.self, forKey: .crew)
     }
 
     public func encode(to encoder: any Encoder) throws {

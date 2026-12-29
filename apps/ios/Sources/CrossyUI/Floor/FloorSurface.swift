@@ -204,6 +204,8 @@
                 world.isDark = look?.isDark ?? false
                 world.isCalm = isCalm
                 world.setSound(speaker.sounds.isOn)
+                // Another puzzle may lie where that one did.
+                if self.world != nil { sight.looking = nil }
                 self.world = world
                 grips.removeAll()
                 backed = nil

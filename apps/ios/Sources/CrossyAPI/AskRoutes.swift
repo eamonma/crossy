@@ -27,7 +27,16 @@ extension CrossyAPIClient {
         try await sendNoContent(
             Endpoint(
                 method: "POST", path: ["games", gameId, "asks", "visited"],
-                body: try encode(VisitedAskRequest(clue: clue, askedAt: askedAt))))
+                body: try encode(EndAsksRequest(clue: clue, askedAt: askedAt))))
+    }
+
+    /// `POST /games/{id}/asks/dismissed`: the caller is done with a clue. Nobody else is told, whoever asked
+    /// included.
+    public func dismissAsk(about clue: ClueName, askedAt: String, in gameId: String) async throws {
+        try await sendNoContent(
+            Endpoint(
+                method: "POST", path: ["games", gameId, "asks", "dismissed"],
+                body: try encode(EndAsksRequest(clue: clue, askedAt: askedAt))))
     }
 
     /// `GET /games/{id}/asks`: what waits for the caller in one room.

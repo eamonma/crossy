@@ -25,6 +25,9 @@
         let puzzle: GridPuzzle
         let clues: ClueBook
         private(set) var said: [String] = []
+        /// Seconds the asks' clock is ahead, for a test that will not wait.
+        final class Ahead { var seconds: TimeInterval = 0 }
+        let ahead = Ahead()
         /// The welcome the room opened with.
         private(set) var last: WelcomeMessage!
         private let window: NSWindow
@@ -47,7 +50,9 @@
                 across: Self.entries(fixture.words, .across), down: Self.entries(fixture.words, .down))
             layout = SolveLayout.make(screen: phone.size, safeArea: phone.safe, textSize: SlotTextSize(type))
             selection = SelectionModel(store: store, puzzle: puzzle)
-            asks = AskRoomModel(port: port)
+            asks = AskRoomModel(port: port) { [ahead] in
+                Date().timeIntervalSinceReferenceDate + ahead.seconds
+            }
             asks.crews = crews
             port.waits = RoomAsks(muted: false, asks: waits)
             if let landing { asks.land(on: landing) }
@@ -76,6 +81,7 @@
             window.appearance = NSAppearance(named: ground.isDark ? .darkAqua : .aqua)
             window.contentView = host
             self.host = host
+            asks.stand(in: notice)
             asks.say = { [weak self] in
                 self?.said.append($0.text)
                 notice.post($0)

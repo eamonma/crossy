@@ -34,10 +34,10 @@ struct EndgameListForm: View {
     /// The remote (Room/RoomFollower.swift): with a TV paired the steps drive the room, and the
     /// list follows it by pick. Nil, or hidden with no TV: the list is the person's alone.
     var remote: RoomFollower? = nil
-    /// What everyone was like, and the next puzzle, after the last moment and scrolling with the moments
+    /// What everyone was like, then this puzzle and the next, after the last moment and scrolling with the moments
     /// (EndgameTail).
     var personalities: PersonalitiesRoom? = nil
-    var next: FinishNext? = nil
+    var next: [any FinishRow] = []
     /// Whose squares are lit on the finished board, and what puts them out as it leaves its rest.
     var light: PersonalityLight? = nil
     var release: () -> Void = {}
@@ -201,7 +201,7 @@ struct EndgameListForm: View {
         // The finished board at rest, where the titles' earned squares stand glazed.
         .preference(key: EndgameBoardAtRestKey.self, value: detail == nil && (chosen ?? list.end) == list.end)
         .modifier(EndgameScripted(
-            command: command, isAtRest: !awake && detail?.running != true, hasNext: next != nil,
+            command: command, isAtRest: !awake && detail?.running != true, hasNext: !next.isEmpty,
             run: { action in
                 run(action)
                 // A scripted finger is the log's. The list scrolls by the system's own.
@@ -313,7 +313,7 @@ struct EndgameListForm: View {
         let sentence = EndgameType.step(atMost: numbers.sentence) * p.type
         let glass = p.height - p.glassTop
         let height = max(0, p.height - numbers.runningLine)
-        let hasMore = personalities != nil || next != nil
+        let hasMore = personalities != nil || !next.isEmpty
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -325,8 +325,8 @@ struct EndgameListForm: View {
                         if let personalities {
                             words(personalities, p: p)
                         }
-                        if let next {
-                            FinishNextRow(next: next, ground: ground, scale: p.type)
+                        ForEach(next, id: \.place) { row in
+                            FinishRowView(row: row, ground: ground, scale: p.type)
                                 .padding(.leading, p.textX)
                                 .padding(.trailing, numbers.trailing)
                         }
@@ -394,7 +394,7 @@ struct EndgameListForm: View {
     /// follow, whatever is at the foot comes clear of the bar.
     private func sight(_ id: Int, _ proxy: ScrollViewProxy, _ p: EndgamePaperPage, height: CGFloat) {
         guard id == list.end else { return proxy.scrollTo(id) }
-        guard personalities != nil || next != nil else {
+        guard personalities != nil || !next.isEmpty else {
             return proxy.scrollTo(list.foot == nil ? id : Self.footID, anchor: .bottom)
         }
         proxy.scrollTo(id, anchor: UnitPoint(x: 0, y: Self.oneRowDown(p, height: height)))

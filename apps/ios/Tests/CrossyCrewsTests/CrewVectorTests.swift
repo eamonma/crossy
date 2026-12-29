@@ -39,8 +39,6 @@ final class CrewVectorTests: XCTestCase {
                 "devices.json", "names.json", "nearest.json",
                 // Its `read` is a phone's, once this app is sent notifications.
                 "notification.json",
-                // Not run yet: this app does not offer to add a puzzle to a crew. It is a client's, so the
-                // offer and a test of every case come together.
                 "offered.json",
                 // The API's alone: a solved puzzle as colours, and where each one lies.
                 "painting.json", "placement.json", "places.json",
@@ -121,6 +119,28 @@ final class CrewVectorTests: XCTestCase {
                 you: try given.get("you"), people: people, roomCrewId: try given.maybe("roomCrewId"),
                 crews: try given.each("crews").map(crew))
             assertJSON(near.map(json) ?? NSNull() as Any, c.object["then"], name)
+        }
+    }
+
+    // MARK: - offered.json
+
+    func test_offeredVectors_whichCrewsAPuzzleCanBeAddedTo() throws {
+        let cases = try CrewVectors.cases("offered.json", "offered", all: ["purpose", "offered"])
+        try each(cases, 23) { c, name in
+            try c.only(["name", "given", "then"])
+            let given = try c.inside("given")
+            try given.only(["you", "people", "crews", "roomCrewId"])
+            let people = try given.each("people").map { person in
+                try person.only(["userId", "role"], optional: ["late"])
+                let role = try XCTUnwrap(Role(rawValue: person.get("role")), name)
+                return RoomPerson(
+                    userId: try person.get("userId"), role: role, isLate: try person.maybe("late") ?? false)
+            }
+            let offered = crewsToOffer(
+                you: try given.get("you"), people: people, roomCrewId: try given.maybe("roomCrewId"),
+                crews: try given.each("crews").map(crew))
+            let said = offered.map { ["crewId": $0.crewId, "missing": $0.missing] as [String: Any] }
+            assertJSON(said, c.object["then"], name)
         }
     }
 

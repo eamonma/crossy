@@ -1,6 +1,6 @@
-// The line that says somebody asked (design/solve/ASKING.md A14), in the clue bar's place as a call's line
-// is (FLARE.md F11): whoever asked, the clue's words, a press to go there and the way back. It passes, so
-// it is paper.
+// The line that says somebody asked (design/solve/ASKING.md A14), whole, in the clue bar's place as a
+// call's line is (FLARE.md F11): whoever asked, the clue's words, a press to go there, the way back, and a ×
+// that is done with the clue (A26). It gives the bar back at the next key, so it is paper.
 
 import CrossyCopy
 import CrossyDesign
@@ -47,15 +47,25 @@ struct AskLineView: View {
         .accessibilityLabel(
             Text(verbatim: Copy.asking.askedClue(names: mark.names, label: label, clue: showing.clue.text)))
         .modifier(AskLineAction(label: spokenAction, perform: onPress))
-        .accessibilityAction(named: Text(verbatim: Copy.room.flare.dismiss), onDismiss)
+        .accessibilityAction(named: Text(verbatim: Copy.asking.dismiss.clue(label: label)), onDismiss)
     }
 
+    /// Smaller where it does not fit, and then the names give way, never the clue's number.
     private var title: some View {
-        Text(verbatim: Copy.asking.asked(names: mark.names, label: label))
-            .font(.system(size: slotType.clue, weight: .semibold))
-            .foregroundStyle(ink)
+        ViewThatFits(in: .horizontal) {
+            asked(mark.names, size: slotType.clue)
+            asked(mark.names, size: slotType.clue * 0.8)
+            ForEach(Array(stride(from: 34, through: 4, by: -2)), id: \.self) { count in
+                asked(AskWords.cut(mark.names, to: count), size: slotType.clue * 0.8)
+            }
+        }
+        .foregroundStyle(ink)
+    }
+
+    private func asked(_ names: String, size: CGFloat) -> some View {
+        Text(verbatim: Copy.asking.asked(names: names, label: label))
+            .font(.system(size: size, weight: .semibold))
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
     }
 
     @ViewBuilder private var second: some View {

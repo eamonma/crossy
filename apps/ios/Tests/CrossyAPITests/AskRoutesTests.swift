@@ -41,6 +41,10 @@ final class AskRoutesTests: XCTestCase {
         answer(204, "")
         try await makeStubbedClient().visitedAsk(about: clue, askedAt: "2026-12-28T20:00:00.000Z", in: "g1")
         try sent("POST /games/g1/asks/visited", ["clue": named, "askedAt": "2026-12-28T20:00:00.000Z"])
+
+        answer(204, "")
+        try await makeStubbedClient().dismissAsk(about: clue, askedAt: "2026-12-28T20:00:00.000Z", in: "g1")
+        try sent("POST /games/g1/asks/dismissed", ["clue": named, "askedAt": "2026-12-28T20:00:00.000Z"])
     }
 
     func test_eachRefusalKeepsItsCode_PROTOCOL12h() async {

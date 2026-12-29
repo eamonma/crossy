@@ -65,56 +65,115 @@
             }
         }
 
+        // MARK: - A25, A26
+
+        /// The line whole and small, with one asker, two, and long names over several clues, and what comes of
+        /// dismissing one.
+        func test_dismiss() async throws {
+            try XCTSkipUnless(isAsked)
+            for phone in [AskRoomRig.Phone.proMax, .se] {
+                for (ground, light) in [(GridGround.studio, "light"), (.observatory, "dark")] {
+                    let rig = await AskRoomRig(on: phone, ground: ground).settled()
+                    let name = "-\(phone.name)-\(light)"
+                    let filled = Set((0..<rig.puzzle.cellCount).filter { rig.store.renderValue($0) != nil })
+                    let across = rig.clues.across
+                    let open = across.filter { !ClueBrowserList.isFilled($0, filled: filled) }.suffix(3)
+                    let (one, other) = (open.first!, open.last!)
+                    rig.selection.jump(to: GridSelection(cell: across[4].cells[0], isAcross: true))
+                    func ask(_ clue: ClueEntry, _ by: String, at second: Int) async {
+                        rig.store.receive(.asked(AskedNotice(by: by, clue: clue.ref, askedAt: AskSample.time(second))))
+                        await rig.until("asked") { rig.asks.book.asks.contains { $0.time == AskSample.time(second) } }
+                    }
+                    func type() async throws {
+                        rig.ahead.seconds += 6
+                        rig.chrome.scriptDeckTouch(.letter("E"), down: true)
+                        await rig.until("small") { !rig.asks.line.isWhole }
+                        _ = await rig.settled()
+                    }
+                    await ask(one, "leon", at: 1)
+                    _ = await rig.settled()
+                    try save(rig, "1-whole\(name)")
+                    try await type()
+                    try save(rig, "2-small\(name)")
+                    await ask(one, "ana", at: 2)
+                    _ = await rig.settled()
+                    try save(rig, "3-two-askers-whole\(name)")
+                    try await type()
+                    try save(rig, "4-two-askers-small\(name)")
+                    await ask(other, "greg", at: 3)
+                    await ask(other, "mara", at: 4)
+                    _ = await rig.settled()
+                    try save(rig, "5-long-names-whole\(name)")
+                    try await type()
+                    try save(rig, "6-long-names-small-two-clues\(name)")
+                    rig.asks.dismiss(other.ref)
+                    try await Task.sleep(for: .milliseconds(400))
+                    _ = await rig.settled()
+                    try save(rig, "7-dismissed-with-undo\(name)")
+                    rig.selection.jump(to: GridSelection(cell: across[across.count - 1].cells[0], isAcross: true))
+                    rig.chrome.meltProgress = 1
+                    _ = await rig.settled()
+                    try save(rig, "8-list\(name)")
+                }
+            }
+        }
+
         // MARK: - Home
 
         func test_home() async throws {
             try XCTSkipUnless(isAsked)
-            for (ground, light) in [(GridGround.studio, "light"), (.observatory, "dark")] {
-                let port = AskHomeStandIn()
-                let two = [AskSample.ask(36, .down, by: "greg", at: 2), AskSample.ask(6, .across, by: "ana", name: "Ana")]
-                port.answer = .asks(
-                    Asks(rooms: [
-                        AskSample.room("out", inRoom: false, title: "Tuesday Mini", asks: [two[0].saying("Sharp turn")]),
-                        AskSample.room("in", asks: [two[0].saying("Sharp turn")]), AskSample.room("in2", asks: two),
-                    ]), tag: nil)
-                let asks = AskHomeModel(port: port)
-                asks.account(isSignedIn: true)
-                await asks.read()
-                let rooms = ["in", "other", "third", "in2", "last"].enumerated().map { i, id in
-                    RoomCardModel(
-                        gameId: id, name: nil, puzzleTitle: ["Loose Change", "Sunday", "Long Division", "Themeless", "Mini"][i],
-                        rows: 3, cols: 3, mask: ["..#", "...", "#.."], memberCount: 1, createdBy: "me",
-                        createdAt: "2026-12-2\(7 - i)T10:00:00Z", completedAt: nil, abandonedAt: nil, lastActivityAt: nil,
-                        members: [.init(userId: "me", name: "Eleanor", avatarUrl: nil, isHost: true, isSpectator: false)],
-                        inviteCode: nil)
+            for width in [CGFloat(440), 375] {
+                for (ground, light) in [(GridGround.studio, "light"), (.observatory, "dark")] {
+                    try await home(width: width, ground: ground, name: "home-\(width == 375 ? "se" : "17-pro-max")-\(light)")
                 }
-                let screen = RoomsScreen(
-                    loadPage: { _ in .success(RoomsPage(rooms: rooms, nextBefore: nil)) }, onOpenRoom: { _, _ in },
-                    onJoinWithCode: {}, asks: asks
-                )
-                .environment(\.colorScheme, ground.isDark ? .dark : .light)
-                .environment(\._accessibilityReduceMotion, true)
-                .frame(width: 402, height: 874)
-                let host = NSHostingView(rootView: screen)
-                host.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
-                let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-                window.isReleasedWhenClosed = false
-                window.appearance = NSAppearance(named: ground.isDark ? .darkAqua : .aqua)
-                window.contentView = host
-                for _ in 0..<40 {
-                    try await Task.sleep(for: .milliseconds(16))
-                    host.layoutSubtreeIfNeeded()
-                    host.displayIfNeeded()
-                }
-                guard let folder = ProcessInfo.processInfo.environment["ASK_PICTURES"] else { return }
-                let image = NSBitmapImageRep(
-                    bitmapDataPlanes: nil, pixelsWide: 804, pixelsHigh: 1748, bitsPerSample: 8, samplesPerPixel: 4,
-                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-                image.size = host.bounds.size
-                host.cacheDisplay(in: host.bounds, to: image)
-                let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
-                try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("home-\(light).png"))
             }
+        }
+
+        private func home(width: CGFloat, ground: GridGround, name: String) async throws {
+            let port = AskHomeStandIn()
+            let two = [AskSample.ask(36, .down, by: "greg", at: 2), AskSample.ask(6, .across, by: "ana", name: "Ana")]
+            port.answer = .asks(
+                Asks(rooms: [
+                    AskSample.room("out", inRoom: false, title: "Tuesday Mini", asks: [two[0].saying("Sharp turn")]),
+                    AskSample.room("in", asks: [two[0].saying("Sharp turn")]), AskSample.room("in2", asks: two),
+                ]), tag: nil)
+            let asks = AskHomeModel(port: port)
+            asks.account(isSignedIn: true)
+            await asks.read()
+            let rooms = ["in", "other", "third", "in2", "last"].enumerated().map { i, id in
+                RoomCardModel(
+                    gameId: id, name: nil, puzzleTitle: ["Loose Change", "Sunday", "Long Division", "Themeless", "Mini"][i],
+                    rows: 3, cols: 3, mask: ["..#", "...", "#.."], memberCount: 1, createdBy: "me",
+                    createdAt: "2026-12-2\(7 - i)T10:00:00Z", completedAt: nil, abandonedAt: nil, lastActivityAt: nil,
+                    members: [.init(userId: "me", name: "Eleanor", avatarUrl: nil, isHost: true, isSpectator: false)],
+                    inviteCode: nil)
+            }
+            let screen = RoomsScreen(
+                loadPage: { _ in .success(RoomsPage(rooms: rooms, nextBefore: nil)) }, onOpenRoom: { _, _ in },
+                onJoinWithCode: {}, asks: asks
+            )
+            .environment(\.colorScheme, ground.isDark ? .dark : .light)
+            .environment(\._accessibilityReduceMotion, true)
+            .frame(width: width, height: 1100)
+            let host = NSHostingView(rootView: screen)
+            host.frame = CGRect(x: 0, y: 0, width: width, height: 1100)
+            let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: ground.isDark ? .darkAqua : .aqua)
+            window.contentView = host
+            for _ in 0..<40 {
+                try await Task.sleep(for: .milliseconds(16))
+                host.layoutSubtreeIfNeeded()
+                host.displayIfNeeded()
+            }
+            guard let folder = ProcessInfo.processInfo.environment["ASK_PICTURES"] else { return }
+            let image = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: Int(width) * 2, pixelsHigh: 2200, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            image.size = host.bounds.size
+            host.cacheDisplay(in: host.bounds, to: image)
+            let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
+            try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
         }
 
         func test_switch() async throws {

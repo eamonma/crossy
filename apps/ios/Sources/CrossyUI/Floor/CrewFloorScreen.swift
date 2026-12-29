@@ -15,6 +15,7 @@
         @State private var laid: FloorLaid?
         @State private var showsTimes = false
         @Environment(\.gridGround) private var ground
+        @Environment(\.dismiss) private var dismiss
 
         public init(
             crewId: String, crews: CrewsModel, onSolved: @escaping (_ gameId: String, _ completedAt: String) -> Void
@@ -30,7 +31,7 @@
             let people = crew?.people ?? []
             let name = crew.map { CrewWords.name($0.brief, you: crews.you) } ?? ""
             FloorScreen(
-                laid: laid, tiles: floor.tiles, words: FloorWords(people: people, you: crews.you),
+                laid: laid, tiles: laid?.tiles ?? floor.tiles, words: FloorWords(people: people, you: crews.you),
                 chairs: FloorChair.of(people, you: crews.you), ground: ground, name: name,
                 onOpen: { onSolved($0.face.gameId, $0.completedAt) }, showsTimes: $showsTimes
             )
@@ -39,18 +40,9 @@
                 await floor.look()
                 await floor.fill()
             }
+            // The last of them was taken out of the crew, and there is no floor to be on.
+            .onChange(of: floor.isThere) { was, isThere in if was, !isThere { dismiss() } }
             .task(id: FloorKey(floor)) { laid = await FloorLaid.of(floor, known: laid?.plan) ?? laid }
-        }
-    }
-
-    /// What of a floor its drawing is made from.
-    struct FloorKey: Equatable {
-        let stones: Int
-        let tiles: [Int]
-
-        @MainActor init(_ floor: CrewFloorModel) {
-            stones = floor.stones?.count ?? 0
-            tiles = floor.tiles.keys.sorted()
         }
     }
 

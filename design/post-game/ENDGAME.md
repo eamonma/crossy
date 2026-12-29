@@ -1193,7 +1193,11 @@ and what follows (ENDGAME-SURFACE section 2.4). The next puzzle has its question
 buttons of the crew pages under it: the first filled with ink, the rest quiet, each a finger tall.
 
 On an iPhone that is `EndgamePageScroll.swift`. The end of the page stretches and springs back, and the
-next puzzle has no picture.
+next puzzle has no picture. The puzzle that was solved has a row of the same kind before it, while the reader
+can add the puzzle to a crew or take it out of one (`PROTOCOL.md` section 12d, `Crews/FinishPuzzle.swift`).
+Only its button adds the puzzle, not a press on its words, since people who were not there will see who solved
+what. A crew that has the puzzle is a plain sentence with Undo, or later the way out. One button on the page
+is filled: an invitation's, then the one crew's that can have the puzzle, then the next puzzle's.
 
 Android has the same rows and the same question, scrolled by the platform's own fling and stretch
 (`EndgamePage.kt`, ENDGAME-SURFACE section 2.4), with the play's controls over the page and never moved. The

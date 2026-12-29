@@ -7,7 +7,8 @@
 /// A laid puzzle as a stone of its own size, `cols` by `rows` squares from its top left one. A square of a
 /// crossword is one unit, and the middle of the table's own square is 0, 0.
 public struct CrewStone: Sendable, Equatable, Decodable {
-    /// From 1, in the order they were laid.
+    /// From 1, in the order they were laid, with none left out: one taken out of the crew has each after it
+    /// counted one lower.
     public let number: Int
     public let x: Int
     public let y: Int

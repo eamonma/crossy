@@ -26,8 +26,10 @@ final class FinishOfferModelTests: XCTestCase {
             userId: id, name: id.prefix(1).uppercased() + id.dropFirst(), avatarUrl: nil, slot: slot, role: role)
     }
 
-    private func room(_ people: [NextGame.Person], crew: CrewBrief? = nil) -> FinishedRoom {
-        FinishedRoom(gameId: "g", completedAt: "2026-12-22T19:58:00.000Z", people: people, crew: crew)
+    private func room(_ people: [NextGame.Person]) -> FinishedRoom {
+        FinishedRoom(
+            gameId: "g", completedAt: "2026-12-22T19:58:00.000Z", puzzle: "Tuesday Mini", people: people,
+            room: CrewRoom())
     }
 
     private func open(_ list: [Crew]) async -> FinishOfferModel {
@@ -141,7 +143,7 @@ final class FinishOfferModelTests: XCTestCase {
             FinishNext(
                 room: room,
                 finish: CrewFinishRoom(
-                    crews: crews, gameId: room.gameId, crew: room.crew, onNext: { on.next.append($0) },
+                    crews: crews, gameId: room.gameId, title: nil, room: room.room, onNext: { on.next.append($0) },
                     onCrew: { on.crews.append($0) }), model: model, offer: $0)
         }
     }
@@ -155,8 +157,8 @@ final class FinishOfferModelTests: XCTestCase {
         let model = await open([duo])
         let on = Said()
         let next = try XCTUnwrap(next(model, room([seat("maya"), seat("theo")]), on))
-        XCTAssertEqual(next.said.title, "Solve another puzzle with Duo?")
-        XCTAssertNil(next.line)
+        XCTAssertEqual(next.title, "Solve another puzzle with Duo?")
+        XCTAssertEqual(next.lines, [])
         XCTAssertEqual(next.choices, [.init(press: .next, title: "Choose next puzzle")])
         next.act(.next)
         XCTAssertEqual(on.next, [NextGame(crewId: "duo", after: nil)])
@@ -169,11 +171,11 @@ final class FinishOfferModelTests: XCTestCase {
         XCTAssertEqual(next.choices.map(\.press), [.make, .next])
         next.act(.make)
         XCTAssertTrue(model.isMaking)
-        next.made(.crew("new"))
+        next.finish.made(.crew("new"), model)
         XCTAssertFalse(model.isMaking)
         XCTAssertEqual(on.crews, ["new"])
-        next.made(.kept)
-        XCTAssertEqual(next.line, Copy.crews.finish.name.kept)
+        next.finish.made(.kept, model)
+        XCTAssertEqual(next.lines, [Copy.crews.finish.name.kept])
     }
 
     func test_somebodyNewIsAddedFromTheRow_andWhatBecameOfItIsSaidThere() async throws {
@@ -185,8 +187,8 @@ final class FinishOfferModelTests: XCTestCase {
         server.made = .failure(CrewsFailure(.offline))
         next.act(.add)
         try? await Task.sleep(for: .milliseconds(40))
-        XCTAssertNotNil(next.line)
-        XCTAssertEqual(next.line, model.problem)
+        XCTAssertNotNil(model.problem)
+        XCTAssertEqual(next.lines, [model.problem])
     }
 
     func test_anInvitationIsAnsweredFromTheRow() async throws {

@@ -13,19 +13,38 @@ import Observation
 public struct FinishedRoom: Equatable, Sendable {
     public let gameId: String
     public let completedAt: String
+    /// The puzzle's name, as a sentence says it.
+    public let puzzle: String
     public let people: [NextGame.Person]
-    /// The crew the room is of, for somebody in it.
-    public let crew: CrewBrief?
+    /// Its crew and its seats, as the server last said.
+    public let room: CrewRoom
 
-    public init(gameId: String, completedAt: String, people: [NextGame.Person], crew: CrewBrief?) {
+    public init(gameId: String, completedAt: String, puzzle: String, people: [NextGame.Person], room: CrewRoom) {
         self.gameId = gameId
         self.completedAt = completedAt
+        self.puzzle = puzzle
         self.people = people
-        self.crew = crew
+        self.room = room
     }
 
+    /// The crew the room is of, for somebody in it.
+    var crew: RoomCrew? { room.crew }
     var solvers: [NextGame.Person] { people.filter { $0.role != .spectator } }
-    var seats: [RoomPerson] { people.map { RoomPerson(userId: $0.userId, role: $0.role) } }
+    var seats: [RoomPerson] {
+        let solvedAt = WireTime.milliseconds(completedAt)
+        return people.map { person in
+            let satAt = room.joinedAt[person.userId].flatMap(WireTime.milliseconds)
+            // Somebody nobody has said anything of was there, until the room is read again.
+            let isLate = if let satAt, let solvedAt { satAt > solvedAt } else { false }
+            return RoomPerson(userId: person.userId, role: person.role, isLate: isLate)
+        }
+    }
+
+    var asPuzzle: CrewPuzzle { CrewPuzzle(gameId: gameId, name: puzzle) }
+
+    func with(_ room: CrewRoom) -> FinishedRoom {
+        FinishedRoom(gameId: gameId, completedAt: completedAt, puzzle: puzzle, people: people, room: room)
+    }
 }
 
 @MainActor
@@ -37,6 +56,33 @@ final class FinishOfferModel {
         case make
         /// A crew, and those of the room who could be added to it.
         case crew(CrewBrief, toAdd: [NextGame.Person])
+        /// People who are neither a crew nor nearly one, and yet are not asked to make one: they share a crew, or
+        /// it is not known whether they do. `makes`: making another is their second choice.
+        case again(makes: Bool)
+    }
+
+    /// What there is to do with the puzzle that was solved.
+    enum PuzzleOffer: Equatable {
+        struct Crew: Equatable {
+            let crew: CrewBrief
+            /// In the crew, and not there.
+            let missing: [String]
+        }
+        /// Crews it can be added to.
+        case add([Crew])
+        /// The reader has just added it, and can undo that.
+        case added(RoomCrew)
+        /// It is in a crew.
+        case isIn(RoomCrew)
+        /// Nothing more to do, and this to say.
+        case over(String)
+    }
+
+    /// What a press here made of the puzzle, which is newer than what the room was opened with.
+    private struct Moved {
+        enum How { case added, first, was, out }
+        var crew: RoomCrew?
+        var how: How
     }
 
     let crews: CrewsModel
@@ -50,16 +96,52 @@ final class FinishOfferModel {
     private var sent: String?
     /// The form that makes a crew is up.
     var isMaking = false
+    /// The question before the puzzle is taken out of its crew.
+    var question: CrewQuestion?
+    /// The puzzle has a press out.
+    var isMoving = false
+    /// What became of the last press on the puzzle.
+    private(set) var puzzleSaid: String?
+    private var moved: Moved?
+    /// The server would not add the puzzle, and says no more.
+    private var isShut = false
+    /// The room, read again since it was opened.
+    private var read: CrewRoom?
+    @ObservationIgnored private var hasRead = false
+    /// People the room was read again for.
+    @ObservationIgnored private var readFor: Set<String> = []
+    /// The reader is on another page, where what a press came to is said over the tabs.
+    @ObservationIgnored var hasLeft = false
 
     init(crews: CrewsModel) { self.crews = crews }
 
     private var you: String { crews.you }
 
+    // MARK: The room
+
+    /// The room as it is known now: as it was opened, as it was read again, and as a press here left it.
+    private func now(_ room: FinishedRoom) -> FinishedRoom {
+        let crew = moved.map(\.crew) ?? room.crew ?? read?.crew
+        return room.with(
+            CrewRoom(crew: crew, joinedAt: room.room.joinedAt.merging(read?.joinedAt ?? [:]) { $1 }, isOver: true))
+    }
+
+    /// Ask for the room again where there is more to know: it was opened before its solve, since when somebody
+    /// may have added the puzzle, or somebody has come since.
+    func learn(_ room: FinishedRoom) async {
+        let known = now(room).room.joinedAt
+        let new = Set(room.people.map(\.userId)).filter { known[$0] == nil && !readFor.contains($0) }
+        guard !new.isEmpty || (!room.room.isOver && !hasRead) else { return }
+        hasRead = true
+        readFor.formUnion(new)
+        if case .success(let now) = await crews.port.room(room.gameId) { read = now }
+    }
+
     /// The crews the reader is in, with the room's own among them whatever else is known. Nil while they
     /// are on their way, when a crew these people nearly are could be missed.
     private func known(_ room: FinishedRoom) -> [CrewBrief]? {
         let all = crews.known.map(\.brief)
-        if let own = room.crew { return all.contains { $0.crewId == own.crewId } ? all : [own] + all }
+        if let own = room.crew?.brief { return all.contains { $0.crewId == own.crewId } ? all : [own] + all }
         if case .loading = crews.crews { return nil }
         return all
     }
@@ -74,9 +156,15 @@ final class FinishOfferModel {
     }
 
     /// The crew this finish is about, for where an invitation shows.
-    func crewId(at room: FinishedRoom) -> String? { near(room)?.crew.crewId ?? room.crew?.crewId }
+    func crewId(at given: FinishedRoom) -> String? {
+        let room = now(given)
+        return near(room)?.crew.crewId ?? room.crew?.crewId
+    }
 
-    func offer(at room: FinishedRoom) -> Offer? {
+    // MARK: The next puzzle
+
+    func offer(at given: FinishedRoom) -> Offer? {
+        let room = now(given)
         guard crews.isOn else { return nil }
         if let card = crews.placement?.card, let row = crews.rows[card] { return .invitation(row) }
         // To offer a crew before it is known which ones there are could be to offer a second of the same.
@@ -96,7 +184,87 @@ final class FinishOfferModel {
             else { return false }
             return others.contains { $0.userId == by.userId }
         }
+        if case .failed = crews.crews { return .again(makes: false) }
+        let isShared = crews.known.contains { crew in
+            crew.people.contains { person in !person.asked && others.contains { $0.userId == person.userId } }
+        }
+        if isShared { return .again(makes: !isAsked) }
         return isAsked ? nil : .make
+    }
+
+    // MARK: This puzzle
+
+    func puzzleOffer(at given: FinishedRoom) -> PuzzleOffer? {
+        guard crews.isOn else { return nil }
+        let room = now(given)
+        if let crew = room.crew {
+            if moved?.how == .added { return .added(crew) }
+            // Nothing is said of a crew's own puzzle to somebody who can do nothing about it.
+            return crew.canRemovePuzzle || puzzleSaid != nil ? .isIn(crew) : nil
+        }
+        let crews = toAddTo(room)
+        return crews.isEmpty ? puzzleSaid.map { .over($0) } : .add(crews)
+    }
+
+    private func toAddTo(_ room: FinishedRoom) -> [PuzzleOffer.Crew] {
+        guard !isShut, let known = known(room) else { return [] }
+        return crewsToOffer(you: you, people: room.seats, roomCrewId: room.crew?.crewId, crews: known)
+            .compactMap { offered in
+                known.first { $0.crewId == offered.crewId }.map { .init(crew: $0, missing: offered.missing) }
+            }
+    }
+
+    func addPuzzle(to crew: CrewBrief, at room: FinishedRoom) async {
+        isMoving = true
+        take(await crews.add(room.asPuzzle, to: crew.crewId), meant: crew, at: room)
+        isMoving = false
+        await crews.reload()
+    }
+
+    /// What a press made of the puzzle: on the row, and over the tabs for somebody who has gone on.
+    private func take(_ join: PuzzleJoin, meant crew: CrewBrief, at room: FinishedRoom) {
+        switch join {
+        case .joined(let now):
+            moved = Moved(crew: now, how: .added)
+            puzzleSaid = nil
+        case .first(let now):
+            moved = Moved(crew: now, how: .first)
+            puzzleSaid = Copy.crews.finish.puzzle.first(puzzle: room.puzzle)
+        case .was(let now):
+            moved = Moved(crew: now, how: moved?.how ?? .was)
+            return
+        case .not, .failed:
+            isShut = join == .not
+            puzzleSaid = CrewWords.notAdded(room.puzzle, to: crew, you: you)
+        case .unknown: return
+        }
+        if hasLeft { return crews.say(join, of: room.asPuzzle, meant: crew) }
+        if let said = CrewWords.said(join, of: room.puzzle, meant: crew, you: you) { crews.tell(said) }
+    }
+
+    func askToRemove(from crew: RoomCrew, at room: FinishedRoom) {
+        question = CrewWords.askToRemove(room.asPuzzle, from: crew.brief, you: you)
+    }
+
+    /// The reader said yes.
+    func confirm(at room: FinishedRoom) async {
+        question = nil
+        guard let crew = now(room).crew else { return }
+        await takePuzzleOut(of: crew, at: room)
+    }
+
+    /// Undo, or the way out: the room goes on with no crew.
+    func takePuzzleOut(of crew: RoomCrew, at room: FinishedRoom) async {
+        isMoving = true
+        let failure = await crews.takeOut(room.gameId, of: crew.crewId)
+        isMoving = false
+        let said =
+            failure == nil
+            ? Copy.crews.said.puzzleRemoved(puzzle: room.puzzle) : Copy.crews.error.removePuzzle(puzzle: room.puzzle)
+        if failure == nil { moved = Moved(crew: nil, how: .out) }
+        puzzleSaid = said
+        if hasLeft { crews.say(said, as: failure == nil ? .plain : .failure) } else { crews.tell(said) }
+        await crews.reload()
     }
 
     // MARK: Words
@@ -108,6 +276,7 @@ final class FinishOfferModel {
         case .make:
             let others = room.solvers.map(\.userId).filter { $0 != you }
             return CrewSaid(words.title(names: CrewWords.people(others, called(room.solvers))))
+        case .again: return CrewSaid(words.again)
         case .crew(let crew, let toAdd):
             let name = CrewWords.name(crew, you: you)
             let isAlone = crew.name == nil && crew.people.count < 2
@@ -131,6 +300,7 @@ final class FinishOfferModel {
         switch offer {
         case .invitation: return nil
         case .make: return Copy.crews.finish.keep
+        case .again: return Copy.crews.finish.next
         case .crew(_, let toAdd):
             guard !toAdd.isEmpty else { return Copy.crews.finish.next }
             return Copy.crews.finish.addPeople(
@@ -141,7 +311,8 @@ final class FinishOfferModel {
     // MARK: Presses
 
     /// Ask the new people into the crew.
-    func add(_ people: [NextGame.Person], to crew: CrewBrief, at room: FinishedRoom) async {
+    func add(_ people: [NextGame.Person], to crew: CrewBrief, at given: FinishedRoom) async {
+        let room = now(given)
         isBusy = true
         problem = nil
         defer { isBusy = false }
@@ -149,8 +320,8 @@ final class FinishOfferModel {
             to: crew.crewId, AddPeopleRequest(fromGameId: room.gameId, people: people.map(\.userId)))
         switch answer {
         case .failure(let failure): problem = CrewWords.whyNot(failure)
-        case .success(let now):
-            let there = Set(now.people.map(\.userId))
+        case .success(let answer):
+            let there = Set(answer.crew.people.map(\.userId))
             let went = people.filter { there.contains($0.userId) }
             let stayed = people.filter { !there.contains($0.userId) }
             asked.formUnion(went.map(\.userId))
@@ -162,30 +333,43 @@ final class FinishOfferModel {
             if !stayed.isEmpty {
                 problem = Copy.crews.finish.notInvited(names: CrewWords.people(stayed.map(\.userId), names))
             }
+            // Asking somebody in adds the puzzle too.
+            let join = await crews.landed(
+                answer.puzzleIn, room.gameId, meant: crew.crewId, was: room.crew?.crewId)
+            take(join, meant: answer.crew.brief, at: room)
             await crews.reload()
         }
     }
 
     /// Who the next game is for, from this finish.
-    func next(_ offer: Offer, at room: FinishedRoom) -> NextGame {
-        let after = NextGame.Finished(gameId: room.gameId, people: room.people)
+    func next(_ offer: Offer, at given: FinishedRoom) -> NextGame {
+        let room = now(given)
+        hasLeft = true
+        let after = NextGame.Finished(
+            gameId: room.gameId, people: room.people, puzzle: room.puzzle, crewId: room.crew?.crewId)
         guard case .crew(let crew, _) = offer, let near = near(room)?.near else {
             return NextGame(crewId: nil, after: after)
         }
-        let isSame = near.missing.isEmpty && near.extra.isEmpty
-        // Exactly this crew solved a puzzle in a room of no crew, so the puzzle is one of theirs. Adding
-        // somebody has said so already. Nobody is asked by it, and nothing here waits for it.
-        if isSame, room.crew == nil, asked.isEmpty {
-            Task { [port = crews.port] in
-                _ = await port.addPeople(
-                    to: crew.crewId, AddPeopleRequest(fromGameId: room.gameId, people: []))
-            }
-        }
+        // Exactly this crew solved a puzzle in a room of no crew, so the puzzle is one of theirs, unless the reader
+        // has just taken it out. Nobody is asked by it, nothing here waits for it, and what became of it is said
+        // on the page this leads to.
+        let isTheirs = near.extra.isEmpty && toAddTo(room).contains { $0.crew.crewId == crew.crewId && $0.missing.isEmpty }
+        if isTheirs, !isMoving, !crews.takenOut.contains(room.gameId) { crews.addOnTheWay(room.asPuzzle, to: crew) }
         let isEveryone = near.missing.isEmpty && near.extra.allSatisfy(asked.contains)
         return NextGame(crewId: crew.crewId, after: isEveryone ? nil : after)
     }
 
     func say(_ failure: CrewsFailure) { problem = CrewWords.whyNot(failure) }
+
+    /// The form that makes a crew of these people.
+    func form(at room: FinishedRoom) -> MakeCrewModel { MakeCrewModel(room: now(room), crews: crews) }
+
+    /// The puzzle is what the page asks about first, and the filled button is its. Not while people wait for an
+    /// answer: an invitation's Join is.
+    func asksOfPuzzle(at room: FinishedRoom) -> Bool {
+        if case .invitation = offer(at: room) { return false }
+        return if case .add(let crews) = puzzleOffer(at: room) { crews.count == 1 } else { false }
+    }
 }
 
 extension NextGame.Person {
@@ -258,8 +442,13 @@ final class MakeCrewModel {
         let body = MakeCrewRequest(
             name: given.isEmpty ? nil : given, fromGameId: room.gameId, people: others)
         switch await crews.makeCrew(body) {
-        case .success(let crew):
+        case .success(let answer):
+            let crew = answer.crew
+            let join = await crews.landed(
+                answer.puzzleIn, room.gameId, meant: crew.crewId, was: room.crew?.crewId)
             await crews.reload()
+            // The crew's page is next, and the finish is not there to say it.
+            crews.say(join, of: room.asPuzzle, meant: crew.brief)
             return .crew(crew.crewId)
         case .failure(let failure) where failure.has(.crewKept): return .kept
         case .failure(let failure):

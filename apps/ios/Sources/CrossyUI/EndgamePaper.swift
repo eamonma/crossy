@@ -65,9 +65,9 @@ struct EndgamePaperForm: View {
     /// The titles' credits (EndgameMarquee), at rest; a press plays one title's moment alone.
     var marquee: EndgameMarquee? = nil
     var playMoment: ((Int) -> Void)? = nil
-    /// What everyone was like, and the next puzzle: the timeline after its last row (EndgameTail).
+    /// What everyone was like, then this puzzle and the next: the timeline after its last row (EndgameTail).
     var personalities: PersonalitiesRoom? = nil
-    var next: FinishNext? = nil
+    var next: [any FinishRow] = []
     /// Whose squares are lit on the finished board at rest, and what puts them out as it leaves its rest.
     var light: PersonalityLight? = nil
     var release: () -> Void = {}
@@ -90,8 +90,8 @@ struct EndgamePaperForm: View {
     @State private var tailHeight: CGFloat = 0
     @State private var scroll = EndgamePageScroll()
     @State private var wordTargets: [PersonalityTarget.Kind: CGRect] = [:]
-    @State private var nextTargets: [FinishNext.Press: CGRect] = [:]
-    @State private var nextRow = CGRect.zero
+    @State private var nextTargets: [FinishPlace: [FinishNext.Press: CGRect]] = [:]
+    @State private var nextRows: [FinishPlace: CGRect] = [:]
     /// Whoever was pressed last. The rows change size round them, and theirs stays under the finger.
     @State private var pressedRow: PersonalityTarget.Kind?
     /// When the page came up. Until it has been seen, what it measures moves nothing.
@@ -175,7 +175,7 @@ struct EndgamePaperForm: View {
     /// Every sentence has its height, and what follows the last row its places.
     private var isLaid: Bool {
         sentenceHeights.count == sentenceRows.count && (personalities == nil || !wordTargets.isEmpty)
-            && (next == nil || !nextTargets.isEmpty)
+            && next.allSatisfy { nextRows[$0.place] != nil }
     }
 
     /// Rigs only: the moment to stop drawing on, and whether it has come.
@@ -349,7 +349,7 @@ struct EndgamePaperForm: View {
         .onChange(of: light) { _, _ in wake() }
         .onChange(of: place) { _, _ in layoutLog() }
         .modifier(EndgameScripted(
-            command: command, isAtRest: isLaid && !animating, scroll: scroll, hasNext: next != nil,
+            command: command, isAtRest: isLaid && !animating, scroll: scroll, hasNext: !next.isEmpty,
             run: { action in
                 run(action)
                 return true
@@ -579,7 +579,7 @@ struct EndgamePaperForm: View {
         return EndgameTail(
             line: line, clear: hasTitles ? marqueeHeight : holds ? numbers.runningLine : 0,
             row: p.pitch, hang: EndgamePaperPage.hang(row, height: height, sentence: sentence), end: height,
-            tail: personalities == nil && next == nil ? 0 : tailHeight, floor: p.floor)
+            tail: personalities == nil && next.isEmpty ? 0 : tailHeight, floor: p.floor)
     }
 
     /// The log rests on its last row, or is on its way there by itself.
@@ -606,7 +606,7 @@ struct EndgamePaperForm: View {
         scroll.go(to: place, at: now)
     }
 
-    /// What everyone was like, then the next puzzle, in the text column under the last row.
+    /// What everyone was like, then this puzzle and the next, in the text column under the last row.
     private func tailView(_ p: EndgamePaperPage) -> some View {
         VStack(alignment: .leading, spacing: EndgameTail.gap * p.type) {
             if let personalities {
@@ -621,19 +621,19 @@ struct EndgamePaperForm: View {
                 )
                 .transition(.opacity)
             }
-            if let next {
-                FinishNextRow(
-                    next: next, ground: ground, scale: p.type, scroll: scroll,
-                    onTargets: { nextTargets = $0 }, focus: $tailFocus
+            ForEach(next, id: \.place) { row in
+                FinishRowView(
+                    row: row, ground: ground, scale: p.type, scroll: scroll,
+                    onTargets: { nextTargets[row.place] = $0 }, focus: $tailFocus
                 )
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(TailSpace.name)) } action: {
-                    nextRow = $0
+                    nextRows[row.place] = $0
                 }
                 .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.3), value: personalities == nil)
-        .animation(.easeOut(duration: 0.3), value: next?.offer)
+        .animation(.easeOut(duration: 0.3), value: next.map(\.shown))
         .frame(width: p.column, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .coordinateSpace(.named(TailSpace.name))
@@ -653,9 +653,18 @@ struct EndgamePaperForm: View {
         {
             return .word(kind)
         }
-        guard at.y >= 0, let next else { return nil }
-        let choices = next.choices.compactMap { c in nextTargets[c.press].map { (press: c.press, frame: $0) } }
-        return FinishNextTarget.hit(at, row: nextRow, choices: choices, floor: p.floor - top).map { .next($0) }
+        guard at.y >= 0 else { return nil }
+        for row in next {
+            let targets = nextTargets[row.place] ?? [:]
+            let choices = row.choices.compactMap { c in targets[c.press].map { (press: c.press, frame: $0) } }
+            if let press = FinishNextTarget.hit(
+                at, row: nextRows[row.place] ?? .zero, choices: choices, isButtonsOnly: row.place == .puzzle,
+                floor: p.floor - top)
+            {
+                return .next(press)
+            }
+        }
+        return nil
     }
 
     /// The tail in its place under the last row while that row is near enough to draw.
@@ -675,7 +684,7 @@ struct EndgamePaperForm: View {
                         .accessibilitySortPriority(1)
                         .offset(x: p.textX, y: top)
                 }
-                if personalities != nil || next != nil {
+                if personalities != nil || !next.isEmpty {
                     tailView(p)
                         .opacity(
                             EndgamePaperPage.ink(
@@ -695,7 +704,7 @@ struct EndgamePaperForm: View {
         case .word(let kind): pressWords(kind)
         case .next(let choice):
             SolveHaptics.shared.play(.travelTick)
-            next?.act(choice)
+            next.first { row in row.choices.contains { $0.press == choice } }?.act(choice)
         }
     }
 
@@ -763,9 +772,11 @@ struct EndgamePaperForm: View {
         switch place {
         case .finished: return nil
         case .word(let kind): return box(wordTargets[kind])
-        case .question:
-            return (nextRow.minY, next?.choices.first.flatMap { nextTargets[$0.press]?.minY } ?? nextRow.maxY)
-        case .next(let press): return box(nextTargets[press])
+        case .question(let at):
+            guard let row = nextRows[at] else { return nil }
+            let first = next.first { $0.place == at }?.choices.first?.press
+            return (row.minY, first.flatMap { nextTargets[at]?[$0]?.minY } ?? row.maxY)
+        case .next(let press): return box(nextTargets.values.lazy.compactMap { $0[press] }.first)
         }
     }
 

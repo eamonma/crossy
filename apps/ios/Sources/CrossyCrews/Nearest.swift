@@ -7,10 +7,13 @@ import CrossyProtocol
 public struct RoomPerson: Sendable, Equatable {
     public let userId: String
     public let role: Role
+    /// They took their seat after the puzzle was solved. Only `crewsToOffer` asks.
+    public let isLate: Bool
 
-    public init(userId: String, role: Role) {
+    public init(userId: String, role: Role, isLate: Bool = false) {
         self.userId = userId
         self.role = role
+        self.isLate = isLate
     }
 }
 

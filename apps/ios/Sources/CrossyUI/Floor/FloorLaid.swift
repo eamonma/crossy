@@ -9,6 +9,8 @@ struct FloorLaid: Sendable {
     let plan: FloorPlan
     /// In the plan's order. Nil for one whose colours have not come: a white slab in its place.
     let puzzles: [FloorPuzzle?]
+    /// What it was laid from, by number, so that what is said of a puzzle is said of the one that is drawn.
+    private(set) var tiles: [Int: CrewTile] = [:]
     /// What each puzzle's animal is and where it would stand, nil for one with none.
     private let stands: [FloorWorld.Standing?]
 
@@ -31,6 +33,7 @@ struct FloorLaid: Sendable {
     init(stones: [CrewStone], tiles: [Int: CrewTile], known: FloorPlan? = nil) {
         let places = stones.map { FloorStone(number: $0.number, x: $0.x, y: $0.y, cols: $0.cols, rows: $0.rows) }
         self.init(places, places.map { stone in tiles[stone.number].flatMap { FloorPuzzle($0, on: stone) } }, known: known)
+        self.tiles = tiles
     }
 }
 

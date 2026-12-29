@@ -14,6 +14,8 @@ final class AskHomeTests: XCTestCase {
     private var release: [CheckedContinuation<Void, Never>] = []
     private var opened: [String] = []
     private var said: [String] = []
+    private var undo: () -> Void = {}
+    private var lineGone: () -> Void = {}
 
     private func home(_ port: AskHomeStandIn) -> AskHomeModel {
         let model = AskHomeModel(
@@ -25,6 +27,11 @@ final class AskHomeTests: XCTestCase {
             })
         model.onOpen = { self.opened.append("\($0) \($1.number) \($1.direction.rawValue)") }
         model.say = { line, _ in self.said.append(line) }
+        model.sayUndo = { line, undo, gone in
+            self.said.append(line)
+            (self.undo, self.lineGone) = (undo, gone)
+        }
+        model.unsay = { self.lineGone() }
         return model
     }
 
@@ -176,6 +183,95 @@ final class AskHomeTests: XCTestCase {
             AskSample.room("g1", asks: [AskSample.ask(36, .down, by: "greg", at: 2, wasFilled: true)]))
         await model.read()
         XCTAssertEqual(model.rooms.map(\.face.gameId), ["g1"], "asked again since")
+    }
+
+    // MARK: - A26
+
+    /// Home as it is looked at, with these rooms on it.
+    private func looking(_ port: AskHomeStandIn, _ rooms: AskedRoom...) async -> AskHomeModel {
+        port.answer = .asks(Asks(rooms: rooms), tag: "t")
+        let model = home(port)
+        model.account(isSignedIn: true)
+        await model.read()
+        model.stand(atHome: true)
+        model.inFront(true)
+        await until { waits.contains(30) }
+        return model
+    }
+
+    func test_A26_dismissing_takesEverythingThatWaitsInTheRoom_atOnce_andTheServerHearsWhenTheLineHasGone() async {
+        let port = AskHomeStandIn()
+        let model = await looking(port, two, one)
+        model.dismiss(two)
+        XCTAssertEqual(model.rooms, [one])
+        XCTAssertEqual(said, ["Dismissed 2 clues"])
+        await model.read()
+        XCTAssertEqual(model.rooms, [one], "a read has it still")
+        XCTAssertEqual(port.dismissed, [])
+        lineGone()
+        await until { port.dismissed.count == 2 }
+        XCTAssertEqual(
+            Set(port.dismissed), ["g2 6 \(AskSample.time(5))", "g2 36 \(AskSample.time(0))"])
+        model.dismiss(one)
+        XCTAssertEqual(said.last, "Dismissed 36 Down")
+    }
+
+    func test_A26_undo_bringsEverythingBack_andTheServerHearsNothing() async {
+        let port = AskHomeStandIn()
+        let model = await looking(port, two, one)
+        model.dismiss(two)
+        undo()
+        lineGone()
+        XCTAssertEqual(model.rooms, [two, one])
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(port.dismissed, [])
+    }
+
+    func test_A26_oneThatComesMeanwhile_isThere_andStaysThere() async {
+        let port = AskHomeStandIn()
+        let model = await looking(port, one)
+        model.dismiss(one)
+        let later = AskSample.room("g1", asks: [AskSample.ask(36, .down, by: "ana", at: 9)] + one.asks)
+        port.answer = answer(later)
+        await model.read()
+        XCTAssertEqual(model.rooms.first?.asks.map(\.by.userId), ["ana"])
+        lineGone()
+        await until { port.dismissed.count == 1 }
+        XCTAssertEqual(port.dismissed, ["g1 36 \(AskSample.time(0))"])
+    }
+
+    func test_A26_leavingHome_orTheAppGoingOutOfSight_sendsAtOnce() async {
+        for leave in [{ $0.stand(atHome: false) }, { $0.inFront(false) }] as [(AskHomeModel) -> Void] {
+            waits = []
+            let port = AskHomeStandIn()
+            let model = await looking(port, one)
+            model.dismiss(one)
+            leave(model)
+            await until { port.dismissed.count == 1 }
+        }
+    }
+
+    func test_A26_aSendThatFails_saysNothing_andTheAskIsSimplyThere() async {
+        let port = AskHomeStandIn()
+        port.takesDismissals = false
+        let model = await looking(port, one)
+        model.dismiss(one)
+        lineGone()
+        await until { model.dismissals(in: "g1").isEmpty }
+        await model.read()
+        XCTAssertEqual(model.rooms, [one])
+        XCTAssertEqual(said, ["Dismissed 36 Down"])
+    }
+
+    func test_A26_whatTheRoomDismissed_isGoneFromHome_untilUndoOrUnheard() async {
+        let port = AskHomeStandIn()
+        let model = await looking(port, one)
+        let ask = one.asks[0]
+        model.holdDismissed(ask.clue, askedAt: ask.askedAt, in: "g1")
+        XCTAssertEqual(model.rooms, [])
+        XCTAssertEqual(model.dismissals(in: "g1"), [ask.clue: ask.askedAt])
+        model.releaseDismissed(ask.clue, in: "g1")
+        XCTAssertEqual(model.rooms, [one])
     }
 
     func test_signingOut_leavesNothing() async {

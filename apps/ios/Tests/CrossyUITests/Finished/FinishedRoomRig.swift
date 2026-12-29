@@ -38,7 +38,7 @@
 
         init(
             _ key: String = "five", on phone: Phone = .proMax, ground: GridGround = .studio, crews: CrewsModel? = nil,
-            crew: CrewBrief? = nil, stands: Int = .max, type: DynamicTypeSize = .large, isLater: Bool = false,
+            crew: RoomCrew? = nil, title: String = "Tuesday Mini", stands: Int = .max, type: DynamicTypeSize = .large, isLater: Bool = false,
             isStill: Bool = false
         ) {
             self.phone = phone
@@ -50,7 +50,9 @@
             store.receive(.welcome(Self.welcome(fixture, here: stands)))
             var send: (NextGame) -> Void = { _ in }
             let finish = crews.map {
-                CrewFinishRoom(crews: $0, gameId: "g", crew: crew, onNext: { send($0) }, onCrew: { _ in })
+                CrewFinishRoom(
+                    crews: $0, gameId: "g", title: title, room: CrewRoom(crew: crew), onNext: { send($0) },
+                    onCrew: { _ in })
             }
             let keystrokes = Self.json(fixture.keystrokes)
             let picks = Self.json(fixture.picks, titles: fixture.titles, people: fixture.personalities)

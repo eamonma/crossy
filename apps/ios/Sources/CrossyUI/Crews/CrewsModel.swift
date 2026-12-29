@@ -87,13 +87,27 @@ public struct CrewMessage: Hashable, Sendable {
     /// With Undo beside it.
     static let undoSeconds = 6.0
 
+    /// A puzzle the reader has just added to a crew.
+    struct Added: Hashable, Sendable {
+        let puzzle: CrewPuzzle
+        let crewId: String
+    }
+
     public let text: String
     /// The invitation Undo brings back.
     public let undo: String?
+    /// The puzzle Undo takes out of its crew.
+    let added: Added?
+    /// A line of somebody else's with an Undo of its own.
+    let lent: Int?
+    /// The crews' own Undo. A lent line has its lender's.
+    var hasUndo: Bool { undo != nil || added != nil }
 
-    init(_ text: String, undo: String? = nil) {
+    init(_ text: String, undo: String? = nil, puzzle added: Added? = nil, lent: Int? = nil) {
         self.text = text
         self.undo = undo
+        self.added = added
+        self.lent = lent
     }
 }
 
@@ -166,7 +180,13 @@ public final class CrewsModel {
     /// stays on screen after the list has let it go.
     public private(set) var rows: [String: CrewInvitation] = [:]
     public private(set) var notices: [CrewNotice] = []
-    public private(set) var message: CrewMessage?
+    public private(set) var message: CrewMessage? {
+        didSet {
+            guard let lent, message?.lent != lent.id else { return }
+            self.lent = nil
+            lent.gone()
+        }
+    }
     /// A message goes first. What it covered is there again after it.
     var overTabs: CrewsOverTabs? {
         if let message { return .message(message) }
@@ -184,6 +204,13 @@ public final class CrewsModel {
 
     @ObservationIgnored private let unmade = NewCrew()
     @ObservationIgnored private let leavings: CrewLeavings
+    /// Puzzles the reader has taken out of a crew since the app opened, by game. Nothing adds one again but a
+    /// press that says so, and no list read before keeps one.
+    @ObservationIgnored private(set) var takenOut: Set<String> = []
+    /// Counts the puzzles that joined a crew or left one by a press here, so a crew's page reads itself again.
+    public private(set) var puzzleMoves = 0
+    /// What a crew made on the way into a room has to say there.
+    @ObservationIgnored var roomLine: String?
     /// The floors that have been looked at, so that going back to one has it as it was.
     @ObservationIgnored private var floors: [String: CrewFloorModel] = [:]
     /// Something to say that came while the app was behind another.
@@ -236,6 +263,9 @@ public final class CrewsModel {
     @ObservationIgnored private var tick: Task<Void, Never>?
     @ObservationIgnored private var held: Task<Void, Never>?
     @ObservationIgnored private var quiet: Task<Void, Never>?
+    /// What Undo does on a line that is not the crews' own, and what is done once the line has gone without it.
+    @ObservationIgnored private var lent: (id: Int, undo: () -> Void, gone: () -> Void)?
+    @ObservationIgnored private var lentCount = 0
     /// How long the message was meant to stand, and whether a finger is on it.
     @ObservationIgnored private var messageSeconds = 0.0
     @ObservationIgnored private var isMessageHeld = false
@@ -276,6 +306,21 @@ public final class CrewsModel {
         let floor = CrewFloorModel(crewId: crewId, port: port)
         floors[crewId] = floor
         return floor
+    }
+
+    // MARK: - A crew's puzzles (CrewPuzzles.swift)
+
+    /// A puzzle joined a crew, or was taken out.
+    func moved(_ gameId: String, in crewId: String, isOut: Bool) {
+        if isOut { takenOut.insert(gameId) } else { takenOut.remove(gameId) }
+        floors[crewId]?.isStale = true
+        puzzleMoves += 1
+    }
+
+    /// What there is to say in the room somebody has just started, once.
+    public func takeRoomLine() -> String? {
+        defer { roomLine = nil }
+        return roomLine
     }
 
     // MARK: - The account
@@ -336,7 +381,7 @@ public final class CrewsModel {
             (false, "", .loading, nil, nil, [:], [], nil, [])
         (list, finish, undone, done, marked) = (nil, nil, nil, [], [])
         (hidesCard, answeredNotifications, blanks, expected, went) = (false, false, nil, "", [:])
-        (me, owed) = ((nil, nil), nil)
+        (me, owed, roomLine, takenOut) = ((nil, nil), nil, nil, [])
         announced = []
         unmade.forget()
         floors = [:]
@@ -465,7 +510,7 @@ public final class CrewsModel {
 
     // Being in too many crews is judged by the server, and it has to know of the ones just left.
 
-    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> {
+    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<CrewAndPuzzle> {
         await leavings.sendNow()
         return await port.makeCrew(body)
     }
@@ -737,16 +782,43 @@ public final class CrewsModel {
     // MARK: - Saying
 
     /// Say one line over the tabs. A newer line takes the place of the one standing.
-    func say(_ text: String, as tone: CrewMessage.Tone, undo: String? = nil) {
-        message = CrewMessage(text, undo: undo)
-        messageSeconds = undo == nil ? tone.seconds : CrewMessage.undoSeconds
+    func say(_ text: String, as tone: CrewMessage.Tone, undo: String? = nil, puzzle: CrewMessage.Added? = nil) {
+        let message = CrewMessage(text, undo: undo, puzzle: puzzle)
+        self.message = message
+        messageSeconds = message.hasUndo ? CrewMessage.undoSeconds : tone.seconds
         isMessageHeld = false
         timeMessage()
         announce(text, true)
     }
 
+    /// What a press came to where the page itself shows it, for a screen reader.
+    func tell(_ text: String) { announce(text, true) }
+
     /// One line for something the crews had no part in: a press on an ask that led nowhere.
     public func say(_ line: String, isFailure: Bool) { say(line, as: isFailure ? .failure : .plain) }
+
+    /// The same, with an Undo of the caller's. `gone` is called once, as the line goes by any way but Undo.
+    public func say(
+        _ line: String, for seconds: Double, undo: @escaping () -> Void, gone: @escaping () -> Void
+    ) {
+        lentCount += 1
+        message = CrewMessage(line, lent: lentCount)
+        lent = (lentCount, undo, gone)
+        messageSeconds = seconds
+        isMessageHeld = false
+        timeMessage()
+        announce(line, true)
+    }
+
+    func undoLent() {
+        let undo = lent?.undo
+        lent = nil
+        dismissMessage()
+        undo?()
+    }
+
+    /// Takes down the line a caller lent, and no other.
+    public func unsayLent() { if message?.lent != nil { dismissMessage() } }
 
     private func timeMessage() {
         quiet?.cancel()

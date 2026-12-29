@@ -20,6 +20,11 @@ extension CrewGames {
         return older.isEmpty ? self : CrewGames(games: games + older, nextBefore: listed.nextBefore)
     }
 
+    /// Without these games.
+    func without(_ gone: Set<String>) -> CrewGames {
+        CrewGames(games: games.filter { !gone.contains($0.face.gameId) }, nextBefore: nextBefore)
+    }
+
     /// An older page under what is listed.
     func with(older: CrewGames) -> CrewGames {
         let there = Set(games.map(\.face.gameId))

@@ -235,6 +235,8 @@ struct ClueListSection: View {
     var marks: [String: AskMark] = [:]
     /// The named action that opens a clue's menu, for VoiceOver (A5). Nil where nobody can be asked.
     var asking: ClueAsking? = nil
+    /// Done with a clue somebody asked about (A26).
+    var onDismissAsk: (ClueEntry) -> Void = { _ in }
     let onChoose: (ClueEntry) -> Void
 
     var body: some View {
@@ -249,7 +251,9 @@ struct ClueListSection: View {
             .accessibilityLabel(Text(verbatim: title))
             .accessibilityAddTraits(.isHeader)
         ForEach(rows) { row in
-            ClueListRow(ground: ground, row: row, mark: marks[row.id], asking: asking, onChoose: onChoose)
+            ClueListRow(
+                ground: ground, row: row, mark: marks[row.id], asking: asking, onDismissAsk: onDismissAsk,
+                onChoose: onChoose)
         }
     }
 }
@@ -261,7 +265,10 @@ struct ClueListRow: View {
     let row: ClueBrowserList.Row
     var mark: AskMark? = nil
     var asking: ClueAsking? = nil
+    var onDismissAsk: (ClueEntry) -> Void = { _ in }
     let onChoose: (ClueEntry) -> Void
+    /// How far a finger has the mark to the side.
+    @State private var markX: CGFloat = 0
 
     private var asked: String {
         mark.map { Copy.asking.asked(names: $0.names, label: row.clue.spokenName) } ?? ""
@@ -287,11 +294,12 @@ struct ClueListRow: View {
                         .font(.system(size: 14, weight: row.isCurrent ? .semibold : .regular))
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                         .multilineTextAlignment(.leading)
-                    if let mark { AskRowNote(mark: mark) }
+                    if let mark { AskRowNote(mark: mark).crewSwiped(markX) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 14)
+            .padding(.leading, 14)
+            .padding(.trailing, mark == nil ? 14 : AskRowClose.width + 4)
             .padding(.vertical, 8)
             .background(
                 // Achromatic emphasis (DESIGN.md §3): the current word leans on
@@ -310,5 +318,6 @@ struct ClueListRow: View {
         .modifier(AsksByName(clue: row.clue, asking: asking))
         .accessibilityLabel(Text(verbatim: ClueSpeech.listRow(row)))
         .accessibilityValue(Text(verbatim: asked))
+        .modifier(AskRowClose(clue: row.clue, isMarked: mark != nil, x: $markX) { onDismissAsk(row.clue) })
     }
 }

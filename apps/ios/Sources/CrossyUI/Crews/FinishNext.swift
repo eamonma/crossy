@@ -8,8 +8,8 @@ import CrossyDesign
 import SwiftUI
 
 @MainActor
-struct FinishNext {
-    enum Press: Hashable {
+struct FinishNext: FinishRow {
+    enum Press: Hashable, Sendable {
         /// New game, with these people.
         case next
         /// The form that makes a crew.
@@ -19,6 +19,12 @@ struct FinishNext {
         case join, notNow
         /// An invitation that has ended goes.
         case done
+        /// The puzzle that was solved, into this crew.
+        case addPuzzle(String)
+        /// Out again, at once.
+        case undoPuzzle
+        /// Out of its crew, after a question.
+        case removePuzzle
     }
 
     struct Choice: Equatable {
@@ -31,9 +37,19 @@ struct FinishNext {
     let model: FinishOfferModel
     let offer: FinishOfferModel.Offer
 
-    var said: CrewSaid { model.said(offer, at: room) }
-    /// Under the question: what became of the last press, or what else there is to say.
-    var line: String? { model.problem ?? said.line }
+    nonisolated var place: FinishPlace { .next }
+    var shown: FinishShown { .next(offer) }
+    private var said: CrewSaid { model.said(offer, at: room) }
+    var title: String { said.title }
+    var asks: Bool { true }
+    /// What became of the last press, or what else there is to say.
+    var lines: [String] { (model.problem ?? said.line).map { [$0] } ?? [] }
+
+    /// Unless this puzzle comes first, or all there is to do is to put the row away.
+    var main: Press? {
+        guard let first = choices.first?.press, first != .done, !model.asksOfPuzzle(at: room) else { return nil }
+        return first
+    }
 
     var isBusy: Bool {
         if case .invitation(let row) = offer { return model.crews.busy.contains(row.id) }
@@ -51,6 +67,8 @@ struct FinishNext {
             ]
         case .make: return [Choice(press: .make, title: words.keep), Choice(press: .next, title: words.pick)]
         case .crew(_, let toAdd) where toAdd.isEmpty: return [Choice(press: .next, title: words.next)]
+        case .again(let makes):
+            return [Choice(press: .next, title: words.next)] + (makes ? [Choice(press: .make, title: words.newCrew)] : [])
         case .crew:
             return [
                 Choice(press: .add, title: model.mainTitle(offer) ?? ""), Choice(press: .next, title: words.next),
@@ -71,12 +89,14 @@ struct FinishNext {
         default: break
         }
     }
+}
 
+extension CrewFinishRoom {
     /// The form that makes a crew is done with.
-    func made(_ made: MakeCrewModel.Made?) {
+    @MainActor func made(_ made: MakeCrewModel.Made?, _ model: FinishOfferModel) {
         model.isMaking = false
         switch made {
-        case .crew(let crewId): finish.onCrew(crewId)
+        case .crew(let crewId): onCrew(crewId)
         case .kept: model.say(CrewsFailure(.code(.crewKept)))
         case nil: break
         }
@@ -88,12 +108,14 @@ enum FinishNextTarget {
     /// With one thing to press the whole row is it. With more, a press on the question is the first's and
     /// one among them is the nearest's.
     /// `floor` is the lowest a line may stand and be pressed (PersonalityTarget.hit), so the question is no
-    /// press while what it would do is out of sight.
+    /// press while what it would do is out of sight. `isButtonsOnly` is a row whose words are no press at all:
+    /// adding a puzzle shows it to people who were not there, so only the button that says so does.
     static func hit(
         _ point: CGPoint, row: CGRect, choices all: [(press: FinishNext.Press, frame: CGRect)],
-        floor: CGFloat = .infinity
+        isButtonsOnly: Bool = false, floor: CGFloat = .infinity
     ) -> FinishNext.Press? {
         let choices = all.filter { !EndgamePaperPage.isCovered(middle: $0.frame.midY, floor: floor) }
+        if isButtonsOnly { return choices.first { $0.frame.insetBy(dx: -4, dy: -4).contains(point) }?.press }
         guard choices.first?.press == all.first?.press || point.y >= (choices.first?.frame.minY ?? .infinity) else {
             return nil
         }
@@ -108,8 +130,8 @@ enum FinishNextTarget {
     }
 }
 
-struct FinishNextRow: View {
-    let next: FinishNext
+struct FinishRowView: View {
+    let row: any FinishRow
     let ground: GridGround
     let scale: CGFloat
     /// The page as a finger moves it, where the page reads a press.
@@ -121,13 +143,13 @@ struct FinishNextRow: View {
     private var ink: Color { Color(rgb: ground.tokens.ink) }
 
     var body: some View {
-        let choices = next.choices
+        let choices = row.choices
         VStack(alignment: .leading, spacing: 0) {
             let size = EndgameType.prose * scale
             Group {
-                Text(verbatim: next.said.title).fontWeight(.semibold).foregroundStyle(ink)
-                    .tailFocus(focus, at: .question)
-                if let line = next.line {
+                Text(verbatim: row.title).fontWeight(row.asks ? .semibold : .regular).foregroundStyle(ink)
+                    .tailFocus(focus, at: .question(row.place))
+                ForEach(row.lines, id: \.self) { line in
                     Text(verbatim: line).foregroundStyle(ink.opacity(EndgameType.quiet)).padding(.top, 2)
                         .transition(.opacity)
                 }
@@ -135,15 +157,17 @@ struct FinishNextRow: View {
             .font(.system(size: size))
             .lineSpacing(EndgameType.leading(size, .prose))
             .fixedSize(horizontal: false, vertical: true)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { ForEach(choices, id: \.press) { choice($0).fixedSize() } }
-                VStack(alignment: .leading, spacing: 8) { ForEach(choices, id: \.press) { choice($0) } }
+            if !choices.isEmpty {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { ForEach(choices, id: \.press) { choice($0).fixedSize() } }
+                    VStack(alignment: .leading, spacing: 8) { ForEach(choices, id: \.press) { choice($0) } }
+                }
+                .padding(.top, 12 * scale)
+                .opacity(row.isBusy ? 0.45 : 1)
             }
-            .padding(.top, 12 * scale)
-            .opacity(next.isBusy ? 0.45 : 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeOut(duration: 0.2), value: next.isBusy)
+        .animation(.easeOut(duration: 0.2), value: row.isBusy)
         .accessibilityElement(children: .contain)
         .onPreferenceChange(FinishNextFrames.self) { [onTargets] found in
             guard let onTargets else { return }
@@ -152,15 +176,13 @@ struct FinishNextRow: View {
     }
 
     @ViewBuilder private func choice(_ choice: FinishNext.Choice) -> some View {
-        // The first is the main one, unless all there is to do is to put the row away.
-        let isMain = choice.press == next.choices.first?.press && choice.press != .done
         let label = TailButton(
-            title: choice.title, isMain: isMain, ground: ground, scale: scale, target: .next(choice.press),
+            title: choice.title, isMain: choice.press == row.main, ground: ground, scale: scale, target: .next(choice.press),
             scroll: scroll)
         if onTargets == nil {
-            Button { next.act(choice.press) } label: { label }
+            Button { row.act(choice.press) } label: { label }
                 .buttonStyle(CrewPressStyle())
-                .disabled(next.isBusy)
+                .disabled(row.isBusy)
         } else {
             label
                 .background {
@@ -173,8 +195,8 @@ struct FinishNextRow: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: choice.title))
                 .accessibilityAddTraits(.isButton)
-                .accessibilityRespondsToUserInteraction(!next.isBusy)
-                .accessibilityAction { next.act(choice.press) }
+                .accessibilityRespondsToUserInteraction(!row.isBusy)
+                .accessibilityAction { row.act(choice.press) }
                 .tailFocus(focus, at: .next(choice.press))
         }
     }
