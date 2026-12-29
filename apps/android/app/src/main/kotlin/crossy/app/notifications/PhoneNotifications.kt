@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import crossy.api.PushRegistrar
+import crossy.protocol.AskNotification
+import crossy.protocol.ClueName
 import crossy.protocol.CrewNotification
 import crossy.protocol.PushToken
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +53,28 @@ interface PhonePort {
     /** The invitations whose notifications are up. */
     fun shown(): List<String>
     fun takeAway(ids: Collection<String>)
+
+    /** The same switch for questions about clues. */
+    fun takesAsks(): Boolean
+
+    /** In place of the one that is up for the room. */
+    fun show(ask: AskNotification)
+
+    /** The rooms whose notifications are up, and when each was asked. */
+    fun shownAsks(): Map<String, String>
+    fun takeAwayAsks(gameIds: Collection<String>)
+}
+
+/** A press on the notification of somebody who asked about a clue: which room, and where in it. */
+data class AskPressed(val gameId: String, val clue: ClueName)
+
+/** The two things a question's notification needs of the server beyond where it leads. */
+interface AsksPort {
+    /** The rooms where something still waits, or null when nobody could say. */
+    suspend fun rooms(): Set<String>?
+
+    /** Whether it was written. */
+    suspend fun mute(gameId: String): Boolean
 }
 
 /** The two things a notification needs of the server beyond where it leads. */
@@ -66,6 +90,7 @@ class PhoneNotifications(
     private val phone: PhonePort,
     private val registrar: PushRegistrar,
     private val invitations: InvitationsPort,
+    private val asks: AsksPort,
     private val isInFront: () -> Boolean,
 ) {
     var permission by mutableStateOf(NotificationPermission.UNKNOWN)
@@ -79,9 +104,23 @@ class PhoneNotifications(
     val areRefused: Boolean get() = permission == NotificationPermission.REFUSED
     private var takesInvitations by mutableStateOf(true)
 
+    /** Invitations or questions about clues: the server sends both to a phone that is registered. */
+    private var takesAny = true
+
     /** A press the shell has still to act on. A launch from a notification has it before there is a screen. */
     var pending by mutableStateOf<CrewNotification.Answer?>(null)
         private set
+
+    /** The same for a press on somebody asking about a clue. */
+    var pendingAsk by mutableStateOf<AskPressed?>(null)
+        private set
+
+    /** A room was muted from its notification, for whatever is open to hear. */
+    var onMuted: (String) -> Unit = {}
+
+    /** The room on the screen. */
+    @Volatile
+    private var openRoom: String? = null
 
     /** What Firebase knows this phone by, while somebody is signed in and notifications are allowed. */
     @Volatile
@@ -100,6 +139,8 @@ class PhoneNotifications(
         registrar.again()
         settle()
         scope.launch { takeAwayAnswered() }
+        openRoom?.let { phone.takeAwayAsks(listOf(it)) }
+        scope.launch { takeAwayOldAsks() }
     }
 
     /** The system's question was answered, or put away. */
@@ -111,22 +152,25 @@ class PhoneNotifications(
             hasAskedFirebase = false
             token = null
             pending = null
+            pendingAsk = null
             registrar.signedOut()
             phone.takeAway(phone.shown())
+            phone.takeAwayAsks(phone.shownAsks().keys)
             scope.launch { phone.unregister() }
             return
         }
         permission = phone.permission()
-        val took = takesInvitations
+        val took = takesAny
         takesInvitations = phone.takesInvitations()
+        takesAny = takesInvitations || phone.takesAsks()
         if (permission != NotificationPermission.ALLOWED) {
             hasAskedFirebase = false
             token = null
             registrar.signedOut()
             return
         }
-        // Without invitations a phone can still be sent the room it has left.
-        if (!takesInvitations) registrar.signedOut() else if (!took) token?.let(registrar::signedIn)
+        // Without either kind a phone can still be sent the room it has left.
+        if (!takesAny) registrar.signedOut() else if (!took) token?.let(registrar::signedIn)
         if (!hasAskedFirebase && isInFront()) {
             // On a launch, and not each time a message starts the process.
             hasAskedFirebase = true
@@ -140,7 +184,7 @@ class PhoneNotifications(
         scope.launch {
             if (user.value == null || phone.permission() != NotificationPermission.ALLOWED) return@launch
             this@PhoneNotifications.token = token
-            if (phone.takesInvitations()) registrar.signedIn(token)
+            if (phone.takesInvitations() || phone.takesAsks()) registrar.signedIn(token)
         }
     }
 
@@ -149,9 +193,59 @@ class PhoneNotifications(
     /** A message came. From any thread, and done when this returns: the process may be stopped then. An app in
      *  front shows its own invitation, and nobody signed in is nobody it could be for. */
     fun arrived(data: Map<String, String>) {
+        AskNotification.of(data)?.let(::arrived)
         val invitation = CrewNotification.of(data) ?: return
         if (user.value == null || isInFront()) return
         phone.show(invitation)
+    }
+
+    /** Somebody asked about a clue. The room that is open marks the clue itself, and one about any other comes as it
+     *  would with the app closed. */
+    private fun arrived(ask: AskNotification) = synchronized(this) {
+        if (user.value == null || (isInFront() && openRoom == ask.gameId)) return
+        if (ask.replaces(phone.shownAsks()[ask.gameId])) phone.show(ask)
+    }
+
+    // MARK: - Questions about clues
+
+    /** The person has opened the room, where the clue is marked. */
+    fun roomOpened(gameId: String) {
+        openRoom = gameId
+        phone.takeAwayAsks(listOf(gameId))
+    }
+
+    /** The room that leaves may already have another in its place. */
+    fun roomLeft(gameId: String) {
+        if (openRoom == gameId) openRoom = null
+    }
+
+    fun pressed(ask: AskPressed) {
+        phone.takeAwayAsks(listOf(ask.gameId))
+        pendingAsk = ask
+    }
+
+    fun took(ask: AskPressed) {
+        if (pendingAsk == ask) pendingAsk = null
+    }
+
+    /** The one button, answered with the app closed (design/solve/ASKING.md A21). */
+    suspend fun muteRoom(gameId: String) {
+        phone.takeAwayAsks(listOf(gameId))
+        if (user.value != null && asks.mute(gameId)) onMuted(gameId)
+    }
+
+    /** Home has read what waits. One that is shown for a room not in [rooms] may have come since, so the question is
+     *  put again before any is taken away. */
+    fun asksWait(rooms: Set<String>) {
+        if (phone.shownAsks().keys.any { it !in rooms }) scope.launch { takeAwayOldAsks() }
+    }
+
+    private suspend fun takeAwayOldAsks() {
+        // Read before the rooms are, as below.
+        val shown = phone.shownAsks().keys
+        if (user.value == null || shown.isEmpty()) return
+        val rooms = asks.rooms() ?: return
+        phone.takeAwayAsks(shown.filter { it !in rooms })
     }
 
     // MARK: - Answers

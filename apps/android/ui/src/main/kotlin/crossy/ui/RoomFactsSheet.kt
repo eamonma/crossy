@@ -10,6 +10,7 @@
 package crossy.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,9 +24,11 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -40,6 +43,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -51,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import crossy.ui.copy.Copy
+import crossy.ui.crews.CrewColors
 
 /** The header's spoken line (twin of iOS RoomFactsSheet.accessibilityLine): the name, the clock, each
  *  puzzle fact, then the checked line, folded with common.list.series. The visible " · " between facts
@@ -175,6 +180,9 @@ fun RoomFactsSheet(
     onCheckPuzzle: () -> Unit = {},
     onEndGame: () -> Unit,
     onDismiss: () -> Unit,
+    // Whether this person has muted the room's clues (design/solve/ASKING.md A21). Null has no switch.
+    isMuted: Boolean? = null,
+    onMute: (Boolean) -> Unit = {},
 ) {
     val tokens = ground.tokens
     val sheetState = rememberModalBottomSheetState()
@@ -251,7 +259,7 @@ fun RoomFactsSheet(
             // The operations block (the check above end-game, R7): air, one hairline, air, then the
             // rows, rendered only when at least one stands. The check row's remaining-cells hint sits
             // INSIDE the standard row height at the trailing edge, no extra slot.
-            if (operations.hasAny) {
+            if (operations.hasAny || isMuted != null) {
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -355,6 +363,7 @@ fun RoomFactsSheet(
                         }
                     }
                 }
+                if (isMuted != null) MuteRow(isMuted, ground, onMute)
                 if (operations.canEndGame) {
                     Row(
                         modifier = Modifier
@@ -411,5 +420,22 @@ fun RoomFactsSheet(
                 TextButton(onClick = { confirmingEnd = false }) { Text(Copy.room.endGame.cancel) }
             },
         )
+    }
+}
+
+/** The person's own switch for the room's notifications, on when the room is muted. */
+@Composable
+private fun MuteRow(isMuted: Boolean, ground: GridGround, onMute: (Boolean) -> Unit) {
+    val tokens = ground.tokens
+    Row(
+        Modifier.fillMaxWidth().toggleable(isMuted, role = Role.Switch, onValueChange = onMute).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(Copy.asking.mute.mute, color = tokens.ink.toColor(), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text(Copy.asking.mute.footer, color = CrewColors.quiet(ground), fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        Switch(isMuted, onCheckedChange = null)
     }
 }

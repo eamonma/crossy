@@ -12,7 +12,7 @@ class CrossyMessagingService : FirebaseMessagingService() {
 
     override fun onRegistered(installationId: String) = app.notifications.gave(PushToken(installationId))
 
-    /** An invitation, or the room this phone has left. Each knows its own. */
+    /** An invitation, a question about a clue, or the room this phone has left. Each knows its own. */
     override fun onMessageReceived(message: RemoteMessage) {
         app.notifications.arrived(message.data)
         app.liveRooms.arrived(message.data)
