@@ -32,8 +32,8 @@ public final class OpenPuzzle {
     public private(set) var saving = SaveState.saved
     /// Where it stands with the maker's account. Nil: whoever is here keeps puzzles on this phone.
     public private(set) var account: SyncNotice?
-    /// Something else in this app saved the puzzle first, so what was here is a puzzle of its own, by this
-    /// id.
+    /// The puzzle was saved before what was here could be, or before what it was last closed with. That is
+    /// a puzzle of its own, by this id.
     public private(set) var copyId: String?
     /// Someone else has signed in since it was opened. It is not theirs to see (INV-S10): the screen
     /// closes.
@@ -59,6 +59,8 @@ public final class OpenPuzzle {
     /// It has had another device's changes since, and the undo steps ended there.
     @ObservationIgnored private var hasNoSteps = false
     @ObservationIgnored private var isKeepingBoth = false
+    /// What is here is also in `UnsavedPuzzles`, until it is saved.
+    @ObservationIgnored private var isPutBy = false
     @ObservationIgnored private var running: Task<Void, Never>?
     @ObservationIgnored private var pause: StudioClock.Work?
 
@@ -131,7 +133,7 @@ public final class OpenPuzzle {
         case .saved:
             saved = max(saved, written.turn)
             if written.withSteps { savedSteps = max(savedSteps, written.turn) }
-            if saved == turn { saving = .saved }
+            if saved == turn { isSaved() }
             return true
         case .failed(let why):
             saving = .failed(why)
@@ -140,6 +142,12 @@ public final class OpenPuzzle {
             keepBoth(current)
             return false
         }
+    }
+
+    private func isSaved() {
+        saving = .saved
+        if isPutBy { device.database.unsaved.forget(id) }
+        isPutBy = false
     }
 
     /// Everything on the phone, with the undo steps. False: it could not be.
@@ -169,14 +177,55 @@ public final class OpenPuzzle {
             else {
                 // No room for the copy either. It stays on screen, and says why it is not saved.
                 saving = .failed(.unavailable)
+                if isClosed { putBy() }
                 return
             }
             copyId = copy
             writer.adopt(current.revision)
             replace(with: theirs)
             saved = turn
-            saving = .saved
+            isSaved()
             refollow()
+        }
+    }
+
+    // MARK: - What could not be saved
+
+    /// Write down what is not saved, for the next time the puzzle opens.
+    private func putBy() {
+        let unsaved = Unsaved(after: writer.revision, document: document.json)
+        device.database.unsaved.keep(id, unsaved)
+        isPutBy = true
+    }
+
+    /// Take up what was typed as this puzzle's page last closed. If the puzzle was saved since, that
+    /// stands, and what was typed is kept as a puzzle of its own (INV-S6).
+    func takeUp() {
+        let unsaved = device.database.unsaved
+        guard let left = unsaved.read(id) else { return }
+        let ours: StudioDocument
+        do {
+            ours = try StudioDocument.open(left.document)
+        } catch CannotOpen.schemaTooNew {
+            return  // A newer app left it, and can read it (INV-S9).
+        } catch {
+            return unsaved.forget(id)
+        }
+        // Its save landed after all.
+        if ours == document { return unsaved.forget(id) }
+        if left.after == writer.revision {
+            document = ours
+            turn += 1
+            isPutBy = true
+            write()
+            return saveStepsSoon()
+        }
+        Task {
+            // Without room for a copy, it is still there for the next time.
+            guard let copy = try? await puzzles.create(ours, copyOf: id) else { return }
+            // What could not be saved since may be there by now.
+            if unsaved.read(id) == left { unsaved.forget(id) }
+            if !isClosed { copyId = copy }
         }
     }
 
@@ -211,6 +260,8 @@ public final class OpenPuzzle {
         offer(withSteps: true)
         let writer = writer
         take(device.askNow { writer.write($0) })
+        // One that lost to another save is on its way to a puzzle of its own.
+        if turn > saved, !isKeepingBoth { putBy() }
     }
 
     /// The puzzle was deleted on another device: bring it back, with what is here.

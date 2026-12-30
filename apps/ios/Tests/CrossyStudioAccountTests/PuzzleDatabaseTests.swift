@@ -116,12 +116,15 @@ final class PuzzleDatabaseTests: XCTestCase {
         let puzzles = again
         let id = try puzzles.create(cat, owner: "me")
         try puzzles.keepPublished(id, LastPublished(number: 1, print: "x"))
+        puzzles.unsaved.keep(id, Unsaved(after: 1, document: dog.json))
+        XCTAssertEqual(again.unsaved.read(id), Unsaved(after: 1, document: dog.json))
         try puzzles.remove(id)
         storage.now += PuzzleDatabase.keepDeleted + 1
         XCTAssertEqual(try puzzles.rows(), [])
         storage.now = 1000  // nothing left to bring back, whatever the time
         XCTAssertEqual(try puzzles.rows(), [])
         XCTAssertNil(try puzzles.lastPublished(id))
+        XCTAssertNil(again.unsaved.read(id))
     }
 
     func test_hasNewsWhenAPuzzleChanges_andNoneWhenOnlySyncingDid() throws {
@@ -164,10 +167,23 @@ final class PuzzleDatabaseTests: XCTestCase {
     func test_leavesAFileFromANewerAppAsItIs_INVS9() throws {
         let id = try again.create(cat)
         let file = try SQLite(storage.folder.appendingPathComponent("puzzles.sqlite"))
-        try file.run("PRAGMA user_version = 2")
+        try file.run("PRAGMA user_version = 3")
         XCTAssertThrowsError(try again.rows())
-        try file.run("PRAGMA user_version = 1")
+        try file.run("PRAGMA user_version = 2")
         XCTAssertEqual(ids(try again.rows()), [id])
+    }
+
+    func test_readsAFileFromBeforeItRememberedWhatIsPublished() throws {
+        let id = try again.create(cat, owner: "me")
+        let file = try SQLite(storage.folder.appendingPathComponent("puzzles.sqlite"))
+        try file.run("ALTER TABLE puzzles DROP COLUMN account_published")
+        try file.run("PRAGMA user_version = 1")
+        XCTAssertEqual(try again.rows().first?.account, AccountMark(owner: "me"))
+        XCTAssertEqual(try row(again.open(id)), "CAT")
+        try again.accountPublished(id, true)
+        XCTAssertEqual(try again.rows().first?.account?.isPublished, true)
+        try again.forgetAccount(id)
+        XCTAssertEqual(try again.rows().first?.account?.isPublished, false)
     }
 
     func test_aFieldThisAppDoesNotKnowIsKept_INVS15() throws {

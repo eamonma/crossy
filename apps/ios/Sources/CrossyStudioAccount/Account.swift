@@ -148,6 +148,8 @@ public struct AccountMark: Sendable, Equatable {
     public var isDeleted = false
     /// The account no longer has it. It is still its owner's, and only they see it here.
     public var isGone = false
+    /// People could start a room on it, when this phone last heard.
+    public var isPublished = false
 
     public init(owner: String) { self.owner = owner }
 }
@@ -240,7 +242,7 @@ public struct ShownPuzzle: Sendable, Equatable, Identifiable {
     public var deletedAt: Int?
     /// On this phone only, and the maker can save it to their account.
     public var canSaveToAccount = false
-    /// As the account last said, so it may be missing.
+    /// As this phone last heard, from the account or from publishing it here.
     public var isPublished = false
     /// It was in this maker's account and is not any more.
     public var isGoneFromAccount = false

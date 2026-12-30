@@ -59,6 +59,7 @@ final class MemoryPublishing {
                     publishedAt: edition.publishedAt,
                     withdrawnAt: edition.withdrawnAt ?? server.account.now())
                 server.editions[id]?[at] = withdrawn
+                server.account.puzzles[id]?.isPublished = false
                 return .withdrawn(withdrawn)
             }
         }
@@ -110,6 +111,7 @@ final class MemoryPublishing {
         editions[id] = [edition] + all
         keys[key] = edition
         kept[id, default: [:]][revision] = puzzle.document
+        account.puzzles[id]?.isPublished = true
         return .published(edition, unchanged: false)
     }
 }

@@ -59,10 +59,13 @@ struct LastPublished: Equatable, Sendable {
 /// Every call takes its turn, from any thread.
 public final class PuzzleDatabase: @unchecked Sendable {
     public static let keepDeleted = 30 * 24 * 60 * 60 * 1000
-    /// 1 is the first. One only ever adds, so what is there stays as it is.
-    private static let version = 1
+    /// 1 is the first, and 2 remembers what is published. One only ever adds, so what is there stays as it
+    /// is.
+    private static let version = 2
 
     private let file: URL
+    /// What could not be saved here.
+    let unsaved: UnsavedPuzzles
     private let now: @Sendable () -> Int
     private let newId: @Sendable () -> String
     private let lock = NSRecursiveLock()
@@ -74,6 +77,7 @@ public final class PuzzleDatabase: @unchecked Sendable {
         folder: URL, now: @escaping @Sendable () -> Int, newId: @escaping @Sendable () -> String
     ) {
         file = folder.appendingPathComponent("puzzles.sqlite")
+        unsaved = UnsavedPuzzles(folder: folder.appendingPathComponent("unsaved"))
         self.now = now
         self.newId = newId
     }
@@ -95,6 +99,7 @@ public final class PuzzleDatabase: @unchecked Sendable {
         // Written by a newer app: left as it is.
         guard found <= Self.version else { throw StorageFailed.unavailable }
         if found < 1 { try Self.first(db) }
+        if found < 2 { try Self.second(db) }
         opened = db
         return db
     }
@@ -132,6 +137,14 @@ public final class PuzzleDatabase: @unchecked Sendable {
         }
     }
 
+    private static func second(_ db: SQLite) throws {
+        try db.transaction {
+            try db.run(
+                "ALTER TABLE puzzles ADD COLUMN account_published INTEGER NOT NULL DEFAULT 0")
+            try db.run("PRAGMA user_version = 2")
+        }
+    }
+
     private func transact<T>(_ work: (SQLite) throws -> T) throws -> T {
         try lock.withLock {
             let db = try database()
@@ -143,7 +156,7 @@ public final class PuzzleDatabase: @unchecked Sendable {
 
     private static let columns = """
         id, summary, revision, created_at, saved_at, deleted_at, owner, account_revision,
-        account_saved, account_deleted, account_gone
+        account_saved, account_deleted, account_gone, account_published
         """
 
     private func row(_ values: [SQLValue]) -> DevicePuzzle? {
@@ -158,6 +171,7 @@ public final class PuzzleDatabase: @unchecked Sendable {
             mark.saved = values[8].int
             mark.isDeleted = values[9] == .int(1)
             mark.isGone = values[10] == .int(1)
+            mark.isPublished = values[11] == .int(1)
             return mark
         }
         return DevicePuzzle(
@@ -174,12 +188,13 @@ public final class PuzzleDatabase: @unchecked Sendable {
         let summary = String(decoding: try JSONEncoder().encode(row.summary), as: UTF8.self)
         let mark = row.account
         try db.run(
-            "INSERT OR REPLACE INTO puzzles (\(Self.columns)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO puzzles (\(Self.columns)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 .text(row.id), .text(summary), .int(row.revision), .int(row.createdAt),
                 .int(row.savedAt), SQLValue(row.deletedAt), SQLValue(mark?.owner),
                 SQLValue(mark?.revision), SQLValue(mark?.saved),
                 .int(mark?.isDeleted == true ? 1 : 0), .int(mark?.isGone == true ? 1 : 0),
+                .int(mark?.isPublished == true ? 1 : 0),
             ])
     }
 
@@ -242,6 +257,7 @@ public final class PuzzleDatabase: @unchecked Sendable {
             for table in ["puzzles", "documents", "histories", "accounts", "presses", "published"] {
                 try db.run("DELETE FROM \(table) WHERE id = ?", id)
             }
+            if let id = id[0].text { unsaved.forget(id) }
         }
     }
 
@@ -410,6 +426,17 @@ public final class PuzzleDatabase: @unchecked Sendable {
             case .deleted(let at): row.deletedAt = at
             case .kept: row.deletedAt = nil
             }
+            return row
+        }
+    }
+
+    /// Remember whether people can start a room on it.
+    func accountPublished(_ id: String, _ isPublished: Bool) throws {
+        try change(id, isNews: false) { row in
+            guard let mark = row.account, !mark.isGone, mark.isPublished != isPublished
+            else { return nil }
+            var row = row
+            row.account?.isPublished = isPublished
             return row
         }
     }

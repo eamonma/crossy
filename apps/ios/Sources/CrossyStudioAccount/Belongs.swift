@@ -49,7 +49,7 @@ extension ShownPuzzle {
     init(_ row: DevicePuzzle) {
         self.init(
             id: row.id, summary: row.summary, createdAt: row.createdAt, savedAt: row.savedAt,
-            deletedAt: row.deletedAt)
+            deletedAt: row.deletedAt, isPublished: row.account?.isPublished ?? false)
     }
 }
 
@@ -66,6 +66,7 @@ func shelf(
             puzzle.isGoneFromAccount = row.account != nil
             return puzzle
         }
+        // Until the account has listed it, what this phone last heard.
         guard let newer = listed[row.id] else { return puzzle }
         // Another device has saved it since, and nothing here is waiting to be sent.
         if account.saved == row.revision, newer.revision > account.revision ?? 0 {

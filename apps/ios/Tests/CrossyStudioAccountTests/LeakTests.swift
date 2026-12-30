@@ -27,6 +27,7 @@ final class LeakTests: XCTestCase {
             try phone.database.ownership(id) as Any, SyncEvent.edited(secret),
             SyncEvent.answered(.opened(held, savedAt: 0, createdAt: 0)),
             SyncNotice(status: .saved, clashes: 0, there: true, held: held),
+            Unsaved(after: 1, document: secret.json),
         ]
         for value in values {
             var printed = "\(value) \(String(reflecting: value))"
