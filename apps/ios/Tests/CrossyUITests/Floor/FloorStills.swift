@@ -120,6 +120,22 @@
                 world.turnBack(to: 17)
             }),
         ]
+        /// At rest and with a month lit, under a hand that has slowed on it.
+        static let rings: [Still] = [40, 200].flatMap { count in
+            [false, true].flatMap { isDark in
+                let name = "rings-\(count)-\(isDark ? "night" : "day")"
+                return [Still(name: "\(name)-rest", count: count, isDark: isDark)]
+                    + [count * 3 / 4, count - 6].map { slab in
+                        Still(name: "\(name)-\(slab)", count: count, isDark: isDark, pose: after(2) { world in
+                            let answer = FloorFixture.answer(count)
+                            let months = FloorLaid(stones: answer.stones, tiles: answer.tiles).months
+                            world.setMonths(FloorFixture.solvedOrder(count).map { months[$0] })
+                            world.press(at: .zero)
+                            world.drag(to: world.plan.slabs[slab].middle)
+                        })
+                    }
+            }
+        }
         static let playing: [Still] = [25, 200].flatMap { count in
             [Float(1.35), 3, 6, 9.5, 12.6].map { seconds in
                 Still(name: "playing-\(count)-\(seconds)", count: count, isDark: count == 200, pose: after(seconds) { world in
@@ -134,7 +150,7 @@
         func test_stills() async throws {
             guard let folder = ProcessInfo.processInfo.environment["FLOOR_STILLS"] else { throw XCTSkip("not asked for") }
             let only = ProcessInfo.processInfo.environment["FLOOR_ONLY"]
-            for still in Self.all + Self.counts + Self.few + Self.held + Self.table + Self.kept + Self.tables + Self.playing where only.map({ still.name.contains($0) }) ?? true {
+            for still in Self.all + Self.counts + Self.few + Self.held + Self.table + Self.kept + Self.tables + Self.rings + Self.playing where only.map({ still.name.contains($0) }) ?? true {
                 try await draw(still, to: URL(fileURLWithPath: folder))
             }
         }

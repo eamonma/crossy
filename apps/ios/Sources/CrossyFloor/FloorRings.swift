@@ -27,7 +27,7 @@ public struct FloorRings: Sendable {
         public var goes: Float = 0.3
         /// How much light the other puzzles keep, how much the ground and the table do, and how much more the month has.
         public var others = Pair(day: 0.3, night: 0.3)
-        public var ground = Pair(day: 0.76, night: 0.7)
+        public var ground = Pair(day: 0.7, night: 0.7)
         public var month = Pair(day: 1, night: 1.35)
         /// The light the month has besides, of no colour and the same at every place: by night the lamp is far from most.
         public var even = Pair(day: 0.05, night: 0.3)
