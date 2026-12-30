@@ -2,7 +2,8 @@
 // reads the ones its format has. A value the document does not plainly give is null and is never worked
 // out from anything else, so a null means that nobody said.
 //
-// Facts about the puzzle and nothing about a solution (INV-6). No answer to anybody carries them yet.
+// Facts about the puzzle and nothing about a solution (INV-6). Only a room's view says one of them, the
+// publisher (PROTOCOL.md section 12, `puzzleFrom`).
 
 export interface Printed {
   /** The day it is dated, `YYYY-MM-DD`, on the publisher's own calendar. */

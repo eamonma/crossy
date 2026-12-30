@@ -18,6 +18,7 @@ import {
   isSlot,
   readDevice,
   readForgetDevice,
+  puzzleFromOf,
   toClientPuzzle,
 } from "@crossy/protocol";
 import type {
@@ -28,7 +29,7 @@ import type {
   RoomCrew,
   ServerPuzzle,
 } from "@crossy/protocol";
-import type { Phone, Role } from "@crossy/protocol";
+import type { Phone, PuzzleFrom, Role } from "@crossy/protocol";
 import type { AppDeps, ApiEnv } from "../context";
 import type { Db } from "../db/client";
 import { fail } from "../http/errors";
@@ -212,6 +213,9 @@ export interface GameView {
    * 12e). Null for a puzzle Slop did not make, and on a TV: what somebody typed was to the people here.
    */
   readonly slop: GameSlop | null;
+  /** Where the puzzle came from and whether this reader added it, by which a client offers Print (PROTOCOL.md
+   * section 12). Null on a TV. */
+  readonly puzzleFrom: PuzzleFrom | null;
 }
 
 /**
@@ -378,6 +382,9 @@ export async function loadGameView(
       puzzleAuthor: schema.puzzles.author,
       puzzleId: schema.games.puzzleId,
       madeBy: schema.puzzles.madeBy,
+      puzzleSource: schema.puzzles.source,
+      publisher: schema.puzzles.publisher,
+      puzzleAddedBy: schema.puzzles.createdBy,
       completedAt: schema.gameState.completedAt,
       abandonedAt: schema.gameState.abandonedAt,
       crewSlots: schema.games.crewSlots,
@@ -466,6 +473,15 @@ export async function loadGameView(
       game.madeBy === null || viewer === null
         ? null
         : await slopOf(deps.db, game.puzzleId, viewer),
+    puzzleFrom:
+      viewer === null
+        ? null
+        : puzzleFromOf({
+            source: game.puzzleSource,
+            publisher: game.publisher,
+            addedBy: game.puzzleAddedBy,
+            reader: viewer,
+          }),
   };
   return view;
 }

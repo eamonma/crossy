@@ -1,0 +1,254 @@
+[
+  {
+    "name": "made in the Studio: everybody in the room",
+    "given": {
+      "source": {
+        "kind": "studio"
+      },
+      "publisher": null,
+      "addedBy": "ada",
+      "reader": "bo"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "crossy",
+        "publisher": null,
+        "addedByYou": false
+      },
+      "offersPrint": true
+    }
+  },
+  {
+    "name": "made by Slop: everybody in the room",
+    "given": {
+      "source": {
+        "kind": "slop"
+      },
+      "publisher": null,
+      "addedBy": "ada",
+      "reader": "bo"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "crossy",
+        "publisher": null,
+        "addedByYou": false
+      },
+      "offersPrint": true
+    }
+  },
+  {
+    "name": "from The New York Times: the person who added the puzzle, under the outlet's name",
+    "given": {
+      "source": {
+        "kind": "upload",
+        "format": "nyt"
+      },
+      "publisher": null,
+      "addedBy": "ada",
+      "reader": "ada"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "publisher",
+        "publisher": "The New York Times",
+        "addedByYou": true
+      },
+      "offersPrint": true
+    }
+  },
+  {
+    "name": "from The New York Times: nobody else",
+    "given": {
+      "source": {
+        "kind": "upload",
+        "format": "nyt"
+      },
+      "publisher": null,
+      "addedBy": "ada",
+      "reader": "bo"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "publisher",
+        "publisher": "The New York Times",
+        "addedByYou": false
+      },
+      "offersPrint": false
+    }
+  },
+  {
+    "name": "from The Guardian: nobody else",
+    "given": {
+      "source": {
+        "kind": "upload",
+        "format": "guardian"
+      },
+      "publisher": null,
+      "addedBy": "ada",
+      "reader": "bo"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "publisher",
+        "publisher": "The Guardian",
+        "addedByYou": false
+      },
+      "offersPrint": false
+    }
+  },
+  {
+    "name": "from another outlet's page, whose document names its publisher",
+    "given": {
+      "source": {
+        "kind": "upload",
+        "format": "amuselabs"
+      },
+      "publisher": "The Synthetic Times",
+      "addedBy": "ada",
+      "reader": "ada"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "publisher",
+        "publisher": "The Synthetic Times",
+        "addedByYou": true
+      },
+      "offersPrint": true
+    }
+  },
+  {
+    "name": "from another outlet's page, which names nobody",
+    "given": {
+      "source": {
+        "kind": "upload",
+        "format": "cells-words"
+      },
+      "publisher": null,
+      "addedBy": "ada",
+      "reader": "bo"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "publisher",
+        "publisher": null,
+        "addedByYou": false
+      },
+      "offersPrint": false
+    }
+  },
+  {
+    "name": "the document's own name for its publisher comes before the outlet's",
+    "given": {
+      "source": {
+        "kind": "upload",
+        "format": "nyt"
+      },
+      "publisher": "The Synthetic Times",
+      "addedBy": "ada",
+      "reader": "ada"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "publisher",
+        "publisher": "The Synthetic Times",
+        "addedByYou": true
+      },
+      "offersPrint": true
+    }
+  },
+  {
+    "name": "a file may be a publisher's or its owner's: the person who added the puzzle",
+    "given": {
+      "source": {
+        "kind": "upload",
+        "format": "xwordinfo"
+      },
+      "publisher": null,
+      "addedBy": "ada",
+      "reader": "ada"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "unknown",
+        "publisher": null,
+        "addedByYou": true
+      },
+      "offersPrint": true
+    }
+  },
+  {
+    "name": "a file may be a publisher's or its owner's: nobody else",
+    "given": {
+      "source": {
+        "kind": "upload",
+        "format": "xwordinfo"
+      },
+      "publisher": "The Synthetic Times",
+      "addedBy": "ada",
+      "reader": "bo"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "unknown",
+        "publisher": "The Synthetic Times",
+        "addedByYou": false
+      },
+      "offersPrint": false
+    }
+  },
+  {
+    "name": "a format from a newer server is not known",
+    "given": {
+      "source": {
+        "kind": "upload",
+        "format": "a-new-format"
+      },
+      "publisher": null,
+      "addedBy": "ada",
+      "reader": "bo"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "unknown",
+        "publisher": null,
+        "addedByYou": false
+      },
+      "offersPrint": false
+    }
+  },
+  {
+    "name": "a row that says nothing of where it came from",
+    "given": {
+      "source": null,
+      "publisher": null,
+      "addedBy": "ada",
+      "reader": "bo"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "unknown",
+        "publisher": null,
+        "addedByYou": false
+      },
+      "offersPrint": false
+    }
+  },
+  {
+    "name": "a row from before anybody was kept as adding it is nobody's",
+    "given": {
+      "source": null,
+      "publisher": null,
+      "addedBy": null,
+      "reader": "bo"
+    },
+    "then": {
+      "puzzleFrom": {
+        "kind": "unknown",
+        "publisher": null,
+        "addedByYou": false
+      },
+      "offersPrint": false
+    }
+  }
+]
