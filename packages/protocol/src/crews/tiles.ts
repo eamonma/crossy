@@ -1,10 +1,12 @@
 // A crew's solved puzzles laid out round its table (PROTOCOL.md section 12d, "Puzzles laid out"): where
-// the next one goes, and a puzzle as colours. Pinned by vectors/crews/places.json and painting.json.
+// the next one goes, the order they are counted in, and a puzzle as colours. Pinned by
+// vectors/crews/places.json, numbers.json and painting.json.
 //
 // INV-6: a painting is read by people who were not in the room. It takes who placed which square and
 // gives numbers for them, and there is no letter in either.
 
 import { hash } from "./hash";
+import { at, compareIds } from "./order";
 
 /** A square of the floor. The table has 0, 0; `x` grows to the right and `y` toward the reader. */
 export interface TilePlace {
@@ -57,6 +59,19 @@ export function nextPlace(
   return { x: best!.x, y: best!.y };
 }
 
+/**
+ * A crew's laid puzzles in the order they were solved, which is how they are counted, whenever each was laid:
+ * the first is `number` 1.
+ */
+export function inOrderSolved<
+  T extends { readonly gameId: string; readonly completedAt: string },
+>(laid: readonly T[]): readonly T[] {
+  return [...laid].sort(
+    (a, b) =>
+      at(a.completedAt) - at(b.completedAt) || compareIds(a.gameId, b.gameId),
+  );
+}
+
 /** A solved puzzle as colours, with everyone in it by id, as it is kept. */
 export interface Painting {
   /** Who first placed a square, in the order of their first one, and the colour each wore. */
@@ -86,14 +101,14 @@ export function paintingOf(
   placed: readonly { readonly cell: number; readonly userId: string }[],
   slots: Readonly<Record<string, number>>,
 ): Painting {
-  const at = new Map<string, number>();
+  const index = new Map<string, number>();
   const by = new Array<number | null>(squares).fill(null);
   for (const { cell, userId } of placed) {
-    if (!at.has(userId)) at.set(userId, at.size);
-    by[cell] = at.get(userId)!;
+    if (!index.has(userId)) index.set(userId, index.size);
+    by[cell] = index.get(userId)!;
   }
   return {
-    people: [...at.keys()].map((userId) => ({
+    people: [...index.keys()].map((userId) => ({
       userId,
       slot: slots[userId] ?? null,
     })),
@@ -146,7 +161,7 @@ export function withLead(
 
 /**
  * Which laid puzzle each kind of animal stands on: one of each, on the last of the first `shown` that leads
- * with it. `leads` are the kinds in the order laid. By kind, the puzzle's number.
+ * with it. `leads` are the kinds in the order the puzzles are counted in. By kind, the puzzle's number.
  */
 export function standingOn(
   leads: readonly (string | null)[],

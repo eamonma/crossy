@@ -1293,18 +1293,6 @@ object Copy {
              * Note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
              */
             fun newest(title: String): String = CopyRuntime.string(R.string.crews_laid_newest, title)
-
-            /**
-             * Show a list of solved puzzles
-             * Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
-             */
-            val list: String get() = CopyRuntime.string(R.string.crews_laid_list)
-
-            /**
-             * Hide the list
-             * Note: The same button while the list is shown.
-             */
-            val hideList: String get() = CopyRuntime.string(R.string.crews_laid_hide_list)
         }
 
         object hockey {

@@ -1,0 +1,203 @@
+/*
+ * The puzzles a crew solved last, in a row on its page (Strip.tsx). The covers are of the floor's clay and glaze,
+ * which are the same in every palette (floor/look.ts), with the page's own light on them.
+ */
+.crew-strip {
+  --in: var(--spacing-4);
+  --cover: 6.125rem;
+  min-width: 0;
+  padding-top: var(--spacing-4);
+}
+.crew-strip > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  /* As high as a finger needs, and the button with it. */
+  min-height: 2.75rem;
+  padding: 0 var(--in);
+}
+.crew-strip-list {
+  padding: 0 var(--in);
+}
+
+.crew-strip-ends {
+  position: relative;
+}
+.crew-strip-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  margin: 0;
+  /* Room for the ring round a cover, and for its shadow. */
+  padding: var(--spacing-2) var(--in) var(--spacing-3);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--in);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  list-style: none;
+}
+.crew-strip-row::-webkit-scrollbar {
+  display: none;
+}
+.crew-strip-row > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.crew-cover {
+  display: grid;
+  width: calc(var(--cover) + var(--spacing-5));
+  color: var(--color-text);
+  text-align: left;
+  outline: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+/* One size for all of them, a mini and a Sunday: a larger one would look chosen. */
+.crew-cover-stand {
+  display: flex;
+  align-items: flex-end;
+  width: var(--cover);
+  height: var(--cover);
+  margin-bottom: var(--spacing-2);
+}
+.crew-cover-slab {
+  --edge: #fdfcf8;
+  --low: #cfcabd;
+  --clay: #faf8f3;
+  --black: #26231f;
+  --cast: rgb(58 46 22 / 0.3);
+  --shine: rgb(255 255 255 / 0.2);
+  --dusk: rgb(60 40 10 / 0.08);
+  position: relative;
+  display: block;
+  border: 1.5px solid var(--edge);
+  border-radius: 2px;
+  background: var(--clay);
+  box-shadow:
+    0 2px 0 var(--low),
+    3px 5px 7px var(--cast);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+[data-theme="dark"] .crew-cover-slab {
+  --edge: #a9b2c6;
+  --low: #596175;
+  --clay: #78808f;
+  --black: #0b0b10;
+  --cast: rgb(0 0 0 / 0.6);
+  --shine: rgb(255 255 255 / 0.1);
+  --dusk: rgb(0 0 10 / 0.25);
+}
+.crew-cover-slab > :is(canvas, svg),
+.crew-cover-slab::after {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.crew-cover-slab > svg {
+  fill: var(--black);
+  shape-rendering: crispEdges;
+}
+.crew-cover-slab::after {
+  background: linear-gradient(
+    150deg,
+    var(--shine),
+    transparent 50%,
+    var(--dusk)
+  );
+  content: "";
+}
+button.crew-cover:active .crew-cover-slab {
+  transform: translateY(1.5px);
+}
+.crew-cover:focus-visible .crew-cover-slab {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+.crew-cover-name,
+.crew-cover-night {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crew-cover-name {
+  font-family: var(--font-display);
+  padding-right: var(--spacing-1);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.crew-cover-night > i {
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-right: 0.375rem;
+  border-radius: 50%;
+  background: var(--color-danger-text);
+  vertical-align: 0.0625rem;
+}
+.crew-cover-night {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1rem;
+}
+
+/* For a mouse where there is room, over the ends of the row, in the middle of the covers. */
+.crew-strip-end {
+  display: none;
+  position: absolute;
+  top: calc(var(--spacing-2) + var(--cover) / 2);
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--color-panel);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    var(--shadow-lg);
+  color: var(--color-text);
+  translate: 0 -50%;
+}
+.crew-strip-end[data-side="start"] {
+  left: var(--spacing-2);
+}
+.crew-strip-end[data-side="end"] {
+  right: var(--spacing-2);
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+  .crew-strip-end {
+    display: grid;
+  }
+  .crew-strip-end:hover {
+    background: var(--color-fill-quiet);
+  }
+}
+
+/* On most phones the third is cut by the edge, so that the row is seen to go on. */
+@container crew-page (max-width: 24.5rem) {
+  .crew-strip {
+    --cover: calc((100cqi - 4rem) / 2.78);
+  }
+}
+/* Beside the picture, and not over it (crews.css). */
+@container crew-page (min-width: 56rem) {
+  .crew-strip {
+    --in: var(--spacing-5);
+    grid-area: strip;
+    padding-top: var(--spacing-5);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .crew-strip-row {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crew-cover-slab {
+    transition: none;
+  }
+}

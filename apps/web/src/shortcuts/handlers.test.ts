@@ -176,6 +176,10 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "A crew's solved puzzles, one in the tab order: arrows move to the one beside it, plus and minus come closer and go back, and Escape puts back the one held up and then leaves the whole screen.",
   },
+  "crews/latest/Strip.tsx": {
+    widget:
+      "A crew's latest solved puzzles in a row, one in the tab order: left and right move to the next, Home and End to the first and the last.",
+  },
   "demo/CrewFloorLab.tsx": {
     widget: "A design bench behind ?demo, never in the product.",
   },

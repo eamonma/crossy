@@ -22,7 +22,6 @@ import { standingOn, tableSeats } from "@crossy/protocol";
 import type { Crew, CrewPerson, CrewTile } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
-import type { CrewsApi } from "../api";
 import { onTable } from "../chairs";
 import { crewName, puzzleName } from "../words";
 import { cannotDraw } from "./canDraw";
@@ -52,7 +51,7 @@ import { readSound, writeSound } from "./sound";
 import { sayBack } from "./back/sayBack";
 import { Stage } from "./stage";
 import type { Looking, Pressing } from "./stage";
-import { useLaid } from "./useLaid";
+import type { Laid } from "./useLaid";
 
 const C = Copy.crews.laid;
 const LESS_MOTION = "(prefers-reduced-motion: reduce)";
@@ -65,22 +64,27 @@ const ARROWS: Record<string, readonly [number, number]> = {
 export interface CrewFloorProps {
   readonly crew: Crew;
   readonly you: string;
-  readonly api: CrewsApi;
-  /** Changes when the crew's solved puzzles may have. */
-  readonly epoch: string;
+  /** What has come of them, which the crew's page reads. */
+  readonly read: Laid;
   /** It has the whole screen, and answers to hands. */
   readonly full: boolean;
   readonly onFull: (full: boolean) => void;
   readonly onRoom: (gameId: string) => void;
   /** Goes up each time the crew's page asks for air hockey. */
   readonly asksHockey?: number;
+  /** The game of a puzzle to be taken up once this has the whole screen, and that it was. */
+  readonly takes?: string | null;
+  readonly onTaken?: () => void;
+  /** Where the focus goes back to in the crew's page. Its own button when there is none. */
+  readonly from?: RefObject<HTMLElement | null>;
   /** This cannot be drawn here: the page shows the list in its place. */
   readonly onFlat: () => void;
 }
 
-export default function CrewFloor({ api, epoch, ...floor }: CrewFloorProps) {
-  const { laid, failed, gone } = useLaid(api, floor.crew.crewId, epoch);
-  return <Floor key={gone} laid={laid} failed={failed} {...floor} />;
+export default function CrewFloor({ read, ...floor }: CrewFloorProps) {
+  return (
+    <Floor key={read.gone} laid={read.laid} failed={read.failed} {...floor} />
+  );
 }
 
 function Floor({
@@ -92,8 +96,11 @@ function Floor({
   onFull,
   onRoom,
   asksHockey = 0,
+  takes = null,
+  onTaken,
+  from: opener,
   onFlat,
-}: Omit<CrewFloorProps, "api" | "epoch"> & {
+}: Omit<CrewFloorProps, "read"> & {
   readonly laid: LaidPuzzles;
   readonly failed: boolean;
 }) {
@@ -117,8 +124,8 @@ function Floor({
   const hasHockey = useSyncExternalStore(keeps.subscribe, () => keeps.isOn);
 
   // What the stage asks for whenever it likes, as it is now.
-  const now = useRef({ crew, you, onFlat, onRoom, onFull });
-  now.current = { crew, you, onFlat, onRoom, onFull };
+  const now = useRef({ crew, you, onFlat, onRoom, onFull, onTaken });
+  now.current = { crew, you, onFlat, onRoom, onFull, onTaken };
 
   useEffect(() => {
     if (failed) now.current.onFlat();
@@ -252,7 +259,10 @@ function Floor({
       el.toggleAttribute("data-full", false);
       if (el.open) el.close();
       el.toggleAttribute("open", true);
-      see.current?.focus({ preventScroll: true });
+      const to = opener?.current;
+      (to?.isConnected === true ? to : see.current)?.focus({
+        preventScroll: true,
+      });
     }
     const first = stage.current === null || laidNow.current === 0;
     measure.current(first ? undefined : from);
@@ -267,7 +277,7 @@ function Floor({
       ],
       { duration: 460, easing: "cubic-bezier(.2,.75,.2,1)" },
     );
-  }, [full]);
+  }, [full, opener]);
   const laidNow = useRef(0);
   laidNow.current = laid.stones.length;
 
@@ -293,6 +303,14 @@ function Floor({
   useEffect(() => {
     if (laid.stones.length > 0) stage.current?.lay(laid.stones, laid.tiles);
   }, [laid]);
+  // Asked for in the crew's page, and it may lie on a page that has not come.
+  const takesNow =
+    full && takes !== null && laid.tiles.some((one) => one.gameId === takes);
+  useEffect(() => {
+    if (!takesNow || takes === null) return;
+    stage.current?.closer(takes);
+    now.current.onTaken?.();
+  }, [takesNow, takes]);
 
   const all = laid.stones.length;
   const tile =

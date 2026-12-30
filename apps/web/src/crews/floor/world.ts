@@ -47,7 +47,7 @@ export class World implements Under {
   up: Slab | null = null;
   /** The one on its way back to its place, and how it goes, or null. */
   falling: { readonly slab: Slab; readonly home: Home } | null = null;
-  /** The last one laid. */
+  /** The last one solved. */
   newest: Slab | null = null;
   /** One whose colour stays up for as long as this says so. */
   kept: Slab | null = null;

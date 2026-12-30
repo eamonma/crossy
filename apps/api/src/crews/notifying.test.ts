@@ -45,7 +45,7 @@ beforeAll(async () => {
       // Never by itself: a test says when the wait is over, by `sent`.
       questionWaitMs: DAY,
     });
-    return { invitationNotifier: notifier };
+    return { invitationNotifier: notifier, webPushEnabled: true };
   });
 }, BOOT_TIMEOUT_MS);
 afterAll(async () => {
@@ -370,6 +370,54 @@ describe("the session's answer", () => {
     await notifier.settled();
     expect(await devicesOf(h.db, theo!.id)).toEqual([]);
     expect(await devicesOf(h.db, priya!.id)).toHaveLength(1);
+  });
+
+  it("sends once more to a browser its maker does not know yet, and to it alone, and keeps it", async () => {
+    const [maya, theo] = await withPhones("Maya", "Theo");
+    const crew = await h.crew(maya!, theo!);
+    await sent();
+    const web = {
+      token: "https://fcm.googleapis.com/fcm/send/new",
+      platform: "web",
+      keys: {
+        p256dh:
+          "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+        auth: "BTBZMqHH6r4Tts7J_aSIgg",
+      },
+    };
+    await h.ok(theo!, "POST", "/devices", web, 204);
+    asked = [];
+    said = [];
+    answer = (to) =>
+      Promise.resolve(
+        asked.length < 3
+          ? {
+              sent: to.devices.length - 1,
+              failed: 0,
+              dead: [web.token],
+            }
+          : { sent: 1, failed: 0, dead: [] },
+      );
+    await h.start(maya!, crew.crewId);
+    const all = await sent();
+    expect(asked.map(({ devices }) => devices.length)).toEqual([2, 1, 1]);
+    expect(asked[2]!.devices).toEqual([web]);
+    expect(new Set(all.map((one) => one.invitationId)).size).toBe(1);
+    expect(said).toEqual(["invitations to phones: 2 sent, 0 failed, 0 gone"]);
+    // Said to be gone every time, it is still kept: it is new.
+    asked = [];
+    answer = () => Promise.resolve({ sent: 0, failed: 0, dead: [web.token] });
+    await h.start(maya!, crew.crewId);
+    await sent();
+    expect(asked).toHaveLength(3);
+    expect(await devicesOf(h.db, theo!.id)).toContainEqual(web);
+    // And ten minutes later it is asked about once, and forgotten.
+    h.wait(10 * MINUTE);
+    asked = [];
+    await h.start(maya!, crew.crewId);
+    await sent();
+    expect(asked).toHaveLength(1);
+    expect(await devicesOf(h.db, theo!.id)).toHaveLength(1);
   });
 
   it("is logged as counts, with no token, name or title", async () => {

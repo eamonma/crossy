@@ -48,7 +48,7 @@ beforeAll(async () => {
       },
       now: () => new Date(clock.now),
     });
-    return { askTeller: teller };
+    return { askTeller: teller, webPushEnabled: true };
   });
 }, BOOT_TIMEOUT_MS);
 afterAll(async () => {
@@ -1005,6 +1005,35 @@ describe("what the session is asked to tell", () => {
     // In the room, it is the room and its own crew that count.
     await h.seat(loose, leon!);
     expect(await phonesAsked(loose)).toBe(1);
+  });
+
+  it("is sent again to a browser its maker does not know yet, and the room is not told twice", async () => {
+    const [greg, leon] = await h.people("Greg", "Leon");
+    await addPhone(leon!);
+    const web = {
+      token: "https://fcm.googleapis.com/fcm/send/ask",
+      platform: "web",
+      keys: {
+        p256dh:
+          "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+        auth: "BTBZMqHH6r4Tts7J_aSIgg",
+      },
+    };
+    await h.ok(leon!, "POST", "/devices", web, 204);
+    const gameId = await room(greg!, leon!);
+    session = (to) =>
+      Promise.resolve(
+        to.again === true
+          ? { sent: 1, failed: 0, dead: [] }
+          : { sent: 1, failed: 0, dead: [web.token] },
+      );
+    await asks(greg!, gameId, leon!);
+    expect(told).toHaveLength(2);
+    const [first, second] = told;
+    expect(first).not.toHaveProperty("again");
+    expect(first!.devices).toHaveLength(2);
+    expect(second).toEqual({ ...first, again: true, devices: [web] });
+    expect(said).toEqual(["asks to phones: 2 sent, 0 failed, 0 gone"]);
   });
 
   it("forgets a phone that is gone", async () => {

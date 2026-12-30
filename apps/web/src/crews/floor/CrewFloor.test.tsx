@@ -99,19 +99,23 @@ async function openCrew(
   tiles: Answers[string],
   it_ = crew({ lastSolvedAt: SOLVED }),
   full = true,
+  /** The page's own list, where that is not the one puzzle. */
+  solved?: () => readonly CrewTile[],
 ) {
   const identity = maya();
-  const { slop, ...first } = { ...tile(), slop: null };
   const api = stubApi({
     "GET /crews": { json: { crews: [it_] } },
-    "GET /crews/c1": {
+    "GET /crews/c1": () => ({
       json: {
         crew: it_,
         link: "https://crossy.party/crew/AAAAAAAAAAAAAAAAAAAAAA",
-        games: it_.lastSolvedAt === null ? [] : [{ ...first, slop }],
+        games:
+          it_.lastSolvedAt === null
+            ? []
+            : (solved?.() ?? [tile()]).map((one) => ({ ...one, slop: null })),
         nextBefore: null,
       },
-    },
+    }),
     "GET /crews/c1/tiles": tiles,
   });
   /** The page, with the address deciding which of the two it is. */
@@ -328,13 +332,143 @@ describe("a crew's solved puzzles laid out", () => {
     });
   });
 
-  it("has the list a press away, with the same way into a room", async () => {
+  it("has the list a press away, in the place of the row, with the same way into a room", async () => {
     const { screen } = await openCrew({ json: laid(1) }, undefined, false);
-    expect(document.querySelector("#crew-together")).toBeNull();
-    await screen.press("Show a list of solved puzzles");
-    expect(document.querySelector("#crew-together")).not.toBeNull();
+    expect(document.querySelector(".crew-rows")).toBeNull();
+    // One or two are all in the row already.
+    await screen.press("Show details");
+    expect(document.querySelector(".crew-strip-row")).toBeNull();
     await screen.press(document.querySelector<HTMLElement>("button.crew-row")!);
     expect(went.room).toHaveBeenLastCalledWith("g1");
+    await screen.press("Hide the list");
+    expect(document.querySelector(".crew-rows")).toBeNull();
+    expect(document.querySelector(".crew-strip-row")).not.toBeNull();
+  });
+
+  describe("the latest of them in a row", () => {
+    const day = (n: number) => `2026-12-${n}T20:00:00.000Z`;
+    const three = [
+      tile({ gameId: "c", number: 3, title: "Salt", completedAt: day(22) }),
+      tile({
+        ...{ gameId: "b", number: 2, title: "Low Tide", by: ["theo"] },
+        ...{ completedAt: day(21), open: false },
+      }),
+      tile({ gameId: "a", number: 1, title: null, completedAt: day(20) }),
+    ];
+    const json = { ...laid(3), tiles: three };
+    const covers = () => [
+      ...document.querySelectorAll<HTMLElement>(".crew-strip-row .crew-cover"),
+    ];
+    const says = () => covers().map((one) => one.textContent);
+    const inPage = (solved: () => readonly CrewTile[] = () => three) =>
+      openCrew(
+        () => ({ json: { ...json, tiles: solved() } }),
+        undefined,
+        false,
+        solved,
+      );
+
+    it("are the last solved first, each with its name, its night and who was there, from what the floor reads", async () => {
+      const { calls } = await inPage();
+      expect(says()).toEqual([
+        expect.stringMatching(/^Salt\. .+\. Solved by You and Theo$/),
+        expect.stringMatching(/^Low Tide\. .+\. Solved by Theo$/),
+        expect.stringMatching(
+          /^7 × 7 crossword\. .+\. Solved by You and Theo$/,
+        ),
+      ]);
+      expect(calls.filter((c) => c === "GET /crews/c1/tiles")).toHaveLength(1);
+      expect(covers().filter((one) => one.tabIndex === 0)).toHaveLength(1);
+    });
+
+    it("a press takes one up on the whole screen, one the reader missed too, and the way back is to it", async () => {
+      const { screen } = await inPage();
+      expect(stage.calls.join()).not.toContain("closer");
+      await screen.press(covers()[1]!);
+      expect(went.laid).toHaveBeenLastCalledWith("c1", true);
+      expect(stage.calls.slice(-2)).toEqual(["full true", "closer b"]);
+      await screen.press("Back to Sunday crew");
+      expect(document.activeElement).toBe(covers()[1]);
+      // The other way in takes none up.
+      stage.calls.length = 0;
+      await screen.press(/^See all/);
+      expect(stage.calls).toEqual(["full true"]);
+      await screen.press("Back to Sunday crew");
+      expect(document.activeElement?.textContent).toContain("See all");
+      await screen.press(covers()[1]!);
+      expect(stage.calls.at(-1)).toBe("closer b");
+    });
+
+    it("one whose colours have not come is taken up when they do, and once", async () => {
+      let has = three.slice(1);
+      let listed = three;
+      const { screen } = await openCrew(
+        () => ({ json: { ...json, tiles: has } }),
+        undefined,
+        false,
+        () => listed,
+      );
+      const ups = () => stage.calls.filter((one) => one.startsWith("closer"));
+      const readAgain = async () => {
+        await act(async () => void window.dispatchEvent(new Event("focus")));
+        await screen.settle();
+      };
+      await screen.press(covers()[0]!);
+      expect(ups()).toEqual([]);
+      has = three;
+      listed = [...three, tile({ gameId: "z", completedAt: day(10) })];
+      await readAgain();
+      expect(ups()).toEqual(["closer c"]);
+      listed = three;
+      await readAgain();
+      expect(ups()).toEqual(["closer c"]);
+    });
+
+    it("the arrow keys go from one to the next", async () => {
+      await inPage();
+      const key = (name: string) =>
+        act(
+          async () =>
+            void document.activeElement!.dispatchEvent(
+              new KeyboardEvent("keydown", { key: name, bubbles: true }),
+            ),
+        );
+      await act(async () => covers()[0]!.focus());
+      const on = () => covers().indexOf(document.activeElement as HTMLElement);
+      await key("ArrowRight");
+      expect(on()).toBe(1);
+      await key("End");
+      expect(on()).toBe(2);
+      await key("ArrowRight");
+      expect(on()).toBe(2);
+      await key("Home");
+      expect(on()).toBe(0);
+      expect(covers()[0]!.tabIndex).toBe(0);
+    });
+
+    it("marks what was solved since the reader was last here, until they have left, and nothing on a first visit", async () => {
+      const news = () => covers().map((one) => /New$/.test(one.textContent!));
+      await inPage(() => three.slice(1));
+      expect(news()).toEqual([false, false]);
+      await open!.close();
+      stage.events = null;
+      const { screen } = await inPage();
+      expect(news()).toEqual([true, false, false]);
+      // Into the whole screen and back is the same visit.
+      await screen.press(covers()[0]!);
+      await screen.press("Back to Sunday crew");
+      expect(news()).toEqual([true, false, false]);
+      await open!.close();
+      stage.events = null;
+      await inPage();
+      expect(news()).toEqual([false, false, false]);
+    });
+
+    it("has its names before the puzzles' colours have come", async () => {
+      await openCrew({ json: laid(0) }, undefined, false, () => three);
+      expect(says()).toHaveLength(3);
+      expect(document.querySelectorAll(".crew-cover canvas")).toHaveLength(0);
+    });
   });
 
   it("keeps the way into a puzzle in progress, and each person's details", async () => {
@@ -559,7 +693,7 @@ describe("air hockey on them", () => {
 describe("where the picture cannot be drawn", () => {
   const classic = () =>
     document.querySelector(".crew-table") !== null &&
-    document.querySelector("#crew-together") !== null &&
+    document.querySelector(".crew-strip-row") !== null &&
     document.querySelector(".crew-floor-stage") === null;
 
   it("a crew that has solved nothing has its table, and asks for no puzzles", async () => {
@@ -569,7 +703,23 @@ describe("where the picture cannot be drawn", () => {
     expect(calls).not.toContain("GET /crews/c1/tiles");
   });
 
-  it("with no WebGL 2 the page is its table and the list", async () => {
+  it("a press goes into the room, as in the list, and one the reader missed is no way in", async () => {
+    stage.breaks = true;
+    const missed = tile({ gameId: "b", title: "Low Tide", open: false });
+    const mine = tile({ gameId: "a", title: "Salt" });
+    const { screen } = await openCrew(
+      { json: { ...laid(2), tiles: [missed, mine] } },
+      undefined,
+      false,
+      () => [missed, mine],
+    );
+    expect(document.querySelectorAll(".crew-cover")).toHaveLength(2);
+    expect(screen.find(/^Low Tide/)).toBeUndefined();
+    await screen.press(/^Salt/);
+    expect(went.room).toHaveBeenLastCalledWith("a");
+  });
+
+  it("with no WebGL 2 the page is its table and the row", async () => {
     stage.breaks = true;
     await openCrew({ json: laid(1) });
     expect(classic()).toBe(true);

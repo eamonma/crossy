@@ -21,6 +21,9 @@ test.describe.configure({ mode: "serial" });
 
 const button = (name: string) =>
   page.getByRole("button", { name, exact: true });
+/** The puzzle where it lies. The row of the latest in the crew's page has it too. */
+const inFloor = () =>
+  page.locator("dialog").getByRole("button", { name: /^Second Breakfast\. / });
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
@@ -85,15 +88,28 @@ test("the page has a picture that leads to the whole screen, and the browser's w
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/crews/${crewId}$`));
   await expect(button("See 1 puzzle")).toBeVisible();
-  await button("Show a list of solved puzzles").click();
+  await button("Show details").click();
   await expect(page.locator("button.crew-row")).toContainText(
     "Second Breakfast",
   );
 });
 
+test("a puzzle in the row of the latest is taken up where it lies, and the way back is to the row", async () => {
+  await page.goto(`${harness.webUrl}/crews/${crewId}`);
+  const cover = page.locator(".crew-strip button.crew-cover");
+  await expect(cover).toContainText("Second Breakfast");
+  await cover.click();
+  await expect(page).toHaveURL(new RegExp(`/crews/${crewId}/puzzles$`));
+  await expect(inFloor()).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(inFloor()).toHaveAttribute("aria-pressed", "false");
+  await page.goBack();
+  await expect(cover).toBeFocused();
+});
+
 test("a keyboard takes the puzzle up, puts it back, and opens its room", async () => {
   await page.goto(`${harness.webUrl}/crews/${crewId}/puzzles`);
-  const puzzle = page.getByRole("button", { name: /^Second Breakfast\. / });
+  const puzzle = inFloor();
   await puzzle.press("Enter");
   await expect(puzzle).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
@@ -175,14 +191,15 @@ test("air hockey is begun and left by a keyboard, played by a mouse with no butt
   await expect(button("Turn on air hockey")).toBeVisible();
 });
 
-test("where only the processor can draw, the page is its table and the list", async () => {
+test("where only the processor can draw, the page is its table and the row, and a press goes into the room", async () => {
   const context = page.context();
   const plain = await context.newPage();
   await plain.goto(`${harness.webUrl}/crews/${crewId}/puzzles`);
   await expect(plain).toHaveURL(new RegExp(`/crews/${crewId}$`));
-  await expect(plain.locator("button.crew-row")).toContainText(
-    "Second Breakfast",
-  );
+  const cover = plain.locator("button.crew-cover");
+  await expect(cover).toContainText("Second Breakfast");
   await expect(plain.locator("dialog canvas")).toHaveCount(0);
+  await cover.click();
+  await plain.waitForURL(/\/game\//);
   await plain.close();
 });

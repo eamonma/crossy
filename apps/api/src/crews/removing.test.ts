@@ -351,7 +351,7 @@ describe("DELETE /crews/{id}/games/{gameId}", () => {
     expect(over.status).toBe(429);
   });
 
-  it("gives up its place and nobody else's, and added again it is a new one, laid last", async () => {
+  it("gives up its place and nobody else's, and added again it is laid anew and counted where it was", async () => {
     const [maya, theo] = await h.people("Maya", "Theo");
     const { crewId } = await h.crew(maya!, theo!);
     for (let i = 0; i < 3; i += 1) await started(maya!, crewId, [theo!]);
@@ -361,7 +361,7 @@ describe("DELETE /crews/{id}/games/{gameId}", () => {
     await removed(maya!, crewId, second!.gameId);
 
     const without = await tilesOf(theo!, crewId);
-    // Counted again, with none left out: an app takes a number for the puzzle's place in the order.
+    // Counted again, with none left out: an app takes a number for the puzzle's place in the order solved.
     expect(without.tiles.map((t) => t.number)).toEqual([3, 2, 1]);
     expect(without.stones?.map((s) => s.number)).toEqual([1, 2, 3]);
     const lies = ({ tiles }: CrewTiles) =>
@@ -379,9 +379,12 @@ describe("DELETE /crews/{id}/games/{gameId}", () => {
 
     await added(theo!, crewId, second!.gameId);
     const again = await tilesOf(maya!, crewId);
-    expect(again.tiles[0]).toMatchObject({
-      gameId: second!.gameId,
-      number: 4,
+    // By the day it was solved, whenever it was added.
+    expect(again.tiles.map((t) => t.gameId)).toEqual(
+      before.tiles.map((t) => t.gameId),
+    );
+    expect(again.tiles[2]).toMatchObject({
+      number: 2,
       people: second!.people,
     });
     const now = lies(again);

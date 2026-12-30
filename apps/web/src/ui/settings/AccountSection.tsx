@@ -10,6 +10,7 @@ import { deletingAccounts } from "../../identity";
 import type { IdentitySession } from "../../identity";
 import { Divider } from "../primitives";
 import { hockeyOf } from "../../crews/floor/hockey/keeps";
+import { forgetSeen } from "../../crews/latest/seen";
 import { deleteAccount, type Bearer } from "../homeData";
 import { Button } from "@/components/ui/button";
 import {
@@ -100,6 +101,7 @@ function DeleteRow({
       deletingAccounts.unmark(userId);
     if (result.ok) {
       hockeyOf(userId).forget();
+      forgetSeen(userId);
       await onDeleted();
       return;
     }
