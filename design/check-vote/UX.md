@@ -21,6 +21,11 @@ the strip-first Bench is scrapped wholesale; iOS rebuilds as a native blocking
 voting card (U2 and U8 rewritten; wave 15.10, a fresh design), and Android copies
 the tuned card. Web keeps its 15.7 Proscenium, minus the ring (wave 15.11).
 
+Amended 2026-12-29 (iPhone, tried on a phone): the card is retired on iOS. The keyboard
+turns into two keys (U2, U8 and U11), what it came to is said in the clue bar (U1, U7), and
+nobody sees how the others answered before they have answered (U5). Web and Android are as
+they were.
+
 ## The frame
 
 A check vote is a social negotiation about spoilers, compressed into thirty seconds.
@@ -44,13 +49,19 @@ proposer falls back to "A teammate", a chip name to "Player"; a raw user id neve
 renders. "Checking…" uses the single ellipsis character on every platform. Long
 names truncate inside the name span only; the verb phrase survives.
 
+On iOS the closing lines say what happened and not how the vote works: "Not yet",
+"Not enough answers", "A square changed". Once a person has answered, the question's line
+says who is waited for, by name while there are one or two. Names there are never cut.
+
 **U2 Non-blocking on web; blocking on the phones (rewritten at device tuning).**
 Play continues during a vote by wire contract, always: the room's other members keep
 solving no matter what any one screen shows. On web the vote stays in transforming
 product furniture (the Proscenium), never a modal, and focus is never stolen. On iOS
 and Android the owner traded the non-blocking law for decisiveness: the vote presents
-as a blocking card, and answering it is the way back to the board. The trade is
-deliberate — on a phone the question deserves the screen.
+as a blocking card, and answering it is the way back to the board. Since 2026-12-29 that is
+Android alone. On iOS the vote takes the letters and nothing else: the board and the clue
+stay to be read and touched, only somebody with an answer to give loses their letters, and
+nobody loses them in the middle of a word.
 
 **U3 Hold-to-propose.** In multiplayer the Check control is press-and-hold (~600 ms
 fill; early release cancels), replacing the confirm dialog: deliberateness without
@@ -67,7 +78,9 @@ a future owner call, not a door for the ring to return through.
 
 **U5 Faces, not numbers.** The room reads elector chips (the existing identity
 system): settled chips voted, dimmed chips have not. No tallies or counts render for
-the room. After a failed vote the proposer alone sees "{approvals} of {needed}".
+the room. After a failed vote the proposer alone sees "{approvals} of {needed}". On iOS an
+elector who still owes an answer sees who has answered and not how; the faces go to their
+sides once they have.
 
 **U6 The reveal is choreographed.** On a pass: the venue resolves to "Checking...",
 one deliberate breath (~600 ms of stillness), then the wrong-cell marks wash across
@@ -76,7 +89,8 @@ style), and "{n} to fix" lands last. Reduced motion: marks apply instantly. On
 phones the pass carries a success haptic timed to the wash.
 
 **U7 Quiet recess, no re-litigation.** A failed, lapsed, or cancelled vote shows its
-one line for about 2.5 s and withdraws. No try-again affordance exists; a new proposal
+one line for about 2.5 s and withdraws (on iOS it stands in the clue bar until the person does
+something in the room, and for 1.6 s at least). No try-again affordance exists; a new proposal
 requires a fresh deliberate hold.
 
 **U8 The venues.**
@@ -92,7 +106,8 @@ requires a fresh deliberate hold.
   store and copy; no further ceremony owed. Compromises land here, never on
   desktop — but the ballot verb is never unreachable: past a few electors the chips
   collapse to a stack before a verb ever leaves the screen.
-- **iOS and Android, the Card (rewritten at device tuning)**: the vote presents as
+- **iOS, the two keys (2026-12-29)**: U11.
+- **Android, the Card (rewritten at device tuning; on iOS until 2026-12-29)**: the vote presents as
   a native centered card, blocking, in each platform's own material and idiom —
   deliberately simple: the proposal line, the elector pucks settling as ballots
   land, the two verbs. Casting a ballot is the card's exit; the resolution plays
@@ -109,6 +124,35 @@ tick. Pass: success, timed to the wash. Fail or lapse: two soft ticks.
 VoiceOver, TalkBack); the ring is decorative and hidden from assistive tech; verbs
 are labeled and reachable; the hold gesture has an accessible activation path;
 reduced-motion signals honored everywhere motion is specified.
+
+**U11 The two keys (iOS).** `apps/ios/Sources/CrossyUI/Vote/`.
+
+- **The turn.** The letters' keys gather into two, in the keyboard's own frame. It begins once
+  0.8 s has passed without a key, and waits for a rebus being typed, the clue list, the
+  reaction fan and the facts sheet. Until half way a touch is a letter, and turns it back, so
+  no letter is ever an answer.
+- **The face.** The person's own face sits in a socket between the keys. It is dragged, thrown,
+  or sent by a press on a key, and can be caught at any point. The key under it takes their
+  colour, all of it. Let go in the middle, it goes back.
+- **The answer.** A face that has come to rest on a key is sent 0.7 s later. Taking hold of it
+  before then stops that. A ballot is final (PROTOCOL.md section 10): afterwards the face gives
+  a little under a finger and stays, and the question's line says "Your answer is in". A
+  ballot the server refuses puts the face back in the socket, with "Your answer didn't go
+  through. Answer again." One that a dropped connection took is sent again by itself.
+- **The time.** In the last 8 s a face nobody has moved falls towards Keep solving, which is
+  what silence comes to. It sends nothing, and can be caught. What a finger holds the face over
+  as the time runs out counts. No clock renders (U4).
+- **The letters back.** 1.7 s after the answer, or 1.8 s after asking, the keyboard is back,
+  and a small pair of keys at the end of the clue bar has everybody's colour on their side.
+  Pressing it brings the keys.
+- **A message in the clue bar** has the bar while the question is on the keyboard, with its Undo
+  and its time: a crew about to be invited, or a clue dismissed. What the vote comes to is
+  newer, and has the words; the Undo is small beside them. A message that comes after that
+  passes over it.
+- **The small pair is the vote** wherever the keys are not: the clue list open, a rebus being
+  typed, somebody typing, on the screen or on a hardware keyboard, a person who watches or came
+  after the vote opened, and VoiceOver, which finds the question and both answers on it and has
+  no key moved from under it. No card is kept anywhere on iOS. A TV has no vote.
 
 ## Deferred by owner ruling
 

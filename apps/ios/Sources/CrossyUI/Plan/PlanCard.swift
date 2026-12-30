@@ -36,7 +36,7 @@ extension CrewsScreen {
 extension CrewsModel {
     /// For the plan's card, which waits until the crews have nothing to say.
     public var standing: PlanCardPlace.Invitations {
-        guard message == nil, notices.isEmpty else { return .waiting }
+        guard notices.isEmpty else { return .waiting }
         guard isOn else { return .clear }
         guard let placement else { return .unread }
         return placement.count == 0 && placement.band == nil && placement.toast == nil ? .clear : .waiting

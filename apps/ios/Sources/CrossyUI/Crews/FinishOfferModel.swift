@@ -110,7 +110,7 @@ final class FinishOfferModel {
     @ObservationIgnored private var hasRead = false
     /// People the room was read again for.
     @ObservationIgnored private var readFor: Set<String> = []
-    /// The reader is on another page, where what a press came to is said over the tabs.
+    /// The reader is on another page, where what a press came to is said in its heading.
     @ObservationIgnored var hasLeft = false
 
     init(crews: CrewsModel) { self.crews = crews }
@@ -221,7 +221,7 @@ final class FinishOfferModel {
         await crews.reload()
     }
 
-    /// What a press made of the puzzle: on the row, and over the tabs for somebody who has gone on.
+    /// What a press made of the puzzle: on the row, and in the heading of the page for somebody who has gone on.
     private func take(_ join: PuzzleJoin, meant crew: CrewBrief, at room: FinishedRoom) {
         switch join {
         case .joined(let now):
@@ -263,7 +263,7 @@ final class FinishOfferModel {
             ? Copy.crews.said.puzzleRemoved(puzzle: room.puzzle) : Copy.crews.error.removePuzzle(puzzle: room.puzzle)
         if failure == nil { moved = Moved(crew: nil, how: .out) }
         puzzleSaid = said
-        if hasLeft { crews.say(said, as: failure == nil ? .plain : .failure) } else { crews.tell(said) }
+        if hasLeft { crews.say(said, isFailure: failure != nil) } else { crews.tell(said) }
         await crews.reload()
     }
 

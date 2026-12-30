@@ -37,7 +37,7 @@ one-line change in `ShareMenuList.rows` if the owner later swaps QR to second.
 
 While the puzzle is being solved, a crew that the reader and the host are both in has a row under those
 three, Invite Sunday crew (PROTOCOL.md section 12d, "Inviting a crew midway"; `Crews/CrewInvite.swift`). The
-menu closes on the press, so the room's line under the bar says "Inviting Sunday crew" with Undo for eight
+menu closes on the press, so the clue bar says "Inviting Sunday crew" with Undo for eight
 seconds, and then what came of it. The menu has Undo too while it can still be pressed, and after that Remove
 puzzle from crew for whoever started the puzzle. With no such crew the menu is as above.
 

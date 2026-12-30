@@ -227,3 +227,13 @@ enum Sample {
         Invitations(waiting: waiting, passed: passed, ended: ended, notices: notices)
     }
 }
+
+extension CrewsModel {
+    /// What is said in a place. With none, in the heading of the page.
+    func said(_ place: Place = .heading) -> PlaceMessage? { places.said[place] }
+}
+
+extension RoomNoticeModel {
+    /// What the room itself is saying.
+    var said: PlaceMessage? { places.said[.room(gameId)] }
+}

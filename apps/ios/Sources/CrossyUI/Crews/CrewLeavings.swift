@@ -7,7 +7,7 @@
 import CrossyProtocol
 import Observation
 
-/// A crew the reader has just left, for the line with Undo.
+/// A crew the reader has just left, while that can be undone.
 struct CrewLeft: Equatable, Identifiable {
     let crewId: String
     let called: String
@@ -44,6 +44,8 @@ final class CrewLeavings {
     @ObservationIgnored private let tell: (_ crewId: String) async -> CrewsAnswer<Void>
     /// The server has answered, for a crew that is still left.
     @ObservationIgnored var onTold: (CrewLeft, _ isGone: Bool) -> Void = { _, _ in }
+    /// Leaving this crew cannot be undone any more, or was undone.
+    @ObservationIgnored var onOver: (_ crewId: String) -> Void = { _ in }
     /// `hidden` is another set of crews.
     @ObservationIgnored var onHidden: () -> Void = {}
     /// The account is being deleted, and hears of nothing more: a request after it would bring some of the
@@ -87,7 +89,7 @@ final class CrewLeavings {
         for entry in entries where entry.left.token == token.value { undo(entry.left.crewId) }
     }
 
-    /// A finger came onto the line, or went.
+    /// A finger came onto what says so, or went.
     func hold(_ crewId: String, _ isHeld: Bool) {
         guard let entry = entry(crewId), entry.told == nil, entry.isHeld != isHeld else { return }
         entry.isHeld = isHeld
@@ -173,7 +175,9 @@ final class CrewLeavings {
 
     private func changed() {
         let waiting = entries.filter { $0.told == nil }.map(\.left)
+        let over = lines.filter { !waiting.contains($0) }
         if waiting != lines { lines = waiting }
+        for left in over { onOver(left.crewId) }
         let next = Set(entries.map(\.left.crewId))
         guard next != hidden else { return }
         hidden = next

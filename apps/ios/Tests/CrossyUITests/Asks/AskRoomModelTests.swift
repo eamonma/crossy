@@ -254,7 +254,7 @@ final class AskRoomModelTests: XCTestCase {
     private func asked(_ port: AskStandIn) async -> (AskRoomModel, RoomNoticeModel) {
         port.waits = RoomAsks(muted: false, asks: [AskSample.ask(4, .across, by: "leon", at: 1)])
         let model = room(port)
-        let notice = RoomNoticeModel(wait: { _ in await withCheckedContinuation { _ in } }, announce: { _ in })
+        let notice = RoomNoticeModel(places: Places(announce: { _ in }), gameId: "g")
         model.stand(in: notice)
         await model.refresh()
         model.freeLine(true)
@@ -271,8 +271,8 @@ final class AskRoomModelTests: XCTestCase {
         XCTAssertEqual(model.book.asks.count, 0)
         XCTAssertNil(model.line.showing)
         XCTAssertEqual(home, ["4 \(AskSample.time(1))"])
-        XCTAssertEqual(notice.current?.text, "Dismissed 4 Across")
-        XCTAssertEqual(notice.current?.seconds, 8)
+        XCTAssertEqual(notice.said?.text, "Dismissed 4 Across")
+        XCTAssertEqual(notice.said?.hasUndo, true)
         await model.refresh()
         XCTAssertEqual(model.book.asks.count, 0, "a read has it still")
         XCTAssertEqual(port.dismissed, [])
@@ -288,26 +288,51 @@ final class AskRoomModelTests: XCTestCase {
         let (model, notice) = await asked(port)
         let (book, line) = (model.book, model.line)
         model.dismiss(clue)
-        model.undo()
-        XCTAssertNil(notice.current)
+        notice.pressUndo()
+        XCTAssertNil(notice.said)
         XCTAssertEqual(model.book, book)
         XCTAssertEqual(model.line, line)
         for _ in 0..<50 { await Task.yield() }
         XCTAssertEqual(port.dismissed, [])
     }
 
-    func test_A26_leavingTheRoom_orTheAppGoingOutOfSight_sendsAtOnce_andThereIsNoUndoLeft() async {
-        for leave in [{ $0.leave() }, { $0.sendDismissed() }] as [(AskRoomModel) -> Void] {
+    func test_A26_theAppGoingOutOfSight_orThePuzzlesEnd_sendsAtOnce_andThereIsNoUndoLeft() async {
+        for leave in [{ $0.end() }, { $0.sendDismissed() }] as [(AskRoomModel) -> Void] {
             let port = AskStandIn()
             let (model, notice) = await asked(port)
             model.dismiss(clue)
             leave(model)
             while port.dismissed.isEmpty { await Task.yield() }
-            XCTAssertNil(notice.current)
-            model.undo()
+            XCTAssertNil(notice.said)
+            notice.pressUndo()
             XCTAssertEqual(model.book.asks.count, 0)
             XCTAssertEqual(port.dismissed.count, 1)
         }
+    }
+
+    /// The message survives the room's screen: whoever comes back in time finds Undo, and the room as it is now
+    /// has the ask again.
+    func test_A26_leavingTheRoomAndComingBack_findsUndo_andTheAskIsThereAgain() async {
+        let port = AskStandIn()
+        let (left, notice) = await asked(port)
+        left.dismiss(clue)
+        left.leave()
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(port.dismissed, [])
+        let back = room(port)
+        back.hold(dismissed: [clue: AskSample.time(1)])
+        let standing = RoomNoticeModel(places: notice.places, gameId: "g")
+        back.stand(in: standing)
+        await back.refresh()
+        XCTAssertEqual(back.book.asks.count, 0)
+        XCTAssertEqual(standing.said?.text, "Dismissed 4 Across")
+        var undone: [(ClueName, String?)] = []
+        left.onDismissed = { undone.append(($0, $1)) }
+        standing.pressUndo()
+        XCTAssertEqual(undone.count, 1)
+        await back.follow(undone[0].0, dismissedAt: undone[0].1)
+        XCTAssertEqual(back.book.asks.map(\.clue), [clue])
+        XCTAssertEqual(port.dismissed, [])
     }
 
     func test_A26_anotherLineInItsPlace_putsItAway_andASecondDismissalHasAnUndoOfItsOwn() async {
@@ -319,7 +344,7 @@ final class AskRoomModelTests: XCTestCase {
         model.dismiss(other)
         while port.dismissed.isEmpty { await Task.yield() }
         XCTAssertEqual(port.dismissed.map(\.clue), [clue])
-        model.undo()
+        notice.pressUndo()
         XCTAssertEqual(model.book.asks.map(\.clue), [other])
         model.dismiss(other)
         notice.post(.linkCopied)
@@ -350,7 +375,7 @@ final class AskRoomModelTests: XCTestCase {
         XCTAssertEqual(home, [AskSample.time(1), nil])
         await model.refresh()
         XCTAssertEqual(model.book.asks.count, 1)
-        XCTAssertNil(notice.current)
+        XCTAssertNil(notice.said)
         XCTAssertEqual(said, [])
     }
 

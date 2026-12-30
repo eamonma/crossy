@@ -22,7 +22,8 @@ public struct CrewPageScreen: View {
     private let onShare: (_ link: @escaping () async -> URL?) -> Void
     private let onHome: () -> Void
     /// To the crew's solved puzzles where they lie round its table. Nil where nothing can draw them.
-    private let onFloor: ((String) -> Void)?
+    /// Onto the crew's floor, for the puzzles or for air hockey.
+    private let onFloor: ((_ crewId: String, _ playsHockey: Bool) -> Void)?
     @State private var isNaming = false
     @State private var typed = ""
     /// To iPhone Settings, for somebody who has notifications off. Nil for anybody else.
@@ -30,17 +31,21 @@ public struct CrewPageScreen: View {
     /// Asks the system for notifications, for somebody it has not asked. Nil for anybody else.
     private let onTurnOnNotifications: (() -> Void)?
     @State private var avatarCache = AvatarImageCache()
+    /// The solved puzzles as they stand, and how tall each is, for one that is taken out.
+    @State private var solvedOrder: [String] = []
+    @State private var heights: [String: CGFloat] = [:]
     @Environment(\.gridGround) private var ground
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scene
+    @Environment(\.accessibilityVoiceOverEnabled) private var hearsScreen
 
     public init(
         crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
         onSolved: @escaping (_ gameId: String, _ completedAt: String) -> Void,
         onWait: @escaping (String) -> Void, onStart: @escaping (String) -> Void,
         onShare: @escaping (_ link: @escaping () async -> URL?) -> Void, onHome: @escaping () -> Void,
-        onFloor: ((String) -> Void)? = nil, onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
+        onFloor: ((_ crewId: String, _ playsHockey: Bool) -> Void)? = nil, onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
     ) {
         _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
         self.zoom = zoom
@@ -115,6 +120,8 @@ public struct CrewPageScreen: View {
         }
     }
 
+    private var places: Places { model.crews.places }
+
     // MARK: The page
 
     private func page(_ crew: Crew) -> some View {
@@ -124,7 +131,7 @@ public struct CrewPageScreen: View {
                 .listRowInsets(EdgeInsets())
             if !crew.making.isEmpty { making(crew) }
             if crew.on.count > 1 { inProgress(crew) }
-            if model.hasSwitch { switchSection }
+            if model.hasSwitch { switchSection(crew) }
             solved(crew)
         }
         #if os(iOS)
@@ -133,6 +140,7 @@ public struct CrewPageScreen: View {
         #endif
         .scrollContentBackground(.hidden)
         .refreshable { await model.reload() }
+        .pageHeading(places)
     }
 
     private func head(_ crew: Crew) -> some View {
@@ -144,6 +152,7 @@ public struct CrewPageScreen: View {
                 .font(model.name.count > 48 ? .title3.bold() : model.name.count > 22 ? .title2.bold() : .title.bold())
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .accessibilityAddTraits(.isHeader)
+                .pageTitle(places)
             if let line = CrewWords.pageLine(crew, you: model.you, chairsAreNamed: chairsAreNamed(crew)) {
                 Text(verbatim: line).font(.subheadline).foregroundStyle(ground.crewQuiet)
             }
@@ -188,6 +197,7 @@ public struct CrewPageScreen: View {
         if let on {
             CrewMainButton(CrewWords.enter(inRoom: on.inRoom), isBusy: model.isBusy) { enter(on) }
                 .accessibilityHint(Text(verbatim: CrewWords.puzzle(on.face)))
+                .says(.puzzle(on.face.gameId), in: places)
         } else if crew.people.count < 2 {
             // Alone, the link is the next thing to do, and a puzzle can wait there for whoever comes.
             VStack(spacing: 4) {
@@ -275,6 +285,7 @@ public struct CrewPageScreen: View {
                     .fixedSize()
                     .accessibilityHint(Text(verbatim: said.title))
                 }
+                .says(.making(puzzle.waitingRoomId), in: places)
             }
         }
         .listRowBackground(Color(rgb: ground.tokens.cell))
@@ -293,12 +304,13 @@ public struct CrewPageScreen: View {
                     .fixedSize()
                     .accessibilityHint(Text(verbatim: CrewWords.puzzle(puzzle.face)))
                 }
+                .says(.puzzle(puzzle.face.gameId), in: places)
             }
         }
         .listRowBackground(Color(rgb: ground.tokens.cell))
     }
 
-    private var switchSection: some View {
+    private func switchSection(_ crew: Crew) -> some View {
         Section {
             Toggle(
                 Copy.crews.settings.invitations,
@@ -306,6 +318,7 @@ public struct CrewPageScreen: View {
                     get: { model.invitationsAreOn },
                     set: { on in Task { await model.setInvitations(on: on) } }))
                 .tint(.green)
+                .says(.invitations(crew.crewId), in: places)
             if model.invitationsAreOn, let onTurnOnNotifications {
                 Button(Copy.notifications.turnOn, action: onTurnOnNotifications)
                     .fontWeight(.semibold).foregroundStyle(Color(rgb: ground.tokens.ink))
@@ -330,28 +343,44 @@ public struct CrewPageScreen: View {
 
     @ViewBuilder
     private func solved(_ crew: Crew) -> some View {
-        if let games = model.games, !games.games.isEmpty {
+        let known = model.games?.games ?? []
+        let order = Places.keeping(of: solvedOrder, in: known.map(\.face.gameId)) { places.isKept(.puzzle($0)) }
+        if let games = model.games, !order.isEmpty {
             Section(Copy.crews.page.together.title) {
                 way(crew)
-                ForEach(games.games, id: \.face.gameId) { game in
-                    Group {
-                        if game.open {
-                            Button { onSolved(game.face.gameId, game.completedAt) } label: { CrewSolvedRow(game: game, people: crew.people) }
-                                .buttonStyle(.plain)
-                        } else {
-                            CrewSolvedRow(game: game, people: crew.people)
-                        }
+                ForEach(order, id: \.self) { gameId in
+                    if let game = known.first(where: { $0.face.gameId == gameId }) {
+                        row(game, crew)
+                    } else {
+                        // Taken out, and its row says so until the page moves.
+                        PlaceTurned(place: .puzzle(gameId), places: places, height: heights[gameId] ?? 60)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
                     }
-                    .modifier(CrewPuzzleWayOut(game: game, isBusy: model.isBusy) { model.ask(to: $0) })
                 }
                 if games.nextBefore != nil {
                     Button(Copy.crews.page.together.more) { Task { await model.older() } }
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                         .disabled(model.isBusy)
+                        .says(.older(crew.crewId), in: places)
                 }
             }
             .listRowBackground(Color(rgb: ground.tokens.cell))
+            .onChange(of: order, initial: true) { solvedOrder = order }
         }
+    }
+
+    private func row(_ game: CrewPuzzleSolved, _ crew: Crew) -> some View {
+        Group {
+            if game.open {
+                Button { onSolved(game.face.gameId, game.completedAt) } label: { CrewSolvedRow(game: game, people: crew.people) }
+                    .buttonStyle(.plain)
+            } else {
+                CrewSolvedRow(game: game, people: crew.people)
+            }
+        }
+        .modifier(CrewPuzzleWayOut(game: game, isBusy: model.isBusy) { model.ask(to: $0) })
+        .says(.puzzle(game.face.gameId), in: places)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[game.face.gameId] = $0 }
     }
 
     /// To the floor, and nothing at all from a server that has none.
@@ -359,7 +388,7 @@ public struct CrewPageScreen: View {
     private func way(_ crew: Crew) -> some View {
         #if os(iOS)
             if let onFloor, let floor = model.floor {
-                CrewFloorWay(floor: floor, chairs: FloorChair.of(crew.people, you: model.you)) { onFloor(floor.crewId) }
+                CrewFloorWay(floor: floor, chairs: FloorChair.of(crew.people, you: model.you)) { onFloor(floor.crewId, false) }
                     .listRowInsets(EdgeInsets())
             }
         #endif
@@ -381,6 +410,7 @@ public struct CrewPageScreen: View {
                         Button(Copy.crews.settings.newLink, systemImage: "arrow.triangle.2.circlepath") {
                             model.ask(to: .newLink)
                         }
+                        hockeyRows
                         Divider()
                         Button(
                             Copy.crews.settings.leave, systemImage: "rectangle.portrait.and.arrow.right",
@@ -392,6 +422,30 @@ public struct CrewPageScreen: View {
                 }
             }
         }
+    }
+
+    /// Air hockey, once the reader has found the mallets on the floor.
+    @ViewBuilder private var hockeyRows: some View {
+        #if os(iOS)
+            let hockey = model.crews.hockey
+            let rows = model.floor == nil || onFloor == nil ? [] : hockey.rows(isSpoken: hearsScreen)
+            if !rows.isEmpty { Divider() }
+            ForEach(rows, id: \.self) { row in
+                switch row {
+                case .play:
+                    Button {
+                        onFloor?(model.crewId, true)
+                    } label: {
+                        Text(verbatim: Copy.crews.hockey.name)
+                        // A menu says a second line and no hint.
+                        if hearsScreen { Text(verbatim: Copy.crews.hockey.spoken) }
+                        Image(systemName: "hockey.puck")
+                    }
+                case .turnOff: Button(Copy.crews.hockey.turnOff, systemImage: "circle.slash") { hockey.turn(on: false) }
+                case .turnOn: Button(Copy.crews.hockey.turnOn, systemImage: "hockey.puck") { hockey.turn(on: true) }
+                }
+            }
+        #endif
     }
 
     private var renameTitle: String {

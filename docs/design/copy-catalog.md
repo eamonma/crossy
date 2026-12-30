@@ -632,7 +632,7 @@ together.
   spoken, the clue bar and list, the iOS clue slot's VoiceOver value, the board's spoken labels,
   the deck's word keys and rebus entry. Its `banned` list holds the solver's words: square, not
   cell; never slot; direction, not axis.
-- `copy/check.yaml`, 35 keys: the Check puzzle control, the solo confirmation, and the vote with
+- `copy/check.yaml`, 46 keys: the Check puzzle control, the solo confirmation, and the vote with
   every beat it announces. Its `banned` list holds U1's verbs-not-votes rule (`approve`,
   `reject`).
 - `copy/party.yaml`, 7 keys, web only: the projector view a room's Share panel opens. It is one

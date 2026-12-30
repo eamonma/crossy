@@ -156,6 +156,129 @@
 /* The same button while the list is shown. */
 "crews.laid.hideList" = "Hide the list";
 
+/* Row in a crew's menu, once the reader has found the game. The crew's solved puzzles open with a rink over them. Goes on with a match that was stopped less than a day ago. */
+"crews.hockey.name" = "Air hockey";
+
+/* Row under Air hockey. After a press nothing of the game is left on this phone but the row to turn air hockey on again. */
+"crews.hockey.turnOff" = "Turn off air hockey";
+
+/* The only row about the game once the reader has turned air hockey off. */
+"crews.hockey.turnOn" = "Turn on air hockey";
+
+/* Under Air hockey in the menu while VoiceOver is on, and what is spoken of the rink itself. The row is there before the game has been found, as finding the game takes sight. */
+"crews.hockey.spoken" = "Played by dragging a mallet by sight. VoiceOver can start a match and leave, but not play.";
+
+/* Button over the rink. The rink goes down, the match is over and the puzzles are as they were. */
+"crews.hockey.leave" = "Leave";
+
+/* Spoken label of Leave. */
+"crews.hockey.leaveSpoken" = "Leave air hockey";
+
+/* Spoken at each goal, as "You 3, Hare 2". animal is one of crews.hockey.animals or crews.hockey.nobody. */
+"crews.hockey.score" = "You %1$lld, %2$@ %3$lld";
+
+/* In place of an animal's name beside a score, for a crew that has earned no animal. The mallet plays by itself. */
+"crews.hockey.nobody" = "Far mallet";
+
+/* Spoken label of the far mallet between two goals. A press opens a menu of the crew's animals under the four headings below, and choosing one starts a new match. */
+"crews.hockey.choose" = "Choose another animal";
+
+/* Heading in that menu over the animals that play a little of everything. */
+"crews.hockey.steady" = "Steady";
+
+/* Heading over the animals that stay close to the goal and hit softly. */
+"crews.hockey.keeper" = "Guards the goal";
+
+/* Heading over the animals that go for everything, and are out of place after a shot. */
+"crews.hockey.attacker" = "Hits hard";
+
+/* Heading over the animals that send the glass off one wall and then the other. */
+"crews.hockey.banker" = "Plays off the walls";
+
+/* An animal at the far end of the rink, beside its score and in the menu. One name each, the figure of a title. */
+"crews.hockey.animals.bee" = "Bee";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.butterfly" = "Butterfly";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.camel" = "Camel";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.cat" = "Cat";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.caterpillar" = "Caterpillar";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.chicks" = "Chicks";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.crab" = "Crab";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.dachshund" = "Dachshund";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.goose" = "Goose";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.hare" = "Hare";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.hen" = "Hen";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.horse" = "Horse";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.hound" = "Hound";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.ladybird" = "Ladybird";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.octopus" = "Octopus";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.owl" = "Owl";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.parrot" = "Parrot";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.peacock" = "Peacock";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.pelican" = "Pelican";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.penguin" = "Penguin";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.pig" = "Pig";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.ram" = "Ram";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.roadrunner" = "Roadrunner";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.snail" = "Snail";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.squirrel" = "Squirrel";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.tortoise" = "Tortoise";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.whale" = "Whale";
+
+/* As crews.hockey.animals.bee. */
+"crews.hockey.animals.zebra" = "Zebra";
+
 /* Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table. */
 "crews.page.onNow" = "In progress";
 
@@ -327,7 +450,7 @@
 /* On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then. */
 "crews.said.left" = "You left %1$@.";
 
-/* Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. */
+/* Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page. */
 "crews.said.stayed" = "You're still in %1$@.";
 
 /* Toast on a crew's page after making a crew, or joining by link or invitation. */

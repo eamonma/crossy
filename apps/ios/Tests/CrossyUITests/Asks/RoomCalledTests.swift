@@ -16,32 +16,14 @@ final class RoomCalledTests: XCTestCase {
         XCTAssertEqual(RoomNotice.flareSent(label: "36 Down").seconds, 2.5)
     }
 
-    func test_A8_doesNotLeaveUnderAFinger_andItsTimeStartsAgainAfter() async {
-        var waits: [Double] = []
-        var release: [CheckedContinuation<Void, Never>] = []
-        let model = RoomNoticeModel(
-            wait: { seconds in
-                waits.append(seconds)
-                await withCheckedContinuation { release.append($0) }
-            }, announce: { _ in })
-        func begun(_ count: Int) async { while release.count < count { await Task.yield() } }
+    /// Pressing a face is what the line is for, and ends it. The words are for the clue bar with the faces beside
+    /// them.
+    func test_A8_theFacesAreBesideTheWords_inTheRoomsOwnPlace() {
+        let model = RoomNoticeModel(places: Places(announce: { _ in }), gameId: "g")
         model.post(called)
-        await begun(1)
-        model.hold(true)
-        release[0].resume()
-        for _ in 0..<20 { await Task.yield() }
-        XCTAssertEqual(model.current, called)
-        model.hold(false)
-        await begun(2)
-        XCTAssertEqual(waits, [6, 6])
-        release[1].resume()
-        while model.current != nil { await Task.yield() }
-    }
-
-    func test_A6_aPressOnAFace_takesTheLineAway() {
-        let model = RoomNoticeModel(wait: { _ in }, announce: { _ in })
-        model.post(called)
-        model.dismiss()
-        XCTAssertNil(model.current)
+        XCTAssertEqual(model.said?.away?.people.map(\.userId), ["leon"])
+        XCTAssertEqual(model.said?.away?.clue, ClueName(number: 36, direction: .down))
+        model.post(.flareSent(label: "36 Down"))
+        XCTAssertNil(model.said?.away)
     }
 }

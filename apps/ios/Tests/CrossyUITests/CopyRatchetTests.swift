@@ -227,7 +227,7 @@ final class CopyRatchetTests: XCTestCase {
         for name in [
             "SolveScreen.swift", "RoomBar.swift", "RoomWeather.swift", "RosterMenu.swift",
             "RosterList.swift", "RoomFactsSheet.swift", "ShareMenu.swift",
-            "CheckVoteCard.swift", "CheckVotePresentation.swift", "HoldToProposeButton.swift",
+            "VoteLayer.swift", "TwoKeys.swift", "CheckVotePresentation.swift", "HoldToProposeButton.swift",
             "ReactionKeyFan.swift", "ClueSpeech.swift", "SlotAccessibility.swift",
             "ClueChrome.swift", "KeyDeck.swift", "RealRoom.swift",
         ] {
@@ -423,7 +423,15 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/RoomFactsSheet.swift",
         "Sources/CrossyUI/HoldToProposeButton.swift",
         "Sources/CrossyUI/ShareMenu.swift",
-        "Sources/CrossyUI/CheckVoteCard.swift",
+        "Sources/CrossyUI/InPlace/ClueBarSays.swift",
+        "Sources/CrossyUI/InPlace/PlaceViews.swift",
+        "Sources/CrossyUI/InPlace/Places.swift",
+        "Sources/CrossyUI/Vote/KeysTurning.swift",
+        "Sources/CrossyUI/Vote/TwoKeys.swift",
+        "Sources/CrossyUI/Vote/VoteKeys.swift",
+        "Sources/CrossyUI/Vote/VoteKeysLayout.swift",
+        "Sources/CrossyUI/Vote/VoteLayer.swift",
+        "Sources/CrossyUI/Vote/VotePair.swift",
         "Sources/CrossyUI/ReactionKeyFan.swift",
         "Sources/CrossyUI/ReactionFan.swift",
         "Sources/CrossyUI/TerminalChrome.swift",
@@ -446,7 +454,7 @@ final class CopyRatchetTests: XCTestCase {
     private static let roomSpeechNames = [
         "Sources/CrossyUI/ClueSpeech.swift",
         "Sources/CrossyUI/SlotAccessibility.swift",
-        "Sources/CrossyUI/CheckVotePresentation.swift",
+        "Sources/CrossyUI/Vote/CheckVotePresentation.swift",
         "Sources/CrossyUI/RoomCopyMaps.swift",
         "Sources/CrossyUI/RoomNotice.swift",
     ]

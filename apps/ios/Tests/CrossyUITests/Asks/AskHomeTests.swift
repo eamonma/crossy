@@ -14,24 +14,17 @@ final class AskHomeTests: XCTestCase {
     private var release: [CheckedContinuation<Void, Never>] = []
     private var opened: [String] = []
     private var said: [String] = []
-    private var undo: () -> Void = {}
-    private var lineGone: () -> Void = {}
+    private lazy var places = Places(announce: { [unowned self] in said.append($0) })
 
     private func home(_ port: AskHomeStandIn) -> AskHomeModel {
         let model = AskHomeModel(
-            port: port, clock: { self.now },
+            port: port, places: places, clock: { self.now },
             sleep: { seconds in
                 self.waits.append(seconds)
                 await withCheckedContinuation { self.release.append($0) }
                 try Task.checkCancellation()
             })
         model.onOpen = { self.opened.append("\($0) \($1.number) \($1.direction.rawValue)") }
-        model.say = { line, _ in self.said.append(line) }
-        model.sayUndo = { line, undo, gone in
-            self.said.append(line)
-            (self.undo, self.lineGone) = (undo, gone)
-        }
-        model.unsay = { self.lineGone() }
         return model
     }
 
@@ -135,6 +128,9 @@ final class AskHomeTests: XCTestCase {
             [
                 Copy.asking.ended, Copy.common.removedByHost, Copy.common.errors.unknown, Copy.common.errors.network,
             ])
+        XCTAssertNotNil(places.said[.heading], "a notification is not on the page")
+        await model.press(one)
+        XCTAssertEqual(places.said[.note("g1")]?.isFailure, true, "a note is")
     }
 
     // MARK: - A17, A21
@@ -208,7 +204,8 @@ final class AskHomeTests: XCTestCase {
         await model.read()
         XCTAssertEqual(model.rooms, [one], "a read has it still")
         XCTAssertEqual(port.dismissed, [])
-        lineGone()
+        XCTAssertTrue(places.isKept(.note("g2")))
+        places.finish(.note("g2"))
         await until { port.dismissed.count == 2 }
         XCTAssertEqual(
             Set(port.dismissed), ["g2 6 \(AskSample.time(5))", "g2 36 \(AskSample.time(0))"])
@@ -220,8 +217,8 @@ final class AskHomeTests: XCTestCase {
         let port = AskHomeStandIn()
         let model = await looking(port, two, one)
         model.dismiss(two)
-        undo()
-        lineGone()
+        places.pressUndo(.note("g2"))
+        places.finish(.note("g2"))
         XCTAssertEqual(model.rooms, [two, one])
         for _ in 0..<50 { await Task.yield() }
         XCTAssertEqual(port.dismissed, [])
@@ -235,20 +232,41 @@ final class AskHomeTests: XCTestCase {
         port.answer = answer(later)
         await model.read()
         XCTAssertEqual(model.rooms.first?.asks.map(\.by.userId), ["ana"])
-        lineGone()
+        places.finish(.note("g1"))
         await until { port.dismissed.count == 1 }
         XCTAssertEqual(port.dismissed, ["g1 36 \(AskSample.time(0))"])
     }
 
-    func test_A26_leavingHome_orTheAppGoingOutOfSight_sendsAtOnce() async {
-        for leave in [{ $0.stand(atHome: false) }, { $0.inFront(false) }] as [(AskHomeModel) -> Void] {
-            waits = []
-            let port = AskHomeStandIn()
-            let model = await looking(port, one)
-            model.dismiss(one)
-            leave(model)
-            await until { port.dismissed.count == 1 }
-        }
+    /// Undo is on the note, and there for whoever comes back to it in time.
+    func test_A26_leavingHome_leavesUndo_andTheAppGoingOutOfSightSendsAtOnce() async {
+        let port = AskHomeStandIn()
+        let model = await looking(port, two, one)
+        model.dismiss(one)
+        model.stand(atHome: false)
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(port.dismissed, [])
+        XCTAssertNotNil(places.said[.note("g1")])
+        places.pressUndo(.note("g1"))
+        XCTAssertEqual(model.rooms, [two, one])
+        model.dismiss(one)
+        model.inFront(false)
+        await until { port.dismissed.count == 1 }
+        XCTAssertNil(places.said[.note("g1")])
+    }
+
+    func test_A26_severalNotes_eachHaveAnUndoOfTheirOwn() async {
+        let port = AskHomeStandIn()
+        let model = await looking(port, two, one)
+        model.dismiss(two)
+        model.dismiss(one)
+        XCTAssertEqual(model.rooms, [])
+        places.pressUndo(.note("g2"))
+        XCTAssertEqual(model.rooms, [two])
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(port.dismissed, [])
+        places.finish(.note("g1"))
+        await until { port.dismissed.count == 1 }
+        XCTAssertEqual(port.dismissed, ["g1 36 \(AskSample.time(0))"])
     }
 
     func test_A26_aSendThatFails_saysNothing_andTheAskIsSimplyThere() async {
@@ -256,7 +274,7 @@ final class AskHomeTests: XCTestCase {
         port.takesDismissals = false
         let model = await looking(port, one)
         model.dismiss(one)
-        lineGone()
+        places.finish(.note("g1"))
         await until { model.dismissals(in: "g1").isEmpty }
         await model.read()
         XCTAssertEqual(model.rooms, [one])

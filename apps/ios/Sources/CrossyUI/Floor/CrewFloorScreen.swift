@@ -10,6 +10,8 @@
     public struct CrewFloorScreen: View {
         private let floor: CrewFloorModel
         private let crews: CrewsModel
+        /// Air hockey is what they came for.
+        private let playsHockey: Bool
         /// Into a solved puzzle's room, by its game and when it was solved.
         private let onSolved: (_ gameId: String, _ completedAt: String) -> Void
         @State private var laid: FloorLaid?
@@ -18,10 +20,12 @@
         @Environment(\.dismiss) private var dismiss
 
         public init(
-            crewId: String, crews: CrewsModel, onSolved: @escaping (_ gameId: String, _ completedAt: String) -> Void
+            crewId: String, crews: CrewsModel, playsHockey: Bool = false,
+            onSolved: @escaping (_ gameId: String, _ completedAt: String) -> Void
         ) {
             floor = crews.floor(of: crewId)
             self.crews = crews
+            self.playsHockey = playsHockey
             self.onSolved = onSolved
         }
 
@@ -33,7 +37,8 @@
             FloorScreen(
                 laid: laid, tiles: laid?.tiles ?? floor.tiles, words: FloorWords(people: people, you: crews.you),
                 chairs: FloorChair.of(people, you: crews.you), ground: ground, name: name,
-                onOpen: { onSolved($0.face.gameId, $0.completedAt) }, showsTimes: $showsTimes
+                onOpen: { onSolved($0.face.gameId, $0.completedAt) }, showsTimes: $showsTimes,
+                hockey: FloorHockeyWay(keeps: crews.hockey, crewId: floor.crewId, isAsked: playsHockey)
             )
             .navigationTitle(name)
             .task {

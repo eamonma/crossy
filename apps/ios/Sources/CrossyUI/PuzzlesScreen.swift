@@ -109,6 +109,7 @@ public struct PuzzlesScreen: View {
                     Text(verbatim: Copy.shell.nav.puzzles)
                         .font(.system(size: 32, weight: .bold))
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
+                        .pageTitle(crews?.model.places)
                         .padding(.top, 8)
                         .padding(.bottom, 8)
                         .id(Self.top)
@@ -180,6 +181,7 @@ public struct PuzzlesScreen: View {
                 await honorIntent(proxy)
             }
             .modifier(SlopWatch(slop: slop?.slop))
+            .pageHeading(crews?.model.places)
             .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
             .task {
                 missing = false

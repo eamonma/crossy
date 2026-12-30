@@ -51,9 +51,8 @@ final class CrewInviteTests: XCTestCase {
         crews.inFront(true)
         crews.account("maya", features: ["crews"])
         await crews.reload()
-        let sleep = clock.sleep
         notice = RoomNoticeModel(
-            wait: { try? await sleep(.seconds($0)) }, announce: { [unowned self] in heard.append($0) })
+            places: Places(sleep: clock.sleep, announce: { [unowned self] in heard.append($0) }), gameId: "g")
         model = CrewInviteModel(gameId: "g", now: { [unowned self] in uptime })
         model.stand(in: notice)
         model.stand(with: crews)
@@ -71,7 +70,9 @@ final class CrewInviteTests: XCTestCase {
     private var told: [String] { server.calls("invite ") }
     private func has(_ crew: Crew, may: Bool = true) -> RoomCrew { RoomCrew(brief: crew.brief, canRemovePuzzle: may) }
     private func press(_ crewId: String = "sun") { model.act(.invite(crewId), in: room()) }
-    private var line: String? { notice.shown?.text }
+    private var line: String? { shown?.text }
+    /// What the clue bar says.
+    private var shown: PlaceMessage? { notice.places.heading(inRoom: "g")?.said }
 
     /// Holds the server's answer until the test lets it go.
     private func holdAnswer() -> () -> Void {
@@ -147,10 +148,10 @@ final class CrewInviteTests: XCTestCase {
         XCTAssertEqual(awake, 0)
     }
 
-    func test_undo_onTheLineOrInTheMenu_sendsNothingEver_andTheRowIsBack() async {
+    func test_undo_inTheClueBarOrInTheMenu_sendsNothingEver_andTheRowIsBack() async {
         let before = model.menu(in: room())
         press()
-        notice.undoKept()
+        notice.places.pressUndo(.inviting("g"))
         XCTAssertNil(line)
         XCTAssertEqual(model.menu(in: room()), before)
         press()
@@ -182,10 +183,10 @@ final class CrewInviteTests: XCTestCase {
     func test_theTimeWaits_underAFingerOrTheFocus_andStartsAgainAfter() async {
         press()
         await clock.pass(.seconds(7))
-        notice.holdKept(true)
+        notice.places.hold(.inviting("g"), true, by: .finger)
         await clock.pass(.seconds(60))
         XCTAssertEqual(told, [])
-        notice.holdKept(false)
+        notice.places.hold(.inviting("g"), false, by: .finger)
         await clock.pass(.milliseconds(7_999))
         XCTAssertEqual(told, [])
         await clock.pass(.milliseconds(1))
@@ -193,11 +194,11 @@ final class CrewInviteTests: XCTestCase {
     }
 
     /// Copy link is in the same menu. What it says takes no Undo away for good.
-    func test_anotherLineOverIt_stopsTheTime_andUndoIsThereAgainAfter() async {
+    func test_anotherMessageOverIt_stopsTheTime_andUndoIsThereAgainAfter() async {
         press()
         await clock.pass(.seconds(7))
         notice.post(.linkCopied)
-        XCTAssertEqual(notice.shown, .linkCopied)
+        XCTAssertEqual(line, RoomNotice.linkCopied.text)
         await clock.pass(.seconds(RoomNotice.linkCopied.seconds))
         XCTAssertEqual(line, Words.inviting(crew: "Sunday crew"))
         XCTAssertEqual(told, [])
@@ -209,7 +210,7 @@ final class CrewInviteTests: XCTestCase {
     }
 
     /// Pressed again while the line still says that it failed.
-    func test_aPress_takesThePlaceOfALineThatIsPassing() async {
+    func test_aPress_takesThePlaceOfAMessageThatIsPassing() async {
         notice.post(.crew(Words.failed(crew: "Sunday crew")))
         press()
         XCTAssertEqual(line, Words.inviting(crew: "Sunday crew"))
@@ -217,10 +218,10 @@ final class CrewInviteTests: XCTestCase {
         XCTAssertEqual(told, ["invite sun g"])
     }
 
-    func test_aLineSwipedAway_leavesNothingToUndo() async {
+    func test_aMessageSwipedAway_leavesNothingToUndo() async {
         server.invited = .success(.crew(has(sun)))
         press()
-        notice.putKeptAway()
+        notice.places.finish(.inviting("g"))
         XCTAssertNil(line)
         await settle()
         XCTAssertEqual(told, ["invite sun g"])
@@ -232,10 +233,11 @@ final class CrewInviteTests: XCTestCase {
         server.invited = .success(.crew(has(sun)))
         press()
         await clock.pass(.seconds(8))
-        XCTAssertEqual(notice.shown, .crewInviting(Words.inviting(crew: "Sunday crew"), isSent: true))
+        XCTAssertEqual(line, Words.inviting(crew: "Sunday crew"))
+        XCTAssertEqual(shown?.isTooLate, true)
         XCTAssertEqual(
             model.menu(in: room()), CrewInviteMenu(rows: [.init(title: Words.inviting(crew: "Sunday crew"), act: nil)]))
-        notice.undoKept()
+        notice.places.pressUndo(.inviting("g"))
         press()
         answer()
         await settle()
@@ -264,19 +266,19 @@ final class CrewInviteTests: XCTestCase {
         XCTAssertEqual(told, ["invite sun g"])
     }
 
-    func test_outOfTheRoom_theServerHearsAtOnce_andItIsSaidOverTheTabs() async {
+    func test_outOfTheRoom_theServerHearsAtOnce_andItIsSaidOnTheNextPage() async {
         server.invited = .success(.crew(has(sun)))
         press()
         model.leave()
         XCTAssertNil(line)
         await settle()
         XCTAssertEqual(told, ["invite sun g"])
-        XCTAssertEqual(crews.message?.text, Words.invited(crew: "Sunday crew"))
+        XCTAssertEqual(crews.said()?.text, Words.invited(crew: "Sunday crew"))
         XCTAssertNil(line)
     }
 
     /// Out of the room and then out of the app, before the answer.
-    func test_whatCameWhileTheAppWasAway_isSaidOverTheTabsOnTheWayBack() async {
+    func test_whatCameWhileTheAppWasAway_isSaidInTheHeadingOnTheWayBack() async {
         let answer = holdAnswer()
         server.invited = .failure(CrewsFailure(.unknown))
         press()
@@ -284,9 +286,9 @@ final class CrewInviteTests: XCTestCase {
         crews.inFront(false)
         answer()
         await settle()
-        XCTAssertNil(crews.message)
+        XCTAssertNil(crews.said())
         crews.inFront(true)
-        XCTAssertEqual(crews.message?.text, Words.failed(crew: "Sunday crew"))
+        XCTAssertEqual(crews.said()?.text, Words.failed(crew: "Sunday crew"))
     }
 
     func test_solvedFirst_itIsNeverSent() async {

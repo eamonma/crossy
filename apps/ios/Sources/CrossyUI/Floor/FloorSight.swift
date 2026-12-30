@@ -1,6 +1,7 @@
 // What a crew's floor is being looked at for, told by whoever moves it (FloorSurface) and read by whatever says it:
 // the card under the floor, and a screen reader.
 
+import CrossyFloor
 import Observation
 
 @MainActor
@@ -30,6 +31,15 @@ final class FloorSight {
     var hasRung = false
     /// The table is up, and not turned: the card says that it can be.
     var isTableFresh = false
+
+    /// Air hockey, while its wall is up: whoever has the far end, by the title it stands for, and the score.
+    struct Hockey: Equatable {
+        var kind: String?
+        var score = HockeyScore()
+        /// Whether the reader has won, once somebody has.
+        var hasWon: Bool?
+    }
+    var hockey: Hockey?
 
     /// Seconds that the first frame has been waited for. None once it has come.
     var waited = 0.0

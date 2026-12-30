@@ -1594,7 +1594,7 @@ object Copy {
 
             /**
              * You're still in {crew}.
-             * Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was.
+             * Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page.
              */
             fun stayed(crew: String): String = CopyRuntime.string(R.string.crews_said_stayed, crew)
 
@@ -4815,7 +4815,7 @@ object Copy {
 
             /**
              * Copied
-             * Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
+             * Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room says it for a moment after Copy link in the share menu, in the clue bar on iOS and under the room's bar on Android.
              */
             val copied: String get() = CopyRuntime.string(R.string.room_share_copied)
 
@@ -4962,7 +4962,7 @@ object Copy {
 
                 /**
                  * Couldn't remove them. Try again.
-                 * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+                 * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
                  */
                 val failed: String get() = CopyRuntime.string(R.string.room_roster_remove_failed)
             }
@@ -5149,7 +5149,7 @@ object Copy {
 
             /**
              * Couldn't end the game. Try again.
-             * Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+             * Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
              */
             val failed: String get() = CopyRuntime.string(R.string.room_end_game_failed)
         }
@@ -6155,7 +6155,7 @@ object Copy {
 
             /**
              * Couldn't create the card. Try again.
-             * Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+             * Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
              */
             val failed: String get() = CopyRuntime.string(R.string.share_card_failed)
         }
