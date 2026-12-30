@@ -715,6 +715,230 @@
     }
   },
   {
+    "name": "a suggested black square is gray, and the maker's is not",
+    "given": {
+      "grid": ["..#.#"],
+      "squares": {
+        "2": {
+          "suggested": true
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": [2]
+      }
+    }
+  },
+  {
+    "name": "one that closes a word of the maker's is held, so it is not gray",
+    "given": {
+      "grid": ["CAT#.#."],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "5": {
+          "suggested": true
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": [5]
+      }
+    }
+  },
+  {
+    "name": "at either end, across and down",
+    "given": {
+      "grid": [".#.", "#AB", "#C."],
+      "squares": {
+        "1": {
+          "suggested": true
+        },
+        "3": {
+          "suggested": true
+        },
+        "6": {
+          "suggested": true
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": [6]
+      }
+    }
+  },
+  {
+    "name": "a word with a suggested letter holds nothing",
+    "given": {
+      "grid": ["CAT#."],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "1": {
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": [3]
+      }
+    }
+  },
+  {
+    "name": "a word that is not filled holds nothing",
+    "given": {
+      "grid": ["C.T#."],
+      "squares": {
+        "3": {
+          "suggested": true
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": [3]
+      }
+    }
+  },
+  {
+    "name": "a rebus is a letter of the word",
+    "given": {
+      "grid": ["CAT#."],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "1": {
+          "fill": "HEART"
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": []
+      }
+    }
+  },
+  {
+    "name": "one letter on its own is no word",
+    "given": {
+      "grid": [".#A#."],
+      "squares": {
+        "1": {
+          "suggested": true
+        },
+        "3": {
+          "suggested": true
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": [1, 3]
+      }
+    }
+  },
+  {
+    "name": "a word that ends at a bar is closed by the bar",
+    "given": {
+      "grid": ["AB.#."],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "1": {
+          "barRight": true
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": [3]
+      }
+    }
+  },
+  {
+    "name": "the partner of a held one is held",
+    "given": {
+      "grid": ["CAT#.", ".....", ".#..."],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "11": {
+          "suggested": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": []
+      }
+    }
+  },
+  {
+    "name": "the partner of a black square of the maker's is held",
+    "given": {
+      "grid": ["#...#"],
+      "squares": {
+        "4": {
+          "suggested": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": []
+      }
+    }
+  },
+  {
+    "name": "with no symmetry there are no partners to hold",
+    "given": {
+      "grid": ["#...#"],
+      "squares": {
+        "4": {
+          "suggested": true
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggestedBlocks": [4]
+      }
+    }
+  },
+  {
     "name": "partners under a half turn",
     "given": {
       "grid": ["...", "..."],

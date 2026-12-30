@@ -84,7 +84,7 @@ const area = (...squares: number[]): Partial<SessionState> => ({
 });
 const suggest = (studio: StudioStore, squares: number[], letters: string) =>
   studio.run({
-    type: "acceptAutofill",
+    type: "suggest",
     squares,
     values: [...letters],
     run: {

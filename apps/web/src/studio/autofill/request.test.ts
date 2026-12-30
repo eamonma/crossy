@@ -17,7 +17,7 @@ const run = {
 /** Letters that nobody has accepted. */
 const suggest = (document: StudioDocument, squares: number[], word: string) =>
   apply(apply(document, { type: "clear", squares }), {
-    type: "acceptAutofill",
+    type: "suggest",
     squares,
     values: [...word],
     run,

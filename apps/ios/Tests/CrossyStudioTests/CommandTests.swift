@@ -35,7 +35,7 @@ final class CommandTests: XCTestCase {
 
     func test_commandVectors_INVS2_INVS4_INVS14() throws {
         try StudioVectors.each(
-            "commands.json", count: 74, keys: ["name", "given", "when", "then"]
+            "commands.json", count: 92, keys: ["name", "given", "when", "then"]
         ) { c in
             let then = c.then.object ?? JSONObject()
             let extra: Set = ["unchanged", "changes"]
@@ -55,7 +55,7 @@ final class CommandTests: XCTestCase {
 
     func test_mergeVectors_bothWaysRound_INVS7() throws {
         try StudioVectors.each(
-            "merge.json", count: 35, keys: ["name", "given", "mine", "theirs", "then"]
+            "merge.json", count: 39, keys: ["name", "given", "mine", "theirs", "then"]
         ) { c in
             let then = c.then.object ?? JSONObject()
             XCTAssertEqual(
@@ -79,57 +79,49 @@ final class CommandTests: XCTestCase {
     }
 
     func test_aBlackSquareAndWhoseItIsAreOneValue_INVS7() throws {
-        let empty = try open(draw(#"{"grid": ["A.B", "..."]}"#))
-        let own = try open(draw(#"{"grid": ["A#B", "..."]}"#))
-        let suggested = #"{"grid": ["A#B", "..."], "squares": {"1": {"suggested": true}}}"#
-        let gray = try open(draw(suggested))
+        let empty = try open(draw(#"{"grid": ["A.B"]}"#))
+        let gray = empty.applying(.suggest([], values: [], blocks: [1]))
+        let own = gray.applying(.accept([1]))
         XCTAssertEqual(empty.changes(to: gray).map(\.path), ["sq/0/1/kind"])
+        XCTAssertEqual(gray.changes(to: own).map(\.path), ["sq/0/1/kind"])
         XCTAssertEqual(try empty.patched(with: empty.changes(to: gray)), gray)
-        XCTAssertEqual(merge(base: empty, mine: own, theirs: gray), .clash)
-        XCTAssertEqual(merge(base: empty, mine: gray, theirs: own), .clash)
-        XCTAssertEqual(merge(base: gray, mine: own, theirs: empty), .clash)
-        // A puzzle of schema 1 takes in what a newer Crossy did to it.
-        var old = empty
-        old.other["schemaVersion"] = .number(1)
-        let titled = old.applying(.setMeta(MetaEdit(title: "T")))
-        let both = gray.applying(.setMeta(MetaEdit(title: "T")))
-        XCTAssertEqual(merge(base: old, mine: titled, theirs: gray), .merged(both))
+        XCTAssertEqual(try own.patched(with: gray.changes(to: own), back: true), gray)
     }
+}
 
-    /// What a case says of the document it ends with (README.md, "commands.json").
-    private func assertOutcome(_ document: StudioDocument, _ then: JSONObject, _ name: String) {
-        let json = document.json.object ?? JSONObject()
-        if let grid = then["grid"] { assertJSON(drawing(document), grid, "\(name): grid") }
-        for (i, square) in then.object("squares").fields {
-            let actual = Int(i).map { JSONValue.object(document.grid.squares[$0].json) }
-            assertJSON(actual, square, "\(name): square \(i)")
-        }
-        for key in ["answers", "meta"] {
-            if let expected = then[key] { assertJSON(json[key], expected, "\(name): \(key)") }
-        }
-        if let rules = then["rules"] { assertMatch(json["rules"], rules, "\(name): rules") }
-        for (key, value) in then.object("autofill").fields {
-            assertJSON(document.autofill.json[key], value, "\(name): autofill/\(key)")
-        }
-        if let notes = then["notes"] {
-            XCTAssertEqual(notes, .null, "a case says only that there are none")
-            XCTAssertNil(json["notes"], name)
-        }
+/// What a case says of the document it ends with (README.md, "commands.json").
+func assertOutcome(_ document: StudioDocument, _ then: JSONObject, _ name: String) {
+    let json = document.json.object ?? JSONObject()
+    if let grid = then["grid"] { assertJSON(drawing(document), grid, "\(name): grid") }
+    for (i, square) in then.object("squares").fields {
+        let actual = Int(i).map { JSONValue.object(document.grid.squares[$0].json) }
+        assertJSON(actual, square, "\(name): square \(i)")
     }
+    for key in ["answers", "meta"] {
+        if let expected = then[key] { assertJSON(json[key], expected, "\(name): \(key)") }
+    }
+    if let rules = then["rules"] { assertMatch(json["rules"], rules, "\(name): rules") }
+    for (key, value) in then.object("autofill").fields {
+        assertJSON(document.autofill.json[key], value, "\(name): autofill/\(key)")
+    }
+    if let notes = then["notes"] {
+        XCTAssertEqual(notes, .null, "a case says only that there are none")
+        XCTAssertNil(json["notes"], name)
+    }
+}
 
-    /// The grid as `draw` reads it. A rebus shows its first letter.
-    private func drawing(_ document: StudioDocument) -> JSONValue {
-        let all = document.grid.squares.map { square -> String in
-            switch square.kind {
-            case .block: return "#"
-            case .void: return "_"
-            case .open: return square.fill.map { String($0.prefix(1)) } ?? "."
-            }
+/// The grid as `draw` reads it. A rebus shows its first letter.
+private func drawing(_ document: StudioDocument) -> JSONValue {
+    let all = document.grid.squares.map { square -> String in
+        switch square.kind {
+        case .block: return "#"
+        case .void: return "_"
+        case .open: return square.fill.map { String($0.prefix(1)) } ?? "."
         }
-        let cols = document.grid.cols
-        let rows = (0..<document.grid.rows).map { all[$0 * cols..<($0 + 1) * cols].joined() }
-        return .array(rows.map(JSONValue.string))
     }
+    let cols = document.grid.cols
+    let rows = (0..<document.grid.rows).map { all[$0 * cols..<($0 + 1) * cols].joined() }
+    return .array(rows.map(JSONValue.string))
 }
 
 func assertSound(

@@ -40,7 +40,7 @@ describe("what clearing takes out", () => {
   it("tells suggestions from the maker's letters", () => {
     const studio = openPuzzle(["A.."]);
     studio.run({
-      type: "acceptAutofill",
+      type: "suggest",
       squares: [1],
       values: ["B"],
       run: {

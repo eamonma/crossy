@@ -29,34 +29,34 @@ others need nothing.
 
 ### Things
 
-| Say                       | It means                                                                          | Seen in | Others say                                        | Do not say              | In code      | Tooltip |
-| ------------------------- | --------------------------------------------------------------------------------- | ------- | ------------------------------------------------- | ----------------------- | ------------ | ------- |
-| grid                      | The whole board of squares                                                        | 11      | diagram                                           | board, shape            | `grid`       |         |
-| square                    | One box in the grid                                                               | 10      | cell (6)                                          | cell, tile              | `square`     |         |
-| black square              | A square with no letter, which ends an entry                                      | 7       | block (8), black box                              | block, in the interface | `block`      |         |
-| grid pattern              | Where the black squares go                                                        | 8       | layout, template (4)                              | shape                   | `pattern`    |         |
-| entry                     | A numbered run of squares, Across or Down, and what is in it                      | 9       | word (10), answer (8), slot (6), light (6)        | slot, light, run        | `entry`      | yes     |
-| crossing entry            | An entry that shares a square with this one                                       | 7       | crosser, intersecting word                        | what it crosses         | `crossing`   |         |
-| clue                      | The hint a solver reads                                                           | 10      |                                                   |                         | `clue`       |         |
-| answer                    | The letters a clue leads to. Use it only when talking about a clue                | 8       | solution                                          |                         |              |         |
-| theme entry               | An entry the puzzle is about                                                      | 6       | theme word (3), themer (2), seed entry            | your words, own word    | `themeEntry` | yes     |
-| revealer                  | The entry that explains the theme                                                 | 1       |                                                   |                         | `revealer`   | yes     |
-| word list                 | The words autofill can use                                                        | 11      | dictionary (7)                                    | the list                | `wordList`   |         |
-| score                     | How good a word is for a crossword. Higher is better                              | 7       | rating                                            |                         | `score`      | yes     |
-| minimum score             | The lowest score autofill may use                                                 | 6       | required word score, cut-off                      | floor                   | `minScore`   | yes     |
-| words that fit            | Words that match an entry's letters                                               | 9       | candidates (6), options (10), suggestions (7)     | what's left             | `candidate`  |         |
-| fill                      | The letters in the grid, taken together                                           | 11      |                                                   | the weave               | `fill`       | yes     |
-| suggestion                | A word the Studio put in the grid that you have not accepted. Shown in gray       | 7       | hint, sample fill, autofilled entry               | pencil, ink             | `suggested`  |         |
-| rebus                     | More than one letter in a square                                                  | 8       | multi-letter square                               |                         | `rebus`      | yes     |
-| symmetry                  | The black squares match: turned halfway round, unless another kind is named       | 9       | rotational symmetry (4)                           | mirror, twin            | `symmetry`   | yes     |
-| word count                | How many entries the grid has                                                     | 4       |                                                   | entry count             | `wordCount`  |         |
-| unchecked square          | A square in only one entry                                                        | 6       | unch, unkeyed letter                              |                         | `unchecked`  | yes     |
-| draft, final              | A clue you are still writing, a clue you are done with                            |         |                                                   | inked, let stand        |              |         |
-| error, to finish, warning | Wrong, and stops publishing. Not done yet, and stops publishing. Can be ignored   |         | Crosshare splits errors and warnings the same way | flag, note, the check   | `isWrong`    |         |
-| step                      | A stage of making a puzzle: Theme, Fill, Clues, Review. All four are open at once |         | mode, stage                                       | phase, mode, stage      | `StepId`     |         |
-| version                   | A kept copy of the puzzle as it was, to look at or go back to                     |         |                                                   | revision, snapshot      | `version`    |         |
-| room                      | Where people solve a published puzzle together, as in the rest of Crossy          |         |                                                   | game                    | `room`       |         |
-| title                     | The puzzle's name                                                                 |         |                                                   | name                    | `title`      |         |
+| Say                       | It means                                                                                      | Seen in | Others say                                        | Do not say              | In code      | Tooltip |
+| ------------------------- | --------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------- | ----------------------- | ------------ | ------- |
+| grid                      | The whole board of squares                                                                    | 11      | diagram                                           | board, shape            | `grid`       |         |
+| square                    | One box in the grid                                                                           | 10      | cell (6)                                          | cell, tile              | `square`     |         |
+| black square              | A square with no letter, which ends an entry                                                  | 7       | block (8), black box                              | block, in the interface | `block`      |         |
+| grid pattern              | Where the black squares go                                                                    | 8       | layout, template (4)                              | shape                   | `pattern`    |         |
+| entry                     | A numbered run of squares, Across or Down, and what is in it                                  | 9       | word (10), answer (8), slot (6), light (6)        | slot, light, run        | `entry`      | yes     |
+| crossing entry            | An entry that shares a square with this one                                                   | 7       | crosser, intersecting word                        | what it crosses         | `crossing`   |         |
+| clue                      | The hint a solver reads                                                                       | 10      |                                                   |                         | `clue`       |         |
+| answer                    | The letters a clue leads to. Use it only when talking about a clue                            | 8       | solution                                          |                         |              |         |
+| theme entry               | An entry the puzzle is about                                                                  | 6       | theme word (3), themer (2), seed entry            | your words, own word    | `themeEntry` | yes     |
+| revealer                  | The entry that explains the theme                                                             | 1       |                                                   |                         | `revealer`   | yes     |
+| word list                 | The words autofill can use                                                                    | 11      | dictionary (7)                                    | the list                | `wordList`   |         |
+| score                     | How good a word is for a crossword. Higher is better                                          | 7       | rating                                            |                         | `score`      | yes     |
+| minimum score             | The lowest score autofill may use                                                             | 6       | required word score, cut-off                      | floor                   | `minScore`   | yes     |
+| words that fit            | Words that match an entry's letters                                                           | 9       | candidates (6), options (10), suggestions (7)     | what's left             | `candidate`  |         |
+| fill                      | The letters in the grid, taken together                                                       | 11      |                                                   | the weave               | `fill`       | yes     |
+| suggestion                | A word or a black square the Studio put in the grid that you have not accepted. Shown in gray | 7       | hint, sample fill, autofilled entry               | pencil, ink             | `suggested`  |         |
+| rebus                     | More than one letter in a square                                                              | 8       | multi-letter square                               |                         | `rebus`      | yes     |
+| symmetry                  | The black squares match: turned halfway round, unless another kind is named                   | 9       | rotational symmetry (4)                           | mirror, twin            | `symmetry`   | yes     |
+| word count                | How many entries the grid has                                                                 | 4       |                                                   | entry count             | `wordCount`  |         |
+| unchecked square          | A square in only one entry                                                                    | 6       | unch, unkeyed letter                              |                         | `unchecked`  | yes     |
+| draft, final              | A clue you are still writing, a clue you are done with                                        |         |                                                   | inked, let stand        |              |         |
+| error, to finish, warning | Wrong, and stops publishing. Not done yet, and stops publishing. Can be ignored               |         | Crosshare splits errors and warnings the same way | flag, note, the check   | `isWrong`    |         |
+| step                      | A stage of making a puzzle: Theme, Fill, Clues, Review. All four are open at once             |         | mode, stage                                       | phase, mode, stage      | `StepId`     |         |
+| version                   | A kept copy of the puzzle as it was, to look at or go back to                                 |         |                                                   | revision, snapshot      | `version`    |         |
+| room                      | Where people solve a published puzzle together, as in the rest of Crossy                      |         |                                                   | game                    | `room`       |         |
+| title                     | The puzzle's name                                                                             |         |                                                   | name                    | `title`      |         |
 
 ### Actions
 
@@ -64,7 +64,7 @@ others need nothing.
 | -------------- | -------------------------------------------------- | ------- | -------------------------------------- | ------------------------- |
 | fill           | Put letters in, by hand                            | 11      |                                        | close, complete           |
 | autofill       | Have the Studio put words in                       | 10      | quick fill (2), Magic Fill             | pencil in, run the engine |
-| accept, remove | Keep a suggestion, or take it out                  |         | accept (Crossword Compiler, Exet, Qxw) | ink, take back, audition  |
+| accept, remove | Make a suggestion yours, or take it out            |         | accept (Crossword Compiler, Exet, Qxw) | ink, take back, audition  |
 | add, remove    | Put in or take out a black square or a theme entry |         | insert, toggle                         | lay, lift, open           |
 | clear          | Empty a square, an entry or an area                | 8       | erase (3), delete                      | lift, free, reopen        |
 | lock, unlock   | Stop autofill and fixes from changing an entry     | 6       | freeze, protect                        | keep, hold                |
@@ -136,6 +136,15 @@ Published, or Publish the changes.
 
 The rule for every page of Crossy: `docs/design/copy-catalog.md`, section 5, "When to have a line at
 all". Keys are in Keyboard shortcuts and beside their commands, so no line in the Studio gives one.
+
+## Whose a square is
+
+**Gray is the Studio's. Black is yours.** It holds for letters and for black squares alike. The Studio
+fills empty squares and changes gray ones, and only you change what is yours. A gray black square that
+closes a word of yours is shown as yours for as long as the word stands.
+
+In code a black square like that is held. The word is for the code: on screen say what closes what, as
+in "This black square closes 17 Across".
 
 ## Rules for messages
 

@@ -49,7 +49,7 @@ export function apply(
     case "setShade":
     case "setBar":
     case "resize":
-    case "acceptAutofill":
+    case "suggest":
       return applyToGrid(document, command);
     case "addClue":
     case "editClue":
@@ -155,6 +155,26 @@ function applyToGrid(
       if (square?.kind === "open") squares[i] = change(square, n);
     });
 
+  /** A bar on any side of a square. A black square there would take it off. */
+  const hasBar = (i: number): boolean => {
+    const bar = (n: number, side: "barRight" | "barBelow"): boolean => {
+      const square = squares[n];
+      return square?.kind === "open" && square[side] === true;
+    };
+    return (
+      bar(i, "barRight") ||
+      bar(i, "barBelow") ||
+      (i % cols > 0 && bar(i - 1, "barRight")) ||
+      bar(i - cols, "barBelow")
+    );
+  };
+
+  /** A square and its partners, without those outside the grid. */
+  const withPartners = (i: number): number[] =>
+    [i, ...partnersOf({ rows, cols }, document.rules.symmetry, i)].filter(
+      (n) => squares[n]!.kind !== "void",
+    );
+
   switch (command.type) {
     case "fill":
       eachOpen(command.squares, (square, n) => {
@@ -174,6 +194,8 @@ function applyToGrid(
       break;
     case "accept":
       eachOpen(command.squares, accepted);
+      for (const i of command.squares)
+        if (isSuggestedBlock(squares[i])) squares[i] = { kind: "block" };
       break;
     case "lock":
       eachOpen(command.squares, (square) =>
@@ -190,19 +212,18 @@ function applyToGrid(
       const adding = command.type === "addBlock";
       for (const i of command.squares) {
         if (squares[i] === undefined) continue;
-        const partners =
-          command.alone === true
-            ? []
-            : partnersOf({ rows, cols }, document.rules.symmetry, i);
-        const group = [i, ...partners].filter(
-          (n) => squares[n]!.kind !== "void",
-        );
+        const group = command.alone
+          ? [i].filter((n) => squares[n]!.kind !== "void")
+          : withPartners(i);
         // A square outside the grid has no black square to place, nor its partners.
         if (!group.includes(i)) continue;
         // Together or not at all, so a lock never leaves the pattern lopsided.
         if (adding && group.some((n) => isLocked(squares[n]!))) continue;
         for (const n of group)
-          if ((squares[n]!.kind === "block") !== adding)
+          if (
+            (squares[n]!.kind === "block") !== adding ||
+            isSuggestedBlock(squares[n])
+          )
             squares[n] = { kind: adding ? "block" : "open" };
       }
       break;
@@ -264,15 +285,43 @@ function applyToGrid(
         squares: resized,
       });
     }
-    case "acceptAutofill": {
-      if (!isRun(command.run)) break;
+    case "suggest": {
+      const { blocks, replacing = [] } = command;
+      // The whole guard (INV-S16): the maker's letters, the black squares that are theirs or held, and
+      // with them every lock, are not free.
+      const freeBlocks =
+        blocks === undefined
+          ? new Set<number>()
+          : derive(document).slices.suggestedBlocks;
+      const takesLetter = (square: Square): square is OpenSquare =>
+        square.kind === "open" &&
+        (square.fill === undefined || square.suggested === true);
+
+      for (const i of replacing) {
+        const square = squares[i];
+        if (square?.kind === "open" && square.suggested)
+          squares[i] = withoutLetter(square);
+        // Its partners are black squares as free as it is, or none: otherwise it would be held.
+        else if (freeBlocks.has(i))
+          for (const n of withPartners(i))
+            if (freeBlocks.has(n)) squares[n] = { kind: "open" };
+      }
+      for (const i of blocks ?? []) {
+        if (squares[i] === undefined || squares[i].kind === "void") continue;
+        const missing = withPartners(i).filter(
+          (n) => squares[n]!.kind !== "block",
+        );
+        if (missing.every((n) => takesLetter(squares[n]!) && !hasBar(n)))
+          for (const n of missing)
+            squares[n] = { kind: "block", suggested: true };
+      }
+
       const { runs } = document.autofill;
+      if (!isRun(command.run)) break;
       const run = Math.max(0, ...Object.keys(runs).map(Number)) + 1;
       eachOpen(command.squares, (square, n) => {
         const letters = valueOf(command.values[n]);
-        // Autofill never replaces a letter the maker put in or accepted.
-        const kept = square.fill !== undefined && !square.suggested;
-        if (letters === null || kept) return square;
+        if (letters === null || !takesLetter(square)) return square;
         return {
           ...withoutLetter(square),
           fill: letters,
@@ -289,6 +338,9 @@ function applyToGrid(
   }
   return withGrid(document, { ...document.grid, squares });
 }
+
+const isSuggestedBlock = (square: Square | undefined): boolean =>
+  square?.kind === "block" && square.suggested === true;
 
 const isLocked = (square: Square): boolean =>
   square.kind === "open" && square.locked === true;

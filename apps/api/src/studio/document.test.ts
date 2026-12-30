@@ -29,7 +29,7 @@ describe("readDocument", () => {
     };
     const read = ready(document);
     expect(read).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       title: "Pets",
       preset: "mini",
       rows: 5,
@@ -89,17 +89,13 @@ describe("readDocument", () => {
     });
   });
 
-  it("INV-S9: takes a suggested black square, whichever part of Crossy is deployed first", () => {
-    const gray = puzzle();
-    const squares = [...gray.grid.squares];
-    squares[0] = { kind: "block", suggested: true };
-    const sent = {
-      ...gray,
+  it("INV-S9: keeps an older document as it was sent, and brings one that is restored up to date", () => {
+    const old = { ...puzzle("CAT#"), schemaVersion: 1 };
+    expect(ready(old)).toMatchObject({ schemaVersion: 1, document: old });
+    expect(readDocument(old, { upgraded: true })).toMatchObject({
       schemaVersion: 2,
-      grid: { ...gray.grid, squares },
-    };
-    expect(ready(sent)).toMatchObject({ schemaVersion: 2, document: sent });
-    expect(ready(sent).picture.charAt(0)).toBe("#");
+      document: puzzle("CAT#"),
+    });
   });
 
   it("INV-S15: keeps a field it does not know, and counts it as content", () => {

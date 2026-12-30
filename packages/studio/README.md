@@ -12,6 +12,12 @@ The design is `design/studio/ARCHITECTURE.md`; `vectors/studio/` pins the behavi
   the slices the grid draws. Give it the last view and everything that did not change keeps its
   identity.
 - **`apply(document, command)`**: every edit. The same document comes back when nothing changed.
+- **`standingGrid(document, options?, view?)`**: the part of the grid that stands, as rows for the
+  filler. `blocks: true` for a build, where suggested black squares are free too.
+- **`placeThemeEntries(document, placements, view?)`**: the commands that put theme entries in the grid
+  or move them, or why they cannot stand there.
+- **`leftTheGrid(before, after)`**: the theme entries that were in one view's grid and are not in the
+  other's.
 - **`diff(before, after)`** and **`patch(document, changes, back?)`**: an edit as addresses with a
   value on each side, put in or taken back out. `patch` throws `ChangeDoesNotFit` if the document
   has moved on.

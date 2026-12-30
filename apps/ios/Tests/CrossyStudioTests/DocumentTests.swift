@@ -13,7 +13,8 @@ final class DocumentTests: XCTestCase {
             files.sorted(),
             [
                 "README.md", "check.json", "commands.json", "create.json", "derive.json",
-                "document.json", "merge.json", "publish.json", "warnings.json",
+                "document.json", "left.json", "merge.json", "migrate.json", "place.json",
+                "publish.json", "standing.json", "warnings.json",
             ])
     }
 
@@ -23,7 +24,7 @@ final class DocumentTests: XCTestCase {
     /// let one be in.
     static let strange = #"""
         {
-          "schemaVersion": 1, "type": "crossword", "future": {"a": [1, {"b": 9007199254740993}]},
+          "schemaVersion": 2, "type": "crossword", "future": {"a": [1, {"b": 9007199254740993}]},
           "rules": {"preset": "custom", "symmetry": "none", "minEntryLength": 2,
             "uncheckedAllowed": true, "connected": false, "maxWordCount": null,
             "enumerations": false, "x": 1.50},
@@ -136,15 +137,11 @@ final class DocumentTests: XCTestCase {
         }
     }
 
-    func test_aDocumentOfSchema1Or2IsOpenedAsItIs_INVS9() throws {
-        let gray = draw(#"{"grid": ["A#B"], "squares": {"1": {"suggested": true}}}"#)
-        XCTAssertTrue(try open(gray).grid.squares[1].suggested)
-        assertJSON(try open(gray).json, gray, "schema 2")
-        var old = try XCTUnwrap(draw(#"{"grid": ["A#B"]}"#).object)
-        old["schemaVersion"] = .number(1)
-        assertJSON(try open(.object(old)).json, .object(old), "schema 1")
-        let made = StudioDocument.create(NewPuzzle(rows: 3, cols: 3, preset: .mini))
-        XCTAssertEqual(made.other["schemaVersion"], .number(1))
+    func test_migrateVectors_INVS9() throws {
+        try StudioVectors.each("migrate.json", count: 2, keys: ["name", "given", "then"]) { c in
+            assertJSON(try open(.object(c.given), c.name).json, c.then, c.name)
+            assertJSON(try open(c.then, c.name).json, c.then, c.name)
+        }
     }
 
     func test_aDamagedDocumentSaysWhere() throws {

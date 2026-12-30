@@ -149,7 +149,7 @@
     ],
     "theirs": [
       {
-        "type": "acceptAutofill",
+        "type": "suggest",
         "squares": [1],
         "values": ["A"],
         "run": {
@@ -234,6 +234,120 @@
     "then": {
       "status": "merged",
       "grid": ["AB#DE", "#####", "XGHIJ"]
+    }
+  },
+  {
+    "name": "INV-S7: a black square suggested on one side and added by the maker on the other",
+    "given": {
+      "grid": ["..."]
+    },
+    "mine": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [1]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addBlock",
+        "squares": [1]
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "INV-S7: a suggested black square accepted on one side and taken out on the other",
+    "given": {
+      "grid": [".#."],
+      "squares": {
+        "1": {
+          "suggested": true
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "accept",
+        "squares": [1]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "removeBlock",
+        "squares": [1]
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "the same black square suggested on both sides stays a suggestion",
+    "given": {
+      "grid": ["..."]
+    },
+    "mine": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [1]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [1]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": [".#."],
+      "squares": {
+        "1": {
+          "kind": "block",
+          "suggested": true
+        }
+      }
+    }
+  },
+  {
+    "name": "a suggested black square accepted on one side, and a letter typed beside it on the other",
+    "given": {
+      "grid": [".#."],
+      "squares": {
+        "1": {
+          "suggested": true
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "accept",
+        "squares": [1]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["A"]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["A#."],
+      "squares": {
+        "1": {
+          "kind": "block"
+        }
+      }
     }
   },
   {
@@ -1320,7 +1434,7 @@
     },
     "mine": [
       {
-        "type": "acceptAutofill",
+        "type": "suggest",
         "squares": [1, 2],
         "values": ["A", "T"],
         "run": {
@@ -1372,7 +1486,7 @@
     },
     "mine": [
       {
-        "type": "acceptAutofill",
+        "type": "suggest",
         "squares": [1],
         "values": ["A"],
         "run": {
@@ -1387,7 +1501,7 @@
     ],
     "theirs": [
       {
-        "type": "acceptAutofill",
+        "type": "suggest",
         "squares": [7],
         "values": ["O"],
         "run": {

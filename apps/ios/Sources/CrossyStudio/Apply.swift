@@ -7,7 +7,7 @@ extension StudioDocument {
     public func applying(_ command: StudioCommand) -> StudioDocument {
         switch command {
         case .fill, .clear, .accept, .lock, .unlock, .addBlock, .removeBlock, .setVoid, .setCircle,
-            .setGiven, .setShade, .setBar, .resize, .acceptAutofill:
+            .setGiven, .setShade, .setBar, .resize, .suggest:
             return applyingToGrid(command)
         case .addClue, .editClue, .acceptClue, .setFinalClue, .removeClue, .moveClue, .setAnswer,
             .removeAnswer, .addThemeEntry, .removeThemeEntry:

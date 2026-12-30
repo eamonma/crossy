@@ -34,11 +34,13 @@ export function placeFill(
   run: AutofillRun,
   area?: readonly number[],
 ): Command[] {
-  const filled = new Set(letters.map(([square]) => square));
-  const left = [...suggestedIn(state, area)].filter((s) => !filled.has(s));
   return [
-    ...(left.length > 0 ? [{ type: "clear", squares: left } as const] : []),
-    { type: "acceptAutofill", ...split(letters), run },
+    {
+      type: "suggest",
+      ...split(letters),
+      run,
+      replacing: [...suggestedIn(state, area)],
+    },
   ];
 }
 
@@ -100,7 +102,7 @@ export function madeRequest(
   };
 }
 
-/** A built grid. It is only put where the maker has nothing: neither `fill` nor `acceptAutofill`
+/** A built grid. It is only put where the maker has nothing: neither `fill` nor `suggest`
  * changes a letter that is there and is the same, and no black square of it is on one. */
 export function placeGrid(
   { view }: Pick<StudioState, "view">,
@@ -119,7 +121,7 @@ export function placeGrid(
     },
     { type: "fill", ...split(letters.filter(([square]) => theme.has(square))) },
     {
-      type: "acceptAutofill",
+      type: "suggest",
       ...split(letters.filter(([square]) => !theme.has(square))),
       run,
     },

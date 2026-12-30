@@ -30,7 +30,7 @@
         "excluded": [],
         "runs": {}
       },
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "type": "crossword",
       "answers": {}
     }
