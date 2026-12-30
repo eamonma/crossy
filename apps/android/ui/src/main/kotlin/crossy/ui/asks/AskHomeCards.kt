@@ -56,6 +56,9 @@ import crossy.ui.crews.CrewPuzzlePicture
 import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.isLargeText
 import crossy.ui.currentGround
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.PlaceTurned
+import crossy.ui.inplace.Places
 import crossy.ui.toColor
 import kotlinx.coroutines.launch
 
@@ -92,13 +95,13 @@ internal fun AskedCard(room: AskedRoom, asks: AskHomeModel, modifier: Modifier =
 
 /** Under the card of a room the reader is in, tucked behind its foot. */
 @Composable
-internal fun AskedNote(room: AskedRoom, asks: AskHomeModel, isNarrow: Boolean = false) {
+internal fun AskedNote(room: AskedRoom, asks: AskHomeModel, isNarrow: Boolean = false, modifier: Modifier = Modifier) {
     val ground = currentGround()
     val scope = rememberCoroutineScope()
     val shape = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
     Pressable(
         room, asks, shape, room.face.gameId !in asks.busy, { scope.launch { asks.press(room) } },
-        Modifier.tucked(TUCK).padding(horizontal = 3.dp).clip(shape).background(ground.tokens.ink.toColor().copy(alpha = if (ground.isDark) 0.14f else 0.07f)),
+        modifier.tucked(TUCK).padding(horizontal = 3.dp).clip(shape).background(ground.tokens.ink.toColor().copy(alpha = if (ground.isDark) 0.14f else 0.07f)),
     ) {
         val dismiss = @Composable { modifier: Modifier ->
             TextButton({ asks.dismiss(room) }, modifier, colors = ButtonDefaults.textButtonColors(contentColor = CrewColors.quiet(ground))) {
@@ -121,6 +124,14 @@ internal fun AskedNote(room: AskedRoom, asks: AskHomeModel, isNarrow: Boolean = 
 }
 
 private val TUCK = 12.dp
+
+/** What the note has turned into: what its press came to, and then the room it had until the page moves. [height] is the
+ *  note's, the part behind the card not counted. */
+@Composable
+internal fun AskedNoteTurned(places: Places, gameId: String, height: Dp, isNarrow: Boolean) = PlaceTurned(
+    places, Place.Note(gameId), height + TUCK, Modifier.tucked(TUCK).padding(horizontal = 3.dp), under = TUCK,
+    shape = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp), isNarrow = isNarrow,
+)
 
 /** Drawn [by] further up than it stands, behind what is over it. */
 private fun Modifier.tucked(by: Dp): Modifier = layout { measurable, constraints ->

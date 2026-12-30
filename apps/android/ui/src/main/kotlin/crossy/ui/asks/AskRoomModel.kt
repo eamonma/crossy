@@ -18,6 +18,7 @@ import crossy.ui.ArrivalFailure
 import crossy.ui.FlareClue
 import crossy.ui.GridSelection
 import crossy.ui.RoomNotice
+import crossy.ui.inplace.Place
 import crossy.ui.RosterMember
 import crossy.ui.copy.Copy
 import crossy.ui.reactionNow
@@ -76,7 +77,7 @@ class AskRoomModel(
     var line by mutableStateOf(AskLine())
         private set
 
-    /** The room's quiet line. */
+    /** What the room says, in its clue bar. */
     var say: (RoomNotice) -> Unit = {}
 
     /** Somebody was asked: one light haptic. */
@@ -187,7 +188,7 @@ class AskRoomModel(
     /** The puzzle is over: every mark and line goes (A13). */
     fun end() {
         lineEnds?.cancel()
-        dismissals.send()
+        dismissals.send(gameId)
         line = line.cleared()
         all = AskBook()
     }
@@ -201,17 +202,14 @@ class AskRoomModel(
         val (rest, gone) = line.dismissed(clue)
         line = rest
         timeLine()
-        dismissals.dismiss(asks, gameId) {
+        dismissals.dismiss(asks, gameId, Place.Room(gameId)) {
             line = line.restored(gone)
             timeLine()
         }
     }
 
-    /** They leave the room. */
-    fun leave() {
-        stand(null)
-        dismissals.send()
-    }
+    /** They leave the room. What was dismissed in it can still be undone, by whoever comes back in time. */
+    fun leave() = stand(null)
 
     // MARK: The line
 

@@ -21,10 +21,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
-/** How long a leaving can be undone, before the reader's own accessibility timeout lengthens it. */
-const val UNDO_LEAVING_MS: Long = 8_000
-
-/** A crew the reader has just left, for the line with Undo. [token]: its link's, which is Undo to whoever
+/** A crew the reader has just left, while that can be undone. [token]: its link's, which is Undo to whoever
  *  opens it. */
 data class CrewLeft(val crewId: String, val called: String, val token: String?)
 
@@ -37,6 +34,8 @@ internal class CrewLeavings(
     private val tell: suspend (crewId: String) -> CrewsAnswer<Unit>,
     /** The server has answered, for a crew that is still left. */
     private val onTold: (CrewLeft, isGone: Boolean) -> Unit,
+    /** Leaving this crew cannot be undone any more, or was undone. */
+    private val onOver: (crewId: String) -> Unit = {},
     /** [hidden] is another set of crews. */
     private val onHidden: () -> Unit,
 ) {
@@ -83,7 +82,7 @@ internal class CrewLeavings(
         for (entry in entries.values.toList()) if (entry.left.token == token.value) undo(entry.left.crewId)
     }
 
-    /** A finger or the keyboard came onto the line, or went. */
+    /** A finger or the keyboard came onto what says so, or went. */
     fun hold(crewId: String, isHeld: Boolean) {
         val entry = entries[crewId]?.takeIf { it.told == null && it.isHeld != isHeld } ?: return
         entry.isHeld = isHeld
@@ -133,8 +132,8 @@ internal class CrewLeavings(
             val answer = tell(entry.left.crewId)
             if (entries[entry.left.crewId] !== entry) return@launch
             if (answer is CrewsAnswer.Got) entry.isGone = true else entries -= entry.left.crewId
-            onTold(entry.left, entry.isGone)
             changed()
+            onTold(entry.left, entry.isGone)
         }
         entry.told = told
         changed()
@@ -143,7 +142,10 @@ internal class CrewLeavings(
     }
 
     private fun changed() {
-        lines = entries.values.filter { it.told == null && !it.isGone }.map { it.left }
+        val waiting = entries.values.filter { it.told == null && !it.isGone }.map { it.left }
+        val over = lines.filter { it !in waiting }
+        lines = waiting
+        for (left in over) onOver(left.crewId)
         val next = entries.keys.toSet()
         if (next == hidden) return
         hidden = next

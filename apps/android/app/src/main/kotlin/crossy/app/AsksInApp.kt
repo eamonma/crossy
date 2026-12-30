@@ -4,18 +4,6 @@
 
 package crossy.app
 
-import crossy.ui.asks.AskUndoBar
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.platform.LocalAccessibilityManager
-import androidx.compose.runtime.rememberUpdatedState
 import crossy.ui.asks.AskDismissals
 import crossy.api.dismissAsk
 import androidx.compose.runtime.Composable
@@ -38,13 +26,13 @@ import crossy.protocol.ClueName
 import crossy.protocol.Crew
 import crossy.protocol.RoomAsks
 import crossy.ui.ArrivalFailure
-import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
 import crossy.ui.asks.AskHomeModel
 import crossy.ui.asks.AskHomePort
 import crossy.ui.asks.AskPort
 import crossy.ui.asks.AskRoomModel
 import crossy.ui.asks.AsksAnswer
+import crossy.ui.inplace.Places
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 
@@ -111,11 +99,9 @@ internal class AsksInApp(val home: AskHomeModel, private val notifications: Phon
         notifications.roomLeft(gameId)
     }
 
-    /** Where a press leads, and what else in the app hears of one. In a room the line is the room's: nothing of the
-     *  pages is on the screen. */
-    fun leads(onOpen: (String, ClueName) -> Unit, say: (String) -> Unit) {
+    /** Where a press leads, and what else in the app hears of one. */
+    fun leads(onOpen: (String, ClueName) -> Unit) {
         home.onOpen = onOpen
-        home.say = { line -> open?.second?.say?.invoke(RoomNotice.notAsked(line)) ?: say(line) }
         home.onRead = notifications::asksWait
         home.onMuted = { gameId, muted -> room(gameId)?.wasMuted(muted) }
         notifications.onMuted = { gameId ->
@@ -126,14 +112,10 @@ internal class AsksInApp(val home: AskHomeModel, private val notifications: Phon
 }
 
 @Composable
-internal fun rememberAsksInApp(session: AppSession, notifications: PhoneNotifications, isHome: Boolean, isSignedIn: Boolean): AsksInApp {
+internal fun rememberAsksInApp(session: AppSession, notifications: PhoneNotifications, places: Places, isHome: Boolean, isSignedIn: Boolean): AsksInApp {
     val scope = rememberCoroutineScope()
-    val reader = rememberUpdatedState(LocalAccessibilityManager.current)
-    val asks = remember(session) {
-        val dismissals = AskDismissals(
-            scope, farewells,
-            undoFor = { AskDismissals.UNDO_MS.let { reader.value?.calculateRecommendedTimeoutMillis(it, containsText = true, containsControls = true) ?: it } },
-        ) { gameId, clue, askedAt -> orNull { session.api.dismissAsk(clue, askedAt, gameId) } != null }
+    val asks = remember(session, places) {
+        val dismissals = AskDismissals(scope, farewells, places) { gameId, clue, askedAt -> orNull { session.api.dismissAsk(clue, askedAt, gameId) } != null }
         AsksInApp(AskHomeModel(RealHomeAsks(session.api), scope, dismissals = dismissals), notifications, dismissals)
     }
     SideEffect {
@@ -169,17 +151,3 @@ internal fun rememberRoomAsks(
     }
     return room
 }
-
-/** The one message that a clue was dismissed (A26), over whatever page is up: under a room's bar, clear of the keys, and
- *  anywhere else over the tab bar. */
-@Composable
-internal fun AskUndoOverPages(dismissals: AskDismissals, isRoom: Boolean) = Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-    AskUndoBar(
-        dismissals,
-        // The bar has air of its own at its foot, and the board begins soon after.
-        if (isRoom) Modifier.align(Alignment.TopCenter).padding(top = (dismissals.under - 6.dp).coerceAtLeast(0.dp)) else Modifier.align(Alignment.BottomCenter).padding(bottom = TAB_BAR),
-    )
-}
-
-/** Material's own. */
-private val TAB_BAR = 80.dp

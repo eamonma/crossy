@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items as rowItems
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,12 +62,21 @@ import crossy.protocol.GameSummary
 import crossy.ui.asks.AskHomeModel
 import crossy.ui.asks.AskedCard
 import crossy.ui.asks.AskedNote
+import crossy.ui.asks.AskedNoteTurned
 import crossy.ui.asks.AskedOnHome
 import crossy.ui.copy.Copy
+import crossy.ui.crews.CrewPaper
 import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.CrewsPassed
 import crossy.ui.crews.CrewsSection
 import crossy.ui.crews.hasPassed
+import crossy.ui.inplace.PageHeading
+import crossy.ui.inplace.PageMoves
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.PlaceHeights
+import crossy.ui.inplace.PlaceTurned
+import crossy.ui.inplace.Places
+import crossy.ui.inplace.pageTitle
 import crossy.ui.plan.LocalPageFoot
 import java.util.Locale
 
@@ -140,11 +150,23 @@ fun RoomsListScreen(
     }
     val asked = AskedOnHome.of(asks?.rooms.orEmpty(), shelf = if (isLoading && games.isEmpty()) null else games.mapTo(HashSet()) { it.gameId })
 
+    // Where what a press came to is said. The asks and the crews have it between them.
+    val places = crews?.model?.places ?: asks?.places
+    PageMoves(places, page.interactionSource)
+    val heights = remember { PlaceHeights() }
+    // The cards of rooms the reader is not in, with any that has just been dismissed where it was. One under a room's
+    // card is there.
+    val stood = remember { arrayOf(emptyList<String>()) }
+    val shelf = games.mapTo(HashSet()) { it.gameId }
+    val ownCards = Places.keeping(stood[0], asked.own.map { it.face.gameId }) { places != null && places.stands(Place.Note(it)) && it !in shelf }
+    SideEffect { stood[0] = ownCards }
+
     Scaffold { inner ->
-        PullToRefreshBox(
+        // Your puck stands at the end of the title's line.
+        PageHeading(places, Modifier.fillMaxSize().padding(inner), trailing = if (self == null) 0.dp else 68.dp) { PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize().padding(inner).hearsTouch(touched),
+            modifier = Modifier.fillMaxSize().hearsTouch(touched),
         ) {
             CompositionLocalProvider(LocalSkeletonClock provides if (showsSkeleton) rememberSkeletonClock() else null) {
                 LazyVerticalGrid(
@@ -163,7 +185,7 @@ fun RoomsListScreen(
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp),
+                                    modifier = Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp).pageTitle(places),
                                 )
                                 if (self != null) SelfAvatarButton(self, ground, onOpenSettings)
                             }
@@ -192,7 +214,12 @@ fun RoomsListScreen(
                     if (crews != null && crews.model.isOn) fullSpan("crews") { CrewsSection(crews) }
                     // After invitations and before the rest.
                     if (asks != null) {
-                        items(asked.own, key = { "asked-${it.face.gameId}" }, span = { GridItemSpan(maxLineSpan) }) { AskedCard(it, asks, Modifier.animateItem()) }
+                        items(ownCards, key = { "asked-$it" }, span = { GridItemSpan(maxLineSpan) }) { gameId ->
+                            val room = asked.own.firstOrNull { it.face.gameId == gameId }
+                            val place = Place.Note(gameId)
+                            if (room != null && place !in asks.places.said) AskedCard(room, asks, Modifier.animateItem().then(heights.measured(place)))
+                            else PlaceTurned(asks.places, place, heights.of(place, 120.dp), Modifier.animateItem(), shape = CrewPaper)
+                        }
                     }
 
                     when {
@@ -200,7 +227,7 @@ fun RoomsListScreen(
                         // list had last visit (docs/design/loading.md), so the rooms land where the cards
                         // stand. A refresh over a standing list rides the pull-to-refresh indicator.
                         showsSkeleton -> loadingShelf(LoadingPlan.rooms(rememberedShape), ground)
-                        games.isEmpty() -> if (asked.own.isEmpty()) fullSpan("empty") {
+                        games.isEmpty() -> if (ownCards.isEmpty()) fullSpan("empty") {
                             if (crews != null && crews.model.hasPassed) CrewsPassed(crews.model)
                             else Text(
                                 Copy.rooms.empty,
@@ -214,7 +241,7 @@ fun RoomsListScreen(
                             // live room sits in the first cell at the same size as a full 2x2, never
                             // ballooning to a lone full-width hero.
                             items(featured, key = { it.gameId }) { game ->
-                                AskedUnder(asked.onCards[game.gameId], asks, isNarrow = true) {
+                                AskedUnder(game.gameId, asked.onCards[game.gameId], asks, heights, isNarrow = true) {
                                     FeaturedRoomCard(
                                         game, ground, onOpen = { onOpen(game) },
                                         inviteLink = game.inviteLink(inviteHost), onCopyInvite = onCopyInvite,
@@ -223,7 +250,7 @@ fun RoomsListScreen(
                                 LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                             }
                             fullSpanItems(restLive) { game ->
-                                AskedUnder(asked.onCards[game.gameId], asks) {
+                                AskedUnder(game.gameId, asked.onCards[game.gameId], asks, heights) {
                                     PuzzleCard(
                                         game, ground, onOpen = { onOpen(game) },
                                         inviteLink = game.inviteLink(inviteHost), onCopyInvite = onCopyInvite,
@@ -280,7 +307,7 @@ fun RoomsListScreen(
                     }
                 }
             }
-        }
+        } }
     }
 }
 
@@ -330,11 +357,14 @@ private fun DemoRoomButton(onOpenDemo: () -> Unit) {
 
 /** A room's card, over the note that says who asked about its clues where somebody has. */
 @Composable
-private fun AskedUnder(room: AskedRoom?, asks: AskHomeModel?, isNarrow: Boolean = false, card: @Composable () -> Unit) {
-    if (room == null || asks == null) return card()
+private fun AskedUnder(gameId: String, room: AskedRoom?, asks: AskHomeModel?, heights: PlaceHeights, isNarrow: Boolean = false, card: @Composable () -> Unit) {
+    val place = Place.Note(gameId)
+    if (asks == null || (room == null && !asks.places.stands(place))) return card()
     Column {
         Box(Modifier.zIndex(1f)) { card() }
-        AskedNote(room, asks, isNarrow)
+        // A note left at this person's place, or what its press came to.
+        if (place in asks.places.said || room == null) AskedNoteTurned(asks.places, gameId, heights.of(place, 60.dp), isNarrow)
+        else Box(heights.measured(place)) { AskedNote(room, asks, isNarrow) }
     }
 }
 

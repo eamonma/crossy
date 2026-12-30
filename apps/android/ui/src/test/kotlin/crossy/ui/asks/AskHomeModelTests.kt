@@ -1,5 +1,7 @@
 package crossy.ui.asks
 
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
 import org.junit.jupiter.api.Assertions.assertFalse
 import crossy.protocol.ClueName
 import crossy.protocol.Direction
@@ -23,7 +25,10 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class AskHomeModelTests {
     private val opened = mutableListOf<String>()
+
+    /** What was said, and where. */
     private val said = mutableListOf<String>()
+    private val places get() = dismissals.places
     private val down36 = ClueName(36, Direction.DOWN)
     private val one = room("g1", ask(down36, by = "greg", text = "Sharp turn"))
     private val two = room("g2", ask(6, Direction.ACROSS, "ana", "Ana", at = 5), ask(down36, by = "greg"), inRoom = false)
@@ -33,10 +38,9 @@ class AskHomeModelTests {
 
     private fun TestScope.home(port: AskHomeStandIn) = AskHomeModel(
         port, backgroundScope, now = { testScheduler.currentTime },
-        dismissals = AskDismissals(backgroundScope) { gameId, clue, at -> heard.add("$gameId ${clue.number} $at") }.also { dismissals = it },
+        dismissals = AskDismissals(backgroundScope, places = Places(backgroundScope) { said += it }) { gameId, clue, at -> heard.add("$gameId ${clue.number} $at") }.also { dismissals = it },
     ).also {
         it.onOpen = { gameId, clue -> opened += "$gameId ${clue.number} ${clue.direction}" }
-        it.say = said::add
     }
 
     private fun TestScope.looking(port: AskHomeStandIn) = home(port).also {
@@ -122,10 +126,13 @@ class AskHomeModelTests {
         for (code in listOf("ASK_ENDED", "DENIED", "RATE_LIMITED", null)) {
             port.refuses = ArrivalFailure(code)
             model.open("g1", down36)
+            assertEquals(setOf<Place>(Place.Heading), places.said.keys, "a notification was pressed, and nothing on the page")
         }
         assertTrue(opened.isEmpty())
         assertEquals(listOf(Copy.asking.ended, Copy.common.removedByHost, Copy.common.errors.unknown, Copy.common.errors.network), said)
         assertTrue(model.busy.isEmpty())
+        model.press(one)
+        assertEquals(Copy.common.errors.network, places.said[NOTE]?.text, "the note that was pressed says it itself")
     }
 
     @Test
@@ -136,6 +143,7 @@ class AskHomeModelTests {
         assertEquals(listOf("g1 true"), port.muted)
         assertEquals(listOf(one.copy(muted = true)), model.rooms)
         assertEquals(listOf("Room muted"), said)
+        assertEquals("Room muted", places.said[NOTE]?.text)
         model.mute(false, "g1")
         assertEquals(listOf(one), model.rooms)
         assertEquals(1, said.size)
@@ -186,36 +194,52 @@ class AskHomeModelTests {
         model.onRead = { waits = it }
         model.dismiss(two)
         assertEquals(listOf(one), model.rooms)
-        assertEquals("Dismissed 2 clues", dismissals.standing?.line)
+        assertEquals("Dismissed 2 clues", places.said[Place.Note("g2")]?.text)
         model.read()
         assertEquals(listOf(one), model.rooms, "a read has it still")
         assertEquals(setOf("g1"), waits, "its notification is out of date")
         assertTrue(heard.isEmpty())
         advanceTimeBy(8_100)
         assertEquals(setOf("g2 6 ${AskSample.time(5)}", "g2 36 ${AskSample.time(0)}"), heard.toSet())
-        assertTrue(said.isEmpty())
+        assertEquals(1, said.size)
+        assertTrue(places.isKept(Place.Note("g2")), "nothing moves for its going")
+    }
+
+    @Test
+    fun `A26 each note has an Undo and a time of its own`() = runTest {
+        val model = looking(AskHomeStandIn(two, one))
+        model.dismiss(two)
+        advanceTimeBy(5_000)
+        model.dismiss(one)
+        assertTrue(model.rooms.isEmpty())
+        places.press(Place.Note("g2"))
+        assertEquals(listOf(two), model.rooms)
+        advanceTimeBy(8_100)
+        assertEquals(listOf("g1 36 ${AskSample.time(0)}"), heard)
     }
 
     @Test
     fun `A26 undo brings the room back in its place`() = runTest {
         val model = looking(AskHomeStandIn(two, one))
         model.dismiss(two)
-        dismissals.undo()
+        places.press(Place.Note("g2"))
         assertEquals(listOf(two, one), model.rooms)
         advanceTimeBy(20_000)
         assertTrue(heard.isEmpty())
     }
 
     @Test
-    fun `A26 leaving home, or the app going out of sight, sends at once`() = runTest {
-        for (leaves in listOf<AskHomeModel.() -> Unit>({ stand(isHome = false) }, { inFront(false) })) {
-            heard.clear()
-            val model = looking(AskHomeStandIn(one))
-            model.dismiss(one)
-            model.leaves()
-            runCurrent()
-            assertEquals(1, heard.size)
-        }
+    fun `A26 the app going out of sight sends at once, and leaving home does not`() = runTest {
+        val model = looking(AskHomeStandIn(one))
+        model.dismiss(one)
+        model.stand(isHome = false)
+        advanceTimeBy(5_000)
+        assertTrue(heard.isEmpty(), "Undo is where it was for whoever comes back in time")
+        model.stand(isHome = true)
+        assertEquals(true, places.said[NOTE]?.hasUndo)
+        model.inFront(false)
+        runCurrent()
+        assertEquals(1, heard.size)
     }
 
     @Test
@@ -223,7 +247,11 @@ class AskHomeModelTests {
         val model = looking(AskHomeStandIn(one))
         model.dismiss(one)
         model.account(isSignedIn = false)
-        assertNull(dismissals.standing)
+        assertTrue(places.said.isEmpty())
         assertFalse(dismissals.isDone(one.asks[0], "g1"))
+    }
+
+    private companion object {
+        val NOTE = Place.Note("g1")
     }
 }
