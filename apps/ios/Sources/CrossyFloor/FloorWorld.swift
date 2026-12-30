@@ -26,6 +26,8 @@ public enum FloorTold: Equatable, Sendable {
     case stuck
     /// The table has gone past a puzzle: one more is there, or one fewer.
     case night
+    /// Another month has the light.
+    case month
     /// It has been still for a moment since, and whoever stands elsewhere at this time may go there.
     case still
     /// The bell's button goes down, or comes up.
@@ -135,6 +137,9 @@ public struct FloorWorld: Sendable {
     var raisedSpeed: Float = 0
     public internal(set) var isRaised = false
 
+    /// The months, under a slow hand.
+    public internal(set) var rings: FloorRings
+
     /// Air hockey, while it is on; how it is come by; and the points over and under its rink.
     public internal(set) var hockey: FloorHockey?
     public var doors = HockeyDoors()
@@ -181,6 +186,7 @@ public struct FloorWorld: Sendable {
         self.plan = plan
         self.tones = tones
         turning = FloorTurning(count: plan.slabs.count)
+        rings = FloorRings(count: plan.slabs.count)
         here = [Float](repeating: 1, count: plan.slabs.count)
         laying = here
         rocking = plan.slabs.map { slab in
@@ -278,6 +284,7 @@ public struct FloorWorld: Sendable {
         isLighting = false
         swell = 0
         glide = nil
+        rings.handComes()
     }
     /// A finger takes the crystal where it stands.
     public mutating func press(at p: SIMD2<Float>) {
@@ -295,6 +302,7 @@ public struct FloorWorld: Sendable {
         crystal.isOnTable = false
         crystal.isLanding = false
         crystal.hold = p
+        rings.handMoves()
         doors.handGoes(to: p * camera.scale)
     }
     /// Let go, the finger going at so many points a second.
@@ -372,7 +380,10 @@ public struct FloorWorld: Sendable {
     @discardableResult
     public mutating func step(_ seconds: Float) -> Bool {
         doors.elapse(seconds)
-        if hockey != nil { return stepHockey(seconds) }
+        if hockey != nil {
+            let fades = stepRings(seconds)
+            return stepHockey(seconds) || fades
+        }
         let n = max(1, Int((seconds * 120).rounded(.up)))
         let dt = seconds / Float(n)
         var isBusy = moveView(seconds)
@@ -391,6 +402,7 @@ public struct FloorWorld: Sendable {
             moves = stepHerd(dt, shove: (crystal.speed - was.1) / dt) || moves
             moves = stepSlabs(dt) || moves
             moves = stepLight(dt) || moves
+            moves = stepRings(dt) || moves
             isBusy = moves || isBusy
         }
         if isToRock {
