@@ -1,4 +1,4 @@
-// Where everything on a printed puzzle goes, in millimetres (the owner's printing house, 2026-12-30). One
+// Where everything on a printed puzzle goes, in millimetres. One
 // sheet for a puzzle up to 17 squares a side: the clues over the grid, and the grid at the foot, so the
 // hand that writes never covers a clue. A bigger one, or one whose clues would be too small to read, takes
 // a sheet for the grid and as many as the clues need, so that one person can read while another writes.

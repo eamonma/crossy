@@ -5,7 +5,7 @@ verdict: proposed
 
 # A room prints
 
-The owner chose the printing house and asked for Crossy's own options before the browser's print window.
+The owner asked for Crossy's own options before the browser's print window.
 The page is the designer's everyday page. These calls were made in the build and wait for the owner.
 
 - **The options are the page and little else.** The preview is the page itself on a plain grey desk, as large
