@@ -5,8 +5,7 @@ verdict: proposed
 
 # What New game says of dropped files, and where a maker's note stands
 
-The owner chose the printing house, in which a file is a puzzle before anything else. These calls were made
-in the build and wait for the owner.
+A file is a puzzle before anything else. These calls were made in the build and wait for the owner.
 
 - **One line for each file that needs a word.** The file's name in ink, what is wrong and the way on in
   grey under the name, a red mark only where the file was refused. A file that opened whole gets no line:
