@@ -3,8 +3,7 @@
 import { createSource } from "../../grid/source";
 import type { MutableSource, Source } from "../../grid/source";
 import type { TraceChunk } from "../contracts";
-import { TraceCode, TracePlayer } from "../fill/players";
-import { FillStory } from "./fillStory";
+import { FillStory, TraceCode, TracePlayer } from "@crossy/studio-desk";
 import type { RecordedRun } from "./recorded/format";
 import { Scene } from "./scene";
 

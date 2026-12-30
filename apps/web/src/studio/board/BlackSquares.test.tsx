@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fakeServices } from "../contracts/fakes";
 import type { StudioStore } from "../contracts";
-import { openPuzzle } from "./openPuzzle.test-util";
+import { openPuzzle } from "@crossy/studio-desk/testing";
 import { StudioBoard } from "./StudioBoard";
 
 (

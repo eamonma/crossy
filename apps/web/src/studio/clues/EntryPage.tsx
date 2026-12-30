@@ -40,12 +40,15 @@ import type {
   WrittenForm,
 } from "@crossy/clues";
 import { ClueField, type ClueFieldHandle } from "./ClueField";
-import { offersFrom } from "./clueBook";
+import {
+  nameOf as entryName,
+  offersFrom,
+  themeReferences,
+} from "@crossy/studio-desk";
 import { ClueLine, difficultyText, StateMark } from "./marks";
 import { useNaming } from "./naming";
 import { SavedClueRow } from "./SavedClues";
-import { themeReferences, useClueDesk } from "./useClueDesk";
-import { entryName } from "./warningText";
+import { useClueDesk } from "./useClueDesk";
 import { Warnings } from "./Warnings";
 import "./clues.css";
 import { Figures } from "../Figures";

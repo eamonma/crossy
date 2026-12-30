@@ -10,19 +10,24 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useSource } from "../../grid/source";
 import { InlineError } from "../../ui/settings/layout";
-import { otherWords } from "../autofill";
+import {
+  goToEntry,
+  nameOf,
+  newThemeEntry,
+  noGridYet,
+  otherWords,
+  placesFor,
+  setStars,
+  themeEntriesOf,
+} from "@crossy/studio-desk";
+import type { ThemePlace } from "@crossy/studio-desk";
 import { readWrittenForm } from "../clues";
 import { starsIn } from "@crossy/clues";
-import { setStars } from "../clues/stars";
 import { useStudio } from "../contracts";
 import type { EntryView, PanelProps, PuzzleView } from "../contracts";
 import { plain } from "../written";
 import { AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
-import { noGridYet, themeEntriesOf } from "./theme";
-import { placesFor } from "./themePlaces";
-import type { ThemePlace } from "./themePlaces";
-import { goToEntry, nameOf } from "./useSelected";
 import "./panels.css";
 
 const text = Copy.studioWords.theme;
@@ -46,7 +51,7 @@ export function ThemeEntries(props: PanelProps) {
         {theme.length === 0 && (
           <p className="m-0 text-ui text-text-muted">{text.intro}</p>
         )}
-        <AddEntry {...props} known={theme} />
+        <AddEntry {...props} />
         {!(form === "desktop" && fillBeside) && (
           <FillRun studio={studio} autofill={services.autofill} only="build" />
         )}
@@ -63,7 +68,7 @@ export function ThemeEntries(props: PanelProps) {
             />
           ))}
         </ul>
-        <Stars studio={studio} view={view} editable={editable} />
+        <Stars {...{ studio, view, editable }} newId={services.newId} />
       </div>
       <Build {...props} />
     </div>
@@ -75,7 +80,12 @@ function Stars({
   studio,
   view,
   editable,
-}: Pick<PanelProps, "studio"> & { view: PuzzleView; editable: boolean }) {
+  newId,
+}: Pick<PanelProps, "studio"> & {
+  view: PuzzleView;
+  editable: boolean;
+  newId: () => string;
+}) {
   const answers = useStudio(studio, (s) => s.document.answers);
   const { without, starred } = starsIn(view.entries, answers);
   if (without.length + starred.length === 0) return null;
@@ -85,29 +95,23 @@ function Stars({
       variant="secondary"
       className="mt-4"
       disabled={!editable}
-      onClick={() => setStars(studio, on)}
+      onClick={() => setStars(studio, on, newId)}
     >
       {on ? Copy.studioClues.stars.add : Copy.studioClues.stars.remove}
     </Button>
   );
 }
 
-function AddEntry({
-  studio,
-  known,
-}: PanelProps & { known: readonly string[] }) {
+function AddEntry({ studio }: PanelProps) {
   const editable = useStudio(studio, (s) => s.editable);
   const [written, setWritten] = useState("");
   const [error, setError] = useState<string | null>(null);
   const label = useId();
   const add = (e: FormEvent): void => {
     e.preventDefault();
-    const answer = plain(written).trim();
-    const letters = lettersOf(answer);
-    if (letters.length < 3) return setError(text.tooShort);
-    if (known.includes(letters))
-      return setError(text.already({ answer: letters }));
-    studio.run({ type: "addThemeEntry", answer });
+    const entry = newThemeEntry(studio.read().document, written);
+    if ("wrong" in entry) return setError(entry.wrong);
+    studio.run({ type: "addThemeEntry", answer: entry.answer });
     setWritten("");
     setError(null);
   };

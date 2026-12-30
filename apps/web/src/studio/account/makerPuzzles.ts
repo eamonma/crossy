@@ -21,7 +21,7 @@ import type {
 } from "../contracts";
 import { lockName } from "../storage/editLock";
 import type { Locks } from "../storage/editLock";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 import { allInAccount, isMine, listWith, trashNews, workFor } from "./belongs";
 import { runSync } from "./runSync";
 import type { RunningSync, WorkingCopy } from "./runSync";

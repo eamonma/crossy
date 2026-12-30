@@ -1,7 +1,7 @@
 // Puzzles kept in the maker's account as well as on the device (ARCHITECTURE.md, section 4.3).
 // Syncing asks an `AccountPort` and an `AccountStorage`, both written here in the Studio's own
 // terms: nothing in this file knows of a route, a status code or a database.
-import type { StudioDocument } from "./document";
+import type { StudioDocument } from "@crossy/protocol/studio";
 import type { PuzzleRepository, PuzzleSummary, Refusal } from "./repository";
 
 /** A document as the account has it, and the account's save counter for it. */

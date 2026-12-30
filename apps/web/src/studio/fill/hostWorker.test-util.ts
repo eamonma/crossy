@@ -1,17 +1,16 @@
 // The real filler for a test, on this thread: the worker's side joined to the page's by copied
 // messages, as a real worker's are.
 import { Lexicon } from "@crossy/fill";
-import { createFillClient } from "./client";
-import type { FillClient, WorkerLike } from "./client";
-import { createHost } from "./host";
-import type { HostOptions } from "./host";
-import type { FromWorker, ToWorker } from "./messages";
+import { createFillClient } from "@crossy/studio-desk";
+import type { FillClient, WorkerLike } from "@crossy/studio-desk";
+import { createHost } from "@crossy/studio-desk/filler";
+import type { HostOptions, ToWorker } from "@crossy/studio-desk/filler";
 
 /** A worker made of host.ts, on this thread. */
 export class HostWorker implements WorkerLike {
-  onmessage: ((e: MessageEvent<FromWorker>) => void) | null = null;
-  onerror: ((e: ErrorEvent) => void) | null = null;
-  onmessageerror: ((e: MessageEvent) => void) | null = null;
+  onmessage: WorkerLike["onmessage"] = null;
+  onerror: WorkerLike["onerror"] = null;
+  onmessageerror: WorkerLike["onmessageerror"] = null;
   terminated = false;
   readonly heard: ToWorker[] = [];
   private readonly hear: (m: ToWorker) => void;
@@ -21,8 +20,7 @@ export class HostWorker implements WorkerLike {
       post: (m, transfer) => {
         const data = structuredClone(m, { transfer });
         setTimeout(() => {
-          if (!this.terminated)
-            this.onmessage?.({ data } as MessageEvent<FromWorker>);
+          if (!this.terminated) this.onmessage?.({ data });
         });
       },
       load,

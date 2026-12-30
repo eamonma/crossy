@@ -35,9 +35,9 @@ import {
   clueClick,
   initialSelection,
   keyEffect,
-} from "./input/actions";
+} from "@crossy/typing";
 import { isPlainKey } from "./input/plainKey";
-import type { Selection } from "./input/actions";
+import type { Selection } from "@crossy/typing";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
 import type { FlashEntry } from "./ui/CrosswordGrid";
 import { boardColor, boardPresence } from "./ui/boardPresence";

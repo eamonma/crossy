@@ -14,8 +14,8 @@ import { ClueLine, Difficulty, StateMark } from "./marks";
 import { useSource } from "../../grid/source";
 import type { MutableSource } from "../../grid/source";
 import { useClueDesk } from "./useClueDesk";
-import type { ClueFilter } from "./view";
-import { entryName, warningText } from "./warningText";
+import { nameOf as entryName, warningText } from "@crossy/studio-desk";
+import type { ClueFilter } from "@crossy/studio-desk";
 import "./clues.css";
 
 const text = Copy.studioClues;

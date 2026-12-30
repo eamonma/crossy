@@ -7,7 +7,19 @@ import { Button } from "@/components/ui/button";
 import { useSource } from "../../grid/source";
 import { CapsLabel } from "../../ui/primitives";
 import { joinList } from "../../ui/listJoin";
-import { keptText } from "../clues";
+import {
+  buildText,
+  costWords,
+  endingText,
+  entryIn,
+  errorText,
+  fixCost,
+  fixText,
+  goToEntry,
+  nameOf,
+  namer,
+  troubleText,
+} from "@crossy/studio-desk";
 import { useStudio } from "../contracts";
 import type {
   AutofillSession,
@@ -17,17 +29,7 @@ import type {
   StudioStore,
   SurveyState,
 } from "../contracts";
-import { entryIn } from "../autofill";
-import {
-  buildText,
-  endingText,
-  errorText,
-  fixText,
-  troubleText,
-} from "../fill/wording";
 import { ReplayButton, SaidHere } from "../motion";
-import { fixCost } from "./fixCost";
-import { goToEntry, namer, nameOf } from "./useSelected";
 import { Figures } from "../Figures";
 
 const text = Copy.studioWords;
@@ -250,12 +252,7 @@ function FixButton({ studio, autofill, fix }: Parts & { fix: Fix }) {
   const document = useStudio(studio, (s) => s.document);
   const editable = useStudio(studio, (s) => s.editable);
   const cost = fixCost(fix, view, document);
-  const costs = [
-    cost.letters > 0 && text.fill.fixes.refill({ count: cost.letters }),
-    cost.themeEntries.length > 0 &&
-      text.fill.fixes.themeEntry({ count: cost.themeEntries.length }),
-    keptText(cost.clued),
-  ].filter((part) => typeof part === "string");
+  const costs = costWords(cost);
   return (
     <button
       type="button"
@@ -270,9 +267,7 @@ function FixButton({ studio, autofill, fix }: Parts & { fix: Fix }) {
           (square) => view.slices.letters.get(square) ?? "",
         )}
       </span>
-      {costs.length > 0 && (
-        <span className="text-text-muted">{costs.join(" ")}</span>
-      )}
+      {costs !== "" && <span className="text-text-muted">{costs}</span>}
     </button>
   );
 }

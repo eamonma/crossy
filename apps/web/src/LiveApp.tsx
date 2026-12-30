@@ -47,9 +47,9 @@ import {
   clueClick,
   initialSelection,
   keyEffect,
-} from "./input/actions";
+} from "@crossy/typing";
 import { isPlainKey } from "./input/plainKey";
-import type { Mutation, Selection } from "./input/actions";
+import type { Mutation, Selection } from "@crossy/typing";
 import { useRebusEntry } from "./input/useRebusEntry";
 import { RebusLens } from "./ui/RebusLens";
 import { CrosswordGrid } from "./ui/CrosswordGrid";

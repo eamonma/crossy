@@ -1,8 +1,8 @@
 // Publishing a puzzle and starting rooms on it (ARCHITECTURE.md, section 5). Like the account
 // itself, everything here is in the Studio's words: no route, status code or header.
 import type { Hurdle, NoAnswer } from "./account";
-import type { StudioDocument } from "./document";
-import type { Problem } from "./views";
+import type { StudioDocument } from "@crossy/protocol/studio";
+import type { Problem } from "@crossy/studio";
 
 /** One published copy. It never changes but to be withdrawn. */
 export interface PublishedEdition {

@@ -1,8 +1,8 @@
 // The whole run in one line, drawn once: words go up as they go in and down as they come out, so a
 // hard corner is a jagged stretch, and a red mark stands under each word that failed. The darker
 // words stayed to the end.
-import { GaveUp } from "../../fill/players";
-import type { SlotHistory } from "../../fill/players";
+import { GaveUp } from "@crossy/studio-desk";
+import type { SlotHistory } from "@crossy/studio-desk";
 import type { Run } from "./run";
 
 /** Making the grid and filling it have half the line each: their steps are not alike. */

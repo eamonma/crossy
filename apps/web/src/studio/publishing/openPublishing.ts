@@ -17,7 +17,7 @@ import type {
 import { createAsking } from "../account/asking";
 import { whenSaved, whenThere } from "../account/saved";
 import type { Later } from "../account/runSync";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 import type { PressStore, SentPress } from "./pressStore";
 import { printOf } from "./print";
 

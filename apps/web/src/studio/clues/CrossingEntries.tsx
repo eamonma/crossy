@@ -6,7 +6,7 @@ import { CapsLabel, cx } from "../../ui/primitives";
 import { recordOf, sharedWords, shownClue } from "@crossy/clues";
 import { ClueLine, StateMark } from "./marks";
 import { useClueDesk } from "./useClueDesk";
-import { entryTag } from "./warningText";
+import { tagOf as entryTag } from "@crossy/studio-desk";
 import "./clues.css";
 
 const text = Copy.studioClues;

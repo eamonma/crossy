@@ -1,8 +1,7 @@
 // What the letters do on the way in must be what the search did: these read recorded runs.
-import { TraceCode, TracePlayer } from "../fill/players";
+import { FillStory, TraceCode, TracePlayer } from "@crossy/studio-desk";
 import { describe, expect, it } from "vitest";
 import type { FillResult, TraceChunk } from "../contracts";
-import { FillStory } from "./fillStory";
 import { recordedRun } from "./recorded/runs.test-util";
 
 const RUNS = ["small", "fifteen", "twentyOne"] as const;

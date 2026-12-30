@@ -4,7 +4,7 @@ import { useSource } from "../../grid/source";
 import { keycaps } from "../../shortcuts/catalog";
 import { usePreferences, useSession, useStudio } from "../contracts";
 import type { ActionContext, KeyBinding, StudioAction } from "../contracts";
-import { titleOf } from "./registry";
+import { titleOf } from "@crossy/studio-desk";
 import { words } from "./words";
 
 export interface ActionRow {

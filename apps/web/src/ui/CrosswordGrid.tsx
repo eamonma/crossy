@@ -10,7 +10,7 @@ import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
 import { wordBounds } from "@crossy/engine";
 import type { Direction, Grid } from "@crossy/engine";
-import type { Selection } from "../input/actions";
+import type { Selection } from "@crossy/typing";
 import type { Puzzle } from "../domain/types";
 import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
 import { useAvatarSource } from "@/components/ui/use-avatar-source";

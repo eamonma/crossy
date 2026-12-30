@@ -1,0 +1,36 @@
+{
+  "name": "@crossy/studio-desk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./contracts": "./src/contracts/index.ts",
+    "./filler": "./src/filler.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "bundle": "tsx scripts/bundle.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.plain.json"
+  },
+  "dependencies": {
+    "@crossy/clues": "workspace:*",
+    "@crossy/copy": "workspace:*",
+    "@crossy/definitions": "workspace:*",
+    "@crossy/engine": "workspace:*",
+    "@crossy/fill": "workspace:*",
+    "@crossy/protocol": "workspace:*",
+    "@crossy/studio": "workspace:*",
+    "@crossy/typing": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.1",
+    "fast-check": "^3.23.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  }
+}

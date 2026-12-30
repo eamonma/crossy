@@ -1,7 +1,7 @@
 // Plays a fill's story into a scene. While the search runs it follows close behind it; once the
 // search is over it plays what is left in a given time, slowly where a letter went in for good.
-import { TraceCode } from "../fill/players";
-import type { FillStory } from "./fillStory";
+import { TraceCode } from "@crossy/studio-desk";
+import type { FillStory } from "@crossy/studio-desk";
 import type { Scene } from "./scene";
 
 /** How far behind the search the letters are, in milliseconds: near enough to be live, far enough

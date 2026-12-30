@@ -273,6 +273,12 @@ importers:
       '@crossy/studio':
         specifier: workspace:*
         version: link:../../packages/studio
+      '@crossy/studio-desk':
+        specifier: workspace:*
+        version: link:../../packages/studio-desk
+      '@crossy/typing':
+        specifier: workspace:*
+        version: link:../../packages/typing
       '@fontsource/anton':
         specifier: ^5.3.1
         version: 5.3.1
@@ -685,6 +691,65 @@ importers:
       fast-check:
         specifier: ^3.23.0
         version: 3.23.2
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
+
+  packages/studio-desk:
+    dependencies:
+      '@crossy/clues':
+        specifier: workspace:*
+        version: link:../clues
+      '@crossy/copy':
+        specifier: workspace:*
+        version: link:../copy
+      '@crossy/definitions':
+        specifier: workspace:*
+        version: link:../definitions
+      '@crossy/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@crossy/fill':
+        specifier: workspace:*
+        version: link:../fill
+      '@crossy/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@crossy/studio':
+        specifier: workspace:*
+        version: link:../studio
+      '@crossy/typing':
+        specifier: workspace:*
+        version: link:../typing
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      esbuild:
+        specifier: ^0.28.1
+        version: 0.28.1
+      fast-check:
+        specifier: ^3.23.0
+        version: 3.23.2
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.0
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
+
+  packages/typing:
+    dependencies:
+      '@crossy/engine':
+        specifier: workspace:*
+        version: link:../engine
+    devDependencies:
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
@@ -1400,6 +1465,7 @@ packages:
 
   '@fontsource/saira-extra-condensed@5.3.1':
     resolution: {integrity: sha512-nm7tB5yCpHmZWGFEUWURfbeF1uW/cG8pIthktA3qxAzvqOYbSRWP3c3y/A7WZH+PnPItcdUQPW3QlaGYcp/zCg==}
+    deprecated: This family will no longer receive updates. Use @fontsource-variable/saira instead. https://fontsource.org/fonts/saira-extra-condensed
 
   '@fontsource/schibsted-grotesk@5.2.8':
     resolution: {integrity: sha512-CyyDW5aS89oKGFAVndOsJTQ5pqzKuPnSKWjrdJdMT5TD/eA2JyWapUBhvy6X/lqqrB/GNk74PIff7coPifeVyg==}

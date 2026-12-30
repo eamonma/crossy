@@ -5,7 +5,11 @@ import { Button } from "@/components/ui/button";
 import { warningId } from "@crossy/clues";
 import type { ClueWarning } from "@crossy/clues";
 import { useClueDesk } from "./useClueDesk";
-import { entryName, warningTarget, warningText } from "./warningText";
+import {
+  nameOf as entryName,
+  warningTarget,
+  warningText,
+} from "@crossy/studio-desk";
 
 export function Warnings({
   id,

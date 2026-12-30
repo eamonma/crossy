@@ -14,11 +14,15 @@ import type {
   Letters,
   NumberLookup,
 } from "@crossy/clues";
-import { offersFrom } from "./clueBook";
+import {
+  CLUE_ORDERS,
+  cluesHeading,
+  offersFrom,
+  tagOf as entryTag,
+} from "@crossy/studio-desk";
+import type { ClueCounts, GroupId } from "@crossy/studio-desk";
 import { ClueLine, Difficulty, stateText, StateMark } from "./marks";
-import { CLUE_ORDERS, type ClueCounts, type GroupId } from "./order";
 import { useClueDesk } from "./useClueDesk";
-import { entryTag } from "./warningText";
 import "./clues.css";
 import { Figures } from "../Figures";
 
@@ -55,7 +59,6 @@ export function ClueList({
   const { entries, answers, groups, states, counts, numbers, current, act } =
     desk;
   const list = useRef<HTMLDivElement>(null);
-  const toWrite = counts.noClue + counts.suggested;
   const savedFor = entries.filter((entry) => {
     const record = recordOf(answers, entry);
     return (
@@ -96,13 +99,7 @@ export function ClueList({
       <header className="flex flex-col gap-3 px-4 pt-4 pb-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="m-0 font-sans text-body font-semibold text-text">
-            {counts.notFilled === counts.total
-              ? text.title
-              : toWrite > 0
-                ? text.list.toWrite({ count: toWrite })
-                : counts.notFilled > 0
-                  ? text.list.allFilledWritten
-                  : text.list.allWritten}
+            {cluesHeading(counts)}
           </h2>
           <span className="shrink-0 text-caption text-text-muted">
             <Figures>

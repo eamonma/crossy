@@ -15,6 +15,15 @@ module.exports = {
       to: { pathNot: "^packages/engine/src" },
     },
     {
+      name: "typing-is-pure",
+      comment:
+        "packages/typing is what a key does to a grid, for solving and the Studio alike: the engine's " +
+        "navigation and nothing else. No page, no document, no storage.",
+      severity: "error",
+      from: { path: "^packages/typing/src", pathNot: "\\.test\\.ts$" },
+      to: { pathNot: "^(packages/(typing|engine)/src|@crossy/engine$)" },
+    },
+    {
       name: "protocol-is-standalone",
       comment:
         "packages/protocol may use npm deps (schema tooling) but never workspace code: " +
@@ -94,12 +103,12 @@ module.exports = {
       comment:
         "In an app only the Studio's autofill folder imports packages/fill, so a page a person " +
         "solves on never loads the filler or its word list. packages/slop builds with it, off any " +
-        "page (slop-only-in-its-service). The rest of the Studio asks through FillPort, " +
-        "whose types come from the package (contracts/fill.ts).",
+        "page (slop-only-in-its-service). The rest of the Studio asks through the desk's FillPort " +
+        "(packages/studio-desk), whose types come from the package.",
       severity: "error",
       from: {
         pathNot:
-          "^(packages/(fill|slop)/|apps/web/src/studio/(fill/|contracts/fill\\.ts$))",
+          "^(packages/(fill|slop|studio-desk)/|apps/web/src/studio/fill/)",
       },
       to: { path: "^(packages/fill/|@crossy/fill(/|$))" },
     },
@@ -119,6 +128,32 @@ module.exports = {
         pathNot:
           "^(packages/(studio|protocol|engine)/src|@crossy/(engine|protocol(/studio)?)$)",
       },
+    },
+    {
+      name: "the-desk-is-plain",
+      comment:
+        "packages/studio-desk is an open puzzle being worked on, with no screen (design/studio/DESK.md). " +
+        "It runs in a browser and in an app that has a JavaScript engine and nothing else: no React, no " +
+        "page, no node. Storage, the filler's thread, time and ids are handed in. tsconfig.plain.json " +
+        "refuses the globals an import rule cannot see. Test files may import more.",
+      severity: "error",
+      from: { path: "^packages/studio-desk/src", pathNot: "\\.test\\.ts$" },
+      to: {
+        pathNot:
+          "^(packages/(studio-desk|clues|definitions|engine|fill|protocol|studio|typing)/src/|packages/copy/generated/studio\\.ts$|@crossy/(clues|copy/studio|definitions|engine|fill|protocol(/studio)?|studio|typing)$)",
+      },
+    },
+    {
+      name: "the-desk-stays-in-the-studio",
+      comment:
+        "Only the Studio's screens, and the labs for them, run the desk: a solver's page never loads it, " +
+        "and no server does.",
+      severity: "error",
+      from: {
+        path: "^(apps|packages)/",
+        pathNot: "^(packages/studio-desk/|apps/web/src/(studio|demo)/)",
+      },
+      to: { path: "^(packages/studio-desk/|@crossy/studio-desk(/|$))" },
     },
     {
       name: "definitions-is-pure",
@@ -251,7 +286,7 @@ module.exports = {
       from: {
         path: "^(packages|apps)/",
         pathNot:
-          "^(packages/(studio|studio-formats|clues|slop)/|packages/protocol/src/studio/|packages/protocol/src/inv6-no-solution-leak\\.test\\.ts$|apps/(web|api)/src/studio/)",
+          "^(packages/(studio|studio-desk|studio-formats|clues|slop)/|packages/protocol/src/studio/|packages/protocol/src/inv6-no-solution-leak\\.test\\.ts$|apps/(web|api)/src/studio/)",
       },
       to: { path: "^(packages/protocol/src/studio/|@crossy/protocol/studio$)" },
     },
@@ -263,7 +298,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/session/" },
       to: {
-        path: "^(packages/(studio|studio-formats|fill|clues|slop)/|@crossy/(studio|studio-formats|fill|clues|slop)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
+        path: "^(packages/(studio|studio-desk|studio-formats|fill|clues|slop)/|@crossy/(studio|studio-desk|studio-formats|fill|clues|slop)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
         reachable: true,
       },
     },
@@ -283,7 +318,7 @@ module.exports = {
           "(^apps/api/src/((studio|slop)/|(app|index|server)\\.ts$)|(\\.test|/testing)\\.ts$)",
       },
       to: {
-        path: "^(apps/api/src/studio/|packages/(studio|clues)/|@crossy/(studio|clues)(/|$))",
+        path: "^(apps/api/src/studio/|packages/(studio|studio-desk|clues)/|@crossy/(studio|studio-desk|clues)(/|$))",
         reachable: true,
       },
     },
@@ -565,7 +600,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/web/src/grid/" },
       to: {
-        path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$))",
+        path: "^(packages/(studio|studio-desk|studio-formats|fill)/|@crossy/(studio|studio-desk|studio-formats|fill)(/|$))",
       },
     },
     {
@@ -584,13 +619,16 @@ module.exports = {
       name: "studio-stand-ins-stay-in-tests",
       severity: "error",
       comment:
-        "The stand-ins in studio/contracts/fakes are for tests and labs, never for a visitor.",
+        "The stand-ins in studio/contracts/fakes, and the desk's own, are for tests and labs, never for " +
+        "a visitor.",
       from: {
         path: "^apps/web/src/",
         pathNot:
           "(\\.test(-util)?\\.tsx?$|^apps/web/src/(demo/|studio/contracts/fakes/|studio/.*Lab\\.tsx$))",
       },
-      to: { path: "^apps/web/src/studio/contracts/fakes/" },
+      to: {
+        path: "^(apps/web/src/studio/contracts/fakes/|packages/studio-desk/src/testing/|@crossy/studio-desk/testing$)",
+      },
     },
     {
       name: "no-circular",

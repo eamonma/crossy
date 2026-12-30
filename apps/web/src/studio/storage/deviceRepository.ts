@@ -14,7 +14,7 @@ import type {
   StudioDocument,
   SyncRecord,
 } from "../contracts";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 import type { TabChannel } from "./changes";
 import { summarize } from "./summary";
 

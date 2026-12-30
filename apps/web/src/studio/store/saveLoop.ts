@@ -10,7 +10,7 @@ import type {
   StoredPuzzle,
   StudioDocument,
 } from "../contracts";
-import type { OwnedStudioStore } from "./studioStore";
+import type { OwnedStudioStore } from "@crossy/studio-desk";
 
 /** The least time from one save to the next. A letter a tenth of a second is fast typing. */
 export const SAVE_EVERY_MS = 300;

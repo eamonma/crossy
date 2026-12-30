@@ -16,7 +16,7 @@ import {
   fakeStudio,
   workingRun,
 } from "../contracts/fakes";
-import type { FakeAutofill } from "../contracts/fakes/autofill";
+import type { FakeAutofill } from "@crossy/studio-desk/testing";
 import { AutofillBoard } from "./AutofillBoard";
 import { conductorFor } from "./conductor";
 import { recordedRun } from "./recorded/runs.test-util";

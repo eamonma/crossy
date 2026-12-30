@@ -1,6 +1,6 @@
 // The terminal room's chrome rules, kept pure so LiveApp only places what they decide (the
 // mosaicIsolation.ts split). A completed or abandoned room freezes mutations, not navigation
-// (input/actions.ts `frozen`); these say what the phone shows in place of the live solve chrome.
+// (keyEffect of @crossy/typing `frozen`); these say what the phone shows in place of the live solve chrome.
 import type { GameStatus } from "@crossy/protocol";
 import type { PanelTab } from "./PanelTabs";
 

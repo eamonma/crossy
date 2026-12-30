@@ -7,9 +7,8 @@ import { drawn } from "../contracts/fakes";
 import type { Command, GridSlices, Survey } from "../contracts";
 import { studioClaims } from "./claims";
 import { studioGlyphs } from "./glyphs";
-import { NO_MARKS, surveyMarks } from "./marks";
+import { NO_MARKS, squareNames, surveyMarks } from "@crossy/studio-desk";
 import type { BoardMarks } from "../contracts";
-import { squareNames } from "./names";
 
 const slicesOf = (
   rows: readonly string[],

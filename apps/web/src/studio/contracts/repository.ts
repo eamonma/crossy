@@ -1,7 +1,7 @@
 // Where puzzles are kept. The version in use keeps them on this device; one that keeps them on a
 // server would answer the same calls. Every save names the revision it started from (INV-S6).
-import type { StudioDocument } from "./document";
-import type { SaveFailure } from "./store";
+import type { StudioDocument } from "@crossy/protocol/studio";
+import type { SaveFailure } from "@crossy/studio-desk";
 
 /** Why an account will not take a puzzle. Sending the same one again would not help. */
 export type Refusal = "tooLarge" | "tooMany" | "other";

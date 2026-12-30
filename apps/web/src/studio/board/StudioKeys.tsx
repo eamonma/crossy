@@ -5,7 +5,7 @@ import { Keyboard } from "../../ui/Keyboard";
 import { useNavPrefs } from "../../ui/useNavPrefs";
 import { useStudio } from "../contracts";
 import type { StudioStore } from "../contracts";
-import { boardInput } from "./input";
+import { boardInput } from "@crossy/studio-desk";
 
 export function StudioKeys({ studio }: { studio: StudioStore }) {
   const editable = useStudio(studio, (s) => s.editable);
@@ -16,8 +16,8 @@ export function StudioKeys({ studio }: { studio: StudioStore }) {
     <Keyboard
       disabled={!editable}
       onKey={(key) =>
-        input
-          .read(
+        input.press(
+          input.read(
             {
               key,
               shiftKey: false,
@@ -26,8 +26,8 @@ export function StudioKeys({ studio }: { studio: StudioStore }) {
               altKey: false,
             },
             prefs,
-          )
-          ?.forEach(input.send)
+          ) ?? [],
+        )
       }
       rebus={{
         open: rebus !== null,

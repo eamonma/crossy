@@ -8,8 +8,12 @@ import type {
   StepQuestion,
 } from "../../contracts";
 import { explainShipped } from "../../fill/shipped.test-util";
-import { builtGrid, madeRequest } from "../../autofill/placing";
-import { BuildCode, TraceCode } from "../../fill/players";
+import {
+  BuildCode,
+  TraceCode,
+  builtGrid,
+  madeRequest,
+} from "@crossy/studio-desk";
 import { recordedRun } from "../recorded/runs.test-util";
 import type { RunName } from "../recorded/runs.test-util";
 import { hardest } from "./hardest";

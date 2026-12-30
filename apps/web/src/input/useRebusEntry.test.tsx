@@ -8,7 +8,7 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Grid } from "@crossy/engine";
-import type { InputEnv, Mutation, Selection } from "./actions";
+import type { InputEnv, Mutation, Selection } from "@crossy/typing";
 import { REBUS_LEARNED_KEY, useRebusEntry } from "./useRebusEntry";
 import type { RebusRoom } from "./useRebusEntry";
 

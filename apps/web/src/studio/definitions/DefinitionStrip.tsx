@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { CapsLabel, cx } from "../../ui/primitives";
-import type { DefinitionState } from "./definitionStore";
+import type { DefinitionState } from "@crossy/studio-desk";
 import { formLine, kindText } from "./definitionText";
 import { senses } from "@crossy/definitions";
 import type { Definition, SenseLine } from "@crossy/definitions";

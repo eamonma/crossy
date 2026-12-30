@@ -10,7 +10,7 @@ import type {
   StudioDocument,
   StudioStore,
 } from "../contracts";
-import { findingsOf } from "../panels/findings";
+import { findingsOf } from "@crossy/studio-desk";
 import { printOf } from "./print";
 import { viewOf } from "./view";
 

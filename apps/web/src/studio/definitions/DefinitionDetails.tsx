@@ -11,7 +11,7 @@ import { Copy as Shared } from "@crossy/copy/web";
 import { CapsLabel, Divider } from "../../ui/primitives";
 import { DefinitionCredits } from "./DefinitionSources";
 import { headline, NoDefinition, SenseText } from "./DefinitionStrip";
-import type { KnownDefinitions } from "./definitionStore";
+import type { KnownDefinitions } from "@crossy/studio-desk";
 import { kindText } from "./definitionText";
 import { spell } from "@crossy/definitions";
 import type { Definition, DefinitionSourceId } from "@crossy/definitions";

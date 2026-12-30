@@ -6,7 +6,7 @@ import type {
   SessionStore,
   StudioState,
   StudioStore,
-} from "./store";
+} from "@crossy/studio-desk";
 import type { PreferenceStore, StudioPreferences } from "./preferences";
 
 export function useStudio<T>(

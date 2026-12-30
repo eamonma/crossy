@@ -22,11 +22,11 @@ import { RebusLens } from "../ui/RebusLens";
 import { rebusFace } from "../grid/parts/rebusFace";
 import { UNIT } from "../grid/units";
 import { lensPlacement } from "../ui/lensPlacement";
-import { cellClick, keyEffect } from "../input/actions";
-import type { Mutation, Selection } from "../input/actions";
-import { openRebus, rebusLetter } from "../input/rebus";
+import { cellClick, keyEffect } from "@crossy/typing";
+import type { Mutation, Selection } from "@crossy/typing";
+import { openRebus, rebusLetter } from "@crossy/typing";
 import { useRebusEntry } from "../input/useRebusEntry";
-import type { RebusEntry } from "../input/rebus";
+import type { RebusEntry } from "@crossy/typing";
 import { MOSAIC_LETTERS, MOSAIC_PUZZLE, SOLVERS } from "./mosaicFixture";
 import type { Clue } from "../domain/types";
 

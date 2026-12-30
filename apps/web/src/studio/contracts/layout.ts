@@ -1,4 +1,8 @@
 // What a panel or an action may ask of the layout. The layout is a person's, not the puzzle's.
+import type { StepId } from "@crossy/studio-desk";
+
+/** Each step is a layout, and the four share one frame. */
+export type { StepId };
 
 /** Saved layouts name panels by these: never rename one without a `was`, never reuse one. */
 export type PanelId =
@@ -14,9 +18,6 @@ export type PanelId =
 /** What a phone has in front under the grid: the letter keys, or a panel. */
 export type PhoneTab = PanelId | "keyboard";
 
-/** The steps of making a puzzle, in the order of the work. Each is a layout, and the four share one
- * frame. */
-export type StepId = "theme" | "fill" | "clues" | "review";
 export type PresetId = StepId | "allFillTools" | "allClueTools";
 
 export interface LayoutState {

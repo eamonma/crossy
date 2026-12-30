@@ -635,13 +635,13 @@ export function runKeys<Ctx, Intent>(
 ): readonly Intent[] | null;
 ```
 
-| Context                | Key map                           | Status                                        |
-| ---------------------- | --------------------------------- | --------------------------------------------- |
-| Solve                  | `keyEffect` in `input/actions.ts` | Exists, vectored, unchanged                   |
-| Rebus entry            | `input/rebusKeys.ts`              | Exists, unchanged                             |
-| Endgame focus square   | `endgame/boardFocus.ts`           | Exists; its own stepping, noted in section 16 |
-| Studio grid            | `studio/board/keys.ts`            | New                                           |
-| Studio menu and panels | The component library's own       | Not the grid's                                |
+| Context                | Key map                            | Status                                        |
+| ---------------------- | ---------------------------------- | --------------------------------------------- |
+| Solve                  | `keyEffect` in `packages/typing`   | Exists, vectored, unchanged                   |
+| Rebus entry            | `rebusKeyEffect`, the same package | Exists, unchanged                             |
+| Endgame focus square   | `endgame/boardFocus.ts`            | Exists; its own stepping, noted in section 16 |
+| Studio grid            | `packages/studio-desk`             | New                                           |
+| Studio menu and panels | The component library's own        | Not the grid's                                |
 
 **Movement is shared.** Every cursor move in every map calls the engine's navigation, so no
 map can drift from the navigation vectors. The Studio's map adds only what solving has no word

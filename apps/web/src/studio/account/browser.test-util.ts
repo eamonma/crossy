@@ -11,7 +11,7 @@ import type {
 import { createDeviceRepository } from "../storage/deviceRepository";
 import { fakeLocks, tabRow } from "../storage/testTabs";
 import { createUnsavedStore } from "../storage/unsaved";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 import { openPuzzle } from "../store/openPuzzle";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { createMakerPuzzles } from "./makerPuzzles";

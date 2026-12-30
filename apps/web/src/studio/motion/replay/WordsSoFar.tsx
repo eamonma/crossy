@@ -1,7 +1,7 @@
 // The other side of the grid while a replay is held: the words chosen so far, newest first, or where
 // the theme entries are.
 import { Copy } from "@crossy/copy/studio";
-import type { Held } from "../../fill/players";
+import type { Held } from "@crossy/studio-desk";
 import type { Shown } from "./Part";
 import type { Moment } from "./run";
 
