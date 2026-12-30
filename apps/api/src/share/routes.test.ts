@@ -73,9 +73,9 @@ async function post(
   });
 }
 /** An unauthenticated GET on the public share host (so the invite-host `/s/*` forward is exercised
- * against the same host the links point at). */
+ * against the same host the links point at). By `http`, as it reaches this service once TLS has ended in front of it. */
 async function getPublic(path: string): Promise<Response> {
-  return app.request(`https://${INVITE_HOST}${path}`, { method: "GET" });
+  return app.request(`http://${INVITE_HOST}${path}`, { method: "GET" });
 }
 
 async function ingestFixture(token: string): Promise<string> {
@@ -254,7 +254,9 @@ describe("public GET /s/{token} shell + card (SHARE.md S2)", () => {
     expect(res.headers.get("content-type")).toContain("text/html");
     const html = await res.text();
     expect(html).toContain(`og:image`);
-    expect(html).toContain(`/s/${token}/card.png`);
+    // A page on https shows no picture that it names on http.
+    expect(html).toContain(`https://${INVITE_HOST}/s/${token}/card.png`);
+    expect(html).not.toContain("http://");
     expect(html).toContain(`content="1200"`);
     expect(html).toContain(`content="630"`);
   });

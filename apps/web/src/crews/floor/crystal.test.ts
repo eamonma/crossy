@@ -91,6 +91,27 @@ describe("the crystal's place", () => {
     expect(crystal.size(SIZES)).toBe(SIZES.seat);
   });
 
+  it("flicked off the table it goes, though it is heavy and has hardly left when the hand lets go", () => {
+    const { world, crystal, run, said } = floor(25);
+    world.scale = 150;
+    const flick = (speed: number): void => {
+      crystal.grab(0, 0);
+      crystal.leave();
+      crystal.follow(0.3, 0.2);
+      run(0.05);
+      crystal.letGo(speed / 150, 0, SIZES);
+    };
+    flick(900);
+    expect(said("home")).toHaveLength(0);
+    run(0.3);
+    expect(crystal.x).toBeGreaterThan(1);
+    crystal.goHome();
+    run();
+    // Set down there, with a little speed still in the hand, it is back in its seat.
+    flick(300);
+    expect(said("home")).toHaveLength(1);
+  });
+
   it("under a finger that keeps still nothing is drawn", () => {
     const { crystal, run } = floor(25);
     crystal.grab(0, 0);

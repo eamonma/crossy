@@ -61,6 +61,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.PuzzleSummary
 import crossy.ui.copy.Copy
+import crossy.ui.inplace.PageHeading
+import crossy.ui.inplace.PageMoves
+import crossy.ui.inplace.Places
+import crossy.ui.inplace.pageTitle
 import crossy.ui.plan.LocalPageFoot
 import crossy.ui.slop.SlopOnPuzzles
 import crossy.ui.slop.SlopRow
@@ -95,6 +99,8 @@ fun PuzzlesScreen(
     showsBlocks: Boolean = false,
     // Slop, for an account that has it or somebody in one of its waiting rooms (PROTOCOL.md section 12e).
     slop: SlopOnPuzzles? = null,
+    // Where what a press came to is said, for the page's heading.
+    places: Places? = null,
 ) {
     val hasSlop = slop != null && slop.slop.hasRow
     val lastId = puzzles.lastOrNull()?.puzzleId
@@ -109,7 +115,8 @@ fun PuzzlesScreen(
         if (ringed == id) ringed = null
     }
     val showsSkeleton = isLoading && puzzles.isEmpty()
-    PullToRefreshBox(
+    PageMoves(places, listState.interactionSource)
+    PageHeading(places, Modifier.fillMaxSize()) { PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
@@ -132,7 +139,7 @@ fun PuzzlesScreen(
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).pageTitle(places),
                             )
                             // Android's deliberate extra: the named-create + id-paste screen, reachable
                             // here so a room can be created by hand even when the upload list is empty.
@@ -181,7 +188,7 @@ fun PuzzlesScreen(
                 }
             }
         }
-    }
+    } }
 }
 
 /** How long a play link's ring stands on its card (iOS honorIntent's 1.8 s beat). */

@@ -107,12 +107,12 @@ class NewCrewTests {
         val page = page(crews)
         server.made = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.CREW_LIMIT))
         assertNull(page.linkToShare())
-        assertEquals(Copy.crews.error.limit, crews.message?.text)
+        assertEquals(Copy.crews.error.limit, crews.said())
         assertFalse(page.isMade)
         assertFalse(page.isBusy)
         server.made = CrewsAnswer.Got(made)
         assertEquals(link, page.linkToShare())
-        assertNull(crews.message?.text)
+        assertNull(crews.said())
     }
 
     @Test
@@ -121,7 +121,7 @@ class NewCrewTests {
         val page = page(crews)
         server.page = offline
         assertNull(page.linkToShare())
-        assertEquals(Copy.common.errors.network, crews.message?.text)
+        assertEquals(Copy.common.errors.network, crews.said())
         // The crew is there all the same.
         assertTrue(page.isMade)
         server.page = CrewsAnswer.Got(CrewPage(made, CrewLink(link), emptyList(), null))

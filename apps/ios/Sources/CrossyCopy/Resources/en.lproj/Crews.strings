@@ -450,7 +450,7 @@
 /* On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then. */
 "crews.said.left" = "You left %1$@.";
 
-/* Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page. */
+/* Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS and Android only a screen reader says it, since the crew is back on the page. */
 "crews.said.stayed" = "You're still in %1$@.";
 
 /* Toast on a crew's page after making a crew, or joining by link or invitation. */
@@ -689,7 +689,7 @@
 /* The same heading for a crew nobody named. */
 "crews.removed.titleUnnamed" = "You're no longer in one of your crews.";
 
-/* Toast after Not now, with Undo for six seconds. */
+/* Toast after Not now, with Undo for six seconds, and for eight on iOS and Android, where the invitation itself says it. */
 "crews.said.passed" = "Moved below your rooms. Nobody is notified.";
 
 /* Button on that toast, on the line that says the reader left a crew, beside a crew that is about to be invited to a puzzle, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, the crew is not invited, or the puzzle is taken out of the crew. */

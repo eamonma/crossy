@@ -12,6 +12,7 @@ import crossy.protocol.Crew
 import crossy.protocol.CrewBrief
 import crossy.protocol.CrewInvitations
 import crossy.protocol.CrewPerson
+import crossy.ui.copy.CopyRuntime
 import crossy.ui.crews.CrewsModel
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -24,9 +25,13 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class CrewLeavingAtSignOutTests {
+    @BeforeEach
+    fun install() = CopyRuntime.install(KeyNames)
+
     @Test
     fun `signing out tells the server of a crew just left, as whoever left it`() {
         val asked = LinkedBlockingQueue<String>()

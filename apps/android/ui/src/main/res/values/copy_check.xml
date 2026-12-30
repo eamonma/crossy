@@ -30,14 +30,26 @@
     <string name="check_confirm_action">Check puzzle</string>
     <!-- Button that closes the confirmation without checking. -->
     <string name="check_confirm_cancel">Keep solving</string>
-    <!-- Spoken name of the card that asks the room whether to check the puzzle. -->
-    <string name="check_vote_title">Check vote</string>
     <!-- The question on the vote, to everyone but the person who asked. name is the asker's name. On web the name is styled apart and may be cut short; the rest must stay readable. Also announced on web. -->
     <string name="check_vote_proposal">%1$s wants to check the puzzle</string>
     <!-- The question on the vote when the asker left the room or has no name. -->
     <string name="check_vote_proposal_unknown">A teammate wants to check the puzzle</string>
     <!-- What the person who asked sees while the others decide. -->
     <string name="check_vote_waiting">Waiting for the room</string>
+    <!-- In the question's place once the reader has answered, while one person still has to. name is that person's whole name, however long. -->
+    <string name="check_vote_waiting_one">Waiting for %1$s</string>
+    <!-- The same, for two people. first and second are their whole names. -->
+    <string name="check_vote_waiting_two">Waiting for %1$s and %2$s</string>
+    <!-- The same, for three people or more. count is how many still have to answer. -->
+    <string name="check_vote_waiting_many">Waiting for %1$,d people</string>
+    <!-- In the question's place for a moment, when somebody who has answered tries to move their face to the other key. An answer cannot be changed. Also spoken. -->
+    <string name="check_vote_given">Your answer is in</string>
+    <!-- In the question's place when the server did not take the reader's answer. Their face is back between the two keys. Also spoken. -->
+    <string name="check_vote_not_sent">Your answer didn\'t go through. Answer again.</string>
+    <!-- Spoken label of the button that puts the letters back in place of the two keys. Its picture is a keyboard. -->
+    <string name="check_vote_letters">Show the keyboard</string>
+    <!-- VoiceOver hint of the small pair of keys at the end of the clue bar, for somebody who has the letters while the room decides. Its label is the question. Third person, with a full stop. -->
+    <string name="check_vote_pair_hint">Show the two answers</string>
     <!-- Button that votes to check the puzzle now. A small button; keep it short. -->
     <string name="check_vote_check_it">Check puzzle</string>
     <!-- Button that votes not to check, so the room keeps solving. A small button; keep it short. -->
@@ -64,15 +76,15 @@
         <item quantity="one">%1$,d to fix</item>
         <item quantity="other">%1$,d to fix</item>
     </plurals>
-    <!-- Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way. -->
-    <string name="check_vote_closed__rejected">The room keeps solving</string>
-    <string name="check_vote_closed__expired">The vote lapsed</string>
-    <string name="check_vote_closed__other">Vote ended, the grid changed</string>
-    <!-- Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took. -->
-    <string name="check_vote_tally">%1$,d of %2$,d</string>
+    <!-- In the clue bar when the room did not check the puzzle, until the reader does something in the room. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. It says what happened, and never who answered how. -->
+    <string name="check_vote_ended__rejected">Not yet</string>
+    <string name="check_vote_ended__expired">Not enough answers</string>
+    <string name="check_vote_ended__other">A square changed</string>
+    <!-- After check.vote.ended, only for the person who asked. approvals is how many answered Check puzzle; needed is how many it took. -->
+    <string name="check_vote_said_check">%1$,d of %2$,d said check</string>
     <!-- Announced to the person who asked, when the vote opens. -->
     <string name="check_vote_announce_proposed">Check proposed. Waiting for the room.</string>
-    <!-- Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user the card holds the two buttons. -->
+    <!-- Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user that the two answers can be given. -->
     <string name="check_vote_announce_elector">%1$s wants to check the puzzle. Actions available.</string>
     <!-- Announced to someone who can vote when the asker left the room or has no name. -->
     <string name="check_vote_announce_elector_unknown">A teammate wants to check the puzzle. Actions available.</string>
@@ -80,6 +92,8 @@
     <string name="check_vote_announce_observer">%1$s wants to check the puzzle.</string>
     <!-- Announced to someone who cannot vote when the asker left the room or has no name. -->
     <string name="check_vote_announce_observer_unknown">A teammate wants to check the puzzle.</string>
+    <!-- Announced to somebody who has not answered yet. On the screen their face has begun to fall to Keep solving, which is what saying nothing comes to. -->
+    <string name="check_vote_announce_ten_seconds">Ten seconds left to answer</string>
     <!-- Announced once the check marked the wrong squares. count is how many squares are wrong. -->
     <plurals name="check_vote_announce_to_fix">
         <item quantity="one">%1$,d to fix.</item>
@@ -89,7 +103,7 @@
     <string name="check_vote_announce_closed__rejected">The room keeps solving.</string>
     <string name="check_vote_announce_closed__expired">The vote lapsed.</string>
     <string name="check_vote_announce_closed__other">Vote ended, the grid changed.</string>
-    <!-- Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took. -->
+    <!-- Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (no app gives the count then any more), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took. -->
     <string name="check_vote_announce_closed_tally__rejected">The room keeps solving. %2$,d of %3$,d.</string>
     <string name="check_vote_announce_closed_tally__grid_broken">Vote ended, the grid changed. %2$,d of %3$,d.</string>
     <string name="check_vote_announce_closed_tally__other">The vote lapsed. %2$,d of %3$,d.</string>

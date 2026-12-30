@@ -23,8 +23,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import crossy.protocol.AccountFeature
 import crossy.protocol.AskNotification
@@ -39,27 +42,33 @@ import crossy.protocol.ClueName
 import crossy.protocol.Clues
 import crossy.protocol.CrewPuzzleFace
 import crossy.protocol.Direction
+import crossy.protocol.GameStatus
 import crossy.protocol.PlayerDisconnectedMessage
 import crossy.protocol.RoomAsks
 import crossy.protocol.ServerMessage
 import crossy.ui.ArrivalFailure
 import crossy.ui.CrossyTheme
+import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
 import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
+import crossy.ui.ShareSheet
+import crossy.ui.ShareSheetLink
+import crossy.ui.around.AroundRoom
 import crossy.ui.asks.AskDismissals
 import crossy.ui.asks.AskHomeModel
-import crossy.ui.asks.LocalAskDismissals
-import androidx.compose.runtime.CompositionLocalProvider
 import crossy.ui.asks.AskHomePort
 import crossy.ui.asks.AskPort
 import crossy.ui.asks.AskRoomModel
 import crossy.ui.asks.AsksAnswer
 import crossy.ui.copy.CopyRuntime
+import crossy.ui.crews.CrewFinishRoom
+import crossy.ui.crews.CrewRoom
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.CrewsScreen
+import crossy.ui.crews.rememberCrewInvite
 import crossy.ui.groundFor
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -91,7 +100,7 @@ class AsksLabActivity : ComponentActivity() {
             SystemBarsFollow(ground.isDark)
             val scope = rememberCoroutineScope()
             val crews = remember { CrewsModel(fixture, scope) }
-            val dismissals = remember { AskDismissals(scope) { _, _, _ -> true } }
+            val dismissals = remember { AskDismissals(scope, places = crews.places) { _, _, _ -> true } }
             LaunchedEffect(Unit) {
                 crews.stand(CrewsScreen.Home)
                 crews.inFront(true)
@@ -101,7 +110,7 @@ class AsksLabActivity : ComponentActivity() {
                 CrewsAround(crews) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
                         if (room != null && puzzle != null) {
-                            val notices = remember { RoomNoticeModel(scope) }
+                            val notices = remember { RoomNoticeModel(crews.places, "lab") }
                             val across = puzzle.clues.across
                             val open = ClueName(across[0].number, Direction.ACROSS)
                             val other = ClueName(across[7].number, Direction.ACROSS)
@@ -123,9 +132,18 @@ class AsksLabActivity : ComponentActivity() {
                                 }
                                 if (asked == "now" || asked == "many") asks("maya", other)
                             }
-                            CompositionLocalProvider(LocalAskDismissals provides dismissals) {
-                                RoomScreen(room.store, puzzle, "Loose Change", notices = notices, asks = asks, supportsRoomCheck = true)
-                            }
+                            // Inviting a crew from the room, with what the room says of it.
+                            var shares by remember { mutableStateOf(false) }
+                            val finish = remember { CrewFinishRoom(crews, "lab", "Tuesday Mini", CrewRoom(null, isOver = false), onNext = {}, onCrew = {}) }
+                            val invite = rememberCrewInvite(finish, room.store, puzzle, isOut = { false }, notices)
+                            RoomScreen(
+                                room.store, puzzle, "Loose Change", notices = notices, asks = asks, supportsRoomCheck = true, onShare = { shares = true },
+                                gameId = "lab", around = remember { AroundRoom(opensAs = null, colours = FixtureColours(room.store, null, null).port) },
+                            )
+                            if (shares) ShareSheet(
+                                ground = ground, code = "K7M2QX9P", link = remember { ShareSheetLink("https://crossy.ing/j/K7M2QX9P", GameStatus.ONGOING, null) },
+                                onSystemShare = {}, onCopyLink = { notices.post(RoomNotice.LINK_COPIED) }, onDismiss = { shares = false }, crews = invite,
+                            )
                         } else if (at == "home") {
                             val asks = remember { AskHomeModel(LabHomeAsks(homeAsks()), scope, dismissals = dismissals) }
                             LaunchedEffect(Unit) {
@@ -140,17 +158,9 @@ class AsksLabActivity : ComponentActivity() {
                             )
                         }
                     }
-                    AskUndoOverPages(dismissals, isRoom = room != null)
                 }
             }
         }
-    }
-
-    /** The fixture's clues have no words. */
-    private fun ClientPuzzle.worded(): ClientPuzzle {
-        val words = listOf("Sharp turn", "It may be drawn at the end of a long, hard-fought game", "Cat's cry", "Tea, in Tours", "Not at home", "Long story")
-        fun List<Clue>.worded() = mapIndexed { i, clue -> clue.copy(text = words[i % words.size]) }
-        return copy(clues = Clues(clues.across.worded(), clues.down.worded()))
     }
 
     private fun homeAsks(): List<AskedRoom> {
@@ -161,6 +171,13 @@ class AsksLabActivity : ComponentActivity() {
         )
         return listOf(room("out", "Tuesday Mini", false, one), room("lab-0", "", true, two), room("lab-1", "", true, one, two), room("lab-4", "", true, one))
     }
+}
+
+/** The fixture's clues have no words. */
+internal fun ClientPuzzle.worded(): ClientPuzzle {
+    val words = listOf("Sharp turn", "It may be drawn at the end of a long, hard-fought game", "Cat's cry", "Tea, in Tours", "Not at home", "Long story")
+    fun List<Clue>.worded() = mapIndexed { i, clue -> clue.copy(text = words[i % words.size]) }
+    return copy(clues = Clues(clues.across.worded(), clues.down.worded()))
 }
 
 private class LabRoomAsks(private val waits: List<ClueAsk>) : AskPort {

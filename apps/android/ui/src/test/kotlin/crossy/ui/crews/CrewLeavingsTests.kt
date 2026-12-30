@@ -6,6 +6,8 @@ import crossy.protocol.CrewNotice
 import crossy.protocol.CrewToken
 import crossy.protocol.JoinedInvitation
 import crossy.ui.copy.Copy
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
 import crossy.ui.plan.PlanCardPlace
 import crossy.ui.plan.standing
 import kotlinx.coroutines.CompletableDeferred
@@ -36,13 +38,15 @@ class CrewLeavingsTests {
 
     private fun TestScope.open(vararg crews: Crew = arrayOf(sun, duo)): CrewsModel {
         server.crewList = CrewsAnswer.Got(crews.toList())
-        val model = CrewsModel(server, backgroundScope)
+        val model = CrewsModel(server, backgroundScope, announce = { spoken += it })
         model.stand(CrewsScreen.Home)
         model.account("priya", listOf("crews"))
         model.inFront(true)
         runCurrent()
         return model
     }
+
+    private val spoken = ArrayList<String>()
 
     private val CrewsModel.names: List<String> get() = known.map { it.crewId }
     private val CrewsModel.lines: List<String> get() = left.map { it.called }
@@ -64,37 +68,42 @@ class CrewLeavingsTests {
     }
 
     @Test
-    fun `the plan's card waits for the line, which would stand over its foot`() = runTest {
+    fun `it is said on the crew's picture, whose space stays until the page is moved`() = runTest {
         val model = open()
         assertEquals(PlanCardPlace.Invitations.CLEAR, model.standing)
         model.leave(sun, link)
-        assertEquals(PlanCardPlace.Invitations.WAITING, model.standing)
+        assertEquals(Copy.crews.said.left(crew = "Sunday crew"), model.said(PIN))
+        assertEquals(PlanCardPlace.Invitations.CLEAR, model.standing, "nothing stands over the plan's card")
         advanceTimeBy(8_001)
-        assertEquals(PlanCardPlace.Invitations.CLEAR, model.standing)
+        assertNull(model.said(PIN))
+        assertTrue(model.places.isKept(PIN))
+        model.places.pageMoved()
+        assertFalse(model.places.isKept(PIN))
     }
 
     @Test
-    fun `Undo sends nothing, ever, and says so`() = runTest {
+    fun `Undo sends nothing, ever, and a screen reader hears so`() = runTest {
         val model = open()
         model.leave(sun, link)
         advanceTimeBy(5_000)
-        model.stay("sun")
+        model.places.press(PIN)
         assertEquals(listOf("sun", "duo"), model.names)
         assertEquals(emptyList<String>(), model.lines)
-        assertEquals(Copy.crews.said.stayed(crew = "Sunday crew"), model.message?.text)
+        assertEquals(Copy.crews.said.stayed(crew = "Sunday crew"), spoken.last())
+        assertTrue(model.places.said.isEmpty())
         advanceTimeBy(60_000)
         assertEquals(emptyList<String>(), told())
     }
 
     @Test
-    fun `the time waits while the line is held, and starts again when it is let go`() = runTest {
+    fun `the time waits while the message is held, and starts again when it is let go`() = runTest {
         val model = open()
         model.leave(sun, link)
         advanceTimeBy(7_000)
-        model.hold("sun", true)
+        model.places.hold(PIN, true, Places.Hold.FINGER)
         advanceTimeBy(60_000)
         assertEquals(emptyList<String>(), told())
-        model.hold("sun", false)
+        model.places.hold(PIN, false, Places.Hold.FINGER)
         advanceTimeBy(7_999)
         assertEquals(emptyList<String>(), told())
         advanceTimeBy(2)
@@ -102,19 +111,19 @@ class CrewLeavingsTests {
     }
 
     @Test
-    fun `a line swiped away leaves nothing to undo`() = runTest {
+    fun `a message swiped away leaves nothing to undo`() = runTest {
         val model = open()
         model.leave(sun, link)
-        model.putAway("sun")
+        model.places.finish(PIN)
         runCurrent()
         assertEquals(listOf("leave sun"), told())
-        model.stay("sun")
+        model.places.press(PIN)
         assertEquals(listOf("duo"), model.names)
-        assertNull(model.message)
+        assertNull(model.said(PIN))
     }
 
     @Test
-    fun `each crew has a line and a time of its own`() = runTest {
+    fun `each crew has a message and a time of its own`() = runTest {
         val model = open()
         model.leave(sun, link)
         advanceTimeBy(3_000)
@@ -187,7 +196,7 @@ class CrewLeavingsTests {
         assertEquals(listOf("duo"), model.names)
         model.comesBack("sun")
         assertEquals(listOf("sun", "duo"), model.names)
-        assertNull(model.message)
+        assertNull(model.said(PIN))
         model.leave(sun, link)
         model.comesBackBy(CrewToken.of("mM3nq0aVt8Lx2cYb7RkQzA")!!)
         assertEquals(listOf("sun", "duo"), model.names)
@@ -204,7 +213,7 @@ class CrewLeavingsTests {
         model.leave(sun, link)
         advanceTimeBy(8_001)
         assertEquals(listOf("sun", "duo"), model.names)
-        assertEquals(Copy.crews.error.notLeft(crew = "Sunday crew"), model.message?.text)
+        assertEquals(Copy.crews.error.notLeft(crew = "Sunday crew"), model.said(PIN))
     }
 
     @Test
@@ -214,9 +223,9 @@ class CrewLeavingsTests {
         model.leave(sun, link)
         model.inFront(false)
         advanceTimeBy(60_000)
-        assertNull(model.message)
+        assertNull(model.said(PIN))
         model.inFront(true)
-        assertEquals(Copy.crews.error.notLeft(crew = "Sunday crew"), model.message?.text)
+        assertEquals(Copy.crews.error.notLeft(crew = "Sunday crew"), model.said(PIN))
     }
 
     @Test
@@ -227,7 +236,7 @@ class CrewLeavingsTests {
         val early = async { model.reload() }
         runCurrent()
         model.leave(sun, link)
-        model.putAway("sun")
+        model.places.finish(PIN)
         runCurrent()
         held.complete(Unit)
         early.await()
@@ -327,13 +336,13 @@ class CrewLeavingsTests {
         assertEquals(setOf("d"), drawn())
         assertEquals(1, model.waiting)
         assertTrue(model.notices.isEmpty())
-        model.stay("sun")
+        model.places.press(PIN)
         runCurrent()
         assertEquals(setOf("p", "d"), drawn())
         // Once the server knows, a list that failed to be read again cannot bring them back.
         model.leave(sun, link)
         server.listFails = CrewsFailure.Why.Offline
-        model.putAway("sun")
+        model.places.finish(PIN)
         runCurrent()
         server.crewList = CrewsAnswer.Got(listOf(duo))
         model.reload()
@@ -349,5 +358,9 @@ class CrewLeavingsTests {
         model.leave(model.theNewCrew, null)
         assertEquals(NEW_CREW, model.idNow(NEW_CREW))
         assertEquals(Copy.crews.new, model.left.single().called)
+    }
+
+    private companion object {
+        val PIN = Place.Crew("sun")
     }
 }

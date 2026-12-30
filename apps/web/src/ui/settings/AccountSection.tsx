@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { deletingAccounts } from "../../identity";
 import type { IdentitySession } from "../../identity";
 import { Divider } from "../primitives";
+import { hockeyOf } from "../../crews/floor/hockey/keeps";
 import { deleteAccount, type Bearer } from "../homeData";
 import { Button } from "@/components/ui/button";
 import {
@@ -98,6 +99,7 @@ function DeleteRow({
     if (!result.ok && result.reason === "unauthorized")
       deletingAccounts.unmark(userId);
     if (result.ok) {
+      hockeyOf(userId).forget();
       await onDeleted();
       return;
     }

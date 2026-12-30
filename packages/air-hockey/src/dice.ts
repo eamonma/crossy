@@ -4,6 +4,10 @@ export class Dice {
   constructor(seed: number) {
     this.state = seed >>> 0;
   }
+  /** The seed of what is still to come. */
+  get rest(): number {
+    return this.state;
+  }
   next(): number {
     this.state = (this.state + 0x6d2b79f5) >>> 0;
     let t = this.state;

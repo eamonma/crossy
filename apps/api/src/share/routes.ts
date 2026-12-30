@@ -15,6 +15,7 @@ import { renderThemeAndIcons } from "@crossy/copy/meta";
 import { escapeXml } from "@crossy/share-card";
 import type { AppDeps, ApiEnv } from "../context";
 import { htmlText } from "../http/html";
+import { publicOrigin } from "../http/origin";
 import { clientIp, createRateLimiter } from "../http/rate-limit";
 import { assembleShareCard } from "./cardData";
 import { createPainter } from "./record/painter";
@@ -129,7 +130,7 @@ export function shareRoutes(deps: AppDeps): Hono<ApiEnv> {
   const appOriginOf = (reqUrl: string): string =>
     deps.webOrigin !== undefined && deps.webOrigin !== ""
       ? deps.webOrigin
-      : new URL(reqUrl).origin;
+      : publicOrigin(reqUrl);
 
   // A picture, kept for a year by whatever is between (a completed game never changes).
   app.get("/:token/card.png", async (c) => {
@@ -182,7 +183,7 @@ export function shareRoutes(deps: AppDeps): Hono<ApiEnv> {
       });
     }
     // On the origin the page was fetched from, so its pictures are found on the public share host and on the API's own.
-    const shareUrl = `${new URL(c.req.url).origin}/s/${c.req.param("token")}`;
+    const shareUrl = `${publicOrigin(c.req.url)}/s/${c.req.param("token")}`;
     return c.html(shareShell({ shareUrl, appOrigin, assembly }), 200, {
       "cache-control": SHELL_CACHE_CONTROL,
     });

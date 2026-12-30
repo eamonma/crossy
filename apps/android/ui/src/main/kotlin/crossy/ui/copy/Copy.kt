@@ -446,12 +446,6 @@ object Copy {
 
         object vote {
             /**
-             * Check vote
-             * Note: Spoken name of the card that asks the room whether to check the puzzle.
-             */
-            val title: String get() = CopyRuntime.string(R.string.check_vote_title)
-
-            /**
              * {name} wants to check the puzzle
              * Note: The question on the vote, to everyone but the person who asked. name is the asker's name. On web the name is styled apart and may be cut short; the rest must stay readable. Also announced on web.
              */
@@ -468,6 +462,48 @@ object Copy {
              * Note: What the person who asked sees while the others decide.
              */
             val waiting: String get() = CopyRuntime.string(R.string.check_vote_waiting)
+
+            /**
+             * Waiting for {name}
+             * Note: In the question's place once the reader has answered, while one person still has to. name is that person's whole name, however long.
+             */
+            fun waitingOne(name: String): String = CopyRuntime.string(R.string.check_vote_waiting_one, name)
+
+            /**
+             * Waiting for {first} and {second}
+             * Note: The same, for two people. first and second are their whole names.
+             */
+            fun waitingTwo(first: String, second: String): String = CopyRuntime.string(R.string.check_vote_waiting_two, first, second)
+
+            /**
+             * Waiting for {count} people
+             * Note: The same, for three people or more. count is how many still have to answer.
+             */
+            fun waitingMany(count: Int): String = CopyRuntime.string(R.string.check_vote_waiting_many, count)
+
+            /**
+             * Your answer is in
+             * Note: In the question's place for a moment, when somebody who has answered tries to move their face to the other key. An answer cannot be changed. Also spoken.
+             */
+            val given: String get() = CopyRuntime.string(R.string.check_vote_given)
+
+            /**
+             * Your answer didn't go through. Answer again.
+             * Note: In the question's place when the server did not take the reader's answer. Their face is back between the two keys. Also spoken.
+             */
+            val notSent: String get() = CopyRuntime.string(R.string.check_vote_not_sent)
+
+            /**
+             * Show the keyboard
+             * Note: Spoken label of the button that puts the letters back in place of the two keys. Its picture is a keyboard.
+             */
+            val letters: String get() = CopyRuntime.string(R.string.check_vote_letters)
+
+            /**
+             * Show the two answers
+             * Note: VoiceOver hint of the small pair of keys at the end of the clue bar, for somebody who has the letters while the room decides. Its label is the question. Third person, with a full stop.
+             */
+            val pairHint: String get() = CopyRuntime.string(R.string.check_vote_pair_hint)
 
             /**
              * Check puzzle
@@ -514,20 +550,20 @@ object Copy {
             fun toFix(count: Int): String = CopyRuntime.plural(R.plurals.check_vote_to_fix, count, count)
 
             /**
-             * {reason, select, rejected {The room keeps solving} expired {The vote lapsed} other {Vote ended, the grid changed}}
-             * Note: Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way.
+             * {reason, select, rejected {Not yet} expired {Not enough answers} other {A square changed}}
+             * Note: In the clue bar when the room did not check the puzzle, until the reader does something in the room. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. It says what happened, and never who answered how.
              */
-            fun closed(reason: String): String = when (reason) {
-                "rejected" -> CopyRuntime.string(R.string.check_vote_closed__rejected)
-                "expired" -> CopyRuntime.string(R.string.check_vote_closed__expired)
-                else -> CopyRuntime.string(R.string.check_vote_closed__other)
+            fun ended(reason: String): String = when (reason) {
+                "rejected" -> CopyRuntime.string(R.string.check_vote_ended__rejected)
+                "expired" -> CopyRuntime.string(R.string.check_vote_ended__expired)
+                else -> CopyRuntime.string(R.string.check_vote_ended__other)
             }
 
             /**
-             * {approvals} of {needed}
-             * Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took.
+             * {approvals} of {needed} said check
+             * Note: After check.vote.ended, only for the person who asked. approvals is how many answered Check puzzle; needed is how many it took.
              */
-            fun tally(approvals: Int, needed: Int): String = CopyRuntime.string(R.string.check_vote_tally, approvals, needed)
+            fun saidCheck(approvals: Int, needed: Int): String = CopyRuntime.string(R.string.check_vote_said_check, approvals, needed)
 
             object announce {
                 /**
@@ -538,7 +574,7 @@ object Copy {
 
                 /**
                  * {name} wants to check the puzzle. Actions available.
-                 * Note: Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user the card holds the two buttons.
+                 * Note: Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user that the two answers can be given.
                  */
                 fun elector(name: String): String = CopyRuntime.string(R.string.check_vote_announce_elector, name)
 
@@ -561,6 +597,12 @@ object Copy {
                 val observerUnknown: String get() = CopyRuntime.string(R.string.check_vote_announce_observer_unknown)
 
                 /**
+                 * Ten seconds left to answer
+                 * Note: Announced to somebody who has not answered yet. On the screen their face has begun to fall to Keep solving, which is what saying nothing comes to.
+                 */
+                val tenSeconds: String get() = CopyRuntime.string(R.string.check_vote_announce_ten_seconds)
+
+                /**
                  * {count, plural, one {# to fix.} other {# to fix.}}
                  * Note: Announced once the check marked the wrong squares. count is how many squares are wrong.
                  */
@@ -578,7 +620,7 @@ object Copy {
 
                 /**
                  * {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} gridBroken {Vote ended, the grid changed. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
-                 * Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took.
+                 * Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (no app gives the count then any more), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took.
                  */
                 fun closedTally(reason: String, approvals: Int, needed: Int): String = when (reason) {
                     "rejected" -> CopyRuntime.string(R.string.check_vote_announce_closed_tally__rejected, reason, approvals, needed)
@@ -1844,7 +1886,7 @@ object Copy {
 
             /**
              * You're still in {crew}.
-             * Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page.
+             * Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS and Android only a screen reader says it, since the crew is back on the page.
              */
             fun stayed(crew: String): String = CopyRuntime.string(R.string.crews_said_stayed, crew)
 
@@ -1880,7 +1922,7 @@ object Copy {
 
             /**
              * Moved below your rooms. Nobody is notified.
-             * Note: Toast after Not now, with Undo for six seconds.
+             * Note: Toast after Not now, with Undo for six seconds, and for eight on iOS and Android, where the invitation itself says it.
              */
             val passed: String get() = CopyRuntime.string(R.string.crews_said_passed)
 
@@ -4185,7 +4227,7 @@ object Copy {
 
         /**
          * Your invite is waiting.
-         * Note: On a bar over a room or a page, when somebody opens a room's invite link while they are in it. They are not taken away; Join a room (join.title), the button beside this line, leads to the invite.
+         * Note: In a room's clue bar, or where a page's title is, when somebody opens a room's invite link while they are in it. They are not taken away; Join a room (join.title), the button beside this line, leads to the invite.
          */
         val held: String get() = CopyRuntime.string(R.string.join_held)
 
@@ -5065,7 +5107,7 @@ object Copy {
 
             /**
              * Copied
-             * Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room says it for a moment after Copy link in the share menu, in the clue bar on iOS and under the room's bar on Android.
+             * Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room says it for a moment after Copy link in the share menu, in the clue bar.
              */
             val copied: String get() = CopyRuntime.string(R.string.room_share_copied)
 
@@ -5212,7 +5254,7 @@ object Copy {
 
                 /**
                  * Couldn't remove them. Try again.
-                 * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
+                 * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room says it for a few seconds, in the clue bar, and a screen reader reads it out.
                  */
                 val failed: String get() = CopyRuntime.string(R.string.room_roster_remove_failed)
             }
@@ -5399,7 +5441,7 @@ object Copy {
 
             /**
              * Couldn't end the game. Try again.
-             * Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
+             * Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room says it for a few seconds, in the clue bar, and a screen reader reads it out.
              */
             val failed: String get() = CopyRuntime.string(R.string.room_end_game_failed)
         }
@@ -6405,7 +6447,7 @@ object Copy {
 
             /**
              * Couldn't create the card. Try again.
-             * Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
+             * Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room says it for a few seconds under its bar, and a screen reader reads it out.
              */
             val failed: String get() = CopyRuntime.string(R.string.share_card_failed)
         }

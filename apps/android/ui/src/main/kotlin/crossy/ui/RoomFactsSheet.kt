@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import crossy.ui.copy.Copy
+import crossy.ui.vote.CHECK_HOLD_MS
+import crossy.ui.vote.checkHoldFraction
 import crossy.ui.crews.CrewColors
 
 /** The header's spoken line (twin of iOS RoomFactsSheet.accessibilityLine): the name, the clock, each
@@ -275,10 +277,10 @@ fun RoomFactsSheet(
                     }
                     LaunchedEffect(holdStartMs) {
                         val start = holdStartMs ?: return@LaunchedEffect
-                        delay(VoteBenchTiming.HOLD_MS)
+                        delay(CHECK_HOLD_MS)
                         if (holdStartMs == start) { holdStartMs = null; proposeCheck() } // the hold filled: propose
                     }
-                    val fill = holdStartMs?.let { CheckVoteBenchModel.holdFraction(holdNowMs - it) } ?: 0f
+                    val fill = holdStartMs?.let { checkHoldFraction(holdNowMs - it) } ?: 0f
 
                     val gesture = when {
                         // The grid-short disabled row: name it and mark it disabled so TalkBack does

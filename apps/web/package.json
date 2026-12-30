@@ -15,6 +15,7 @@
     "ds:validate": "tsx scripts/ds-validate.ts"
   },
   "dependencies": {
+    "@crossy/air-hockey": "workspace:*",
     "@crossy/clues": "workspace:*",
     "@crossy/copy": "workspace:*",
     "@crossy/definitions": "workspace:*",

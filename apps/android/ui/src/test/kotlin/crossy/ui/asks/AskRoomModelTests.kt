@@ -14,6 +14,8 @@ import crossy.ui.asks.AskSample.fourAcross
 import crossy.ui.asks.AskSample.member
 import crossy.ui.asks.AskSample.oneDown
 import crossy.ui.copy.Copy
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -252,14 +254,14 @@ class AskRoomModelTests {
         model.dismiss(fourAcross)
         assertTrue(model.book.asks.isEmpty())
         assertNull(model.line.showing)
-        assertEquals("Dismissed 4 Across", dismissals.standing?.line)
+        assertEquals("Dismissed 4 Across", dismissals.places.said[BAR]?.text)
         model.refresh()
         assertTrue(model.book.asks.isEmpty(), "a read has it still")
         advanceTimeBy(7_900)
         assertTrue(heard.isEmpty())
         advanceTimeBy(200)
         assertEquals(listOf("g1 4 ${AskSample.time(1)}"), heard)
-        assertNull(dismissals.standing)
+        assertTrue(dismissals.places.said.isEmpty())
         model.refresh()
         assertTrue(model.book.asks.isEmpty())
         assertTrue(said.isEmpty(), "the message is not one of the room's")
@@ -271,7 +273,7 @@ class AskRoomModelTests {
         val model = asked(AskStandIn(), dismissals)
         val was = model.book to model.line
         model.dismiss(fourAcross)
-        dismissals.undo()
+        dismissals.places.press(BAR)
         assertEquals(was, model.book to model.line)
         advanceTimeBy(20_000)
         assertTrue(heard.isEmpty())
@@ -291,15 +293,23 @@ class AskRoomModelTests {
     }
 
     @Test
-    fun `A26 leaving the room, or the game's end, sends at once`() = runTest {
-        for (leaves in listOf(AskRoomModel::leave, AskRoomModel::end)) {
-            heard.clear()
-            val model = asked(AskStandIn(), dismissals())
-            model.dismiss(fourAcross)
-            leaves(model)
-            runCurrent()
-            assertEquals(1, heard.size)
-        }
+    fun `A26 the game's end sends at once, and leaving the room leaves the Undo to whoever comes back in time`() = runTest {
+        val dismissals = dismissals()
+        val model = asked(AskStandIn(), dismissals)
+        model.dismiss(fourAcross)
+        model.leave()
+        advanceTimeBy(5_000)
+        assertTrue(heard.isEmpty())
+        val again = room(AskStandIn(RoomAsks(false, listOf(ask(fourAcross, by = "leon", at = 1)))), dismissals)
+        again.refresh()
+        assertTrue(again.book.asks.isEmpty())
+        dismissals.places.press(BAR)
+        assertEquals(1, again.book.asks.size)
+
+        again.dismiss(fourAcross)
+        again.end()
+        runCurrent()
+        assertEquals(1, heard.size)
     }
 
     @Test
@@ -312,7 +322,7 @@ class AskRoomModelTests {
         runCurrent()
         assertEquals(1, model.book.asks.size)
         assertTrue(said.isEmpty())
-        assertNull(dismissals.standing)
+        assertTrue(dismissals.places.said.isEmpty())
     }
 
     @Test
@@ -322,23 +332,23 @@ class AskRoomModelTests {
         val model = asked(port, dismissals)
         model.receive(notice(oneDown, at = 2), context())
         model.dismiss(fourAcross)
-        dismissals.hold(true)
+        dismissals.places.hold(BAR, true, Places.Hold.FINGER)
         advanceTimeBy(60_000)
         assertTrue(heard.isEmpty())
-        dismissals.hold(false)
+        dismissals.places.hold(BAR, false, Places.Hold.FINGER)
         advanceTimeBy(7_000)
         model.dismiss(oneDown)
         runCurrent()
         assertEquals(listOf("g1 4 ${AskSample.time(1)}"), heard)
-        assertEquals("Dismissed 1 Down", dismissals.standing?.line)
+        assertEquals("Dismissed 1 Down", dismissals.places.said[BAR]?.text)
     }
 
     /** Dismissed on home a moment before the room was opened. */
     @Test
     fun `A26 what is dismissed anywhere is dismissed in the room`() = runTest {
         val dismissals = dismissals()
-        dismissals.dismiss(listOf(ask(fourAcross, by = "leon", at = 1), ask(oneDown, by = "ana", at = 2)), "g1")
-        assertEquals("Dismissed 2 clues", dismissals.standing?.line)
+        dismissals.dismiss(listOf(ask(fourAcross, by = "leon", at = 1), ask(oneDown, by = "ana", at = 2)), "g1", BAR)
+        assertEquals("Dismissed 2 clues", dismissals.places.said[BAR]?.text)
         val model = room(AskStandIn(RoomAsks(false, listOf(ask(fourAcross, by = "leon", at = 1), ask(oneDown, by = "leon", at = 5)))), dismissals)
         model.refresh()
         assertEquals(listOf(oneDown), model.book.asks.map { it.clue }, "one asked about since still waits")
@@ -388,5 +398,10 @@ class AskRoomModelTests {
         model.mute(false)
         assertEquals(true, model.isMuted)
         assertEquals(listOf(true, false), port.muted)
+    }
+
+    private companion object {
+        /** The room's clue bar. */
+        val BAR = Place.Room("g1")
     }
 }

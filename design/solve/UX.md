@@ -220,8 +220,7 @@ The fan keeps every capability it had (ReactionFanModel is unchanged):
   still lands) and after about 3 s idle.
 - Firing always closes the fan. Sends stay gated by the set and the 5/s cap; stickers
   land on the board at your cursor, as today.
-- On an iPhone a check vote waits for an open fan. On Android the fan yields to the vote's
-  card: the card's arrival closes it, and the key stands under the card's scrim.
+- A check vote waits for an open fan (`design/check-vote/UX.md` U11).
 - The key and its fan stand in every room status (completed and abandoned included)
   and for spectators, at the same frame.
 
@@ -288,8 +287,8 @@ need keys. So the list takes the keys' half of the screen and never the board's.
   web's pointer rule, which lands on the first cell.
 - **Closing.** A tap on the slot; a drag on the slot (up closes, down opens); an upward
   drag on the list once it rests at its end (the system sheet's arbitration, mirrored);
-  a row tap; and the room's own yields (the facts sheet opening, on Android a check vote arriving,
-  the room turning terminal).
+  a row tap; and the room's own yields (the facts sheet opening, the room turning
+  terminal).
 - **The morph** is the glass melt, retargeted: the top edge holds and the bottom edge
   unrolls over the keys. The deck is covered, never pushed: everything of it above the
   surface's moving edge is masked away, so no key's glass shows through the list's, and
@@ -321,9 +320,7 @@ move when the clue changes.
   separately.
 - **Abandoned.** The one-line notice stands in the letter rows' frame; the reaction key
   keeps its frame.
-- **A check vote** turns the deck into two keys in its own frame on an iPhone
-  (`design/check-vote/UX.md` U11). On Android its card stands over a scrim with the deck in
-  place beneath it.
+- **A check vote** turns the deck into two keys in its own frame (`design/check-vote/UX.md` U11).
 - **Opening** (the live room before REST lands) withholds the board and the deck, as
   today.
 

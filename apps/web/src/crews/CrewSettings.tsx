@@ -1,6 +1,7 @@
 // What a person can change about a crew: their own invitations, which nobody else is told about, and
 // the link, the name and leaving. Each row says what it does before it is pressed.
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { ExitIcon, Link2Icon, Pencil1Icon } from "@radix-ui/react-icons";
 import type { Crew, CrewInvitations } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
@@ -26,6 +27,7 @@ export function CrewSettings({
   onName,
   onNewLink,
   onLeave,
+  hockey = null,
 }: {
   crew: Crew;
   api: CrewsApi;
@@ -35,6 +37,8 @@ export function CrewSettings({
   onName: () => void;
   onNewLink: () => void;
   onLeave: () => void;
+  /** Air hockey's own rows, where there are any. */
+  hockey?: ReactNode;
 }) {
   const [refused, setRefused] = useState<string | null>(null);
   /** A crew that is not made yet has nobody to invite, no link and nobody in it to leave. */
@@ -96,6 +100,7 @@ export function CrewSettings({
               <Link2Icon aria-hidden />
               {C.newLink}
             </button>
+            {hockey}
             <button
               type="button"
               className="crew-item"

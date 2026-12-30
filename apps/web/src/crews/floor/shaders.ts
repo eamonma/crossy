@@ -8,15 +8,16 @@ import { BELL_FOOT, RIBS } from "./mesh";
 /** The one warm metal: today's stop on the table, and the bell. */
 const BRASS = "vec3(.74,.57,.33)";
 
-const HEAD = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 `;
-const LIGHT = `
+export const LIGHT = `
 const vec3 UP = vec3(0.,0.,1.);
 uniform vec3 uEye, uSun, uSunCol, uSky, uEarth;
 uniform vec4 uLamp; uniform vec3 uLampCol;
 uniform vec4 uTable;
 uniform vec4 uGem; uniform sampler2D uCaustic; uniform float uDark, uDim;
+uniform float uEven, uIced; // over a rink: how far the light is one lamp above, and how much ice there is
 vec3 sunAt(vec3 p){
   vec3 s = vec3(1.);
   if (uTable.w > 0.) {
@@ -34,7 +35,9 @@ vec3 sunAt(vec3 p){
 vec3 env(vec3 r){
   float h = .5+.5*dot(r,UP);
   vec3 c = mix(uEarth*.7, uSky*1.25, smoothstep(.1,.9,h));
-  return c + uSky*1.6*smoothstep(.62,.92,dot(r,normalize(uSun+UP*.55+vec3(-.2,0.,.3))));
+  // under one lamp there is only that above, and the room round about is dark: clear glass shows that at its rim
+  c *= mix(1., .04+.96*smoothstep(.25,.9,r.z), uEven);
+  return c + uSky*mix(1.6,.5,uEven)*smoothstep(.62,.92,dot(r,normalize(uSun+UP*.55+vec3(-.2,0.,.3))));
 }
 vec3 lit(vec3 p, vec3 n, vec3 a, float gloss){
   vec3 v = normalize(uEye-p), r = reflect(-v,n);
@@ -43,7 +46,7 @@ vec3 lit(vec3 p, vec3 n, vec3 a, float gloss){
   vec3 c = a*(mix(uEarth,uSky,.5+.5*dot(n,UP)) + sun*max(0.,(nl+.12)/1.12));
   float f = .035+.55*pow(1.-clamp(dot(n,v),0.,1.),5.);
   float rs = max(dot(r,uSun),0.);
-  c += gloss*(env(r)*f + sun*(pow(rs,420.)*1.5+pow(rs,34.)*.055));
+  c += gloss*(env(r)*f + sun*(pow(rs,420.)*1.5+pow(rs,34.)*.055)*(1.-uEven)); // a large soft lamp has no glint
   if (uLamp.w > 0.) {
     vec3 l = uLamp.xyz-p; float d = length(l); l /= d;
     float away = d/uLamp.w; float k = 1./(1.+5.5*away*away); k *= smoothstep(2.1,.5,away);
@@ -136,6 +139,8 @@ void main(){
     float full = pow(wake,.8);
     // from far off a board is one glazed stone, and its black squares are under the glaze
     dark *= mix(1.,.66,smoothstep(.22,.5,pw));
+    // under the ice the glass has to be the darkest thing, and black squares are most of what there is to see
+    dark *= 1.-uIced*mix(.62,.35+.25*uEven,uDark);
     face = mix(face, mix(uPaper*mix(.86,.74,uDark), uBlock, full), dark*mix(.30,1.,full));
     c = mix(uPaper, face, inside);
     shine = tint*(1.-dark)*inside*wake;
@@ -285,19 +290,23 @@ void main(){ float x=vUv.x/vK+.5; float y=uFootAt*(1.-vUv.y); float l=mix(1.2,5.
 /** The ground under it all, lit where it lies, and the light the crystal gathers on it. */
 export const BACK_VS = `${HEAD}
 layout(location=0) in vec2 aPos; out vec2 vS; void main(){ vS=aPos; gl_Position=vec4(aPos,.9999,1.); }`;
-export const BACK_FS = `${HEAD}
-in vec2 vS; uniform vec2 uSee, uMid; uniform vec3 uGround, uFar, uShade; uniform float uReach; out vec4 o;
+export const GROUND = `
+uniform vec2 uSee, uMid; uniform vec3 uGround, uFar; uniform float uReach;
 uniform vec3 uEyeAt, uEyeX, uEyeY, uEyeZ; uniform float uFar_; // to find the ground under each pixel
-uniform float uSunShare; uniform vec3 uAmb, uLampOn; uniform vec4 uLampAt, uGemAt; uniform sampler2D uCaustic;
-void main(){ vec2 p=(vS*vec2(.5,-.5)+.5)*uSee; float r=length((p-uMid)*vec2(1.,1.08))/uReach;
+uniform float uSunShare; uniform vec3 uAmb, uLampOn; uniform vec4 uLampAt, uGemAt;
+vec3 ground(vec2 p){ float r=length((p-uMid)*vec2(1.,1.08))/uReach;
   vec3 c=mix(uGround,uFar,smoothstep(.1,1.25,r));
   vec3 d = uEyeX*(p.x-uSee.x*.5)/uFar_-uEyeY*(p.y-uSee.y*.5)/uFar_-uEyeZ; float t=(-.074-uEyeAt.z)/min(d.z,-.01); vec3 g=uEyeAt+d*t;
   vec3 l = uAmb;
   if (uGemAt.w > .001) { vec2 u=(g.xy-uGemAt.xy)/(uGemAt.z*${ACROSS.toFixed(1)})+.5; vec2 e=smoothstep(vec2(0.),vec2(.06),u)*smoothstep(vec2(0.),vec2(.06),1.-u);
       l += uSunShare*(mix(vec3(1.),texture(uCaustic,u).rgb*4.,uGemAt.w*e.x*e.y)-1.); }
   if (uLampAt.w > 0.) { vec3 to=uLampAt.xyz-g; float n=length(to)/uLampAt.w; float k=1./(1.+5.5*n*n)*smoothstep(2.1,.5,n); l += uLampOn*k*(.14+.86*normalize(to).z); }
-  c = sqrt(max(c*c*l,0.));
-  float n=fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); o=vec4(min(c,vec3(1.))+(n-.5)/200.,1.); }`;
+  return min(sqrt(max(c*c*l,0.)),vec3(1.)); }`;
+export const BACK_FS = `${HEAD}
+in vec2 vS; uniform sampler2D uCaustic; out vec4 o;
+${GROUND}
+void main(){ vec2 p=(vS*vec2(.5,-.5)+.5)*uSee;
+  float n=fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); o=vec4(ground(p)+(n-.5)/200.,1.); }`;
 
 export const COPY_FS = `${HEAD}
 in vec2 vS; uniform sampler2D uScene; out vec4 o; void main(){ o=vec4(texture(uScene,vS*.5+.5).rgb,1.); }`;
@@ -374,6 +383,10 @@ void main(){
   // a window's worth of soft light, bent round its shoulder
   float a = smoothstep(.70,.78,dot(r,normalize(vec3(-.55,.62,.42))))*(1.-smoothstep(.93,.96,dot(r,normalize(vec3(-.55,.62,.42)))));
   c += uSky*a*mix(.12,.3,uDark);
+  if (uEven > 0. && vFace < .5) { // the lamp itself, large and soft, on the top of it
+    // and what went in there gathers toward its edge, softly: a line there was a ring round it
+    float edge = pow(smoothstep(.40,1.,length(vP.xy)),3.2)*step(uWall-.05,vP.z);
+    c += (uSky+uSunCol)*uEven*(smoothstep(.90,.985,dot(r,uSun))*.09 + edge*mix(.03,.55,uDark)); }
   if (vFace > .5 && vFace < 1.5) { // its foot is ground to a narrow slope all round
     float e = length(vP.xy); float g = smoothstep(.905,.92,e); vec2 q = vP.xy/max(e,.01);
     c = mix(c, c*.55+uSky*.5*pow(max(dot((transpose(uIn)*vec3(q,0.)).xy,normalize(vec2(-.6,.7))),0.),2.), g*.9); }

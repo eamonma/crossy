@@ -18,6 +18,8 @@ import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleOn
 import crossy.ui.copy.Copy
 import crossy.ui.floor.CrewFloorModel
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
 
 /** Something asked before it is done, because it is grave. [instead]: a quieter thing the person may have come
  *  for, beside the answer. */
@@ -66,6 +68,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
     private var switched by mutableStateOf<Boolean?>(null)
 
     val you: String get() = crews.you
+    internal val places: Places get() = crews.places
     val crew: Crew? get() = if (isMade) read ?: crews.crew(crewId) else crews.theNewCrew
     val name: String get() = crew?.let { CrewWords.name(it.brief, you) }.orEmpty()
 
@@ -153,7 +156,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
         link?.let { return it.address }
         working {
             val why = (if (isMade) null else keep()) ?: fetch()
-            if (why != null) crews.say(CrewWords.whyNot(why))
+            if (why != null) crews.say(CrewWords.whyNot(why), isFailure = true)
         }
         return link?.address
     }
@@ -163,7 +166,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
         val before = listed.nextBefore ?: return
         if (isBusy) return
         working {
-            crews.port.crewGames(crewId, before).orSay { games = listed.withOlder(it) }
+            crews.port.crewGames(crewId, before).orSay(Place.Older(crewId)) { games = listed.withOlder(it) }
         }
     }
 
@@ -171,8 +174,8 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
 
     suspend fun setInvitations(on: Boolean) {
         switched = on
-        crews.hush()
-        crews.port.updateMe(crewId, CrewMeRequest.invitations(on)).orSay {}
+        crews.places.again(Place.Invitations(crewId))
+        crews.port.updateMe(crewId, CrewMeRequest.invitations(on)).orSay(Place.Invitations(crewId)) {}
         changed()
         switched = null
     }
@@ -182,7 +185,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
         val name = text.trim()
         if (name == crew?.name.orEmpty()) return
         if (!isMade) {
-            working { keep(name)?.let { crews.say(CrewWords.whyNot(it)) } }
+            working { keep(name)?.let { crews.say(CrewWords.whyNot(it), isFailure = true) } }
             return reload()
         }
         working { crews.port.nameCrew(crewId, name.ifEmpty { null }).orSay { read = it } }
@@ -239,20 +242,17 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
                 is CrewQuestion.Act.Remove -> {
                     val who = CrewWords.calledInCrew(crew?.people.orEmpty())[act.person.userId] ?: Copy.common.someone
                     crews.port.remove(act.person.userId, crewId).orSay {
-                        crews.say(
-                            if (act.person.asked) Copy.crews.said.takenBack(name = who) else Copy.crews.said.removed(name = who),
-                            CrewMessage.Stands.DONE,
-                        )
+                        crews.say(if (act.person.asked) Copy.crews.said.takenBack(name = who) else Copy.crews.said.removed(name = who))
                     }
                 }
                 is CrewQuestion.Act.RemovePuzzle -> {
                     val failure = crews.takeOut(act.puzzle.gameId, crewId)
                     if (failure == null) games = games?.without(setOf(act.puzzle.gameId))
-                    crews.sayOut(act.puzzle.name, failure)
+                    crews.say(CrewWords.out(act.puzzle.name, failure), Place.Puzzle(act.puzzle.gameId), isFailure = failure != null, leavesRoom = failure == null)
                 }
                 CrewQuestion.Act.NewLink -> crews.port.newLink(crewId).orSay {
                     link = it
-                    crews.say(Copy.crews.said.newLink, CrewMessage.Stands.DONE)
+                    crews.say(Copy.crews.said.newLink)
                 }
             }
         }
@@ -263,14 +263,19 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
     /** Into a puzzle of the crew's, with or without an invitation. Answers the room, or null. */
     suspend fun enter(puzzle: CrewPuzzleOn): String? {
         if (puzzle.inRoom) return puzzle.face.gameId
+        val place = Place.Puzzle(puzzle.face.gameId)
+        crews.places.again(place)
         var room: String? = null
         working {
             when (val answer = crews.port.joinPuzzle(puzzle.face.gameId, crewId)) {
                 is CrewsAnswer.Got -> room = answer.value
-                is CrewsAnswer.Failed -> crews.say(CrewsModel.whyNotIn(answer.failure))
+                is CrewsAnswer.Failed -> crews.say(CrewsModel.whyNotIn(answer.failure), place, isFailure = true)
             }
         }
-        if (room == null) changed()
+        if (room == null) {
+            changed()
+            if (crew?.on?.any { it.face.gameId == puzzle.face.gameId } != true) crews.places.moveToHeading(place)
+        }
         return room
     }
 
@@ -278,25 +283,31 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
      *  room when the puzzle has landed since the page was read. Null when there is nothing to go into. */
     suspend fun enter(making: CrewMaking): CrewDestination? {
         if (making.inRoom) return CrewDestination.WaitingRoom(making.waitingRoomId)
+        val place = Place.Making(making.waitingRoomId)
+        crews.places.again(place)
         var to: CrewDestination? = null
         working {
             when (val answer = crews.port.joinMaking(making.waitingRoomId, crewId)) {
                 is CrewsAnswer.Got -> to = CrewDestination.of(answer.value)
-                is CrewsAnswer.Failed -> crews.say(CrewsModel.whyNotIn(answer.failure))
+                is CrewsAnswer.Failed -> crews.say(CrewsModel.whyNotIn(answer.failure), place, isFailure = true)
             }
         }
-        if (to == null) changed()
+        if (to == null) {
+            changed()
+            if (crew?.making?.any { it.waitingRoomId == making.waitingRoomId } != true) crews.places.moveToHeading(place)
+        }
         return to
     }
 
-    private inline fun <T> CrewsAnswer<T>.orSay(got: (T) -> Unit) = when (this) {
+    /** [at]: where what was pressed is, for one that is still there to say why it came to nothing. */
+    private inline fun <T> CrewsAnswer<T>.orSay(at: Place = Place.Heading, got: (T) -> Unit) = when (this) {
         is CrewsAnswer.Got -> got(value)
-        is CrewsAnswer.Failed -> crews.say(CrewWords.whyNot(failure))
+        is CrewsAnswer.Failed -> crews.say(CrewWords.whyNot(failure), at, isFailure = true)
     }
 
     private inline fun working(body: () -> Unit) {
         isBusy = true
-        crews.hush()
+        crews.places.again(Place.Heading)
         try {
             body()
         } finally {

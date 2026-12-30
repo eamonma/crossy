@@ -336,7 +336,7 @@
     <string name="crews_confirm_new_link_yes">Replace link</string>
     <!-- On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then. -->
     <string name="crews_said_left">You left %1$s.</string>
-    <!-- Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page. -->
+    <!-- Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS and Android only a screen reader says it, since the crew is back on the page. -->
     <string name="crews_said_stayed">You\'re still in %1$s.</string>
     <!-- Toast on a crew's page after making a crew, or joining by link or invitation. -->
     <string name="crews_said_joined">You\'re in %1$s.</string>
@@ -512,7 +512,7 @@
     <string name="crews_removed_title">You\'re no longer in %1$s.</string>
     <!-- The same heading for a crew nobody named. -->
     <string name="crews_removed_title_unnamed">You\'re no longer in one of your crews.</string>
-    <!-- Toast after Not now, with Undo for six seconds. -->
+    <!-- Toast after Not now, with Undo for six seconds, and for eight on iOS and Android, where the invitation itself says it. -->
     <string name="crews_said_passed">Moved below your rooms. Nobody is notified.</string>
     <!-- Button on that toast, on the line that says the reader left a crew, beside a crew that is about to be invited to a puzzle, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, the crew is not invited, or the puzzle is taken out of the crew. -->
     <string name="crews_said_undo">Undo</string>

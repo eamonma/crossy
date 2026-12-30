@@ -44,6 +44,8 @@ export class Sound {
     readonly tick: readonly AudioBuffer[];
     readonly small: readonly AudioBuffer[];
     readonly bell: readonly AudioBuffer[];
+    readonly puck: readonly AudioBuffer[];
+    readonly brass: readonly AudioBuffer[];
   } | null = null;
   private last = 0;
   private voices = 0;
@@ -96,13 +98,27 @@ export class Sound {
   square(who: number): void {
     this.play("tick", who, 0.16, 0.045);
   }
+  /** Air hockey (hockey/): a mallet hits the glass, that meets the wall, comes off a post, or is in. */
+  puck(force: number): void {
+    this.play("puck", 0, 0.12 + 0.6 * force, 0.02);
+  }
+  /** Each side of the rink has a note of its own. */
+  rink(force: number, side: number): void {
+    this.play("slab", side + 1, 0.08 + 0.42 * force);
+  }
+  post(force: number): void {
+    this.play("brass", 0, 0.2 + 0.4 * force, 0);
+  }
+  goal(): void {
+    this.play("bell", 0, 0.6, 0);
+  }
   /** Something heavy meets something that does not give, or gives way to it. */
   thud(loud: number): void {
     this.play("heavy", 0, loud, 0.05);
   }
 
   private play(
-    kind: "slab" | "heavy" | "tick" | "small" | "bell",
+    kind: "slab" | "heavy" | "tick" | "small" | "bell" | "puck" | "brass",
     note: number,
     loud: number,
     apart = APART,
@@ -197,6 +213,34 @@ function make() {
           [5.2, 0.12, 0.04],
         ],
         0.12,
+        3200,
+      ),
+    ],
+    // A mallet on the glass is the lowest thing here, and a post the brightest but for the bell.
+    puck: [
+      plate(
+        ctx,
+        SCALE[0]! * 0.63,
+        0.3,
+        [
+          [1, 1, 0.06],
+          [1.52, 0.55, 0.045],
+          [2.35, 0.26, 0.03],
+        ],
+        0.5,
+        1100,
+      ),
+    ],
+    brass: [
+      plate(
+        ctx,
+        SCALE[3]! * 3,
+        0.5,
+        [
+          [1, 1, 0.14],
+          [2.74, 0.34, 0.07],
+        ],
+        0.1,
         3200,
       ),
     ],

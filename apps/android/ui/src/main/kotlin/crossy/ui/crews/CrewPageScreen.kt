@@ -47,6 +47,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,14 @@ import crossy.ui.floor.CrewFloorWay
 import crossy.ui.floor.CrewHockey
 import crossy.ui.floor.FloorChair
 import crossy.ui.floor.rememberIsSpoken
+import crossy.ui.inplace.PageHeading
+import crossy.ui.inplace.PageMoves
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.PlaceHeights
+import crossy.ui.inplace.PlaceTurned
+import crossy.ui.inplace.Places
+import crossy.ui.inplace.Says
+import crossy.ui.inplace.pageTitle
 import crossy.ui.toColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -166,9 +175,6 @@ fun CrewPageScreen(
                     actionIconContentColor = ground.tokens.ink.toColor(),
                 ),
             )
-        },
-        snackbarHost = {
-            CrewSaidBars(crews)
         },
         bottomBar = { CrewBanner(crews, Modifier.navigationBarsPadding()) },
     ) { inner ->
@@ -351,8 +357,14 @@ private fun CrewPageBody(
     val g = SettingsGround(currentGround())
     val scope = rememberCoroutineScope()
     val enter: (CrewPuzzleOn) -> Unit = { puzzle -> scope.launch { model.enter(puzzle)?.let(onRoom) } }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp),
+    val places = model.places
+    val scroll = rememberScrollState()
+    PageMoves(places, scroll.interactionSource)
+    // How tall each solved puzzle is, and the order they stand in, for one that is taken out.
+    val heights = remember { PlaceHeights() }
+    val stood = remember { arrayOf(emptyList<String>()) }
+    PageHeading(places, Modifier.fillMaxSize()) { Column(
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         CrewHead(model, crew, enter, onStart, onShare)
@@ -361,12 +373,14 @@ private fun CrewPageBody(
                 crew.making.forEachIndexed { index, making ->
                     key(making.waitingRoomId) {
                         if (index > 0) SettingsDivider(g)
-                        MakingRow(model, crew, making) {
-                            scope.launch {
-                                when (val to = model.enter(making)) {
-                                    is CrewDestination.WaitingRoom -> onWait(to.waitingRoomId)
-                                    is CrewDestination.Room -> onRoom(to.gameId)
-                                    is CrewDestination.CrewPage, null -> Unit
+                        Says(places, Place.Making(making.waitingRoomId), Modifier.fillMaxWidth()) {
+                            MakingRow(model, crew, making) {
+                                scope.launch {
+                                    when (val to = model.enter(making)) {
+                                        is CrewDestination.WaitingRoom -> onWait(to.waitingRoomId)
+                                        is CrewDestination.Room -> onRoom(to.gameId)
+                                        is CrewDestination.CrewPage, null -> Unit
+                                    }
                                 }
                             }
                         }
@@ -379,8 +393,10 @@ private fun CrewPageBody(
                 crew.on.drop(1).forEachIndexed { index, puzzle ->
                     key(puzzle.face.gameId) {
                         if (index > 0) SettingsDivider(g)
-                        PuzzleRow(Modifier, { CrewPuzzlePicture(puzzle.face, 44.dp) }, CrewWords.puzzle(puzzle.face), null) {
-                            CrewMainButton(puzzle.enterTitle, isWide = false, enabled = !model.isBusy) { enter(puzzle) }
+                        Says(places, Place.Puzzle(puzzle.face.gameId), Modifier.fillMaxWidth()) {
+                            PuzzleRow(Modifier, { CrewPuzzlePicture(puzzle.face, 44.dp) }, CrewWords.puzzle(puzzle.face), null) {
+                                CrewMainButton(puzzle.enterTitle, isWide = false, enabled = !model.isBusy) { enter(puzzle) }
+                            }
                         }
                     }
                 }
@@ -388,28 +404,39 @@ private fun CrewPageBody(
         }
         if (model.hasSwitch) InvitationsSwitch(model, g, notifications)
         val games = model.games
-        if (games != null && games.games.isNotEmpty()) {
+        val known = games?.games.orEmpty()
+        val order = Places.keeping(stood[0], known.map { it.face.gameId }) { places.isKept(Place.Puzzle(it)) }
+        SideEffect { stood[0] = order }
+        if (games != null && order.isNotEmpty()) {
             SettingsGroup(g, header = Copy.crews.page.together.title) {
                 // To the floor, and nothing at all from a server that has none.
                 model.floor?.let { floor ->
                     CrewFloorWay(floor, remember(crew.people, model.you) { FloorChair.of(crew.people, model.you) }) { onFloor(floor.crewId, false) }
                     SettingsDivider(g)
                 }
-                games.games.forEachIndexed { index, game ->
-                    key(game.face.gameId) {
+                order.forEachIndexed { index, gameId ->
+                    key(gameId) {
                         if (index > 0) SettingsDivider(g)
-                        CrewSolvedRow(game, crew.people, onOpen = if (game.open) ({ onSolved(game.face.gameId, game.completedAt) }) else null) {
-                            if (game.canRemovePuzzle) PuzzleWayOut(game, enabled = !model.isBusy) { model.ask(it) }
+                        val game = known.firstOrNull { it.face.gameId == gameId }
+                        val place = Place.Puzzle(gameId)
+                        // Taken out, and its row says so until the page moves.
+                        if (game == null) PlaceTurned(places, place, heights.of(place, 64.dp), hasPaper = false, modifier = Modifier.padding(start = 4.dp))
+                        else Says(places, place, Modifier.fillMaxWidth().then(heights.measured(place))) {
+                            CrewSolvedRow(game, crew.people, onOpen = if (game.open) ({ onSolved(game.face.gameId, game.completedAt) }) else null) {
+                                if (game.canRemovePuzzle) PuzzleWayOut(game, enabled = !model.isBusy) { model.ask(it) }
+                            }
                         }
                     }
                 }
                 if (games.nextBefore != null) {
                     SettingsDivider(g)
-                    CrewOtherButton(Copy.crews.page.together.more, enabled = !model.isBusy) { scope.launch { model.older() } }
+                    Says(places, Place.Older(crew.crewId), Modifier.fillMaxWidth()) {
+                        CrewOtherButton(Copy.crews.page.together.more, enabled = !model.isBusy) { scope.launch { model.older() } }
+                    }
                 }
             }
         }
-    }
+    } }
 }
 
 /** A puzzle Slop is making for the crew, and the way into its waiting room. */
@@ -470,7 +497,7 @@ private fun CrewHead(
             fontSize = if (name.length > 48) 20.sp else if (name.length > 22) 22.sp else 28.sp,
             lineHeight = if (name.length > 48) 26.sp else if (name.length > 22) 28.sp else 34.sp,
             fontWeight = FontWeight.Bold, color = ground.tokens.ink.toColor(), textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.semantics { heading() }.pageTitle(model.places),
         )
         CrewWords.pageLine(crew, model.you, chairsAreNamed)?.let {
             Text(it, fontSize = 15.sp, lineHeight = 20.sp, color = CrewColors.quiet(ground), textAlign = TextAlign.Center)
@@ -483,7 +510,9 @@ private fun CrewHead(
         }
         Column(Modifier.padding(top = 12.dp)) {
             when {
-                on != null -> CrewMainButton(on.enterTitle, enabled = !model.isBusy) { onEnter(on) }
+                on != null -> Says(model.places, Place.Puzzle(on.face.gameId), Modifier.fillMaxWidth()) {
+                    CrewMainButton(on.enterTitle, enabled = !model.isBusy) { onEnter(on) }
+                }
                 // Alone, the link is the next thing to do, and a puzzle can wait there for whoever comes.
                 crew.people.size < 2 -> {
                     if (onShare != null) CrewMainButton(Copy.crews.settings.shareLink, enabled = !model.isBusy, onClick = onShare)
@@ -536,7 +565,7 @@ private fun InvitationsSwitch(model: CrewPageModel, g: SettingsGround, notificat
         else -> null
     }
     SettingsGroup(g, footer = footer) {
-        Row(
+        Says(model.places, Place.Invitations(model.crewId), Modifier.fillMaxWidth()) { Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
@@ -546,7 +575,7 @@ private fun InvitationsSwitch(model: CrewPageModel, g: SettingsGround, notificat
         ) {
             Text(Copy.crews.settings.invitations, fontSize = 17.sp, lineHeight = 22.sp, color = g.ink, modifier = Modifier.weight(1f))
             Switch(checked = model.invitationsAreOn, onCheckedChange = null)
-        }
+        } }
         if (turnOn != null) {
             SettingsDivider(g)
             SettingsRow(g, turnOn) {

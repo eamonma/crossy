@@ -48,6 +48,7 @@ import crossy.protocol.ClientPuzzle
 import crossy.protocol.Participant
 import crossy.protocol.RoomCrew
 import crossy.ui.AppSheet
+import crossy.ui.RoomNoticeModel
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
 import crossy.ui.toColor
@@ -70,9 +71,9 @@ class CrewFinishRoom(
     fun of(crew: RoomCrew?): CrewFinishRoom = if (crew == room.crew) this else CrewFinishRoom(crews, gameId, title, room.copy(crew = crew), onNext, onCrew)
 
     /** Inviting a crew while the puzzle is being solved. */
-    internal fun inviting(puzzle: ClientPuzzle, scope: CoroutineScope, people: () -> List<Participant>, isOver: () -> Boolean, say: (String) -> Unit) = CrewInviteModel(
+    internal fun inviting(puzzle: ClientPuzzle, scope: CoroutineScope, people: () -> List<Participant>, isOver: () -> Boolean, notice: RoomNoticeModel) = CrewInviteModel(
         crews, CrewPuzzle(gameId, CrewWords.puzzle(title, cols = puzzle.cols, rows = puzzle.rows)), room.crew, scope,
-        people = { people().map { RoomPerson(it.userId, it.role) } }, isOver, say,
+        people = { people().map { RoomPerson(it.userId, it.role) } }, isOver, notice,
     )
 
     fun finished(completedAt: String?, participants: List<Participant>, puzzle: ClientPuzzle): FinishedRoom? = completedAt?.let {

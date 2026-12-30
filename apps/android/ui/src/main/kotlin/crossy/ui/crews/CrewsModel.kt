@@ -46,6 +46,8 @@ import crossy.protocol.WaitingInvitation
 import crossy.ui.copy.Copy
 import crossy.ui.floor.CrewFloorModel
 import crossy.ui.floor.CrewHockey
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -104,23 +106,6 @@ sealed interface NotificationReason {
     data object Invited : NotificationReason
 }
 
-/** One line said after a press whose own control has gone. [undo] is the invitation Undo brings back, and [added] the
- *  puzzle it takes out of its crew. */
-data class CrewMessage(val text: String, val undo: String? = null, val added: Added? = null) {
-    /** A puzzle the reader has just added to a crew. */
-    data class Added(val puzzle: CrewPuzzle, val crewId: String)
-
-    val hasUndo: Boolean get() = undo != null || added != null
-
-    /** How long each kind stands, the website's own times for the same words. */
-    enum class Stands(val ms: Long) {
-        DONE(2_000),
-        NEWS(3_200),
-        WHY_NOT(4_000),
-        UNDO(6_000),
-    }
-}
-
 /** Where the person is, as the app's shell knows it. */
 sealed interface CrewsScreen {
     /** A name that tells one screen from another, for the timing. */
@@ -162,10 +147,10 @@ class CrewsModel(
     private val shelf: CrewsShelf = CrewsShelf.InMemory(),
     private val now: () -> Long = System::currentTimeMillis,
     private val lessMotion: () -> Boolean = { false },
-    /** How long a line that stands this many milliseconds stands for whoever is reading now. */
-    private val messageFor: (Long) -> Long = { it },
-    /** How long a leaving can be undone, for whoever is reading now. */
-    undoLeavingFor: () -> Long = { UNDO_LEAVING_MS },
+    /** How long something to press, meant to stand for so many milliseconds, stands for whoever is reading now. */
+    stands: (Long) -> Long = { it },
+    /** Tells a screen reader what a press came to. */
+    private val announce: (String) -> Unit = {},
     /** Where what was waiting for its Undo is sent from. It has to outlive the screens, and nothing else runs there. */
     private val farewells: CoroutineScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])),
     /** Air hockey on this phone, for whoever is signed in. */
@@ -176,6 +161,9 @@ class CrewsModel(
         data class Ready(val crews: List<Crew>) : Crews
         data object Failed : Crews
     }
+
+    /** Where what a press came to is said. */
+    val places = Places(scope, stands, announce)
 
     // MARK: What the screens read
 
@@ -195,6 +183,10 @@ class CrewsModel(
             else -> all
         }
 
+    /** The crews as [crews] has them, and one just left where it was among them. */
+    internal val withLeft: List<String>
+        get() = (all as? Crews.Ready)?.crews.orEmpty().map { it.crewId }.filter { id -> id !in leavings.hidden || left.any { it.crewId == id } }
+
     /** Where things go on the screen the person is on. Null until the first answer. */
     var placement by mutableStateOf<Placement?>(null)
         private set
@@ -213,9 +205,6 @@ class CrewsModel(
         private set
     var notices by mutableStateOf<List<CrewNotice>>(emptyList())
         private set
-    var message by mutableStateOf<CrewMessage?>(null)
-        private set
-
     /** The invitations with a press out. */
     var busy by mutableStateOf<Set<String>>(emptySet())
         private set
@@ -231,7 +220,7 @@ class CrewsModel(
     var blanks by mutableStateOf<Int?>(null)
         private set
 
-    /** The crews just left, each with a line and a while to undo it. */
+    /** The crews just left, while leaving one can still be undone. */
     val left: List<CrewLeft> get() = leavings.lines
 
     /** Puzzles the reader has taken out of a crew since the app opened, by game. Nothing adds one again but a press
@@ -248,9 +237,10 @@ class CrewsModel(
 
     private var isBeingDeleted = false
     private val leavings = CrewLeavings(
-        scope, farewells, undoLeavingFor,
+        scope, farewells, { stands(Places.UNDO_MS) },
         tell = { if (isBeingDeleted) CrewsAnswer.Failed(CrewsFailure(CrewsFailure.Why.Unknown)) else server.leave(it) },
         onTold = ::toldOf,
+        onOver = { places.finish(Place.Crew(it)) },
         onHidden = {
             settle()
             // What is on screen is ahead of the list the server last sent.
@@ -283,8 +273,8 @@ class CrewsModel(
     /** The app is in front. */
     private var front = false
 
-    /** Something to say that came while the app was behind another. */
-    private var owed: String? = null
+    /** What there is to say that came while the app was behind another, the last for each place. */
+    private val owed = LinkedHashMap<Place, Pair<String, Boolean>>()
     private var undone: String? = null
 
     /** Ended cards put away with Done, which the list may still hold for a moment. */
@@ -294,7 +284,6 @@ class CrewsModel(
     private val marked = HashSet<String>()
     private var tick: Job? = null
     private var held: Job? = null
-    private var quiet: Job? = null
 
     /** Counts the reads of the crews, so an old answer never lands over a newer one. */
     private var reading = 0
@@ -334,7 +323,6 @@ class CrewsModel(
     fun forget() {
         tick?.cancel()
         held?.cancel()
-        quiet?.cancel()
         held = null
         // The app is where it was, whoever is signed in.
         timing = InvitationTiming()
@@ -349,7 +337,6 @@ class CrewsModel(
         home = null
         rows = emptyMap()
         notices = emptyList()
-        message = null
         busy = emptySet()
         list = null
         finish = null
@@ -359,12 +346,13 @@ class CrewsModel(
         hidesCard = false
         answeredNotifications = false
         blanks = null
-        owed = null
+        owed.clear()
         reading += 1
         floors.clear()
         roomLine = null
         takenOut = emptySet()
         leavings.forget()
+        places.forget()
         isBeingDeleted = false
     }
 
@@ -381,10 +369,11 @@ class CrewsModel(
     fun inFront(front: Boolean) {
         this.front = front
         if (front) {
-            owed?.let { say(it) }
-            owed = null
+            for ((place, said) in owed.toMap()) say(said.first, place, isFailure = said.second)
+            owed.clear()
         } else {
             leavings.sendAll()
+            places.appLeaves()
         }
         feed(InvitationTiming.Input.InFront(front))
         if (front && isOn) scope.launch { reload() }
@@ -497,7 +486,6 @@ class CrewsModel(
 
     /** To the page of a crew that is not made yet, where its name and its link are. */
     fun newCrew() {
-        message = null
         newCrew.forget()
         onGo(CrewDestination.CrewPage(NEW_CREW))
     }
@@ -525,12 +513,12 @@ class CrewsModel(
     /** Into a crew's puzzle from the crew's picture on Rooms, with no invitation where the reader has no
      *  seat yet. */
     suspend fun enter(puzzle: CrewPuzzleOn, crewId: String) {
-        message = null
+        places.again(Place.Crew(crewId))
         if (puzzle.inRoom) return onGo(CrewDestination.Room(puzzle.face.gameId))
         when (val answer = port.joinPuzzle(puzzle.face.gameId, crewId)) {
             is CrewsAnswer.Got -> onGo(CrewDestination.Room(answer.value))
             is CrewsAnswer.Failed -> {
-                say(whyNotIn(answer.failure))
+                say(whyNotIn(answer.failure), Place.Crew(crewId), isFailure = true)
                 reload()
             }
         }
@@ -539,12 +527,12 @@ class CrewsModel(
     /** Into the waiting room of a puzzle being made for a crew, from the crew's picture on Rooms, or into the
      *  puzzle's room when the puzzle has landed since. */
     suspend fun enter(making: CrewMaking, crewId: String) {
-        message = null
+        places.again(Place.Crew(crewId))
         if (making.inRoom) return onGo(CrewDestination.WaitingRoom(making.waitingRoomId))
         when (val answer = port.joinMaking(making.waitingRoomId, crewId)) {
             is CrewsAnswer.Got -> onGo(CrewDestination.of(answer.value))
             is CrewsAnswer.Failed -> {
-                say(whyNotIn(answer.failure))
+                say(whyNotIn(answer.failure), Place.Crew(crewId), isFailure = true)
                 reload()
             }
         }
@@ -568,7 +556,7 @@ class CrewsModel(
     }
 
     /** How long inviting a crew can be undone: as long as leaving one. */
-    internal val undoFor: () -> Long = undoLeavingFor
+    internal val undoFor: () -> Long = { stands(Places.UNDO_MS) }
 
     /** Something whose time to undo has passed. The request is out when this returns, before the app can be stopped. */
     internal fun farewell(work: suspend () -> Unit) {
@@ -580,13 +568,20 @@ class CrewsModel(
     /** Leave a crew, with a while to undo it. */
     fun leave(crew: Crew, link: CrewLink?) {
         if (newCrew.crew?.crewId == crew.crewId) newCrew.forget()
-        leavings.leave(CrewLeft(crew.crewId, CrewWords.name(crew.brief, you), link?.address?.substringAfterLast('/')))
+        val called = CrewWords.name(crew.brief, you)
+        leavings.leave(CrewLeft(crew.crewId, called, link?.address?.substringAfterLast('/')))
+        // Its picture on Rooms says so, for as long as leaving can be undone.
+        places.post(
+            Copy.crews.said.left(crew = called), Place.Crew(crew.crewId), time = Places.Time.Owners { leavings.hold(crew.crewId, it) }, leavesRoom = true,
+            // Swiped away. Where the server has been told already, nothing is left to say.
+            gone = { if (left.any { it.crewId == crew.crewId }) leavings.send(crew.crewId) },
+        ) { stay(crew.crewId) }
     }
 
-    /** Undo was pressed on the line. */
-    fun stay(crewId: String) {
+    /** Undo was pressed. The picture is back, which says it to whoever sees. */
+    private fun stay(crewId: String) {
         val called = left.firstOrNull { it.crewId == crewId }?.called ?: return
-        if (leavings.undo(crewId)) say(Copy.crews.said.stayed(crew = called), CrewMessage.Stands.NEWS)
+        if (leavings.undo(crewId)) announce(Copy.crews.said.stayed(crew = called))
     }
 
     /** Whoever has just left this crew and comes to its page has thought again. */
@@ -596,12 +591,6 @@ class CrewsModel(
 
     /** The same for whoever opens a crew's link. */
     fun comesBackBy(link: CrewToken) = leavings.undoBy(link)
-
-    /** A finger or the keyboard is on the line, or has gone from it. */
-    fun hold(crewId: String, isHeld: Boolean) = leavings.hold(crewId, isHeld)
-
-    /** The line was swiped away. */
-    fun putAway(crewId: String) = leavings.send(crewId)
 
     /** Before signing out, while there is still somebody to say it for. */
     fun sendLeavings() {
@@ -625,12 +614,12 @@ class CrewsModel(
             list = list?.outside(setOf(crew.crewId))
             return
         }
-        sayInFront(Copy.crews.error.notLeft(crew = crew.called))
+        sayInFront(Copy.crews.error.notLeft(crew = crew.called), Place.Crew(crew.crewId), isFailure = true)
     }
 
     /** Said now, or when the app is in front again. */
-    internal fun sayInFront(sentence: String) {
-        if (front) say(sentence) else owed = sentence
+    internal fun sayInFront(sentence: String, at: Place = Place.Heading, isFailure: Boolean = false) {
+        if (front) say(sentence, at, isFailure) else owed[at] = sentence to isFailure
     }
 
     // MARK: - Answering
@@ -643,7 +632,6 @@ class CrewsModel(
     /** Show an invitation by its id, from a notification: on Rooms, where it waits for an answer or says what
      *  became of it. */
     suspend fun open(id: String) {
-        message = null
         hasCrews()
         onShowInvitations()
         when (val read = port.invitations(null)) {
@@ -654,12 +642,12 @@ class CrewsModel(
                     // They said Not now, and want to see the invitation after all.
                     undo(id)
                 } else if (!listed.names(id)) {
-                    say(Copy.crews.error.withdrawn)
+                    say(Copy.crews.error.withdrawn, isFailure = true)
                 }
             }
             // No list at all is what somebody has whom nobody is asking into anything.
             is CrewsAnswer.Failed ->
-                say(if (read.failure.why == CrewsFailure.Why.NotOpen) Copy.crews.error.withdrawn else CrewWords.whyNot(read.failure))
+                say(if (read.failure.why == CrewsFailure.Why.NotOpen) Copy.crews.error.withdrawn else CrewWords.whyNot(read.failure), isFailure = true)
         }
     }
 
@@ -668,8 +656,9 @@ class CrewsModel(
     suspend fun join(id: String, fromNotification: Boolean = false): CrewDestination? {
         if (id in busy) return null
         if (fromNotification) hasCrews()
+        val pressed = placeOf(id)
+        places.again(pressed)
         busy = busy + id
-        message = null
         if (rows[id]?.invitation?.subject is Invitation.ToCrew) leavings.sendNow()
         feed(InvitationTiming.Input.Acting)
         val answer = port.joinInvitation(id)
@@ -679,7 +668,8 @@ class CrewsModel(
         feed(InvitationTiming.Input.Acted)
         val to = when (answer) {
             is CrewsAnswer.Failed -> {
-                say(whyNotIn(answer.failure))
+                // The card may turn out to be over, and says this first.
+                say(whyNotIn(answer.failure), if (fromNotification) Place.Heading else pressed, isFailure = true)
                 if (fromNotification) onShowInvitations()
                 return null
             }
@@ -703,16 +693,25 @@ class CrewsModel(
         return to
     }
 
-    /** Not now: kept below the rooms, and nobody is told. */
-    suspend fun notNow(id: String) {
-        say(CrewMessage(Copy.crews.said.passed, undo = id), CrewMessage.Stands.UNDO)
-        answer(id, InvitationMark.PASSED) { it.passing(id, now()) }
+    /** Where an invitation stands as it is pressed: on its card, or further down among those put off. At a finish it goes
+     *  on with the finish, and the room says what came of it. */
+    private fun placeOf(id: String): Place = when {
+        screen is CrewsScreen.Room -> Place.Heading
+        rows[id] is CrewInvitation.Passed -> Place.Passed(id)
+        else -> Place.Invitation(id)
     }
 
-    suspend fun undo(id: String) {
-        message = null
+    /** Not now: kept below the rooms, and nobody is told. */
+    suspend fun notNow(id: String) {
+        val place = placeOf(id)
+        places.post(Copy.crews.said.passed, place, leavesRoom = true) { scope.launch { undo(id, place) } }
+        answer(id, InvitationMark.PASSED, place) { it.passing(id, now()) }
+    }
+
+    /** Undo was pressed where that was said, or the invitation in a notification that had been put off. */
+    suspend fun undo(id: String, at: Place = Place.Heading) {
         undone = id
-        answer(id, InvitationMark.WAITING) { it.waitingAgain(id) }
+        answer(id, InvitationMark.WAITING, at) { it.waitingAgain(id) }
     }
 
     /** The banner's cross, for each invitation it stood for. */
@@ -729,21 +728,30 @@ class CrewsModel(
 
     /** Answer something Rooms says once about a crew. */
     suspend fun answer(notice: CrewNotice, keepShowing: Boolean) {
-        message = null
         feed(InvitationTiming.Input.Acting)
+        val before = list
         change { it.copy(notices = it.notices - notice) }
         val body = if (keepShowing) CrewMeRequest.invitations(on = true) else CrewMeRequest.seen(notice.kind)
         val answer = port.updateMe(notice.crewId, body)
-        if (answer is CrewsAnswer.Failed) say(CrewWords.whyNot(answer.failure))
+        if (answer is CrewsAnswer.Failed) {
+            // The card is there again, and says why.
+            before?.let(::show)
+            say(CrewWords.whyNot(answer.failure), Place.Notice(notice.id), isFailure = true)
+        }
         feed(InvitationTiming.Input.Acted)
         reload()
     }
 
-    private suspend fun answer(id: String, mark: InvitationMark, body: (Invitations) -> Invitations) {
+    private suspend fun answer(id: String, mark: InvitationMark, at: Place, body: (Invitations) -> Invitations) {
         feed(InvitationTiming.Input.Acting)
+        val before = list
         change(body)
         val answer = port.mark(id, mark)
-        if (answer is CrewsAnswer.Failed) say(CrewWords.whyNot(answer.failure))
+        if (answer is CrewsAnswer.Failed) {
+            // As it was, with why.
+            before?.let(::show)
+            say(CrewWords.whyNot(answer.failure), at, isFailure = true)
+        }
         // Right or wrong, the server has the last word.
         feed(InvitationTiming.Input.Acted)
     }
@@ -755,28 +763,12 @@ class CrewsModel(
 
     // MARK: - Saying
 
-    /** The newest line takes the place of the one before, wherever either was said from. */
-    fun say(text: String, stands: CrewMessage.Stands = CrewMessage.Stands.WHY_NOT) = say(CrewMessage(text), stands)
+    /** Say what a press came to, in its place. With none, in the heading of the page the person is on. */
+    fun say(text: String, at: Place = Place.Heading, isFailure: Boolean = false, leavesRoom: Boolean = false, undo: (() -> Unit)? = null) =
+        places.post(text, at, isFailure, leavesRoom = leavesRoom, undo = undo)
 
-    internal fun say(next: CrewMessage) = say(next, if (next.hasUndo) CrewMessage.Stands.UNDO else CrewMessage.Stands.WHY_NOT)
-
-    internal fun dismissMessage() {
-        message = null
-    }
-
-    private fun say(next: CrewMessage, stands: CrewMessage.Stands) {
-        message = next
-        quiet?.cancel()
-        quiet = scope.launch {
-            delay(messageFor(stands.ms))
-            message = null
-        }
-    }
-
-    /** Another press on a crew's page: what the last one came to is over. A line with Undo is not. */
-    fun hush() {
-        if (message?.hasUndo != true) message = null
-    }
+    /** What a press came to where the page itself shows it, for a screen reader. */
+    internal fun tell(text: String) = announce(text)
 
     // MARK: - Asking
 

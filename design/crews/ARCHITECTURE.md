@@ -455,8 +455,8 @@ to invite, no link and nothing to leave. Making a crew at a finish has people in
 {crew}." stands with Undo. The time starts again when the pointer or the keyboard leaves the line. Undo
 sends nothing, so it brings back what a leave and a rejoin would lose: the colour, how long somebody has
 been in the crew, who can remove people, and a crew of one, which would have ended. Opening the crew's
-page or its link meanwhile is Undo too. Each crew that is left has a line and a time of its own. On an
-iPhone the line is on the crew's picture on Rooms, whose space stays until the page is moved.
+page or its link meanwhile is Undo too. Each crew that is left has a line and a time of its own. In the
+phone apps the line is on the crew's picture on Rooms, whose space stays until the page is moved.
 
 - The app sends at once when it may not be there later: the page is hidden or closed, or the reader signs
   out. It also sends before the reader joins or makes a crew, or the limit of twenty would count a crew
@@ -546,7 +546,7 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
 - **How it turns, tips and goes home** is `PUZZLE-IN-HAND.md`'s, for every platform. The iPhone and the web do all
   of it, and Android is to follow.
 - **Air hockey is played on it** (`AIR-HOCKEY.md`), with its glass as the puck and an animal at the far end. The
-  iPhone and Android have that.
+  iPhone, Android and the web (`hockey/`) have that.
 - **Its back is the evening as a record** (`back/`, `LONG-PLAYER.md`): one line winding in, every square in the order it
   was placed, in the colour of whoever placed it, and who was there round it. It is baked in a worker as the puzzle leaves
   the floor, and is the clay alone until that is done.

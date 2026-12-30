@@ -26,7 +26,7 @@ import java.io.IOException
 
 /** Answers a string resource with its name (`join_error_not_found`): :app's JVM tests have no
  *  Resources and no English, and a mapping test needs neither. */
-private object KeyNames : CopyResolver {
+internal object KeyNames : CopyResolver {
     private val names: Map<Int, String> = R.string::class.java.fields.associate { it.getInt(null) to it.name }
 
     override fun string(id: Int): String = names.getValue(id)

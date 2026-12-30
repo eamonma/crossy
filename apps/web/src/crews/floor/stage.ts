@@ -20,6 +20,11 @@ import { loadFigure, spotOn } from "./figures";
 import { HIGH, MIDDLE } from "./glass";
 import { Glow } from "./glow";
 import { edgesOf } from "./ground";
+import type { DoorTold } from "./hockey/door";
+import type { GameTold } from "./hockey/game";
+import { evened } from "./hockey/light";
+import { Rinkside } from "./hockey/rinkside";
+import type { HockeyEvents } from "./hockey/rinkside";
 import { frontHalf, lifted, shareOf } from "./lift";
 import type { Hand } from "./lift";
 import { poseOf, sunk } from "./lying";
@@ -71,7 +76,7 @@ export interface Looking {
 /** What pressing on would do. */
 export type Pressing = "opens" | "closed";
 
-export interface StageEvents {
+export interface StageEvents extends HockeyEvents {
   look(looking: Looking): void;
   /** Closer in than all of it, or back. */
   near(near: boolean): void;
@@ -102,8 +107,11 @@ interface Grip {
   vy: number;
   last: number;
   moved: boolean;
-  readonly on: "crystal" | "table" | "bell" | "floor" | "hand" | "off";
+  readonly on:
+    "crystal" | "table" | "bell" | "floor" | "hand" | "off" | "mallet";
 }
+/** Seconds by the clock that nothing stops. */
+const clock = (): number => performance.now() / 1000;
 
 /** Pixels a finger goes before it is a drag and not a press, and the longest a press is, in milliseconds. */
 const DRAG_PX = 7;
@@ -150,6 +158,9 @@ export class Stage {
   private readonly top = new Tabletop();
   private readonly rim = new Rim(this.world, this.view, this.top);
   private readonly bell: Bell;
+  /** How much of it is there: none while the rink is up. */
+  private bellHere = 1;
+  readonly hockey: Rinkside;
   private readonly sound: Sound;
   private readonly painter: Painter;
   private readonly canvas: HTMLCanvasElement;
@@ -218,7 +229,94 @@ export class Stage {
     this.bell = new Bell(sound);
     this.teaches = teaches;
     this.world.still = still;
+    this.hockey = new Rinkside(
+      {
+        ...{ view: this.view, world: this.world, crystal: this.crystal },
+        chairs: () => this.chairs,
+        sizes: () => this.sizes(),
+        table: () => this.tableSizes,
+        isQuiet: () =>
+          this.playing === null &&
+          this.top.up < 0.02 &&
+          !this.rim.turned &&
+          !this.pinch,
+        picture: () => this.playing?.picture ?? 0,
+        canStand: (kind) => this.painter.has(kind),
+      },
+      this.canvas,
+      events,
+      (told) => this.hearsHockey(told),
+      () => this.wake(),
+      () => this.clears(),
+    );
+    this.hockey.faces(full);
     this.listen();
+    // Over the buttons too, the page keeps still.
+    host.addEventListener(
+      "wheel",
+      (e) => {
+        if (this.hockey.isOn) e.preventDefault();
+      },
+      { signal: this.off.signal, passive: false },
+    );
+  }
+
+  // Air hockey (hockey/)
+
+  /** Whether there is any at this table, and whether its mallets have been found. */
+  setHockey(isOn: boolean, isOut: boolean): void {
+    this.hockey.open(isOn, isOut);
+    // What it is drawn with is made while nothing is asked of the page, and not at the first flick.
+    if (isOn)
+      setTimeout(() => {
+        if (!this.off.signal.aborted) this.painter.readies();
+      }, 900);
+  }
+  /** The rink is what they came for. */
+  playHockey(): void {
+    this.hockey.ask();
+  }
+  private hearsHockey(told: DoorTold | GameTold): void {
+    switch (told.what) {
+      case "hit":
+        return this.sound.puck(told.force * (told.side === "near" ? 1 : 0.7));
+      case "wall":
+        return this.sound.rink(told.force, told.side);
+      case "post":
+        return this.sound.post(told.force);
+      case "goal":
+        return this.sound.goal();
+      case "over":
+        return this.sound.rink(0.2, 0);
+      case "gone":
+        this.top.lies();
+        return this.sound.thud(0.4);
+    }
+  }
+  /** Nothing else is going on once the rink comes up. */
+  private clears(): void {
+    this.arrived();
+    if (this.playing !== null) this.events.playing(false);
+    this.playing = null;
+    this.grips.clear();
+    this.pinch = null;
+    this.crystal.drop();
+    this.bell.pressed = false;
+    this.rim.letGo(0);
+    this.push.end();
+    this.tilt.level();
+    if (this.world.up !== null) this.world.putDown();
+    this.canvas.style.cursor = "";
+  }
+  /** The table's radius with everything in sight, up and down. */
+  private get tableSizes(): { readonly up: number; readonly down: number } {
+    const { frame, whole, tableRoom } = this.view;
+    const { grain } = this.world;
+    const short = Math.min(frame.w, frame.h);
+    return {
+      up: this.top.raised(whole.s, short, tableRoom, grain),
+      down: this.top.down(whole.s, grain),
+    };
   }
 
   // What is laid, and what it is all painted with
@@ -230,6 +328,7 @@ export class Stage {
     this.painter.lay(tiles, stones.length);
     this.edges = edgesOf(stones);
     this.view.refit(this.edges, this.world.grain);
+    this.hockey.play.door.replace();
     this.rests.clear();
     for (const kind of this.world.herd.animals.keys()) this.fetch(kind);
     if (first && this.world.newest !== null) {
@@ -260,6 +359,7 @@ export class Stage {
   setTable(chairs: readonly FloorChair[]): void {
     this.chairs = chairs;
     this.painter.setTable(chairs);
+    this.hockey.play.door.replace();
     this.wake();
   }
   setStill(still: boolean): void {
@@ -270,6 +370,7 @@ export class Stage {
   setFull(full: boolean): void {
     if (full === this.full) return;
     this.full = full;
+    this.hockey.faces(full);
     this.letEverythingGo();
     if (full) this.arrive();
     this.wake();
@@ -283,6 +384,7 @@ export class Stage {
     this.view.resize(frame, by);
     if (was.w !== frame.w || was.h !== frame.h)
       this.painter.resize(frame.w, frame.h, this.density);
+    this.hockey.play.refit();
     this.wake();
   }
   private get dark(): boolean {
@@ -570,6 +672,8 @@ export class Stage {
   private get tableRadius(): number {
     const { w, h } = this.view.frame;
     const { s } = this.view.cam;
+    const { game } = this.hockey.play;
+    if (game !== null) return game.table.radius;
     const gone = this.playing?.picture ?? 0;
     const own = this.top.radius(
       s,
@@ -603,11 +707,19 @@ export class Stage {
     return { x: w / 2, y: h * 0.52, r: r * swell };
   }
   private get tablePose(): Pose {
-    return { at: [0, 0, 0], q: LEVEL, k: this.tableRadius };
+    const sunk = this.hockey.play.game?.table.sunk ?? 0;
+    return { at: [0, 0, -sunk], q: LEVEL, k: this.tableRadius };
   }
   /** Where the crystal lies, whatever it is doing. */
   private lies(sizes = this.sizes()): Pose {
     const { crystal } = this;
+    const glass = this.hockey.play.game?.glass;
+    if (glass !== undefined)
+      return {
+        at: [glass.x, -glass.y, glass.z + UNDER_GLASS],
+        q: LEVEL,
+        k: glass.size,
+      };
     return {
       at: [crystal.x, -crystal.y, crystal.z + UNDER_GLASS],
       q: LEVEL,
@@ -636,15 +748,32 @@ export class Stage {
     on("pointermove", (e) => this.moves(e));
     on("pointerup", (e) => this.goes(e, true));
     on("pointercancel", (e) => this.goes(e, false));
-    on("pointerleave", () => {
+    on("pointerleave", (e) => {
       if (this.top.noticed) this.wake();
       this.top.noticed = false;
+      if (e.pointerType === "mouse") this.hockey.leaves();
     });
     on("contextmenu", (e) => e.preventDefault());
     on("wheel", (e) => this.wheels(e));
-    canvas.addEventListener("webglcontextlost", () => this.events.lost(), {
-      signal,
-    });
+    canvas.addEventListener(
+      "webglcontextlost",
+      () => {
+        this.hockey.stop();
+        this.events.lost();
+      },
+      { signal },
+    );
+    // Nobody looks at it, or the page may be gone from here on.
+    const stops = (): void => this.hockey.stop();
+    window.addEventListener("blur", stops, { signal });
+    window.addEventListener("pagehide", stops, { signal });
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        if (document.visibilityState === "hidden") stops();
+      },
+      { signal },
+    );
   }
   private point(e: { clientX: number; clientY: number }): [number, number] {
     const box = this.canvas.getBoundingClientRect();
@@ -688,7 +817,7 @@ export class Stage {
     return {
       at: [at.x, -at.y, -THICK],
       q: turn([1, 0, 0], -BELL_LEANS),
-      k: r / s,
+      k: (r / s) * this.bellHere,
     };
   }
   private onBell(x: number, y: number): boolean {
@@ -728,6 +857,10 @@ export class Stage {
   /** What this point of the screen has hold of. The crystal is in the table's middle. */
   private whatIsAt(x: number, y: number): Grip["on"] {
     if (this.onBell(x, y)) return "bell";
+    // A mallet is there to be taken, whatever plays. The glass is taken first where it stands on that.
+    const { door } = this.hockey.play;
+    if (door.isMine(x, y) && (door.fence !== null || !this.onCrystal(x, y)))
+      return "mallet";
     if (this.world.up !== null) {
       const hand = this.hand;
       const far = Math.hypot(x - hand.x, y - hand.y);
@@ -741,8 +874,13 @@ export class Stage {
   private comes(e: PointerEvent): void {
     if (!this.full || e.button !== 0 || this.through !== null) return;
     this.sound.start();
-    this.canvas.setPointerCapture(e.pointerId);
     const [x, y] = this.point(e);
+    if (this.hockey.isOn) {
+      // A finger is the rink's wherever it goes. A mouse has no button to hold, and goes over the buttons as itself.
+      if (e.pointerType !== "mouse") this.canvas.setPointerCapture(e.pointerId);
+      return this.hockey.comes(e, x, y, clock());
+    }
+    this.canvas.setPointerCapture(e.pointerId);
     // What plays stops for a hand, which has then done what it came for.
     const stops = this.playing !== null && !this.playing.stopped;
     this.stopPlaying();
@@ -766,6 +904,7 @@ export class Stage {
     if (this.grips.size === 2) return this.pinches();
     if (this.pinch !== null) return;
     if (on === "bell") this.bell.pressed = true;
+    else if (on === "mallet") this.hockey.presses(e, x, y);
     else if (on === "table") {
       this.rim.take(x, y);
       this.tellNear();
@@ -778,6 +917,7 @@ export class Stage {
     } else if (on === "crystal") {
       const at = this.view.floorAt(x, y);
       this.crystal.grab(at.x, at.y);
+      this.hockey.play.door.flick.comes();
       this.canvas.style.cursor = "grabbing";
       if (this.crystal.home) {
         // Pressed in its place, the table under it answers at once.
@@ -791,6 +931,11 @@ export class Stage {
 
   private moves(e: PointerEvent): void {
     const [x, y] = this.point(e);
+    if (this.hockey.isOn) {
+      // Over a window that nobody is in it is on its way to another.
+      if (e.pointerType === "mouse" && !document.hasFocus()) return;
+      return this.hockey.moves(e, x, y, clock());
+    }
     const grip = this.grips.get(e.pointerId);
     if (grip === undefined) {
       if (e.pointerType === "mouse" && this.full) this.hovers(x, y);
@@ -823,8 +968,11 @@ export class Stage {
           this.top.noticed = false;
         }
         const at = this.view.floorAt(x, y);
+        this.hockey.play.door.flick.goes(x, y, e.timeStamp / 1000);
         return this.crystal.follow(at.x, at.y);
       }
+      case "mallet":
+        return this.hockey.takeUp(x, y);
       case "floor":
         if (this.view.near)
           this.view.look(
@@ -865,6 +1013,7 @@ export class Stage {
   }
 
   private goes(e: PointerEvent, itself: boolean): void {
+    if (this.hockey.isOn) return this.hockey.goes(e);
     const grip = this.grips.get(e.pointerId);
     if (grip === undefined) return;
     this.grips.delete(e.pointerId);
@@ -893,8 +1042,12 @@ export class Stage {
       case "off":
         if (tap) this.putBack();
         return;
+      case "mallet":
+        if (itself) this.hockey.takeUp(grip.x, grip.y, true);
+        else this.hockey.forgets();
+        return;
       case "crystal":
-        return this.leavesCrystal(grip, tap);
+        return this.leavesCrystal(grip, tap, e.timeStamp / 1000);
       case "floor":
         if (tap) this.presses(grip.x, grip.y);
     }
@@ -930,7 +1083,7 @@ export class Stage {
       this.lookAt(slab);
     }
   }
-  private leavesCrystal(grip: Grip, tap: boolean): void {
+  private leavesCrystal(grip: Grip, tap: boolean, when: number): void {
     const { crystal } = this;
     if (crystal.home) {
       // It never left: the table under it is up, or was and is put down again.
@@ -949,6 +1102,7 @@ export class Stage {
       return;
     }
     const { s } = this.view.cam;
+    this.hockey.play.door.letsGo(when);
     crystal.letGo(grip.vx / s, grip.vy / s, this.sizes());
   }
   private presses(x: number, y: number): void {
@@ -975,7 +1129,8 @@ export class Stage {
       this.wake();
     }
     if (on !== "floor") {
-      style.cursor = on === "off" ? "" : on === "bell" ? "pointer" : "grab";
+      const isPressed = on === "bell" || on === "mallet";
+      style.cursor = on === "off" ? "" : isPressed ? "pointer" : "grab";
       return;
     }
     const slab = this.under(x, y);
@@ -1013,6 +1168,7 @@ export class Stage {
     this.crystal.drop();
     if (this.crystal.home) this.top.raise(false);
     this.bell.pressed = false;
+    this.hockey.forgets();
     // The table is let go, and until it is home again the view keeps still.
     if (this.rim.turned) {
       this.rim.letGo(0);
@@ -1040,7 +1196,7 @@ export class Stage {
   private wheels(e: WheelEvent): void {
     if (!this.full) return;
     e.preventDefault();
-    if (this.through !== null) return;
+    if (this.through !== null || this.hockey.isOn) return;
     this.stopPlaying();
     this.arrived();
     this.wake();
@@ -1083,9 +1239,20 @@ export class Stage {
       now - this.wheel.last > 150
     )
       this.push.by = null;
+    clearTimeout(this.wakes);
     if (this.advance(clamp(ms / 1000, 0.001, 0.05)))
       this.raf = requestAnimationFrame((next) => this.tick(next));
+    else {
+      // Something stands that is to go down by itself, and nothing is drawn until then.
+      const { wakesAt } = this.hockey.play.door;
+      if (wakesAt !== null)
+        this.wakes = window.setTimeout(
+          () => this.wake(),
+          Math.max(0, wakesAt - clock()) * 1000 + 10,
+        );
+    }
   }
+  private wakes = 0;
   /** One late frame is anything; a run of them is a slow chip. */
   private keepUp(ms: number): void {
     this.slow =
@@ -1100,7 +1267,8 @@ export class Stage {
   /** Step everything by `dt` seconds and draw it. False once nothing moves. */
   advance(dt: number): boolean {
     const { world, view } = this;
-    let busy = false;
+    if (this.hockey.isOn) return this.playsOn(dt);
+    let busy = this.bellComes(dt, 1);
     if (this.arriving > 0) {
       this.arriving = Math.max(0, this.arriving - dt);
       busy = true;
@@ -1111,6 +1279,7 @@ export class Stage {
     world.covered = this.top.up > 0.02;
     busy = this.bell.step(dt, world.still) || busy;
     busy = this.crystal.step(dt, this.sizes()) || busy;
+    busy = this.hockey.step(dt, clock()) || busy;
     const up = world.up;
     if (up !== null) busy = this.tilt.step(dt, up.at, world.still) || busy;
     if (this.inGlass !== null) busy = this.stepBack(dt) || busy;
@@ -1135,6 +1304,28 @@ export class Stage {
     this.placePlate();
     this.drawn += 1;
     return busy;
+  }
+  /** One frame of it while the rink is up, or on its way: all else on the floor is still. */
+  private playsOn(dt: number): boolean {
+    const { world, view } = this;
+    let busy = this.bellComes(dt, 0);
+    busy = this.hockey.step(dt, clock()) || busy;
+    busy = this.bell.step(dt, world.still) || busy;
+    // It is over puzzle after puzzle, and is not to flicker with the colour of each.
+    busy = this.glow.step(dt, false, null, world.still) || busy;
+    world.covered = false;
+    world.scale = view.cam.s;
+    busy = world.step(dt) || busy;
+    this.paint();
+    this.placePlate();
+    this.drawn += 1;
+    return busy;
+  }
+  private bellComes(dt: number, here: number): boolean {
+    if (this.bellHere === here) return false;
+    const isThere = this.world.still || Math.abs(this.bellHere - here) < 0.01;
+    this.bellHere = isThere ? here : ease(this.bellHere, here, 14, dt);
+    return true;
   }
   /** Once the floor has come to rest its rim rocks a little, once, for whoever has not seen that it turns. */
   private hint(dt: number, moves: boolean): boolean {
@@ -1207,8 +1398,21 @@ export class Stage {
     const glass = this.held(low);
     const picture = playing?.picture ?? 0;
     const slabs: SlabNow[] = [];
+    const rink = this.full ? this.hockey.now() : null;
+    const { game } = this.hockey.play;
+    // Close up on the rink there are puzzles far out of view.
+    const seen =
+      game?.isUp === true
+        ? { w: (eye.w / 2 / cam.s) * 1.12, h: (eye.h / 2 / cam.s) * 1.12 }
+        : null;
     for (const slab of world.slabs) {
       if (slab.here < 0.01) continue;
+      if (
+        seen !== null &&
+        (Math.abs(slab.x - cam.x) - slab.w / 2 > seen.w ||
+          Math.abs(slab.y - cam.y) - slab.h / 2 > seen.h)
+      )
+        continue;
       if (slab === inGlass && up > 0) {
         if (up < GONE) slabs.push(this.onFoot(slab, glass, sizes));
         continue;
@@ -1232,20 +1436,22 @@ export class Stage {
       table: this.tablePose,
       turned: -world.table.turn,
       away: world.table.rocks ? 0 : Math.abs(world.table.turn),
-      bell: this.full
-        ? {
-            pose: this.bellPose,
-            down: this.bell.down,
-            rocks: this.bell.shivers,
-            sounds: this.bell.sounds,
-          }
-        : null,
+      bell:
+        this.full && this.bellHere > 0.01
+          ? {
+              pose: this.bellPose,
+              down: this.bell.down,
+              rocks: this.bell.shivers,
+              sounds: this.bell.sounds,
+            }
+          : null,
       gem: this.gem(low, glass, up, sizes),
       picture:
         picture > 0
           ? { on: picture, kind: this.star(), at: this.pictureAt() }
           : null,
       dim: 0.42 * up,
+      rink,
     });
   }
 
@@ -1253,6 +1459,9 @@ export class Stage {
   /** Nearly all of them lie as they lay a frame ago. */
   private poseNow(slab: Slab, up = 0, flip = 0): Pose {
     const { tiltX, tiltY, z, here } = slab;
+    // Under the ice they lie dead flat.
+    const { iced } = this.hockey.play;
+    if (iced > 0) return poseOf(slab, 0, 0, 1 - iced);
     if (tiltX !== 0 || tiltY !== 0 || z + up !== 0 || flip !== 0 || here !== 1)
       return poseOf(slab, up, flip);
     let rest = this.rests.get(slab);
@@ -1307,14 +1516,17 @@ export class Stage {
   private gem(low: Pose, pose: Pose, up: number, sizes: Sizes): GemNow {
     const slab = this.inGlass;
     const { glow, tilt } = this;
+    const { game, evened: even } = this.hockey.play;
     const strong =
       glow.strength *
-      (1 + glow.reach * 0.8) *
+      (1 + glow.reach * 0.8 + (game?.viewed ?? 0) * (this.dark ? 0.9 : 3)) *
+      (1 - even * 0.86) *
       (this.dark ? 1 : 0.42) *
       (1 - smooth(0, 0.45, up));
     return {
       pose,
       lies:
+        (pose.at[2] < -0.03 ? 0 : 1 - even) *
         (1 - smooth(0, 0.25, up)) *
         (1 - smooth(0.12, 0.5, this.crystal.z / Math.max(0.2, low.k))),
       holds:
@@ -1364,9 +1576,12 @@ export class Stage {
       z + Math.max(0.42, low.k * 0.55 + wide * all * 0.1),
       mix(Math.max(2.3, near), all, clamp(wide, 0, 1)),
     ] as const;
-    const strong = glow.strength * (1 - 0.72 * smooth(0, 0.8, up));
+    // Down under the ice it lights nothing.
+    const { game, evened: even } = this.hockey.play;
+    const strong =
+      glow.strength * (1 - 0.72 * smooth(0, 0.8, up)) * (1 - (game?.down ?? 0));
     const by = (k: number): V3 => times(glow.tone, k * strong);
-    return this.dark
+    const own: Light = this.dark
       ? {
           sun: SUN,
           sunCol: [0.17, 0.2, 0.29],
@@ -1385,10 +1600,12 @@ export class Stage {
           lamp,
           lampCol: by(mix(0.42, 0.34, wide)),
         };
+    return evened(own, even, this.dark);
   }
 
   private footOf(animal: Animal): V3 {
-    if (animal !== this.world.herd.rides) return [animal.x, -animal.y, 0.004];
+    if (animal !== this.world.herd.rides)
+      return [animal.x, -animal.y, 0.004 + animal.base];
     const size = this.crystal.size(this.sizes());
     return [
       this.crystal.x,
@@ -1400,6 +1617,7 @@ export class Stage {
     const { herd } = this.world;
     const wide = herd.width(this.view.cam.s);
     const table = this.tablePose;
+    const { game, door } = this.hockey.play;
     // One goes down with its puzzle.
     const sinks = (a: Animal): number =>
       this.world.table.away ? sunk(a.here) : 0;
@@ -1418,7 +1636,14 @@ export class Stage {
               high: a.high,
               lean: a.lean,
               squash: clamp(a.squash, -0.3, 0.3),
-              here: a.here * this.figuresHere * clear(a),
+              here:
+                a.here *
+                (game === null
+                  ? this.figuresHere * clear(a)
+                  : game.presence(a.kind)),
+              // Whoever plays is over its mallet, and under a glass that is nearer. What one carries is before it.
+              ...(game?.kind === a.kind && { near: 0.1, isBefore: true }),
+              ...(game === null && door.carries(a.kind) && { near: 0 }),
             },
           ],
     );
@@ -1444,7 +1669,10 @@ export class Stage {
   private placePlate(): void {
     const { plate } = this;
     const by =
-      this.full && this.playing === null && this.through === null
+      this.full &&
+      this.playing === null &&
+      this.through === null &&
+      !this.hockey.isOn
         ? this.byPlate()
         : null;
     plate.style.visibility = by === null ? "hidden" : "visible";
@@ -1527,8 +1755,10 @@ export class Stage {
   }
 
   dispose(): void {
+    this.hockey.stop();
     this.off.abort();
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.wakes);
     this.sound.close();
     this.baker.close();
     this.painter.dispose();

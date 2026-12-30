@@ -14,15 +14,18 @@ const SHRINKS = 0.1;
 /** How much lower one is for going, when so much of it is there. */
 export const sunk = (here: number): number => -SINKS * (1 - smooth(0, 1, here));
 
-/** `up` and `flip` are what else is done to it: how high it is thrown, and how far it has turned over. */
-export function poseOf(slab: Slab, up = 0, flip = 0): Pose {
+/**
+ * `up` and `flip` are what else is done to it: how high it is thrown, and how far it has turned over; and `loose` is how
+ * much of the way it was set by hand is still seen.
+ */
+export function poseOf(slab: Slab, up = 0, flip = 0, loose = 1): Pose {
   return {
     at: [slab.x, -slab.y, slab.z + up + sunk(slab.here)],
     q: after(
       turn([0, 0, 1], -slab.yaw),
       after(
-        turn([1, 0, 0], -(slab.tiltX + slab.levelX)),
-        turn([0, 1, 0], slab.tiltY + slab.levelY + flip),
+        turn([1, 0, 0], -(slab.tiltX + slab.levelX) * loose),
+        turn([0, 1, 0], (slab.tiltY + slab.levelY) * loose + flip),
       ),
     ),
     k: 1 - SHRINKS * (1 - smooth(0, 1, slab.here)),
