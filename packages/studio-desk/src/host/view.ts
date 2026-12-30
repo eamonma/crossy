@@ -1,7 +1,7 @@
 // An open puzzle as an app draws it: lists and words, worked out from the desk part by part.
 import { numberLookup, plainText, shownClue, warningId } from "@crossy/clues";
 import type { ClueWarning } from "@crossy/clues";
-import type { Warning } from "@crossy/studio";
+import type { Problem, Warning } from "@crossy/studio";
 import { fitWords } from "../fill/fits";
 import { fixText, noteOf } from "../fill/wording";
 import { otherWords, wordsLeft } from "../autofill/entries";
@@ -27,8 +27,15 @@ import {
   warningLine,
 } from "../panels/findings";
 import { costWords, fixCost } from "../panels/fixCost";
-import { stepsLeft } from "../panels/steps";
+import { firstStep, stepsLeft } from "../panels/steps";
+import type { StepId } from "../panels/steps";
+import { newThemeEntry } from "../panels/theme";
+import { placesFor } from "../panels/themePlaces";
+import type { InHand } from "../hand";
+import { joinList } from "../listJoin";
 import { Copy } from "@crossy/copy/studio";
+import { plain } from "@crossy/protocol";
+import { lettersOf } from "@crossy/studio";
 
 /** The warnings about the pattern alone. They change with the pattern, and typing must cost little. */
 const PATTERN: ReadonlySet<Warning["code"]> = new Set([
@@ -68,6 +75,8 @@ export function puzzleView({
 }: StudioState): object {
   const { slices, entries, numbers } = view;
   const { pattern, shape } = slices;
+  const findings = findingsOf(document, view);
+  const left = stepsLeft(document, view, findings);
   const record = (letters: string) => document.answers[letters]!;
   return {
     id,
@@ -115,15 +124,17 @@ export function puzzleView({
       entry: orNull(entries.findIndex((entry) => entry.letters === letters)),
       tooLong: letters.length > Math.max(shape.cols, shape.rows),
     })),
-    left: stepsLeft(document, view, findingsOf(document, view)),
+    left,
+    /** The step to open on, when nobody has chosen one. */
+    firstStep: firstStep(left),
     numbers,
     title: document.meta.title,
     byline: document.meta.byline,
     rules: document.rules,
     minScore: document.autofill.minScore,
     excluded: document.autofill.excluded,
-    pattern: findingsOf(document, view)
-      .warnings.filter(({ code }) => PATTERN.has(code))
+    pattern: findings.warnings
+      .filter(({ code }) => PATTERN.has(code))
       .map((warning) => ({
         code: warning.code,
         text: warningLine(warning),
@@ -141,6 +152,41 @@ export function puzzleView({
         ],
       })),
   };
+}
+
+/** What is in hand, and the entries it could go in as they are: by their place among the entries. */
+export const handView = (inHand: InHand, view: PuzzleView): object => ({
+  ...inHand,
+  places: placesFor(inHand.letters, view).map(({ entry }) =>
+    view.entries.indexOf(entry),
+  ),
+});
+
+/** Said of places, at most. */
+const PLACES = 3;
+/** What would become of what has been written so far, as a new theme entry. */
+export function writtenView(
+  written: string,
+  { document, view }: StudioState,
+): object {
+  const letters = lettersOf(plain(written));
+  const entry = newThemeEntry(document, written);
+  const { shape, pattern } = view.slices;
+  const { theme } = Copy.studioWords;
+  const says = (): string => {
+    if ("wrong" in entry) return entry.wrong;
+    if (letters.length > Math.max(shape.cols, shape.rows))
+      return theme.tooLongFor({ answer: letters });
+    // With no black squares yet it can go anywhere, and brings its own.
+    if (pattern.blocks.size === 0) return "";
+    const places = placesFor(letters, view).slice(0, PLACES);
+    return places.length === 0
+      ? theme.noPlace({ count: letters.length })
+      : theme.fitsAt({
+          entries: joinList(places.map(({ entry }) => nameOf(entry))),
+        });
+  };
+  return { letters: letters.length, can: !("wrong" in entry), says: says() };
 }
 const orNull = (index: number): number | null => (index < 0 ? null : index);
 
@@ -220,6 +266,23 @@ export const withoutOf = (
 ): readonly number[] | undefined =>
   entry.letters === null ? undefined : otherWords(view, entry).without;
 
+const ABOUT_CLUES: ReadonlySet<string> = new Set([
+  "CLUE_MISSING",
+  "CLUE_NOT_ACCEPTED",
+  "CLUE_REFERENCE_MISSING",
+  "ANSWER_FORM_GUESSED",
+  "REFERENCE_CHANGED",
+] satisfies (Problem | Warning)["code"][]);
+/** The step where it is put right. */
+const aboutOf = (code: (Problem | Warning)["code"]): StepId =>
+  code === "TITLE_MISSING"
+    ? "review"
+    : code === "THEME_ENTRY_NOT_IN_GRID"
+      ? "theme"
+      : ABOUT_CLUES.has(code)
+        ? "clues"
+        : "fill";
+
 export function reviewView(
   { document, view }: StudioState,
   ignored: ReadonlySet<string>,
@@ -243,6 +306,7 @@ export function reviewView(
         kind: isWrong(error) ? "error" : "toFinish",
         text: errorLine(error),
         advice: adviceFor(error) ?? null,
+        about: aboutOf(error.code),
         places: placesOf(error, view),
         ignored: false,
       }))
@@ -252,6 +316,7 @@ export function reviewView(
           kind: "warning",
           text: warningLine(warning),
           advice: null,
+          about: aboutOf(warning.code),
           places: placesOf(warning, view),
           ignored: ignored.has(nameOfWarning(warning)),
         })),
