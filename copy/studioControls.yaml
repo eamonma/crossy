@@ -207,6 +207,15 @@ messages:
   studioControls.symmetryOn:
     text: "Turn symmetry on"
     note: "Command. Each black square then takes its matching square with it, halfway round the grid."
+  studioControls.short.acceptAll:
+    text: "Accept all"
+    note: "Accept all suggestions, on a button beside how many squares autofill filled."
+  studioControls.short.clearAll:
+    text: "Clear all"
+    note: "Clear all suggestions, on a button beside how many squares autofill filled."
+  studioControls.short.longer:
+    text: "Keep going"
+    note: "Try autofill for longer, on a button beside how far autofill got."
   studioControls.short.symmetry:
     text: "Symmetry"
     note: "The symmetry switch in the toolbar. It is pressed while symmetry is on."

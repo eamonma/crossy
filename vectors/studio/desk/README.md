@@ -35,6 +35,7 @@ Steps, in order. A step has these, done in this order:
 
 - `press`: given to `press` as it is.
 - `way`: press the button with this label, beside what is said.
+- `written`: read what `written` says of this, a new theme entry a maker has begun to write.
 - `wait`: carry every message, and run the timers under a second, until there are no more. Without it the
   filler has not answered yet: that is how a script presses something while autofill works.
 - `then`: what `read` gives now, by part. An expected object constrains the fields it lists, and a list is

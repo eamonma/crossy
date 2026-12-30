@@ -115,6 +115,8 @@ export function runSays(
         : {
             text,
             news: true,
+            // Accepting the last of its words changes what it says, and not what it is.
+            of: state.result ?? state.trace,
             ...(on !== null && { way: { label: on, run: resume } }),
           };
     },

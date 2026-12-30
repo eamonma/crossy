@@ -2677,6 +2677,21 @@ export const studioControls = {
      */
     removeBlacks: "Remove black squares",
     /**
+     * Accept all
+     * Note: Accept all suggestions, on a button beside how many squares autofill filled.
+     */
+    acceptAll: "Accept all",
+    /**
+     * Clear all
+     * Note: Clear all suggestions, on a button beside how many squares autofill filled.
+     */
+    clearAll: "Clear all",
+    /**
+     * Keep going
+     * Note: Try autofill for longer, on a button beside how far autofill got.
+     */
+    longer: "Keep going",
+    /**
      * Symmetry
      * Note: The symmetry switch in the toolbar. It is pressed while symmetry is on.
      */
@@ -6097,6 +6112,11 @@ export const studioWords = {
           return "No empty entry has " + integer.format(args.count) + " letters. Move a black square to make one.";
       }
     },
+    /**
+     * Fits at {entries}.
+     * Note: Under the field for a new theme entry, as a word is typed. entries is up to three entries of its length, such as 17 Across and 52 Across.
+     */
+    fitsAt: (args: { entries: string }): string => "Fits at " + args.entries + ".",
     /**
      * {answer} is too long for this grid.
      * Note: A short message when a theme entry is picked up to be placed and the grid is neither as wide nor as tall as the entry is long.

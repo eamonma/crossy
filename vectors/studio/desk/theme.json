@@ -216,5 +216,61 @@
       { "press": { "do": "key", "key": "U" } },
       { "way": "Undo", "then": { "grid": ["CAT", "...", "..."], "says": [] } }
     ]
+  },
+  {
+    "name": "An entry in hand lists the places of its length with nothing of the maker's against it",
+    "given": { "grid": ["C..", "...", "#.."], "theme": ["cat", "dog"] },
+    "script": [
+      {
+        "press": { "do": "lift", "letters": "DOG" },
+        "then": { "hand": { "letters": "DOG", "places": [1, 4, 5] } }
+      },
+      {
+        "press": { "do": "command", "id": "hand.cancel" },
+        "then": { "hand": null }
+      }
+    ]
+  },
+  {
+    "name": "What has been written so far is told what would become of it as a theme entry",
+    "given": { "grid": ["CAT#", "....", "...."], "theme": ["cat"] },
+    "script": [
+      {
+        "written": "ab",
+        "then": {
+          "written": {
+            "letters": 2,
+            "can": false,
+            "says": "Use three letters or more."
+          }
+        }
+      },
+      {
+        "written": "Cat",
+        "then": {
+          "written": {
+            "letters": 3,
+            "can": false,
+            "says": "CAT is already a theme entry."
+          }
+        }
+      },
+      {
+        "written": "cartons",
+        "then": {
+          "written": {
+            "letters": 7,
+            "can": true,
+            "says": "CARTONS is too long for this grid."
+          }
+        }
+      },
+      {
+        "written": "tie",
+        "then": {
+          "written": { "letters": 3, "can": true, "says": "Fits at 3 Down." }
+        }
+      }
+    ]
   }
 ]

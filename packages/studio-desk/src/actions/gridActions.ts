@@ -240,6 +240,7 @@ export function gridActions({
     {
       id: "autofill.longer",
       title: words.tryLonger,
+      short: words.short.longer,
       group: "fill",
       target: "grid",
       applies: (context) => autofillIs(context).canGoOn,
@@ -456,6 +457,7 @@ export function gridActions({
     ...(["accept", "clear"] as const).map((type): DeskAction => ({
       id: type === "accept" ? "fill.acceptAll" : "fill.clearAll",
       title: type === "accept" ? words.acceptAll : words.clearAll,
+      short: type === "accept" ? words.short.acceptAll : words.short.clearAll,
       group: "fill",
       target: "grid",
       enabled: editable((_, { view }) =>
