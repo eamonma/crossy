@@ -40,6 +40,8 @@ const words = {
 let screen: Screen | null = null;
 const printed: string[] = [];
 beforeEach(() => {
+  // The page these tests run in says that it supports whatever it is asked.
+  vi.stubGlobal("CSS", { supports: () => false });
   printed.length = 0;
   window.localStorage.clear();
   Object.defineProperty(document, "fonts", {
@@ -92,6 +94,37 @@ describe("the browser's own Print command", () => {
     expect(tiles()).toBe("everyday");
     expect(document.querySelector(".print-root")).toBeNull();
     expect(document.documentElement.dataset["printing"]).toBeUndefined();
+  });
+});
+
+describe("where the browser keeps the edges of the paper for itself, as on an iPhone", () => {
+  it("one page is made for what is left of either paper, and the options show the same page", async () => {
+    vi.stubGlobal("CSS", {
+      supports: (name: string) => name === "-webkit-touch-callout",
+    });
+    screen = await show(
+      <>
+        <RoomPrint puzzle={puzzle} words={words} />
+        <PrintOptions
+          puzzle={puzzle}
+          words={words}
+          open
+          onOpenChange={() => {}}
+          returnTo={() => null}
+        />
+      </>,
+    );
+    const shown = document.querySelector("[role=img] .pp-sheet")!;
+    const copy = shown.cloneNode(true);
+    await screen.press("Print 1 sheet");
+    const pages = [...root().querySelectorAll(".print-paper")];
+    expect(pages.map((one) => one.getAttribute("data-paper"))).toEqual([
+      "inside",
+    ]);
+    expect(pages[0]!.firstElementChild!.isEqualNode(copy)).toBe(true);
+    // A sheet is as wide as what is left, and no taller for its width than Letter leaves, the shorter paper.
+    const { width, height } = PAPERS.inside;
+    expect(height / width).toBeLessThan(230 / 187.3);
   });
 });
 

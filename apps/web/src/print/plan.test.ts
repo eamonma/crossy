@@ -99,9 +99,13 @@ for (const paper of Object.values(PAPERS))
             ...(sheet.aside === null ? [] : [sheet.aside]),
           ];
           for (const [i, box] of boxes.entries()) {
-            expect(box.x).toBeGreaterThanOrEqual(13.9);
-            expect(box.x + box.width).toBeLessThanOrEqual(paper.width - 13.9);
-            expect(box.y + box.height).toBeLessThanOrEqual(paper.height - 13.9);
+            expect(box.x).toBeGreaterThanOrEqual(paper.margin - 0.1);
+            expect(box.x + box.width).toBeLessThanOrEqual(
+              paper.width - paper.margin + 0.1,
+            );
+            expect(box.y + box.height).toBeLessThanOrEqual(
+              paper.height - paper.margin + 0.1,
+            );
             for (const other of boxes.slice(i + 1))
               expect(inside(box, other)).toBe(false);
           }

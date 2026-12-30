@@ -4,6 +4,7 @@
  * own spacing is in its own size, so it is measured once and grows with the type.
  */
 .pp-sheet {
+  --mm: 1mm;
   position: relative;
   flex: none;
   overflow: hidden;
@@ -26,13 +27,13 @@
 .pp-header {
   display: flex;
   align-items: baseline;
-  gap: 5mm;
-  padding-bottom: 1.6mm;
-  border-bottom: 0.5mm solid #17161a;
+  gap: calc(5 * var(--mm));
+  padding-bottom: calc(1.6 * var(--mm));
+  border-bottom: calc(0.5 * var(--mm)) solid #17161a;
 }
 .pp-header h1 {
   min-width: 0;
-  font-size: 25pt;
+  font-size: calc(8.819 * var(--mm));
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.01em;
@@ -40,13 +41,13 @@
   overflow-wrap: anywhere;
 }
 .pp-header[data-long] h1 {
-  font-size: 17pt;
+  font-size: calc(5.997 * var(--mm));
   line-height: 1.1;
 }
 .pp-header p {
   min-width: 0;
   max-width: 50%;
-  font-size: 10.5pt;
+  font-size: calc(3.704 * var(--mm));
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -85,7 +86,12 @@
 }
 .pp-clue > span {
   overflow-wrap: anywhere;
-  text-wrap: pretty;
+}
+/* Safari breaks such lines in other places on paper than where they were measured. */
+@supports not (font: -apple-system-body) {
+  .pp-clue > span {
+    text-wrap: pretty;
+  }
 }
 .pp-grid {
   display: block;
@@ -115,12 +121,12 @@
   height: 100%;
 }
 .pp-write {
-  height: 15mm;
+  height: calc(15 * var(--mm));
   flex: none;
-  padding-top: 1.3mm;
-  border-bottom: 0.2mm solid #55524c;
+  padding-top: calc(1.3 * var(--mm));
+  border-bottom: calc(0.2 * var(--mm)) solid #55524c;
   font:
-    500 8pt/1 "Schibsted Grotesk",
+    500 calc(2.822 * var(--mm))/1 "Schibsted Grotesk",
     Arial,
     sans-serif;
 }
@@ -129,35 +135,35 @@
 }
 .pp-code svg {
   display: block;
-  width: 21mm;
-  height: 21mm;
+  width: calc(21 * var(--mm));
+  height: calc(21 * var(--mm));
 }
 .pp-code p {
-  width: 34mm;
-  margin-top: 1.6mm;
+  width: calc(34 * var(--mm));
+  margin-top: calc(1.6 * var(--mm));
   font:
-    500 8pt/1.25 "Schibsted Grotesk",
+    500 calc(2.822 * var(--mm))/1.25 "Schibsted Grotesk",
     Arial,
     sans-serif;
 }
 .pp-aside[data-row] {
   flex-direction: row;
-  gap: 6mm;
+  gap: calc(6 * var(--mm));
 }
 .pp-aside[data-row] .pp-write {
   flex: 1;
 }
 .pp-aside[data-row] .pp-code {
   margin: 0;
-  width: 32mm;
+  width: calc(32 * var(--mm));
 }
 .pp-aside[data-row] .pp-code p {
-  width: 32mm;
-  margin-top: 1.2mm;
+  width: calc(32 * var(--mm));
+  margin-top: calc(1.2 * var(--mm));
 }
 .pp-copyright {
   font:
-    400 7pt/1.2 "Schibsted Grotesk",
+    400 calc(2.469 * var(--mm))/1.2 "Schibsted Grotesk",
     Arial,
     sans-serif;
   color: #55524c;
@@ -205,6 +211,16 @@
   html[data-printing] body > :not(.print-root) {
     display: none !important;
   }
+  /* Safari lays a page out at a width of its own and then fits the page to the paper, so there a sheet is as
+   wide as the page is, whatever that comes to in millimetres. Elsewhere a millimetre is one. */
+  @supports (font: -apple-system-body) {
+    .print-paper {
+      container-type: inline-size;
+    }
+    .print-root .pp-sheet {
+      --mm: calc(100cqw / var(--across));
+    }
+  }
   .print-root .pp-sheet {
     /* A sheet narrower than the page is laid at its left, and a wider one is not a reason to shrink it. */
     max-width: 100%;
@@ -223,8 +239,8 @@
   .print-root .pp-sheet[data-runs] .pp-column {
     position: static;
     height: auto !important;
-    margin-left: 14mm;
-    padding: 14mm 0;
+    margin-left: calc(var(--margin) * var(--mm));
+    padding: calc(var(--margin) * var(--mm)) 0;
     /* Every sheet the clue goes on over keeps its margins. */
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
@@ -236,16 +252,19 @@
     break-inside: auto;
   }
   /* Which paper the page is on is known here and nowhere else. Anything that does not say that it is as
-   tall and as narrow as A4 gets the pages for Letter, which keep clear of the edges of both. */
+   tall and as narrow as A4 gets the pages for Letter, which keep clear of the edges of both. Safari
+   answers with the size of its window, which is no paper's. */
   .print-paper[data-paper="a4"] {
     display: none;
   }
-  @media (min-height: 290mm) and (max-width: 212mm) {
-    .print-paper[data-paper="a4"] {
-      display: block;
-    }
-    .print-paper[data-paper="letter"] {
-      display: none;
+  @supports not (font: -apple-system-body) {
+    @media (min-height: 290mm) and (max-width: 212mm) {
+      .print-paper[data-paper="a4"] {
+        display: block;
+      }
+      .print-paper[data-paper="letter"] {
+        display: none;
+      }
     }
   }
 }
