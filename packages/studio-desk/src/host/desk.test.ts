@@ -195,6 +195,45 @@ describe("opening", () => {
   });
 });
 
+describe("the filler", () => {
+  it("is one for every puzzle that is opened, and hears of a choice about words", async () => {
+    const it = setUp(["...", "..."]);
+    const loads = () =>
+      it.told.filter(
+        ([what, text]) => what === "filler" && text.includes('"load"'),
+      ).length;
+    await Promise.resolve();
+    it.desk.open(write({ id: "q", document: drawn(["..."]) }));
+    await Promise.resolve();
+    expect(loads()).toBe(1);
+    expect(it.told.map(([what]) => what)).not.toContain("fillerEnds");
+    it.desk.hear("choices", '{"crudeWords":true}');
+    it.desk.close();
+    // What was on its way when the puzzle closed goes nowhere.
+    it.desk.hear("time", "1");
+  });
+
+  it("and typing goes by what the person chose", () => {
+    const it = setUp(["CAT", "...", "..."], { cursor: 0 });
+    it.desk.hear(
+      "choices",
+      write({
+        typing: {
+          skipFilledInWord: true,
+          endOfWord: "first-blank",
+          backspaceIntoPreviousWord: false,
+          space: "switch-direction",
+          skipFinishedClues: true,
+        },
+      }),
+    );
+    it.press({ do: "key", key: " " });
+    expect(it.read()).toMatchObject({
+      place: { cursor: 0, direction: "down" },
+    });
+  });
+});
+
 describe("a trace", () => {
   it("crosses as lists of numbers and comes back as it was", () => {
     const trace = { records: Int32Array.from([1, -2, 3]), words: ["CAT"] };

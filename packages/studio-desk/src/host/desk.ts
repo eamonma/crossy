@@ -28,6 +28,7 @@ import type {
   DeskAction,
   DeskContext,
   EntryView,
+  FillPort,
   KeyValues,
 } from "../contracts";
 import { createDesk } from "../desk";
@@ -84,7 +85,9 @@ export type Heard =
   /** The puzzle as another device left it: {"document": {...}, "history": ...}. */
   | "document"
   /** "true" or "false": whether the puzzle can be changed here. */
-  | "editable";
+  | "editable"
+  /** What a person chose for every puzzle: `crudeWords` and `typing`, either or both, as in `open`. */
+  | "choices";
 
 export interface DeskOutside {
   tell(what: Told, text: string): void;
@@ -160,8 +163,7 @@ export type Press =
       readonly do: "change";
       readonly command: Command;
       readonly join?: string;
-    }
-  | { readonly do: "crudeWords"; readonly on: boolean };
+    };
 
 export type Part =
   | "puzzle"
@@ -199,6 +201,20 @@ export interface DeskProgram {
 
 export function createDeskProgram(outside: DeskOutside): DeskProgram {
   let opened: Opened | null = null;
+  // One filler for every puzzle that is opened, so the word list is read once.
+  let worker: WorkerLike | null = null;
+  let timers = 0;
+  const fill = createFillClient({
+    listUrl: "",
+    spawn: () =>
+      (worker = {
+        postMessage: (message) => outside.tell("filler", write(message)),
+        terminate: () => outside.tell("fillerEnds", ""),
+        onmessage: null,
+        onerror: null,
+        onmessageerror: null,
+      }),
+  });
   const desk = (): Opened => {
     if (opened === null) throw new Error("no puzzle is open");
     return opened;
@@ -224,13 +240,24 @@ export function createDeskProgram(outside: DeskOutside): DeskProgram {
         throw error;
       }
       opened?.close();
-      opened = openPuzzle({ ...options, document }, outside);
+      opened = openPuzzle(
+        { ...options, document },
+        outside,
+        fill,
+        () => ++timers,
+      );
       return write({ ok: true });
     },
     press: (json) => write(desk().press(JSON.parse(json) as Press)),
     read: (json) =>
       write(desk().read(json === undefined ? {} : (JSON.parse(json) as Ask))),
-    hear: (what, text) => desk().hear(what, text),
+    hear(what, text) {
+      if (what === "filler")
+        worker?.onmessage?.({ data: readText(text) as FromWorker });
+      else if (what === "fillerStopped") worker?.onerror?.({ message: text });
+      // A timer or a word may come back to a puzzle that has been closed.
+      else opened?.hear(what, text);
+    },
     document: () => write(desk().store.read().document),
     history: () => write(desk().store.history()),
     close() {
@@ -244,15 +271,19 @@ interface Opened {
   readonly store: OwnedStudioStore;
   press(press: Press): { changed: boolean; refused: string | null };
   read(ask: Ask): object;
-  hear(what: Heard, text: string): void;
+  hear(what: Exclude<Heard, "filler" | "fillerStopped">, text: string): void;
   close(): void;
 }
 
 function openPuzzle(
   options: OpenOptions & { readonly document: StudioDocument },
   outside: DeskOutside,
+  fill: FillPort,
+  /** Never the same twice, so a timer of a puzzle that has closed cannot be taken for one of this. */
+  nextTimer: () => number,
 ): Opened {
   const { tell, newId } = outside;
+  let { typing } = options;
   const store = createStudioStore(
     {
       id: options.id,
@@ -274,30 +305,17 @@ function openPuzzle(
     });
 
   // ---- what is outside
-  let timers = 0;
   const waiting = new Map<number, () => void>();
   const clock = {
     now: outside.now,
     elapsed: outside.elapsed,
     after(ms: number, run: () => void) {
-      const id = ++timers;
+      const id = nextTimer();
       waiting.set(id, run);
       tell("after", write({ id, ms }));
       return () => void waiting.delete(id);
     },
   };
-  let worker: WorkerLike | null = null;
-  const fill = createFillClient({
-    listUrl: "",
-    spawn: () =>
-      (worker = {
-        postMessage: (message) => tell("filler", write(message)),
-        terminate: () => tell("fillerEnds", ""),
-        onmessage: null,
-        onerror: null,
-        onmessageerror: null,
-      }),
-  });
   const kept = new Map(Object.entries(options.kept ?? {}));
   const storage: KeyValues = {
     getItem: (key) => kept.get(key) ?? null,
@@ -478,8 +496,7 @@ function openPuzzle(
 
   function pressKey(key: string, shiftKey: boolean): void {
     const e = { key, shiftKey, ctrlKey: false, metaKey: false, altKey: false };
-    const prefs = options.typing;
-    if (!ask.key(e, prefs)) input.press(input.read(e, prefs) ?? []);
+    if (!ask.key(e, typing)) input.press(input.read(e, typing) ?? []);
   }
 
   function perform(press: Press): void {
@@ -592,8 +609,6 @@ function openPuzzle(
           press.command,
           press.join === undefined ? {} : { join: press.join },
         );
-      case "crudeWords":
-        return choices.set({ crudeWords: press.on });
     }
   }
 
@@ -880,10 +895,6 @@ function openPuzzle(
     },
     hear(what, text) {
       switch (what) {
-        case "filler":
-          return worker?.onmessage?.({ data: readText(text) as FromWorker });
-        case "fillerStopped":
-          return worker?.onerror?.({ message: text });
         case "time": {
           const id = Number(text);
           const run = waiting.get(id);
@@ -907,6 +918,16 @@ function openPuzzle(
           autofill.halt();
           return store.replace(migrate(document), history);
         }
+        case "choices": {
+          const chosen = JSON.parse(text) as Pick<
+            OpenOptions,
+            "crudeWords" | "typing"
+          >;
+          typing = chosen.typing ?? typing;
+          return choices.set({
+            crudeWords: chosen.crudeWords ?? choices.read().crudeWords,
+          });
+        }
         case "editable":
           return store.setEditable(text === "true");
       }
@@ -914,7 +935,6 @@ function openPuzzle(
     close() {
       writing.leave();
       stops.forEach((stop) => stop());
-      fill.close();
     },
   };
 
