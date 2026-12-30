@@ -2,8 +2,8 @@
 // "Room silhouettes" passage in apps/ios/DESIGN.md). The home cards used to paint the pattern in
 // board tones, and on the dark ground the open squares sat at 1.37:1 against the blocks and
 // 1.22:1 against the well behind them (1.18:1 once a finished room dimmed): the pattern vanished.
-// This suite resolves the silhouette tokens from the tokens.generated.css SOURCE for both themes (the
-// boardChrome.test.ts resolver) and holds the floors: 3:1 open to block, 3:1 open to the surface
+// This suite resolves the silhouette tokens from the tokens.generated.css SOURCE for both themes
+// and holds the floors: 3:1 open to block, 3:1 open to the surface
 // behind on the dark ground, and 2:1 open to block once a terminal room dims. Dark takes a cool
 // moonlit tile, pinned to the iOS values. Light mode keeps exactly the board's look, so its
 // tokens are pinned to the values it always painted.

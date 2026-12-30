@@ -23,6 +23,8 @@
         /// How long frames take, over the floor. For a debug build.
         @Binding var showsTimes: Bool
         var isCalmed = false
+        /// Air hockey at this table, where there is any.
+        var hockey: FloorHockeyWay?
         /// The puzzle's room is over the floor, which is still there under it.
         var isCovered = false
         @State private var holder = Holder()
@@ -54,6 +56,7 @@
                     backOf: { index, isDark in
                         tile(index).map { FloorBackKey(gameId: $0.face.gameId, isDark: isDark, facts: words.back(of: $0)) }
                     },
+                    hockey: hockey,
                     onOpen: { index in if let tile = tile(index) { onOpen(tile) } },
                     onThree: { showsTimes.toggle() }, onTimes: showsTimes ? { (times, drawnAt) = ($0, $1) } : nil
                 )
@@ -61,7 +64,7 @@
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text(verbatim: name))
                 .accessibilityChildren { spoken }
-                .accessibilityAction(.escape) { floor.putBack() }
+                .accessibilityAction(.escape) { if sight.hockey == nil { floor.putBack() } else { floor.leaveHockey() } }
                 .accessibilityHidden(sight.hasGivenUp)
             }
             .background(color.ignoresSafeArea())
@@ -75,6 +78,14 @@
                         .accessibilityLabel(Text(verbatim: Copy.crews.page.loading))
                 }
             }
+            .overlay(alignment: .top) {
+                if let now = sight.hockey {
+                    FloorHockeyBar(now: now) { floor.leaveHockey() }.padding(.top, floor.safeTop).ignoresSafeArea(edges: .top)
+                }
+            }
+            // The rink has all of the screen, and its own way out.
+            .toolbarVisibility(sight.hockey == nil ? .automatic : .hidden, for: .navigationBar)
+            .animation(.easeOut(duration: 0.25), value: sight.hockey == nil)
             #if DEBUG
                 .overlay(alignment: .topLeading) {
                     if showsTimes { FloorReadout(times: times ?? .init(), drawnAt: drawnAt) }
@@ -127,7 +138,7 @@
         }
 
         @ViewBuilder private var card: some View {
-            if let said, !sight.isPlaying, !sight.hasGivenUp {
+            if let said, !sight.isPlaying, !sight.hasGivenUp, sight.hockey == nil {
                 // In the hand, a puzzle the reader was there for has the way into its room said, and to press.
                 let opens = sight.held.flatMap(tile).flatMap { $0.open ? Copy.crews.page.openPuzzle : nil }
                 FloorCard(said: said, room: isTurning ? room : nil, isDark: ground.isDark, button: opens) { floor.goThrough() }
@@ -145,7 +156,9 @@
         // MARK: - For a screen reader
 
         @ViewBuilder private var spoken: some View {
-            if let held = sight.held, let tile = tile(held) {
+            if sight.hockey != nil {
+                Text(verbatim: Copy.crews.hockey.spoken)
+            } else if let held = sight.held, let tile = tile(held) {
                 Text(verbatim: words.all(tile))
                     .accessibilityAddTraits(.isSelected)
                     .accessibilityActions {
@@ -195,6 +208,7 @@
         let isCalm: Bool
         let insets: UIEdgeInsets
         let backOf: (Int, Bool) -> FloorBackKey?
+        let hockey: FloorHockeyWay?
         let onOpen: (Int) -> Void
         let onThree: () -> Void
         let onTimes: ((FloorTimes.Told, CGFloat) -> Void)?
@@ -211,6 +225,7 @@
             view.isCalm = isCalm
             view.backOf = backOf
             view.onOpen = onOpen
+            view.hockey = hockey
             view.dress(look)
             if let laid { view.lay(laid, chairs: chairs) }
             #if DEBUG

@@ -7,7 +7,7 @@
   Tests/CrossyUITests re-runs the audit and fails on an undeclared category):
   - UserDefaults, CA92.1: the app's own settings and caches, read and written only by the
     app (NavigationSettingsStore, ReactionSetStore, ListShapes, EndgameSpeed, EndgameOptOut,
-    ReactionModel, SlopLately, the Debug-only LiveActivityLab switch, and @AppStorage in
+    ReactionModel, SlopLately, CrewsShelfStore, HockeyShelf, the Debug-only LiveActivityLab switch, and @AppStorage in
     ContentView).
     No App Group suite.
   - System boot time, 35F9.1: KeyRepeat times hardware key repeat off

@@ -2,6 +2,28 @@
 
 import SwiftUI
 
+/// The plate the floor's words are on: glazed on top, and a little of its side to be seen, as every slab there has.
+struct FloorPlate: View {
+    let isDark: Bool
+    /// Points of its side.
+    let side: CGFloat
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 14, style: .continuous) }
+
+    static func gray(_ isDark: Bool, _ day: Double, _ night: (Double, Double, Double)) -> Color {
+        isDark ? Color(red: night.0, green: night.1, blue: night.2) : Color(red: day, green: day * 0.994, blue: day * 0.978)
+    }
+    var body: some View {
+        ZStack {
+            shape.fill(Self.gray(isDark, 0.86, (0.42, 0.46, 0.56))).offset(y: side)
+            shape.fill(LinearGradient(
+                colors: [Self.gray(isDark, 0.995, (0.74, 0.78, 0.86)), Self.gray(isDark, 0.955, (0.66, 0.7, 0.79))], startPoint: .top,
+                endPoint: .bottom))
+            shape.strokeBorder(Color.white.opacity(isDark ? 0.35 : 0.9), lineWidth: 1).mask(
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .center))
+        }
+    }
+}
+
 /// The card: a small porcelain plate under the floor.
 struct FloorCard: View {
     let said: FloorSaid
@@ -11,11 +33,8 @@ struct FloorCard: View {
     /// What a press on it does, where there is something.
     var button: String?
     var action: () -> Void = {}
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 14, style: .continuous) }
 
-    private func gray(_ day: Double, _ night: (Double, Double, Double)) -> Color {
-        isDark ? Color(red: night.0, green: night.1, blue: night.2) : Color(red: day, green: day * 0.994, blue: day * 0.978)
-    }
+    private func gray(_ day: Double, _ night: (Double, Double, Double)) -> Color { FloorPlate.gray(isDark, day, night) }
     var body: some View {
         VStack(spacing: 3) {
             ZStack(alignment: .top) {
@@ -39,14 +58,7 @@ struct FloorCard: View {
         .padding(.horizontal, 22)
         .padding(.vertical, 12)
         .frame(minWidth: 150)
-        .background {
-            // Glazed on top, and a little of its side to be seen, as every slab on the floor has.
-            shape.fill(gray(0.86, (0.42, 0.46, 0.56))).offset(y: 4)
-            shape.fill(LinearGradient(
-                colors: [gray(0.995, (0.74, 0.78, 0.86)), gray(0.955, (0.66, 0.7, 0.79))], startPoint: .top, endPoint: .bottom))
-            shape.strokeBorder(Color.white.opacity(isDark ? 0.35 : 0.9), lineWidth: 1).mask(
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .center))
-        }
+        .background { FloorPlate(isDark: isDark, side: 4) }
         .compositingGroup()
         .shadow(color: .black.opacity(isDark ? 0.5 : 0.18), radius: 9, y: 7)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)

@@ -1,15 +1,12 @@
 # Share: sharing a solved game (design/post-game/SHARE.md). The Share card button in the
 # analysis header, web's share link, and the words painted on the card itself.
-# The card is an image drawn by packages/share-card, which imports nothing, so its words arrive
-# as data: web builds the tall card in the browser from @crossy/copy/web, and the server builds
-# the link preview and the phones' card from @crossy/copy/server. The card cannot measure text:
-# each note gives the room a line has, and the card cuts anything longer with "…".
-# The card shows its labels in capitals by itself; write them in sentence case.
+# The picture is the solve's record half out of a sleeve that is the finished board. The server
+# draws it for a link's preview, the page behind the link, the phones and web. On it are a title,
+# names, what each person was like (copy/personality.yaml), the day and share.time, and nothing else.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
-# The share link opens a page the server renders (share.page): its link preview and the replay.
-# Read from other surfaces: the card's numbers are labelled by analysis.stats, a departed solver is
-# common.someone, and the credits are the titles in copy/titles.yaml. Inviting people into
+# The share link opens a page the server renders (share.page), with the same record on it.
+# Read from other surfaces: a departed solver is common.someone. Inviting people into
 # a room that is still playing is room.share. The share page's site name is common.appName, and the
 # plain page a browser gets after too many requests is common.page.tooManyRequests.
 surface: share
@@ -34,8 +31,16 @@ messages:
   share.card.preparing:
     text: Preparing…
     inProgress: true
-    platforms: [ios]
+    platforms: [web, ios]
     note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
+  share.card.openSheet:
+    text: Open share sheet
+    platforms: [web]
+    note: Takes the place of Share card when the image took so long that the browser wants another press before it opens the share sheet. The image is ready, and pressing opens the sheet at once.
+  share.card.notMade:
+    text: Couldn't create card
+    platforms: [web]
+    note: Takes the place of Share card for about three seconds when the image could not be made or fetched. Then the button reads Share card again and can be pressed. Keep it short; the phones say share.card.failed.
   share.card.retry:
     text: Try again
     platforms: [ios]
@@ -68,79 +73,145 @@ messages:
 
   # Painted on the card
 
-  share.card.time:
-    text: Active time
-    platforms: [web, server]
-    note: Label over the time the room spent solving, with long breaks between sittings left out, on the card. The panel's narrower cell says Time (analysis.stats.time). Shown in capitals in one of three equal cells, about 15 characters wide.
-  share.card.sittings:
-    text: Sittings
-    platforms: [web, server]
-    note: Label over how many sittings, on the card of a game one person solved alone, in place of Solvers. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals in one of three equal cells, about 15 characters wide.
-  share.card.firstSquare:
-    text: First square
-    platforms: [web, server]
-    note: Label at the left end of a color ramp on the card of a solo game, where squares run pale (solved first) to gold (solved last). Shown in capitals in about 12 characters of room; keep it short.
-  share.card.lastSquare:
-    text: Last square
-    platforms: [web, server]
-    note: Label at the right end of the same ramp, the gold end. Shown in capitals in about 12 characters of room; keep it short.
-  share.card.solvedBy:
-    text: Solved by
-    platforms: [web, server]
-    note: Heading over the card's credits, each solver's name with the title they earned. Shown in capitals.
-  share.card.byline:
-    text: by {author} · {cols}×{rows}
-    args: { author: string, cols: number, rows: number }
-    platforms: [web, server]
-    note: Line under the puzzle's title on the card. author is the puzzle's author, already cut to fit (38 characters on the tall card, 28 on the link preview). cols and rows are the grid's size in squares; × reads "by". The whole line has about 50 characters of room.
-  share.card.size:
-    text: "{cols}×{rows}"
-    platforms: [web, server]
-    args: { cols: number, rows: number }
-    note: The grid's size, in place of the line under the title when the puzzle's author is unknown. × reads "by".
   share.card.untitled:
     text: "{cols} × {rows} crossword"
     args: { cols: number, rows: number }
     platforms: [web, server]
-    note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
-  share.card.solvers:
-    text: "{count, plural, one {# solver} other {# solvers}}"
+    note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by".
+  # How long it took, on the record's label. The same words as a crew's record has for its readers
+  # (crews.time.brief; packages/copy/src/serverTable.test.ts holds them equal).
+
+  share.time.underMinute:
+    text: under 1 min
+    platforms: [server]
+    note: How long a puzzle took, on the label of a record about an inch wide, under the day.
+  share.time.minutes:
+    text: "{count} min"
     args: { count: number }
     platforms: [server]
-    note: Part of the link preview's one-line summary, like "24:13 · 3 solvers · 225 squares". count is how many people solved at least one square. The parts sit between dots; the line has about 40 characters of room.
-  share.card.squares:
-    text: "{count, plural, one {# square} other {# squares}}"
+    note: The same, in whole minutes.
+  share.time.hours:
+    text: "{count} hr"
     args: { count: number }
     platforms: [server]
-    note: Part of the link preview's one-line summary, after the solvers, when the room solved in one sitting. count is the squares in the grid, all solved.
+    note: The same, in whole hours.
+  share.time.hoursMinutes:
+    text: "{hours} {minutes}"
+    args: { hours: string, minutes: string }
+    platforms: [server]
+    note: The same, in both. hours is share.time.hours and minutes share.time.minutes.
+
+  # What a link says under its picture: what everyone was like, in the order they came to the puzzle,
+  # and nobody by name, so nobody is left out. "A metronome and a headliner solved this on Crossy."
+
+  share.kinds.homebody:
+    text: "{count, plural, one {a homebody} other {{amount} homebodies}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: How many of the people who solved a puzzle were homebodies (personality.homebody.name), in share.kinds.solved. Joined to the others with common.list. The one form is that name word for word. count picks the plural and is not printed; amount is the same number written out. The first letter of the sentence is made a capital.
+  share.kinds.steadyHand:
+    text: "{count, plural, one {a steady hand} other {{amount} steady hands}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.steadyHand.name.
+  share.kinds.metronome:
+    text: "{count, plural, one {a metronome} other {{amount} metronomes}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.metronome.name.
+  share.kinds.scribbler:
+    text: "{count, plural, one {a scribbler} other {{amount} scribblers}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.scribbler.name.
+  share.kinds.lateBloomer:
+    text: "{count, plural, one {a late bloomer} other {{amount} late bloomers}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.lateBloomer.name.
+  share.kinds.earlyBird:
+    text: "{count, plural, one {an early bird} other {{amount} early birds}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.earlyBird.name.
+  share.kinds.workhorse:
+    text: "{count, plural, one {a workhorse} other {{amount} workhorses}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.workhorse.name.
+  share.kinds.openingAct:
+    text: "{count, plural, one {an opening act} other {{amount} opening acts}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.openingAct.name.
+  share.kinds.meddler:
+    text: "{count, plural, one {a meddler} other {{amount} meddlers}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.meddler.name.
+  share.kinds.wanderer:
+    text: "{count, plural, one {a wanderer} other {{amount} wanderers}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.wanderer.name.
+  share.kinds.topBilling:
+    text: "{count, plural, one {a headliner} other {{amount} headliners}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.topBilling.name.
+  share.kinds.allRounder:
+    text: "{count, plural, one {an all-rounder} other {{amount} all-rounders}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.allRounder.name.
+  share.kinds.regular:
+    text: "{count, plural, one {a regular} other {{amount} regulars}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.regular.name.
+  share.kinds.cameo:
+    text: "{count, plural, one {a cameo} other {{amount} cameos}}"
+    args: { count: number, amount: string }
+    platforms: [server]
+    note: As share.kinds.homebody, for personality.cameo.name.
+  share.kinds.numeral:
+    text: "{digit, select, d2 {two} d3 {three} d4 {four} d5 {five} d6 {six} d7 {seven} d8 {eight} d9 {nine} other {{digit}}}"
+    args: { digit: string }
+    platforms: [server]
+    note: A number from two to nine written as a word, for amount in share.kinds, the same words as endgame.numeral. digit is d and the number's one digit, a select case and never shown. From ten the number is in digits. The other branch is never shown.
+  share.kinds.solved:
+    text: "{people} solved this on Crossy."
+    args: { people: string }
+    platforms: [server]
+    note: The description in the link preview of a share link, when two or more people solved the puzzle and it goes in about 100 characters. people is what they were, joined into a list, with its first letter a capital, like "A metronome, two homebodies, and a headliner".
+  share.kinds.many:
+    text: "{amount} people solved this together on Crossy."
+    args: { amount: string }
+    platforms: [server]
+    note: The same when that is too long. amount is how many, a word under ten with its first letter a capital, and digits from ten.
 
   # The share link's page, rendered by the server: what a chat app shows in a link preview, and
-  # the page a browser opens, whose picture is the board replaying the solve
+  # the page a browser opens, whose picture is the same record, larger, with the names as text
 
   share.page.description:
     text: "{company, select, solo {Solved on Crossy.} other {Solved together on Crossy.}}"
     args: { company: string }
     platforms: [server]
-    note: The description in the link preview of a share link, under the puzzle's title and beside the card image. company is solo when one person solved the puzzle, anything else when several did; the same words as the solved line in the app (completion.solved). Previews cut descriptions past about 150 characters.
+    note: The description in the link preview of a share link when nothing says what everyone was like, so share.kinds cannot be said. company is solo when one person solved the puzzle, anything else when several did or nobody knows; the same words as the solved line in the app (completion.solved).
   share.page.tabTitle:
     text: "{title} · Crossy"
     args: { title: string }
     platforms: [server]
     note: The browser tab's title on a share link's page, and the title a search engine shows. title is the puzzle's title, else the room's name, else the untitled line (share.card.untitled). A tab shows about 30 characters; keep the name Crossy last so the title leads.
-  share.page.replay:
-    text: "{title}: the solved board, replayed square by square"
-    args: { title: string }
-    platforms: [server]
-    note: Spoken label of the picture at the top of a share link's page, the solved board coloring in square by square in the order the room solved it, then starting over. title is the same as in the tab's title. No letters are shown or read.
   share.page.imageAlt:
-    text: "{title}, solved on Crossy: the finished grid, each square in the color of whoever filled it. No letters."
+    text: "{title} as a record half out of its sleeve. The sleeve is the finished grid, each square in the color of whoever filled it, and the line on the record has the same colors in the order they went in. No letters."
     args: { title: string }
     platforms: [server]
-    note: The spoken description of the completion card image (card.png) in a share link's preview for a person using a screen reader. title is the puzzle's title or fallback. The card colors each square for the person who filled it and shows no letters.
+    note: The spoken description of the picture, in a share link's preview and at the top of its page. On the page the names follow as text. title is the puzzle's title or the untitled line.
   share.page.openApp:
     text: Open Crossy
     platforms: [server]
-    note: Link under the puzzle's title on a share link's page, and under the explanation when the link no longer works. It opens Crossy on the web. Crossy is the app's name.
+    note: Link at the foot of a share link's page, and under the explanation when the link no longer works. It opens Crossy on the web. Crossy is the app's name.
   share.page.notFound.title:
     text: This share link isn't available
     platforms: [server]

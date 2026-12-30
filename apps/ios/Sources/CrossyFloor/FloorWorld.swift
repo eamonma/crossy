@@ -34,6 +34,12 @@ public enum FloorTold: Equatable, Sendable {
     case plays
     /// An animal comes down on its feet.
     case foot(Float)
+    /// Air hockey: a mallet has hit the glass, the reader's or the other; the glass has met the wall, -1 the left one, 1
+    /// the right one and 0 an end; it has come off a post; and it is in a goal.
+    case puck(Float, isMine: Bool)
+    case rink(Float, side: Int)
+    case post(Float)
+    case goal(isMine: Bool)
 }
 
 public struct FloorWorld: Sendable {
@@ -59,6 +65,8 @@ public struct FloorWorld: Sendable {
 
     public struct Table: Equatable, Sendable {
         public let radius: Float
+        /// How far down it has gone, for its top to be level with the ice.
+        public var sunk: Float = 0
         public var top: Float { radius * FloorShapes.tableTop }
     }
 
@@ -71,7 +79,12 @@ public struct FloorWorld: Sendable {
             // Before the view it is measured against changes.
             let wasWhole = !isNear
             whole = FloorCamera.whole(plan.edges, in: frame)
-            if wasWhole { camera = whole }
+            if hockey != nil { fitHockey() } else if wasWhole { camera = whole }
+            if doors.isOn { malletPlaces = Self.places(on: self) }
+            if fence != nil {
+                fence = nil
+                mallets?.isReady = false
+            }
         }
     }
     public var camera = FloorCamera(at: .zero, scale: 60)
@@ -122,9 +135,25 @@ public struct FloorWorld: Sendable {
     var raisedSpeed: Float = 0
     public internal(set) var isRaised = false
 
+    /// Air hockey, while it is on; how it is come by; and the points over and under its rink.
+    public internal(set) var hockey: FloorHockey?
+    public var doors = HockeyDoors()
+    public var hockeyRoom: (top: Float, bottom: Float) = (0, 0)
+    /// The two mallets by the table, once somebody has brought them, and the wall as it shows itself.
+    public internal(set) var mallets: FloorMallets?
+    public internal(set) var fence: HockeyFence?
+    /// How far round the table each chair is, for the mallets to stand clear of them.
+    public var chairs: [Float] = [] {
+        didSet {
+            guard chairs != oldValue, doors.isOn else { return }
+            malletPlaces = Self.places(on: self)
+        }
+    }
+    var malletPlaces: (near: SIMD2<Float>, far: SIMD2<Float>) = (.zero, .zero)
+
     /// How far the table has come up to hold the crystal.
-    private var welcome: Float = 1
-    private var welcomeSpeed: Float = 0
+    var welcome: Float = 1
+    var welcomeSpeed: Float = 0
     /// The slab the crystal was last over.
     var under: Int?
     /// How strong its light is, and how far past its own that goes: 0 its own, 1 the whole floor.
@@ -190,19 +219,27 @@ public struct FloorWorld: Sendable {
     private var seat: Float { max(0.24, 27 / camera.scale) }
     /// The table at rest, and come up to hold the crystal, with its rim and chairs clear all round.
     private var tableSmall: Float { max(Self.tableRadius, 20 / camera.scale) }
-    private func tableLarge(_ scale: Float) -> Float { max(Self.tableRadius, 20 / scale, 0.24 / 0.6, 27 / scale / 0.6) }
+    func tableLarge(_ scale: Float) -> Float { max(Self.tableRadius, 20 / scale, 0.24 / 0.6, 27 / scale / 0.6) }
     /// Up to be turned: large enough for a finger in the dimple of its rim, on any screen.
     func tableUp(_ scale: Float) -> Float {
         max(tableLarge(scale) * 1.05, clamp(min(frame.size.x, frame.size.y) * 0.25, 96, 140) / scale)
     }
 
     public var table: Table {
+        if let hockey {
+            var table = Table(radius: mix(hockey.kept.table, 0.4 * hockey.view.scale, hockey.viewed) / camera.scale)
+            table.sunk = hockey.iced * (table.top - FloorHockey.ice - 0.006)
+            return table
+        }
         let own = mix(mix(tableSmall, tableLarge(camera.scale), max(0, welcome)), tableUp(camera.scale), max(0, raised))
         // It makes room for the picture they all make at the end.
         return Table(radius: own * max(0.001, 1 - (playing?.picture ?? 0) * 1.2))
     }
     /// The radius of the crystal's foot.
     public var crystalSize: Float {
+        if let hockey {
+            return mix(hockey.kept.crystal, FloorHockey.puck * hockey.view.scale, hockey.viewed) / camera.scale
+        }
         let seat = mix(seat, tableUp(camera.scale) * 0.6, max(0, raised)) * max(0.001, 1 - (playing?.picture ?? 0) * 1.2)
         return mix(free, seat, clamp(crystal.seated, 0, 1.04))
     }
@@ -250,6 +287,7 @@ public struct FloorWorld: Sendable {
         crystal.speed = .zero
         crystal.hold = crystal.at
         crystal.isAtEdge = false
+        doors.handComes()
     }
     /// The finger would have it here.
     public mutating func drag(to p: SIMD2<Float>) {
@@ -257,6 +295,7 @@ public struct FloorWorld: Sendable {
         crystal.isOnTable = false
         crystal.isLanding = false
         crystal.hold = p
+        doors.handGoes(to: p * camera.scale)
     }
     /// Let go, the finger going at so many points a second.
     public mutating func letGo(speed points: SIMD2<Float>) {
@@ -268,6 +307,7 @@ public struct FloorWorld: Sendable {
             return
         }
         let fast = simd_length(points)
+        flicked(speed: fast)
         if isAtTable, fast < 420 { return sitDown() }
         if isCalm {
             crystal.speed = .zero
@@ -331,6 +371,8 @@ public struct FloorWorld: Sendable {
     /// One frame. False once nothing moves, and then there is nothing more to draw.
     @discardableResult
     public mutating func step(_ seconds: Float) -> Bool {
+        doors.elapse(seconds)
+        if hockey != nil { return stepHockey(seconds) }
         let n = max(1, Int((seconds * 120).rounded(.up)))
         let dt = seconds / Float(n)
         var isBusy = moveView(seconds)
@@ -342,6 +384,8 @@ public struct FloorWorld: Sendable {
             moves = stepHeld(dt) || moves
             moves = stepTurning(dt) || moves
             moves = stepBell(dt) || moves
+            moves = stepMallets(dt) || moves
+            moves = stepFence(dt) || moves
             moves = stepPlaying(dt) || moves
             meet(from: was.0, dt)
             moves = stepHerd(dt, shove: (crystal.speed - was.1) / dt) || moves
@@ -406,8 +450,18 @@ public struct FloorWorld: Sendable {
     /// The floor's edge turns it back, and so does the table's foot, unless it comes slowly enough to go up.
     private mutating func turnBack() {
         let scale = camera.scale
-        let on = plan.nearest(to: crystal.at)
         var hit: SIMD2<Float>?
+        if meetsWall {
+            // Its rim meets the wall that comes up for it, and more of its speed comes back than from the floor's own edge.
+            let (far, way) = edge.outside(crystal.at, by: crystalSize)
+            let into = simd_dot(crystal.speed, way)
+            if far > 0, into > 0 {
+                crystal.at -= way * min(far, into * 0.02)
+                crystal.speed -= way * into * 1.6
+                return meetFence(at: crystal.at + way * crystalSize, force: clamp(into * scale / 1500, 0.15, 1))
+            }
+        }
+        let on = meetsWall ? crystal.at : plan.nearest(to: crystal.at)
         if on != crystal.at {
             hit = simd_normalize(crystal.at - on)
             crystal.at = on
@@ -508,7 +562,8 @@ public struct FloorWorld: Sendable {
     /// How a slab lies now, in what is drawn (FloorCamera): as it was set, and tipped.
     public func turn(of index: Int) -> simd_quatf {
         let slab = rocking[index]
-        let tilt = slab.tilt + slab.level
+        // Under the ice they lie dead flat.
+        let tilt = (slab.tilt + slab.level) * (1 - (hockey?.iced ?? 0))
         return simd_quatf(angle: -slab.turn, axis: SIMD3(0, 0, 1)) * simd_quatf(angle: -tilt.x, axis: SIMD3(1, 0, 0))
             * simd_quatf(angle: tilt.y, axis: SIMD3(0, 1, 0))
     }
@@ -529,7 +584,7 @@ public struct FloorWorld: Sendable {
 
     // MARK: - The light
 
-    private mutating func stepLight(_ dt: Float) -> Bool {
+    mutating func stepLight(_ dt: Float) -> Bool {
         if isCalm { swell = 0 }
         let isWide = isLighting || swell > 0
         swell = max(0, swell - dt)
@@ -559,16 +614,22 @@ public struct FloorWorld: Sendable {
         let lean = tipped * size * 0.3
         let at = SIMD3(
             crystal.at.x + lean.x, -crystal.at.y - lean.y, crystal.high + max(0.42, size * 0.55 + wide * all * 0.1))
-        return FloorLight(
+        var light = FloorLight(
             isDark: isDark, sun: sun, lampAt: at, lampReach: mix(max(2.3, points / scale), all, wide),
-            lamp: tone * lamp * (1 - 0.72 * smooth(0, 0.8, lifted)), reach: wide)
+            // Down under the ice it lights nothing.
+            lamp: tone * lamp * (1 - 0.72 * smooth(0, 0.8, lifted)) * (1 - (hockey?.isDown ?? 0)), reach: wide)
+        if evened > 0 { light.even(by: evened, isDark: isDark) }
+        return light
     }
+    /// How far the light is the rink's and not the floor's.
+    public var evened: Float { hockey?.lighted ?? 0 }
     /// The light in the glass itself.
     public var glow: SIMD3<Float> {
-        tone * lamp * (1 + reach * 0.8) * (isDark ? 1 : 0.42) * (1 - smooth(0, 0.45, lifted))
+        tone * lamp * (1 + reach * 0.8 + (hockey?.viewed ?? 0) * (isDark ? 0.9 : 3)) * (1 - evened * 0.86) * (isDark ? 1 : 0.42) * (1 - smooth(0, 0.45, lifted))
     }
     /// What the crystal does with the sun falls on the floor only while it stands there.
     public var gathers: Float {
-        (1 - smooth(0.12, 0.5, crystal.high / max(0.2, crystalSize))) * (1 - smooth(0, 0.25, lifted))
+        guard crystal.high > -0.03 else { return 0 }
+        return (1 - evened) * (1 - smooth(0.12, 0.5, crystal.high / max(0.2, crystalSize))) * (1 - smooth(0, 0.25, lifted))
     }
 }

@@ -3,33 +3,6 @@
 const plural = /* @__PURE__ */ new Intl.PluralRules("en");
 const integer = /* @__PURE__ */ new Intl.NumberFormat("en");
 
-export const analysis = {
-  stats: {
-    /**
-     * Solvers
-     * Note: Label over how many people solved at least one square. In the panel's second number cell and on the share card. Shown in capitals by styling.
-     */
-    solvers: "Solvers",
-    /**
-     * Squares
-     * Note: Label over how many squares the grid has, all of them solved. In the panel's third number cell and on the share card. Shown in capitals by styling.
-     */
-    squares: "Squares",
-    /**
-     * {count, plural, one {# sitting} other {# sittings}}
-     * Note: Small line under the active time when the room solved over more than one sitting. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. count is 2 or more where it shows today. In the panel, on the share card under the time, and in the card's one-line summary for link previews.
-     */
-    sittings: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " sitting";
-        default:
-          return integer.format(args.count) + " sittings";
-      }
-    },
-  },
-} as const;
-
 export const common = {
   /**
    * Crossy
@@ -48,6 +21,23 @@ export const common = {
    * Note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
    */
   untitledRoom: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
+  list: {
+    /**
+     * {first} and {second}
+     * Note: A list of exactly two names, like "Ana and Ben".
+     */
+    two: (args: { first: string; second: string }): string => args.first + " and " + args.second,
+    /**
+     * {first}, {rest}
+     * Note: Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list.
+     */
+    series: (args: { first: string; rest: string }): string => args.first + ", " + args.rest,
+    /**
+     * {rest}, and {last}
+     * Note: Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined.
+     */
+    last: (args: { rest: string; last: string }): string => args.rest + ", and " + args.last,
+  },
   /**
    * Someone
    * Note: Stands where a person's name would, for somebody whose name is not known or who has not chosen one, on every screen, in a notification and on the share card, alone or inside a sentence ("Someone started Tuesday Mini"). On a small face only its first letter shows. The browser extension's popup uses it for an account whose sign-in gave no name ("Signed in as Someone").
@@ -290,74 +280,243 @@ export const personality = {
 export const share = {
   card: {
     /**
-     * Active time
-     * Note: Label over the time the room spent solving, with long breaks between sittings left out, on the card. The panel's narrower cell says Time (analysis.stats.time). Shown in capitals in one of three equal cells, about 15 characters wide.
-     */
-    time: "Active time",
-    /**
-     * Sittings
-     * Note: Label over how many sittings, on the card of a game one person solved alone, in place of Solvers. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals in one of three equal cells, about 15 characters wide.
-     */
-    sittings: "Sittings",
-    /**
-     * First square
-     * Note: Label at the left end of a color ramp on the card of a solo game, where squares run pale (solved first) to gold (solved last). Shown in capitals in about 12 characters of room; keep it short.
-     */
-    firstSquare: "First square",
-    /**
-     * Last square
-     * Note: Label at the right end of the same ramp, the gold end. Shown in capitals in about 12 characters of room; keep it short.
-     */
-    lastSquare: "Last square",
-    /**
-     * Solved by
-     * Note: Heading over the card's credits, each solver's name with the title they earned. Shown in capitals.
-     */
-    solvedBy: "Solved by",
-    /**
-     * by {author} · {cols}×{rows}
-     * Note: Line under the puzzle's title on the card. author is the puzzle's author, already cut to fit (38 characters on the tall card, 28 on the link preview). cols and rows are the grid's size in squares; × reads "by". The whole line has about 50 characters of room.
-     */
-    byline: (args: { author: string; cols: number; rows: number }): string => "by " + args.author + " · " + integer.format(args.cols) + "×" + integer.format(args.rows),
-    /**
-     * {cols}×{rows}
-     * Note: The grid's size, in place of the line under the title when the puzzle's author is unknown. × reads "by".
-     */
-    size: (args: { cols: number; rows: number }): string => integer.format(args.cols) + "×" + integer.format(args.rows),
-    /**
      * {cols} × {rows} crossword
-     * Note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
+     * Note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by".
      */
     untitled: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
+  },
+  time: {
     /**
-     * {count, plural, one {# solver} other {# solvers}}
-     * Note: Part of the link preview's one-line summary, like "24:13 · 3 solvers · 225 squares". count is how many people solved at least one square. The parts sit between dots; the line has about 40 characters of room.
+     * under 1 min
+     * Note: How long a puzzle took, on the label of a record about an inch wide, under the day.
      */
-    solvers: (args: { count: number }): string => {
+    underMinute: "under 1 min",
+    /**
+     * {count} min
+     * Note: The same, in whole minutes.
+     */
+    minutes: (args: { count: number }): string => integer.format(args.count) + " min",
+    /**
+     * {count} hr
+     * Note: The same, in whole hours.
+     */
+    hours: (args: { count: number }): string => integer.format(args.count) + " hr",
+    /**
+     * {hours} {minutes}
+     * Note: The same, in both. hours is share.time.hours and minutes share.time.minutes.
+     */
+    hoursMinutes: (args: { hours: string; minutes: string }): string => args.hours + " " + args.minutes,
+  },
+  kinds: {
+    /**
+     * {count, plural, one {a homebody} other {{amount} homebodies}}
+     * Note: How many of the people who solved a puzzle were homebodies (personality.homebody.name), in share.kinds.solved. Joined to the others with common.list. The one form is that name word for word. count picks the plural and is not printed; amount is the same number written out. The first letter of the sentence is made a capital.
+     */
+    homebody: (args: { count: number; amount: string }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return integer.format(args.count) + " solver";
+          return "a homebody";
         default:
-          return integer.format(args.count) + " solvers";
+          return args.amount + " homebodies";
       }
     },
     /**
-     * {count, plural, one {# square} other {# squares}}
-     * Note: Part of the link preview's one-line summary, after the solvers, when the room solved in one sitting. count is the squares in the grid, all solved.
+     * {count, plural, one {a steady hand} other {{amount} steady hands}}
+     * Note: As share.kinds.homebody, for personality.steadyHand.name.
      */
-    squares: (args: { count: number }): string => {
+    steadyHand: (args: { count: number; amount: string }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return integer.format(args.count) + " square";
+          return "a steady hand";
         default:
-          return integer.format(args.count) + " squares";
+          return args.amount + " steady hands";
       }
     },
+    /**
+     * {count, plural, one {a metronome} other {{amount} metronomes}}
+     * Note: As share.kinds.homebody, for personality.metronome.name.
+     */
+    metronome: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "a metronome";
+        default:
+          return args.amount + " metronomes";
+      }
+    },
+    /**
+     * {count, plural, one {a scribbler} other {{amount} scribblers}}
+     * Note: As share.kinds.homebody, for personality.scribbler.name.
+     */
+    scribbler: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "a scribbler";
+        default:
+          return args.amount + " scribblers";
+      }
+    },
+    /**
+     * {count, plural, one {a late bloomer} other {{amount} late bloomers}}
+     * Note: As share.kinds.homebody, for personality.lateBloomer.name.
+     */
+    lateBloomer: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "a late bloomer";
+        default:
+          return args.amount + " late bloomers";
+      }
+    },
+    /**
+     * {count, plural, one {an early bird} other {{amount} early birds}}
+     * Note: As share.kinds.homebody, for personality.earlyBird.name.
+     */
+    earlyBird: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "an early bird";
+        default:
+          return args.amount + " early birds";
+      }
+    },
+    /**
+     * {count, plural, one {a workhorse} other {{amount} workhorses}}
+     * Note: As share.kinds.homebody, for personality.workhorse.name.
+     */
+    workhorse: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "a workhorse";
+        default:
+          return args.amount + " workhorses";
+      }
+    },
+    /**
+     * {count, plural, one {an opening act} other {{amount} opening acts}}
+     * Note: As share.kinds.homebody, for personality.openingAct.name.
+     */
+    openingAct: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "an opening act";
+        default:
+          return args.amount + " opening acts";
+      }
+    },
+    /**
+     * {count, plural, one {a meddler} other {{amount} meddlers}}
+     * Note: As share.kinds.homebody, for personality.meddler.name.
+     */
+    meddler: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "a meddler";
+        default:
+          return args.amount + " meddlers";
+      }
+    },
+    /**
+     * {count, plural, one {a wanderer} other {{amount} wanderers}}
+     * Note: As share.kinds.homebody, for personality.wanderer.name.
+     */
+    wanderer: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "a wanderer";
+        default:
+          return args.amount + " wanderers";
+      }
+    },
+    /**
+     * {count, plural, one {a headliner} other {{amount} headliners}}
+     * Note: As share.kinds.homebody, for personality.topBilling.name.
+     */
+    topBilling: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "a headliner";
+        default:
+          return args.amount + " headliners";
+      }
+    },
+    /**
+     * {count, plural, one {an all-rounder} other {{amount} all-rounders}}
+     * Note: As share.kinds.homebody, for personality.allRounder.name.
+     */
+    allRounder: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "an all-rounder";
+        default:
+          return args.amount + " all-rounders";
+      }
+    },
+    /**
+     * {count, plural, one {a regular} other {{amount} regulars}}
+     * Note: As share.kinds.homebody, for personality.regular.name.
+     */
+    regular: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "a regular";
+        default:
+          return args.amount + " regulars";
+      }
+    },
+    /**
+     * {count, plural, one {a cameo} other {{amount} cameos}}
+     * Note: As share.kinds.homebody, for personality.cameo.name.
+     */
+    cameo: (args: { count: number; amount: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "a cameo";
+        default:
+          return args.amount + " cameos";
+      }
+    },
+    /**
+     * {digit, select, d2 {two} d3 {three} d4 {four} d5 {five} d6 {six} d7 {seven} d8 {eight} d9 {nine} other {{digit}}}
+     * Note: A number from two to nine written as a word, for amount in share.kinds, the same words as endgame.numeral. digit is d and the number's one digit, a select case and never shown. From ten the number is in digits. The other branch is never shown.
+     */
+    numeral: (args: { digit: string }): string => {
+      switch (args.digit) {
+        case "d2":
+          return "two";
+        case "d3":
+          return "three";
+        case "d4":
+          return "four";
+        case "d5":
+          return "five";
+        case "d6":
+          return "six";
+        case "d7":
+          return "seven";
+        case "d8":
+          return "eight";
+        case "d9":
+          return "nine";
+        default:
+          return args.digit;
+      }
+    },
+    /**
+     * {people} solved this on Crossy.
+     * Note: The description in the link preview of a share link, when two or more people solved the puzzle and it goes in about 100 characters. people is what they were, joined into a list, with its first letter a capital, like "A metronome, two homebodies, and a headliner".
+     */
+    solved: (args: { people: string }): string => args.people + " solved this on Crossy.",
+    /**
+     * {amount} people solved this together on Crossy.
+     * Note: The same when that is too long. amount is how many, a word under ten with its first letter a capital, and digits from ten.
+     */
+    many: (args: { amount: string }): string => args.amount + " people solved this together on Crossy.",
   },
   page: {
     /**
      * {company, select, solo {Solved on Crossy.} other {Solved together on Crossy.}}
-     * Note: The description in the link preview of a share link, under the puzzle's title and beside the card image. company is solo when one person solved the puzzle, anything else when several did; the same words as the solved line in the app (completion.solved). Previews cut descriptions past about 150 characters.
+     * Note: The description in the link preview of a share link when nothing says what everyone was like, so share.kinds cannot be said. company is solo when one person solved the puzzle, anything else when several did or nobody knows; the same words as the solved line in the app (completion.solved).
      */
     description: (args: { company: string }): string => {
       switch (args.company) {
@@ -373,18 +532,13 @@ export const share = {
      */
     tabTitle: (args: { title: string }): string => args.title + " · Crossy",
     /**
-     * {title}: the solved board, replayed square by square
-     * Note: Spoken label of the picture at the top of a share link's page, the solved board coloring in square by square in the order the room solved it, then starting over. title is the same as in the tab's title. No letters are shown or read.
+     * {title} as a record half out of its sleeve. The sleeve is the finished grid, each square in the color of whoever filled it, and the line on the record has the same colors in the order they went in. No letters.
+     * Note: The spoken description of the picture, in a share link's preview and at the top of its page. On the page the names follow as text. title is the puzzle's title or the untitled line.
      */
-    replay: (args: { title: string }): string => args.title + ": the solved board, replayed square by square",
-    /**
-     * {title}, solved on Crossy: the finished grid, each square in the color of whoever filled it. No letters.
-     * Note: The spoken description of the completion card image (card.png) in a share link's preview for a person using a screen reader. title is the puzzle's title or fallback. The card colors each square for the person who filled it and shows no letters.
-     */
-    imageAlt: (args: { title: string }): string => args.title + ", solved on Crossy: the finished grid, each square in the color of whoever filled it. No letters.",
+    imageAlt: (args: { title: string }): string => args.title + " as a record half out of its sleeve. The sleeve is the finished grid, each square in the color of whoever filled it, and the line on the record has the same colors in the order they went in. No letters.",
     /**
      * Open Crossy
-     * Note: Link under the puzzle's title on a share link's page, and under the explanation when the link no longer works. It opens Crossy on the web. Crossy is the app's name.
+     * Note: Link at the foot of a share link's page, and under the explanation when the link no longer works. It opens Crossy on the web. Crossy is the app's name.
      */
     openApp: "Open Crossy",
     notFound: {
@@ -687,6 +841,6 @@ export const titles = {
 } as const;
 
 /** Every server string, in English. */
-export const Copy = { analysis, common, completion, join, notifications, personality, share, titles } as const;
+export const Copy = { common, completion, join, notifications, personality, share, titles } as const;
 
 export type CopyTable = typeof Copy;

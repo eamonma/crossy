@@ -28,7 +28,7 @@ import { connectToGame } from "./net/connect";
 import type { GameConnection } from "./net/connect";
 import { authedFetch } from "./net/authedFetch";
 import type { Bearer } from "./net/authedFetch";
-import { mintShareLink } from "./net/shareLink";
+import { mintShare, mintShareLink } from "./net/shareLink";
 import { puzzleOfView } from "./domain/puzzleView";
 import type { ViewPuzzle } from "./domain/puzzleView";
 import { peopleSaid, readEnding, standing } from "./domain/ending";
@@ -1846,12 +1846,6 @@ export function LiveGame({
     };
   }, [around.lit, boardCompleted, store.participants, isDark]);
 
-  // The share card of the panel below says what everyone was like, as every surface does.
-  const { personalities } = useRoomPicks(
-    showEndgame ? null : analysisSource,
-    store,
-  );
-
   // The solve replay's one clock (REPLAY.md: "one clock, two views"), lifted here so the momentum
   // ribbon (the playhead, via AnalysisPanel) and the mosaic (the time-gated reveal) move together.
   // `replay.time` is null when not replaying, so the board rests on the full settled mosaic.
@@ -1890,28 +1884,19 @@ export function LiveGame({
     [isolatedSolver],
   );
 
-  // The share card's input: assembled only once the bundle is ready (the button's
-  // gate), plain data the lazy export module turns into a PNG on tap. Names and colors
-  // ride the same StackMember list the legend reads; the puzzle masthead comes off the
-  // expanded game view with the room name (then the dims) as fallback, resolved in the
-  // assembly. Memoized so the two panel copies share one object.
+  // The share card's input. The server draws the picture, so this is only how to come by its address. Not before the
+  // bundle is ready, which is when there is a solve to look at beside the button.
+  const analyzed = analysis.status === "ready";
   const shareCard = useMemo(
     () =>
-      analysis.status === "ready"
+      analyzed
         ? {
-            bundle: analysis.bundle,
-            personalities,
-            members,
-            cols: puzzle.cols,
-            rows: puzzle.rows,
-            blocks: [...puzzle.blocks],
-            puzzleTitle: ready.puzzleTitle,
-            puzzleAuthor: ready.puzzleAuthor,
-            roomName: name,
             gameId,
+            cardUrl: async () =>
+              (await mintShare(apiBase, bearer, gameId)).cardUrl,
           }
         : undefined,
-    [analysis, personalities, members, puzzle, ready, name, gameId],
+    [analyzed, apiBase, bearer, gameId],
   );
 
   // The "Copy share link" action's resolver: mint (or return) the game's public share link over REST

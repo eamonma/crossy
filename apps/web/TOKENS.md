@@ -186,8 +186,7 @@ z:
   toast: 110
 
 # The board paints from plain custom properties the SVG renderer reads directly; Tailwind
-# never touches them. packages/share-card mirrors the frame, stroke and cell values as
-# hardcoded copies, pinned by src/share/boardChrome.test.ts.
+# never touches them.
 board:
   # Emitted as --grid-<name>.
   geometry:
@@ -809,9 +808,6 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
 - `--grid-touch-target` (44px): the minimum tap target for keys.
 - `--grid-cell`, `--grid-stroke`, `--grid-frame`: the 36px cell module and its two line
   weights.
-
-The share card mirrors these values as hardcoded copies; `src/share/boardChrome.test.ts`
-fails when they part.
 
 ## Components
 

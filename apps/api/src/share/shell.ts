@@ -1,250 +1,121 @@
-// The share page shell (design/post-game/SHARE.md wave S3; PROTOCOL.md §12 `GET /s/{token}`): the
-// OpenGraph tags the unfurlers read, and the human page whose hero is the replay loop. The mosaic
-// draws itself in solve order, each square washing in with its owner's roster tint (or the solo gold
-// ramp), holds on the finished board, dissolves, and loops.
+// The page behind a share link (design/post-game/SHARE.md; PROTOCOL.md section 12, `GET /s/{token}`): the tags a chat
+// reads for its preview, and for a person the same record and sleeve, larger, with the title and everybody as real text.
 //
-// The whole loop is CSS; the page carries ZERO script and fetches nothing (it renders offline-cached).
-// The board is the same `@crossy/share-card` mosaic the card PNG rasterizes (completionBoardSvg), so
-// the animated hero and the unfurl image agree visually: same idiom, same OWNER_TINT wash, same solo
-// ramp, both brand grounds. The animation lives ONLY inside a `prefers-reduced-motion: no-preference`
-// media block: a reduced-motion viewer gets the finished static mosaic, full stop, because the SVG's
-// static state IS the finished board and the keyframes only ever modulate per-cell opacity over it.
+// There is no script. The picture is the server's own (`card.png`), in the arrangement that suits a wide window or a
+// phone and on the reader's own ground, so one of four is fetched. The page's ground is the colour the picture's bare
+// table comes out as, and the picture has no edge.
 //
-// The loop (the motion contract, recorded in SHARE.md S3):
-//   lead 0.8s   the blank grid gets a beat before the first square lands;
-//   reveal 11.6s the solve replays: REAL relative timing, linearly compressed, with any single
-//               stall clamped at STALL_CAP_SECONDS of active time so one long stare cannot flatten
-//               the rest into a blur — bursts read as bursts, stalls read as beats;
-//   hold 3.0s   the finished mosaic gets its moment;
-//   fade 0.6s   the board breathes out to blank, and the loop restarts.
-// Every cell shares one LOOP_SECONDS period with zero animation-delay (the reveal moment lives in
-// each cell's own keyframes), so the wrap clears the whole board in a single beat and the loop can
-// never drift out of phase.
-//
-// INV-6 by construction: the inputs are the assembly's card data (owners, counts, display metadata)
-// and the bundle's sequence (cells + active seconds). No letter-shaped field exists, and the board
-// SVG emits no text nodes at all, so nothing on this page can spoil the puzzle.
+// INV-6: what is on it is a title, names, a day and what each person was like. There is no field a letter could be in.
+import { coloursOf } from "@crossy/long-player";
 import { Copy } from "@crossy/copy/server";
 import { renderPreviewMeta, renderThemeAndIcons } from "@crossy/copy/meta";
-import {
-  BRAND,
-  completionBoardSvg,
-  escapeXml,
-  type ShareCardData,
-} from "@crossy/share-card";
-import { htmlMessage, htmlText } from "../http/html";
+import { BRAND, escapeXml } from "@crossy/share-card";
+import { htmlText } from "../http/html";
 import type { ShareAssembly } from "./cardData";
-import { OG_HEIGHT, OG_WIDTH } from "./render";
+import { cardUrlOf } from "./drawing";
+import { groundOf } from "./record/ground";
+import { SHAPES } from "./record/solve";
+import type { SharedPerson } from "./record/solve";
+import { sayWho } from "./said";
 
-/** One full replay loop, seconds. The segments below partition it exactly (shell.test.ts pins the
- * sum), so the keyframe percentages are derived, never hand-tuned twice. */
-export const LOOP_SECONDS = 16;
-/** The blank grid's beat before the first square lands. */
-export const LEAD_SECONDS = 0.8;
-/** The reveal window the whole solve compresses into. */
-export const REVEAL_SECONDS = 11.6;
-/** The finished mosaic's moment before the loop breathes out. */
-export const HOLD_SECONDS = 3;
-/** The dissolve back to the blank grid at the loop's wrap. */
-export const FADE_SECONDS = 0.6;
-/** One square's wash-in, an ease-out settle. */
-export const WASH_SECONDS = 0.5;
-/** A single inter-fill stall is clamped at this many ACTIVE seconds before the linear compression,
- * so one long stare reads as the maximum beat instead of eating the reveal window. Sittings and idle
- * gaps are already collapsed to active seconds upstream (D29); this only tempers within-sitting
- * stalls. */
-export const STALL_CAP_SECONDS = 90;
+/** From this width the picture and the words stand side by side. */
+const BESIDE = 860;
 
-/** The wash's settle: fast in, gentle landing (an ease-out cubic-bezier). */
-const WASH_EASE = "cubic-bezier(0.22,0.61,0.36,1)";
+const GROUND = { light: groundOf(false), dark: groundOf(true) } as const;
+const { people: COLOURS } = coloursOf(false);
+/** Somebody whose colour nobody remembers is the last. */
+const colourOf = ({ slot }: SharedPerson): string =>
+  COLOURS[slot ?? COLOURS.length - 1]!;
 
-/**
- * Map the bundle's sequence onto the loop: each step's reveal delay in seconds from loop start,
- * same order and length as `sequence`. Real relative timing, linearly compressed: gaps are clamped
- * at STALL_CAP_SECONDS (and floored at 0 defensively), the clamped span is scaled onto
- * REVEAL_SECONDS, and everything shifts by LEAD_SECONDS. A single-step (or zero-span) sequence
- * lands wholly at LEAD_SECONDS. Monotone nondecreasing by construction.
- */
-export function revealDelays(
-  sequence: readonly { cell: number; atSeconds: number }[],
-): number[] {
-  if (sequence.length === 0) return [];
-  const clamped: number[] = [0];
-  for (let i = 1; i < sequence.length; i += 1) {
-    const gap = sequence[i]!.atSeconds - sequence[i - 1]!.atSeconds;
-    clamped.push(
-      clamped[i - 1]! + Math.min(Math.max(gap, 0), STALL_CAP_SECONDS),
-    );
-  }
-  const span = clamped[clamped.length - 1]!;
-  return clamped.map(
-    (u) => LEAD_SECONDS + (span > 0 ? (u / span) * REVEAL_SECONDS : 0),
-  );
-}
-
-/** Cells sharing one reveal moment (delays quantized to 0.01% of the loop, 1.6ms: a burst's
- * same-instant fills share one keyframes block, so the emitted CSS stays small). Ascending by
- * startPct, named k0, k1, ... in that order. */
-export interface RevealGroup {
-  readonly name: string;
-  /** The reveal moment as a percentage of LOOP_SECONDS, rounded to 2 decimals. */
-  readonly startPct: number;
-  readonly cells: readonly number[];
-}
-
-export function revealGroups(
-  sequence: readonly { cell: number; atSeconds: number }[],
-): RevealGroup[] {
-  const delays = revealDelays(sequence);
-  const byPct = new Map<number, number[]>();
-  delays.forEach((delay, i) => {
-    const pct = Math.round((delay / LOOP_SECONDS) * 10000) / 100;
-    const cells = byPct.get(pct);
-    if (cells === undefined) byPct.set(pct, [sequence[i]!.cell]);
-    else cells.push(sequence[i]!.cell);
-  });
-  // Delays ascend, so Map insertion order IS ascending startPct.
-  return [...byPct.entries()].map(([startPct, cells], k) => ({
-    name: `k${k}`,
-    startPct,
-    cells,
-  }));
-}
-
-function pct(n: number): string {
-  return String(Math.round(n * 100) / 100);
-}
-
-/**
- * The replay stylesheet: the ENTIRE animation, inside one
- * `@media (prefers-reduced-motion: no-preference)` block (reduced-motion viewers get the static
- * finished mosaic with zero motion). Every cell: one shared LOOP_SECONDS infinite animation, zero
- * delay; its own keyframes hold it invisible until its reveal moment, wash it in over WASH_SECONDS
- * with an ease-out settle, hold it through the finished board's moment, and dissolve it (all cells
- * together) over the closing FADE_SECONDS. Empty when there is nothing to replay.
- */
-export function replayCss(groups: readonly RevealGroup[]): string {
-  if (groups.length === 0) return "";
-  const washPct = (WASH_SECONDS / LOOP_SECONDS) * 100;
-  const fadeStartPct = pct(
-    ((LOOP_SECONDS - FADE_SECONDS) / LOOP_SECONDS) * 100,
-  );
-  const rules: string[] = [
-    `.rv{animation:${LOOP_SECONDS}s linear infinite both}`,
-  ];
-  for (const g of groups) rules.push(`.${g.name}{animation-name:${g.name}}`);
-  for (const g of groups) {
-    rules.push(
-      `@keyframes ${g.name}{` +
-        `0%,${pct(g.startPct)}%{opacity:0;animation-timing-function:${WASH_EASE}}` +
-        `${pct(g.startPct + washPct)}%{opacity:1}` +
-        `${fadeStartPct}%{opacity:1;animation-timing-function:ease-in}` +
-        `100%{opacity:0}}`,
-    );
-  }
-  return (
-    `@media (prefers-reduced-motion: no-preference){\n` +
-    rules.join("\n") +
-    `\n}`
-  );
-}
-
-/** The two ground boards, classes stamped for the replay: `rv` plus the cell's reveal group. The
- * static fills are the FINISHED mosaic (owners wash, or the solo gold ramp when the assembly says
- * solo), so with no animation (reduced motion, or nothing to replay) the hero is never empty: it is
- * the completed board. */
-function boards(assembly: ShareAssembly): { light: string; dark: string } {
-  const classByCell = new Map<number, string>();
-  for (const g of revealGroups(assembly.sequence)) {
-    for (const cell of g.cells) classByCell.set(cell, `rv ${g.name}`);
-  }
-  const options = {
-    painting: assembly.solo ? ("fillOrder" as const) : ("owners" as const),
-    cellClassOf: (cell: number) => classByCell.get(cell),
-  };
-  const data: ShareCardData = assembly.card;
-  return {
-    light: completionBoardSvg(data, { ...options, ground: "light" }).svg,
-    dark: completionBoardSvg(data, { ...options, ground: "dark" }).svg,
-  };
-}
-
-/**
- * The share page: OpenGraph tags for unfurlers (unchanged from S2: og:image stays the card PNG,
- * unfurlers run no CSS), and the replay hero for a human. `title` is display content shown back
- * verbatim, so it is XML-escaped; `cardUrl` and `appOrigin` are config- and DB-derived, never raw
- * caller input. No script, no external resource: everything inlines. Every word is the server copy
- * table's (share.page, common.appName; copy-catalog.md §8), escaped as text, with the title escaped
- * as an arg (http/html.ts). The description's company is the clients' rule (web solvedCompany): solo
- * when exactly one person solved squares.
- */
-export function shareShell(args: {
-  title: string;
-  cardUrl: string;
-  shareUrl?: string;
+/** `title` and the names are people's own words, shown as they are and escaped. */
+export function shareShell({
+  shareUrl,
+  appOrigin,
+  assembly: { solve, kinds },
+}: {
+  shareUrl: string;
   appOrigin: string;
   assembly: ShareAssembly;
 }): string {
-  const title = escapeXml(args.title);
-  const replayLabel = htmlMessage(
-    (a) => Copy.share.page.replay({ title: a.title }),
-    { title: args.title },
-  );
-  const company =
-    args.assembly.card.stats.solverCount === 1 ? "solo" : "together";
-  const openApp = htmlText(Copy.share.page.openApp);
-  const appOrigin = escapeXml(args.appOrigin);
-  const shareUrl = args.shareUrl ?? args.cardUrl.replace(/\/card\.png$/, "");
+  const { title, facts, people } = solve;
+  const card = cardUrlOf(shareUrl);
+  const alt = Copy.share.page.imageAlt({ title });
+  const [width, height] = SHAPES.wide;
   const head = [
-    ...renderThemeAndIcons({ iconOrigin: args.appOrigin }),
+    ...renderThemeAndIcons({ iconOrigin: appOrigin }),
     ...renderPreviewMeta({
-      tabTitle: Copy.share.page.tabTitle({ title: args.title }),
+      tabTitle: Copy.share.page.tabTitle({ title }),
       siteName: Copy.common.appName,
-      title: args.title,
-      description: Copy.share.page.description({ company }),
+      title,
+      description: sayWho(kinds),
       url: shareUrl,
-      image: {
-        url: args.cardUrl,
-        width: OG_WIDTH,
-        height: OG_HEIGHT,
-        alt: Copy.share.page.imageAlt({ title: args.title }),
-      },
+      image: { url: card, width, height, alt },
     }),
   ].join("\n");
-  const { light, dark } = boards(args.assembly);
-  const animation = replayCss(revealGroups(args.assembly.sequence));
+
+  const picture = (variant: "page" | "page-tall", ground: string): string =>
+    escapeXml(`${card}&variant=${variant}&ground=${ground}`);
+  const [wide, tall] = [SHAPES.page, SHAPES.pageTall];
+  const source = (variant: "page" | "page-tall", ground: string) => {
+    const [w, h] = variant === "page" ? wide : tall;
+    const when = [
+      ...(variant === "page" ? [`(min-width: ${BESIDE}px)`] : []),
+      ...(ground === "dark" ? ["(prefers-color-scheme: dark)"] : []),
+    ].join(" and ");
+    return `<source media="${when}" srcset="${picture(variant, ground)}" width="${w}" height="${h}">`;
+  };
+  const credit = (person: SharedPerson): string =>
+    `<li style="--colour:${colourOf(person)}"><span class="name" dir="auto">${escapeXml(person.name)}</span>` +
+    (person.persona === null
+      ? ""
+      : `<span class="was">${htmlText(person.persona)}</span>`) +
+    `</li>`;
+
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 ${head}
 <style>
-:root{color-scheme:light dark}
-body{margin:0;min-height:100vh;background:${BRAND.studio};color:${BRAND.ink};font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
-main{max-width:600px;margin:0 auto;padding:48px 24px 56px}
-.board{max-width:520px;margin:0 auto}
-.board svg{display:block;width:100%;height:auto}
-.g-dark{display:none}
-h1{margin:28px 0 2px;font-size:22px;font-weight:600;text-align:center}
-main p{margin:6px 0 0;text-align:center;opacity:.65}
-a{color:inherit}
-@media (prefers-color-scheme: dark){
-body{background:${BRAND.observatory};color:${BRAND.bone}}
-.g-light{display:none}
-.g-dark{display:block}
+:root{color-scheme:light dark;--ground:${GROUND.light};--ink:${BRAND.ink};--quiet:#5f594f;--line:#1d1b1826}
+@media (prefers-color-scheme:dark){:root{--ground:${GROUND.dark};--ink:${BRAND.bone};--quiet:#a8a49b;--line:#edeae233}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.4 ui-rounded,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;padding-bottom:max(40px,env(safe-area-inset-bottom))}
+img{display:block;width:100%;height:auto;color:var(--quiet);font-size:14px}
+.said{padding:12px 28px 0}
+h1{margin:0;text-align:left;font-size:34px;line-height:1.12;font-weight:500;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+.facts{margin:8px 0 0;color:var(--quiet);font-variant-numeric:tabular-nums}
+ul{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:16px}
+li{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:12px}
+li::before{content:"";margin-top:4px;width:16px;height:16px;border-radius:50%;background:var(--colour);box-shadow:inset 0 2px 3px #0000004d,inset 0 -1px 1px #ffffff4d}
+.name{text-align:left;font-size:20px;line-height:1.25;font-weight:500;overflow-wrap:anywhere}
+.was{grid-column:2;color:var(--quiet)}
+a{display:inline-block;margin-top:32px;padding:11px 20px;border:1px solid var(--line);border-radius:999px;color:inherit;text-decoration:none;font-weight:500}
+@media (hover:hover){a:hover{border-color:currentColor}}
+@media (min-width:${BESIDE}px){
+main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:center;max-width:1320px;min-height:100vh;padding:24px 40px 24px 16px}
+.said{padding:0 0 0 12px}
+h1{font-size:clamp(34px,3.6vw,48px)}
 }
-${animation}
 </style>
 </head>
 <body>
 <main>
-<div class="board" role="img" aria-label="${replayLabel}">
-<div class="g-light">${light}</div>
-<div class="g-dark">${dark}</div>
+<picture>
+${source("page", "dark")}
+${source("page", "light")}
+${source("page-tall", "dark")}
+<img src="${picture("page-tall", "light")}" width="${tall[0]}" height="${tall[1]}" alt="${htmlText(alt)}">
+</picture>
+<div class="said">
+<h1 dir="auto">${escapeXml(title)}</h1>
+<p class="facts">${facts.map(htmlText).join(" · ")}</p>
+${people.length === 0 ? "" : `<ul>\n${people.map(credit).join("\n")}\n</ul>`}
+<a href="${escapeXml(appOrigin)}">${htmlText(Copy.share.page.openApp)}</a>
 </div>
-<h1>${title}</h1>
-<p><a href="${appOrigin}">${openApp}</a></p>
 </main>
 </body>
 </html>

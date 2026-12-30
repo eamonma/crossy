@@ -5,9 +5,9 @@ status: descriptive
 # Social preview (Open Graph) images
 
 Every static Crossy link preview image is a `1200x630` PNG or JPEG generated from one shared template
-(`brandOgCardSvg` in `packages/share-card/src/og.ts`), sharing the exact `OG_FRAME` grid
+(`brandOgCardSvg` in `packages/share-card/src/og.ts`), on one `OG_FRAME` grid
 (`60px` outer safe margin, `510x510` left stage, `56px` gutter, `x=626` right text column on
-Studio `#F2F1EC`) with the dynamic completion share card (`GET /s/{token}/card.png`).
+Studio `#F2F1EC`). The preview of a solved puzzle is another drawing (`design/post-game/SHARE.md`).
 
 | file                   | URL                                         | plate slot                                                                               |
 | ---------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------- |

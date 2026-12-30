@@ -19,6 +19,7 @@ extension FloorWorld {
         turning.take(at: angle(of: p))
     }
     public mutating func turnTable(to p: SIMD2<Float>) {
+        guard hockey == nil else { return }
         let off = simd_distance(p, stands.at)
         // Until the floor is all in view, and across the middle of the table, the finger goes and nothing else.
         guard !isNear, off > stands.radius * 0.35 else { return turning.follow(to: angle(of: p)) }

@@ -21,6 +21,8 @@
             var turn = SIMD4<Float>(0, 0, 0, 1), holds = SIMD4<Float>(), picture = SIMD4<Float>(), shows = SIMD4<Float>()
             var ground = SIMD4<Float>(), far = SIMD4<Float>(), shade = SIMD4<Float>(), paper = SIMD4<Float>()
             var block = SIMD4<Float>(), clay = SIMD4<Float>(), notch = SIMD4<Float>(), seat = SIMD4<Float>()
+            var rink = SIMD4<Float>(), goal = SIMD4<Float>(), score = SIMD4<Float>(), mark = SIMD4<Float>(0, -0.074, 0, 0)
+            var fence = SIMD4<Float>(0, 0, 1, 1)
         }
         private struct SlabRow {
             var at: SIMD4<Float>, turn: SIMD4<Float>, size: SIMD4<Float>
@@ -43,11 +45,15 @@
         /// What it draws with, which it shares with every other floor.
         let kit: FloorKit
         private(set) var isReady = false
-        private let slab, table, chair, foot, dome, button, crystal: Shape
+        private let slab, table, chair, foot, dome, button, crystal, mallet, malletFlat, post: Shape
+        /// Air hockey's wall, for a rink so long.
+        private var wall: (half: SIMD2<Float>, shape: Shape, gaps: Shape)?
         /// The corners of the crystal's shoulder, which are drawn finer than the rest.
         private let shoulder: Range<Int>
         private let nearest: MTLDepthStencilState
         private let looksOnly: MTLDepthStencilState
+        /// Over everything, however near that is.
+        private let over: MTLDepthStencilState
 
         private var look: FloorLook?
         private var puzzles: [FloorPuzzle?] = []
@@ -92,17 +98,10 @@
         private static let pictureSide = 256
 
         init?(device: MTLDevice, kit: FloorKit? = nil) {
-            func shape(_ corners: [FloorCorner]) -> Shape? {
-                let packed = corners.map {
-                    Corner(place: ($0.place.x, $0.place.y, $0.place.z), way: ($0.way.x, $0.way.y, $0.way.z), part: $0.part)
-                }
-                return device.makeBuffer(
-                    bytes: packed, length: packed.count * MemoryLayout<Corner>.stride, options: .storageModeShared
-                ).map { Shape(corners: $0, count: packed.count) }
-            }
-            func depthState(writes: Bool) -> MTLDepthStencilState? {
+            func shape(_ corners: [FloorCorner]) -> Shape? { Self.shape(corners, on: device) }
+            func depthState(writes: Bool, isOver: Bool = false) -> MTLDepthStencilState? {
                 let how = MTLDepthStencilDescriptor()
-                how.depthCompareFunction = .less
+                how.depthCompareFunction = isOver ? .always : .less
                 how.isDepthWriteEnabled = writes
                 return device.makeDepthStencilState(descriptor: how)
             }
@@ -145,8 +144,10 @@
             guard let queue = device.makeCommandQueue(), let slab = shape(FloorShapes.slab()),
                 let table = shape(FloorShapes.table()), let chair = shape(FloorShapes.chair()), let foot = shape(FloorShapes.foot()),
                 let dome = shape(FloorShapes.dome()), let button = shape(FloorShapes.button()),
+                let mallet = shape(FloorShapes.mallet()), let post = shape(FloorShapes.post()),
+                let malletFlat = shape(FloorShapes.mallet(hasKnob: false)),
                 let crystal = shape(FloorShapes.crystal()), let nearest = depthState(writes: true),
-                let looksOnly = depthState(writes: false), let caustic, let causticMany, let causticRaw,
+                let looksOnly = depthState(writes: false), let over = depthState(writes: false, isOver: true), let caustic, let causticMany, let causticRaw,
                 let board, let boardMany, let boardDepth,
                 let net = device.makeBuffer(bytes: corners, length: corners.count * 4, options: .storageModeShared),
                 let pictures = device.makeTexture(descriptor: stand)
@@ -157,11 +158,20 @@
             shoulder = (parts.firstIndex(of: 2) ?? 0)..<((parts.lastIndex(of: 2) ?? -1) + 1)
             (self.slab, self.table, self.chair, self.crystal) = (slab, table, chair, crystal)
             (self.foot, self.dome, self.button) = (foot, dome, button)
+            (self.mallet, self.malletFlat, self.post) = (mallet, malletFlat, post)
             (self.board, self.boardMany, self.boardDepth, backs) = (board, boardMany, boardDepth, FloorBacks(device))
             (self.causticMany, self.causticRaw, self.net) = (causticMany, causticRaw, net)
-            (self.nearest, self.looksOnly, self.caustic, self.pictures) = (nearest, looksOnly, caustic, pictures)
+            (self.nearest, self.looksOnly, self.over, self.caustic, self.pictures) = (nearest, looksOnly, over, caustic, pictures)
         }
 
+        private static func shape(_ corners: [FloorCorner], on device: MTLDevice) -> Shape? {
+            let packed = corners.map {
+                Corner(place: ($0.place.x, $0.place.y, $0.place.z), way: ($0.way.x, $0.way.y, $0.way.z), part: $0.part)
+            }
+            return device.makeBuffer(
+                bytes: packed, length: packed.count * MemoryLayout<Corner>.stride, options: .storageModeShared
+            ).map { Shape(corners: $0, count: packed.count) }
+        }
         private static func stack(_ format: MTLPixelFormat, side: Int, layers: Int, paints: Bool = false) -> MTLTextureDescriptor {
             let how = MTLTextureDescriptor()
             how.textureType = .type2DArray
@@ -268,10 +278,14 @@
             work.addCompletedHandler { [room] _ in room.signal() }
             paint(work, look)
             let light = world.light
-            gather(work, sun: light.sun)
+            // Under an even light the glass gathers none, and that is not worked out for each step on the way there.
+            if world.evened == 0 { gather(work, sun: light.sun) }
 
             var page = page(world, light, look, density: Float(target.width) / max(1, world.frame.size.x))
             turnOf = (turnOf + 1) % 3
+            let hockey = kit.drawn["ice"] == nil ? nil : world.hockey
+            let heights = kit.drawn["wall"] == nil ? nil : world.wallHeights
+            if heights != nil { build(world.rinkHalf, world.rink) }
             let rows = rows(world, light, look)
             let long = MemoryLayout<Page>.stride
             var seen = board
@@ -316,6 +330,17 @@
                     pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: slab.count, instanceCount: rows.slabs.count)
                 }
                 pen.setCullMode(.none)
+                if hockey != nil {
+                    pen.setRenderPipelineState(kit.drawn["ice"]!)
+                    pen.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+                }
+                if rows.onIce.count > 0 {
+                    pen.setDepthStencilState(looksOnly)
+                    pen.setRenderPipelineState(kit.drawn["shade"]!)
+                    pen.setVertexBuffer(rows.buffer, offset: rows.onIce.offset, index: 1)
+                    pen.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: rows.onIce.count)
+                    pen.setDepthStencilState(nearest)
+                }
                 pen.setRenderPipelineState(kit.drawn["solid"]!)
                 let stride = MemoryLayout<SolidRow>.stride
                 let bells = world.bell.here > 0.01 ? 1 : 0
@@ -328,6 +353,7 @@
                     pen.setFragmentBuffer(rows.buffer, offset: rows.solids.offset + from * stride, index: 2)
                     pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: shape.count, instanceCount: count)
                 }
+                drawRink(rows, heights, isFlat: world.isFarStoodOn, pen)
                 pen.setDepthStencilState(looksOnly)
                 draw(rows.thrown, "thrown", rows.buffer, pen)
                 draw(rows.figures, "figure", rows.buffer, pen)
@@ -351,6 +377,12 @@
                 pen.setDepthStencilState(looksOnly)
                 pen.setRenderPipelineState(kit.drawn["copy"]!)
                 pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                if hockey != nil {
+                    // What is under the ice is not seen, and what stands before the glass is.
+                    pen.setDepthStencilState(nearest)
+                    pen.setRenderPipelineState(kit.drawn["lid"]!)
+                    pen.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+                }
                 pen.setCullMode(.back)
                 pen.setVertexBuffer(crystal.corners, offset: 0, index: 1)
                 for (name, part) in [
@@ -364,13 +396,59 @@
                     pen.setRenderPipelineState(plate)
                     pen.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
                 }
+                if hockey != nil {
+                    page.mark.y = FloorHockey.ice
+                    pen.setFragmentBytes(&page, length: long, index: 0)
+                    pen.setFragmentTexture(caustic, index: 0)
+                    pen.setRenderPipelineState(kit.drawn["solid"]!)
+                    pen.setVertexBytes(&page, length: long, index: 0)
+                    drawRink(rows, heights, isFlat: world.isFarStoodOn, pen)
+                    pen.setDepthStencilState(looksOnly)
+                }
                 // Whoever stands before the crystal, or on it, is not behind the glass.
                 draw(rows.inFront, "figure", rows.buffer, pen)
+                if hockey != nil, page.goal.w > 0 {
+                    pen.setDepthStencilState(over)
+                    pen.setRenderPipelineState(kit.drawn["veil"]!)
+                    pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                }
                 pen.endEncoding()
             }
             end(work)
             work.commit()
             return true
+        }
+
+        /// The wall, its posts and the two mallets, as much of them as there is.
+        private func drawRink(_ rows: Rows, _ heights: (wall: [Float], gaps: [Float])?, isFlat: Bool, _ pen: MTLRenderCommandEncoder) {
+            for (shape, part) in [(post, rows.posts), (isFlat ? malletFlat : mallet, rows.far), (mallet, rows.near)] where part.count > 0 {
+                pen.setVertexBuffer(shape.corners, offset: 0, index: 1)
+                pen.setVertexBuffer(rows.buffer, offset: part.offset, index: 2)
+                pen.setFragmentBuffer(rows.buffer, offset: part.offset, index: 2)
+                pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: shape.count, instanceCount: part.count)
+            }
+            guard let wall, let heights, rows.wall.count > 0 else { return }
+            pen.setRenderPipelineState(kit.drawn["wall"]!)
+            for (shape, high) in [(wall.shape, heights.wall), (wall.gaps, heights.gaps)] where high.contains(where: { $0 > 0.002 }) {
+                pen.setVertexBuffer(shape.corners, offset: 0, index: 1)
+                pen.setVertexBuffer(rows.buffer, offset: rows.wall.offset, index: 2)
+                pen.setVertexBytes(high, length: high.count * 4, index: 3)
+                pen.setFragmentBuffer(rows.buffer, offset: rows.wall.offset, index: 2)
+                pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: shape.count)
+            }
+        }
+        private func build(_ half: SIMD2<Float>, _ rink: HockeyRink) {
+            guard wall?.half != half else { return }
+            let (per, tall) = (Float(HockeyRink.perPlace), FloorHockey.wall)
+            let mouth = Float(rink.mouth) / per
+            let made = [false, true].map { gaps in
+                Self.shape(
+                    FloorShapes.rink(
+                        half: half, corner: Float(HockeyRink.corner) / per, mouth: mouth, high: tall.high,
+                        thick: tall.thick, gaps: gaps), on: device)
+            }
+            guard let shape = made[0], let gaps = made[1] else { return }
+            wall = (half, shape, gaps)
         }
 
         /// What the slabs are painted from.
@@ -528,7 +606,22 @@
             page.earth = SIMD4(light.earth, 0)
             page.lamp = SIMD4(light.lampAt, light.lampReach)
             page.lampColour = SIMD4(light.lampColour, 0)
-            page.table = SIMD4(0, 0, table.top * 0.96, table.radius * 0.97)
+            // Down in the ice it keeps the sun from nothing.
+            let high = table.top - table.sunk
+            page.table = SIMD4(0, 0, high * 0.96, high > 0.03 ? table.radius * 0.97 : 0)
+            if let hockey = world.hockey { page.mark = SIMD4(0.2, -0.074, hockey.iced, world.evened) }
+            let rink = world.rinkStands
+            page.fence = SIMD4(rink.middle.x, -rink.middle.y, rink.size.x, rink.size.y)
+            if let hockey = world.hockey {
+                let per = Float(HockeyRink.perPlace)
+                page.rink = SIMD4(hockey.half.x, hockey.half.y, Float(HockeyRink.corner) / per, hockey.iced)
+                page.goal = SIMD4(
+                    Float(hockey.match.rink.mouth) / per / 2, FloorHockey.wall.high * hockey.walled, FloorHockey.pocket, hockey.veil)
+                if let lit = hockey.lit {
+                    let colour = lit.side == .far ? rim(.near, look) : SIMD3(1, 0.9, 0.72)
+                    page.score = SIMD4(colour, smooth(lit.much) * (lit.side == .far ? 1 : -1))
+                }
+            }
             let pose = world.crystalPose
             page.gem = SIMD4(pose.at, pose.size)
             page.turn = pose.turn.vector
@@ -553,6 +646,15 @@
             return page
         }
 
+        private func smooth(_ much: Float) -> Float { min(1, max(0, much * 1.6)) }
+        /// The colour on a mallet's rim: the reader's own, and nobody's at the far end, as no animal wears anybody's.
+        private func rim(_ side: HockeyRink.Side, _ look: FloorLook) -> SIMD3<Float> {
+            if side == .far { return look.isDark ? SIMD3(0.95, 0.89, 0.78) : SIMD3(0.17, 0.165, 0.18) }
+            // The reader's chair is at the foot of the table.
+            let chair = chairs.min { abs(remainder($0.turn - .pi / 2, 2 * .pi)) < abs(remainder($1.turn - .pi / 2, 2 * .pi)) }
+            return look.people[min(chair?.slot ?? 0, look.people.count - 1)]
+        }
+
         // MARK: - The rows
 
         private struct Rows {
@@ -563,6 +665,8 @@
             let buffer: MTLBuffer
             var shades = Part(), slabs = Part(), solids = Part(), thrown = Part(), figures = Part(), inFront = Part()
             var held = Part()
+            /// Air hockey's: the wall, its posts, each mallet, and what those keep from what they stand on.
+            var wall = Part(), posts = Part(), far = Part(), near = Part(), onIce = Part()
         }
 
         private func rows(_ world: FloorWorld, _ light: FloorLight, _ look: FloorLook) -> Rows {
@@ -573,8 +677,12 @@
             laid.reserveCapacity(slabs.count)
             let isUp = (world.held?.up ?? 0) > 0.02
             var held: [SlabRow] = []
+            let seen = world.hockey?.isUp == true ? world.frame.size / 2 / world.camera.scale * 1.12 : SIMD2(repeating: .infinity)
             for index in slabs.indices where world.here[index] > 0.01 {
                 let (slab, rocking) = (slabs[index], world.rocking[index])
+                // Close up on the rink there are puzzles far out of view.
+                let off = simd_abs(slab.middle - world.camera.at) - slab.size / 2
+                if off.x > seen.x || off.y > seen.y { continue }
                 let layer = index < puzzles.count && puzzles[index] != nil ? Float(index) : -1
                 let count = index < puzzles.count ? Float(puzzles[index]?.order.count ?? 0) : 0
                 if let now = world.held, now.slab == index {
@@ -624,12 +732,13 @@
                         light: SIMD4(0, lies.faded, 0, 1)))
             }
             let table = world.table
+            let iced = world.hockey?.iced ?? 0
             shades.append(
-                ShadeRow(at: SIMD4(0, 0, -0.073, 0), how: SIMD4(table.radius * 1.5, 0, 0.08, look.isDark ? 0.6 : 0.3)))
+                ShadeRow(at: SIMD4(0, 0, -0.073, 0), how: SIMD4(table.radius * 1.5, 0, 0.08, (look.isDark ? 0.6 : 0.3) * (1 - iced))))
 
             var solids = [
                 SolidRow(
-                    at: SIMD4(0, 0, 0, table.radius),
+                    at: SIMD4(0, 0, -table.sunk, table.radius),
                     // It is seen to turn, by its ribs and its dimple.
                     turn: simd_quatf(angle: -world.turning.turn, axis: SIMD3(0, 0, 1)).vector,
                     colour: SIMD4(look.white, 1 + min(1, max(0, world.turnedBack * 6 - 0.4))),
@@ -643,7 +752,7 @@
                 // One kept for somebody who has not come is of glass.
                 solids.append(
                     SolidRow(
-                        at: SIMD4(stands.at.x, -stands.at.y, 0, stands.size), turn: SIMD4(0, 0, sin(half), cos(half)),
+                        at: SIMD4(stands.at.x, -stands.at.y, -stands.size * 0.85 * iced, stands.size), turn: SIMD4(0, 0, sin(half), cos(half)),
                         colour: SIMD4(colour, chair.isAsked ? 4 : 0), inner: SIMD4(colour * 0.86, 0)))
             }
             let (bell, dome) = (world.bellPose, world.domePose)
@@ -665,19 +774,79 @@
             // The far ones first, so that a near one is drawn over them.
             let order = world.herd.indices.sorted { world.foot(of: $0).y < world.foot(of: $1).y }
             for index in order {
-                guard let layer = layers[world.herd[index].kind], world.herd[index].here * world.figures > 0.02 else { continue }
+                guard let layer = layers[world.herd[index].kind], world.presence(index) > 0.02 else { continue }
                 var row = figure(world, index, Float(layer), light, look, &thrown)
-                row.x.w *= world.figures
+                row.x.w *= world.presence(index) / world.herd[index].here
                 row.tint *= SIMD4(repeating: (1 - world.dim).squareRoot())
                 // Over all of the table and its chairs, or under all of them.
                 row.from.z = furniture.isBehind(world.herd[index].at, wide: world.width) ? 0.035 : max(row.from.z, table.radius * 0.9)
+                if world.hockey?.kind == world.herd[index].kind {
+                    // On its mallet, over all of that, and under a glass that is nearer.
+                    row.from.z = 0.1
+                    inFront.append(row)
+                    continue
+                }
+                if world.carriesMallets(index) {
+                    // What it carries is before it.
+                    row.from.z = 0
+                    behind.append(row)
+                    continue
+                }
                 // Only on the floor, where nothing of the table's is before it.
                 let isBefore =
                     world.rider == index
                     || (!isUp && world.crystal.high < 0.06 && world.foot(of: index).y > world.crystal.at.y)
                 if isBefore { inFront.append(row) } else { behind.append(row) }
             }
-            return pack(shades, laid, solids, thrown, behind, inFront, held)
+            return pack(shades, laid, solids, thrown, behind, inFront, held, rink(world, look))
+        }
+        private struct Rink {
+            var wall: [SolidRow] = [], posts: [SolidRow] = [], far: [SolidRow] = [], near: [SolidRow] = []
+            var shades: [ShadeRow] = []
+        }
+        private func rink(_ world: FloorWorld, _ look: FloorLook) -> Rink {
+            var out = Rink()
+            let flat = SIMD4<Float>(0, 0, 0, 1)
+            let clay = SIMD4(look.white, 0)
+            func mix(_ a: Float, _ b: Float, _ t: Float) -> Float { a + (b - a) * t }
+            if world.hockey != nil || world.fence != nil {
+                out.wall = [SolidRow(at: SIMD4(0, 0, 0, FloorHockey.wall.high), turn: flat, colour: clay, inner: SIMD4(look.white, -1))]
+            }
+            if let up = world.hockey?.walled, up > 0 {
+                let (rink, half) = (world.rinkStands, world.rinkHalf)
+                let mouth = Float(world.rink.mouth / HockeyRink.perPlace) / 2
+                let size = (rink.size.x + rink.size.y) / 2
+                for x: Float in [-1, 1] {
+                    for y: Float in [-1, 1] {
+                        let at = SIMD2(rink.middle.x, -rink.middle.y) + SIMD2(x * (mouth + 0.026), y * (half.y + 0.05)) * rink.size
+                        out.posts.append(
+                            SolidRow(
+                                at: SIMD4(at.x, at.y, -(1 - up) * 0.18 * size, 0.056 * min(1, up * 5) * size), turn: flat,
+                                colour: SIMD4(look.white, 3), inner: SIMD4(look.brass, 0)))
+                    }
+                }
+            }
+            for side in [HockeyRink.Side.far, .near] {
+                guard let pose = world.malletPose(side) else { continue }
+                // By night the floor's light is all by the table, and what stands to be taken is of a lighter clay for that.
+                let light: Float = look.isDark ? mix(1.42, 1, world.hockey?.lighted ?? 0) : 1
+                let row = SolidRow(
+                    at: SIMD4(pose.at, pose.size), turn: flat, colour: SIMD4(look.white * light, 0),
+                    inner: SIMD4(rim(side, look) * light, 0))
+                if side == .far { out.far = [row] } else { out.near = [row] }
+                // What it keeps from what it stands on, less the higher it is over that.
+                let up = max(0, pose.at.z - FloorHockey.ice)
+                let dark = max(0, 1 - up / pose.size) * world.malletsThere
+                guard dark > 0.01 else { continue }
+                let on = world.hockey != nil ? FloorHockey.ice : pose.at.z > -0.03 ? 0 : -FloorShapes.thick
+                for (by, soft, much) in [(Float(0.05), Float(0.18), Float(0.36)), (0.24, 0.36, look.isDark ? 0.16 : 0.26)] {
+                    out.shades.append(
+                        ShadeRow(
+                            at: SIMD4(pose.at.x + by * pose.size, pose.at.y - by * 0.8 * pose.size, on + 0.003, 0),
+                            how: SIMD4(pose.size * 2.02, 0, soft * pose.size, much * dark)))
+                }
+            }
+            return out
         }
 
         /// Animals plain enough to be made out in a few hundred squares, for the picture they all make.
@@ -708,7 +877,7 @@
                 let k = min(1, max(0, 1.25 - d * (look.isDark ? 0.62 : 1.1)))
                 let sun = min(1, light.sun.z * 3)
                 for (from, dark, spread, most) in [
-                    (light.lampAt - stands, k * (look.isDark ? 0.88 : 0.2), 1 + 0.5 * wide / max(0.2, light.lampAt.z), wide * (look.isDark ? 4.2 : 2.4)),
+                    (light.lampAt - stands, k * (look.isDark ? 0.88 : 0.2) * (1 - world.evened), 1 + 0.5 * wide / max(0.2, light.lampAt.z), wide * (world.hockey != nil ? 1.1 : look.isDark ? 4.2 : 2.4)),
                     (light.sun, look.isDark ? 0 : sun * 0.44, 1.06, wide * 1.9),
                 ] where from.z > 0.02 && dark > 0.02 {
                     let flat = SIMD3(from.x, from.y, 0)
@@ -721,7 +890,7 @@
                     thrown.append(
                         ThrownRow(
                             foot: SIMD4(hop, layer), way: SIMD4(way, spread),
-                            wide: SIMD4(across * wide * (across.x < 0 ? -1 : 1), dark * animal.here * world.figures * (1 - min(0.5, plan.z)))))
+                            wide: SIMD4(across * wide * (across.x < 0 ? -1 : 1), dark * world.presence(index) * (1 - min(0.5, plan.z)))))
                 }
             }
             // Lit as what it stands on is.
@@ -744,10 +913,11 @@
 
         private func pack(
             _ shades: [ShadeRow], _ slabs: [SlabRow], _ solids: [SolidRow], _ thrown: [ThrownRow], _ behind: [FigureRow],
-            _ inFront: [FigureRow], _ held: [SlabRow]
+            _ inFront: [FigureRow], _ held: [SlabRow], _ rink: Rink
         ) -> Rows {
             func long<Row>(_ rows: [Row]) -> Int { (rows.count * MemoryLayout<Row>.stride + 255) / 256 * 256 }
             let all = long(shades) + long(slabs) + long(solids) + long(thrown) + long(behind) + long(inFront) + long(held)
+                + long(rink.wall) + long(rink.posts) + long(rink.far) + long(rink.near) + long(rink.shades)
             if (ring[turnOf]?.length ?? 0) < all {
                 ring[turnOf] = device.makeBuffer(length: all + 8192, options: .storageModeShared)
             }
@@ -768,6 +938,8 @@
             out.figures = put(behind)
             out.inFront = put(inFront)
             out.held = put(held)
+            (out.wall, out.posts) = (put(rink.wall), put(rink.posts))
+            (out.far, out.near, out.onIce) = (put(rink.far), put(rink.near), put(rink.shades))
             return out
         }
     }

@@ -1,9 +1,6 @@
 // The share card's channel decision, pure and capability-injected. Given only what the
 // browser can do, it names which of the three hand-off channels the export takes; the
-// glue that probes those capabilities and runs the chosen channel stays in
-// shareCardExport.ts, thin and untested (canvas and navigator.share do not exist under
-// the node test environment, so everything decision-shaped lives here on the pure side
-// of the seam and is unit-tested).
+// glue that probes those capabilities and runs the chosen channel is in sendCard.ts.
 
 export type ShareChannel = "share" | "copy" | "download";
 
