@@ -16,11 +16,22 @@ export interface Paper {
   readonly height: number;
   /** The most room the grid takes when the clues are on the same sheet. */
   readonly grid: number;
+  /** What the page keeps clear at its edges. */
+  readonly margin: number;
 }
-export type PaperName = "a4" | "letter";
+/** `inside` is what is left of either paper by a browser that sets margins of its own and writes in them. */
+export type PaperName = "a4" | "letter" | "inside";
 export const PAPERS: Readonly<Record<PaperName, Paper>> = {
-  a4: { name: "a4", width: 210, height: 297, grid: 134 },
-  letter: { name: "letter", width: 215.9, height: 279.4, grid: 126 },
+  a4: { name: "a4", width: 210, height: 297, grid: 134, margin: 14 },
+  letter: {
+    name: "letter",
+    width: 215.9,
+    height: 279.4,
+    grid: 126,
+    margin: 14,
+  },
+  // On an iPhone Letter leaves 187 by 230 and A4 181 by 248. The page is as wide as either, and no taller.
+  inside: { name: "inside", width: 187, height: 226, grid: 112, margin: 1 },
 };
 
 export type Item =
@@ -65,7 +76,6 @@ export interface Plan {
   readonly sheets: readonly Sheet[];
 }
 
-export const MARGIN = 14;
 /** Room under the title, over the grid, and between the grid and what stands beside it. */
 const UNDER_TITLE = 4.6;
 const OVER_GRID = 7;
@@ -275,19 +285,24 @@ export function planPages(
   hasCode: boolean,
 ): Plan {
   const { cols, rows } = puzzle;
-  const width = paper.width - 2 * MARGIN;
+  const { margin } = paper;
+  const width = paper.width - 2 * margin;
   const header: Box = {
-    x: MARGIN,
-    y: MARGIN,
+    x: margin,
+    y: margin,
     width,
     height: measure.header(width),
   };
-  const under = MARGIN + header.height + UNDER_TITLE;
+  const under = margin + header.height + UNDER_TITLE;
   const line = measure.copyright(width);
   // The line stands in the margin, and takes from the page only what the margin cannot hold.
-  const foot = Math.min(paper.height - MARGIN, paper.height - 8 - (line ?? 0));
+  const clear = Math.max(margin - 6, 2);
+  const foot = Math.min(
+    paper.height - margin,
+    paper.height - (line === null ? 0 : clear + line),
+  );
   const copyright: Box | null =
-    line === null ? null : { x: MARGIN, y: foot + 2, width, height: line };
+    line === null ? null : { x: margin, y: foot + 2, width, height: line };
   const beside = hasCode ? LINES_AND_CODE : LINES;
   const gridBox = (x: number, y: number, square: number) => ({
     x,
@@ -318,15 +333,15 @@ export function planPages(
       SMALLEST,
     );
     if (dealt !== null) {
-      const columns = columnsAt(dealt, MARGIN, under, each, gap);
+      const columns = columnsAt(dealt, margin, under, each, gap);
       const end = Math.max(under, ...columns.map((c) => c.y + c.height));
       const top = long >= AT_FOOT ? foot - block : end + OVER_GRID;
       const box = gridBox(
-        MARGIN,
+        margin,
         top + (long >= AT_FOOT ? block - square * rows : 0),
         square,
       );
-      const x = MARGIN + box.width + BESIDE_GRID;
+      const x = margin + box.width + BESIDE_GRID;
       return {
         paper,
         pt: dealt.pt,
@@ -338,7 +353,7 @@ export function planPages(
             aside: {
               x,
               y: top,
-              width: Math.min(60, MARGIN + width - x),
+              width: Math.min(60, margin + width - x),
               height: block,
               row: false,
             },
@@ -356,7 +371,7 @@ export function planPages(
     foot,
     copyright,
   });
-  const top = MARGIN + header.height + 5 + (hasCode ? ROW : 19);
+  const top = margin + header.height + 5 + (hasCode ? ROW : 19);
   const square = Math.min(width / cols, (foot - top) / rows, SQUARE_MAX);
   return {
     paper,
@@ -367,15 +382,15 @@ export function planPages(
         columns: [],
         header,
         grid: gridBox(
-          MARGIN + (width - square * cols) / 2,
+          margin + (width - square * cols) / 2,
           foot - square * rows,
           square,
         ),
         aside: {
-          x: MARGIN,
-          y: MARGIN + header.height + 5,
+          x: margin,
+          y: margin + header.height + 5,
           width,
-          height: top - (MARGIN + header.height + 5),
+          height: top - (margin + header.height + 5),
           row: true,
         },
         copyright,
@@ -399,7 +414,8 @@ function clueSheets(
 ): { readonly pt: number; readonly sheets: readonly Sheet[] } {
   const { header, foot, copyright } = at;
   const under = at.under + 1.5;
-  const width = paper.width - 2 * MARGIN;
+  const { margin } = paper;
+  const width = paper.width - 2 * margin;
   const gap = 7;
   const each = (n: number): number => (width - gap * (n - 1)) / n;
   const sheet = (
@@ -426,7 +442,7 @@ function clueSheets(
   if (one !== null)
     return {
       pt: one.pt,
-      sheets: [sheet(columnsAt(one, MARGIN, under, each(4), gap), true)],
+      sheets: [sheet(columnsAt(one, margin, under, each(4), gap), true)],
     };
 
   const pt = MANY_SHEETS;
@@ -442,8 +458,8 @@ function clueSheets(
   const sheets: Sheet[] = [];
   while (left.length > 0) {
     const first = sheets.length === 0;
-    const y = first ? under : MARGIN;
-    const room = (first ? foot : paper.height - MARGIN) - y;
+    const y = first ? under : margin;
+    const room = (first ? foot : paper.height - margin) - y;
     const columns: Column[] = [];
     let taken = 0;
     for (let i = 0; i < n && taken < left.length; i += 1) {
@@ -451,7 +467,7 @@ function clueSheets(
       if (items.length === 0) break;
       taken += items.length;
       columns.push({
-        x: MARGIN + i * (each(n) + gap),
+        x: margin + i * (each(n) + gap),
         y,
         width: each(n),
         height: room,
@@ -464,7 +480,7 @@ function clueSheets(
       taken = left[0]!.kind === "head" ? 2 : 1;
       sheets.push(
         sheet(
-          [{ x: MARGIN, y, width, height: room, items: left.slice(0, taken) }],
+          [{ x: margin, y, width, height: room, items: left.slice(0, taken) }],
           first,
           true,
         ),

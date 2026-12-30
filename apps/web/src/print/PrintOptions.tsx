@@ -174,7 +174,10 @@ function Preview({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
-  const { width, height } = plan.paper;
+  // The edges that the browser keeps for itself are part of the sheet somebody will hold.
+  const edge = plan.paper.name === "inside" ? 14 : 0;
+  const width = plan.paper.width + 2 * edge;
+  const height = plan.paper.height + 2 * edge;
   const fit = useCallback((): void => {
     const el = box.current;
     if (el === null) return;
@@ -216,6 +219,7 @@ function Preview({
       >
         <div
           className="po-pages"
+          data-edge={edge > 0 || undefined}
           style={{ transform: `scale(${scale})`, gap: `${BETWEEN}mm` }}
         >
           {children}
