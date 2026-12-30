@@ -7,6 +7,7 @@ import { assignRoomSlots, layStones, nextPlace } from "@crossy/protocol";
 import type { CrewTile, CrewTiles } from "@crossy/protocol";
 import {
   BOOT_TIMEOUT_MS,
+  DAY,
   FACE,
   MINUTE,
   SECRETS,
@@ -192,16 +193,97 @@ describe("GET /crews/{id}/tiles", () => {
     await solved(crewId, [maya!, theo!]);
     const second = await read(theo!, crewId);
     expect(second.tiles).toHaveLength(5);
-    for (const [gameId, where] of placesOf(first))
-      expect(placesOf(second).get(gameId)).toEqual(where);
-    // The older room is laid after what was there.
-    expect(placesOf(second).get(old)![0]).toBeGreaterThan(3);
+    const lies = (tiles: CrewTiles, gameId: string) =>
+      placesOf(tiles).get(gameId)!.slice(1);
+    for (const gameId of placesOf(first).keys())
+      expect(lies(second, gameId)).toEqual(lies(first, gameId));
+    // The older room is laid after what was there, so it has the fourth place.
+    const sizes = Array.from({ length: 5 }, () => SIZE);
+    const [, , , fourth, fifth] = layStones(crewId, [], sizes);
+    expect(lies(second, old)[1]).toEqual(spot(fourth!));
+    expect(second.tiles[0]!.stone).toEqual(spot(fifth!));
     expect(await read(maya!, crewId)).toMatchObject({
       places: second.places,
       stones: second.stones,
     });
-    expect(second.stones!.slice(0, 3)).toEqual(first.stones);
   });
+
+  it("an old puzzle added late is counted by the day it was solved, not the day it was added", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const first = await h.room([maya!, theo!]);
+    h.wait(DAY);
+    const { crewId } = await h.crew(maya!, theo!);
+    h.wait(DAY);
+    const between = await h.room([maya!, theo!]);
+    h.wait(DAY);
+    const last = await solved(crewId, [maya!, theo!]);
+    const before = await read(maya!, crewId);
+    const [, made] = before.tiles;
+    const order = async () => {
+      const { tiles, stones } = await read(maya!, crewId);
+      // One counted under a number lies on the stone of that number.
+      for (const { number, stone } of tiles)
+        expect(spot(stones!.find((s) => s.number === number)!)).toEqual(stone);
+      expect(stones!.map((s) => s.number)).toEqual(tiles.map((_, i) => i + 1));
+      return tiles.map((t) => t.gameId);
+    };
+    expect(await order()).toEqual([last, made!.gameId]);
+    for (const fromGameId of [between, first])
+      await h.ok(maya!, "POST", `/crews/${crewId}/people`, {
+        fromGameId,
+        people: [],
+      });
+    expect(await order()).toEqual([last, between, made!.gameId, first]);
+    // Laid in the order added all the same, so a new one never moves an old one.
+    expect(
+      (
+        await h.rows(
+          "select game_id from crew_tiles where crew_id = $1 order by number",
+          [crewId],
+        )
+      ).map((row) => row.game_id),
+    ).toEqual([made!.gameId, last, first, between]);
+  });
+
+  it("a page asked for after an old puzzle was added goes on by the new count, and one more reading has them all", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const old = await h.room([maya!, theo!]);
+    h.wait(DAY);
+    const { crewId } = await h.crew(maya!, theo!);
+    for (let i = 0; i < 59; i += 1) {
+      h.wait(MINUTE);
+      await h.admin.query("update games set crew_id = $1 where game_id = $2", [
+        crewId,
+        await h.room([maya!]),
+      ]);
+    }
+    const first = await read(maya!, crewId);
+    expect(first.nextBefore).toBe(11);
+    await h.ok(maya!, "POST", `/crews/${crewId}/people`, {
+      fromGameId: old,
+      people: [],
+    });
+    const rest = await read(maya!, crewId, first.nextBefore!);
+    // Each is one higher now, so the one that was 10 is in neither page.
+    expect(rest.tiles.map((t) => t.number)).toEqual([
+      10, 9, 8, 7, 6, 5, 4, 3, 2, 1,
+    ]);
+    expect(rest.tiles.at(-1)!.gameId).toBe(old);
+    expect(rest.nextBefore).toBeNull();
+    // And says so: a number the first page had has another stone.
+    const stoneOf = (page: CrewTiles, number: number) =>
+      page.stones!.find((stone) => stone.number === number);
+    expect(stoneOf(rest, 60)).not.toEqual(stoneOf(first, 60));
+    const again = await read(maya!, crewId);
+    expect(again.stones).toEqual(rest.stones);
+    const seen = new Set(
+      [
+        ...again.tiles,
+        ...(await read(maya!, crewId, again.nextBefore!)).tiles,
+      ].map((t) => t.gameId),
+    );
+    expect(seen.size).toBe(61);
+  }, 60_000);
 
   it("puzzles laid before there were stones are given theirs together, in their order, once", async () => {
     const [maya, theo] = await h.people("Maya", "Theo");
@@ -477,7 +559,7 @@ describe("GET /crews/{id}/tiles", () => {
     });
   });
 
-  it("comes fifty at a time, the last laid first, with every place on every page", async () => {
+  it("comes fifty at a time, the last solved first, with every place on every page", async () => {
     const [maya, theo] = await h.people("Maya", "Theo");
     const { crewId } = await h.crew(maya!, theo!);
     for (let i = 0; i < 119; i += 1)

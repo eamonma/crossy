@@ -5,7 +5,7 @@ import { lotOf } from "./ground";
 export interface LaidPuzzles {
   /** Where each one lies and how large it is, those whose page has not come too. */
   readonly stones: readonly CrewStone[];
-  /** The last laid first. */
+  /** The last solved first. */
   readonly tiles: readonly CrewTile[];
 }
 
@@ -14,12 +14,13 @@ export const NONE: LaidPuzzles = { stones: [], tiles: [] };
 const lies = ({ x, y }: { readonly x: number; readonly y: number }): string =>
   `${x},${y}`;
 
-/** A stone that was here is gone: its puzzle was taken out of the crew. Nothing laid ever moves, so a place is
- * what tells one from the next, and those laid after it have a number each one lower. */
-export function tookOneOut(have: LaidPuzzles, page: CrewTiles): boolean {
+/** A number that was here is another puzzle's now, or nobody's: one was taken out of the crew, or one solved
+ * before some of these was added to it, and those solved after it are counted again. Nothing laid ever moves, so
+ * a place is what tells one puzzle from the next. */
+export function renumbered(have: LaidPuzzles, page: CrewTiles): boolean {
   if (page.stones === null) return false;
-  const now = new Set(page.stones.map(lies));
-  return have.stones.some((stone) => !now.has(lies(stone)));
+  const now = new Map(page.stones.map((stone) => [stone.number, lies(stone)]));
+  return have.stones.some((stone) => now.get(stone.number) !== lies(stone));
 }
 
 /**

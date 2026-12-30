@@ -7,9 +7,9 @@
 // A place is kept twice: as one square of a grid, for apps from before stones, and as a stone of the
 // puzzle's own size. One laid before there were stones is given its own the next time anyone asks.
 //
-// A puzzle that is taken out of the crew gives its place up and leaves a gap in the stored numbers. What is
-// sent counts from 1 with none left out, in the same order: every app, the ones already installed too,
-// takes a number for the puzzle's place in the order laid.
+// The stored number is the order laid, with a gap where a puzzle was taken out of the crew. What is sent
+// counts the puzzles in the order they were solved, from 1 with none left out: every app, the ones already
+// installed too, takes the highest for the last one solved.
 //
 // The rarest title of each room comes from its stored picks (archive/picks.ts), which are chosen once too.
 //
@@ -17,6 +17,7 @@
 // numbers for people, squares and an order. No letter reaches either.
 import {
   assignRoomSlots,
+  inOrderSolved,
   layStones,
   nextPlace,
   paintingFor,
@@ -57,18 +58,21 @@ export async function crewTiles(
   const chairs = await chairsIn(deps.db, crewId);
   if (!chairs.some((c) => c.userId === viewer && c.joinedAt !== null))
     return null;
-  const places = await layWhatIsNew(deps.db, crewId);
-  /** Each puzzle's number as it is sent, by the one it is stored under. */
-  const sent = new Map(places.map((one, i) => [one.number, i + 1]));
-  // Past the last there is nothing to leave out, as for the first page.
-  const from =
-    before === null ? null : (places[Math.max(before, 1) - 1]?.number ?? null);
+  const places = inOrderSolved(await layWhatIsNew(deps.db, crewId));
+  /** Each puzzle's number as it is sent. */
+  const sent = new Map(places.map((one, i) => [one.gameId, i + 1]));
+  // The page is these numbers, the last first. Past the last there is nothing to leave out.
+  const to = Math.min(Math.max(before ?? Infinity, 1) - 1, places.length);
+  const from = Math.max(to - TILES_A_PAGE, 0);
   // One laid since `places` was read waits for the next look.
-  const page = (
-    await tilesOf(deps.db, crewId, viewer, from, TILES_A_PAGE)
-  ).filter((tile) => sent.has(tile.number));
-  const last = page.at(-1);
-  const lastSent = last === undefined ? 1 : sent.get(last.number)!;
+  const page = [
+    ...(await tilesOf(
+      deps.db,
+      crewId,
+      viewer,
+      places.slice(from, to).map((one) => one.gameId),
+    )),
+  ].sort((a, b) => sent.get(b.face.gameId)! - sent.get(a.face.gameId)!);
   const crew = chairs.map((chair) => chair.userId);
   const titles = await rarestTitles(
     deps.db,
@@ -85,7 +89,7 @@ export async function crewTiles(
         ...tile.face,
         ...solveOf(chairs, tile),
         ...paintingFor(painting, crew),
-        number: sent.get(tile.number)!,
+        number: sent.get(tile.face.gameId)!,
         at: tile.at,
         stone: tile.stone,
         completedAt: tile.completedAt,
@@ -95,7 +99,7 @@ export async function crewTiles(
     }),
     places: places.map(placeOf),
     stones: places.map((one, i) => ({ number: i + 1, ...stoneOf(one) })),
-    nextBefore: lastSent > 1 ? lastSent : null,
+    nextBefore: from > 0 ? from + 1 : null,
   };
 }
 
@@ -105,7 +109,7 @@ const stoneOf = ({ stone, size }: Laid): Stone => ({ ...stone!, ...size });
 
 /**
  * Lay what has been solved since anyone last asked, and give a stone to what was laid before there were any.
- * The logs are read before the crew is held. Everything that is laid is answered, in its order.
+ * The logs are read before the crew is held. Everything that is laid is answered, in the order laid.
  */
 async function layWhatIsNew(db: Db, crewId: string): Promise<readonly Laid[]> {
   const [waiting, before] = await Promise.all([
