@@ -99,9 +99,6 @@ const vendorIdentity: VendorIdentityPort = {
   },
 };
 
-// The bucket that puzzles' pictures are kept in, in memory.
-const keptPictures = new Map<string, Uint8Array>();
-
 /** Reset the recording fakes to a clean, non-failing state before a membership-lifecycle test. */
 function resetRecorders(): void {
   notifyCalls = [];
@@ -261,10 +258,6 @@ beforeAll(async () => {
     // reach it.
     inviteHost: INVITE_HOST,
     webOrigin: WEB_ORIGIN,
-    pictures: {
-      put: (hash, bytes) => Promise.resolve(void keptPictures.set(hash, bytes)),
-      get: (hash) => Promise.resolve(keptPictures.get(hash) ?? null),
-    },
   });
 }, BOOT_TIMEOUT_MS);
 
@@ -1949,9 +1942,24 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
       const token = await auth.mintUpgraded();
       const { puzzleId } = await add(token, ["board"]);
       const { gameId } = await createGame(token, puzzleId);
-      keptPictures.set(wall, drawPng(5, 5));
+      const put = (bytes: Uint8Array) =>
+        adminPool.query(
+          "update puzzle_pictures set bytes = $2 where hash = $1",
+          [wall, bytes],
+        );
+      await put(drawPng(5, 5));
       await expectError(await read(gameId, wall, token), "PICTURE_NOT_FOUND");
-      keptPictures.set(wall, WALL);
+      await put(WALL);
+    });
+
+    it("is kept once however many puzzles have it", async () => {
+      await add(await auth.mintUpgraded(), ["board"]);
+      await add(await auth.mintUpgraded(), ["board"]);
+      const { rows } = await adminPool.query<{ n: number }>(
+        "select count(*)::int as n from puzzle_pictures where hash = $1",
+        [wall],
+      );
+      expect(rows[0]!.n).toBe(1);
     });
   });
 });

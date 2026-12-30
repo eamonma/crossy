@@ -23,6 +23,7 @@ import { fail } from "../http/errors";
 import { parseBefore, parseLimit } from "../http/pagination";
 import { authMiddleware } from "../auth/middleware";
 import { placePictures, readSent } from "../pictures/placing";
+import { pictureStore } from "../pictures/store";
 import { dispatchIngest } from "./dispatch";
 import { isObject } from "./ingest";
 import { addToLibrary } from "./library";
@@ -114,7 +115,7 @@ export function puzzleRoutes(deps: AppDeps): Hono<ApiEnv> {
     }
 
     const { puzzle, missing } = await placePictures(
-      deps.pictures,
+      pictureStore(deps.db),
       parsed.puzzle,
       parsed.pictures,
       sent,

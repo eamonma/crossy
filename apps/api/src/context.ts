@@ -10,7 +10,6 @@ import type { AskTeller } from "./asks/port";
 import type { InvitationNotifier } from "./crews/push";
 import type { RoomPresence } from "./crews/presence";
 import type { Db } from "./db/client";
-import type { PictureStore } from "./pictures/store";
 import type { Painter } from "./share/record/painter";
 
 /**
@@ -112,12 +111,6 @@ export interface AppDeps {
    * API-owned tombstone still runs); the composition root sets the real adapter at M3b.
    */
   readonly vendorIdentity?: VendorIdentityPort;
-  /**
-   * Where the pictures of puzzles are kept (PROTOCOL.md section 12, "A picture on the board"). Omit and a
-   * puzzle comes in without them, which is said, and none is read. The composition root sets it from
-   * PICTURES_BUCKET and the four beside it.
-   */
-  readonly pictures?: PictureStore;
   /** Who draws a shared solve's pictures (share/record/painter.ts). Without one the share routes open their own, whose
    * thread starts with the first picture; a suite that asks for none passes a stand-in. */
   readonly painter?: Pick<Painter, "paint">;

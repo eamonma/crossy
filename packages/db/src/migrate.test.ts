@@ -758,6 +758,52 @@ describe("android_devices: the API's alone (0028; INV-7; DESIGN.md D39)", () => 
   });
 });
 
+describe("puzzle_pictures: the API's alone, and never changed (0044; INV-6; INV-7; DESIGN.md D51)", () => {
+  const hash = "ab".repeat(32);
+
+  it("keeps a picture once, under a name that is a SHA-256", async () => {
+    await asRole("crossy_api", async (c) => {
+      const keep = () =>
+        c.query(
+          "insert into puzzle_pictures (hash, bytes) values ($1, $2) on conflict do nothing",
+          [hash, Buffer.from([0, 255, 7])],
+        );
+      expect((await keep()).rowCount).toBe(1);
+      expect((await keep()).rowCount).toBe(0);
+      const { rows } = await c.query<{ bytes: Buffer }>(
+        "select bytes from puzzle_pictures where hash = $1",
+        [hash],
+      );
+      expect([...rows[0]!.bytes]).toEqual([0, 255, 7]);
+    });
+    for (const wrong of ["", "ab", "AB".repeat(32), `${hash}0`])
+      await expect(
+        pool.query(
+          "insert into puzzle_pictures (hash, bytes) values ($1, '\\x00')",
+          [wrong],
+        ),
+      ).rejects.toThrow(/puzzle_pictures_hash/);
+  });
+
+  it("INV-6: nobody else reads one, since an ending's is an answer, and the API changes none", async () => {
+    for (const role of ["crossy_session", "crossy_slop", "authenticated"])
+      await expect(
+        asRole(role, (c) => c.query("select 1 from puzzle_pictures")),
+      ).rejects.toThrow(/permission denied/i);
+    for (const change of [
+      "update puzzle_pictures set bytes = '\\x00'",
+      "delete from puzzle_pictures",
+    ])
+      await expect(
+        asRole("crossy_api", (c) => c.query(change)),
+      ).rejects.toThrow(/permission denied/i);
+    const { rows } = await pool.query<{ relrowsecurity: boolean }>(
+      "select relrowsecurity from pg_class where oid = 'puzzle_pictures'::regclass",
+    );
+    expect(rows[0]?.relrowsecurity).toBe(true);
+  });
+});
+
 describe("web_push_subscriptions: the API's alone (0043; INV-7; DESIGN.md D39)", () => {
   const address = "https://web.push.apple.com/QOFVb3Z0";
   const keys = ["B".repeat(87), "a".repeat(22)] as const;

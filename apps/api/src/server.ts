@@ -29,7 +29,6 @@ import { tidyCrews } from "./crews/upkeep";
 import { createDb } from "./db/client";
 import { createHttpMembershipNotifier } from "./identity/http-notifier";
 import { createSupabaseAdminIdentity } from "./identity/supabase-admin";
-import { createBucketStore, readBucketConfig } from "./pictures/store";
 import { landFinished } from "./slop/landing";
 import { LAND_EVERY_MS, tidySlop } from "./slop/upkeep";
 import { purgeTrash, startUpkeep } from "./studio/upkeep";
@@ -181,16 +180,6 @@ async function main(): Promise<void> {
     );
   }
 
-  // Where puzzles' pictures are kept (PROTOCOL.md section 12, "A picture on the board"). Without a bucket a
-  // puzzle comes in without its pictures, and whoever adds it is told so.
-  const bucket = readBucketConfig(process.env);
-  if (bucket.config === null)
-    console.warn(
-      `pictures are left out of puzzles: set ${bucket.missing.join(", ")} to keep them`,
-    );
-  const pictures =
-    bucket.config === null ? undefined : createBucketStore(bucket.config);
-
   const app = buildApp({
     db,
     authPort,
@@ -210,7 +199,6 @@ async function main(): Promise<void> {
     ...(invitationNotifier !== undefined ? { invitationNotifier } : {}),
     ...(askTeller !== undefined ? { askTeller } : {}),
     ...(vendorIdentity !== undefined ? { vendorIdentity } : {}),
-    ...(pictures !== undefined ? { pictures } : {}),
   });
 
   const port = Number(process.env["PORT"] ?? "8080");

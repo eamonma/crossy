@@ -9,14 +9,14 @@ import { PICTURE_MAX_BYTES } from "@crossy/protocol";
 import type { SentPicture } from "@crossy/protocol";
 import { warnDiagnostic } from "./diagnostic";
 import type { Envelope, NamedPicture } from "./envelope";
-import { namedByNyt } from "./nyt/pictures";
+import { overlaysOf } from "./nyt/pictures";
 
 /** The pictures a document names, on secure addresses alone. */
 export function namedPictures({
   format,
   document,
 }: Pick<Envelope, "format" | "document">): readonly NamedPicture[] {
-  const named = format === "nyt" ? namedByNyt(document) : [];
+  const named = format === "nyt" ? overlaysOf(document) : [];
   return named.filter(
     ({ url }) => URL.canParse(url) && new URL(url).protocol === "https:",
   );

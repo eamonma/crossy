@@ -2,7 +2,7 @@
 // and its screens, by hash, from the room's own address. Whoever asks has been let into the room first.
 //
 // INV-6: an ending is an answer. Until its game is completed the answer for its picture is the answer for
-// one that never was, and it is given before the bucket is asked, so that it takes no longer either.
+// one that never was, and it is given before the picture is looked for, so that it takes no longer either.
 import { createHash } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import type { Context } from "hono";
@@ -11,6 +11,7 @@ import { PICTURE_HASH } from "@crossy/protocol";
 import type { ApiEnv, AppDeps } from "../context";
 import { fail } from "../http/errors";
 import { pictureType } from "./clean";
+import { pictureStore } from "./store";
 
 const { games, gameState } = schema;
 
@@ -41,18 +42,16 @@ async function isShown(
 /** Answer with a picture, or with the one answer for every picture that is not there to be read. */
 export async function respondPicture(
   c: Context<ApiEnv>,
-  deps: Pick<AppDeps, "db" | "pictures">,
+  deps: Pick<AppDeps, "db">,
   gameId: string,
   hash: string,
 ): Promise<Response> {
   const bytes =
-    deps.pictures !== undefined &&
-    PICTURE_HASH.test(hash) &&
-    (await isShown(deps, gameId, hash))
-      ? await deps.pictures.get(hash)
+    PICTURE_HASH.test(hash) && (await isShown(deps, gameId, hash))
+      ? await pictureStore(deps.db).get(hash)
       : null;
   const type = bytes === null ? null : pictureType(bytes);
-  // What the bucket gives is served only if it is still what was put there.
+  // What is kept is served only if it is still what was put there.
   if (
     bytes === null ||
     type === null ||

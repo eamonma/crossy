@@ -1,4 +1,4 @@
-// The pictures an NYT v6 document names. `body[0].overlays` says which there are, one for the board from the
+// The pictures a v6 document names. `body[0].overlays` says which there are, one for the board from the
 // start and one for the board once it is solved, each by its place in the document's `assets`, from 1.
 import type { NamedPicture } from "../envelope";
 
@@ -12,7 +12,7 @@ const at = (value: unknown, key: string | number): unknown =>
     ? (value as Record<string | number, unknown>)[key]
     : undefined;
 
-export function namedByNyt(document: unknown): readonly NamedPicture[] {
+export function overlaysOf(document: unknown): readonly NamedPicture[] {
   const overlays = at(at(at(document, "body"), 0), "overlays");
   return PLACES.flatMap(([name, place]) => {
     const number = at(overlays, name);

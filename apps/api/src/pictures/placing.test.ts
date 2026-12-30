@@ -57,16 +57,15 @@ describe("pictures sent with a puzzle", () => {
     expect(told).not.toContain("ending");
   });
 
-  it("never stop a puzzle: with no bucket, a bucket that fails, or a broken picture it comes in without", async () => {
+  it("never stop a puzzle: when it cannot be kept, or is broken, it comes in without", async () => {
     const said = vi.spyOn(console, "error").mockReturnValue();
     const whole = readSent([{ place: "board", data: base64(drawPng(2, 2)) }]);
     const cut = drawPng(2, 2).subarray(0, 40);
     const down: PictureStore = {
-      put: () => Promise.reject(new Error("503")),
+      put: () => Promise.reject(new Error("no room")),
       get: () => Promise.resolve(null),
     };
     for (const [store, sent] of [
-      [undefined, whole],
       [down, whole],
       [memory().store, readSent([{ place: "board", data: base64(cut) }])],
       [memory().store, readSent([{ place: "board", data: "!!" }])],
@@ -82,7 +81,7 @@ describe("pictures sent with a puzzle", () => {
 
   it("INV-6: an ending that is missing is said to nobody", async () => {
     expect(
-      await placePictures(undefined, puzzle, [ending], readSent([])),
+      await placePictures(memory().store, puzzle, [ending], readSent([])),
     ).toEqual({ puzzle, missing: false });
   });
 

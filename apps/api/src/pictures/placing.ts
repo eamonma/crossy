@@ -2,7 +2,7 @@
 // on the board"). The translator that knows the format says which pictures the document has and where each
 // lies; this cleans them, keeps them and names them by hash.
 //
-// A picture is never a reason to refuse a puzzle. One that did not come, is not sound or has nowhere to be
+// A picture is never a reason to refuse a puzzle. One that did not come, is not sound or could not be
 // kept is left out, and that is said. But for an ending's: that there is one says how the puzzle ends, so
 // that it is missing is said to nobody (INV-6).
 import { Buffer } from "node:buffer";
@@ -57,7 +57,7 @@ async function keep(store: PictureStore, data: string): Promise<string | null> {
   if (picture === null) return null;
   const hash = createHash("sha256").update(picture.bytes).digest("hex");
   try {
-    await store.put(hash, picture.bytes, picture.type);
+    await store.put(hash, picture.bytes);
     return hash;
   } catch (why) {
     console.error("a picture was not kept:", (why as Error).message);
@@ -67,7 +67,7 @@ async function keep(store: PictureStore, data: string): Promise<string | null> {
 
 /** The puzzle with the pictures that could be kept, and whether the board is without one of its own. */
 export async function placePictures(
-  store: PictureStore | undefined,
+  store: PictureStore,
   puzzle: ServerPuzzle,
   placed: readonly PlacedPicture[],
   sent: SentPictures,
@@ -78,9 +78,7 @@ export async function placePictures(
   for (const { place, frame, alt, over } of placed) {
     const data = sent.get(place);
     const hash =
-      store === undefined || data === undefined || !isFrame(frame)
-        ? null
-        : await keep(store, data);
+      data === undefined || !isFrame(frame) ? null : await keep(store, data);
     if (place === "ending") {
       if (hash !== null)
         ending.push({
