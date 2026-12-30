@@ -16,19 +16,26 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
+import crossy.floor.FloorFrame
 import crossy.floor.FloorWorld
+import crossy.floor.V2
 import crossy.ui.CrossyTheme
 import crossy.ui.GridGround
 import crossy.ui.copy.Copy
@@ -86,8 +93,31 @@ class FloorScreenTests {
     private fun showFloor(isSpoken: Boolean = true, fontScale: Float = 1f) = show(fontScale) {
         FloorScreen(
             stage, FloorLaid.of(answer.stones, answer.tiles), answer.tiles, words, FloorFixture.chairs, GridGround.STUDIO, name = "Sunday crew",
-            onBack = { backs++ }, onOpen = { opened += it.number }, isSpoken = isSpoken,
+            onBack = { backs++ }, onOpen = { opened += it.number }, isSpoken = isSpoken, hockey = FloorHockeyWay(keeps, "sun"),
         )
+    }
+    private val keeps = CrewHockey().apply {
+        belongs("ada")
+        find()
+    }
+
+    /** The reader has taken a mallet, and the wall is up. */
+    private fun playHockey() {
+        // Each animal comes up as its picture does, one picture after another.
+        compose.waitForIdle()
+        while (stage.isFetching) {
+            Thread.sleep(5)
+            compose.waitForIdle()
+        }
+        run(2f)
+        compose.runOnUiThread {
+            // As large as the view on it would be.
+            world.frame = FloorFrame(V2(411f, 914f), top = 116f, left = 12f, bottom = 136f, right = 12f)
+            stage.rink.canDraw = true
+            stage.rink.take(finger = null, id = null)
+        }
+        run(1.5f)
+        compose.waitForIdle()
     }
     private val world: FloorWorld get() = stage.world!!
 
@@ -182,6 +212,97 @@ class FloorScreenTests {
             scenario?.close()
         }
         assertEquals(2, backs)
+    }
+
+    // Air hockey
+
+    @Test
+    fun overTheRink_thereIsTheScoreAndTheWayOut_andNothingElse() {
+        for (scale in listOf(1f, 2f)) {
+            showFloor(isSpoken = false, fontScale = scale)
+            playHockey()
+            val words = Copy.crews.hockey
+            // The second time against whoever brought the mallets.
+            compose.onNodeWithContentDescription("You 0, ", substring = true).assertExists()
+            compose.onAllNodesWithContentDescription(laid.leave(name = "Sunday crew")).assertCountEquals(0)
+            compose.onAllNodesWithText(CrewWords.puzzle(answer.tiles.getValue(10).face)).assertCountEquals(0)
+            compose.onNodeWithContentDescription(words.leaveSpoken).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
+            run(1.5f)
+            compose.waitForIdle()
+            assertNull(world.hockey)
+            compose.onNodeWithContentDescription(laid.leave(name = "Sunday crew")).assertExists()
+            compose.onAllNodesWithContentDescription(words.leaveSpoken).assertCountEquals(0)
+            scenario?.close()
+        }
+        assertEquals(0, backs)
+    }
+
+    @Test
+    fun backLeavesTheRink_andNotWhileAHandIsOnTheMallet() {
+        showFloor(isSpoken = false)
+        playHockey()
+        val back = { scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() } }
+        compose.runOnUiThread { stage.fingers.down(0, V2(200f, 780f), 1.0) }
+        back()
+        assertEquals(false, world.hockey?.isLeaving)
+        compose.runOnUiThread { stage.fingers.up(0, 1.2) }
+        back()
+        assertEquals(true, world.hockey?.isLeaving)
+        run(1.5f)
+        compose.waitForIdle()
+        assertEquals(0, backs)
+        back()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun theFarMalletIsAMenuOfTheCrewsAnimals_underTheWayEachPlays() {
+        showFloor(isSpoken = false)
+        playHockey()
+        compose.onNodeWithContentDescription(Copy.crews.hockey.choose).performClick()
+        compose.waitForIdle()
+        // Ten puzzles have the four who play each in their own way.
+        for (way in listOf(Copy.crews.hockey.steady, Copy.crews.hockey.keeper, Copy.crews.hockey.attacker, Copy.crews.hockey.banker)) compose.onNodeWithText(way).assertExists()
+        compose.onNode(hasText("Tortoise") and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)).assertExists()
+        compose.onNode(hasText("Hare") and SemanticsMatcher.expectValue(SemanticsProperties.Selected, false)).performClick()
+        run(0.5f)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("You 0, Hare 0").assertExists()
+    }
+
+    /** It cannot be played by ear, and says so, with the score and the way out to be heard. */
+    @Test
+    fun heardAndNotSeen_theRinkSaysThatItIsPlayedBySight() {
+        showFloor(isSpoken = true)
+        playHockey()
+        compose.onNodeWithContentDescription(Copy.crews.hockey.spoken).assertExists()
+        assertTrue("TalkBack" in Copy.crews.hockey.spoken)
+        compose.onAllNodesWithContentDescription(laid.goBack).assertCountEquals(0)
+        compose.onNode(hasContentDescription("You 0, Tortoise 0") and SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)).assertExists()
+        compose.onNodeWithContentDescription(Copy.crews.hockey.leaveSpoken).assertExists()
+    }
+
+    @Test
+    fun theAppGoesAwayInTheMiddle_andTheMatchIsKept() {
+        showFloor(isSpoken = false)
+        playHockey()
+        compose.runOnUiThread {
+            var time = 1.0
+            val glass = world.onScreen(world.crystal.at)
+            stage.fingers.down(0, glass + V2(0f, 150f), time)
+            for (y in 150 downTo -40 step 5) {
+                time += 1.0 / 120
+                stage.fingers.move(0, glass + V2(0f, y.toFloat()), time)
+                world.step(1f / 120)
+            }
+            assertEquals(true, world.hockey?.match?.hasBegun)
+        }
+        assertNull(keeps.stopped("sun"))
+        scenario!!.moveToState(Lifecycle.State.STARTED)
+        assertEquals("closer", keeps.stopped("sun")?.kind)
+        assertFalse(world.hockey!!.match.isHandDown)
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
+        assertEquals("the rink is there still", true, world.hockey?.isUp)
     }
 
     /** This phone has no chip to draw with. It is never left with bare ground. */

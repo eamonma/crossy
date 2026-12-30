@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.util.Log
 import crossy.floor.FloorShape
 import crossy.floor.FloorShapes
+import crossy.floor.HockeyRink
 
 /** What was done on the way to the first frame, and how long each step took: for a debug build to show, and for the
  *  phone's own log. */
@@ -66,6 +67,9 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
 
         // What is on the back of a puzzle, the crystal's shoulder drawn finer, and the light and shade it throws on the floor.
         BACK(listOf("uShape", "uCoat")), EDGE(listOf("uScene", "uBoard")), CAUSTIC(emptyList()), KEPT(emptyList()), SOFT(listOf("uNet")),
+
+        // Air hockey, which there is none of without all four.
+        ICE(listOf("uCaustic")), LID(emptyList()), VEIL(emptyList()), WALL(listOf("uCaustic")),
         ;
 
         val key = name.lowercase()
@@ -91,6 +95,20 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
     lateinit var plate: FloorSolid
         private set
 
+    /** Air hockey's: a mallet, the one an animal stands on, a goal's pin, and the wall with what fills its two gaps. */
+    class Rink {
+        val mallet = FloorSolid(FloorShapes.mallet())
+        val flat = FloorSolid(FloorShapes.mallet(hasKnob = false))
+        val post = FloorSolid(FloorShapes.post())
+        val wall = FloorSolid(FloorShapes.rink(HockeyRink()))
+        val gaps = FloorSolid(FloorShapes.rink(HockeyRink(), gaps = true))
+    }
+    var rink: Rink? = null
+        private set
+
+    /** Air hockey can be drawn: its ice, its wall and all that goes with them. */
+    val hasIce: Boolean get() = rink != null && has(Name.ICE) && has(Name.LID) && has(Name.VEIL) && has(Name.WALL)
+
     fun has(name: Name): Boolean = name in made
     fun program(name: Name): FloorProgram = made.getValue(name)
 
@@ -110,6 +128,7 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
 
     /** One program. It throws what kept it from being. */
     fun make(name: Name) {
+        if (name == Name.WALL) steps.step("rink") { rink = Rink() }
         steps.step(name.key) { made[name] = FloorProgram(sources.remove(name.key) ?: throw FloorWrong("no shader"), name.samplers) }
     }
 
@@ -118,6 +137,7 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
             mapOf(
                 "ground" to ground, "shade" to shade, "slab" to slab, "solid" to solid, "thrown" to thrown, "figure" to figure, "copy" to copy,
                 "gem" to gem, "field" to field, "blocks" to blocks, "back" to back, "edge" to edge, "caustic" to caustic, "kept" to kept, "soft" to soft,
+                "ice" to ice, "lid" to lid, "veil" to veil, "wall" to wall,
             )
         }
     }

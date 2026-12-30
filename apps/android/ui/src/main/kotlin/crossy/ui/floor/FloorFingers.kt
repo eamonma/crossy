@@ -16,11 +16,13 @@ import crossy.floor.letGoTable
 import crossy.floor.pinchHand
 import crossy.floor.pressBell
 import crossy.floor.pressHand
+import crossy.floor.pressMallet
 import crossy.floor.putBack
 import crossy.floor.raiseTable
 import crossy.floor.slab
 import crossy.floor.takeTable
 import crossy.floor.takesBell
+import crossy.floor.takesMallet
 import crossy.floor.turnForward
 import crossy.floor.turnHand
 import crossy.floor.turnTable
@@ -41,10 +43,17 @@ internal class FloorFingers(private val home: Home) {
 
         /** Three fingers, tapped: a debug build's read-out. */
         fun onThree()
+
+        /** Air hockey, which has every finger while its rink is there. */
+        val rink: FloorRink
+
+        /** A mallet gives under a finger. */
+        fun onMallet()
+        fun later(seconds: Double, body: () -> Unit)
     }
 
     /** What a finger has hold of. SPENT is for one that has done what it came for. */
-    private enum class On { CRYSTAL, RIM, BELL, FLOOR, HAND, OFF, FALLING, SPENT }
+    private enum class On { CRYSTAL, RIM, MALLET, BELL, FLOOR, HAND, OFF, FALLING, SPENT }
 
     private class Grip(val id: Int, val from: V2, val since: Double) {
         var at = from
@@ -73,6 +82,8 @@ internal class FloorFingers(private val home: Home) {
 
     fun down(id: Int, at: V2, time: Double) {
         val world = home.world ?: return
+        world.doors.elapse(time)
+        if (world.hockey != null) return home.rink.down(id, at, time)
         // Another finger beside one that has the crystal does nothing.
         if (grips.any { it.on == On.CRYSTAL && it.hasMoved }) return
         val grip = Grip(id, at, time)
@@ -88,6 +99,14 @@ internal class FloorFingers(private val home: Home) {
         if (world.takesBell(grip.at)) {
             grip.on = On.BELL
             return world.pressBell(true)
+        }
+        // A mallet is there to be taken, whatever plays. The glass is taken first where it stands on that.
+        if (world.takesMallet(grip.at) && (world.fence != null || !world.takesCrystal(grip.at))) {
+            grip.on = On.MALLET
+            world.pressMallet(true)
+            home.onMallet()
+            // Kept down on it, a finger has taken it too.
+            return home.later(HOLD) { if (grip in grips && grip.on == On.MALLET) takes(grip) }
         }
         val sight = home.sight
         lookedAt = sight.looking
@@ -134,6 +153,19 @@ internal class FloorFingers(private val home: Home) {
         if (stops) grip.hasMoved = true
     }
 
+    /** The rink comes up under it. */
+    private fun takes(grip: Grip) {
+        forget()
+        home.rink.take(grip.at, grip.id)
+    }
+
+    /** Nothing has hold of anything here any more. */
+    fun forget() {
+        grips.clear()
+        pinch = null
+        hadThree = false
+    }
+
     private fun startPinch(world: FloorWorld) {
         val isHand = world.held != null
         for (grip in grips) {
@@ -142,6 +174,7 @@ internal class FloorFingers(private val home: Home) {
                 On.RIM -> world.turnForward()
                 On.BELL -> world.pressBell(false)
                 On.HAND -> world.letGoHand(V2.ZERO, wasTap = false)
+                On.MALLET -> world.pressMallet(false)
                 else -> Unit
             }
             grip.on = On.SPENT
@@ -153,6 +186,8 @@ internal class FloorFingers(private val home: Home) {
 
     fun move(id: Int, at: V2, time: Double) {
         val world = home.world ?: return
+        world.doors.elapse(time)
+        if (world.hockey != null) return home.rink.move(id, at, time)
         val grip = grips.firstOrNull { it.id == id } ?: return
         val was = grip.at
         grip.at = at
@@ -171,6 +206,7 @@ internal class FloorFingers(private val home: Home) {
                 // The button comes up under a finger that slides off, as any button does.
                 On.BELL -> world.pressBell(world.takesBell(at))
                 On.HAND -> world.turnHand(at - grip.from)
+                On.MALLET -> takes(grip)
                 On.FLOOR -> if (world.isNear && grips.size == 1) world.look(world.camera.scale, world.onFloor(was), at)
                 On.OFF, On.FALLING, On.SPENT -> Unit
             }
@@ -185,11 +221,14 @@ internal class FloorFingers(private val home: Home) {
 
     /** The phone has taken every finger for something of its own. */
     fun cancel(time: Double) {
+        if (home.world?.hockey != null) return home.rink.cancel()
         for (id in grips.map { it.id }) end(id, time, isCancelled = true)
     }
 
     private fun end(id: Int, time: Double, isCancelled: Boolean) {
         val world = home.world ?: return
+        world.doors.elapse(time)
+        if (world.hockey != null) return home.rink.up(id)
         val grip = grips.firstOrNull { it.id == id } ?: return
         grips -= grip
         if (pinch == null) {
@@ -220,6 +259,13 @@ internal class FloorFingers(private val home: Home) {
             On.RIM -> {
                 world.letGoTable(grip.at, speed)
                 if (isTap) world.raiseTable(!world.isRaised) else if (grip.hasMoved) home.onTurned()
+            }
+            On.MALLET -> {
+                world.pressMallet(false)
+                if (!isCancelled) {
+                    forget()
+                    home.rink.take(finger = null, id = null)
+                }
             }
             On.BELL -> {
                 world.pressBell(false)
@@ -259,6 +305,9 @@ internal class FloorFingers(private val home: Home) {
 
         /** Seconds a tap is no longer than, and seconds a finger's speed is taken over. */
         const val TAP = 0.4
+
+        /** Seconds a finger is down on a mallet before it has taken that. */
+        const val HOLD = 0.32
         const val MOMENT = 0.06
     }
 }

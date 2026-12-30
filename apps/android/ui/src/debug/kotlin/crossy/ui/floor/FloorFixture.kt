@@ -19,7 +19,7 @@ import kotlin.math.ceil
 import kotlin.math.sqrt
 
 object FloorFixture {
-    val COUNTS = listOf(1, 10, 25, 50, 200)
+    val COUNTS = listOf(1, 3, 10, 25, 40, 50, 200, 300)
 
     /** The four who solved them. */
     internal val SLOTS = intArrayOf(2, 1, 0, 4)
@@ -63,13 +63,15 @@ object FloorFixture {
 
     internal fun puzzles(count: Int): List<FloorPuzzle> {
         val sides = List(count) { SIZES[it * 7 % SIZES.size] }
-        val kinds = Animals.KINDS.keys.sorted()
+        // The ones that play air hockey each in their own way come first.
+        val first = listOf("closer", "sprinter", "can-opener", "ice-breaker")
+        val kinds = first + (Animals.KINDS.keys - first.toSet()).sorted()
         return places(sides).zip(sides).mapIndexed { i, (place, side) ->
             val dice = Dice(i + 11)
             val squares = paint(side, dice)
             FloorPuzzle(
                 FloorStone(i + 1, place.first, place.second, side, side), squares,
-                lead = if (i % 3 == 0 || count < 3) FloorPuzzle.Lead(kinds[i / 3 * 5 % kinds.size], (dice.next() * side * side).toInt()) else null,
+                lead = if (i % 3 == 0 || count <= 3) FloorPuzzle.Lead(kinds[(if (count <= 3) i else i / 3) % kinds.size], (dice.next() * side * side).toInt()) else null,
                 order = order(squares, side, dice), opens = i % 6 != 4,
             )
         }

@@ -45,6 +45,7 @@ import crossy.protocol.PassedInvitation
 import crossy.protocol.WaitingInvitation
 import crossy.ui.copy.Copy
 import crossy.ui.floor.CrewFloorModel
+import crossy.ui.floor.CrewHockey
 import crossy.ui.inplace.Place
 import crossy.ui.inplace.Places
 import java.time.Instant
@@ -152,6 +153,8 @@ class CrewsModel(
     private val announce: (String) -> Unit = {},
     /** Where what was waiting for its Undo is sent from. It has to outlive the screens, and nothing else runs there. */
     private val farewells: CoroutineScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])),
+    /** Air hockey on this phone, for whoever is signed in. */
+    val hockey: CrewHockey = CrewHockey(),
 ) {
     sealed interface Crews {
         data object Loading : Crews
@@ -305,6 +308,7 @@ class CrewsModel(
         hidesCard = shelf.hidesCard(userId)
         answeredNotifications = shelf.answeredNotifications(userId)
         blanks = if (on) shelf.count(userId) else null
+        hockey.belongs(userId)
         if (!on) shelf.remember(null, userId)
         feed(InvitationTiming.Input.Features(features))
         if (!on) {
@@ -326,6 +330,7 @@ class CrewsModel(
         timing.handle(InvitationTiming.Input.Screen(screen.name), now())
         isOn = false
         you = ""
+        hockey.belongs("")
         newCrew.forget()
         all = Crews.Loading
         placement = null
@@ -595,8 +600,9 @@ class CrewsModel(
     /** Deleting an account leaves its crews, and a request after it would bring some of the account back. */
     suspend fun <T> whileDeleting(delete: suspend () -> T): T {
         isBeingDeleted = true
+        val account = you
         try {
-            return delete()
+            return delete().also { hockey.forget(account) }
         } catch (e: Throwable) {
             isBeingDeleted = false
             throw e

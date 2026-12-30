@@ -130,6 +130,88 @@
     <string name="crews_laid_list">Show a list of solved puzzles</string>
     <!-- The same button while the list is shown. -->
     <string name="crews_laid_hide_list">Hide the list</string>
+    <!-- Row in a crew's menu, once the reader has found the game. The crew's solved puzzles open with a rink over them. Goes on with a match that was stopped less than a day ago. -->
+    <string name="crews_hockey_name">Air hockey</string>
+    <!-- Row under Air hockey. After a press nothing of the game is left on this phone but the row to turn air hockey on again. -->
+    <string name="crews_hockey_turn_off">Turn off air hockey</string>
+    <!-- The only row about the game once the reader has turned air hockey off. -->
+    <string name="crews_hockey_turn_on">Turn on air hockey</string>
+    <!-- Under Air hockey in the menu while VoiceOver is on, and what is spoken of the rink itself. The row is there before the game has been found, as finding the game takes sight. -->
+    <string name="crews_hockey_spoken">Played by dragging a mallet by sight. TalkBack can start a match and leave, but not play.</string>
+    <!-- Button over the rink. The rink goes down, the match is over and the puzzles are as they were. -->
+    <string name="crews_hockey_leave">Leave</string>
+    <!-- Spoken label of Leave. -->
+    <string name="crews_hockey_leave_spoken">Leave air hockey</string>
+    <!-- Spoken at each goal, as "You 3, Hare 2". animal is one of crews.hockey.animals or crews.hockey.nobody. -->
+    <string name="crews_hockey_score">You %1$,d, %2$s %3$,d</string>
+    <!-- In place of an animal's name beside a score, for a crew that has earned no animal. The mallet plays by itself. -->
+    <string name="crews_hockey_nobody">Far mallet</string>
+    <!-- Spoken label of the far mallet between two goals. A press opens a menu of the crew's animals under the four headings below, and choosing one starts a new match. -->
+    <string name="crews_hockey_choose">Choose another animal</string>
+    <!-- Heading in that menu over the animals that play a little of everything. -->
+    <string name="crews_hockey_steady">Steady</string>
+    <!-- Heading over the animals that stay close to the goal and hit softly. -->
+    <string name="crews_hockey_keeper">Guards the goal</string>
+    <!-- Heading over the animals that go for everything, and are out of place after a shot. -->
+    <string name="crews_hockey_attacker">Hits hard</string>
+    <!-- Heading over the animals that send the glass off one wall and then the other. -->
+    <string name="crews_hockey_banker">Plays off the walls</string>
+    <!-- An animal at the far end of the rink, beside its score and in the menu. One name each, the figure of a title. -->
+    <string name="crews_hockey_animals_bee">Bee</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_butterfly">Butterfly</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_camel">Camel</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_cat">Cat</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_caterpillar">Caterpillar</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_chicks">Chicks</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_crab">Crab</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_dachshund">Dachshund</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_goose">Goose</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_hare">Hare</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_hen">Hen</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_horse">Horse</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_hound">Hound</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_ladybird">Ladybird</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_octopus">Octopus</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_owl">Owl</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_parrot">Parrot</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_peacock">Peacock</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_pelican">Pelican</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_penguin">Penguin</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_pig">Pig</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_ram">Ram</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_roadrunner">Roadrunner</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_snail">Snail</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_squirrel">Squirrel</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_tortoise">Tortoise</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_whale">Whale</string>
+    <!-- As crews.hockey.animals.bee. -->
+    <string name="crews_hockey_animals_zebra">Zebra</string>
     <!-- Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table. -->
     <string name="crews_page_on_now">In progress</string>
     <!-- Heading on a crew's page over the puzzles Slop is making for the crew. -->

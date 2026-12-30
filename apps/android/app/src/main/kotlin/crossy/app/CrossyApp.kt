@@ -265,8 +265,8 @@ internal sealed interface Screen {
     data class Crew(val crewId: String) : Screen
 
     /** A crew's solved puzzles round its table, over the crew's page. The floor itself is in [stage], and is as it was
-     *  when somebody comes back from a room opened over it. */
-    data class CrewFloor(val crewId: String, val stage: FloorStage) : Screen
+     *  when somebody comes back from a room opened over it. [playsHockey]: air hockey is what they came for. */
+    data class CrewFloor(val crewId: String, val stage: FloorStage, val playsHockey: Boolean = false) : Screen
 
     /** Slop's poster, over Puzzles, with what is typed on it. */
     data class SlopAsk(val prompt: SlopPrompt) : Screen
@@ -537,8 +537,8 @@ fun CrossyApp(
                 }
         }
     }
-    fun openFloor(crewId: String) {
-        screen = Screen.CrewFloor(crewId, FloorStage(context))
+    fun openFloor(crewId: String, playsHockey: Boolean) {
+        screen = Screen.CrewFloor(crewId, FloorStage(context), playsHockey)
     }
     // Nobody can come back to it any more, so what it is drawn with goes.
     val floor = screen.floor
@@ -792,6 +792,7 @@ fun CrossyApp(
 
                     is Screen.CrewFloor -> CrewFloorScreen(
                         s.crewId, crews, s.stage, onSolved = { gameId, at -> openGame(gameId, known = GameEnding.Completed(at)) }, onBack = { screen = Screen.Crew(s.crewId) },
+                        playsHockey = s.playsHockey,
                     )
 
                     is Screen.SlopAsk -> SlopAskScreen(

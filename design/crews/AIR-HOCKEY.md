@@ -5,9 +5,9 @@ status: normative
 # Air hockey on a crew's floor
 
 Companions: `packages/air-hockey/air-hockey.json` has every number the platforms share, `vectors/air-hockey/` says
-what they come to and outranks this page, and `ARCHITECTURE.md` section 10 is the floor it is played on. The iPhone
-and the web have it. Android does not yet, and this page is what it would be built from. What is the web's own is under
-"On the web".
+what they come to and outranks this page, and `ARCHITECTURE.md` section 10 is the floor it is played on. The iPhone,
+Android and the web have it. What is the web's own is under "On the web", and what is Android's own is under
+"On Android".
 
 ## What it is
 
@@ -140,6 +140,23 @@ puzzle, tells the speed of a flick. The lower count was made with the speed a fi
 On the phone, or in the browser, for each person who signs in there: that the mallets were found, that the game was turned off, the match
 that was on, and how each match against an animal ended, the last 200. Nothing shows the last of these. None of it leaves the phone or the browser, and
 deleting the account there deletes it.
+
+## On Android
+
+`:floor` has the rink and the match, and `crossy.ui.floor` draws and drives them. The rules above are Android's too, and
+this is what its phones add.
+
+- **All the places a finger was.** Android hands over several places of a finger with each frame, with the time of
+  each. The mallet goes through all of them in the order and at the times they came, so a fast finger is followed and not only
+  where it was last.
+- **The edges are the match's.** The bar at the foot goes away while the wall is up, and a mallet can be drawn in from either edge without
+  that being the way back. The first swipe up from the foot brings the bar back for a moment and does not leave the app. The way
+  back leaves the rink, and does nothing while a finger has the mallet. Nothing on the floor moves over as the bar goes.
+- **TalkBack** has the rows in the menu from the start, hears each score, chooses another animal and leaves.
+- **What is kept** is in a file of its own that is in no backup and goes to no other phone.
+- **Haptics** are the phone's own primitives, and plain clicks where a motor has none. A run of walls is thinned to what can be
+  felt apart.
+- **A slow phone** draws fewer points and then sixty frames, as everywhere on the floor. The match is the same at any number of frames.
 
 ## Tried and refused
 

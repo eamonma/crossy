@@ -14,7 +14,7 @@ and why is `design/crews/AIR-HOCKEY.md`. Names like `glass.drag` below are keys 
 | `glass.json` | a glass over two seconds: alone, off the walls and posts, and among mallets  |
 | `mind.json`  | each way of playing over ten seconds against a hand that swings to and fro   |
 
-`packages/air-hockey` and the iPhone's `CrossyFloor` read all of them. The cases were worked out by the first
+`packages/air-hockey`, the iPhone's `CrossyFloor` and Android's `:floor` read all of them. The cases were worked out by the first
 and are met by the second, which was written before it and tuned on phones. A reader fails on a file here that it does not know.
 
 `within` is how far a number may be from the one written, and a speed may be ten times as far. Numbers

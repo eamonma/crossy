@@ -26,6 +26,7 @@ fun FloorWorld.takeTable(p: V2) {
     turning.take(angle(p))
 }
 fun FloorWorld.turnTable(p: V2) {
+    if (hockey != null) return
     // Until the floor is all in view, and across the middle of the table, the finger goes and nothing else.
     if (!turns(p)) return turning.follow(angle(p))
     turning.drag(angle(p), slack = STRING / p.far(stands.middle))

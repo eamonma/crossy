@@ -96,7 +96,7 @@ fun FloorWorld.hop(index: Int) {
 fun FloorWorld.footOf(index: Int): V3 {
     val animal = animals[index]
     // It sinks away with its puzzle.
-    val low = if (goesWithSlab(index) && animal.at == animal.home) highOf(animal.slab) else 0f
+    val low = standsOnMallet(index) ?: bearerStands(index) ?: if (goesWithSlab(index) && animal.at == animal.home) highOf(animal.slab) else 0f
     val floor = V3(animal.at.x, animal.at.y, low)
     if (animal.up == 0f) return V3(floor.x, floor.y, low + animal.high)
     val top = V3(
@@ -113,7 +113,8 @@ private val FloorWorld.room: Float get() = crystalSize * 0.92f + 0.1f
 /** The crystal, going at so many points a second, has come on some of them. */
 internal fun FloorWorld.meetHerd(points: Float) {
     for ((i, animal) in animals.withIndex()) {
-        if (i == rider || animal.here <= 0.5f || animal.up >= 0.3f) continue
+        // Whoever carries the mallets is let by.
+        if (i == rider || animal.here <= 0.5f || animal.up >= 0.3f || carriesMallets(i)) continue
         val way = animal.at - crystal.at
         val far = way.long
         if (far >= room || far <= 0.001f) continue

@@ -22,6 +22,13 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+private object NoRink : FloorRink.Home {
+    override val world = null
+    override val sight = FloorSight()
+    override fun wake() = Unit
+    override fun wakeIn(seconds: Double) = Unit
+}
+
 /** What each finger on the floor takes hold of and does, as iOS FloorSurface has it. */
 class FloorFingersTests {
     private val laid = FloorFixture.laid(25)
@@ -50,6 +57,9 @@ class FloorFingersTests {
             override fun onThree() {
                 threes++
             }
+            override val rink = FloorRink(NoRink)
+            override fun onMallet() = error("no mallet is here")
+            override fun later(seconds: Double, body: () -> Unit) = Unit
         },
     )
 

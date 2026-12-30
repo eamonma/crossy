@@ -155,7 +155,7 @@ class CrewsLabActivity : ComponentActivity() {
             var slopLink by remember { mutableStateOf(SlopToken.of(FixtureSlop.TOKEN).takeIf { at == "slopLink" }) }
             var tab by remember { mutableStateOf(if (at == "ask" || at == "puzzles" || at == "newGame") ShellTab.PUZZLES else ShellTab.ROOMS) }
             var page by remember { mutableStateOf(opens.takeIf { at == "crew" }) }
-            var floor by remember { mutableStateOf<Pair<String, FloorStage>?>(null) }
+            var floor by remember { mutableStateOf<Triple<String, FloorStage, Boolean>?>(null) }
             var next by remember { mutableStateOf<NextGame?>(null) }
             var choosing by remember { mutableStateOf<PuzzleSummary?>(null) }
             var link by remember { mutableStateOf(token.takeIf { at == "link" }) }
@@ -283,10 +283,10 @@ class CrewsLabActivity : ComponentActivity() {
                         val shown = page
                         val laid = floor
                         if (laid != null) {
-                            CrewFloorScreen(laid.first, crews, laid.second, onSolved = { _, _ -> }, onBack = { floor = null })
+                            CrewFloorScreen(laid.first, crews, laid.second, onSolved = { _, _ -> }, onBack = { floor = null }, playsHockey = laid.third)
                             DisposableEffect(laid) { onDispose { laid.second.close() } }
                         } else if (shown != null) {
-                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")), onFloor = { floor = it to FloorStage(this@CrewsLabActivity) })
+                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")), onFloor = { crew, plays -> floor = Triple(crew, FloorStage(this@CrewsLabActivity), plays) })
                         } else ShellFrame(tab, { tab = it }, crews, plan, PlanCardPlace.stands(stands, crews.standing)) { selected ->
                             if (selected == ShellTab.ROOMS) {
                                 RoomsListScreen(

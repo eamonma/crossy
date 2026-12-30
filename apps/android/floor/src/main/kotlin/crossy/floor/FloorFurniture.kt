@@ -9,7 +9,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** [turns]: how far round each chair is, from the table's right toward the reader first. */
-class FloorFurniture(private val radius: Float, turns: List<Float>) {
+class FloorFurniture(internal val radius: Float, turns: List<Float>) {
     /** Its middle on the floor, how far across it is, and how far round the table it stands. */
     class Chair(val at: V2, val size: Float, val turn: Float)
 

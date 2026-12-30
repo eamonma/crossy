@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import crossy.floor.FloorHandAt
+import crossy.floor.HockeyScore
 import crossy.protocol.CrewTile
 import crossy.ui.copy.Copy
 
@@ -49,6 +51,14 @@ internal class FloorSight {
     /** The table is up, and not turned: the card says that it can be. */
     var isTableFresh by mutableStateOf(false)
 
+    /** Air hockey, while its wall is up: whoever has the far end, by the title it stands for, and the score. [hasWon]: whether
+     *  the reader has won, once somebody has. */
+    data class Hockey(val kind: String?, val score: HockeyScore = HockeyScore(), val hasWon: Boolean? = null)
+    var hockey by mutableStateOf<Hockey?>(null)
+
+    /** Where the far mallet is, while somebody else may be chosen for it. */
+    var chooses by mutableStateOf<FloorHandAt?>(null)
+
     /** A frame has come since the floor was last put on the screen. Until then its ground is drawn over it. */
     var hasDrawn by mutableStateOf(false)
 
@@ -69,7 +79,7 @@ internal class FloorSight {
 
     /** What the card says now, and null for no card. */
     fun said(words: FloorWords, tiles: Map<Int, CrewTile>, count: Int): FloorSaid? {
-        if (isPlaying || hasGivenUp) return null
+        if (isPlaying || hasGivenUp || hockey != null) return null
         if (hasRung) return FloorSaid(if (hasSound) Copy.crews.laid.soundOn else Copy.crews.laid.soundOff)
         return when (val at = looking) {
             is Looking.Puzzle -> tiles[at.index + 1]?.let { tile ->

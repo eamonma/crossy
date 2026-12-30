@@ -302,6 +302,25 @@ class CrewLeavingsTests {
         assertEquals(listOf("leave sun"), told())
     }
 
+    /** What this phone keeps of air hockey is each person's own, and goes with their account. */
+    @Test
+    fun `air hockey belongs to whoever is signed in, and a deleted account has none of it left`() = runTest {
+        val model = open()
+        model.hockey.find()
+        model.forget()
+        assertFalse(model.hockey.hasFound)
+        model.account("theo", listOf("crews"))
+        assertFalse(model.hockey.hasFound)
+        model.account("priya", listOf("crews"))
+        assertTrue(model.hockey.hasFound)
+        runCatching { model.whileDeleting { error("offline") } }
+        assertTrue(model.hockey.hasFound)
+        model.whileDeleting { }
+        model.forget()
+        model.account("priya", listOf("crews"))
+        assertFalse(model.hockey.hasFound)
+    }
+
     // MARK: What a crew that is left says no more
 
     @Test

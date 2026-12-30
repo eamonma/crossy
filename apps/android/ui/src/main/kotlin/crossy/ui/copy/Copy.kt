@@ -1307,6 +1307,256 @@ object Copy {
             val hideList: String get() = CopyRuntime.string(R.string.crews_laid_hide_list)
         }
 
+        object hockey {
+            /**
+             * Air hockey
+             * Note: Row in a crew's menu, once the reader has found the game. The crew's solved puzzles open with a rink over them. Goes on with a match that was stopped less than a day ago.
+             */
+            val name: String get() = CopyRuntime.string(R.string.crews_hockey_name)
+
+            /**
+             * Turn off air hockey
+             * Note: Row under Air hockey. After a press nothing of the game is left on this phone but the row to turn air hockey on again.
+             */
+            val turnOff: String get() = CopyRuntime.string(R.string.crews_hockey_turn_off)
+
+            /**
+             * Turn on air hockey
+             * Note: The only row about the game once the reader has turned air hockey off.
+             */
+            val turnOn: String get() = CopyRuntime.string(R.string.crews_hockey_turn_on)
+
+            /**
+             * Played by dragging a mallet by sight. TalkBack can start a match and leave, but not play.
+             * Note: Under Air hockey in the menu while VoiceOver is on, and what is spoken of the rink itself. The row is there before the game has been found, as finding the game takes sight.
+             */
+            val spoken: String get() = CopyRuntime.string(R.string.crews_hockey_spoken)
+
+            /**
+             * Leave
+             * Note: Button over the rink. The rink goes down, the match is over and the puzzles are as they were.
+             */
+            val leave: String get() = CopyRuntime.string(R.string.crews_hockey_leave)
+
+            /**
+             * Leave air hockey
+             * Note: Spoken label of Leave.
+             */
+            val leaveSpoken: String get() = CopyRuntime.string(R.string.crews_hockey_leave_spoken)
+
+            /**
+             * You {mine}, {animal} {theirs}
+             * Note: Spoken at each goal, as "You 3, Hare 2". animal is one of crews.hockey.animals or crews.hockey.nobody.
+             */
+            fun score(mine: Int, animal: String, theirs: Int): String = CopyRuntime.string(R.string.crews_hockey_score, mine, animal, theirs)
+
+            /**
+             * Far mallet
+             * Note: In place of an animal's name beside a score, for a crew that has earned no animal. The mallet plays by itself.
+             */
+            val nobody: String get() = CopyRuntime.string(R.string.crews_hockey_nobody)
+
+            /**
+             * Choose another animal
+             * Note: Spoken label of the far mallet between two goals. A press opens a menu of the crew's animals under the four headings below, and choosing one starts a new match.
+             */
+            val choose: String get() = CopyRuntime.string(R.string.crews_hockey_choose)
+
+            /**
+             * Steady
+             * Note: Heading in that menu over the animals that play a little of everything.
+             */
+            val steady: String get() = CopyRuntime.string(R.string.crews_hockey_steady)
+
+            /**
+             * Guards the goal
+             * Note: Heading over the animals that stay close to the goal and hit softly.
+             */
+            val keeper: String get() = CopyRuntime.string(R.string.crews_hockey_keeper)
+
+            /**
+             * Hits hard
+             * Note: Heading over the animals that go for everything, and are out of place after a shot.
+             */
+            val attacker: String get() = CopyRuntime.string(R.string.crews_hockey_attacker)
+
+            /**
+             * Plays off the walls
+             * Note: Heading over the animals that send the glass off one wall and then the other.
+             */
+            val banker: String get() = CopyRuntime.string(R.string.crews_hockey_banker)
+
+            object animals {
+                /**
+                 * Bee
+                 * Note: An animal at the far end of the rink, beside its score and in the menu. One name each, the figure of a title.
+                 */
+                val bee: String get() = CopyRuntime.string(R.string.crews_hockey_animals_bee)
+
+                /**
+                 * Butterfly
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val butterfly: String get() = CopyRuntime.string(R.string.crews_hockey_animals_butterfly)
+
+                /**
+                 * Camel
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val camel: String get() = CopyRuntime.string(R.string.crews_hockey_animals_camel)
+
+                /**
+                 * Cat
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val cat: String get() = CopyRuntime.string(R.string.crews_hockey_animals_cat)
+
+                /**
+                 * Caterpillar
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val caterpillar: String get() = CopyRuntime.string(R.string.crews_hockey_animals_caterpillar)
+
+                /**
+                 * Chicks
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val chicks: String get() = CopyRuntime.string(R.string.crews_hockey_animals_chicks)
+
+                /**
+                 * Crab
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val crab: String get() = CopyRuntime.string(R.string.crews_hockey_animals_crab)
+
+                /**
+                 * Dachshund
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val dachshund: String get() = CopyRuntime.string(R.string.crews_hockey_animals_dachshund)
+
+                /**
+                 * Goose
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val goose: String get() = CopyRuntime.string(R.string.crews_hockey_animals_goose)
+
+                /**
+                 * Hare
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val hare: String get() = CopyRuntime.string(R.string.crews_hockey_animals_hare)
+
+                /**
+                 * Hen
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val hen: String get() = CopyRuntime.string(R.string.crews_hockey_animals_hen)
+
+                /**
+                 * Horse
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val horse: String get() = CopyRuntime.string(R.string.crews_hockey_animals_horse)
+
+                /**
+                 * Hound
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val hound: String get() = CopyRuntime.string(R.string.crews_hockey_animals_hound)
+
+                /**
+                 * Ladybird
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val ladybird: String get() = CopyRuntime.string(R.string.crews_hockey_animals_ladybird)
+
+                /**
+                 * Octopus
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val octopus: String get() = CopyRuntime.string(R.string.crews_hockey_animals_octopus)
+
+                /**
+                 * Owl
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val owl: String get() = CopyRuntime.string(R.string.crews_hockey_animals_owl)
+
+                /**
+                 * Parrot
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val parrot: String get() = CopyRuntime.string(R.string.crews_hockey_animals_parrot)
+
+                /**
+                 * Peacock
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val peacock: String get() = CopyRuntime.string(R.string.crews_hockey_animals_peacock)
+
+                /**
+                 * Pelican
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val pelican: String get() = CopyRuntime.string(R.string.crews_hockey_animals_pelican)
+
+                /**
+                 * Penguin
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val penguin: String get() = CopyRuntime.string(R.string.crews_hockey_animals_penguin)
+
+                /**
+                 * Pig
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val pig: String get() = CopyRuntime.string(R.string.crews_hockey_animals_pig)
+
+                /**
+                 * Ram
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val ram: String get() = CopyRuntime.string(R.string.crews_hockey_animals_ram)
+
+                /**
+                 * Roadrunner
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val roadrunner: String get() = CopyRuntime.string(R.string.crews_hockey_animals_roadrunner)
+
+                /**
+                 * Snail
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val snail: String get() = CopyRuntime.string(R.string.crews_hockey_animals_snail)
+
+                /**
+                 * Squirrel
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val squirrel: String get() = CopyRuntime.string(R.string.crews_hockey_animals_squirrel)
+
+                /**
+                 * Tortoise
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val tortoise: String get() = CopyRuntime.string(R.string.crews_hockey_animals_tortoise)
+
+                /**
+                 * Whale
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val whale: String get() = CopyRuntime.string(R.string.crews_hockey_animals_whale)
+
+                /**
+                 * Zebra
+                 * Note: As crews.hockey.animals.bee.
+                 */
+                val zebra: String get() = CopyRuntime.string(R.string.crews_hockey_animals_zebra)
+            }
+        }
+
         object time {
             /**
              * under a minute

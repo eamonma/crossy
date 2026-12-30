@@ -87,7 +87,9 @@ import crossy.ui.SettingsRow
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
 import crossy.ui.floor.CrewFloorWay
+import crossy.ui.floor.CrewHockey
 import crossy.ui.floor.FloorChair
+import crossy.ui.floor.rememberIsSpoken
 import crossy.ui.inplace.PageHeading
 import crossy.ui.inplace.PageMoves
 import crossy.ui.inplace.Place
@@ -126,8 +128,8 @@ fun CrewPageScreen(
     onShareLink: (String) -> Unit,
     onHome: () -> Unit,
     notifications: CrewPageNotifications = CrewPageNotifications(),
-    /** To the crew's solved puzzles where they lie round its table. */
-    onFloor: (String) -> Unit = {},
+    /** To the crew's solved puzzles where they lie round its table, or to air hockey over them. */
+    onFloor: (crewId: String, playsHockey: Boolean) -> Unit = { _, _ -> },
 ) {
     val model = remember(crewId, crews) { CrewPageModel(crewId, crews) }
     val ground = currentGround()
@@ -164,7 +166,7 @@ fun CrewPageScreen(
                         if (share != null) {
                             IconButton(share, enabled = !model.isBusy) { Icon(Icons.Filled.Share, contentDescription = Copy.crews.settings.shareLink) }
                         }
-                        CrewSettingsMenu(model) { isNaming = true }
+                        CrewSettingsMenu(model, onFloor) { isNaming = true }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -220,7 +222,7 @@ fun CrewPageScreen(
 // MARK: - The bar
 
 @Composable
-private fun CrewSettingsMenu(model: CrewPageModel, onName: () -> Unit) {
+private fun CrewSettingsMenu(model: CrewPageModel, onFloor: (String, Boolean) -> Unit, onName: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = Copy.crews.settings.title) }
@@ -232,6 +234,7 @@ private fun CrewSettingsMenu(model: CrewPageModel, onName: () -> Unit) {
             DropdownMenuItem({ Text(model.nameTitle) }, onClick = pick(onName))
             if (model.isMade) {
                 DropdownMenuItem({ Text(Copy.crews.settings.newLink) }, onClick = pick { model.ask(CrewQuestion.Act.NewLink) })
+                CrewHockeyRows(model, onFloor) { open = false }
                 HorizontalDivider()
                 DropdownMenuItem(
                     { Text(Copy.crews.settings.leave, color = MaterialTheme.colorScheme.error) },
@@ -239,6 +242,41 @@ private fun CrewSettingsMenu(model: CrewPageModel, onName: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** Air hockey, once the reader has found the mallets on the floor. */
+@Composable
+private fun CrewHockeyRows(model: CrewPageModel, onFloor: (String, Boolean) -> Unit, close: () -> Unit) {
+    val hockey = model.hockey
+    val hearsScreen = rememberIsSpoken()
+    val rows = if (model.floor == null) emptyList() else hockey.rows(hearsScreen)
+    if (rows.isEmpty()) return
+    HorizontalDivider()
+    val words = Copy.crews.hockey
+    for (row in rows) {
+        DropdownMenuItem(
+            {
+                Column {
+                    Text(
+                        when (row) {
+                            CrewHockey.Row.PLAY -> words.name
+                            CrewHockey.Row.TURN_OFF -> words.turnOff
+                            CrewHockey.Row.TURN_ON -> words.turnOn
+                        },
+                    )
+                    if (row == CrewHockey.Row.PLAY && hearsScreen) Text(words.spoken, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            onClick = {
+                close()
+                when (row) {
+                    CrewHockey.Row.PLAY -> onFloor(model.crewId, true)
+                    CrewHockey.Row.TURN_OFF -> hockey.turn(on = false)
+                    CrewHockey.Row.TURN_ON -> hockey.turn(on = true)
+                }
+            },
+        )
     }
 }
 
@@ -314,7 +352,7 @@ internal fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, o
 @Composable
 private fun CrewPageBody(
     model: CrewPageModel, crew: Crew, onRoom: (String) -> Unit, onSolved: (String, String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onShare: (() -> Unit)?,
-    notifications: CrewPageNotifications, onFloor: (String) -> Unit,
+    notifications: CrewPageNotifications, onFloor: (String, Boolean) -> Unit,
 ) {
     val g = SettingsGround(currentGround())
     val scope = rememberCoroutineScope()
@@ -373,7 +411,7 @@ private fun CrewPageBody(
             SettingsGroup(g, header = Copy.crews.page.together.title) {
                 // To the floor, and nothing at all from a server that has none.
                 model.floor?.let { floor ->
-                    CrewFloorWay(floor, remember(crew.people, model.you) { FloorChair.of(crew.people, model.you) }) { onFloor(floor.crewId) }
+                    CrewFloorWay(floor, remember(crew.people, model.you) { FloorChair.of(crew.people, model.you) }) { onFloor(floor.crewId, false) }
                     SettingsDivider(g)
                 }
                 order.forEachIndexed { index, gameId ->
