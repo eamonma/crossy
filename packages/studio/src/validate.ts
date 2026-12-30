@@ -15,7 +15,7 @@ import { FILL_PATTERN, isLetters, lettersOf, LIMITS } from "./letters";
 export type DocumentRule =
   /** The grid's size, and one square for each place in it. */
   | "D1"
-  /** A black square or a void carries nothing else. */
+  /** A black square carries only whether it is a suggestion, and a void nothing. */
   | "D2"
   /** Letters are A to Z and 0 to 9; a suggested, locked or given square has one. */
   | "D3"
@@ -189,7 +189,7 @@ export function validate(value: unknown): Violation[] {
   };
   if (!isObject(value)) return [{ rule: "D10", at: "" }];
   const { grid, answers, meta, rules, autofill } = value;
-  if (value.schemaVersion !== 1) breaks("D10", "schemaVersion");
+  if (!isOneOf(1, 2)(value.schemaVersion)) breaks("D10", "schemaVersion");
   if (value.type !== "crossword") breaks("D10", "type");
   if (!optional(value.notes, (notes) => isText(notes, LIMITS.notes)))
     breaks("D10", "notes");
@@ -219,7 +219,8 @@ export function validate(value: unknown): Violation[] {
       const at = `sq/${Math.floor(i / cols)}/${i % cols}`;
       if (!isObject(square)) return breaks("D2", at);
       if (square.kind === "block" || square.kind === "void") {
-        if (Object.keys(square).length !== 1) breaks("D2", at);
+        const gray = square.kind === "block" && square.suggested === true;
+        if (Object.keys(square).length !== (gray ? 2 : 1)) breaks("D2", at);
         return;
       }
       if (square.kind !== "open") return breaks("D2", at);
