@@ -24,6 +24,8 @@ final class FloorSight {
     var isPressed = false
     /// The whole floor plays.
     var isPlaying = false
+    /// The month that has the light (FloorMonths).
+    var month: Int?
     /// Only some of the floor is in view.
     var isNear = false
     var hasSound = false

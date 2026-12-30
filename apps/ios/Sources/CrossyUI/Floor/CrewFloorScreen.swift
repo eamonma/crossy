@@ -53,7 +53,6 @@ public enum CrewFloorVisit: Hashable, Sendable {
                 hockey: FloorHockeyWay(keeps: crews.hockey, crewId: floor.crewId, isAsked: comesFor == .hockey),
                 takesUp: takesUp
             )
-            .navigationTitle(name)
             .task {
                 await floor.look()
                 await floor.fill()

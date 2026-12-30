@@ -35,8 +35,17 @@
         /// What the card has room for while the table is turned.
         @State private var room: FloorSaid?
         @State private var width: CGFloat = 0
+        /// The last month that had the light, whose name goes with that.
+        @State private var month: Int?
+        /// There is a month's name on the screen, or the last of one.
+        @State private var isNamed = false
         /// What a screen reader is on. Nil is anything but the table.
         @AccessibilityFocusState private var isOnTable: Bool
+        @AccessibilityFocusState private var isOnMonths: Bool
+        #if DEBUG
+            @AppStorage(RingsPanel.key) private var tuned = ""
+            @State private var isTuning = false
+        #endif
         @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
         /// Makes the surface once, however often the screen is described.
@@ -58,7 +67,7 @@
                     backOf: { index, isDark in
                         tile(index).map { FloorBackKey(gameId: $0.face.gameId, isDark: isDark, facts: words.back(of: $0)) }
                     },
-                    hockey: hockey, takesUp: takesUp,
+                    hockey: hockey, takesUp: takesUp, rings: rings,
                     onOpen: { index in if let tile = tile(index) { onOpen(tile) } },
                     onThree: { showsTimes.toggle() }, onTimes: showsTimes ? { (times, drawnAt) = ($0, $1) } : nil
                 )
@@ -85,13 +94,27 @@
                     FloorHockeyBar(now: now) { floor.leaveHockey() }.padding(.top, floor.safeTop).ignoresSafeArea(edges: .top)
                 }
             }
+            .overlay(alignment: .top) { monthName }
+            // While a month has the light its name stands where the crew's does.
+            .navigationTitle(isNamed ? "" : name)
+            .task(id: sight.month == nil) {
+                if sight.month == nil { try? await Task.sleep(for: .seconds(Double(rings.goes))) }
+                if !Task.isCancelled { isNamed = sight.month != nil }
+            }
             // The rink has all of the screen, and its own way out.
             .toolbarVisibility(sight.hockey == nil ? .automatic : .hidden, for: .navigationBar)
             .animation(.easeOut(duration: 0.25), value: sight.hockey == nil)
             #if DEBUG
                 .overlay(alignment: .topLeading) {
-                    if showsTimes { FloorReadout(times: times ?? .init(), drawnAt: drawnAt) }
+                    if showsTimes {
+                        VStack(alignment: .leading, spacing: 0) {
+                            FloorReadout(times: times ?? .init(), drawnAt: drawnAt)
+                            Button { isTuning = true } label: { Text(verbatim: "Month numbers").frame(minHeight: 44) }
+                                .buttonStyle(.borderedProminent).padding(.horizontal, 12)
+                        }
+                    }
                 }
+                .sheet(isPresented: $isTuning) { RingsPanel() }
                 .overlay(alignment: .bottom) {
                     // Each step to the first frame, when that does not come, and with the frame times.
                     if showsTimes || sight.hasGivenUp || sight.waited > 2.5 { FloorStepsReadout(steps: sight.steps) }
@@ -104,6 +127,13 @@
             .persistentSystemOverlays(.hidden)
             // It comes forward to today again when a screen reader leaves the table.
             .onChange(of: isOnTable) { _, isOn in if !isOn { floor.turn(to: nil) } }
+            .onChange(of: isOnMonths) { _, isOn in if !isOn { floor.show(month: nil) } }
+            .onChange(of: sight.month) { _, now in
+                guard let now else { return }
+                month = now
+                // Whoever goes from month to month hears each as the value of that.
+                if !isOnMonths { AccessibilityNotification.Announcement(said(month: now)).post() }
+            }
             .onChange(of: isCovered) { _, isCovered in if !isCovered { floor.comeBack() } }
             .onChange(of: sight.held) { _, held in
                 if let said = held.flatMap(tile).map({ words.puzzle($0, isUp: true) }) {
@@ -115,6 +145,41 @@
         private var color: Color {
             let ground = FloorLook(ground).ground
             return Color(red: Double(ground.x), green: Double(ground.y), blue: Double(ground.z))
+        }
+
+        // MARK: - A month
+
+        private var rings: FloorRings.Numbers {
+            #if DEBUG
+                return RingsPanel.read(tuned)
+            #else
+                return .own
+            #endif
+        }
+        /// Large, over the floor and over any thumb on it, in the light that is left there.
+        @ViewBuilder private var monthName: some View {
+            let isShown = sight.month != nil && sight.hockey == nil
+            let ground = FloorLook(ground).ground
+            if let month {
+                Text(verbatim: FloorMonths.name(month))
+                    .font(.system(size: CGFloat(rings.name), weight: .bold))
+                    .tracking(-0.02 * CGFloat(rings.name))
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .foregroundStyle(self.ground.isDark ? Color(white: 0.96) : Color(white: 0.08))
+                    // Close up there are puzzles under it.
+                    .shadow(color: Color(red: Double(ground.x), green: Double(ground.y), blue: Double(ground.z)).opacity(sight.isNear ? 0.9 : 0), radius: 10)
+                    .padding(.horizontal, 68)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, floor.safeTop)
+                    .ignoresSafeArea(edges: .top)
+                    .opacity(isShown ? 1 : 0)
+                    .animation(.easeOut(duration: Double(isShown ? rings.comes : rings.goes)), value: isShown)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        private func said(month: Int) -> String {
+            "\(FloorMonths.name(month)). \(Copy.crews.laid.shown(count: laid?.months.count { $0 == month } ?? 0))"
         }
 
         // MARK: - The card
@@ -186,6 +251,14 @@
                         if sight.isNear { Button(Copy.crews.laid.showAll) { floor.showAll() } }
                     }
                     .accessibilityFocused($isOnTable)
+                if let months = laid?.months, Set(months.compactMap { $0 }).count > 1 {
+                    Text(verbatim: Copy.crews.laid.month)
+                        .accessibilityValue(Text(verbatim: sight.month.map(said(month:)) ?? Copy.crews.laid.everyMonth))
+                        .accessibilityAdjustableAction { way in
+                            floor.show(month: FloorMonths.next(to: sight.month, by: way == .increment ? 1 : -1, in: months))
+                        }
+                        .accessibilityFocused($isOnMonths)
+                }
                 Toggle(Copy.crews.laid.sound, isOn: Binding { sight.hasSound } set: { floor.setSound($0) })
                 ForEach((0..<count).reversed(), id: \.self) { index in
                     if let tile = tile(index) {
@@ -212,6 +285,7 @@
         let backOf: (Int, Bool) -> FloorBackKey?
         let hockey: FloorHockeyWay?
         let takesUp: Int?
+        let rings: FloorRings.Numbers
         let onOpen: (Int) -> Void
         let onThree: () -> Void
         let onTimes: ((FloorTimes.Told, CGFloat) -> Void)?
@@ -229,6 +303,7 @@
             view.backOf = backOf
             view.onOpen = onOpen
             view.hockey = hockey
+            view.rings = rings
             view.dress(look)
             view.wanted = takesUp
             if let laid { view.lay(laid, chairs: chairs) }

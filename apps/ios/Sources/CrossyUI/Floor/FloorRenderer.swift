@@ -779,7 +779,9 @@
                 guard let layer = layers[world.herd[index].kind], world.presence(index) > 0.02 else { continue }
                 var row = figure(world, index, Float(layer), light, look, &thrown)
                 row.x.w *= world.presence(index) / world.herd[index].here
-                row.tint *= SIMD4(repeating: (1 - world.dim).squareRoot())
+                // As much light as the puzzle it stands on has.
+                let on = world.rider == index ? nil : world.plan.slab(at: world.herd[index].at)
+                row.tint *= SIMD4(repeating: ((1 - world.dim) * min(on.map(world.ringLight) ?? 1, 1 / (1 - world.dim))).squareRoot())
                 // Over all of the table and its chairs, or under all of them.
                 row.from.z = furniture.isBehind(world.herd[index].at, wide: world.width) ? 0.035 : max(row.from.z, table.radius * 0.9)
                 if world.hockey?.kind == world.herd[index].kind {

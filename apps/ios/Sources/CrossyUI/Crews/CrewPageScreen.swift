@@ -166,7 +166,8 @@ public struct CrewPageScreen: View {
     }
 
     private func picture(_ crew: Crew, _ on: CrewPuzzleOn?) -> some View {
-        let size: CGFloat = type.isAccessibilitySize ? 220 : 318
+        // Once the crew has solved something the table makes room, so that their puzzles begin on the first screen.
+        let size: CGFloat = type.isAccessibilitySize ? 220 : crew.lastSolvedAt == nil ? 318 : 240
         return CrewTable(
             chairs: CrewChair.of(crew.people, you: model.you, here: on?.here), you: model.you, size: size,
             showsNames: chairsAreNamed(crew), menu: model.isMade ? { details($0, crew) } : nil

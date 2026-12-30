@@ -38,12 +38,16 @@
                     let a = Float(i) / 900 * 2 * .pi
                     world.drag(to: SIMD2(cos(a) * 3.5, sin(a) * 6))
                 }
+                XCTAssertNotNil(world.rings.month, "a month is lit while it is measured")
                 world.letGo(speed: .zero)
                 world.sitDown()
                 try measure("every puzzle plays, \(isDark ? "night" : "day")", &world, renderer) { _, _ in }
             }
         }
-        private func ready(_ world: inout FloorWorld, _ laid: FloorLaid) { world.stand(laid.standing()) }
+        private func ready(_ world: inout FloorWorld, _ laid: FloorLaid) {
+            world.stand(laid.standing())
+            world.setMonths(laid.months)
+        }
 
         private func measure(
             _ name: String, _ world: inout FloorWorld, _ renderer: FloorRenderer, _ hand: (inout FloorWorld, Int) -> Void

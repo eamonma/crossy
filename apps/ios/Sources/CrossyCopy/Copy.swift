@@ -1040,6 +1040,14 @@ public enum Copy {
             /// Note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
             public static var goBack: String { CopyTable.string("crews.laid.goBack", "Crews") }
 
+            /// Month in the light
+            /// Note: For a screen reader. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down goes to the next or the last, and only that month's puzzles are lit.
+            public static var month: String { CopyTable.string("crews.laid.month", "Crews") }
+
+            /// Every month
+            /// Note: The value of crews.laid.month while all the puzzles are lit.
+            public static var everyMonth: String { CopyTable.string("crews.laid.everyMonth", "Crews") }
+
             /// Turn the rim to go back.
             /// Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
             public static var turnBack: String { CopyTable.string("crews.laid.turnBack", "Crews") }

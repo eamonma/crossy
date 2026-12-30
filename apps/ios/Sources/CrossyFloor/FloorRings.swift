@@ -172,7 +172,9 @@ public struct FloorRings: Sendable {
         (slowly, next, stays, asked) = (0, nil, 0, nil)
         isCut = isCut || atOnce
         guard month != nil else { return }
-        (month, isNew) = (nil, false)
+        month = nil
+        // One that was only beginning has not been seen.
+        if down > 0.9 { isNew = false }
     }
     /// Three times a rate is as good as all the way there, so each of the seconds is three of them.
     private mutating func fade(_ dt: Float) -> Bool {
