@@ -12,7 +12,7 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
 
 ## Targets
 
-`Package.swift` declares seven libraries, each with a matching test target:
+`Package.swift` declares its libraries, each with a matching test target:
 
 - **`CrossyEngine`**: the pure crossword domain, the Swift twin of `packages/engine`
   (INV-9: imports nothing; timestamps and user ids arrive as data). Implemented, bound,
@@ -23,6 +23,9 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
 - **`CrossyStudioAccount`**: those puzzles kept on the phone and in step with the maker's
   account, and publishing them; the twin of `apps/web/src/studio/account`. Not yet wired into
   the app.
+- **`CrossyStudioDesk`**: one of those puzzles being worked on: runs `packages/studio-desk`, which
+  decides everything, and gives a screen typed values. Green on `vectors/studio/desk`. Its tests
+  build the program from the checkout, so they need node and `pnpm install`.
 - **`CrossyProtocol`**: Codable twins of every wire and REST payload, pinned by contract
   snapshots; what an invitation's notification says and what a press on one does.
 - **`CrossyStore`**: GameStore, optimistic overlay, reconciliation, the connection state
@@ -96,6 +99,6 @@ guard only.
 `.github/workflows/ios.yml` runs on `macos-26`, pinned (not `macos-latest`): the glass
 chrome needs the iOS 26 SDK, and the `macos-latest` label is mid-migration, a lottery
 between Xcode versions with and without the glass symbols. Two jobs run per iOS-touching
-push, path-filtered to `apps/ios/**` and `vectors/**`: `swift test` (the vector runner plus
+push, path-filtered to `apps/ios/**`, `vectors/**` and the packages the Studio's program is built from: `swift test` (the vector runner plus
 the unit suites) and a signing-disabled simulator build of the app target. See the file for
 why the Swift port runs on macOS rather than piggybacking on the Ubuntu JS job.

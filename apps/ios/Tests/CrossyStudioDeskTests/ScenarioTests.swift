@@ -9,7 +9,7 @@ import XCTest
 
 @MainActor
 final class ScenarioTests: XCTestCase {
-    func testAutofill() async throws { try await play("autofill.json", 6) }
+    func testAutofill() async throws { try await play("autofill.json", 7) }
     func testClues() async throws { try await play("clues.json", 5) }
     func testCommands() async throws { try await play("commands.json", 3) }
     func testTheme() async throws { try await play("theme.json", 9) }
