@@ -120,6 +120,7 @@ function Row({
       <ul
         ref={row}
         className="crew-strip-row"
+        data-strip
         aria-label={C.latest}
         onScroll={look}
         onKeyDown={onKey}
