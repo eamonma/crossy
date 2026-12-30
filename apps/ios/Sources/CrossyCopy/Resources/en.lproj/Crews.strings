@@ -150,12 +150,6 @@
 /* Under that count when the picture has been taken back. title is the last puzzle solved by then. */
 "crews.laid.newest" = "%1$@ was the newest.";
 
-/* Button on a crew's page. The list has the same puzzles as the picture beside it. */
-"crews.laid.list" = "Show a list of solved puzzles";
-
-/* The same button while the list is shown. */
-"crews.laid.hideList" = "Hide the list";
-
 /* Row in a crew's menu, once the reader has found the game. The crew's solved puzzles open with a rink over them. Goes on with a match that was stopped less than a day ago. */
 "crews.hockey.name" = "Air hockey";
 

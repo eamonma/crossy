@@ -4,23 +4,29 @@ import type { CrewsApi } from "../api";
 import { NONE, pageAfter, renumbered, withPage } from "./pages";
 import type { LaidPuzzles } from "./pages";
 
-export function useLaid(
-  api: CrewsApi,
-  crewId: string,
-  /** Changes when the crew's solved puzzles may have. */
-  epoch: string,
-): {
+/** What of them has come. */
+export interface Laid {
   readonly laid: LaidPuzzles;
   readonly failed: boolean;
   /** How often the count they had is gone: one was taken out, or an old one added. What is drawn knows each
    * puzzle by its number, and is then drawn anew. */
   readonly gone: number;
-} {
+}
+
+export function useLaid(
+  api: CrewsApi,
+  crewId: string,
+  /** Changes when the crew's solved puzzles may have. Null while there are none to ask for. */
+  epoch: string | null,
+  /** All of them, and not the first page alone. */
+  whole = true,
+): Laid {
   const [gone, setGone] = useState(0);
   const [laid, setLaid] = useState(NONE);
   const [failed, setFailed] = useState(false);
   const held = useRef(NONE);
   useEffect(() => {
+    if (epoch === null) return;
     let live = true;
     void (async () => {
       let before: number | null = null;
@@ -33,6 +39,7 @@ export function useLaid(
         const next = answer.ok ? withPage(held.current, answer.value) : null;
         if (!answer.ok || next === null) return setFailed(true);
         held.current = next;
+        if (!whole) return setLaid(next);
         setLaid(next);
         // What the pages before this one had is above where it goes on from, so that is read again.
         const over: boolean = again && before !== null;
@@ -44,6 +51,6 @@ export function useLaid(
     return () => {
       live = false;
     };
-  }, [api, crewId, epoch]);
+  }, [api, crewId, epoch, whole]);
   return { laid, failed: failed && laid.stones.length === 0, gone };
 }

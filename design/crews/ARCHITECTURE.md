@@ -576,11 +576,18 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
 - **Nothing is drawn while nothing moves,** under a finger that keeps still too. Where a chip cannot keep up,
   fewer pixels are drawn and never fewer frames.
 - **Where it cannot be drawn** (no WebGL 2, only a processor to draw with, the canvas taken away, the puzzles not
-  coming, or a server that does not say where they lie) the page is the table and the list, as for a crew that
-  has solved nothing.
+  coming, or a server that does not say where they lie) the page is its table, as for a crew that has solved
+  nothing, and the row below.
 - **For a keyboard and a screen reader** each puzzle is a button, laid out the same way under the arrow keys and
   said whole; each animal is one too; all that a finger does has a button or a slider, on screen while the
   keyboard is on them; and the list is a press away on the crew's page.
+- **The last sixteen are in a row** (`latest/`), the last solved first, on a phone over the picture and beside it where
+  there is room. The names come with the crew's page and the colours with the picture's own answer, which the page
+  reads for both, so nothing is asked twice and the row does not wait for what draws the picture. A press gives the
+  picture the whole screen with that puzzle taken up, one the reader missed too. With no picture a press goes into
+  the room, and one they missed is not a button. The whole list opens in the row's place. A red dot is on what was
+  solved since this browser last showed the account this crew's page, for as long as they are on it, and never on a
+  first visit.
 
 `?demo=crew-floor` in development lays out a made-up crew's; `count`, `people`, `minis`, `on`, `full` and `wait`
 change it, and `hard=1` or `hard=long` lays the puzzles whose backs are the hard ones.
