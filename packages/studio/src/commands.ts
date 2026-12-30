@@ -20,10 +20,12 @@ export type GridCommand =
   /** Letters the maker put in: one value a square, more than one letter for a rebus. */
   | ({ type: "fill"; values: readonly string[] } & Squares)
   | ({ type: "clear" } & Squares)
-  /** Keep suggested letters. */
+  /** Make suggestions the maker's: letters and black squares. */
   | ({ type: "accept" } & Squares)
   | ({ type: "lock" | "unlock" } & Squares)
-  /** Black squares, with their partners under the puzzle's symmetry unless they are to go `alone`. */
+  /** Black squares, with their partners under the puzzle's symmetry unless they are to go `alone`. These
+   * are the maker's own acts: one added over a suggestion is the maker's, and one taken out goes
+   * whoever put it there. */
   | ({ type: "addBlock" | "removeBlock"; alone?: boolean } & Squares)
   | ({ type: "setVoid" | "setCircle" | "setGiven"; on: boolean } & Squares)
   | ({ type: "setShade"; shade: string | null } & Squares)
@@ -35,11 +37,21 @@ export type GridCommand =
     }
   /** Squares come and go at the right and the bottom. */
   | { type: "resize"; rows: number; cols: number }
-  /** Take what autofill found. The letters arrive as suggestions and the run is recorded. */
+  /**
+   * What the Studio puts in, all of it as suggestions and in one step. It cannot change what is the
+   * maker's: their letters and black squares, those that are held (`GridSlices.suggestedBlocks`), and
+   * locks (INV-S16).
+   */
   | ({
-      type: "acceptAutofill";
+      type: "suggest";
       values: readonly string[];
-      run: AutofillRun;
+      /** What found the letters. It is recorded, and letters without one are not taken. */
+      run?: AutofillRun;
+      /** Black squares, each with its partners or not at all. Left out, as an autofill does: no black
+       * square is put in or taken out. */
+      blocks?: readonly number[];
+      /** Squares whose earlier suggestions come out first. */
+      replacing?: readonly number[];
     } & Squares);
 
 type AnswerField =

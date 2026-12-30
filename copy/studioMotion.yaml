@@ -110,6 +110,13 @@ messages:
   studioMotion.replay.emptyGrid:
     text: Autofill starts with an empty grid.
     note: The sentence before the first step of making a grid.
+  studioMotion.replay.startsWith:
+    text: Autofill starts with the letters and black squares that stay.
+    note: The sentence before the first step of making a grid that had something in it.
+  studioMotion.replay.patternsTried:
+    text: "{count, plural, one {# grid pattern tried so far.} other {# grid patterns tried so far.}}"
+    args: { count: number }
+    note: The sentence while the replay goes quickly through the making of a grid whose theme entries all have their places.
   studioMotion.replay.why:
     text: Pause to see why
     note: Quiet button under a sentence that says a word left an entry with no words. Holds the replay, and the reasons show below.
@@ -382,6 +389,9 @@ messages:
   studioMotion.build.startsAgain:
     text: Starting again with an empty grid.
     note: A step of making a grid.
+  studioMotion.build.startsAgainWith:
+    text: Starting again with only the letters and black squares that stay.
+    note: A step of making a grid that had something in it. Autofill never changes letters the person put in or accepted.
   studioMotion.build.goesIn:
     text: "{word} goes in."
     args: { word: string }

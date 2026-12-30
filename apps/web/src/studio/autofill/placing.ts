@@ -8,7 +8,7 @@ import type {
   Fix,
   StudioState,
 } from "../contracts";
-import { suggestedIn } from "./request";
+import { rowsOf, suggestedIn } from "./request";
 import type { Asked } from "./request";
 
 const split = (letters: FilledSquares) => ({
@@ -34,18 +34,20 @@ export function placeFill(
   run: AutofillRun,
   area?: readonly number[],
 ): Command[] {
-  const filled = new Set(letters.map(([square]) => square));
-  const left = [...suggestedIn(state, area)].filter((s) => !filled.has(s));
   return [
-    ...(left.length > 0 ? [{ type: "clear", squares: left } as const] : []),
-    { type: "acceptAutofill", ...split(letters), run },
+    {
+      type: "suggest",
+      ...split(letters),
+      run,
+      replacing: [...suggestedIn(state, area)],
+    },
   ];
 }
 
 export interface BuiltGrid {
   blocks: ReadonlySet<number>;
   letters: FilledSquares;
-  /** Squares of theme entries: the maker's own letters, not suggestions. */
+  /** Squares of theme entries it found places for: the maker's own letters, not suggestions. */
   theme: ReadonlySet<number>;
 }
 
@@ -69,43 +71,46 @@ export function builtGrid(
   };
 }
 
-/** The fill of a grid autofill made: the theme entries in their places, and every other square
- * empty. */
+/** The fill of a grid autofill made: what was there and the theme entries in their places, and every
+ * other square empty. */
 export function madeRequest(
   { blocks, letters, theme }: BuiltGrid,
   asked: Omit<BuildAroundRequest, "requestId" | "budgetMs" | "seed">,
 ): Asked & { readonly themeEntries: readonly string[] } {
   const { size, themeEntries, wordLists, minScore, excluded, ownWords } = asked;
+  const fixed = [...(asked.pattern ?? []).join("")];
   const drawn = Array.from({ length: size * size }, (_, i): string =>
-    blocks.has(i) ? "#" : ".",
+    blocks.has(i) ? "#" : (fixed[i] ?? "."),
   );
   for (const [square, letter] of letters)
     if (theme.has(square)) drawn[square] = letter;
+  const pattern = rowsOf(drawn, size);
+  const columns = pattern.map((_, c) => pattern.map((row) => row[c]).join(""));
+  // Words that were there whole stood as the theme entries did, whatever they score.
+  const whole = [...pattern, ...columns]
+    .flatMap((line) => line.split("#"))
+    .filter((word) => /^[A-Z]{3,}$/.test(word));
   return {
-    themeEntries,
+    themeEntries: [...new Set([...themeEntries, ...whole])],
     wordLists,
     minScore,
     excluded,
     crude: asked.crude ?? false,
     ownWords,
     locked: [],
-    pattern: Array.from({ length: size }, (_, r) =>
-      drawn.slice(r * size, (r + 1) * size).join(""),
-    ),
+    pattern,
   };
 }
 
-/** A whole new grid in place of what is there, locks and all. */
+/** A built grid. It is only put where the maker has nothing: neither `fill` nor `suggest`
+ * changes a letter that is there and is the same, and no black square of it is on one. */
 export function placeGrid(
   { view }: Pick<StudioState, "view">,
   { blocks, letters, theme }: BuiltGrid,
   run: AutofillRun,
 ): Command[] {
   const { pattern } = view.slices;
-  const all = Array.from({ length: pattern.cols * pattern.rows }, (_, i) => i);
   return [
-    { type: "unlock", squares: all },
-    { type: "clear", squares: all },
     {
       type: "removeBlock",
       squares: [...pattern.blocks].filter((square) => !blocks.has(square)),
@@ -116,7 +121,7 @@ export function placeGrid(
     },
     { type: "fill", ...split(letters.filter(([square]) => theme.has(square))) },
     {
-      type: "acceptAutofill",
+      type: "suggest",
       ...split(letters.filter(([square]) => !theme.has(square))),
       run,
     },

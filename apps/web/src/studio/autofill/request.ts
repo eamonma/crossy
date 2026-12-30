@@ -1,5 +1,6 @@
 // A puzzle, as the filler is asked about it. Pure.
 import { fromFill } from "@crossy/protocol/studio";
+import { partnersOf, standingGrid } from "@crossy/studio";
 import type {
   BuildAroundRequest,
   CannotBuild,
@@ -34,6 +35,11 @@ const wordsOf = (
 
 export type Asked = Omit<FillRequest, "requestId">;
 
+export const rowsOf = (squares: readonly string[], cols: number): string[] =>
+  Array.from({ length: squares.length / cols }, (_, r) =>
+    squares.slice(r * cols, (r + 1) * cols).join(""),
+  );
+
 /** The grid as rows, with `blank` squares left empty and the letters of `put` in it. A void is a black square the filler may not
  * take out (contracts/fill.ts). */
 export function gridRequest(
@@ -58,14 +64,23 @@ export function gridRequest(
     return letters.charAt(0);
   });
   return {
-    pattern: Array.from({ length: grid.rows }, (_, r) =>
-      drawn.slice(r * grid.cols, (r + 1) * grid.cols).join(""),
-    ),
+    pattern: rowsOf(drawn, grid.cols),
     ...(rebus.length > 0 && { rebus }),
     locked,
     ...wordsOf(autofill, rules),
   };
 }
+
+/** An autofill: what the maker put in stands, and suggestions are free, all of them or those among some
+ * squares. */
+export const autofillRequest = (
+  document: StudioDocument,
+  among: readonly number[] | undefined,
+  rules: WordRules,
+): Asked => ({
+  ...standingGrid(document, among && { among }),
+  ...wordsOf(document.autofill, rules),
+});
 
 export function wordsRequest(
   { autofill }: StudioDocument,
@@ -98,8 +113,8 @@ export const themeEntriesOf = ({ answers }: StudioDocument): string[] =>
     (letters) => answers[letters]!.themeEntry || answers[letters]!.revealer,
   );
 
-/** Theme entries a new grid must hold: every one but those only to be placed if they fit. */
-export const requiredThemeEntries = (document: StudioDocument): string[] =>
+/** Theme entries a grid must hold: every one but those only to be placed if they fit. */
+const requiredThemeEntries = (document: StudioDocument): string[] =>
   themeEntriesOf(document).filter(
     (letters) => document.answers[letters]!.required !== false,
   );
@@ -113,6 +128,8 @@ export function cannotBuild(document: StudioDocument): CannotBuild | null {
       (square.kind === "open" && !square.barRight && !square.barBelow),
   );
   if (!plain) return "shape";
+  const letters = [...ownLetters(document).values()];
+  if (!letters.every((value) => /^[A-Z]$/.test(value))) return "letters";
   const fits = requiredThemeEntries(document).every(
     (letters) => /^[A-Z]{3,}$/.test(letters) && letters.length <= cols,
   );
@@ -130,14 +147,82 @@ const OFFERED: readonly Symmetry[] = [
   "none",
 ];
 
+/** By square: the letters that stay whatever autofill does. Suggestions are the ones that need not. */
+export const ownLetters = ({
+  grid,
+}: StudioDocument): ReadonlyMap<number, string> =>
+  new Map(
+    grid.squares.flatMap((square, i) =>
+      square.kind === "open" && square.fill !== undefined && !square.suggested
+        ? [[i, fromFill(square.fill)] as const]
+        : [],
+    ),
+  );
+
+interface Written {
+  readonly letters: string;
+  /** The square before it and the one after it, where the grid has them. */
+  readonly ends: readonly number[];
+}
+
+/** Theme entries that are in the grid: their letters in a row, with none beside them. A black square
+ * may not have closed them yet, and then the grid that is built does. */
+function themeEntriesInGrid(document: StudioDocument): Written[] {
+  const { rows, cols } = document.grid;
+  const own = ownLetters(document);
+  const theme = new Set(themeEntriesOf(document));
+  const out: Written[] = [];
+  const look = (length: number, at: (i: number) => number): void => {
+    for (let from = 0; from < length; from += 1) {
+      let to = from;
+      let letters = "";
+      for (; to < length && own.has(at(to)); to += 1)
+        letters += own.get(at(to))!;
+      if (theme.has(letters))
+        out.push({
+          letters,
+          ends: [from - 1, to].filter((i) => i >= 0 && i < length).map(at),
+        });
+      from = to;
+    }
+  };
+  for (let r = 0; r < rows; r += 1) look(cols, (c) => r * cols + c);
+  for (let c = 0; c < cols; c += 1) look(rows, (r) => r * cols + c);
+  return out;
+}
+
+/**
+ * The black squares that stay when a grid is built: those that end a theme entry, and their partners.
+ * The document can't tell a black square the maker drew from one autofill put in, so every other one
+ * may be moved. Once it can, this is the one place to say which stay.
+ */
+const blackSquaresThatStay = (
+  { grid, rules }: StudioDocument,
+  inGrid: readonly Written[],
+): ReadonlySet<number> =>
+  new Set(
+    inGrid
+      .flatMap(({ ends }) => ends)
+      .flatMap((q) => [q, ...partnersOf(grid, rules.symmetry, q)]),
+  );
+
 export function buildRequest(
   document: StudioDocument,
   words: WordRules = EVERY_WORD,
 ): Omit<BuildAroundRequest, "requestId" | "budgetMs" | "seed"> {
   const { autofill, grid, rules } = document;
+  const own = ownLetters(document);
+  const inGrid = themeEntriesInGrid(document);
+  const black = blackSquaresThatStay(document, inGrid);
+  const drawn = grid.squares.map(
+    (_, q) => own.get(q) ?? (black.has(q) ? "#" : "."),
+  );
   return {
     size: grid.rows,
-    themeEntries: requiredThemeEntries(document),
+    pattern: rowsOf(drawn, grid.cols),
+    themeEntries: requiredThemeEntries(document).filter(
+      (letters) => !inGrid.some((entry) => entry.letters === letters),
+    ),
     symmetry: rules.symmetry,
     otherSymmetries: OFFERED.filter((s) => s !== rules.symmetry),
     ...wordsOf(autofill, words),

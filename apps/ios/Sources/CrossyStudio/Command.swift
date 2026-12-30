@@ -125,11 +125,13 @@ public enum StudioCommand: Sendable, Equatable, Unlogged {
     /// Letters the maker put in: one value a square, more than one letter for a rebus.
     case fill([Int], values: [String])
     case clear([Int])
-    /// Keep suggested letters.
+    /// Make suggestions the maker's: letters and black squares.
     case accept([Int])
     case lock([Int])
     case unlock([Int])
-    /// Black squares, with their partners under the puzzle's symmetry unless they are to go `alone`.
+    /// Black squares, with their partners under the puzzle's symmetry unless they are to go `alone`. These
+    /// are the maker's own acts: one added over a suggestion is the maker's, and one taken out goes whoever
+    /// put it there.
     case addBlock([Int], alone: Bool = false)
     case removeBlock([Int], alone: Bool = false)
     case setVoid([Int], on: Bool)
@@ -139,8 +141,16 @@ public enum StudioCommand: Sendable, Equatable, Unlogged {
     case setBar(Int, side: BarSide, on: Bool)
     /// Squares come and go at the right and the bottom.
     case resize(rows: Int, cols: Int)
-    /// Take what autofill found. The letters arrive as suggestions and the run is recorded.
-    case acceptAutofill([Int], values: [String], run: AutofillRun)
+    /// What the Studio puts in, all of it as suggestions and in one step. It cannot change what is the
+    /// maker's: their letters and black squares, those that are held (`GridSlices.suggestedBlocks`), and
+    /// locks (INV-S16).
+    ///
+    /// `run` is what found the letters: it is recorded, and letters without one are not taken. `blocks` are
+    /// black squares, each with its partners or not at all. Nil, as an autofill has it: no black square is
+    /// put in or taken out. Earlier suggestions in the squares of `replacing` come out first.
+    case suggest(
+        [Int], values: [String], run: AutofillRun? = nil, blocks: [Int]? = nil,
+        replacing: [Int] = [])
 
     // Answers and their clues, by the answer's letters. `at` is the entry the maker was on, so the
     // answer can be offered there later.

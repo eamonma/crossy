@@ -546,13 +546,16 @@ messages:
     text: "Build another grid"
     note: "The same button when a grid is there already."
   studioWords.theme.buildReplaces:
-    text: "Replaces the whole grid."
-    note: "Under Build another grid."
+    text: "Keeps your letters and theme entries. Replaces suggestions and black squares."
+    note: "Under Build another grid. The black squares at the ends of theme entries stay."
   studioWords.theme.cannot.notSquare:
     text: "Building works only when the grid is as wide as it is tall."
     note: "Why Build a grid is off."
   studioWords.theme.cannot.shape:
     text: "Building works only on a grid with no bars and no missing squares."
+    note: "Why Build a grid is off."
+  studioWords.theme.cannot.letters:
+    text: "Building works only when no square has a number or more than one letter."
     note: "Why Build a grid is off."
   studioWords.theme.cannot.themeEntries:
     text: "Building needs every required theme entry to have three letters or more, no digits, and to fit the grid."

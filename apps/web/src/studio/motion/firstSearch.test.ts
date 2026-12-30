@@ -120,3 +120,43 @@ describe.each(["buildEleven", "buildFifteen"] as const)(
     });
   },
 );
+
+describe("a build of a grid that had something in it", () => {
+  // A row of letters with a black square after it, fixed. The build tries a pattern, starts again,
+  // and is filled with another.
+  const own = new Map([..."CAT"].map((c, i) => [i, c] as const));
+  const chunk = {
+    open: {
+      size: 5,
+      themeEntries: [],
+      pattern: ["CAT#.", ".....", ".....", ".....", "....."],
+    },
+    records: Int32Array.from([
+      1, 4, 2, 0, 20, 21, 5, 6, 2, -1, -1, 1, 4, 2, 0, 4, 21, 5, 8,
+    ]),
+  };
+
+  it("never moves its letters or its black squares", () => {
+    const chunks: BuildTraceChunk[] = [];
+    const search = new FirstSearch(
+      { cols: 5, rows: 5 },
+      "build",
+      { chunks },
+      own,
+    );
+    for (let ms = 0; ms < 8000 && search.stage !== "done"; ms += FRAME) {
+      if (ms > 100 && chunks.length === 0) chunks.push(chunk);
+      search.tick(FRAME, ms > 2500 ? "filled" : null);
+      const { scene } = search;
+      expect(scene.own).toBe(own);
+      expect(scene.tiles).toHaveLength(0);
+      if (chunks.length === 0) continue;
+      expect(scene.black[3]).toBeCloseTo(1);
+      expect(scene.drop[3]).toBe(0);
+    }
+    expect(search.stage).toBe("done");
+    expect(
+      [...search.scene.black].flatMap((b, q) => (b > 0.5 ? [q] : [])),
+    ).toEqual([3, 4, 21]);
+  });
+});

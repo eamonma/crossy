@@ -47,9 +47,9 @@ import {
 import {
   buildRequest,
   cannotBuild,
+  autofillRequest,
   gridRequest,
   listsOf,
-  suggestedIn,
   themeEntriesOf,
   wordsRequest,
 } from "./request";
@@ -515,7 +515,7 @@ export function createAutofillSession({
     const id = newId("run");
     const seed = newSeed();
     const asked: FillRequest = {
-      ...gridRequest(state.document, suggestedIn(state, squares), rules()),
+      ...autofillRequest(state.document, squares, rules()),
       requestId: id,
     };
     const mine = begin("fill", id, seed, asked, squares);
@@ -558,7 +558,8 @@ export function createAutofillSession({
             ...madeRequest(grid, asked),
             requestId: id,
           };
-        over(mine, said, new Map(grid?.letters), () =>
+        const put = new Map(takes(studio.read(), grid?.letters ?? []));
+        over(mine, said, put, () =>
           grid === null ? [] : placeGrid(studio.read(), grid, record(mine)),
         );
       },

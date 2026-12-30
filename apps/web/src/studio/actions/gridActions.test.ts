@@ -84,7 +84,7 @@ const area = (...squares: number[]): Partial<SessionState> => ({
 });
 const suggest = (studio: StudioStore, squares: number[], letters: string) =>
   studio.run({
-    type: "acceptAutofill",
+    type: "suggest",
     squares,
     values: [...letters],
     run: {
@@ -330,6 +330,14 @@ describe("a selected area", () => {
     expect(b.grid()).toEqual(["C.T.", "O.E.", "DON."]);
     b.run("fill.clearArea");
     expect(b.grid()).toEqual(["....", "....", "DON."]);
+  });
+
+  it("builds a grid over suggestions, and says how many letters go", () => {
+    const b = bench(["CAT", "...", "..."], area(0));
+    expect(b.says("autofill.build")).toBeNull();
+    suggest(b.studio, [3, 4], "XY");
+    expect(b.loses("autofill.build")).toEqual([3, 4]);
+    expect(b.says("autofill.build")).toBe("Removes 2 letters");
   });
 
   it("names only two of the entries it takes letters from", () => {

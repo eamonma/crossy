@@ -86,7 +86,7 @@ function open(size: 15 | 21): StudioStore {
   const held = guess.filter((s) => filled.has(s));
   run({ type: "clear", squares: held });
   run({
-    type: "acceptAutofill",
+    type: "suggest",
     squares: held,
     values: held.map((s) => filled.get(s)!),
     run: {

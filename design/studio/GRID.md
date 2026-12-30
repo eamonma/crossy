@@ -915,6 +915,7 @@ interface GridSlices {
   readonly structure: Structure;
   readonly letters: ReadonlyMap<number, string>;
   readonly suggested: ReadonlySet<number>;
+  readonly suggestedBlocks: ReadonlySet<number>; // black squares to draw gray
   readonly given: ReadonlySet<number>;
   readonly circled: ReadonlySet<number>;
   readonly shaded: ReadonlySet<number>;

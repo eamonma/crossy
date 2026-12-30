@@ -71,7 +71,7 @@ describe("other words for a filled entry", () => {
   const suggest = (rows: string[], mine: string[]) => {
     const all = [...rows.join("")].map((_, i) => i);
     return apply(drawn(mine), {
-      type: "acceptAutofill",
+      type: "suggest",
       squares: all,
       values: [...rows.join("")],
       run,

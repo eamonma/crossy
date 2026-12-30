@@ -23,9 +23,11 @@ import {
   NO_HISTORY,
   NotPublishable,
   patch,
+  placeThemeEntries,
   readHistory,
   record,
   shownClue,
+  standingGrid,
   stepBack,
   stepForward,
   validate,
@@ -96,9 +98,21 @@ const run = is({
 const pick = <T>(...choices: [number, fc.Arbitrary<T>][]): fc.Arbitrary<T> =>
   fc.oneof(...choices.map(([weight, arbitrary]) => ({ weight, arbitrary })));
 
+type Suggest = Extract<GridCommand, { type: "suggest" }>;
+const suggest: fc.Arbitrary<Suggest> = fc.record(
+  {
+    type: is("suggest" as const),
+    squares,
+    values,
+    run,
+    blocks: fc.uniqueArray(square, { maxLength: 4 }),
+    replacing: fc.oneof(squares, is(Array.from({ length: 49 }, (_, i) => i))),
+  },
+  { requiredKeys: ["type", "squares", "values"] },
+);
 const gridCommand: fc.Arbitrary<GridCommand> = pick<GridCommand>(
   [6, fc.record({ type: is("fill" as const), squares, values })],
-  [3, fc.record({ type: is("acceptAutofill" as const), squares, values, run })],
+  [4, suggest],
   [2, fc.record({ type: is("clear" as const), squares })],
   [
     2,
@@ -521,6 +535,140 @@ describe("the laws of a puzzle document", () => {
     );
   });
 
+  /** A square and its partners, without those outside the grid. */
+  const together = (d: StudioDocument, i: number): number[] =>
+    [i, ...derive(d).slices.partnersOf(i)]
+      .filter((n) => d.grid.squares[n]!.kind !== "void")
+      .sort((a, b) => a - b);
+
+  it("INV-S16: nothing the Studio puts in or takes out changes a square that is the maker's", () => {
+    fc.assert(
+      fc.property(document, suggest, (before, c) => {
+        const after = apply(before, c);
+        const gray = derive(before).slices.suggestedBlocks;
+        before.grid.squares.forEach((was, i) => {
+          const isMakers =
+            was.kind === "block"
+              ? !gray.has(i)
+              : was.kind === "void" ||
+                (was.fill !== undefined && !was.suggested);
+          if (isMakers) expect(after.grid.squares[i]).toBe(was);
+        });
+      }),
+      { numRuns: 3000 },
+    );
+  });
+
+  it("INV-S16: and what it puts in is a suggestion, black squares with their partners or not at all", () => {
+    let put = 0;
+    fc.assert(
+      fc.property(document, suggest, (before, c) => {
+        const after = apply(before, c);
+        const black = (d: StudioDocument, group: number[]) =>
+          group.filter((n) => d.grid.squares[n]!.kind === "block");
+        after.grid.squares.forEach((is, i) => {
+          if (is === before.grid.squares[i]) return;
+          if (is.kind === "block") {
+            put++;
+            expect(is.suggested).toBe(true);
+          } else if (is.kind === "open" && is.fill !== undefined)
+            expect(is.suggested).toBe(true);
+          const group = together(before, i);
+          const now = black(after, group);
+          if (now.join() !== black(before, group).join())
+            expect([0, group.length]).toContain(now.length);
+        });
+      }),
+      { numRuns: 3000 },
+    );
+    expect(put).toBeGreaterThan(100);
+  });
+
+  it("INV-S16: a grid whose letters are all the maker's has no gray black square that closes an entry", () => {
+    let closed = 0;
+    fc.assert(
+      fc.property(document, suggest, (d, c) => {
+        const all = d.grid.squares.map((_, i) => i);
+        const by = runAll(d, [
+          c,
+          { type: "unlock", squares: all },
+          { type: "fill", squares: all, values: all.map(() => "A") },
+        ]);
+        const { entries, slices } = derive(by);
+        const { cols } = by.grid;
+        for (const { dir, row, col, squares: own } of entries) {
+          const [step, from, length] =
+            dir === "across" ? [1, col, cols] : [cols, row, by.grid.rows];
+          const ends = [
+            ...(from > 0 ? [own[0]! - step] : []),
+            ...(from + own.length < length ? [own.at(-1)! + step] : []),
+          ];
+          for (const end of ends) {
+            const square = by.grid.squares[end]!;
+            if (square.kind === "block" && square.suggested) closed++;
+            expect(slices.suggestedBlocks.has(end)).toBe(false);
+          }
+        }
+      }),
+      RUNS,
+    );
+    expect(closed).toBeGreaterThan(100);
+  });
+
+  it("INV-S16: what stands for the filler is the maker's, and it stands whatever a build puts in", () => {
+    fc.assert(
+      fc.property(document, suggest, (d, c) => {
+        const all = d.grid.squares.map((_, i) => i);
+        const stands = [...standingGrid(d, { blocks: true }).pattern.join("")];
+        const after = apply(d, {
+          ...c,
+          blocks: c.blocks ?? [],
+          replacing: all,
+        });
+        const now = [...standingGrid(after, { among: [] }).pattern.join("")];
+        stands.forEach((s, i) => {
+          if (s !== ".") expect(now[i]).toBe(s);
+        });
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S4: a theme entry put in the grid is there, or nothing is changed", () => {
+    let placed = 0;
+    fc.assert(
+      fc.property(document, word, place, fc.nat(), (d, letters, to, n) => {
+        fc.pre(letters.length > 1);
+        const { entries } = derive(d);
+        const filled = entries.filter((e) => e.letters !== null);
+        const moved =
+          n % 2 === 0 ? filled[n % (filled.length || 1)] : undefined;
+        const one =
+          moved === undefined
+            ? { letters, to }
+            : {
+                letters: moved.letters!,
+                to,
+                from: { dir: moved.dir, row: moved.row, col: moved.col },
+              };
+        const result = placeThemeEntries(d, [one]);
+        if (result.status === "cannot") return;
+        placed++;
+        const after = runAll(d, result.commands);
+        expect(validate(after)).toEqual([]);
+        expect(after.answers).toBe(d.answers);
+        const there = derive(after).entries.find(
+          (e) => e.dir === to.dir && e.row === to.row && e.col === to.col,
+        );
+        expect(there?.letters).toBe(one.letters);
+        for (const i of there!.squares)
+          expect(after.grid.squares[i]).not.toHaveProperty("suggested");
+      }),
+      { numRuns: 2000 },
+    );
+    expect(placed).toBeGreaterThan(50);
+  });
+
   // Two devices with a base in common. Black squares keep entries short, so that some edits miss
   // each other; a few commands each, so that some do not.
   const edits = fc.array(
@@ -720,7 +868,7 @@ describe("the laws of a puzzle document", () => {
       steps.push({ type: c.type, squares: changed, alone: true });
     };
     for (const c of list)
-      if (!("squares" in c) || c.type === "acceptAutofill") one(c);
+      if (!("squares" in c) || c.type === "suggest") one(c);
       else
         c.squares.forEach((i, n) =>
           one({
@@ -738,8 +886,11 @@ describe("the laws of a puzzle document", () => {
       fc.property(sides, ({ base, mine, theirs, one, two }) => {
         // The same autofill on both sides is one run in a merge, and two when it is done twice.
         const autofills = (list: readonly Command[]) =>
-          list.some(({ type }) => type === "acceptAutofill");
+          list.some((c) => c.type === "suggest" && c.run !== undefined);
         if (autofills(one) && autofills(two)) return;
+        // Which suggested black squares are free to go is read from the grid it runs on.
+        if ([...one, ...two].some((c) => c.type === "suggest" && c.blocks))
+          return;
         const result = merge(base, mine, theirs);
         if (result.status === "clash") return;
         const [then, before] = [
@@ -907,7 +1058,7 @@ describe("the laws of a puzzle document", () => {
           { type: "unlock", squares: [i] },
           { type: "clear", squares: [i] },
           {
-            type: "acceptAutofill",
+            type: "suggest",
             squares: [i],
             values: [slices.letters.get(i)!],
             run: {

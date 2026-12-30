@@ -3,7 +3,8 @@
 // and the letters fill in. Without: the letters fill in.
 //
 // Everything shown is in the trace. The search is far quicker than an eye, so this picks what to
-// show and never makes anything up:
+// show and never makes anything up. Letters and black squares that the search was told to keep stand
+// in their places from the first frame to the last:
 // - While the search runs, one arrangement at a time from those it has been through, the newest,
 //   with the black squares it tried there, in a lighter shade: they are not settled.
 // - Once it ends, the arrangement that worked: the black squares that stayed, in the order they
@@ -74,13 +75,13 @@ export class FirstSearch {
     /** A build makes a whole grid. A fill has its black squares already, and letters go in. */
     private readonly kind: RunKind,
     private readonly log: TraceLog,
-    /** The maker's own letters. */
-    own: ReadonlyMap<number, string> = new Map(),
+    /** The maker's own letters, which neither changes. */
+    private readonly own: ReadonlyMap<number, string> = new Map(),
   ) {
     this.scene = new Scene(shape);
     this.stage = kind === "fill" ? "following" : "waiting";
-    if (kind === "build") return;
     this.scene.own = own;
+    if (kind === "build") return;
     this.letters = new LetterPlay(this.fill, this.scene, new Set(own.keys()));
   }
 
@@ -108,6 +109,7 @@ export class FirstSearch {
       }
       this.build.feed(chunk as BuildTraceChunk);
       if (chunk.open === undefined) continue;
+      this.scene.setBlack(this.build.fixedBlack);
       this.scene.lineUp(this.build.themeEntries);
       this.to("waiting");
     }
@@ -170,7 +172,11 @@ export class FirstSearch {
         // The letters start as the last black squares come down.
         if (this.clock < SQUARES_MS + 120) return;
         if (build.fill === null) return this.to("settling");
-        this.letters = new LetterPlay(this.fill, scene, placedSquares(build));
+        this.letters = new LetterPlay(
+          this.fill,
+          scene,
+          new Set([...placedSquares(build), ...this.own.keys()]),
+        );
         this.letters.finish(lettersMs(this.letters.left));
         return this.to("letters");
       case "letters":

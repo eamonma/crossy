@@ -58,6 +58,23 @@ function readable(answer: Answer): Answer {
   }
 }
 
+/** What was remembered before this version of Crossy, in today's shape: as it was it would differ from
+ * the working copy in its schema alone, or be sent again to an account that has a newer one and be
+ * refused each time (INV-S9). One that cannot be read stays as it is. */
+function current({ base, sent }: SyncRecord): SyncRecord {
+  const brought = <T extends { readonly document: StudioDocument }>(
+    held: T | null,
+  ): T | null => {
+    if (held === null) return null;
+    try {
+      return { ...held, document: migrate(held.document) };
+    } catch {
+      return held;
+    }
+  };
+  return { base: brought(base), sent: brought(sent) };
+}
+
 export function runSync({
   id,
   port,
@@ -78,7 +95,7 @@ export function runSync({
   after?: Later;
 }): RunningSync {
   const told = createListeners();
-  let state = start(record, copy.read(), now());
+  let state = start(current(record), copy.read(), now());
   const held = (): Held | null => (allSaved(state) ? state.base : null);
   let notice: SyncNotice = {
     status: statusOf(state),

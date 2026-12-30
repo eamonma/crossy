@@ -376,6 +376,35 @@
     }
   },
   {
+    "name": "accept makes a suggested black square the maker's, and leaves one that is theirs",
+    "given": {
+      "grid": ["#.#"],
+      "squares": {
+        "0": {
+          "suggested": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "accept",
+        "squares": [0, 2]
+      }
+    ],
+    "then": {
+      "grid": ["#.#"],
+      "squares": {
+        "0": {
+          "kind": "block"
+        },
+        "2": {
+          "kind": "block"
+        }
+      },
+      "changes": ["sq/0/0/kind"]
+    }
+  },
+  {
     "name": "lock locks letters, accepts suggestions and skips empty squares",
     "given": {
       "grid": ["AB."],
@@ -513,6 +542,66 @@
     ],
     "then": {
       "grid": ["...", "...", "..."]
+    }
+  },
+  {
+    "name": "adding a black square over a suggested one makes it and its partner the maker's",
+    "given": {
+      "grid": ["#..", "...", "..#"],
+      "squares": {
+        "0": {
+          "suggested": true
+        },
+        "8": {
+          "suggested": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [8]
+      }
+    ],
+    "then": {
+      "grid": ["#..", "...", "..#"],
+      "squares": {
+        "0": {
+          "kind": "block"
+        },
+        "8": {
+          "kind": "block"
+        }
+      },
+      "changes": ["sq/0/0/kind", "sq/2/2/kind"]
+    }
+  },
+  {
+    "name": "the maker takes out a black square whoever put it there, and whatever it closes",
+    "given": {
+      "grid": ["CAT#."],
+      "squares": {
+        "3": {
+          "suggested": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "removeBlock",
+        "squares": [3]
+      }
+    ],
+    "then": {
+      "grid": ["CAT.."],
+      "squares": {
+        "3": {
+          "kind": "open"
+        }
+      }
     }
   },
   {
@@ -1002,7 +1091,7 @@
     },
     "when": [
       {
-        "type": "acceptAutofill",
+        "type": "suggest",
         "squares": [0, 1, 2],
         "values": ["C", "A", "T"],
         "run": {
@@ -1093,7 +1182,7 @@
     },
     "when": [
       {
-        "type": "acceptAutofill",
+        "type": "suggest",
         "squares": [0, 1, 2],
         "values": ["X", "Y", "Z"],
         "run": {
@@ -1147,13 +1236,586 @@
     },
     "when": [
       {
-        "type": "acceptAutofill",
+        "type": "suggest",
         "squares": [0, 1],
         "values": ["X", "Y"],
         "run": {
           "at": "2026-12-21T00:00:00Z",
           "engine": "crossy-fill 1",
           "seed": 2,
+          "wordLists": [
+            {
+              "id": "cwl",
+              "version": "1"
+            }
+          ],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "letters with no run to record are not taken",
+    "given": {
+      "grid": [".."]
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [0, 1],
+        "values": ["A", "B"]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "earlier suggestions come out in the same step, only where that is asked",
+    "given": {
+      "grid": ["ABCD"],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "run": 1
+        },
+        "1": {
+          "suggested": true,
+          "run": 1
+        },
+        "2": {
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [0],
+        "values": ["X"],
+        "replacing": [0, 1, 3],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "crossy-fill 1",
+          "seed": 7,
+          "wordLists": [
+            {
+              "id": "cwl",
+              "version": "1"
+            }
+          ],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["X.CD"],
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "X",
+          "suggested": true,
+          "run": 2
+        },
+        "1": {
+          "kind": "open"
+        },
+        "2": {
+          "kind": "open",
+          "fill": "C",
+          "suggested": true,
+          "run": 1
+        },
+        "3": {
+          "kind": "open",
+          "fill": "D"
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          },
+          "2": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "an autofill changes no black square, even one that is a suggestion",
+    "given": {
+      "grid": [".#."],
+      "squares": {
+        "1": {
+          "suggested": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [0, 1, 2],
+        "values": ["A", "B", "C"],
+        "replacing": [0, 1, 2],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "crossy-fill 1",
+          "seed": 7,
+          "wordLists": [
+            {
+              "id": "cwl",
+              "version": "1"
+            }
+          ],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["A#C"],
+      "squares": {
+        "1": {
+          "kind": "block",
+          "suggested": true
+        }
+      }
+    }
+  },
+  {
+    "name": "black squares go in as suggestions, each with its partner",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [0]
+      }
+    ],
+    "then": {
+      "grid": ["#..", "...", "..#"],
+      "squares": {
+        "0": {
+          "kind": "block",
+          "suggested": true
+        },
+        "8": {
+          "kind": "block",
+          "suggested": true
+        }
+      },
+      "changes": ["sq/0/0/kind", "sq/2/2/kind"]
+    }
+  },
+  {
+    "name": "black squares and letters go in together",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [1, 2],
+        "values": ["A", "B"],
+        "blocks": [0, 8],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "crossy-fill 1",
+          "seed": 7,
+          "wordLists": [
+            {
+              "id": "cwl",
+              "version": "1"
+            }
+          ],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["#AB", "...", "..#"],
+      "squares": {
+        "0": {
+          "kind": "block",
+          "suggested": true
+        },
+        "1": {
+          "kind": "open",
+          "fill": "A",
+          "suggested": true,
+          "run": 1
+        },
+        "8": {
+          "kind": "block",
+          "suggested": true
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "INV-S16: a letter of the maker's stops a black square there, and one at its partner",
+    "given": {
+      "grid": ["...", "...", "..A"],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [0, 8]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "INV-S16: so does a locked letter",
+    "given": {
+      "grid": ["A..", "...", "..."],
+      "squares": {
+        "0": {
+          "locked": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [8],
+        "replacing": [0, 1, 2, 3, 4, 5, 6, 7, 8]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "a suggested letter gives way to a black square, and its run is forgotten",
+    "given": {
+      "grid": ["A.."],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [0]
+      }
+    ],
+    "then": {
+      "grid": ["#.."],
+      "squares": {
+        "0": {
+          "kind": "block",
+          "suggested": true
+        }
+      },
+      "autofill": {
+        "runs": {}
+      }
+    }
+  },
+  {
+    "name": "INV-S16: a black square of the maker's stays theirs, and the partner it lacks goes in as a suggestion",
+    "given": {
+      "grid": ["#..", "...", "..."],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [0, 8]
+      }
+    ],
+    "then": {
+      "grid": ["#..", "...", "..#"],
+      "squares": {
+        "0": {
+          "kind": "block"
+        },
+        "8": {
+          "kind": "block",
+          "suggested": true
+        }
+      }
+    }
+  },
+  {
+    "name": "a build takes out the suggested black squares it was free to move, partners too",
+    "given": {
+      "grid": ["#..", "...", "..#"],
+      "squares": {
+        "0": {
+          "suggested": true
+        },
+        "8": {
+          "suggested": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [1, 7],
+        "replacing": [0]
+      }
+    ],
+    "then": {
+      "grid": [".#.", "...", ".#."],
+      "squares": {
+        "0": {
+          "kind": "open"
+        },
+        "1": {
+          "kind": "block",
+          "suggested": true
+        },
+        "7": {
+          "kind": "block",
+          "suggested": true
+        },
+        "8": {
+          "kind": "open"
+        }
+      }
+    }
+  },
+  {
+    "name": "a build that wants no black square takes out those that are free",
+    "given": {
+      "grid": ["#.#"],
+      "squares": {
+        "0": {
+          "suggested": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [],
+        "replacing": [0, 1, 2]
+      }
+    ],
+    "then": {
+      "grid": ["..#"],
+      "squares": {
+        "0": {
+          "kind": "open"
+        },
+        "2": {
+          "kind": "block"
+        }
+      }
+    }
+  },
+  {
+    "name": "INV-S16: a black square that closes a word of the maker's stays, and so does its partner",
+    "given": {
+      "grid": ["CAT#.", ".....", ".#..."],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "11": {
+          "suggested": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [],
+        "replacing": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "INV-S16: the partner of a black square of the maker's stays",
+    "given": {
+      "grid": ["#.#"],
+      "squares": {
+        "2": {
+          "suggested": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [],
+        "replacing": [0, 1, 2]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "INV-S16: a black square goes nowhere that would take off a bar",
+    "given": {
+      "grid": ["A.."],
+      "squares": {
+        "0": {
+          "barRight": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [],
+        "values": [],
+        "blocks": [1]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "nothing goes in outside the grid",
+    "given": {
+      "grid": ["_."]
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [0, 5],
+        "values": ["A", "B"],
+        "blocks": [0, -1, 2],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "crossy-fill 1",
+          "seed": 7,
           "wordLists": [
             {
               "id": "cwl",

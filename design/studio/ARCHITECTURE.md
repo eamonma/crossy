@@ -176,7 +176,7 @@ type Dir = "across" | "down";
 type Place = { dir: Dir; row: number; col: number }; // an entry's first square
 
 interface StudioDocument {
-  schemaVersion: 1 | 2; // 2 is read, and not written yet (4.5)
+  schemaVersion: 2;
   type: "crossword"; // later: "acrostic" and others are other document types
   rules: Rules;
   grid: { rows: number; cols: number; squares: Square[] }; // row-major, like the rest of Crossy
@@ -283,21 +283,38 @@ interface AutofillRun {
 
 ### 3.1 Squares: what is state and what is a mark
 
-| Field                        | Kind                  | Changes entries | Reaches the solver                              |
-| ---------------------------- | --------------------- | --------------- | ----------------------------------------------- |
-| `kind` (open, block, void)   | pattern               | yes             | yes; a void is drawn as a block in a room today |
-| `barRight`, `barBelow`       | pattern               | yes             | not playable in a room yet                      |
-| `fill`                       | content               | no              | as the solution, server-side only               |
-| `suggested`, `run`, `locked` | the letter's standing | no              | never                                           |
-| `given`                      | content               | no              | not playable in a room yet                      |
-| `circle`, `shade`            | mark                  | no              | yes (`circles`, `shadedCircles`)                |
+| Field                         | Kind                        | Changes entries | Reaches the solver                              |
+| ----------------------------- | --------------------------- | --------------- | ----------------------------------------------- |
+| `kind` (open, block, void)    | pattern                     | yes             | yes; a void is drawn as a block in a room today |
+| `barRight`, `barBelow`        | pattern                     | yes             | not playable in a room yet                      |
+| `fill`                        | content                     | no              | as the solution, server-side only               |
+| `suggested` on a black square | the black square's standing | no              | never                                           |
+| `suggested`, `run`, `locked`  | the letter's standing       | no              | never                                           |
+| `given`                       | content                     | no              | not playable in a room yet                      |
+| `circle`, `shade`             | mark                        | no              | yes (`circles`, `shadedCircles`)                |
 
 Marks are part of the puzzle, since clues refer to them ("the circled letters"). They are not
 display preferences. A bar belongs to the square on its left or above it, so each bar has one
-home. A block or void carries nothing else. Grids run to 50 by 50; a room plays up to 25 by 25.
+home. A block carries only whether it is a suggestion, and a void nothing. Grids run to 50 by 50; a room plays up to 25 by 25.
 
 `fill`, `suggested`, `locked` and `given` are saved and merged as one value per square, "the
 letter and its standing" (D3, section 13).
+
+**Whose a square is.** A letter and a black square have one standing or the other: a suggestion, which
+is the Studio's, or the maker's. A letter can also be locked. The document holds it and one command
+guards it (`suggest`, 4.1), so neither the filler nor a screen has to know the rule (INV-S16).
+
+Two things follow from it and are worked out each time, never stored:
+
+- **A word of the maker's keeps its ends.** A suggested black square is **held** while it, or a partner
+  of it under the symmetry, closes an entry made only of the maker's letters. It is held too while a
+  partner of it is the maker's, since it could not go without leaving the pattern lopsided. Held, it
+  counts as the maker's and is drawn so. Take the word out and it is a suggestion again.
+  `slices.suggestedBlocks` has the ones that are not held: those are drawn gray.
+- **What stands** is the maker's letters and the black squares that are theirs or held.
+  `standingGrid` writes that part as rows for the filler and leaves every other square free. For an
+  autofill every black square stands, since an autofill changes none; for a build the gray ones are
+  free. A square outside the grid is a `#` listed in `locked`.
 
 A lock is stored on squares. An entry is locked when all its squares are; "Lock entry" locks
 each of its squares. A locked letter cannot be changed, cleared or turned into a block until it
@@ -438,21 +455,40 @@ command. Every command takes a set of squares where that makes sense, so a dragg
 command and one undo step. Commands use the glossary's verbs:
 
 `fill`, `clear`, `accept`, `lock`, `unlock`, `addBlock`, `removeBlock`, `setVoid`, `setBar`,
-`setCircle`, `setShade`, `setGiven`, `resize`, `acceptAutofill`, `addClue`, `editClue`,
+`setCircle`, `setShade`, `setGiven`, `resize`, `suggest`, `addClue`, `editClue`,
 `acceptClue`, `setFinalClue`, `removeClue`, `moveClue`, `setAnswer`, `removeAnswer`,
 `addThemeEntry`, `removeThemeEntry`, `exclude`, `allow`, `setAutofill`, `setRule`, `setMeta`,
 `setNotes`.
 
 A command the document cannot take, or that changes nothing, gives the same document back.
-`vectors/studio/commands.json` pins each one. Four rules it settles:
+`vectors/studio/commands.json` pins each one. Six rules it settles:
 
 - A black square and its partners go in together or not at all, so a lock on one of them stops
   all of them. With `alone` the maker means this one square: its partners stay as they are.
-- Typing over a suggestion makes the letter the maker's, even when it is the same letter.
+- Typing over a suggestion makes the letter the maker's, even when it is the same letter. So does
+  adding a black square over a suggested one, and `accept` on either.
+- `suggest` is the only way the Studio puts anything in: letters and black squares, all as suggestions,
+  in one step, with earlier suggestions out first where it is asked to. What is the maker's stays as it
+  was (INV-S16). A black square goes in with its partners or not at all, and one that is free comes out
+  with its partners, so it never leaves the pattern lopsided. With no list of black squares, as from an
+  autofill, no black square changes. Every other command is the maker's own act and may change what is
+  theirs. The website's Build a new grid still clears the whole grid with those first, as its warning
+  says.
 - `removeThemeEntry` takes the record out when nothing else was written about the answer and the
   grid does not spell it. Otherwise only the mark goes.
 - A final clue emptied to be typed again stays final. It counts as a missing clue until it has
   text, and no other candidate shows in its place.
+
+**Putting a theme entry in the grid** is several commands in one step, and `placeThemeEntries` gives
+them, for one that is new, one that moves, or two partners that move together. Its letters are the
+maker's. The black squares that close it are suggestions, and it holds them for as long as it stands.
+A move leaves the letters that a crossing theme entry has too, and takes along the black squares that
+closed the old place, unless the maker drew them or something still holds them. Letters and black
+squares in the way give way, since the maker does this by hand. Where the entry cannot stand it says
+why and which squares are the reason, and gives no command.
+
+**What left the grid.** `leftTheGrid(before, after)` names the theme entries that were in the grid before
+a change and are not after it, whatever the change was. No tool reports for itself.
 
 `diff(before, after)` gives the changes at these addresses:
 
@@ -619,6 +655,10 @@ A version is a pointer to a snapshot. Kinds:
   and Slop's puzzle is refused for good by an API that cannot read it. So a new schema takes two
   releases. In the first everything opens it, keeps it as it is and saves it again, and still makes
   puzzles of the old one. In the second everything writes it, once the first is live everywhere.
+- **Schema 2** added suggested black squares. Every black square from before is the maker's.
+- What a device remembers of the account's copy, and a save it was never answered for, are upgraded too
+  when read. Left as they were, the save would be refused each time by an account that has a newer
+  document (`SCHEMA_TOO_OLD`).
 - **New to old.** A client that meets a schema newer than it knows does not open the puzzle for
   editing and asks for a reload. The server refuses a save whose schema is older than the stored
   one (`SCHEMA_TOO_OLD`) or newer than it knows (`SCHEMA_UNKNOWN`). The API deploys before the
@@ -869,23 +909,24 @@ withdraw and word writes are idempotent by nature.
 Named `INV-Sn` so tests can cite them, as the house rule asks. "Spike" names the property that
 tried to break it (section 13).
 
-| Name    | Statement                                                                                                                                    | Tested by                                                            |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| INV-S1  | An entry shows only the answer record keyed by its exact letters; an unfilled entry shows none                                               | property; spike P3, P3b                                              |
-| INV-S2  | No grid command changes `answers`                                                                                                            | property; spike P2                                                   |
-| INV-S3  | Entries, numbers and crossings are derived and never stored; Studio numbering equals the engine's                                            | vectors `studio/derive`; spike P10                                   |
-| INV-S4  | Every command returns a document that passes every check, and is pure and deterministic                                                      | vectors `studio/commands`; spike P1                                  |
-| INV-S5  | Undo then redo returns the same bytes, including after a reload                                                                              | property; spike P5                                                   |
-| INV-S6  | Every save is conditional. A save either becomes the head, or is merged into it whole, or its rival is kept as a version                     | model test of the save path; spike P7                                |
-| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals doing both sides' edits in turn when their order does not matter | property; vectors `studio/merge`; spike P6a to P6d                   |
-| INV-S8  | Snapshots and editions are never updated                                                                                                     | grants: insert, select, delete only; integration test                |
-| INV-S9  | Every schema version upgrades to the latest with letters, blocks, clues and marks intact; an older client never writes over a newer document | fixture vectors `studio/migrate`; spike P8                           |
-| INV-S10 | A maker's letters reach only that maker, on Studio routes; no solving payload type contains `Fill`                                           | type golden; boundary rules; grants; owner-scope integration test    |
-| INV-S11 | Nothing of a puzzle that is not published reaches logs or analytics                                                                          | log and event allow-list tests                                       |
-| INV-S12 | A suggested letter or an unaccepted clue is never published                                                                                  | property; vectors `studio/publish`; spike P10                        |
-| INV-S13 | Layout and preferences are never in a document, a snapshot or an edition                                                                     | the document's type has no such field; publishing reads a fixed list |
-| INV-S14 | A written answer spells exactly the letters it is stored under                                                                               | check D6; spike P11                                                  |
-| INV-S15 | A field a client does not know survives its edits                                                                                            | property; spike P9                                                   |
+| Name    | Statement                                                                                                                                              | Tested by                                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| INV-S1  | An entry shows only the answer record keyed by its exact letters; an unfilled entry shows none                                                         | property; spike P3, P3b                                              |
+| INV-S2  | No grid command changes `answers`                                                                                                                      | property; spike P2                                                   |
+| INV-S3  | Entries, numbers and crossings are derived and never stored; Studio numbering equals the engine's                                                      | vectors `studio/derive`; spike P10                                   |
+| INV-S4  | Every command returns a document that passes every check, and is pure and deterministic                                                                | vectors `studio/commands`; spike P1                                  |
+| INV-S5  | Undo then redo returns the same bytes, including after a reload                                                                                        | property; spike P5                                                   |
+| INV-S6  | Every save is conditional. A save either becomes the head, or is merged into it whole, or its rival is kept as a version                               | model test of the save path; spike P7                                |
+| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals doing both sides' edits in turn when their order does not matter           | property; vectors `studio/merge`; spike P6a to P6d                   |
+| INV-S8  | Snapshots and editions are never updated                                                                                                               | grants: insert, select, delete only; integration test                |
+| INV-S9  | Every schema version upgrades to the latest with letters, blocks, clues and marks intact; an older client never writes over a newer document           | fixture vectors `studio/migrate`; spike P8                           |
+| INV-S10 | A maker's letters reach only that maker, on Studio routes; no solving payload type contains `Fill`                                                     | type golden; boundary rules; grants; owner-scope integration test    |
+| INV-S11 | Nothing of a puzzle that is not published reaches logs or analytics                                                                                    | log and event allow-list tests                                       |
+| INV-S12 | A suggested letter or an unaccepted clue is never published                                                                                            | property; vectors `studio/publish`; spike P10                        |
+| INV-S13 | Layout and preferences are never in a document, a snapshot or an edition                                                                               | the document's type has no such field; publishing reads a fixed list |
+| INV-S14 | A written answer spells exactly the letters it is stored under                                                                                         | check D6; spike P11                                                  |
+| INV-S15 | A field a client does not know survives its edits                                                                                                      | property; spike P9                                                   |
+| INV-S16 | Nothing the Studio puts in or takes out changes a square that is the maker's: their letters, their black squares, those that are held, and locks (3.1) | property; vectors `studio/commands`, `studio/derive`                 |
 
 **INV-S12 and Slop.** In the Studio a person accepts. A puzzle Slop makes (`design/slop/ARCHITECTURE.md`) is accepted by Slop's own checks before `compile` sees it, and `puzzles.made_by` says so for good.
 
@@ -1076,7 +1117,8 @@ interface FillPort {
   ): AsyncIterable<FillProgress | FillResult>;
   /** Changes that would let a stuck grid be filled, each tried first. */
   suggestFixes(req: FixesRequest): AsyncIterable<SuggestedFix>;
-  /** A whole grid around theme entries: their places, the black squares and every other word. */
+  /** A whole grid around the squares that are fixed and the theme entries still to place: their
+   * places, the black squares and every other word. */
   buildAround(
     req: BuildAroundRequest,
   ): AsyncIterable<BuildProgress | BuildResult>;
@@ -1112,6 +1154,30 @@ and go in by themselves before an edit, another run, or the page closing, so the
 and never replace what the maker typed. Changing the grid while a search runs ends the search,
 since its answer would be for a grid that has gone.
 
+**A build keeps what is the maker's.** The request has the grid in the rows autofill takes: a letter or
+"#" in it is fixed, and "." may become either. Every state of the search starts from the fixed squares
+(`Board` in `packages/fill/src/pattern.ts`), so none is ever changed. The filler does not know whose they
+are or that some are theme entries: `themeEntries` is only the words it is to find places for, and
+`places` answers for those. Black squares that symmetry needs opposite fixed ones are added, and the
+limit on black squares is never under what the fixed ones need. A fixed word may be one the word list
+lacks once a "#" or the edge is at both its ends, which is for the caller to see to. `open` lists free squares that may have any letter but may not be
+black.
+
+What is fixed is decided in one place, `buildRequest` (`apps/web/src/studio/autofill/request.ts`):
+
+- Every letter that is not a suggestion, whole word or not. Locks need no rule of their own.
+- The black squares that end a theme entry, and their partners. A theme entry typed where nothing ends
+  it yet is closed too. The document can't tell a black square the maker drew from one an earlier build
+  put in, so every other one may be moved. `blackSquaresThatStay` is the one function to change when it
+  can.
+
+A theme entry with a letter that is only suggested, or that is only partly there, is still to be placed.
+One that is there twice stays twice, and then there is no grid, since no word may be in one twice.
+Putting the result in (`placeGrid`) has no unlock and no clear in it: it can only change free squares.
+
+When there is no grid, `blockedBy` names what is proved to leave none: the fixed black squares alone, or
+all the fixed squares together, with no theme entry to place. It is left out when neither is proved.
+
 **A grid is built in every symmetry the Studio has.** The filler works out a black square's partners
 for itself, since it knows no document types, and a test holds its rule to `partnersOf`. Each symmetry
 pairs theme entries its own way: a half turn puts two of one length opposite each other; left and
@@ -1145,7 +1211,7 @@ It is served under a name with a content hash and fetched only when a puzzle ope
 
 Requests and results are plain data, so the port runs over `postMessage` today and over HTTP
 with a stream later. The filler never changes a document. It returns letters, and the document
-takes them through `acceptAutofill`, which marks them suggested and records the run. Inside the
+takes them through `suggest`, which marks them suggested and records the run. Inside the
 filler, and only there, an entry's place is called a slot.
 
 **Modules.**

@@ -1,0 +1,406 @@
+[
+  {
+    "name": "INV-S9: schema 1 to 2: every black square is the maker's, and nothing else changes",
+    "given": {
+      "schemaVersion": 1,
+      "type": "crossword",
+      "rules": {
+        "preset": "custom",
+        "symmetry": "rotational",
+        "minEntryLength": 2,
+        "uncheckedAllowed": true,
+        "connected": false,
+        "maxWordCount": null,
+        "enumerations": false
+      },
+      "grid": {
+        "rows": 2,
+        "cols": 3,
+        "squares": [
+          {
+            "kind": "open",
+            "fill": "A",
+            "suggested": true,
+            "run": 3,
+            "circle": true
+          },
+          {
+            "kind": "open",
+            "fill": "HEART",
+            "locked": true,
+            "shade": "gray"
+          },
+          {
+            "kind": "block"
+          },
+          {
+            "kind": "block"
+          },
+          {
+            "kind": "void"
+          },
+          {
+            "kind": "open",
+            "given": true,
+            "fill": "B",
+            "future": 1
+          }
+        ]
+      },
+      "answers": {
+        "AHEART": {
+          "answer": "a heart",
+          "themeEntry": true,
+          "note": "private",
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "One of "
+                },
+                {
+                  "t": "four",
+                  "s": ["i"]
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      },
+      "meta": {
+        "title": "T",
+        "byline": "B"
+      },
+      "autofill": {
+        "wordLists": [],
+        "minScore": 50,
+        "excluded": ["ERNE"],
+        "runs": {
+          "3": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      },
+      "notes": "private",
+      "future": {
+        "a": [1]
+      }
+    },
+    "then": {
+      "schemaVersion": 2,
+      "type": "crossword",
+      "rules": {
+        "preset": "custom",
+        "symmetry": "rotational",
+        "minEntryLength": 2,
+        "uncheckedAllowed": true,
+        "connected": false,
+        "maxWordCount": null,
+        "enumerations": false
+      },
+      "grid": {
+        "rows": 2,
+        "cols": 3,
+        "squares": [
+          {
+            "kind": "open",
+            "fill": "A",
+            "suggested": true,
+            "run": 3,
+            "circle": true
+          },
+          {
+            "kind": "open",
+            "fill": "HEART",
+            "locked": true,
+            "shade": "gray"
+          },
+          {
+            "kind": "block"
+          },
+          {
+            "kind": "block"
+          },
+          {
+            "kind": "void"
+          },
+          {
+            "kind": "open",
+            "given": true,
+            "fill": "B",
+            "future": 1
+          }
+        ]
+      },
+      "answers": {
+        "AHEART": {
+          "answer": "a heart",
+          "themeEntry": true,
+          "note": "private",
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "One of "
+                },
+                {
+                  "t": "four",
+                  "s": ["i"]
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      },
+      "meta": {
+        "title": "T",
+        "byline": "B"
+      },
+      "autofill": {
+        "wordLists": [],
+        "minScore": 50,
+        "excluded": ["ERNE"],
+        "runs": {
+          "3": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      },
+      "notes": "private",
+      "future": {
+        "a": [1]
+      }
+    }
+  },
+  {
+    "name": "INV-S9: a document in today's schema is opened as it is",
+    "given": {
+      "schemaVersion": 2,
+      "type": "crossword",
+      "rules": {
+        "preset": "custom",
+        "symmetry": "rotational",
+        "minEntryLength": 2,
+        "uncheckedAllowed": true,
+        "connected": false,
+        "maxWordCount": null,
+        "enumerations": false
+      },
+      "grid": {
+        "rows": 2,
+        "cols": 3,
+        "squares": [
+          {
+            "kind": "open",
+            "fill": "A",
+            "suggested": true,
+            "run": 3,
+            "circle": true
+          },
+          {
+            "kind": "open",
+            "fill": "HEART",
+            "locked": true,
+            "shade": "gray"
+          },
+          {
+            "kind": "block",
+            "suggested": true
+          },
+          {
+            "kind": "block"
+          },
+          {
+            "kind": "void"
+          },
+          {
+            "kind": "open",
+            "given": true,
+            "fill": "B",
+            "future": 1
+          }
+        ]
+      },
+      "answers": {
+        "AHEART": {
+          "answer": "a heart",
+          "themeEntry": true,
+          "note": "private",
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "One of "
+                },
+                {
+                  "t": "four",
+                  "s": ["i"]
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      },
+      "meta": {
+        "title": "T",
+        "byline": "B"
+      },
+      "autofill": {
+        "wordLists": [],
+        "minScore": 50,
+        "excluded": ["ERNE"],
+        "runs": {
+          "3": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      },
+      "notes": "private",
+      "future": {
+        "a": [1]
+      }
+    },
+    "then": {
+      "schemaVersion": 2,
+      "type": "crossword",
+      "rules": {
+        "preset": "custom",
+        "symmetry": "rotational",
+        "minEntryLength": 2,
+        "uncheckedAllowed": true,
+        "connected": false,
+        "maxWordCount": null,
+        "enumerations": false
+      },
+      "grid": {
+        "rows": 2,
+        "cols": 3,
+        "squares": [
+          {
+            "kind": "open",
+            "fill": "A",
+            "suggested": true,
+            "run": 3,
+            "circle": true
+          },
+          {
+            "kind": "open",
+            "fill": "HEART",
+            "locked": true,
+            "shade": "gray"
+          },
+          {
+            "kind": "block",
+            "suggested": true
+          },
+          {
+            "kind": "block"
+          },
+          {
+            "kind": "void"
+          },
+          {
+            "kind": "open",
+            "given": true,
+            "fill": "B",
+            "future": 1
+          }
+        ]
+      },
+      "answers": {
+        "AHEART": {
+          "answer": "a heart",
+          "themeEntry": true,
+          "note": "private",
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "One of "
+                },
+                {
+                  "t": "four",
+                  "s": ["i"]
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      },
+      "meta": {
+        "title": "T",
+        "byline": "B"
+      },
+      "autofill": {
+        "wordLists": [],
+        "minScore": 50,
+        "excluded": ["ERNE"],
+        "runs": {
+          "3": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      },
+      "notes": "private",
+      "future": {
+        "a": [1]
+      }
+    }
+  }
+]

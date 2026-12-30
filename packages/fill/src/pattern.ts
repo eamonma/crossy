@@ -39,17 +39,36 @@ function linesOf(n: number): number[][] {
   return out;
 }
 
-/** Grid size, symmetry and the most black squares: what every state is held to. */
+/** Grid size, symmetry, the squares that are fixed and the most black squares: what every state is held
+ * to. */
 export class Board {
   readonly lines: number[][];
   readonly squares: number;
   /** By square: the squares that are black when it is and open when it is, itself first. */
   readonly alike: readonly (readonly number[])[];
   readonly turns: readonly Turn[];
+  /** 1 to 26 where a letter is fixed. */
+  readonly letters: Uint8Array;
+  /** Fixed black squares. */
+  readonly blacks: readonly number[];
+  /** Squares that may not be black, whatever goes in them. */
+  readonly open: readonly number[];
+  /** How many squares are fixed or must stay open. */
+  readonly fixed: number;
+  /** What the fixed squares settle, or null when no pattern can hold them. Every state starts here. */
+  readonly first: Int8Array | null;
+  /** Fixed words with both ends closed. */
+  readonly words: readonly FixedWord[] = [];
+  /** 1 where one of those runs across, 2 where one runs down. */
+  readonly dirs: Uint8Array;
+  /** As asked, or as many as the fixed squares need. */
+  readonly maxBlack: number;
   constructor(
     readonly n: number,
     readonly symmetry: Symmetry,
-    readonly maxBlack: number,
+    maxBlack: number,
+    pattern?: readonly string[],
+    open: readonly number[] = [],
   ) {
     this.lines = linesOf(n);
     this.squares = n * n;
@@ -57,6 +76,46 @@ export class Board {
       withPartners(i, n, n, symmetry),
     );
     this.turns = turnsOf(n, n, symmetry);
+    this.maxBlack = maxBlack;
+    this.letters = new Uint8Array(n * n);
+    const squares = [...(pattern ?? []).join("")];
+    this.blacks = squares.flatMap((v, i) => (v === "#" ? [i] : []));
+    squares.forEach((v, i) => {
+      if (v !== "." && v !== "#") this.letters[i] = v.charCodeAt(0) - A + 1;
+    });
+    this.open = open;
+    this.fixed = new Set([
+      ...squares.flatMap((v, i) => (v === "." ? [] : [i])),
+      ...open,
+    ]).size;
+    this.dirs = new Uint8Array(n * n);
+    this.first = new Int8Array(n * n);
+    if (!this.fixed) return;
+    // As many black squares as the fixed ones need are always allowed.
+    this.maxBlack = Infinity;
+    this.first = new Arrangement(this).state();
+    const needed = this.first?.reduce((k, v) => k + (v === BLACK ? 1 : 0), 0);
+    this.maxBlack = Math.max(maxBlack, needed ?? this.blacks.length);
+    if (!this.first) return;
+    this.words = this.closedWords(this.first);
+    for (const { dir, squares } of this.words)
+      for (const i of squares) this.dirs[i]! |= dir === "across" ? 1 : 2;
+  }
+
+  private closedWords(s: Int8Array): FixedWord[] {
+    const { n } = this;
+    return (closedRuns(this, s) ?? []).flatMap(({ line, squares }) =>
+      squares.every((i) => this.letters[i])
+        ? [
+            {
+              word: squares.map((i) => letterOf(this.letters[i]!)).join(""),
+              square: squares[0]!,
+              dir: line < n ? ("across" as const) : ("down" as const),
+              squares,
+            },
+          ]
+        : [],
+    );
   }
 
   /**
@@ -174,6 +233,13 @@ export class Board {
     }
     return out;
   }
+}
+
+interface FixedWord {
+  word: string;
+  square: number;
+  dir: Direction;
+  squares: number[];
 }
 
 const letterOf = (l: number) => (l ? String.fromCharCode(A - 1 + l) : ".");
@@ -523,9 +589,10 @@ export class Arrangement {
   private readonly end: Uint8Array;
 
   constructor(readonly board: Board) {
-    this.letter = new Uint8Array(board.squares);
+    this.letter = board.letters.slice();
     this.dirs = new Uint8Array(board.squares);
     this.end = new Uint8Array(board.squares);
+    for (const i of board.blacks) this.end[i] = 1;
   }
 
   squaresOf(L: number, dir: Direction, r: number, c: number): number[] | null {
@@ -597,7 +664,7 @@ export class Arrangement {
     const bit = p.dir === "across" ? 1 : 2;
     for (const i of p.squares) {
       this.dirs[i]! &= ~bit;
-      if (!this.dirs[i]) this.letter[i] = 0;
+      if (!this.dirs[i]) this.letter[i] = this.board.letters[i]!;
     }
     for (const x of p.ends) this.end[x]!--;
     const k = this.placed.indexOf(p);
@@ -608,6 +675,7 @@ export class Arrangement {
   private beside(squares: number[], dir: Direction): number {
     const n = this.board.n;
     const bit = dir === "across" ? 1 : 2;
+    const runs = (i: number) => (this.dirs[i]! | this.board.dirs[i]!) & bit;
     let k = 0;
     for (const i of squares) {
       const c = i % n;
@@ -615,8 +683,8 @@ export class Arrangement {
         dir === "across"
           ? [i >= n ? i - n : -1, i < n * n - n ? i + n : -1]
           : [c > 0 ? i - 1 : -1, c < n - 1 ? i + 1 : -1];
-      if (a >= 0 && this.dirs[a]! & bit) k++;
-      if (b >= 0 && this.dirs[b]! & bit) k++;
+      if (a >= 0 && runs(a)) k++;
+      if (b >= 0 && runs(b)) k++;
     }
     return k;
   }
@@ -644,7 +712,7 @@ export class Arrangement {
     let v = 0;
     if (
       images.some((x) =>
-        this.placed.some(
+        [...this.board.words, ...this.placed].some(
           (p) =>
             p.dir === x.dir &&
             p.square === x.square &&
@@ -671,6 +739,7 @@ export class Arrangement {
         s[p] = v;
         return true;
       });
+    for (const i of board.open) if (!put(i, OPEN)) return null;
     for (let i = 0; i < s.length; i++) {
       if (this.letter[i] && !put(i, OPEN)) return null;
       if (this.end[i] && !put(i, BLACK)) return null;
@@ -709,8 +778,9 @@ export class Arrangement {
   }
 
   /**
-   * Place every word, longest first. Places are ranked by letters shared with words already down,
-   * less a penalty for lying beside one, plus jitter. True when `arranged` said so.
+   * Place every word round the fixed squares, longest first. Places are ranked by letters shared with
+   * what is there already, less a penalty for lying beside a word, plus jitter. True when `arranged`
+   * said so.
    */
   *search(
     words: readonly string[],
@@ -772,7 +842,8 @@ export class Arrangement {
       }
       return false;
     };
-    return yield* go(this, 0, new Int8Array(this.board.squares));
+    const { first } = this.board;
+    return first !== null && (yield* go(this, 0, first));
   }
 }
 

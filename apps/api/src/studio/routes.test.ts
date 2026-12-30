@@ -406,7 +406,7 @@ describe("PUT /studio/puzzles/{id} with If-Match: saving (INV-S6)", () => {
       "SCHEMA_UNKNOWN",
     );
     await h.admin.query(
-      "update studio_puzzles set schema_version = 2 where puzzle_id = $1",
+      "update studio_puzzles set schema_version = 9 where puzzle_id = $1",
       [id],
     );
     await expectError(

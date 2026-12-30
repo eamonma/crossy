@@ -26,6 +26,19 @@ describe("diff and patch", () => {
     ]);
   });
 
+  it("INV-S7: hold a suggested black square as one value, whose it is with it", () => {
+    const suggested = { type: "suggest", squares: [], values: [] } as const;
+    const empty = draw({ grid: ["A.B"] });
+    const gray = apply(empty, { ...suggested, blocks: [1] });
+    const own = apply(gray, { type: "accept", squares: [1] });
+    const [open, whole] = ['"open"', '{"kind":"block","suggested":true}'];
+    const at = "sq/0/1/kind";
+    expect(diff(empty, gray)).toEqual([change(at, open, whole)]);
+    expect(diff(gray, own)).toEqual([change(at, whole, '"block"')]);
+    expect(patch(empty, diff(empty, gray))).toEqual(gray);
+    expect(patch(own, diff(gray, own), true)).toEqual(gray);
+  });
+
   it("INV-S5: share every part no change names", () => {
     const changes = diff(
       TEN,

@@ -15,6 +15,10 @@ export type { Problem, ProblemCode, Warning, WarningCode } from "./check";
 export { createDocument, presetRules } from "./create";
 export type { NewPuzzleOptions } from "./create";
 export { derive, numberAt } from "./derive";
+export { placeThemeEntries } from "./place";
+export type { Placed, PlaceHurdle, ThemePlacement } from "./place";
+export { leftTheGrid, standingGrid } from "./standing";
+export type { StandingGrid, StandingOptions } from "./standing";
 export { merge } from "./merge";
 export type { Merged } from "./merge";
 export type {

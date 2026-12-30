@@ -24,6 +24,9 @@ extension StudioDocument {
             eachOpen(indexes) { square, _ in if !square.locked { square.removeLetter() } }
         case .accept(let indexes):
             eachOpen(indexes) { square, _ in square.suggested = false }
+            for i in indexes where squares.indices.contains(i) && squares[i].isSuggestedBlock {
+                squares[i] = Square(.block)
+            }
         case .lock(let indexes):
             eachOpen(indexes) { square, _ in
                 guard square.fill != nil else { return }
@@ -53,13 +56,12 @@ extension StudioDocument {
             eachOpen([index]) { square, _ in square.barBelow = on }
         case .resize(let rows, let cols):
             return resized(rows: clampSide(rows), cols: clampSide(cols))
-        case .acceptAutofill(let indexes, let values, let run):
-            guard isRun(run.json) else { return self }
+        case .suggest(let indexes, let values, let run, let blocks, let replacing):
+            suggest(blocks, replacing: replacing, &squares)
+            guard let run, isRun(run.json) else { break }
             let number = (autofill.runs.keys.compactMap { Int($0) }.max() ?? 0) + 1
             eachOpen(indexes) { square, n in
-                // Autofill never replaces a letter the maker put in or accepted.
-                let isMakers = square.fill != nil && !square.suggested
-                guard let letters = letters(values, n), !isMakers else { return }
+                guard let letters = letters(values, n), square.takesLetter else { return }
                 square.removeLetter()
                 square.fill = letters
                 square.suggested = true
@@ -73,20 +75,55 @@ extension StudioDocument {
         return with(squares: squares)
     }
 
+    /// The Studio's black squares, once the suggestions they replace are out. With `takesLetter` this is the
+    /// whole guard of INV-S16: the maker's letters, the black squares that are theirs or held, and with
+    /// them every lock, are not free.
+    private func suggest(_ blocks: [Int]?, replacing: [Int], _ squares: inout [Square]) {
+        let free = blocks == nil ? [] : derive(self).slices.suggestedBlocks
+        for i in replacing where squares.indices.contains(i) {
+            if squares[i].isOpen, squares[i].suggested {
+                squares[i].removeLetter()
+            } else if free.contains(i) {
+                // Its partners are black squares as free as it is, or none: otherwise it would be held.
+                for n in withPartners(i) where free.contains(n) { squares[n] = Square(.open) }
+            }
+        }
+        for i in blocks ?? [] where squares.indices.contains(i) && squares[i].kind != .void {
+            let missing = withPartners(i).filter { squares[$0].kind != .block }
+            guard missing.allSatisfy({ squares[$0].takesLetter && !hasBar($0, squares) })
+            else { continue }
+            for n in missing {
+                squares[n] = Square(.block)
+                squares[n].suggested = true
+            }
+        }
+    }
+
+    /// A bar on any side of a square. A black square there would take it off.
+    private func hasBar(_ i: Int, _ squares: [Square]) -> Bool {
+        let cols = grid.cols
+        if squares[i].barRight || squares[i].barBelow { return true }
+        if i % cols > 0, squares[i - 1].barRight { return true }
+        return i >= cols && squares[i - cols].barBelow
+    }
+
+    /// A square and its partners, without those outside the grid.
+    private func withPartners(_ i: Int) -> [Int] {
+        let partners = partnersOf(rows: grid.rows, cols: grid.cols, rules.symmetry, i)
+        return ([i] + partners).filter { grid.squares[$0].kind != .void }
+    }
+
     private func setBlocks(
         _ indexes: [Int], alone: Bool, adding: Bool, _ squares: inout [Square]
     ) {
         for i in indexes where squares.indices.contains(i) {
             // A square outside the grid has no black square to place, nor its partners.
             guard squares[i].kind != .void else { continue }
-            let partners =
-                alone
-                ? []
-                : partnersOf(rows: grid.rows, cols: grid.cols, rules.symmetry, i)
-            let group = ([i] + partners).filter { squares[$0].kind != .void }
+            let group = alone ? [i] : withPartners(i)
             // Together or not at all, so a lock never leaves the pattern lopsided.
             if adding && group.contains(where: { squares[$0].isLocked }) { continue }
-            for n in group where (squares[n].kind == .block) != adding {
+            for n in group
+            where (squares[n].kind == .block) != adding || squares[n].isSuggestedBlock {
                 squares[n] = Square(adding ? .block : .open)
             }
         }
@@ -140,6 +177,10 @@ extension StudioDocument {
 
 extension Square {
     var isLocked: Bool { isOpen && locked }
+    /// The Studio put it there and the maker has not accepted it.
+    var isSuggestedBlock: Bool { kind == .block && suggested }
+    /// Empty, or with a letter that is only suggested.
+    fileprivate var takesLetter: Bool { isOpen && (fill == nil || suggested) }
 
     /// No letter, and so no standing for one. Its marks stay.
     fileprivate mutating func removeLetter() {
