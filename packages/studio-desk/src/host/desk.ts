@@ -733,6 +733,8 @@ function openPuzzle(
                   status: run.status,
                   kind: run.kind,
                   progress: run.progress,
+                  /** The squares it may fill, when it was asked for some of them. */
+                  squares: run.squares,
                   ending: run.status === "ended" ? run.ending : null,
                   /** The letters are in, or never will be. */
                   placed: run.status === "ended" && run.placed,
