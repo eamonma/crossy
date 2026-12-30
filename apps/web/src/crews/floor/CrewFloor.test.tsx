@@ -18,6 +18,8 @@ import {
 } from "../crews.test-util";
 import type { Answers, Screen } from "../crews.test-util";
 import { laid, tile } from "./floor.test-util";
+import { hockeyOf } from "./hockey/keeps";
+import type { HockeySeen } from "./hockey/rinkside";
 import type { Looking, StageEvents } from "./stage";
 
 const stage = vi.hoisted(() => ({
@@ -56,6 +58,15 @@ vi.mock("./stage", () => ({
     zoomBy = this.does("zoom");
     showAll = this.does("show all");
     setSound = (on: boolean) => stage.events!.sound(on);
+    setHockey = this.does("hockey");
+    playHockey = this.does("play hockey");
+    hockey = {
+      chooser: null as HTMLElement | null,
+      players: ["closer", "sprinter", "ice-breaker", "can-opener"],
+      leave: this.does("leave hockey"),
+      menu: this.does("menu"),
+      seat: this.does("seat"),
+    };
     dress = vi.fn();
     setTable = vi.fn();
     setStill = vi.fn();
@@ -74,6 +85,7 @@ beforeEach(() => {
     made: 0,
   });
   localStorage.clear();
+  hockeyOf("maya").forget();
 });
 afterEach(async () => {
   await open?.close();
@@ -433,6 +445,114 @@ describe("a crew's solved puzzles laid out", () => {
     const { screen } = await openCrew({ json: laid(1) });
     await screen.press("Sound");
     expect(localStorage.getItem("crossy.crew.sound")).toBe("on");
+  });
+});
+
+describe("air hockey on them", () => {
+  const SEEN: HockeySeen = {
+    kind: "sprinter",
+    score: { mine: 0, theirs: 0 },
+    hasWon: null,
+    aside: 220,
+  };
+  const see = (seen: HockeySeen | null) =>
+    act(async () => stage.events!.hockey(seen));
+  const rows = () =>
+    [...document.querySelectorAll(".crew-item")].map((row) =>
+      row.textContent!.trim(),
+    );
+  const status = () => document.querySelector("[role=status]")?.textContent;
+  const escape = async () => {
+    const e = new KeyboardEvent("keydown", {
+      ...{ key: "Escape", bubbles: true, cancelable: true },
+    });
+    await act(async () => {
+      document.querySelector("dialog")!.dispatchEvent(e);
+    });
+    return e.defaultPrevented;
+  };
+
+  it("is nowhere in the crew's page until the mallets are found, and then plays from there, or is turned off", async () => {
+    const { screen } = await openCrew({ json: laid(2) }, undefined, false);
+    expect(rows().join()).not.toContain("hockey");
+    await act(async () => stage.events!.found());
+    expect(rows()).toEqual(
+      expect.arrayContaining(["Air hockey", "Turn off air hockey"]),
+    );
+    await screen.press("Air hockey");
+    expect(went.laid).toHaveBeenLastCalledWith("c1", true);
+    expect(stage.calls).toContain("play hockey");
+    await screen.press("Turn off air hockey");
+    expect(rows().filter((row) => row.includes("hockey"))).toEqual([
+      "Turn on air hockey",
+    ]);
+    expect(stage.calls.at(-1)).toBe("hockey false true");
+  });
+
+  it("is with the keyboard's controls from the start, with what a keyboard can do of it, and gone once it is off", async () => {
+    const { screen } = await openCrew({ json: laid(2) });
+    expect(controls()).toContain("Air hockey");
+    expect(controls()).toContain("but not play");
+    await screen.press("Air hockey");
+    expect(stage.calls).toContain("play hockey");
+    await act(async () => hockeyOf("maya").turn(false));
+    expect(controls()).not.toContain("Air hockey");
+  });
+
+  it("says the score at each goal, and all else on the screen is away while it is on", async () => {
+    await openCrew({ json: laid(2) });
+    await see(SEEN);
+    expect(document.querySelector("[hidden] .crew-floor-leave")).not.toBeNull();
+    await see({ ...SEEN, score: { mine: 1, theirs: 0 } });
+    expect(status()).toBe("You 1, Hare 0");
+    await see(null);
+    expect(document.querySelector(".crew-floor-rink")).toBeNull();
+    expect(document.querySelector("[hidden] .crew-floor-leave")).toBeNull();
+  });
+
+  it("has the focus on its way out for whoever began it by a button, and on none of that for a mouse on the puzzles", async () => {
+    await openCrew({ json: laid(2) });
+    const start = [...document.querySelectorAll("button")].find(
+      (one) => one.textContent === "Air hockey",
+    )!;
+    await act(async () => start.focus());
+    await see(SEEN);
+    expect(document.activeElement?.textContent).toBe("Leave");
+    await see(null);
+    expect(document.activeElement?.tagName).toBe("DIALOG");
+    const last = (what: string) =>
+      act(async () => void document.dispatchEvent(new Event(what)));
+    await last("pointerdown");
+    await see(SEEN);
+    expect(document.activeElement?.tagName).toBe("DIALOG");
+    await see(null);
+    await last("keydown");
+    await see(SEEN);
+    expect(document.activeElement?.textContent).toBe("Leave");
+  });
+
+  it("is left by its button and by Escape, and the next Escape leaves the puzzles", async () => {
+    const { screen } = await openCrew({ json: laid(2) });
+    await see(SEEN);
+    await screen.press("Leave air hockey");
+    expect(stage.calls.at(-1)).toBe("leave hockey");
+    stage.calls.length = 0;
+    expect(await escape()).toBe(true);
+    expect(stage.calls).toEqual(["leave hockey"]);
+    await see(null);
+    expect(await escape()).toBe(false);
+  });
+
+  it("goes on with this crew's match and no other's, and is written down for whoever is here", async () => {
+    await openCrew({ json: laid(2) });
+    const match = { from: "the stage" } as never;
+    stage.events!.keep({ kind: "closer", match });
+    expect(stage.events!.stopped()).toEqual({ kind: "closer", match });
+    expect(hockeyOf("maya").stopped("another")).toBeNull();
+    stage.events!.ended({ mine: 5, theirs: 2 }, "closer");
+    expect(hockeyOf("maya").results).toMatchObject([
+      { crewId: "c1", kind: "closer", score: { mine: 5, theirs: 2 } },
+    ]);
   });
 });
 

@@ -237,6 +237,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@crossy/air-hockey':
+        specifier: workspace:*
+        version: link:../../packages/air-hockey
       '@crossy/clues':
         specifier: workspace:*
         version: link:../../packages/clues

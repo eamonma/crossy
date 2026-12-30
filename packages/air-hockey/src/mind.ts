@@ -21,6 +21,27 @@ interface Plan {
   time: number;
 }
 
+/** All of one that changes, as it is written down. How it plays is a name: the numbers are this build's. */
+export interface KeptMind {
+  readonly way: WayName;
+  readonly rest: number;
+  readonly mallet: { readonly at: XY; readonly was: XY; readonly speed: XY };
+  readonly ahead: number;
+  readonly plan: Plan | null;
+  readonly to: XY;
+  readonly fast: number;
+  readonly speed: XY;
+  readonly looksIn: number;
+  readonly sawAt: number;
+  readonly was: number;
+  readonly lean: number;
+  readonly leansFor: number;
+  readonly turn: number;
+  readonly misreads: boolean;
+  readonly out: number;
+  readonly lies: number;
+}
+
 export class Mind {
   readonly mallet: Mallet;
   /** How many goals it is ahead, or behind when less than nothing. It eases a little when well ahead. */
@@ -43,12 +64,44 @@ export class Mind {
   private out = 0;
   private lies = 0;
 
-  constructor(way: WayName, seed: number) {
-    this.way = WAYS[way];
+  /** `at` is where the mallet is already, for one that takes another's place. */
+  constructor(
+    readonly name: WayName,
+    seed: number,
+    at: XY = xy(Rink.middle.x, Rink.top + NUMBERS.match.far),
+  ) {
+    this.way = WAYS[name];
     this.dice = new Dice(seed);
-    this.mallet = new Mallet(xy(Rink.middle.x, Rink.top + NUMBERS.match.far));
+    this.mallet = new Mallet(at);
     this.to = this.mallet.at;
     if (this.way.takesTurns) this.turn = seed % 2 === 0 ? 1 : -1;
+  }
+  keep(): KeptMind {
+    const { at, was, speed } = this.mallet;
+    return {
+      way: this.name,
+      rest: this.dice.rest,
+      mallet: { at, was, speed },
+      ahead: this.ahead,
+      plan: this.plan && { ...this.plan },
+      to: this.to,
+      fast: this.fast,
+      speed: this.speed,
+      looksIn: this.looksIn,
+      sawAt: this.sawAt,
+      was: this.was,
+      lean: this.lean,
+      leansFor: this.leansFor,
+      turn: this.turn,
+      misreads: this.misreads,
+      out: this.out,
+      lies: this.lies,
+    };
+  }
+  static from({ way, rest, mallet, plan, ...as }: KeptMind): Mind {
+    const mind = new Mind(way, rest, mallet.at);
+    Object.assign(mind.mallet, { was: mallet.was, speed: mallet.speed });
+    return Object.assign(mind, { ...as, plan: plan && { ...plan } });
   }
 
   private get home(): number {
@@ -91,6 +144,19 @@ export class Mind {
       this.look(glass);
     }
     this.go(dt);
+  }
+
+  /** Somebody else is to serve. It goes to its place and stands still there. False once it does. */
+  wait(dt: number): boolean {
+    [this.plan, this.lies, this.out] = [null, 0, 0];
+    [this.to, this.fast] = [xy(Rink.middle.x, this.home), N.waits];
+    if (long(minus(this.to, this.mallet.at)) >= 0.05) {
+      this.go(dt);
+      return true;
+    }
+    this.speed = xy(0, 0);
+    Object.assign(this.mallet, { was: this.mallet.at, speed: xy(0, 0) });
+    return false;
   }
 
   private look(glass: Glass): void {

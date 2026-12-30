@@ -545,8 +545,8 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
   another side. A finger takes it over at any moment.
 - **How it turns, tips and goes home** is `PUZZLE-IN-HAND.md`'s, for every platform. The iPhone and the web do all
   of it, and Android is to follow.
-- **Air hockey is played on it** (`AIR-HOCKEY.md`), with its glass as the puck and an animal at the far end. The
-  iPhone alone has that.
+- **Air hockey is played on it** (`AIR-HOCKEY.md`), with its glass as the puck and an animal at the far end
+  (`hockey/`). The iPhone and the web have that.
 - **Its back is the evening as a record** (`back/`, `LONG-PLAYER.md`): one line winding in, every square in the order it
   was placed, in the colour of whoever placed it, and who was there round it. It is baked in a worker as the puzzle leaves
   the floor, and is the clay alone until that is done.

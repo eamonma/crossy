@@ -1,9 +1,11 @@
-export { NUMBERS, wayOf } from "./numbers";
+export { NUMBERS, WAYS, wayOf } from "./numbers";
 export type { Way, WayName } from "./numbers";
-export { Rink } from "./rink";
+export { Rink, reach } from "./rink";
 export type { Side } from "./rink";
 export { Dice } from "./dice";
 export { Glass, Mallet, noKnocks } from "./glass";
 export type { Knocks } from "./glass";
 export { Mind } from "./mind";
+export type { KeptMind } from "./mind";
+export { long, minus, plus, times, xy } from "./xy";
 export type { XY } from "./xy";

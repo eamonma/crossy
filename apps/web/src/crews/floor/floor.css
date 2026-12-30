@@ -190,14 +190,123 @@
   outline-offset: 2px;
 }
 
+/* Under all of the buttons, whichever it is about. */
+.crew-floor-note {
+  flex: 1 0 100%;
+  order: 1;
+  max-width: 34rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* What is written while air hockey is played (hockey/HockeyBar.tsx): the way out and the score, on the glazed clay
+   the card is of. Over the rink, or at its two sides where a wide window has floor there. */
+.crew-floor-rink {
+  position: absolute;
+  z-index: 4;
+  top: 7px;
+  right: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.crew-floor-rink[data-beside] > button {
+  position: absolute;
+  top: 9px;
+  right: calc(50% + var(--rink) + 14px);
+}
+.crew-floor-rink[data-beside] > p[aria-hidden] {
+  position: absolute;
+  top: 9px;
+  left: calc(50% + var(--rink) + 14px);
+}
+.crew-floor-glazed {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0 14px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(
+    var(--porcelain) 40%,
+    color-mix(in srgb, var(--porcelain), var(--porcelain-low) 55%)
+  );
+  box-shadow:
+    inset 0 1.5px 0 color-mix(in srgb, var(--porcelain), white 70%),
+    inset 0 -3px 0 var(--porcelain-low),
+    0 2px 0 var(--porcelain-edge),
+    0 3px 4px var(--porcelain-shade);
+  color: var(--porcelain-ink);
+  font-size: var(--text-ui);
+  white-space: nowrap;
+}
+button.crew-floor-glazed {
+  position: relative;
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}
+/* A thumb has all of the bar's height. */
+button.crew-floor-glazed::after {
+  position: absolute;
+  inset: -4px;
+  content: "";
+}
+button.crew-floor-glazed:active {
+  translate: 0 1px;
+}
+button.crew-floor-glazed:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+.crew-floor-side {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--porcelain-soft);
+}
+.crew-floor-side > b {
+  min-width: 1ch;
+  color: var(--porcelain-ink);
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+/* Whoever has won has their name as dark as their score. */
+.crew-floor-side[data-leads] {
+  color: var(--porcelain-ink);
+  font-weight: 600;
+}
+/* Over the far mallet while another animal may be chosen for it. The stage says where that is. */
+.crew-floor-chooser {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
+.crew-floor-chooser:focus-visible {
+  outline: 2px solid var(--color-text);
+}
+
 /* A small card of glazed clay that stands on the floor: its foot, its face, and the shade behind it. */
-.crew-floor-plate {
+:is(.crew-floor-plate, .crew-floor-glazed) {
   --porcelain: #fbfaf6;
   --porcelain-low: #dcd9d0;
   --porcelain-edge: #b9b4a7;
   --porcelain-ink: #1d1b18;
   --porcelain-soft: #5f5a50;
   --porcelain-shade: rgb(58 46 22 / 0.34);
+}
+.crew-floor-plate {
   position: absolute;
   z-index: 2;
   top: 0;
@@ -209,7 +318,7 @@
   visibility: hidden;
 }
 /* By the crystal's light. */
-[data-theme="dark"] .crew-floor-plate {
+[data-theme="dark"] :is(.crew-floor-plate, .crew-floor-glazed) {
   --porcelain: #b9c3d6;
   --porcelain-low: #8e98ad;
   --porcelain-edge: #5c6578;

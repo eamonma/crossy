@@ -62,6 +62,10 @@ export class View {
   goTo({ x, y }: TilePlace): void {
     this.glide = { from: this.cam, to: { x, y, s: this.cam.s }, k: 0 };
   }
+  /** It is on its way nowhere, and is held by whoever says where it is. */
+  stay(): void {
+    this.glide = null;
+  }
   showAll(): void {
     this.near = false;
     this.glide = { from: this.cam, to: null, k: 0 };

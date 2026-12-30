@@ -109,6 +109,72 @@ test("a keyboard takes the puzzle up, puts it back, and opens its room", async (
   await expect(page).toHaveURL(new RegExp(`/crews/${crewId}$`));
 });
 
+test("air hockey is begun and left by a keyboard, played by a mouse with no button held, and goes on after a reload", async () => {
+  test.setTimeout(240_000);
+  const open = async (): Promise<void> => {
+    await page.goto(`${harness.webUrl}/crews/${crewId}/puzzles`);
+    // The crew's page has a row for it too, once it has been found, behind the puzzles.
+    await page
+      .locator("dialog")
+      .getByRole("button", { name: "Air hockey", exact: true })
+      .press("Enter");
+    await expect(button("Leave air hockey")).toBeFocused();
+  };
+  const score = page.getByRole("status").filter({ hasText: /^You \d, / });
+  await open();
+  // Against whichever animal the puzzle has earned, or a mallet by itself.
+  const NONE = /^You 0, .+ 0$/;
+  await expect(score).toHaveText(NONE);
+  // The rink is as high as the window allows, and the glass lies a little below its middle to be served.
+  const { width, height } = page.viewportSize()!;
+  const place = (height - 58 - 8) / 7.567;
+  const [x, middle] = [width / 2, 58 + (height - 58 - 8) / 2];
+  // A match is written down when the page goes away, and only once a mallet has touched the glass. Nobody has to score for
+  // it: where the processor draws every frame that can take longer than anybody waits.
+  const written = (): Promise<string | null> =>
+    page.evaluate(() => {
+      window.dispatchEvent(new Event("pagehide"));
+      const key = Object.keys(localStorage).find((one) =>
+        one.startsWith("crossy.crew.hockey.match."),
+      );
+      return key ?? null;
+    });
+  expect(await written()).toBeNull();
+  await expect(async () => {
+    for (let k = 10; k >= 0; k -= 1)
+      await page.mouse.move(x, middle + place * (0.6 + k * 0.2));
+    // Out of the way of what comes back.
+    await page.mouse.move(x - place * 1.5, middle + place * 2);
+    expect(await written()).not.toBeNull();
+  }).toPass({ timeout: 90_000 });
+
+  await page.reload();
+  // The score it is gone on with is the one that was written down.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((one) =>
+      one.startsWith("crossy.crew.hockey.match."),
+    )!;
+    const kept = JSON.parse(localStorage.getItem(key)!) as {
+      match: { score: { mine: number } };
+    };
+    kept.match.score.mine = 3;
+    localStorage.setItem(key, JSON.stringify(kept));
+  });
+  await open();
+  await expect(score).toHaveText(/^You 3, /);
+
+  await page.keyboard.press("Escape");
+  await expect(button("Leave air hockey")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/puzzles$/);
+  await open();
+  // Left on purpose, it is over.
+  await expect(score).toHaveText(NONE);
+  await button("Leave air hockey").click();
+  await page.goto(`${harness.webUrl}/crews/${crewId}`);
+  await button("Turn off air hockey").click();
+  await expect(button("Turn on air hockey")).toBeVisible();
+});
+
 test("where only the processor can draw, the page is its table and the list", async () => {
   const context = page.context();
   const plain = await context.newPage();

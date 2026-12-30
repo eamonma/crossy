@@ -14,6 +14,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { KeyboardEvent, RefObject } from "react";
 import { ChevronLeftIcon, EnterFullScreenIcon } from "@radix-ui/react-icons";
@@ -38,6 +39,9 @@ import {
   sayWhen,
   sayWho,
 } from "./floorWords";
+import { HockeyBar } from "./hockey/HockeyBar";
+import { hockeyOf } from "./hockey/keeps";
+import type { HockeySeen } from "./hockey/rinkside";
 import { insetsFor } from "./insets";
 import type { FloorChair } from "./look";
 import { readLook } from "./look";
@@ -68,6 +72,8 @@ export interface CrewFloorProps {
   readonly full: boolean;
   readonly onFull: (full: boolean) => void;
   readonly onRoom: (gameId: string) => void;
+  /** Goes up each time the crew's page asks for air hockey. */
+  readonly asksHockey?: number;
   /** This cannot be drawn here: the page shows the list in its place. */
   readonly onFlat: () => void;
 }
@@ -85,6 +91,7 @@ function Floor({
   full,
   onFull,
   onRoom,
+  asksHockey = 0,
   onFlat,
 }: Omit<CrewFloorProps, "api" | "epoch"> & {
   readonly laid: LaidPuzzles;
@@ -101,6 +108,13 @@ function Floor({
   const [rang, setRang] = useState(false);
   const [pressing, setPressing] = useState<Pressing | null>(null);
   const [playing, setPlaying] = useState(false);
+  /** Air hockey while its wall is up, and whether whoever began it was at the keyboard. */
+  const [hockey, setHockey] = useState<{
+    readonly seen: HockeySeen;
+    readonly isKeyed: boolean;
+  } | null>(null);
+  const keeps = hockeyOf(you);
+  const hasHockey = useSyncExternalStore(keeps.subscribe, () => keeps.isOn);
 
   // What the stage asks for whenever it likes, as it is now.
   const now = useRef({ crew, you, onFlat, onRoom, onFull });
@@ -119,6 +133,14 @@ function Floor({
       now.current.onFlat();
     };
     const less = window.matchMedia(LESS_MOTION);
+    /** The last thing anybody did here was with a key, and not with a pointer. */
+    let byKey = false;
+    const off = new AbortController();
+    for (const what of ["keydown", "pointerdown"] as const)
+      document.addEventListener(what, () => (byKey = what === "keydown"), {
+        capture: true,
+        signal: off.signal,
+      });
     let made: Stage;
     try {
       made = new Stage(
@@ -142,6 +164,25 @@ function Floor({
           open: (tile) => now.current.onRoom(tile.gameId),
           rim: (how) => (how === "shown" ? rimShown() : rimTurned()),
           lost: flat,
+          hockey: (seen) => {
+            // A button that has the focus is about to be away. A screen reader presses one with no key.
+            const has = document.activeElement;
+            const isKeyed = byKey || (has !== el && el.contains(has));
+            setHockey((was) =>
+              seen === null ? null : { isKeyed, ...was, seen },
+            );
+          },
+          found: () => hockeyOf(now.current.you).find(),
+          stopped: () =>
+            hockeyOf(now.current.you).stopped(now.current.crew.crewId),
+          keep: (match) =>
+            hockeyOf(now.current.you).keep(match, now.current.crew.crewId),
+          ended: (score, kind) =>
+            hockeyOf(now.current.you).ended(
+              score,
+              kind,
+              now.current.crew.crewId,
+            ),
         },
         {
           sound: readSound(),
@@ -151,6 +192,7 @@ function Floor({
         },
       );
     } catch {
+      off.abort();
       return flat();
     }
     stage.current = made;
@@ -181,6 +223,7 @@ function Floor({
     watch.observe(el);
     measure.current();
     return () => {
+      off.abort();
       watch.disconnect();
       themes.disconnect();
       less.removeEventListener("change", onMotion);
@@ -228,6 +271,21 @@ function Floor({
   const laidNow = useRef(0);
   laidNow.current = laid.stones.length;
 
+  useEffect(() => {
+    stage.current?.setHockey(hasHockey, keeps.hasFound);
+  }, [hasHockey, keeps]);
+  useEffect(() => {
+    if (asksHockey > 0) stage.current?.playHockey();
+  }, [asksHockey]);
+  // The rink has all of the keyboard, and then the floor has it again.
+  const isPlaying = hockey !== null;
+  const played = useRef(false);
+  useEffect(() => {
+    if (played.current && !isPlaying && full)
+      host.current?.focus({ preventScroll: true });
+    played.current = isPlaying;
+  }, [isPlaying, full]);
+
   const chairs = JSON.stringify(chairsOf(crew, you));
   useEffect(() => {
     stage.current?.setTable(JSON.parse(chairs) as FloorChair[]);
@@ -272,6 +330,13 @@ function Floor({
   const longest = useMemo(() => longestNights(laid.tiles), [laid.tiles]);
 
   const onKey = (e: KeyboardEvent<HTMLElement>): void => {
+    if (hockey !== null) {
+      // The menu over the far mallet has it first.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      stage.current?.hockey.leave();
+      return;
+    }
     if (!full || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "+" || e.key === "=") stage.current?.zoomBy(1.5);
     if (e.key === "-") stage.current?.zoomBy(1 / 1.5);
@@ -288,12 +353,16 @@ function Floor({
       onCancel={(e) => {
         // Escape puts back what is up, and then leaves.
         e.preventDefault();
-        if (closer) stage.current?.closer(null);
+        if (hockey !== null) stage.current?.hockey.leave();
+        else if (closer) stage.current?.closer(null);
         else onFull(false);
       }}
     >
+      {full && hockey !== null && (
+        <HockeyBar {...hockey} stage={stage} host={host} />
+      )}
       {full ? (
-        <>
+        <div hidden={hockey !== null}>
           <button
             type="button"
             className="crew-floor-leave"
@@ -320,6 +389,7 @@ function Floor({
               closer={closer}
               near={near}
               sound={sound}
+              hasHockey={hasHockey}
               stage={stage}
             />
           )}
@@ -329,7 +399,7 @@ function Floor({
             you={you}
             stage={stage}
           />
-        </>
+        </div>
       ) : (
         all > 0 && (
           <button
@@ -392,6 +462,7 @@ function Controls({
   closer,
   near,
   sound,
+  hasHockey,
   stage,
 }: {
   tile: CrewTile;
@@ -403,6 +474,8 @@ function Controls({
   /** Only some of them are in view. */
   near: boolean;
   sound: boolean;
+  /** Its reader has not turned air hockey off. It is found by eye, so here it is from the start. */
+  hasHockey: boolean;
   stage: RefObject<Stage | null>;
 }) {
   const shown = looking?.shown ?? all;
@@ -466,6 +539,21 @@ function Controls({
           {press(C.zoomIn, (on) => on.zoomBy(1.6))}
           {near && press(C.zoomOut, (on) => on.zoomBy(1 / 1.6))}
           {near && press(C.showAll, (on) => on.showAll())}
+          {hasHockey && (
+            <>
+              <Button
+                size="lg"
+                variant="secondary"
+                aria-describedby="crew-floor-hockey"
+                onClick={() => stage.current?.playHockey()}
+              >
+                {Copy.crews.hockey.name}
+              </Button>
+              <p id="crew-floor-hockey" className="crew-floor-note">
+                {Copy.crews.hockey.spoken}
+              </p>
+            </>
+          )}
         </>
       )}
       <Button

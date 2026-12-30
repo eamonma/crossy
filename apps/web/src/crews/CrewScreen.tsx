@@ -38,6 +38,7 @@ import { CrewTable } from "./CrewTable";
 import type { CrewsDesk } from "./desk";
 import { canDraw } from "./floor/canDraw";
 import type { CrewFloorProps } from "./floor/CrewFloor";
+import { HockeyRows } from "./floor/hockey/HockeyRows";
 import { sayMaking } from "./invitationWords";
 import { leavings } from "./leaving";
 import { MakingMark } from "./MakingMark";
@@ -141,6 +142,8 @@ export function CrewScreen({
   /** The solved puzzles cannot be laid out here, so the page is its table and a list. */
   const [flat, setFlat] = useState(() => !canDraw());
   const [listed, setListed] = useState(false);
+  /** How many times air hockey has been asked for here. */
+  const [asksHockey, setAsksHockey] = useState(0);
   /** How many links this page has replaced. */
   const [links, setLinks] = useState(0);
   // Whoever has just left this crew and comes to its page has thought again.
@@ -396,6 +399,7 @@ export function CrewScreen({
                   full={laid}
                   onFull={onLaid}
                   onRoom={onRoom}
+                  asksHockey={asksHockey}
                   onFlat={() => setFlat(true)}
                 />
               </Suspense>
@@ -541,6 +545,17 @@ export function CrewScreen({
               onName={() => setNaming(true)}
               onNewLink={newLink}
               onLeave={leave}
+              hockey={
+                laidOut ? (
+                  <HockeyRows
+                    you={you}
+                    onPlay={() => {
+                      setAsksHockey((n) => n + 1);
+                      onLaid(true);
+                    }}
+                  />
+                ) : null
+              }
             />
           </div>
         </div>

@@ -32,6 +32,12 @@ export class Tabletop {
     this.stays = up && stays;
   }
 
+  /** It is down at once. */
+  lies(): void {
+    this.wants = this.stays = this.noticed = false;
+    this.up = this.upV = 0;
+  }
+
   /**
    * Its radius in places, at `s` pixels a place in a canvas `short` pixels across the shorter way, where there are
    * `side` pixels from its middle to the nearer edge. Down, its
@@ -50,7 +56,8 @@ export class Tabletop {
         s,
     );
   }
-  private down(s: number, grain: number): number {
+  /** And while it is down. */
+  down(s: number, grain: number): number {
     const own = RADIUS * mix(0.62, 1, clamp((grain - 1 / 3) * 1.5, 0, 1));
     return clamp(LEAST_PX / s, own, TABLE_ROOM / CHAIRS_REACH);
   }

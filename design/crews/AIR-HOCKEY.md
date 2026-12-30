@@ -6,7 +6,8 @@ status: normative
 
 Companions: `packages/air-hockey/air-hockey.json` has every number the platforms share, `vectors/air-hockey/` says
 what they come to and outranks this page, and `ARCHITECTURE.md` section 10 is the floor it is played on. The iPhone
-has it. The web and Android do not yet, and this page is what they would be built from.
+and the web have it. Android does not yet, and this page is what it would be built from. What is the web's own is under
+"On the web".
 
 ## What it is
 
@@ -99,11 +100,46 @@ the mallets takes sight. VoiceOver can start a match, hear the score and leave. 
 With Reduce Motion the mallets are simply there after a flick, no wall answers, and the floor fades out whole and the rink in.
 The game is the same.
 
+## On the web
+
+`apps/web/src/crews/floor/hockey/`, on the physics of `packages/air-hockey` itself. The rules above are the web's too,
+and this is what a window, a mouse and a keyboard add.
+
+- **A mouse has the mallet from its first move until the rink goes down, with no button held.** A match is three to five
+  minutes, and a trackpad held down for that long can be neither lifted and set down again nor hit with. A button
+  that is held does no harm. The mallet is right under a mouse, which hides nothing, and the pointer is not drawn while it is
+  on it. A finger has it as on a phone, 46 points behind.
+- **Outside the rink** the mallet keeps to its half and its wall, and the mouse is itself again, for what is written there. Once the mouse has left
+  the window, or has lain still for half a second, there is no hand on it: after six seconds everything stops. Where it comes back
+  the mallet is put down and hits nothing on the way.
+- **A hidden page, another window in front, a lost canvas or the way back to the crew's page** stop the match at once and write it down.
+  A smaller window shows the same rink smaller, with the match going on.
+- **In a wide window** the rink has all of the height, with the way out and the score at its two sides. The wall
+  that answers a flick goes round the window, however wide that is, and becomes the rink's when a mallet is taken.
+- **A flick by mouse** leaves the table at 420 pixels a second or more, however little the heavy glass has moved by then. Before, a
+  quick one was taken for the glass put back in its seat. A flick is told by the last 40 milliseconds of the hand's own way, and not by
+  the speed the floor sends its glass on with, which is evened out for longer.
+- **With a keyboard or a screen reader** Air hockey is among the floor's own controls from the start, since a page cannot tell who
+  listens. It begins a match, says each score, chooses another animal and leaves, by Leave or Escape. It cannot play,
+  and says so. There is no other game in its place.
+- **Putting the glass back in its seat** ends a match by touch alone: a mouse is on the glass only by having hit it.
+- **Frames.** The match goes in its own steps whatever the screen does, and nothing is rendered by React but a score. On an M1 Max at 1440 by
+  900, two pixels to a point, a frame of the rink takes 0.6 ms of the page's time and could be drawn 245 times a second, where
+  the floor could be 353. A slower chip gets fewer pixels, as everywhere on the floor.
+
+A mouse makes the animals easier. With the three made-up hands above, and a mouse taken to be twice as fast as a finger, a fair one won 87 to
+98 in a hundred against 64 to 86, a weak one 7 to 30 against 0 to 6, and a good one 97 or more either way. Nothing was changed for it.
+
+Counted over 60 made-up visits of each kind, by the speeds a real pointer tells: somebody who looks about had the mallets in 97 to 100 of a
+hundred, after about 15 seconds, by mouse and by touch alike, and somebody who throws the glass in all of them. Somebody who
+only reads had them in 10 to 17, and not in 0 to 1: one in ten of the fingers that are lifted early, before the glass is at its
+puzzle, tells the speed of a flick. The lower count was made with the speed a finger really had.
+
 ## What is kept, and where
 
-On the phone, for each person who signs in there: that the mallets were found, that the game was turned off, the match
-that was on, and how each match against an animal ended, the last 200. Nothing shows the last of these. None of it leaves the phone, and
-deleting the account deletes it.
+On the phone, or in the browser, for each person who signs in there: that the mallets were found, that the game was turned off, the match
+that was on, and how each match against an animal ended, the last 200. Nothing shows the last of these. None of it leaves the phone or the browser, and
+deleting the account there deletes it.
 
 ## Tried and refused
 
