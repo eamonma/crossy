@@ -1197,7 +1197,9 @@ Motion cuts the balloon and tremble to a plain fade.
 A crew's solved puzzles round its table, over the whole screen (PROTOCOL.md section 12d, "Puzzles laid out").
 `CrossyFloor` decides how everything moves and `CrossyUI/Floor` draws it and takes the fingers. The way in is a
 picture of the floor over the solved puzzles on the crew's page. A server with no stones in its answer has no
-floor, and the page then has no picture and no gap where one would be.
+floor, and the page then has no picture and no gap where one would be. Over the picture the last sixteen are in a row
+(`CrewLatestRow`), the last solved first, and a press takes that one up in the crystal. Once a crew has solved something
+its table on the page is smaller, so that the picture still begins on the first screen.
 
 - **The crystal is the one thing to learn.** Slid, it bends and lights what is under it. A pressed puzzle has the
   crystal come to it and take it up. Set back on the table, it lights the whole floor and every puzzle plays, one
@@ -1218,6 +1220,15 @@ floor, and the page then has no picture and no gap where one would be.
 - **The bell** is a hotel's and the website's too, brass on a tall porcelain foot, in the corner under the floor. There is
   no free ground beside the table at most counts, and it may never stand on a puzzle. It leans back, so that it is seen
   from its front, and is not there close up. The mark on its foot says whether there is sound.
+- **A slow hand shows a month** (`FloorRings`). At rest nothing says when a puzzle was solved. Slid slowly, or with a hand
+  that rests on the table or turns its rim, the lights go down on every puzzle but those of one month: the one of the
+  puzzle under the crystal, or the one the rim stands at. The month's name stands large at the top, where the crew's
+  was. It is lit and never outlined, and only how much light there is changes, so no colour does. A puzzle is of the
+  month it was solved in, by the phone's own calendar and time zone, wherever it lies; where all are of one month
+  nothing dims. A throw, an animal getting up and a puzzle taken up show none, and what is lit goes at once for them.
+  There is one low tick as a month changes. Nothing at rest says so: until somebody has seen a month it shows to a hand
+  half as quick again and stays two and a half seconds. The numbers are all in `FloorRings.Numbers`, and a debug build
+  changes them on the phone (`RingsPanel`), from the lab's menu or under the frame times.
 - **As it comes up** into the hand a puzzle swings a little past flat and settles, since it has another side.
 - **In the hand** a puzzle turned to the right shows its back, which is the evening as a record (`design/crews/LONG-
   PLAYER.md`): one line that winds in from the edge, a length of it for each square in the colour of whoever placed
@@ -1251,7 +1262,7 @@ floor, and the page then has no picture and no gap where one would be.
   phone, silent with the ringer switch, and made from sums: struck clay on the scale the TV rings on.
 - **The floor keeps every swipe** on its screen, so the back button is the way out.
 - **VoiceOver** has the table first, whose value is the day it is turned to and whose actions are Play every
-  puzzle and Show all puzzles, then Sound as a switch, and then every puzzle, the last solved first. A puzzle in the hand has its
+  puzzle and Show all puzzles, then the month in the light as a value to go up and down, then Sound as a switch, and then every puzzle, the last solved first. A puzzle in the hand has its
   own actions and a value for how much is filled in; the escape gesture puts it back.
 - **Reduce Motion:** no glide and no rocking, puzzles that fade as the table turns, no swing as one comes up, no hint from the rim, no turning over in the performance, only the picture at the end
   fading in and out, and the phone's tip moves no light.

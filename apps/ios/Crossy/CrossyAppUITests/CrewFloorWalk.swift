@@ -88,6 +88,23 @@ final class CrewFloorWalk: XCTestCase {
         XCTAssertEqual(month.value as? String, "Every month")
     }
 
+    /// The lab's numbers stand over the lower half, and the floor above them still answers.
+    func test_theNumbers_inTheLab() {
+        app.launchArguments = [
+            "-i3Fixture", "-i3SignedIn", "-debug.floor", "YES", "-debug.floor.count", "40", "-debug.floor.light", "Night",
+            "-crews.floor.hinted", "YES",
+        ]
+        app.launch()
+        let settings = app.buttons["Lab settings"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 3)
+        settings.tap()
+        app.buttons["Month numbers"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Slower than, points a second"].waitForExistence(timeout: 10))
+        mark("lab-numbers")
+        at(Self.table.x, Self.table.y).press(forDuration: 4)
+    }
+
     func test_thePage() {
         for count in [1, 3, 40] {
             open(count)

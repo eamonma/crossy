@@ -26,11 +26,11 @@ public struct FloorRings: Sendable {
         public var comes: Float = 0.2
         public var goes: Float = 0.3
         /// How much light the other puzzles keep, how much the ground and the table do, and how much more the month has.
-        public var others = Pair(day: 0.3, night: 0.3)
-        public var ground = Pair(day: 0.7, night: 0.7)
+        public var others = Pair(day: 0.24, night: 0.3)
+        public var ground = Pair(day: 0.62, night: 0.7)
         public var month = Pair(day: 1, night: 1.35)
         /// The light the month has besides, of no colour and the same at every place: by night the lamp is far from most.
-        public var even = Pair(day: 0.05, night: 0.3)
+        public var even = Pair(day: 0.12, night: 0.3)
         /// How large the month's name is, in points.
         public var name: Float = 44
         /// Whether the crystal has to be off the table. Else a hand that rests on it there has the last month too.
