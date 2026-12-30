@@ -60,15 +60,17 @@ class WireSnapshotTests {
         assertEquals(1, hello.protocolVersion)
         assertEquals("<access JWT>", hello.token)
         assertEquals(123, hello.resumeFromSeq)
+        assertEquals(-300, hello.utcOffsetMinutes)
     }
 
     @Test
     fun helloWithoutResumeFromSeqStaysAbsentOnReencode() {
         val hello = pinClientFrame(HelloMessage.serializer(), "hello-minimal")
         assertNull(hello.resumeFromSeq)
+        assertNull(hello.utcOffsetMinutes)
         val reencoded = ProtocolJson.encodeToString(HelloMessage.serializer(), hello)
         assertFalse(
-            ProtocolJson.parseToJsonElement(reencoded).jsonObject.containsKey("resumeFromSeq"),
+            ProtocolJson.parseToJsonElement(reencoded).jsonObject.keys.any { it == "resumeFromSeq" || it == "utcOffsetMinutes" },
             "an absent optional must stay off the wire, never become null (§2, §3)",
         )
     }

@@ -1,0 +1,320 @@
+[
+  {
+    "name": "§2 clock: Toronto in winter, five hours behind",
+    "intent": "Behind UTC is negative.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": -300
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt",
+        "utcOffsetMinutes": -300
+      }
+    }
+  },
+  {
+    "name": "§2 clock: Auckland in summer, thirteen hours ahead",
+    "intent": "Ahead of UTC is positive, and summer time is in it.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": 780
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt",
+        "utcOffsetMinutes": 780
+      }
+    }
+  },
+  {
+    "name": "§2 clock: Kathmandu, five hours and three quarters ahead",
+    "intent": "Minutes, since not every clock is a whole number of hours away.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": 345
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt",
+        "utcOffsetMinutes": 345
+      }
+    }
+  },
+  {
+    "name": "§2 clock: on UTC itself",
+    "intent": "Zero is a clock like any other and is not an absent one.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": 0
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt",
+        "utcOffsetMinutes": 0
+      }
+    }
+  },
+  {
+    "name": "§2 clock: beside resumeFromSeq",
+    "intent": "The two optional fields do not touch each other.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "resumeFromSeq": 123,
+      "utcOffsetMinutes": -300
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt",
+        "resumeFromSeq": 123,
+        "utcOffsetMinutes": -300
+      }
+    }
+  },
+  {
+    "name": "§2 clock: the furthest behind there is, twelve hours",
+    "intent": "The lower bound is inside.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": -720
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt",
+        "utcOffsetMinutes": -720
+      }
+    }
+  },
+  {
+    "name": "§2 clock: the furthest ahead there is, fourteen hours",
+    "intent": "The upper bound is inside.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": 840
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt",
+        "utcOffsetMinutes": 840
+      }
+    }
+  },
+  {
+    "name": "§2 clock: an app that sends none",
+    "intent": "An app from before the field is let in, and nothing is known of its clock.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt"
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    }
+  },
+  {
+    "name": "§2 clock: a minute past the lower bound",
+    "intent": "No clock reads this. It is ignored, and the hello is as good as one without it.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": -721
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    }
+  },
+  {
+    "name": "§2 clock: a minute past the upper bound",
+    "intent": "The same at the other end.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": 841
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    }
+  },
+  {
+    "name": "§2 clock: a wild number",
+    "intent": "Seconds or milliseconds sent by mistake are ignored and never rounded or converted.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": -18000
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    }
+  },
+  {
+    "name": "§2 clock: part of a minute",
+    "intent": "Whole minutes only: ignored and never rounded.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": 345.5
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    }
+  },
+  {
+    "name": "§2 clock: a number as text",
+    "intent": "Ignored, not parsed.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": "-300"
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    }
+  },
+  {
+    "name": "§2 clock: the name of a zone",
+    "intent": "The name of a zone says more than is asked for. It is ignored and kept nowhere.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": "America/Toronto"
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    }
+  },
+  {
+    "name": "§2 clock: null",
+    "intent": "Null is not a number of minutes. Ignored.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": null
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    }
+  },
+  {
+    "name": "§2 clock: an object",
+    "intent": "Any other shape is ignored too.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": {
+        "minutes": -300
+      }
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt"
+      }
+    }
+  },
+  {
+    "name": "§2 clock: a zone sent beside it",
+    "intent": "A field nobody asked for is dropped (section 3), and the offset is kept.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "token": "jwt",
+      "utcOffsetMinutes": -300,
+      "timeZone": "America/Toronto"
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "token": "jwt",
+        "utcOffsetMinutes": -300
+      }
+    }
+  },
+  {
+    "name": "§2 clock: a screen's",
+    "intent": "A screen seat is not a person, so its clock is nobody's. The field is dropped from a seat's hello.",
+    "frame": {
+      "type": "hello",
+      "protocolVersion": 1,
+      "seat": "sssssssssssssssssssssssssssssssssssssssssss",
+      "utcOffsetMinutes": -300
+    },
+    "then": {
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "sssssssssssssssssssssssssssssssssssssssssss"
+      }
+    }
+  }
+]

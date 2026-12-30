@@ -39,6 +39,8 @@ import {
   reject,
 } from "./ingest";
 import type { IngestResult, PuzzleFeatures, RunClue, WordRun } from "./ingest";
+import { WEEKDAYS, printedIsoDay, readIsoDay } from "./printed";
+import type { Printed } from "./printed";
 
 /** The one cell `type` value that means a plain cell (reference default when absent). */
 const PLAIN_CELL_TYPE = 1;
@@ -48,15 +50,6 @@ const PLAIN_CELL_TYPE = 1;
  * the formatted string must be deterministic across servers and locales (INV-1's spirit for
  * display metadata), and a crossword audience reads dates in this one form.
  */
-const WEEKDAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-] as const;
 const MONTHS = [
   "January",
   "February",
@@ -149,21 +142,9 @@ function readConstructors(raw: unknown): string | null {
  * behavior: naming is display metadata and never rejects the puzzle.
  */
 function synthesizeDateTitle(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-  if (match === null) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  if (
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
-    return null;
-  }
-  return `${WEEKDAYS[date.getUTCDay()]}, ${MONTHS[month - 1]} ${day}, ${year}`;
+  const date = readIsoDay(raw);
+  if (date === null) return null;
+  return `${WEEKDAYS[date.getUTCDay()]}, ${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 }
 
 /**
@@ -388,10 +369,18 @@ export function translateNyt(body: unknown): IngestResult {
   // Display metadata, parsed last: never affects acceptance or the chosen code. Dailies usually
   // carry no title, so an empty title falls back to a date name synthesized from
   // `publicationDate` (the reference's print-date fallback, done once here so every client shows
-  // a real name). The byline is the joined `constructors` list. `editor` is unread.
+  // a real name). The byline is the joined `constructors` list.
   const title =
     readMetadata(body["title"]) ?? synthesizeDateTitle(body["publicationDate"]);
   const author = readConstructors(body["constructors"]);
 
-  return { ok: true, puzzle, features, title, author };
+  // Its `id` is the site's own and not a number anybody printed.
+  const printed: Printed = {
+    date: printedIsoDay(body["publicationDate"]),
+    number: null,
+    publisher: null,
+    editor: readMetadata(body["editor"]),
+  };
+
+  return { ok: true, puzzle, features, title, author, printed };
 }

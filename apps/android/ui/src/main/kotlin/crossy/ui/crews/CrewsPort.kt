@@ -77,6 +77,9 @@ interface CrewsPort {
     /** Take a puzzle out of the crew. */
     suspend fun removePuzzle(gameId: String, crewId: String): CrewsAnswer<Unit>
 
+    /** Invite the crew to a puzzle that is being solved. The answer says which crew has the puzzle now. */
+    suspend fun inviteCrew(gameId: String, crewId: String): CrewsAnswer<CrewAndPuzzle>
+
     /** The room as the server has it now. */
     suspend fun room(gameId: String): CrewsAnswer<CrewRoom>
     suspend fun nameCrew(crewId: String, name: String?): CrewsAnswer<Crew>

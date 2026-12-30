@@ -55,9 +55,10 @@ data class RoomNotice(
         fun asked(name: String, clue: ClueName): RoomNotice =
             RoomNotice(Copy.asking.sent(name = name, label = AskWords.label(clue)), (FlareButton.SENT_SECONDS * 1000).toLong())
 
-        /** Nobody was asked, and why (A10). */
-        fun lastPuzzle(line: String): RoomNotice = RoomNotice(line, 4_000)
+        /** What became of a puzzle and a crew, said where nothing else is left to say it. */
+        fun ofCrews(line: String): RoomNotice = RoomNotice(line, 4_000)
 
+        /** Nobody was asked, and why (A10). */
         fun notAsked(why: String): RoomNotice = RoomNotice(why, 4_000)
 
         /** The clue somebody came for was filled in since they were asked (A19). */

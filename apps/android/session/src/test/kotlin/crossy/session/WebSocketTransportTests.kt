@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
+import java.util.TimeZone
 
 class WebSocketTransportTests {
     private class Stack(
@@ -43,6 +44,7 @@ class WebSocketTransportTests {
         token: String? = "jwt",
         tokenThrows: Boolean = false,
         resumeFromSeq: Int? = null,
+        utcOffsetMinutes: Int? = null,
         body: suspend Stack.() -> Unit,
     ) = runBlocking {
         val server = StackServer()
@@ -55,6 +57,7 @@ class WebSocketTransportTests {
                     token
                 },
                 resumeFromSeq = resumeFromSeq,
+                utcOffsetMinutes = { utcOffsetMinutes },
                 log = log::record,
             )
         val reader = InboundReader(transport)
@@ -79,13 +82,25 @@ class WebSocketTransportTests {
     }
 
     @Test
-    fun helloCarriesTheTokenAndOptionalResumeFromSeq_PROTOCOL2() =
-        stackTest(token = "<access JWT>", resumeFromSeq = 123) {
+    fun helloCarriesTheTokenResumeFromSeqAndTheClocksOffset_PROTOCOL2() =
+        stackTest(token = "<access JWT>", resumeFromSeq = 123, utcOffsetMinutes = -300) {
             transport.connect()
             val frames = server.awaitReceived(1)
-            // The full hello fixture: protocolVersion 1, the token, resumeFromSeq 123.
-            assertJsonEquivalent(WireFixtures.text("hello"), frames[0], "hello carries resumeFromSeq")
+            // The full hello fixture: protocolVersion 1, the token, resumeFromSeq 123, and Toronto's winter.
+            assertJsonEquivalent(WireFixtures.text("hello"), frames[0], "hello carries both optional fields")
         }
+
+    @Test
+    fun theClocksOffsetIsInMinutesAheadPositiveWithSummerTimeInIt_PROTOCOL2() {
+        val winter = 1_798_300_800_000L // 2026-12-26
+        val summer = 1_782_432_000_000L // 2026-06-26
+        fun offset(zone: String, at: Long) = utcOffsetOf(TimeZone.getTimeZone(zone), at)
+        assertEquals(-300, offset("America/Toronto", winter))
+        assertEquals(-240, offset("America/Toronto", summer))
+        assertEquals(780, offset("Pacific/Auckland", winter))
+        assertEquals(345, offset("Asia/Kathmandu", winter))
+        assertEquals(0, offset("UTC", winter))
+    }
 
     @Test
     fun nilTokenThrowsSignedOutWithoutDialing_PROTOCOL2() = stackTest(token = null) {

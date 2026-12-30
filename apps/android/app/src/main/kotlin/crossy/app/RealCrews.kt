@@ -13,6 +13,7 @@ import crossy.api.crewLinkView
 import crossy.api.crewTiles
 import crossy.api.crews
 import crossy.api.invitations
+import crossy.api.inviteCrew
 import crossy.api.joinCrew
 import crossy.api.joinCrewPuzzle
 import crossy.api.joinCrewSlop
@@ -57,6 +58,7 @@ internal class RealCrews(private val api: CrossyApiClient) : CrewsPort {
     override suspend fun makeCrew(body: MakeCrewRequest) = ask { makeCrew(body) }
     override suspend fun addPeople(crewId: String, body: AddPeopleRequest) = ask { addPeople(crewId, body) }
     override suspend fun removePuzzle(gameId: String, crewId: String) = ask { removePuzzle(crewId, gameId) }
+    override suspend fun inviteCrew(gameId: String, crewId: String) = ask { inviteCrew(crewId, gameId) }
     override suspend fun room(gameId: String) = ask { CrewRoom.of(game(gameId)) }
     override suspend fun nameCrew(crewId: String, name: String?) = ask { nameCrew(crewId, name) }
     override suspend fun updateMe(crewId: String, body: CrewMeRequest) = ask { updateCrewMe(crewId, body) }
