@@ -18,11 +18,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,6 +47,7 @@ import crossy.protocol.APIErrorCode
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Participant
 import crossy.protocol.RoomCrew
+import crossy.ui.AppSheet
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
 import crossy.ui.toColor
@@ -195,16 +193,10 @@ internal fun FinishNextRow(room: FinishedRoom, finish: CrewFinishRoom, model: Fi
 
 // MARK: - Make a crew
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MakeCrewSheet(model: MakeCrewModel, onDone: (MakeCrewModel.Made?) -> Unit) {
     val ground = currentGround()
-    ModalBottomSheet(
-        onDismissRequest = { onDone(null) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = ground.tokens.canvas.toColor(),
-        contentColor = ground.tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = { onDone(null) }) {
         MakeCrewForm(model, onDone)
     }
 }

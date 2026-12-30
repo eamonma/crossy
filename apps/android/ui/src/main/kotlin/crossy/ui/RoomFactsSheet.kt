@@ -26,12 +26,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -163,7 +160,6 @@ internal fun checkRowTrailing(check: FactsOperations.Check, holdToPropose: Boole
  * ongoing). The 1 Hz loop keeps the headline honest while the room runs; [onEndGame] fires only after
  * the two-beat confirm.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoomFactsSheet(
     ground: GridGround,
@@ -185,7 +181,6 @@ fun RoomFactsSheet(
     onMute: (Boolean) -> Unit = {},
 ) {
     val tokens = ground.tokens
-    val sheetState = rememberModalBottomSheetState()
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     var confirmingCheck by remember { mutableStateOf(false) }
     var confirmingEnd by remember { mutableStateOf(false) }
@@ -197,12 +192,7 @@ fun RoomFactsSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = tokens.canvas.toColor(),
-        contentColor = tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onDismiss, halfway = true) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 32.dp),
         ) {

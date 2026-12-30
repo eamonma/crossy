@@ -24,10 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -349,7 +346,6 @@ private fun Modifier.tailFade(lastLineTop: Float, lineHeight: Float): Modifier =
  *  bottom sheet carries the swipe-down dismissal; a tap on a row jumps and closes. The active row wears
  *  a quiet ink wash, the crossing word half of one, a cross-referenced clue a fainter rung, and a
  *  filled word de-emphasizes (achromatic emphasis, DESIGN.md §3). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ClueBrowserSheet(
     acrossRows: List<ClueBrowserRow>,
@@ -363,13 +359,7 @@ internal fun ClueBrowserSheet(
     onDismissAsk: (ClueBrowserRow) -> Unit = {},
 ) {
     val tokens = ground.tokens
-    val sheetState = rememberModalBottomSheetState()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = tokens.canvas.toColor(),
-        contentColor = tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onDismiss, halfway = true) {
         Box {
             Column(
                 modifier = Modifier

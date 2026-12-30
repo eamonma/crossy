@@ -198,6 +198,11 @@ fun CrossyGrid(
     whole: Boolean = false,
     light: () -> AroundLight? = { null },
     yields: () -> Boolean = { false },
+    // How far it has stepped back, 0 to 1 (BoardWindow).
+    away: () -> Float = { 0f },
+    // The board takes the frame it is given and pans in it (SolveLayout.boardFrame), where a board by itself is as
+    // wide as it may be and as high as its rows.
+    fillsFrame: Boolean = false,
 ) {
     val tokens = ground.tokens
     val board = ground.board
@@ -332,7 +337,8 @@ fun CrossyGrid(
 
     Canvas(
         modifier = modifier
-            .aspectRatio(cols.toFloat() / rows.toFloat())
+            .then(if (fillsFrame) Modifier else Modifier.aspectRatio(cols.toFloat() / rows.toFloat()))
+            .throughBoardWindow(geometry, camera = { camera }, away = away)
             // The board's one accessible element (a Canvas has no per-cell nodes; iOS labels the whole
             // grid too). It names the shape, carries the cursor cell as a live state line, and announces
             // politely as the cursor travels so TalkBack can drive the solve.

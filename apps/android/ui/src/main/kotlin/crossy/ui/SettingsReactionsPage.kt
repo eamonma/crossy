@@ -31,11 +31,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -307,7 +304,6 @@ private fun SuggestedGrid(
 
 /** The any-emoji sheet: one field, filtered by the spec. A valid emoji picks at once (the newest
  *  grapheme wins when the keyboard appends); anything else filters back out and the gentle rule shows. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AnyEmojiSheet(
     target: String,
@@ -315,18 +311,12 @@ private fun AnyEmojiSheet(
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var draft by remember { mutableStateOf("") }
     var ruleNudge by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = g.canvas,
-        contentColor = g.ink,
-    ) {
+    AppSheet(g.ground, onDismiss = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

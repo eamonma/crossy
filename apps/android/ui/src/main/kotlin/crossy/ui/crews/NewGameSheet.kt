@@ -20,10 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.PuzzleSummary
+import crossy.ui.AppSheet
 import crossy.ui.PuzzleFace
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
@@ -58,7 +56,6 @@ import crossy.ui.headline
 import crossy.ui.toColor
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewGameSheet(
     puzzle: PuzzleSummary,
@@ -70,12 +67,7 @@ fun NewGameSheet(
 ) {
     val ground = currentGround()
     val model = remember(puzzle.puzzleId, next) { NewGameModel(puzzle.puzzleId, crews, next) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = ground.tokens.canvas.toColor(),
-        contentColor = ground.tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onDismiss) {
         NewGameBody(puzzle, model, onStarted)
     }
 }
