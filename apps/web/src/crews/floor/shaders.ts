@@ -1,7 +1,7 @@
 // How the floor is lit (painter.ts). One light for everything: a sun or a moon, the sky and what it is
 // reflected from, the lamp in the crystal, and whatever stands between. Colours are lit squared, near enough to
 // how light adds, and rooted at the end.
-import { ACROSS, WALL } from "./glass";
+import { ACROSS } from "./glass";
 import { COLLAR, DIMPLE } from "./look";
 import { BELL_FOOT, RIBS } from "./mesh";
 
@@ -383,9 +383,10 @@ void main(){
   // a window's worth of soft light, bent round its shoulder
   float a = smoothstep(.70,.78,dot(r,normalize(vec3(-.55,.62,.42))))*(1.-smoothstep(.93,.96,dot(r,normalize(vec3(-.55,.62,.42)))));
   c += uSky*a*mix(.12,.3,uDark);
-  if (uEven > 0. && vFace < .5) { // the lamp itself, large and soft, on the top of it, and what went in there comes out at its edge
-    float shoulder = smoothstep(${(WALL - 0.05).toFixed(3)},${(WALL - 0.03).toFixed(3)},vP.z)*smoothstep(.945,.955,length(vP.xy));
-    c += (uSky+uSunCol)*uEven*(smoothstep(.90,.985,dot(r,uSun))*.09 + shoulder*mix(.55,1.5,uDark)); }
+  if (uEven > 0. && vFace < .5) { // the lamp itself, large and soft, on the top of it
+    // and what went in there gathers toward its edge, softly: a line there was a ring round it
+    float edge = pow(smoothstep(.40,1.,length(vP.xy)),3.2)*step(uWall-.05,vP.z);
+    c += (uSky+uSunCol)*uEven*(smoothstep(.90,.985,dot(r,uSun))*.09 + edge*mix(.03,.55,uDark)); }
   if (vFace > .5 && vFace < 1.5) { // its foot is ground to a narrow slope all round
     float e = length(vP.xy); float g = smoothstep(.905,.92,e); vec2 q = vP.xy/max(e,.01);
     c = mix(c, c*.55+uSky*.5*pow(max(dot((transpose(uIn)*vec3(q,0.)).xy,normalize(vec2(-.6,.7))),0.),2.), g*.9); }
