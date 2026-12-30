@@ -18,6 +18,7 @@ import { Copy } from "@crossy/copy/server";
 import { renderPreviewMeta, renderThemeAndIcons } from "@crossy/copy/meta";
 import type { AppDeps, ApiEnv } from "../context";
 import { fail } from "../http/errors";
+import { publicOrigin } from "../http/origin";
 import { htmlMessage, htmlText } from "../http/html";
 import { clientIp, createRateLimiter } from "../http/rate-limit";
 import { findGameByInviteCode } from "./lookup";
@@ -98,7 +99,7 @@ export function unfurlRoutes(deps: AppDeps): Hono<ApiEnv> {
       // it can match no stored code (CHECK constraint), so it is the same not-found.
       return fail(c, "GAME_NOT_FOUND", "no game with that code");
     }
-    const pageUrl = `${new URL(c.req.url).origin}/g/${found.inviteCode}`;
+    const pageUrl = `${publicOrigin(c.req.url)}/g/${found.inviteCode}`;
     return c.html(shell(found.inviteCode, pageUrl, webOrigin));
   });
 
