@@ -42,6 +42,9 @@ import {
 import type { Mesh } from "./mesh";
 import { chairPose } from "./seats";
 import * as S from "./shaders";
+import { GROUND as LOW, ICE } from "./hockey/geometry";
+import { RinkPainter } from "./hockey/paint";
+import type { Lights, RinkNow } from "./hockey/paint";
 
 /** Floats a slab has of its own, texels across the squares' texture, and the most kinds of animal. */
 const ROW = 28;
@@ -93,6 +96,10 @@ export interface FigureNow {
   readonly lean: number;
   readonly squash: number;
   readonly here: number;
+  /** How far toward the reader it is told to be, for what is before it and behind it. Half its width by itself. */
+  readonly near?: number;
+  /** Drawn after the crystal, so that it is not seen through that. */
+  readonly isBefore?: boolean;
 }
 export interface GemNow {
   /** Its foot's middle. */
@@ -140,6 +147,8 @@ export interface Scene {
   } | null;
   /** How much darker the floor is, behind a slab in the hand. */
   readonly dim: number;
+  /** What there is of air hockey (hockey/). */
+  readonly rink: RinkNow | null;
 }
 
 export class Painter {
@@ -207,6 +216,8 @@ export class Painter {
   };
   private w = 1;
   private h = 1;
+  /** Made for whoever comes to have a use for it (`readies`). */
+  private rink: RinkPainter | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", {
@@ -390,6 +401,21 @@ export class Painter {
 
   // Drawing
 
+  /** Air hockey may be wanted: what it is drawn with is made before it is. */
+  readies(): RinkPainter {
+    return (this.rink ??= new RinkPainter(this.gl, this.quad));
+  }
+  /** The colour of the reader, whose chair is at the foot of the table. */
+  private get mine(): Rgb {
+    const off = ({ turn }: FloorChair): number =>
+      Math.abs(Math.sin((turn - Math.PI / 2) / 2));
+    const [first, ...rest] = this.chairs;
+    if (first === undefined) return this.look!.people.at(-1)!;
+    return this.colourOf(
+      rest.reduce((best, one) => (off(one) < off(best) ? one : best), first),
+    );
+  }
+
   draw(scene: Scene): void {
     const { gl, look } = this;
     if (look === null || this.many === null || this.field === null) return;
@@ -401,7 +427,14 @@ export class Painter {
         );
       else this.drawBoard(gem.holds, scene, gem.front?.share ?? 1);
     }
-    this.lightThrough(scene.light.sun);
+    // Under a rink's light the glass gathers none, and that is not worked out for each step on the way there.
+    const { rink: now } = scene;
+    if ((now?.evened ?? 0) === 0) this.lightThrough(scene.light.sun);
+    const rink = now === null ? null : this.readies();
+    const lights: Lights = {
+      light: (at) => this.lightFor(at, scene),
+      ground: (at) => this.groundFor(at, scene),
+    };
     const { view } = eye;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.many.fb);
     gl.viewport(0, 0, this.w, this.h);
@@ -416,8 +449,27 @@ export class Painter {
     this.drawSlabs(scene.slabs, scene, view, true);
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     gl.disable(gl.CULL_FACE);
+    if (rink !== null && now !== null) {
+      const shades = (of: RinkNow): void => {
+        gl.depthMask(false);
+        this.drawRows(rink.shades(of, look), view, look);
+        gl.depthMask(true);
+      };
+      const under = rink.under(now);
+      if (under !== null) {
+        shades(under);
+        rink.stand(under, view, look, LOW, this.mine, lights);
+      }
+      if (now.isGame)
+        rink.ice(now, view, look, gem.pose.at[2], this.mine, lights);
+      shades(now);
+    }
     this.drawSolids(scene, view, look);
-    this.drawFigures(scene, view, look);
+    rink?.stand(now!, view, look, LOW, this.mine, lights);
+    const [after_, before] = [true, false].map((is) =>
+      scene.figures.filter((f) => (f.isBefore ?? false) === is),
+    ) as [FigureNow[], FigureNow[]];
+    this.drawFigures({ ...scene, figures: before }, view, look);
     gl.disable(gl.DEPTH_TEST);
     resolve(gl, this.many, this.w, this.h);
     // A chair that is kept for somebody is frosted glass, over what is there.
@@ -428,8 +480,19 @@ export class Painter {
     }
     // The crystal is drawn over what it stands on, which it is given to look at.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.many.fb);
+    const over = rink !== null && now?.isGame === true;
+    if (over) {
+      // It goes down by a goal and comes up through the ice: what is under that is not seen, and what stands before
+      // the glass is.
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      rink.lid(now!, view, gem.pose.at[2]);
+    }
     this.drawGem(gem, scene, view);
+    if (over) rink.stand(now!, view, look, ICE, this.mine, lights);
+    if (after_.length > 0)
+      this.drawFigures({ ...scene, figures: after_ }, view, look);
     gl.disable(gl.DEPTH_TEST);
+    if (over) rink.veil(now!, clayOf(look).ground[0], look.dark);
     resolve(gl, this.many, this.w, this.h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.w, this.h);
@@ -450,11 +513,18 @@ export class Painter {
     this.gl.bindTexture(kind, texture);
   }
 
-  private drawBack({ eye, light, dim, gem }: Scene): void {
+  private drawBack(scene: Scene): void {
     const { gl } = this;
-    const look = this.look!;
     const { program, at } = this.p.back;
     gl.useProgram(program);
+    this.groundFor(at, scene);
+    gl.bindVertexArray(this.quad);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  /** The ground, for a program that paints it. */
+  private groundFor(at: Program["at"], { eye, light, dim, gem }: Scene): void {
+    const { gl } = this;
+    const look = this.look!;
     gl.uniform2f(at["uSee"]!, eye.w, eye.h);
     const mid = eye.see([0, 0, 0]);
     gl.uniform2f(at["uMid"]!, mid.x, mid.y);
@@ -481,16 +551,13 @@ export class Painter {
     );
     this.bind(6, gl.TEXTURE_2D, this.bright);
     gl.uniform1i(at["uCaustic"]!, 6);
-    gl.bindVertexArray(this.quad);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   private drawShades(
-    { slabs, table, bell }: Scene,
+    { slabs, table, bell, rink }: Scene,
     view: M4,
     look: Look,
   ): void {
-    const { gl } = this;
     const rows: number[] = [];
     for (const { pose: at, size, fade = 1, lay } of slabs) {
       const pose = lay?.pose ?? at;
@@ -507,7 +574,8 @@ export class Painter {
     }
     const wide = table.k * 1.24;
     rows.push(...[table.at[0], table.at[1], GROUND + 0.001, 0]);
-    rows.push(...[0.08, look.dark ? 0.6 : 0.3, 9, 0, wide, wide, 0, 0]);
+    const under = (look.dark ? 0.6 : 0.3) * (1 - (rink?.iced ?? 0));
+    rows.push(...[0.08, under, 9, 0, wide, wide, 0, 0]);
     if (bell !== null) {
       const { at, k } = bell.pose;
       // Away from the sun a little, and close all round.
@@ -521,6 +589,11 @@ export class Painter {
           ...[size * k, size * k, 0, 0],
         );
     }
+    this.drawRows(rows, view, look);
+  }
+  private drawRows(rows: readonly number[], view: M4, look: Look): void {
+    if (rows.length === 0) return;
+    const { gl } = this;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const { program, at } = this.p.shade;
@@ -548,10 +621,14 @@ export class Painter {
     gl.uniform3fv(at["uLampCol"] ?? null, floats(light.lampCol));
     gl.uniform1f(at["uDark"] ?? null, this.look!.dark ? 1 : 0);
     gl.uniform1f(at["uDim"] ?? null, scene.dim);
+    gl.uniform1f(at["uEven"] ?? null, scene.rink?.evened ?? 0);
+    gl.uniform1f(at["uIced"] ?? null, scene.rink?.iced ?? 0);
+    const high = table.at[2] + table.k * 0.54;
     gl.uniform4f(
       at["uTable"] ?? null,
-      ...[table.at[0], table.at[1], table.at[2] + table.k * 0.54],
-      plainly ? 0 : table.k * 0.97,
+      ...[table.at[0], table.at[1], high],
+      // Down in the ice it keeps the sun from nothing.
+      plainly || high <= 0.03 ? 0 : table.k * 0.97,
     );
     gl.uniform4f(
       at["uGem"] ?? null,
@@ -844,10 +921,22 @@ export class Painter {
       if (!chair.asked)
         stand(
           "chair",
-          chairPose(chair, this.chairs.length, table),
+          this.chairAt(chair, scene.rink, table),
           this.colourOf(chair),
           2,
         );
+  }
+  /** Under the ice, for as long as there is any. */
+  private chairAt(chair: FloorChair, rink: RinkNow | null, table: Pose): Pose {
+    const pose = chairPose(chair, this.chairs.length, {
+      ...table,
+      at: [table.at[0], table.at[1], 0],
+    });
+    const { at, k } = pose;
+    return {
+      ...pose,
+      at: [at[0], at[1], table.k > 0 ? -k * 0.85 * (rink?.iced ?? 0) : 0],
+    };
   }
   private colourOf({ slot }: FloorChair): Rgb {
     const { people } = this.look!;
@@ -871,7 +960,7 @@ export class Painter {
     gl.bindVertexArray(shapes.chair.vao);
     for (const chair of this.chairs) {
       if (!chair.asked) continue;
-      const pose = chairPose(chair, this.chairs.length, scene.table);
+      const pose = this.chairAt(chair, scene.rink, scene.table);
       const across = pose.k * scene.eye.see(pose.at).s * (this.w / scene.eye.w);
       gl.uniformMatrix4fv(at["uModel"]!, false, matrix(pose));
       gl.uniform3fv(at["uColour"]!, floats(this.colourOf(chair)));
@@ -912,7 +1001,7 @@ export class Painter {
 
   /** The animals: their shadows, away from the crystal's lamp and by day from the sun too, and then themselves. */
   private drawFigures(
-    { eye, light, figures, dim }: Scene,
+    { eye, light, figures, dim, rink }: Scene,
     view: M4,
     look: Look,
   ): void {
@@ -923,6 +1012,9 @@ export class Painter {
     if (all.length === 0) return;
     const lamp: V3 = [light.lamp[0], light.lamp[1], light.lamp[2]];
     const reach = light.lamp[3];
+    // Under a rink's light it throws a short one, straight down.
+    const own = 1 - (rink?.evened ?? 0);
+    const least = rink?.isGame === true ? 1.1 : Infinity;
     gl.enable(gl.BLEND);
     gl.depthMask(false);
     this.bind(0, gl.TEXTURE_2D_ARRAY, this.figures);
@@ -941,16 +1033,16 @@ export class Painter {
       if (look.dark)
         this.throws(f, to, eye, {
           // No darker than the light there is to stand in.
-          dark: 0.88 * clamp(1.2 - d * 0.95, 0, 1),
+          dark: 0.88 * clamp(1.2 - d * 0.95, 0, 1) * own,
           spread: 1 + 0.5 * (f.wide / Math.max(0.2, lamp[2])),
-          most: 4.2,
+          most: Math.min(least, 4.2),
         });
       else {
         // By day the lamp's is a second, fainter one, and only close by.
         this.throws(f, to, eye, {
-          dark: 0.2 * clamp(1.25 - d * 1.1, 0, 1),
+          dark: 0.2 * clamp(1.25 - d * 1.1, 0, 1) * own,
           spread: 1 + 0.5 * (f.wide / Math.max(0.2, lamp[2])),
-          most: 2.4,
+          most: Math.min(least, 2.4),
         });
         const { sun } = light;
         this.throws(f, sun, eye, { dark: 0.44, spread: 1.06, most: 1.9 });
@@ -1028,7 +1120,7 @@ export class Painter {
       );
       gl.uniform3fv(at["uY"]!, floats(up));
       gl.uniform2f(at["uUp2"]!, high * (FOOT - 0.5), high);
-      gl.uniform3fv(at["uNear"]!, floats(times(eye.z, wide * 0.5)));
+      gl.uniform3fv(at["uNear"]!, floats(times(eye.z, f.near ?? wide * 0.5)));
       gl.uniform1f(at["uAlpha"]!, Math.min(1, f.here * 1.3));
       // And the lamp, on the side of it that faces that.
       const to = add(

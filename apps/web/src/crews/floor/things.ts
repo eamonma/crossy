@@ -70,6 +70,12 @@ export interface Animal {
   put: { readonly x: number; readonly y: number } | null;
   /** On its way over the glaze after something shoved it. */
   slides: boolean;
+  /** A place on the floor's own ground that it keeps, whatever puzzle it stands for (hockey/furniture.ts). */
+  post: { readonly x: number; readonly y: number } | null;
+  /** Whoever keeps it there moves it, and it does not walk by itself. */
+  led: boolean;
+  /** How high what it stands on is, where that is not the floor. */
+  base: number;
 }
 
 /** The floor, as an animal stands on it. */

@@ -128,7 +128,7 @@ export function thrown(
   return new Float32Array(out);
 }
 
-const arc = (
+export const arc = (
   r: number,
   z: number,
   by: number,

@@ -171,6 +171,11 @@ export class World implements Under {
     };
     this.wake();
   }
+  /** Whatever is up, or on its way down, is in its place at once. */
+  putDown(): void {
+    this.setDown();
+    this.lies();
+  }
   /** What was on its way to its place is there. */
   private lies(): void {
     if (this.falling === null) return;

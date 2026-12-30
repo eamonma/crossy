@@ -2106,6 +2106,215 @@ export const crews = {
      */
     hideList: "Hide the list",
   },
+  hockey: {
+    /**
+     * Air hockey
+     * Note: Row in a crew's menu, once the reader has found the game. The crew's solved puzzles open with a rink over them. Goes on with a match that was stopped less than a day ago.
+     */
+    name: "Air hockey",
+    /**
+     * Turn off air hockey
+     * Note: Row under Air hockey. After a press nothing of the game is left on this phone but the row to turn air hockey on again.
+     */
+    turnOff: "Turn off air hockey",
+    /**
+     * Turn on air hockey
+     * Note: The only row about the game once the reader has turned air hockey off.
+     */
+    turnOn: "Turn on air hockey",
+    /**
+     * Played by sight, with a mouse or a finger. With a keyboard or a screen reader you can start a match and leave, but not play.
+     * Note: Under Air hockey in the menu while VoiceOver is on, and what is spoken of the rink itself. The row is there before the game has been found, as finding the game takes sight.
+     */
+    spoken: "Played by sight, with a mouse or a finger. With a keyboard or a screen reader you can start a match and leave, but not play.",
+    /**
+     * Leave
+     * Note: Button over the rink. The rink goes down, the match is over and the puzzles are as they were.
+     */
+    leave: "Leave",
+    /**
+     * Leave air hockey
+     * Note: Spoken label of Leave.
+     */
+    leaveSpoken: "Leave air hockey",
+    /**
+     * You {mine}, {animal} {theirs}
+     * Note: Spoken at each goal, as "You 3, Hare 2". animal is one of crews.hockey.animals or crews.hockey.nobody.
+     */
+    score: (args: { mine: number; animal: string; theirs: number }): string => "You " + integer.format(args.mine) + ", " + args.animal + " " + integer.format(args.theirs),
+    /**
+     * Far mallet
+     * Note: In place of an animal's name beside a score, for a crew that has earned no animal. The mallet plays by itself.
+     */
+    nobody: "Far mallet",
+    /**
+     * Choose another animal
+     * Note: Spoken label of the far mallet between two goals. A press opens a menu of the crew's animals under the four headings below, and choosing one starts a new match.
+     */
+    choose: "Choose another animal",
+    /**
+     * Steady
+     * Note: Heading in that menu over the animals that play a little of everything.
+     */
+    steady: "Steady",
+    /**
+     * Guards the goal
+     * Note: Heading over the animals that stay close to the goal and hit softly.
+     */
+    keeper: "Guards the goal",
+    /**
+     * Hits hard
+     * Note: Heading over the animals that go for everything, and are out of place after a shot.
+     */
+    attacker: "Hits hard",
+    /**
+     * Plays off the walls
+     * Note: Heading over the animals that send the glass off one wall and then the other.
+     */
+    banker: "Plays off the walls",
+    animals: {
+      /**
+       * Bee
+       * Note: An animal at the far end of the rink, beside its score and in the menu. One name each, the figure of a title.
+       */
+      bee: "Bee",
+      /**
+       * Butterfly
+       * Note: As crews.hockey.animals.bee.
+       */
+      butterfly: "Butterfly",
+      /**
+       * Camel
+       * Note: As crews.hockey.animals.bee.
+       */
+      camel: "Camel",
+      /**
+       * Cat
+       * Note: As crews.hockey.animals.bee.
+       */
+      cat: "Cat",
+      /**
+       * Caterpillar
+       * Note: As crews.hockey.animals.bee.
+       */
+      caterpillar: "Caterpillar",
+      /**
+       * Chicks
+       * Note: As crews.hockey.animals.bee.
+       */
+      chicks: "Chicks",
+      /**
+       * Crab
+       * Note: As crews.hockey.animals.bee.
+       */
+      crab: "Crab",
+      /**
+       * Dachshund
+       * Note: As crews.hockey.animals.bee.
+       */
+      dachshund: "Dachshund",
+      /**
+       * Goose
+       * Note: As crews.hockey.animals.bee.
+       */
+      goose: "Goose",
+      /**
+       * Hare
+       * Note: As crews.hockey.animals.bee.
+       */
+      hare: "Hare",
+      /**
+       * Hen
+       * Note: As crews.hockey.animals.bee.
+       */
+      hen: "Hen",
+      /**
+       * Horse
+       * Note: As crews.hockey.animals.bee.
+       */
+      horse: "Horse",
+      /**
+       * Hound
+       * Note: As crews.hockey.animals.bee.
+       */
+      hound: "Hound",
+      /**
+       * Ladybird
+       * Note: As crews.hockey.animals.bee.
+       */
+      ladybird: "Ladybird",
+      /**
+       * Octopus
+       * Note: As crews.hockey.animals.bee.
+       */
+      octopus: "Octopus",
+      /**
+       * Owl
+       * Note: As crews.hockey.animals.bee.
+       */
+      owl: "Owl",
+      /**
+       * Parrot
+       * Note: As crews.hockey.animals.bee.
+       */
+      parrot: "Parrot",
+      /**
+       * Peacock
+       * Note: As crews.hockey.animals.bee.
+       */
+      peacock: "Peacock",
+      /**
+       * Pelican
+       * Note: As crews.hockey.animals.bee.
+       */
+      pelican: "Pelican",
+      /**
+       * Penguin
+       * Note: As crews.hockey.animals.bee.
+       */
+      penguin: "Penguin",
+      /**
+       * Pig
+       * Note: As crews.hockey.animals.bee.
+       */
+      pig: "Pig",
+      /**
+       * Ram
+       * Note: As crews.hockey.animals.bee.
+       */
+      ram: "Ram",
+      /**
+       * Roadrunner
+       * Note: As crews.hockey.animals.bee.
+       */
+      roadrunner: "Roadrunner",
+      /**
+       * Snail
+       * Note: As crews.hockey.animals.bee.
+       */
+      snail: "Snail",
+      /**
+       * Squirrel
+       * Note: As crews.hockey.animals.bee.
+       */
+      squirrel: "Squirrel",
+      /**
+       * Tortoise
+       * Note: As crews.hockey.animals.bee.
+       */
+      tortoise: "Tortoise",
+      /**
+       * Whale
+       * Note: As crews.hockey.animals.bee.
+       */
+      whale: "Whale",
+      /**
+       * Zebra
+       * Note: As crews.hockey.animals.bee.
+       */
+      zebra: "Zebra",
+    },
+  },
   time: {
     /**
      * under a minute

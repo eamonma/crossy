@@ -32,6 +32,8 @@ export interface Sizes {
 /** The fastest it goes, in places a second, and the fastest an animal can still get up on it. */
 const FASTEST = 26;
 const GENTLE = 5;
+/** So fast in pixels a second it leaves its seat, and is not put back there. */
+const LEAVES = 420;
 /** Past the last puzzle by this much, the floor turns it back. */
 const PAST = 0.5;
 
@@ -52,6 +54,11 @@ export class Crystal {
   private last: Slab | null = null;
   /** Let go, and not yet come to rest. */
   private slidesOn = false;
+  /**
+   * What turns back one so large that has been flicked, in the place of the floor's own edge (hockey/). False where
+   * that edge is the floor's.
+   */
+  edge: (size: number) => boolean = () => false;
 
   constructor(
     private readonly world: World,
@@ -65,6 +72,10 @@ export class Crystal {
   get held(): boolean {
     return this.hand !== null;
   }
+  /** Nobody has it, and it goes nowhere. */
+  get still(): boolean {
+    return this.hand === null && this.goal === null && !this.slidesOn;
+  }
   /** It is on its way to a puzzle to take that up. */
   get sent(): boolean {
     return this.goal?.slab != null;
@@ -74,6 +85,21 @@ export class Crystal {
 
   leave(): void {
     this.home = false;
+  }
+  /** To a point of the floor, to lie there. */
+  goTo(x: number, y: number): void {
+    this.home = false;
+    this.slidesOn = false;
+    this.hand = null;
+    this.goal = { x, y, slab: null };
+  }
+  /** In its own place, with nothing seen of the way there. */
+  sitsDown(): void {
+    this.home = true;
+    this.hand = this.goal = null;
+    this.slidesOn = false;
+    this.grown = this.zv = 0;
+    this.isThere(0, 0);
   }
   /** To its own place, by itself. */
   goHome(): void {
@@ -117,7 +143,8 @@ export class Crystal {
   /** It is let go at this speed, in places a second, and slides on. */
   letGo(vx: number, vy: number, sizes: Sizes): void {
     this.hand = null;
-    if (this.atHome(sizes)) return this.tell({ what: "home" });
+    const goes = Math.hypot(vx, vy) * this.world.scale >= LEAVES;
+    if (this.atHome(sizes) && !goes) return this.tell({ what: "home" });
     this.slidesOn = true;
     this.vx = clamp(vx, -FASTEST, FASTEST);
     this.vy = clamp(vy, -FASTEST, FASTEST);
@@ -255,7 +282,7 @@ export class Crystal {
   /** The floor's edge turns it back, and so does the table. */
   private turnsBack(sizes: Sizes): void {
     const { world } = this;
-    const near = this.nearest();
+    const near = this.edge(this.size(sizes)) ? null : this.nearest();
     if (
       near !== null &&
       world.slabAt(this.x, this.y) === null &&

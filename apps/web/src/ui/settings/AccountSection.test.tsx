@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
+import { hockeyOf } from "../../crews/floor/hockey/keeps";
 import { deletingAccounts } from "../../identity";
 import { AccountSection } from "./AccountSection";
 
@@ -85,6 +86,17 @@ describe("deleting an account", () => {
       expect(deletingAccounts.has("bo")).toBe(false);
     },
   );
+
+  it("leaves nothing of air hockey in this browser, once it is deleted", async () => {
+    for (const [status, left] of [
+      [401, true],
+      [200, false],
+    ] as const) {
+      hockeyOf("ada").find();
+      await deleteWith(() => Promise.resolve(new Response(null, { status })));
+      expect(hockeyOf("ada").hasFound).toBe(left);
+    }
+  });
 
   it("asks with everything that goes, and what stays", () => {
     const { body } = Copy.settings.account.deleteConfirm;

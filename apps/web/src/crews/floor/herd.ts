@@ -122,7 +122,10 @@ export class Herd {
     const gone =
       home === null ||
       home.here < 0.5 ||
-      (animal.put !== null && this.bare(animal.x, animal.y));
+      (animal.put !== null &&
+        animal.post === null &&
+        !animal.led &&
+        this.bare(animal.x, animal.y));
     const there = gone ? 0 : 1;
     let busy = Math.abs(there - animal.here) > 0.01;
     animal.here = busy ? ease(animal.here, there, 12, dt) : there;
@@ -138,13 +141,16 @@ export class Herd {
     const spot = this.spots.get(home.number)!;
     let to = { x: home.x + spot.x, y: home.y + spot.y };
     if (animal.put !== null) to = animal.put;
-    to = this.offRaised(to);
+    to = animal.post ?? this.offRaised(to);
     if (arrives) {
-      Object.assign(animal, { ...newAnimal(animal.kind), ...to, home });
+      const { post, led, base } = animal;
+      Object.assign(animal, newAnimal(animal.kind), { post, led, base });
+      Object.assign(animal, { ...to, home });
       animal.here = 0.02;
       return true;
     }
-    if (this.rides === animal) return this.stand(animal, dt) || busy;
+    if (this.rides === animal || (animal.led && !animal.slides))
+      return this.stand(animal, dt) || busy;
     if (animal.slides) {
       this.slide(animal, dt, wide);
       busy = true;
@@ -317,4 +323,7 @@ const newAnimal = (kind: string): Animal => ({
   here: 0,
   put: null,
   slides: false,
+  post: null,
+  led: false,
+  base: 0,
 });
