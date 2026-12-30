@@ -7,6 +7,7 @@ import {
   BuildTracePlayer,
   GaveUp,
 } from "./buildTrace";
+import { BuildHistory } from "./buildHistory";
 import {
   readGrid,
   soundPattern,
@@ -51,6 +52,29 @@ const run = (
   while (!job.done) said.push(...job.step(slice));
   return { said, result: said.at(-1) as BuildResult };
 };
+
+/** A grid with nothing in it but these: words by row, column and direction, and black squares. */
+const drawn = (
+  size: number,
+  words: readonly (readonly [string, number, number, "across" | "down"])[],
+  black: readonly (readonly [number, number])[] = [],
+): string[] => {
+  const squares = Array<string>(size * size).fill(".");
+  for (const [word, row, col, dir] of words)
+    [...word].forEach((v, k) => {
+      const at = dir === "across" ? [row, col + k] : [row + k, col];
+      squares[at[0]! * size + at[1]!] = v;
+    });
+  for (const [r, c] of black) squares[r * size + c] = "#";
+  return toRows(squares, size);
+};
+/** Every fixed square of `pattern` is as it was in `rows`. */
+const keeps = (rows: readonly string[], pattern: readonly string[]) =>
+  pattern.forEach((row, r) =>
+    [...row].forEach((v, c) => {
+      if (v !== ".") expect(rows[r]![c], `${r},${c}`).toBe(v);
+    }),
+  );
 
 const THEME = ["BRISTOL", "GNOCCHI", "MARGO", "OSCAR"];
 const SYMMETRIES = [
@@ -210,6 +234,249 @@ describe("buildAround", () => {
     expect(result.ms).toBeLessThan(15_000);
   });
 
+  describe("a grid that is part made", () => {
+    const LONG = ["EARLYBIRD", "CIRCADIANRHYTHM", "NIGHTOWLS"];
+    const inRows = drawn(
+      15,
+      [
+        ["EARLYBIRD", 3, 0, "across"],
+        ["CIRCADIANRHYTHM", 7, 0, "across"],
+        ["NIGHTOWLS", 11, 6, "across"],
+      ],
+      [
+        [3, 9],
+        [11, 5],
+      ],
+    );
+
+    test("keeps every fixed square, whatever the seed", () => {
+      for (const seed of [1, 2, 3]) {
+        const { result } = run(lexicon, {
+          size: 15,
+          pattern: inRows,
+          budgetMs: 30_000,
+          seed,
+        });
+        expect(result).toMatchObject({ ending: "filled", places: [] });
+        expect(result.fixed).toBe(35);
+        expect(result).not.toHaveProperty("blockedBy");
+        keeps(result.pattern!, inRows);
+        const words = readGrid(result.pattern!).slots.map((s) => s.letters);
+        expect(words).toEqual(expect.arrayContaining(LONG));
+        expect(new Set(words).size).toBe(words.length);
+      }
+    });
+
+    test.each(SYMMETRIES)(
+      "has its symmetry made up, and theme entries that are not in it found places: %s",
+      (symmetry) => {
+        const pattern = drawn(11, [["OSCAR", 0, 0, "across"]], [[0, 5]]);
+        const { result } = run(lexicon, {
+          size: 11,
+          pattern,
+          themeEntries: ["EARLYBIRD"],
+          symmetry,
+          budgetMs: 30_000,
+        });
+        expect(result.ending).toBe("filled");
+        keeps(result.pattern!, pattern);
+        const { squares, slots } = readGrid(result.pattern!);
+        squares.forEach((v, i) => {
+          for (const p of withPartners(i, 11, 11, symmetry))
+            expect(squares[p] === "#").toBe(v === "#");
+        });
+        const { dir, row, col } = result.places![0]!;
+        expect(
+          slots.find((s) => s.dir === dir && s.row === row && s.col === col)
+            ?.letters,
+        ).toBe("EARLYBIRD");
+      },
+      20_000,
+    );
+
+    test("letters that are no word yet become part of one", () => {
+      const pattern = drawn(9, [
+        ["QU", 2, 3, "across"],
+        ["Z", 6, 6, "down"],
+      ]);
+      const { result } = run(lexicon, { pattern, themeEntries: ["BRISTOL"] });
+      expect(result.ending).toBe("filled");
+      keeps(result.pattern!, pattern);
+      for (const { letters } of readGrid(result.pattern!).slots)
+        if (letters !== "BRISTOL") expect(lexicon.has(letters)).toBe(true);
+    });
+
+    test("a fixed word may be any letters, but only once its ends are closed", () => {
+      const asked = { symmetry: "none", budgetMs: 30_000 } as const;
+      const { result } = run(lexicon, {
+        ...asked,
+        size: 5,
+        pattern: drawn(5, [["OOXTZ", 2, 0, "across"]]),
+      });
+      expect(lexicon.has("OOXTZ")).toBe(false);
+      expect(result.pattern![2]).toBe("OOXTZ");
+      // With room after it, it would have to be the start of a word.
+      const pattern = drawn(9, [["OOXTZ", 2, 0, "across"]]);
+      expect(run(lexicon, { ...asked, pattern }).result).toMatchObject({
+        ending: "cannotBeFilled",
+        blockedBy: "fixedSquares",
+      });
+    });
+
+    test("with nothing in it, a seed gives the grid it always gave", () => {
+      for (const size of [9, 15]) {
+        const asked = { size, themeEntries: THEME, budgetMs: 20_000 };
+        const { result } = run(lexicon, asked);
+        const pattern = drawn(size, []);
+        expect(run(lexicon, { ...asked, pattern }).result).toEqual(result);
+      }
+    });
+
+    test("more black squares than are allowed may be fixed, and what they need", () => {
+      const { result: full } = run(lexicon, { size: 9, seed: 4 });
+      const pattern = full.pattern!.map((row) => row.replace(/[A-Z]/g, "."));
+      const { result } = run(lexicon, { pattern, maxBlackSquares: 2 });
+      expect(result.ending).toBe("filled");
+      keeps(result.pattern!, pattern);
+    });
+
+    test("nothing fixed is moved to find a grid: it is said to be in the way", () => {
+      // Turned halfway round, the black square after EARLYBIRD is a letter of NIGHTOWLS.
+      const pattern = drawn(
+        15,
+        [
+          ["EARLYBIRD", 3, 0, "across"],
+          ["NIGHTOWLS", 11, 3, "across"],
+        ],
+        [
+          [3, 9],
+          [11, 2],
+          [11, 12],
+        ],
+      );
+      const asked = { size: 15, pattern, budgetMs: 30_000 };
+      for (const themeEntries of [[], ["CIRCADIANRHYTHM"]]) {
+        const { result } = run(lexicon, {
+          ...asked,
+          themeEntries,
+          otherSymmetries: ["leftRight", "none"],
+        });
+        expect(result).toMatchObject({
+          ending: "cannotBeFilled",
+          pattern: null,
+          places: null,
+          blockedBy: "fixedSquares",
+          ...(themeEntries.length === 0 && { fitsWith: "none" }),
+        });
+        expect(result.ms).toBeLessThan(10_000);
+      }
+      // The other symmetry was looked at with the same squares fixed.
+      const { result: there } = run(lexicon, { ...asked, symmetry: "none" });
+      expect(there.ending).toBe("filled");
+      keeps(there.pattern!, pattern);
+    });
+
+    test("black squares that no grid holds are named by themselves", () => {
+      // The top row of three is cut off from the rest, and neither side may go black.
+      const wall = Array.from({ length: 9 }, (_, c) => [4, c] as const);
+      const { result } = run(lexicon, {
+        pattern: drawn(9, [["CAT", 0, 0, "across"]], wall),
+        budgetMs: 30_000,
+      });
+      expect(result).toMatchObject({
+        ending: "cannotBeFilled",
+        blockedBy: "blackSquares",
+      });
+    });
+
+    test("fixed squares that leave a grid are not blamed for theme entries that won't go in", () => {
+      const { result } = run(lexicon, {
+        size: 5,
+        pattern: drawn(5, [["PIANO", 0, 0, "across"]]),
+        themeEntries: ["OCEAN", "TULIP", "RIVER", "HONEY", "CLOUD"],
+        budgetMs: 30_000,
+      });
+      expect(result.ending).toBe("cannotBeFilled");
+      expect(result).not.toHaveProperty("blockedBy");
+    });
+
+    test("running out of time proves nothing against them", () => {
+      const { result } = run(lexicon, {
+        size: 15,
+        pattern: inRows,
+        minScore: 90,
+        budgetMs: 300,
+      });
+      expect(result).toMatchObject({ ending: "ranOutOfTime", fixed: 35 });
+      expect(result).not.toHaveProperty("blockedBy");
+    });
+
+    test("must be as large as asked, and spelled one letter a square", () => {
+      for (const pattern of [["..."], drawn(9, [["9", 0, 0, "across"]])])
+        expect(() => run(lexicon, { pattern })).toThrow();
+      const pattern = drawn(9, [["A", 0, 0, "across"]]);
+      expect(() => run(lexicon, { pattern, rebus: [[0, "AB"]] })).toThrow();
+      const { result } = run(lexicon, { pattern, rebus: [], locked: [0] });
+      expect(result.ending).toBe("filled");
+    });
+
+    test("may have free squares that must stay open", () => {
+      const { result: before } = run(lexicon, { themeEntries: THEME });
+      const black = [...before.pattern!.join("")].flatMap((v, q) =>
+        v === "#" ? [q] : [],
+      );
+      const open = black.slice(0, 2);
+      const asked = { themeEntries: THEME.slice(0, 2), open };
+      const { result } = run(lexicon, asked);
+      expect(result).toMatchObject({ ending: "filled", fixed: 2 });
+      for (const q of open)
+        expect(result.pattern!.join("")[q]).toMatch(/[A-Z]/);
+      // The black square that ends a word may not go on one.
+      const pattern = drawn(9, [["OSCAR", 0, 0, "across"]], [[0, 5]]);
+      expect(run(lexicon, { pattern, open: [75] }).result).toMatchObject({
+        ending: "cannotBeFilled",
+        blockedBy: "fixedSquares",
+      });
+      expect(() => run(lexicon, { open: [81] })).toThrow();
+    });
+
+    test("stands still while a trace of the build is played", () => {
+      const pattern = drawn(
+        15,
+        [["EARLYBIRD", 3, 0, "across"]],
+        [
+          [3, 9],
+          [11, 5],
+        ],
+      );
+      const { said, result } = run(lexicon, {
+        size: 15,
+        pattern,
+        themeEntries: ["NIGHTOWLS"],
+        budgetMs: 30_000,
+        trace: true,
+      });
+      expect(result.ending).toBe("filled");
+      const chunks = said.map(({ trace }) => trace!);
+      expect(chunks[0]!.open!.pattern).toEqual(pattern);
+      const player = new BuildTracePlayer(chunks[0]!.open!);
+      const still = () => {
+        expect([player.black[54], player.black[170]]).toEqual([1, 1]);
+        for (let q = 45; q < 54; q++) expect(player.black[q]).toBe(0);
+      };
+      still();
+      for (const { records } of chunks)
+        for (let i = 0; i < records.length; still())
+          i = player.apply(records, i);
+      expect(player.chosen).toBe(true);
+      const history = new BuildHistory(chunks);
+      expect(history.stateAfter(0).blacks).toBe(2);
+      const ends = history.stateAfter(history.steps);
+      expect([...ends.black]).toEqual([...player.black]);
+      expect(ends.blacks).toBe(player.black.reduce((a, b) => a + b, 0));
+    });
+  });
+
   test("an excluded word is not used, though a theme entry may be one", () => {
     const first = run(lexicon, { themeEntries: ["ONION"], size: 5 }).result;
     const used = readGrid(first.pattern!)
@@ -274,7 +541,13 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
     if (soundPattern(squares, n, n, { min: 3, uncheckedAllowed: false }))
       patterns.push(toRows(squares, n));
   }
-  const possible = (theme: string[], most: number, symmetry: Symmetry) =>
+  const possible = (
+    theme: string[],
+    most: number,
+    symmetry: Symmetry,
+    fixed: string[],
+    open: readonly number[],
+  ) =>
     patterns.some((rows) => {
       const { squares, slots } = readGrid(rows);
       if (squares.filter((v) => v === "#").length > most) return false;
@@ -283,7 +556,12 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
           (p) => (squares[p] === "#") === (v === "#"),
         ),
       );
-      if (!matches) return false;
+      if (!matches || open.some((q) => squares[q] === "#")) return false;
+      const begun = squares.map((v, i) => {
+        const f = fixed[i]!;
+        return f === "." ? v : (f === "#") === (v === "#") ? f : null;
+      });
+      if (begun.includes(null)) return false;
       const seat = (k: number, held: string[], used: number[]): boolean => {
         if (k === theme.length) {
           const { problem } = setUp(
@@ -310,34 +588,57 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
           return fits && seat(k + 1, next, [...used, s.id]);
         });
       };
-      return seat(0, squares, []);
+      return seat(0, begun as string[], []);
     });
   const rand = mulberry(7);
   const seen = { filled: 0, cannotBeFilled: 0 };
+  const held = { filled: 0, cannotBeFilled: 0 };
+  const empty = Array<string>(n * n).fill(".");
   for (let t = 0; t < 120; t++) {
     const theme = new Set<string>();
     while (theme.size < 1 + (t % 2))
       theme.add(words[Math.floor(rand() * words.length)]!);
     const most = [4, 6, 7, 16][Math.floor(rand() * 4)]!;
     const symmetry = SYMMETRIES[t % SYMMETRIES.length]!;
-    const { result } = run(
-      lex,
-      {
-        size: n,
-        themeEntries: [...theme],
-        maxBlackSquares: most,
-        symmetry,
-        budgetMs: 1e6,
-        minScore: 0,
-      },
-      { slice: 1e6 },
-    );
-    const label = `${[...theme]} within ${most}, ${symmetry}`;
-    expect(result.ending, label).toBe(
-      possible([...theme], most, symmetry) ? "filled" : "cannotBeFilled",
-    );
-    seen[result.ending as "filled"]++;
+    const agrees = (fixed: string[], open: readonly number[] = []) => {
+      const { result } = run(
+        lex,
+        {
+          size: n,
+          themeEntries: [...theme],
+          ...(fixed !== empty && { pattern: toRows(fixed, n), open }),
+          maxBlackSquares: most,
+          symmetry,
+          budgetMs: 1e6,
+          minScore: 0,
+        },
+        { slice: 1e6 },
+      );
+      const label = `${[...theme]} within ${most}, ${symmetry}, ${toRows(fixed, n)}, open ${open}`;
+      expect(result.ending, label).toBe(
+        possible([...theme], most, symmetry, fixed, open)
+          ? "filled"
+          : "cannotBeFilled",
+      );
+      if (result.pattern) keeps(result.pattern, toRows(fixed, n));
+      (fixed === empty ? seen : held)[result.ending as "filled"]++;
+      return result.pattern;
+    };
+    const grid = agrees(empty);
+    if (!grid) continue;
+    // Parts of that grid are fixed, and then parts of it with one square changed.
+    for (let k = 0; k < 6; k++) {
+      const part = [...grid.join("")].map((v) => (rand() < 0.4 ? v : "."));
+      // Only what is within the limit: more than that raises it.
+      agrees(part);
+      const at = Math.floor(rand() * part.length);
+      agrees(part, [at]);
+      if (part[at] !== "#") part[at] = "AEST"[Math.floor(rand() * 4)]!;
+      agrees(part);
+    }
   }
+  expect(held.filled).toBeGreaterThan(20);
+  expect(held.cannotBeFilled).toBeGreaterThan(5);
   expect(seen.filled).toBeGreaterThan(3);
   expect(seen.cannotBeFilled).toBeGreaterThan(3);
 });

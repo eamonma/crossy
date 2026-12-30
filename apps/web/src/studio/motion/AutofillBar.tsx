@@ -95,8 +95,12 @@ export function AutofillBar({
         </Button>
       </>
     );
-  } else if (mode === "arriving" && showing.show === "first") {
-    const label = arriving(showing);
+  } else if (
+    mode === "arriving" &&
+    showing.show === "first" &&
+    run.status !== "idle"
+  ) {
+    const label = arriving(showing, run);
     spoken = label;
     body = (
       <>
@@ -235,27 +239,44 @@ function modeOf(
   return over || elsewhere ? "none" : "ended";
 }
 
+/** Every theme entry was in the grid already, so none is being placed. */
+function placesNone({ trace }: Pick<EndedRun, "trace">): boolean {
+  const open = trace.chunks[0]?.open;
+  return (
+    open !== undefined &&
+    "themeEntries" in open &&
+    open.themeEntries.length === 0
+  );
+}
+
 function working(
   run: Extract<RunState, { status: "working" }>,
 ): [string, string] {
   const { filled, entries, arrangements } = run.progress;
   if (run.kind === "build")
-    return [
-      words.bar.placing,
-      arrangements > 0 ? words.bar.tried({ count: arrangements }) : "",
-    ];
+    return placesNone(run)
+      ? [Copy.studioFill.build.progress, ""]
+      : [
+          words.bar.placing,
+          arrangements > 0 ? words.bar.tried({ count: arrangements }) : "",
+        ];
   return [
     Copy.studioFill.progress.label,
     entries > 0 ? Copy.studioFill.progress.count({ filled, entries }) : "",
   ];
 }
 
-function arriving({ stage }: Extract<Showing, { show: "first" }>): string {
+function arriving(
+  { stage }: Extract<Showing, { show: "first" }>,
+  run: Pick<EndedRun, "trace">,
+): string {
   switch (stage) {
     case "waiting":
     case "trying":
     case "placing":
-      return words.bar.placing;
+      return placesNone(run)
+        ? Copy.studioFill.build.progress
+        : words.bar.placing;
     case "blackSquares":
       return words.bar.blackSquares;
     default:

@@ -135,7 +135,7 @@ describe("a step of a fill, explained", () => {
     const job = new BuildJob(
       lex,
       {
-        ...asked([], 50),
+        ...asked(Array<string>(11).fill(".".repeat(11)), 50),
         size: 11,
         themeEntries,
         symmetry: "rotational",

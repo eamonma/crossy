@@ -52,10 +52,13 @@ export class Run {
     {
       own = new Map(),
       area = null,
+      theme = [],
     }: {
-      /** The maker's own letters, for a fill of a grid that had some. */
+      /** The maker's own letters, for a grid that had some. */
       own?: ReadonlyMap<number, string>;
       area?: readonly number[] | null;
+      /** Those of them that are in theme entries. */
+      theme?: readonly number[];
     } = {},
   ) {
     const first = chunks[0];
@@ -68,6 +71,7 @@ export class Run {
       : null;
     this.fill = fill[0]?.open === undefined ? null : new TraceHistory(fill);
     this.own = own;
+    this.theme = theme;
     this.lead = this.build?.steps ?? 0;
     this.steps = this.lead + (this.fill?.steps ?? 0);
     const slots = this.fill?.open.slots ?? [];
@@ -85,6 +89,7 @@ export class Run {
     );
   }
   readonly own: ReadonlyMap<number, string>;
+  readonly theme: readonly number[];
 
   isBuild(step: number): boolean {
     return this.build !== null && step < this.lead;

@@ -34,6 +34,21 @@ describe("the steps of a run, as a list", () => {
     expect(head.at(-1)).toBe("Every entry is filled.");
   });
 
+  it("says nothing of theme entries when it placed none", () => {
+    const log = new StepLog();
+    log.read({
+      chunks: [
+        {
+          open: { size: 3, themeEntries: [], pattern: ["CAT", "...", "..."] },
+          records: Int32Array.from([1, 5, 6, 1, -1, -1, 1, 4, 1, 0, 8, 5, 8]),
+        },
+      ],
+    });
+    const { head } = log.lines(100);
+    expect(head).toContain("This grid pattern works.");
+    expect(head.join(" ")).not.toContain("theme entries");
+  });
+
   it("goes on from where it had read to", () => {
     const all = recordedRun("twentyOne").chunks.map(({ chunk }) => chunk);
     const log = new StepLog();

@@ -14,7 +14,8 @@
     "words:exclude": "tsx scripts/exclusions.ts",
     "words:crude": "tsx scripts/exclusions.ts crude",
     "measure": "tsx scripts/measure.ts",
-    "measure:build": "tsx scripts/measureBuild.ts"
+    "measure:build": "tsx scripts/measureBuild.ts",
+    "measure:fixed": "tsx scripts/measureFixed.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
