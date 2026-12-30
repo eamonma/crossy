@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createMockIdentity } from "../../identity";
 import type { MockIdentityOptions } from "../../identity/mockAdapter";
 import { createDeletingAccounts } from "../../identity/deletingAccount";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 import type { Moment } from "../contracts";
 import { createSessionSource } from "./session";
 

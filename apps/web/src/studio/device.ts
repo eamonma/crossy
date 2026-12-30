@@ -20,8 +20,7 @@ import { pageMoments } from "../net/moments";
 import { createSessionSource } from "./account/session";
 import { createPressStore } from "./publishing/pressStore";
 import { createDeviceRepository } from "./storage/deviceRepository";
-import { createIgnoredWarnings } from "./storage/ignoredWarnings";
-import { createOwnWords } from "./storage/ownWords";
+import { createIgnoredWarnings, createOwnWords } from "@crossy/studio-desk";
 import { createPreferenceStore } from "./storage/preferences";
 import { createTabChannel } from "./storage/changes";
 import type { TabChannel } from "./storage/changes";
@@ -87,6 +86,7 @@ export function createStudioDevice(server?: StudioServer): StudioDevice {
       preferences: createPreferenceStore(storage),
       ownWords: createOwnWords(storage),
       ignored: createIgnoredWarnings(storage),
+      newId,
     },
     channel,
     locks,

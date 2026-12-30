@@ -6,11 +6,11 @@ import type { BuildTraceChunk, TraceChunk, TraceLog } from "../../contracts";
 import {
   BuildCode,
   BuildHistory,
-  copyState,
   TraceCode,
   TraceHistory,
-} from "../../fill/players";
-import type { BuildState, TraceState } from "../../fill/players";
+  copyState,
+} from "@crossy/studio-desk";
+import type { BuildState, TraceState } from "@crossy/studio-desk";
 
 /** `step` counts from the start of the run and `at` from the start of its part. Both are -1 before
  * the first step, where `before` and `after` are the same. */

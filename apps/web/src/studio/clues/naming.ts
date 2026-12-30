@@ -7,7 +7,7 @@ import type { KeyboardEvent, RefObject } from "react";
 import { asksForEntry, placeKey, printedName } from "@crossy/clues";
 import type { EntryView } from "@crossy/clues";
 import { useSource } from "../../grid/source";
-import type { EntryAsk } from "../board";
+import type { EntryAsk } from "@crossy/studio-desk";
 import type { ClueFieldHandle } from "./ClueField";
 
 export interface Naming {

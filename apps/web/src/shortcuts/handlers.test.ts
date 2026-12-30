@@ -198,7 +198,7 @@ const HANDLERS: Record<string, Entry> = {
   },
   "studio/board/StudioBoard.tsx": {
     widget:
-      "The Studio's grid (studio/board/keys.ts). This list is what a solver sees, and nothing here may name the Studio, so the Studio lists its own keys.",
+      "The Studio's grid (packages/studio-desk). This list is what a solver sees, and nothing here may name the Studio, so the Studio lists its own keys.",
   },
   "studio/editor/Editor.tsx": {
     widget:

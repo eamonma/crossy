@@ -52,7 +52,7 @@ import { dragLine, rangeOf, solve } from "../layout/solve";
 import { standInFor } from "../layout/standIn";
 import type { Desk, Landed, Line, Rect } from "../layout/solve";
 import { Notice } from "../Notice";
-import type { NoticeLine, NoticeMessage } from "../Notice";
+import type { Says } from "@crossy/studio-desk";
 import { BOOK, PANELS, panelTitle } from "../panels";
 import { CellChrome } from "./CellChrome";
 import { MoveWithKeys } from "./MoveWithKeys";
@@ -90,8 +90,7 @@ export interface WorkspaceProps {
   /** Say something to a screen reader. */
   say: (text: string) => void;
   /** What is said at the foot of the grid. */
-  notices: NoticeLine;
-  standing: NoticeMessage | null;
+  says: Says;
   onClosed: (panel: PanelId) => void;
   /** What the grid also shows, and who opens its menu. */
   board: Omit<StudioBoardProps, "studio" | "services" | "form">;
@@ -695,8 +694,7 @@ export function Workspace(props: WorkspaceProps) {
       {room !== null && props.over(held?.front ?? null)}
 
       <Notice
-        notices={props.notices}
-        standing={props.standing}
+        says={props.says}
         under={phone ? "tabs" : "grid"}
         waits={moving !== null && moving.pointer === null}
         low={(rects.get("grid")?.h ?? Infinity) < ROOM_KEPT}

@@ -1,0 +1,90 @@
+[
+  {
+    "name": "Clearing an entry whose letters are all in crossing entries does nothing, and says why",
+    "given": { "grid": ["CAT", "ORE", "WET"], "cursor": 3 },
+    "script": [
+      {
+        "press": { "do": "command", "id": "fill.clearEntryKeep" },
+        "then": {
+          "pressed": {
+            "changed": false,
+            "refused": "Crossing entries use every letter"
+          },
+          "grid": ["CAT", "ORE", "WET"],
+          "says": [
+            { "kind": "refusal", "text": "Crossing entries use every letter" }
+          ],
+          "commands": {
+            "fill.clearEntryKeep": {
+              "reason": "Crossing entries use every letter"
+            },
+            "fill.clearEntry": { "reason": null }
+          }
+        }
+      },
+      {
+        "press": { "do": "command", "id": "fill.clearEntry" },
+        "then": { "grid": ["CAT", "...", "WET"], "says": [] }
+      }
+    ]
+  },
+  {
+    "name": "A locked letter says why it does not change, and the cursor stays on it",
+    "given": {
+      "grid": ["CAT", "...", "..."],
+      "squares": { "0": { "locked": true } },
+      "cursor": 0
+    },
+    "script": [
+      {
+        "press": { "do": "key", "key": "B" },
+        "then": {
+          "pressed": { "changed": false, "refused": "That square is locked." },
+          "grid": ["CAT", "...", "..."],
+          "place": { "cursor": 0 },
+          "says": [
+            {
+              "kind": "refusal",
+              "text": "That square is locked.",
+              "way": "Unlock"
+            }
+          ]
+        }
+      },
+      {
+        "press": { "do": "key", "key": "Backspace" },
+        "then": {
+          "place": { "cursor": 0 },
+          "says": [{ "kind": "refusal", "text": "That square is locked." }]
+        }
+      },
+      { "way": "Unlock", "then": { "says": [], "puzzle": { "locked": [] } } },
+      {
+        "press": { "do": "key", "key": "B" },
+        "then": { "grid": ["BAT", "...", "..."], "place": { "cursor": 1 } }
+      }
+    ]
+  },
+  {
+    "name": "A refusal goes at the next press, whatever that is",
+    "given": { "grid": ["#AT", "...", "..."], "cursor": 0 },
+    "script": [
+      {
+        "press": { "do": "key", "key": "B" },
+        "then": {
+          "says": [
+            {
+              "kind": "refusal",
+              "text": "That square is black.",
+              "way": "Remove black square"
+            }
+          ]
+        }
+      },
+      {
+        "press": { "do": "square", "square": 4 },
+        "then": { "says": [], "place": { "cursor": 4 } }
+      }
+    ]
+  }
+]

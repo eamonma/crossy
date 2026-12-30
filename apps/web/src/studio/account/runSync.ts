@@ -10,7 +10,7 @@ import type {
   SyncNotice,
   SyncRecord,
 } from "../contracts";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 import { allSaved, dueAt, recordOf, start, statusOf, step } from "./sync";
 import type { Answer, Call, SyncEvent } from "./sync";
 

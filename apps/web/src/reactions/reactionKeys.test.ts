@@ -1,4 +1,4 @@
-// The reaction keyboard map as pure transforms (Wave 7.3), the sibling of input/actions.test.ts.
+// The reaction keyboard map as pure transforms (Wave 7.3), the sibling of actions.test.ts of @crossy/typing.
 // Each case pins one rule the spec or the owner rulings (2026-07-14) fix for the `/` leader HUD,
 // the direct keys, and the captured-key hold behavior. Wave 8.4: the reducer takes the sender's
 // resolved personal set, so the suite runs against the resolved defaults (🔥 on w/!, 🤔 on e/?)

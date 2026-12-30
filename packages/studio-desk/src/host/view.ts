@@ -1,0 +1,287 @@
+// An open puzzle as an app draws it: lists and words, worked out from the desk part by part.
+import { numberLookup, plainText, shownClue, warningId } from "@crossy/clues";
+import type { ClueWarning } from "@crossy/clues";
+import type { Warning } from "@crossy/studio";
+import { fitWords } from "../fill/fits";
+import { fixText, noteOf } from "../fill/wording";
+import { otherWords, wordsLeft } from "../autofill/entries";
+import { themeEntriesOf } from "../autofill/request";
+import { countStates, cluesHeading, statesOf } from "../clues/order";
+import { warningTarget, warningText } from "../clues/warningText";
+import type {
+  AutofillSession,
+  EntryView,
+  FixesState,
+  PuzzleView,
+  StudioState,
+  Survey,
+} from "../contracts";
+import { nameOf, namer, tagOf } from "../names";
+import {
+  adviceFor,
+  errorLine,
+  findingsOf,
+  isWrong,
+  nameOfWarning,
+  placesOf,
+  warningLine,
+} from "../panels/findings";
+import { costWords, fixCost } from "../panels/fixCost";
+import { stepsLeft } from "../panels/steps";
+import { Copy } from "@crossy/copy/studio";
+
+/** The warnings about the pattern alone. They change with the pattern, and typing must cost little. */
+const PATTERN: ReadonlySet<Warning["code"]> = new Set([
+  "ENTRY_TOO_SHORT",
+  "NOT_CONNECTED",
+  "SQUARE_UNCHECKED",
+  "TOO_MANY_WORDS",
+  "NOT_SYMMETRIC",
+] as const);
+
+const letterCount = (bits: number): number => {
+  let count = 0;
+  for (let rest = bits; rest !== 0; rest &= rest - 1) count += 1;
+  return count;
+};
+
+/** A clue the answer had when it was spelled another way, offered here. */
+function offerOf(
+  { answers }: StudioState["document"],
+  { entries }: PuzzleView,
+  entry: EntryView,
+): { letters: string; text: string } | null {
+  if (entry.letters === null || entry.clue !== null) return null;
+  for (const letters of entry.offers) {
+    const clue = shownClue(answers[letters]);
+    if (clue !== null)
+      return { letters, text: plainText(clue.parts, numberLookup(entries)) };
+  }
+  return null;
+}
+
+export function puzzleView({
+  document,
+  view,
+  editable,
+  id,
+}: StudioState): object {
+  const { slices, entries, numbers } = view;
+  const { pattern, shape } = slices;
+  const record = (letters: string) => document.answers[letters]!;
+  return {
+    id,
+    editable,
+    cols: shape.cols,
+    rows: shape.rows,
+    blocks: [...pattern.blocks],
+    voids: [...(pattern.voids ?? [])],
+    suggestedBlocks: [...slices.suggestedBlocks],
+    letters: Array.from(
+      { length: shape.cols * shape.rows },
+      (_, square) => slices.letters.get(square) ?? "",
+    ),
+    suggested: [...slices.suggested],
+    circled: [...slices.circled],
+    shaded: [...slices.shaded],
+    locked: [
+      ...slices.loneLocks,
+      ...new Set(slices.lockedEntries.flatMap(({ squares }) => squares)),
+    ],
+    theme: [...slices.themeSquares],
+    entries: entries.map((entry) => ({
+      dir: entry.dir,
+      row: entry.row,
+      col: entry.col,
+      number: entry.number,
+      name: nameOf(entry),
+      tag: tagOf(entry),
+      squares: entry.squares,
+      letters: entry.letters,
+      pattern: entry.pattern,
+      crossings: entry.crossings,
+      locked: entry.locked,
+      themeEntry: entry.themeEntry,
+      revealer: entry.revealer,
+      clue: entry.clue,
+      offer: offerOf(document, view, entry),
+    })),
+    themeEntries: themeEntriesOf(document).map((letters) => ({
+      letters,
+      written: record(letters).answer ?? letters,
+      revealer: record(letters).revealer === true,
+      required: record(letters).required !== false,
+      /** Its place among the entries, or null when it is not in the grid. */
+      entry: orNull(entries.findIndex((entry) => entry.letters === letters)),
+      tooLong: letters.length > Math.max(shape.cols, shape.rows),
+    })),
+    left: stepsLeft(document, view, findingsOf(document, view)),
+    numbers,
+    title: document.meta.title,
+    byline: document.meta.byline,
+    rules: document.rules,
+    minScore: document.autofill.minScore,
+    excluded: document.autofill.excluded,
+    pattern: findingsOf(document, view)
+      .warnings.filter(({ code }) => PATTERN.has(code))
+      .map((warning) => ({
+        code: warning.code,
+        text: warningLine(warning),
+        squares: [
+          ...(warning.squares ?? []),
+          ...(warning.entries ?? []).flatMap(
+            (place) =>
+              entries.find(
+                (e) =>
+                  e.dir === place.dir &&
+                  e.row === place.row &&
+                  e.col === place.col,
+              )?.squares ?? [],
+          ),
+        ],
+      })),
+  };
+}
+const orNull = (index: number): number | null => (index < 0 ? null : index);
+
+/** What the filler knows of the grid. Null until it knows, and while the grid has moved on. */
+export function surveyView(
+  survey: Survey | null,
+  view: PuzzleView,
+): object | null {
+  if (survey === null) return null;
+  const words = new Map(
+    wordsLeft(survey, view).map(({ entry, words }) => [entry, words]),
+  );
+  return {
+    fillable: survey.fillable,
+    /** By entry: the words left for one that is not filled. */
+    words: view.entries.map((entry) => words.get(entry) ?? null),
+    /** By square: how many letters still fit. */
+    letters: survey.letters.map(letterCount),
+  };
+}
+
+const { fixes: fixWords } = Copy.studioWords.fill;
+export const fixesView = (
+  { status, list }: FixesState,
+  { document, view }: StudioState,
+): object => ({
+  status,
+  list: list.map((fix) => ({
+    text: fixText(
+      fix,
+      namer(view),
+      (square) => view.slices.letters.get(square) ?? "",
+    ),
+    cost: costWords(fixCost(fix, view, document)),
+    squares: fix.squares,
+    works: fix.works,
+  })),
+  says:
+    status === "looking"
+      ? fixWords.looking
+      : status === "done" && list.length === 0
+        ? fixWords.none
+        : null,
+});
+
+export function wordsView(
+  entry: EntryView,
+  autofill: AutofillSession,
+  survey: Survey | null,
+  view: PuzzleView,
+): object {
+  const words = autofill.words.read();
+  const rank = { yes: 0, notSure: 1, no: 2 };
+  const nameEntry = namer(view, tagOf);
+  return {
+    entry: view.entries.indexOf(entry),
+    status: words.status,
+    behind: words.behind,
+    ...fitWords(entry, survey, words, view),
+    // What works first, then what might, then what does not. Each group keeps its order.
+    list: words.list
+      .filter(({ word }) => word !== entry.letters)
+      .map((word, at) => ({ word, at }))
+      .sort((a, b) => rank[a.word.works] - rank[b.word.works] || a.at - b.at)
+      .map(({ word }) => ({
+        word: word.word,
+        score: word.score,
+        works: word.works,
+        note: noteOf(word, nameEntry),
+      })),
+  };
+}
+/** What an entry's words are asked with: for one that has a word, as if it were empty. */
+export const withoutOf = (
+  view: PuzzleView,
+  entry: EntryView,
+): readonly number[] | undefined =>
+  entry.letters === null ? undefined : otherWords(view, entry).without;
+
+export function reviewView(
+  { document, view }: StudioState,
+  ignored: ReadonlySet<string>,
+  clueWarnings: readonly (readonly ClueWarning[])[],
+): object {
+  const { errors, warnings } = findingsOf(document, view);
+  const { problems } = Copy.studioWords;
+  const count = clueWarnings.filter((list) => list.length > 0).length;
+  return {
+    ready: errors.length === 0,
+    heading: errors.length === 0 ? problems.ready : problems.notReady,
+    toDo:
+      errors.length === 0 ? null : problems.toDoFirst({ count: errors.length }),
+    /** What is wrong, then what is not done yet, then warnings. */
+    list: [
+      ...errors.filter(isWrong),
+      ...errors.filter((error) => !isWrong(error)),
+    ]
+      .map((error) => ({
+        id: error.code as string,
+        kind: isWrong(error) ? "error" : "toFinish",
+        text: errorLine(error),
+        advice: adviceFor(error) ?? null,
+        places: placesOf(error, view),
+        ignored: false,
+      }))
+      .concat(
+        warnings.map((warning) => ({
+          id: nameOfWarning(warning),
+          kind: "warning",
+          text: warningLine(warning),
+          advice: null,
+          places: placesOf(warning, view),
+          ignored: ignored.has(nameOfWarning(warning)),
+        })),
+      ),
+    clues: count === 0 ? null : problems.warning.clues({ count }),
+  };
+}
+
+export function cluesView(
+  { document, view }: StudioState,
+  warnings: readonly (readonly ClueWarning[])[],
+): object {
+  const { entries } = view;
+  const states = statesOf(
+    entries,
+    document.answers,
+    (i) => warnings[i]?.length ?? 0,
+  );
+  const counts = countStates(states);
+  return {
+    heading: cluesHeading(counts),
+    counts,
+    states,
+    warnings: entries.map((_, i) =>
+      (warnings[i] ?? []).map((warning) => ({
+        id: warningId(warning),
+        text: warningText(warning, entries),
+        /** The entry it is also about. */
+        entry: warningTarget(warning),
+      })),
+    ),
+  };
+}

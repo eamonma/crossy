@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useSource } from "../../../grid/source";
 import { ThemeProvider } from "../../../ui/useTheme";
-import { useAutofill } from "../../autofill";
+import { useDesk } from "../../desk/useDesk";
 import {
   drawn,
   fakeFill,
@@ -86,7 +86,7 @@ function Puzzle({ name, isLive }: { name: string; isLive: boolean }) {
     }),
     [run, isLive],
   );
-  const autofill = useAutofill(studio, device);
+  const autofill = useDesk(studio, device).autofill;
   const services = useMemo(
     () => fakeServices({ autofill, preferences }),
     [autofill],

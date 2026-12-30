@@ -3,6 +3,53 @@
 const plural = /* @__PURE__ */ new Intl.PluralRules("en");
 const integer = /* @__PURE__ */ new Intl.NumberFormat("en");
 
+export const common = {
+  list: {
+    /**
+     * {first} and {second}
+     * Note: A list of exactly two names, like "Ana and Ben".
+     */
+    two: (args: { first: string; second: string }): string => args.first + " and " + args.second,
+    /**
+     * {first}, {rest}
+     * Note: Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list.
+     */
+    series: (args: { first: string; rest: string }): string => args.first + ", " + args.rest,
+    /**
+     * {rest}, and {last}
+     * Note: Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined.
+     */
+    last: (args: { rest: string; last: string }): string => args.rest + ", and " + args.last,
+  },
+} as const;
+
+export const solve = {
+  /**
+   * {direction, select, across {{number}A} other {{number}D}}
+   * Note: A clue's short label, like 12A for 12 Across, before the clue in the clue bar and in the list of who is solving now. number is the clue's number; direction is across or down. A and D abbreviate Across and Down. It sits in a narrow fixed-width column; keep the letter to one character.
+   */
+  clueTag: (args: { number: number; direction: string }): string => {
+    switch (args.direction) {
+      case "across":
+        return integer.format(args.number) + "A";
+      default:
+        return integer.format(args.number) + "D";
+    }
+  },
+  /**
+   * {direction, select, across {{number} Across} other {{number} Down}}
+   * Note: A clue's spoken name, like "12 Across", set into the spoken lines below as label. number is the clue's number; direction is across or down.
+   */
+  clueName: (args: { number: number; direction: string }): string => {
+    switch (args.direction) {
+      case "across":
+        return integer.format(args.number) + " Across";
+      default:
+        return integer.format(args.number) + " Down";
+    }
+  },
+} as const;
+
 export const studio = {
   /**
    * Studio
@@ -2700,6 +2747,38 @@ export const studioControls = {
    * Note: Last row of every menu, and a button at the end of the toolbar. It opens the command menu.
    */
   all: "All commands",
+  hand: {
+    /**
+     * Place theme entry
+     * Note: Command, while a theme entry is held over the grid. The entry goes in where it is held.
+     */
+    place: "Place theme entry",
+    /**
+     * Turn theme entry
+     * Note: Command, while a theme entry is held over the grid. An Across entry goes Down, and a Down entry Across.
+     */
+    turn: "Turn theme entry",
+    /**
+     * Put theme entry back
+     * Note: Command, while a theme entry is held over the grid. Nothing in the grid changes.
+     */
+    cancel: "Put theme entry back",
+    /**
+     * Place
+     * Note: Place theme entry, on a button beside the entry.
+     */
+    placeShort: "Place",
+    /**
+     * Turn
+     * Note: Turn theme entry, on a button beside the entry.
+     */
+    turnShort: "Turn",
+    /**
+     * Cancel
+     * Note: Put theme entry back, on a button beside the entry.
+     */
+    cancelShort: "Cancel",
+  },
   not: {
     /**
      * No letters to clear
@@ -2736,6 +2815,21 @@ export const studioControls = {
      * Note: Why Go to next unfilled entry or Autofill grid cannot run.
      */
     gridFilled: "Every entry is filled",
+    /**
+     * Every other entry is filled
+     * Note: Why Go to next unfilled entry cannot run: the cursor is in the only one.
+     */
+    othersFilled: "Every other entry is filled",
+    /**
+     * This is the hardest entry
+     * Note: Why Go to hardest entry cannot run: the cursor is there already.
+     */
+    atHardest: "This is the hardest entry",
+    /**
+     * Every square is selected
+     * Note: Why Select all squares cannot run.
+     */
+    allSelected: "Every square is selected",
     /**
      * Nothing to fill there
      * Note: Why Autofill cannot run on an area or round an entry: each square has a letter the maker put in or accepted.
@@ -2911,6 +3005,16 @@ export const studioControls = {
      * Note: A short message after typing in a locked square, or when a black square did not go in one, beside an Unlock button.
      */
     letter: "That square is locked.",
+    /**
+     * That square is black.
+     * Note: A short message after typing a letter on a black square, beside a Remove black square button.
+     */
+    black: "That square is black.",
+    /**
+     * That square isn't part of the grid.
+     * Note: A short message after typing a letter where the grid has no square.
+     */
+    outside: "That square isn’t part of the grid.",
     /**
      * Those letters are locked.
      * Note: A short message when clearing did nothing because every letter is locked, beside an Unlock button.
@@ -5259,6 +5363,11 @@ export const studioWords = {
      */
     noneOfFirst: (args: { count: number }): string => "None of the first " + integer.format(args.count) + " words tried works. Narrow the list with the letters you want.",
     /**
+     * No other word fits these crossing entries.
+     * Note: Where the list of other words would be, for an entry that has one.
+     */
+    noOthers: "No other word fits these crossing entries.",
+    /**
      * Show more words
      * Note: Button at the end of the list of words.
      */
@@ -5989,6 +6098,96 @@ export const studioWords = {
       }
     },
     /**
+     * {answer} is too long for this grid.
+     * Note: A short message when a theme entry is picked up to be placed and the grid is neither as wide nor as tall as the entry is long.
+     */
+    tooLongFor: (args: { answer: string }): string => args.answer + " is too long for this grid.",
+    hand: {
+      /**
+       * {count, plural, one {Changes # letter.} other {Changes # letters.}}
+       * Note: While a theme entry is held over the grid: how many letters already there would be changed or taken out by placing the entry here.
+       */
+      clears: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Changes " + integer.format(args.count) + " letter.";
+          default:
+            return "Changes " + integer.format(args.count) + " letters.";
+        }
+      },
+      /**
+       * {count, plural, one {Changes # other entry.} other {Changes # other entries.}}
+       * Note: The same: filled entries that would lose the word they have.
+       */
+      changes: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Changes " + integer.format(args.count) + " other entry.";
+          default:
+            return "Changes " + integer.format(args.count) + " other entries.";
+        }
+      },
+      /**
+       * {count, plural, one {Adds # black square.} other {Adds # black squares.}}
+       * Note: The same: black squares that placing the entry would add.
+       */
+      adds: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Adds " + integer.format(args.count) + " black square.";
+          default:
+            return "Adds " + integer.format(args.count) + " black squares.";
+        }
+      },
+      /**
+       * {count, plural, one {Removes # black square.} other {Removes # black squares.}}
+       * Note: The same: black squares that placing the entry would take out.
+       */
+      removes: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Removes " + integer.format(args.count) + " black square.";
+          default:
+            return "Removes " + integer.format(args.count) + " black squares.";
+        }
+      },
+      /**
+       * {answers} would leave the grid.
+       * Note: The same: other theme entries that would no longer be in the grid. answers is one, or several joined with common.list.
+       */
+      leaves: (args: { answers: string }): string => args.answers + " would leave the grid.",
+      /**
+       * {answer} moves too.
+       * Note: The same: the theme entry in the matching squares, which goes where this one goes.
+       */
+      with: (args: { answer: string }): string => args.answer + " moves too.",
+      /**
+       * {answer} goes outside the grid here.
+       * Note: Why a theme entry held over the grid can't be placed: some of the squares under the entry are not part of the grid.
+       */
+      outside: (args: { answer: string }): string => args.answer + " goes outside the grid here.",
+      /**
+       * A locked letter is in the way.
+       * Note: Why a theme entry held over the grid can't be placed.
+       */
+      locked: "A locked letter is in the way.",
+      /**
+       * A bar is in the way.
+       * Note: Why a theme entry held over the grid can't be placed: a bar would cut the entry in two.
+       */
+      bar: "A bar is in the way.",
+      /**
+       * {answer} and {other} would overlap here.
+       * Note: Why a theme entry held over the grid can't be placed: the entry in the matching squares moves along, and the two would need one square for two letters.
+       */
+      overlap: (args: { answer: string; other: string }): string => args.answer + " and " + args.other + " would overlap here.",
+      /**
+       * {answer} can't end here. The black square after {answer} would need a matching one inside the entry.
+       * Note: Why a theme entry held over the grid can't be placed while symmetry is on.
+       */
+      symmetry: (args: { answer: string }): string => args.answer + " can’t end here. The black square after " + args.answer + " would need a matching one inside the entry.",
+    },
+    /**
      * Build a grid
      * Note: Button. Places the theme entries, chooses the black squares and fills the rest.
      */
@@ -6046,6 +6245,6 @@ export const studioWords = {
 } as const;
 
 /** Every studio string, in English. */
-export const Copy = { studio, studioClues, studioControls, studioFill, studioGrid, studioMotion, studioPublish, studioVersions, studioWords } as const;
+export const Copy = { common, solve, studio, studioClues, studioControls, studioFill, studioGrid, studioMotion, studioPublish, studioVersions, studioWords } as const;
 
 export type CopyTable = typeof Copy;

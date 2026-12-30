@@ -12,11 +12,11 @@ import {
   type Lexicon,
 } from "@crossy/fill";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createFillClient, type FillStatus } from "./client";
-import type { HostOptions } from "./host";
+import { FillError, createFillClient } from "@crossy/studio-desk";
+import type { FillStatus } from "@crossy/studio-desk";
+import type { HostOptions } from "@crossy/studio-desk/filler";
 import { HostWorker } from "./hostWorker.test-util";
 import { loadWordList } from "./loadWordList";
-import { FillError } from "../contracts/fill";
 
 const file = readFileSync(
   new URL(

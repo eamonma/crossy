@@ -1,0 +1,7 @@
+// The commands' words, from the copy catalog (copy/studioControls.yaml), and an entry's name.
+import { Copy } from "@crossy/copy/studio";
+
+export const words = Copy.studioControls;
+/** The words the frame's own commands use. */
+export const frame = Copy.studio.actions;
+export { nameOf as entryName } from "../names";

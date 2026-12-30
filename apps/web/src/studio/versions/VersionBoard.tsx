@@ -3,14 +3,14 @@
 // shares the puzzle's cursor, so the panels beside it stay on the square being looked at.
 import { useMemo } from "react";
 import { createSource } from "../../grid/source";
-import { NO_MARKS, StudioBoard } from "../board";
+import { StudioBoard } from "../board";
 import { useStudio } from "../contracts";
 import type {
   StudioBoardProps,
   StudioDocument,
   StudioStore,
 } from "../contracts";
-import { createStudioStore } from "../store/studioStore";
+import { NO_MARKS, createStudioStore } from "@crossy/studio-desk";
 import "../motion/motion.css";
 import { differences } from "./differences";
 

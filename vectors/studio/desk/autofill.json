@@ -1,0 +1,228 @@
+[
+  {
+    "name": "Looking for fixes that are not there ends by saying so",
+    "given": {
+      "grid": ["XQZ", "QXZ", "ZZQ"],
+      "squares": {
+        "0": { "locked": true },
+        "1": { "locked": true },
+        "2": { "locked": true },
+        "3": { "locked": true },
+        "4": { "locked": true },
+        "5": { "locked": true },
+        "6": { "locked": true },
+        "7": { "locked": true },
+        "8": { "locked": true }
+      },
+      "words": { "CAT": 60 }
+    },
+    "script": [
+      {
+        "then": { "autofill": { "fixes": { "status": "idle", "says": null } } }
+      },
+      {
+        "press": { "do": "findFixes" },
+        "then": {
+          "autofill": {
+            "fixes": { "status": "looking", "says": "Looking for fixes…" }
+          }
+        }
+      },
+      {
+        "wait": true,
+        "then": {
+          "autofill": {
+            "fixes": {
+              "status": "done",
+              "list": [],
+              "says": "No single change fixes this. Undo your last few changes, or clear the entries near the problem."
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "How autofill ended is said until the grid changes, and Accept stays where it was",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "cursor": 0,
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      { "press": { "do": "command", "id": "autofill.grid" } },
+      {
+        "wait": true,
+        "then": {
+          "says": [
+            {
+              "kind": "news",
+              "text": "Autofill filled 9 squares. Accept the words you want to keep."
+            }
+          ],
+          "commands": {
+            "fill.accept": { "title": "Accept word", "reason": null }
+          }
+        }
+      },
+      {
+        "press": { "do": "nextEntry", "by": 1 },
+        "then": { "commands": { "fill.accept": { "reason": null } } }
+      },
+      {
+        "press": { "do": "command", "id": "fill.accept" },
+        "then": { "commands": { "fill.accept": null } }
+      },
+      { "press": { "do": "key", "key": "Z" }, "then": { "says": [] } }
+    ]
+  },
+  {
+    "name": "A filled entry is not told how many words fit when no other word does",
+    "given": {
+      "grid": ["CAT", "ORE", "WET"],
+      "cursor": 0,
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      { "press": { "do": "listWords", "limit": 40 } },
+      {
+        "wait": true,
+        "then": {
+          "words": {
+            "status": "done",
+            "heading": null,
+            "list": [],
+            "none": "No other word fits these crossing entries."
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "An entry that is not filled is told how many words fit, and lists them",
+    "given": {
+      "grid": ["CAT", "ORE", "..."],
+      "cursor": 6,
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      { "press": { "do": "listWords", "limit": 40 } },
+      {
+        "wait": true,
+        "then": {
+          "words": {
+            "status": "done",
+            "heading": "1 word fits",
+            "list": [{ "word": "WET", "works": "yes" }],
+            "none": null
+          }
+        }
+      },
+      {
+        "press": { "do": "word", "word": "WET" },
+        "then": { "grid": ["CAT", "ORE", "WET"], "words": { "put": "WET" } }
+      },
+      {
+        "press": { "do": "word", "word": "WET" },
+        "then": { "grid": ["CAT", "ORE", "..."], "words": { "put": null } }
+      }
+    ]
+  },
+  {
+    "name": "What a search is doing is told by the search, wherever the maker goes",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "theme": ["cat"],
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      {
+        "press": { "do": "command", "id": "autofill.grid" },
+        "then": {
+          "says": [
+            {
+              "kind": "now",
+              "text": "Autofilling the grid…",
+              "way": "Stop autofill"
+            }
+          ],
+          "autofill": { "run": { "kind": "fill" } }
+        }
+      },
+      {
+        "press": { "do": "entry", "entry": 2 },
+        "then": { "says": [{ "kind": "now", "text": "Autofilling the grid…" }] }
+      },
+      { "wait": true },
+      {
+        "press": { "do": "command", "id": "autofill.build" },
+        "then": {
+          "says": [{ "kind": "now", "text": "Placing your theme entries…" }],
+          "autofill": { "run": { "kind": "build" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "What cannot be filled is said for as long as it cannot",
+    "given": {
+      "grid": ["XQ.", "...", "..."],
+      "cursor": 0,
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      {
+        "then": {
+          "says": [
+            {
+              "kind": "now",
+              "text": "1 Across can’t be filled. No word matches XQ?. Change a letter in 1 Across."
+            }
+          ]
+        }
+      },
+      { "press": { "do": "draw", "adding": true, "squares": [2] } },
+      { "press": { "do": "command", "id": "history.undo" } },
+      {
+        "press": { "do": "command", "id": "fill.clearEntry" },
+        "then": { "says": [] }
+      },
+      { "wait": true, "then": { "says": [] } }
+    ]
+  }
+]

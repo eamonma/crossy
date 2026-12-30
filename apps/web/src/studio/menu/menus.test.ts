@@ -1,7 +1,7 @@
 // Which commands a menu holds, for what it was opened on.
 import { describe, expect, it } from "vitest";
-import { gridActions } from "../actions/gridActions";
-import { openPuzzle } from "../board/openPuzzle.test-util";
+import { gridActions } from "@crossy/studio-desk";
+import { openPuzzle } from "@crossy/studio-desk/testing";
 import { fakeLayout, fakeServices } from "../contracts/fakes";
 import type { ActionContext, MenuRequest, SessionState } from "../contracts";
 import { menuFor, menuName } from "./menus";

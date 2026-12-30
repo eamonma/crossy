@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { Grid } from "@crossy/engine";
 import { cellBox, isMosaicSelectable, mosaicTargets } from "./mosaicSelect";
-import { cellClick, keyEffect } from "../input/actions";
+import { cellClick, keyEffect } from "@crossy/typing";
 
 // A 5x4 board with blocks at 2, 6, 13 (the actions.test.ts fixture, so the two suites agree on
 // which indices are playable).

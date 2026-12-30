@@ -6,8 +6,7 @@ import { useSource } from "../../grid/source";
 import { cx } from "../../ui/primitives";
 import { useStudio } from "../contracts";
 import type { PanelProps } from "../contracts";
-import { goToEntry, tagOf } from "./useSelected";
-import { scoresOf, statisticsOf } from "./statisticsOf";
+import { goToEntry, scoresOf, statisticsOf, tagOf } from "@crossy/studio-desk";
 import { Figures } from "../Figures";
 
 const words = Copy.studio.stats;

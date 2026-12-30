@@ -18,7 +18,7 @@ import {
   settleSquares,
   tryArrangement,
 } from "./arranging";
-import { FillStory } from "./fillStory";
+import { FillStory } from "@crossy/studio-desk";
 import { LetterPlay } from "./letterPlay";
 import { Scene } from "./scene";
 import type { Shape } from "../../grid/units";

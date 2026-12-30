@@ -3,7 +3,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { ComponentType } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { createAutofillSession, createSearchedPuzzles } from "../autofill";
+import {
+  createAutofillSession,
+  createSearchedPuzzles,
+} from "@crossy/studio-desk";
 import type {
   NewPuzzleOptions,
   PanelProps,
@@ -15,6 +18,7 @@ import {
   fakeLayout,
   fakeServices,
   fakeStudio,
+  testClock,
 } from "../contracts/fakes";
 import { smallFill } from "../fill/hostWorker.test-util";
 
@@ -54,7 +58,7 @@ export async function openPanel(
     searched: createSearchedPuzzles(null),
     preferences: device.preferences,
     ownWords: device.ownWords,
-    now: Date.now,
+    clock: testClock(Date.now),
     newSeed: () => 1,
   });
   const services: StudioServices = { ...device, autofill: session };

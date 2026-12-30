@@ -1,6 +1,6 @@
 # Autofill in the Studio: what it says while it works, how it ends, why a grid can't be filled, and
 # the fixes it suggests. The words and the patterns for messages: design/studio/LANGUAGE.md.
-# apps/web/src/studio/fill/wording.ts turns the filler's answers into these.
+# packages/studio-desk/src/fill/wording.ts turns the filler's answers into these.
 # "Can't be filled" is only for a search that finished. When time ran out, say so.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.

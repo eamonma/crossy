@@ -1,8 +1,8 @@
 // What the grid shows at a moment, worked out from the state before the step and after it. One
 // colour, one meaning: amber is the entry in hand, teal is how few words are left, red is where none
 // are, and green is a theme entry, as everywhere in the Studio.
-import { BuildCode, GaveUp, TraceCode } from "../../fill/players";
-import type { TraceState } from "../../fill/players";
+import { BuildCode, GaveUp, TraceCode } from "@crossy/studio-desk";
+import type { TraceState } from "@crossy/studio-desk";
 import type { StepAnswer } from "../../contracts";
 import type { Moment, Run } from "./run";
 

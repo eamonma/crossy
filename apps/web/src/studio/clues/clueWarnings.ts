@@ -1,85 +1,19 @@
-// What the clue checks find in an open puzzle, worked out once for each version of it however many
-// screens ask: the count in the bar, the row in Errors and warnings, and the clue screens. Checks that
-// need a definition find more as definitions arrive.
+// The clue checks in a component: the count in the bar, the row in Errors and warnings, and the clue
+// screens all read the one set of them (@crossy/studio-desk).
 import { useMemo } from "react";
-import {
-  createDefinitionStore,
-  useKnownDefinitions,
-} from "../definitions/definitionStore";
-import type {
-  DefinitionStore,
-  KnownDefinitions,
-} from "../definitions/definitionStore";
+import { clueChecks as checksOf, cluedLetters } from "@crossy/studio-desk";
+import type { ClueChecks } from "@crossy/studio-desk";
 import type { DefinitionSource } from "@crossy/definitions";
 import { useStudio } from "../contracts";
 import type { StudioStore } from "../contracts";
-import { checkClues, recordOf, shownClue } from "@crossy/clues";
-import type {
-  Answers,
-  ClueCheckInput,
-  ClueWarning,
-  EntryView,
-} from "@crossy/clues";
-import { createPrintedLines } from "./printedLines";
+import { useKnownDefinitions } from "../definitions/definitionStore";
+import { printedLines } from "./printedLines";
 
-/** By entry index. */
-export type ClueWarnings = readonly (readonly ClueWarning[])[];
-export interface ClueChecks {
-  /** The puzzle's definitions, asked for once. */
-  readonly definitions: DefinitionStore;
-  /** The warnings about the clue each entry shows, or about another one while it is in the field. */
-  find(
-    entries: readonly EntryView[],
-    answers: Answers,
-    known: KnownDefinitions,
-    editing?: ClueCheckInput["editing"],
-  ): ClueWarnings;
-}
-
-function createClueChecks(source: DefinitionSource): ClueChecks {
-  const printedLines = createPrintedLines();
-  let last: {
-    readonly of: readonly unknown[];
-    readonly found: ClueWarnings;
-  } | null = null;
-  return {
-    definitions: createDefinitionStore(source),
-    find(entries, answers, known, editing) {
-      const input = {
-        entries,
-        answers,
-        definitionOf: known.ready,
-        printedLines,
-      };
-      const entry = entries.find(({ letters }) => letters === editing?.letters);
-      const isShown =
-        entry === undefined ||
-        shownClue(recordOf(answers, entry))?.id === editing?.clueId;
-      if (editing !== undefined && !isShown)
-        return checkClues({ ...input, editing });
-      const of = [entries, answers, known];
-      if (last === null || !of.every((one, i) => one === last!.of[i]))
-        last = { of, found: checkClues(input) };
-      return last.found;
-    },
-  };
-}
-
-const checks = new WeakMap<
-  StudioStore,
-  { readonly source: DefinitionSource; readonly checks: ClueChecks }
->();
 /** The one set of checks of an open puzzle. */
-export function clueChecks(
+export const clueChecks = (
   studio: StudioStore,
   source: DefinitionSource,
-): ClueChecks {
-  const known = checks.get(studio);
-  if (known?.source === source) return known.checks;
-  const made = createClueChecks(source);
-  checks.set(studio, { source, checks: made });
-  return made;
-}
+): ClueChecks => checksOf(studio, source, printedLines);
 
 /** How many entries' clues have warnings. */
 export function useCluesWithWarnings(
@@ -90,12 +24,7 @@ export function useCluesWithWarnings(
   const answers = useStudio(studio, (s) => s.document.answers);
   const { definitions, find } = clueChecks(studio, source);
   const clued = useMemo(
-    () =>
-      entries.flatMap((entry) =>
-        entry.letters === null || shownClue(recordOf(answers, entry)) === null
-          ? []
-          : [entry.letters],
-      ),
+    () => cluedLetters(entries, answers),
     [entries, answers],
   );
   const known = useKnownDefinitions(definitions, clued);

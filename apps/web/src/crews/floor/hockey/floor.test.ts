@@ -51,6 +51,9 @@ const open = (how: Parameters<typeof makeFloor>[0] = {}): TestFloor =>
   (floor = makeFloor(how));
 beforeEach(() => {
   painted.scene = null;
+  // The animal plays the same game every time. In one of eighty it ends a point just as a test waits for quiet, and a
+  // new serve rightly gives the reader six seconds more.
+  vi.spyOn(Math, "random").mockReturnValue(0.5);
 });
 afterEach(() => {
   floor.close();

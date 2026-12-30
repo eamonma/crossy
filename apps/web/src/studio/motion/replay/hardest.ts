@@ -1,7 +1,7 @@
 // The entries still to fill, in the order the search takes them. The rule is the search's own
 // (packages/fill, search.ts): words left, over the times words ran out there plus one, and the
 // longest breaks a tie.
-import type { TraceState } from "../../fill/players";
+import type { TraceState } from "@crossy/studio-desk";
 import type { Run } from "./run";
 
 export interface Hard {

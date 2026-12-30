@@ -226,6 +226,26 @@ messages:
     text: "All commands"
     note: "Last row of every menu, and a button at the end of the toolbar. It opens the command menu."
 
+  # Commands for a theme entry held over the grid
+  studioControls.hand.place:
+    text: "Place theme entry"
+    note: "Command, while a theme entry is held over the grid. The entry goes in where it is held."
+  studioControls.hand.turn:
+    text: "Turn theme entry"
+    note: "Command, while a theme entry is held over the grid. An Across entry goes Down, and a Down entry Across."
+  studioControls.hand.cancel:
+    text: "Put theme entry back"
+    note: "Command, while a theme entry is held over the grid. Nothing in the grid changes."
+  studioControls.hand.placeShort:
+    text: "Place"
+    note: "Place theme entry, on a button beside the entry."
+  studioControls.hand.turnShort:
+    text: "Turn"
+    note: "Turn theme entry, on a button beside the entry."
+  studioControls.hand.cancelShort:
+    text: "Cancel"
+    note: "Put theme entry back, on a button beside the entry."
+
   # Why a command cannot run
   studioControls.not.letters:
     text: "No letters to clear"
@@ -248,6 +268,15 @@ messages:
   studioControls.not.gridFilled:
     text: "Every entry is filled"
     note: "Why Go to next unfilled entry or Autofill grid cannot run."
+  studioControls.not.othersFilled:
+    text: "Every other entry is filled"
+    note: "Why Go to next unfilled entry cannot run: the cursor is in the only one."
+  studioControls.not.atHardest:
+    text: "This is the hardest entry"
+    note: "Why Go to hardest entry cannot run: the cursor is there already."
+  studioControls.not.allSelected:
+    text: "Every square is selected"
+    note: "Why Select all squares cannot run."
   studioControls.not.areaFilled:
     text: "Nothing to fill there"
     note: "Why Autofill cannot run on an area or round an entry: each square has a letter the maker put in or accepted."
@@ -340,6 +369,12 @@ messages:
   studioControls.refused.letter:
     text: "That square is locked."
     note: "A short message after typing in a locked square, or when a black square did not go in one, beside an Unlock button."
+  studioControls.refused.black:
+    text: "That square is black."
+    note: "A short message after typing a letter on a black square, beside a Remove black square button."
+  studioControls.refused.outside:
+    text: "That square isn't part of the grid."
+    note: "A short message after typing a letter where the grid has no square."
   studioControls.refused.cleared:
     text: "Those letters are locked."
     note: "A short message when clearing did nothing because every letter is locked, beside an Unlock button."
