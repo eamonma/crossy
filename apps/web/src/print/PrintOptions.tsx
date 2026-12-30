@@ -69,11 +69,12 @@ function Options({ onDone, ...printable }: Printable & { onDone: () => void }) {
   }, [plansOf]);
   const [style, setStyle] = useState<PageStyle>(lastStyle);
   const heading = useId();
+  const pages = useRef<HTMLDivElement>(null);
   const count = sheetCount(plans);
   const near = paperNear(navigator.languages);
   const plan = plans.find(({ paper }) => paper.name === near) ?? plans[0];
   return (
-    <div className="po">
+    <div ref={pages} className="po">
       <SheetHeader>
         <SheetTitle>{Copy.print.title({ title: words.title })}</SheetTitle>
       </SheetHeader>
@@ -102,6 +103,10 @@ function Options({ onDone, ...printable }: Printable & { onDone: () => void }) {
                 onChange={() => {
                   setStyle(one);
                   keepStyle(one);
+                  // Where the styles differ, which is not the first of several sheets.
+                  pages.current
+                    ?.querySelector(".pp-grid")
+                    ?.scrollIntoView({ inline: "center", block: "nearest" });
                 }}
               />
               <Swatch ink={one.ink} />

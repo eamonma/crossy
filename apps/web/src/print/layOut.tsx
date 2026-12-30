@@ -109,8 +109,11 @@ export const layOut = (
     ),
   );
 
-/** How many sheets print, or null when that depends on the paper. */
+/** How many sheets print, or null when that depends on the paper, or on where the browser breaks a clue
+ * that is longer than a sheet. */
 export function sheetCount(plans: readonly Plan[]): number | null {
+  if (plans.some((plan) => plan.sheets.some((sheet) => sheet.runs)))
+    return null;
   const [first, ...rest] = plans.map((plan) => plan.sheets.length);
   return first !== undefined && rest.every((count) => count === first)
     ? first

@@ -6235,10 +6235,10 @@ export const print = {
     },
   },
   /**
-   * Fits A4 and Letter paper. No letters are printed.
-   * Note: Quiet line over the Print button. The paper is chosen in the browser's print window, which the button opens. Letters are the ones people have typed in the room.
+   * The page is blank, and fits A4 and US Letter paper.
+   * Note: Quiet line over the Print button. Blank means with none of the letters people have typed in the room. The paper is chosen in the browser's print window, which the button opens.
    */
-  paper: "Fits A4 and Letter paper. No letters are printed.",
+  paper: "The page is blank, and fits A4 and US Letter paper.",
   /**
    * {count, plural, one {Print # sheet} other {Print # sheets}}
    * Note: The button that opens the browser's print window. count is how many sheets of paper the puzzle takes, on A4 and on Letter alike.

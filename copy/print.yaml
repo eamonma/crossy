@@ -48,8 +48,8 @@ messages:
     text: Small tiles save ink
     note: Under Little ink, what the page looks like and what for.
   print.paper:
-    text: Fits A4 and Letter paper. No letters are printed.
-    note: Quiet line over the Print button. The paper is chosen in the browser's print window, which the button opens. Letters are the ones people have typed in the room.
+    text: The page is blank, and fits A4 and US Letter paper.
+    note: Quiet line over the Print button. Blank means with none of the letters people have typed in the room. The paper is chosen in the browser's print window, which the button opens.
   print.go:
     text: "{count, plural, one {Print # sheet} other {Print # sheets}}"
     args: { count: number }

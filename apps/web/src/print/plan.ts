@@ -65,7 +65,7 @@ export interface Plan {
   readonly sheets: readonly Sheet[];
 }
 
-const MARGIN = 14;
+export const MARGIN = 14;
 /** Room under the title, over the grid, and between the grid and what stands beside it. */
 const UNDER_TITLE = 4.6;
 const OVER_GRID = 7;
@@ -83,7 +83,7 @@ const LINES_AND_CODE = 78;
 const ROW = 30;
 /** The clues at their smallest where the grid is on the same sheet, and where they have sheets of their own. */
 const SMALLEST = 7;
-const SMALLEST_ALONE = 8.5;
+const SMALLEST_ALONE = 8;
 /** The size on sheets of their own where one sheet does not hold them. */
 const MANY_SHEETS = 9.5;
 /** What a browser's rounding may add to a column. */

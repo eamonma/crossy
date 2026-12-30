@@ -10,10 +10,9 @@ import { Copy } from "@crossy/copy/web";
 import type { PuzzleFrom } from "@crossy/protocol";
 import type { Puzzle } from "../domain/types";
 import { ClueText } from "../ui/ClueText";
+import { MARGIN } from "./plan";
 import type { Box, Item, Plan, Sheet } from "./plan";
 import "./print.css";
-
-const INK = "#17161a";
 
 /** What is said on the page beside the puzzle. */
 export interface PageWords {
@@ -91,8 +90,8 @@ export const PrintedPages = memo(function PrintedPages({
         : renderSVG(words.link, {
             ecc: "M",
             border: 0,
-            whiteColor: "#ffffff",
-            blackColor: INK,
+            whiteColor: "none",
+            blackColor: "currentColor",
           }),
     [words.link],
   );
@@ -123,7 +122,7 @@ export const PrintedPages = memo(function PrintedPages({
 });
 
 function SheetOf({
-  sheet: { header, columns, grid, aside, copyright },
+  sheet: { header, columns, grid, aside, copyright, runs },
   pt,
   puzzle,
   words,
@@ -145,7 +144,14 @@ function SheetOf({
         </Placed>
       )}
       {columns.map((column, i) => (
-        <Placed key={i} box={column} className="pp-column" pt={pt}>
+        <Placed
+          key={i}
+          box={column}
+          className="pp-column"
+          pt={pt}
+          // Under the title, where the sheet has one: a column that goes on over the page is in its flow.
+          under={runs && header !== null ? column.y - MARGIN : 0}
+        >
           {column.items.map((item, k) => (
             <PageItem key={k} item={item} />
           ))}
@@ -195,11 +201,13 @@ function Placed({
   box,
   className = "",
   pt,
+  under = 0,
   children,
 }: {
   box: Box;
   className?: string;
   pt?: number;
+  under?: number;
   children: ReactNode;
 }) {
   return (
@@ -207,6 +215,7 @@ function Placed({
       className={`pp-placed ${className}`}
       style={{ ...at(box), ...(pt !== undefined && { fontSize: `${pt}pt` }) }}
     >
+      {under > 0 && <div className="pp-under" style={{ height: mm(under) }} />}
       {children}
     </div>
   );
@@ -267,7 +276,7 @@ export function PrintedGrid({
           y={y}
           width={u}
           height={u}
-          fill="#dcdad3"
+          className="pp-shade"
         />
       ))}
       {open(circles).map(({ cell, x, y }) => (
@@ -278,11 +287,11 @@ export function PrintedGrid({
           cy={y + u / 2}
           r={u / 2 - 0.25}
           fill="none"
-          stroke="#55524c"
+          className="pp-line"
           strokeWidth={0.2}
         />
       ))}
-      <path d={lines} stroke="#55524c" strokeWidth={0.16} fill="none" />
+      <path d={lines} className="pp-line" strokeWidth={0.16} fill="none" />
       {placed(blocks).map(({ cell, x, y }) =>
         ink === "full" ? (
           <rect
@@ -292,7 +301,7 @@ export function PrintedGrid({
             y={y - 0.02}
             width={u + 0.04}
             height={u + 0.04}
-            fill={INK}
+            className="pp-ink"
           />
         ) : (
           <rect
@@ -303,17 +312,35 @@ export function PrintedGrid({
             width={tile}
             height={tile}
             rx={tile * 0.2}
-            fill={INK}
+            className="pp-ink"
           />
         ),
       )}
+      {/* A ring opens for the number it would run through. */}
+      {open(circles)
+        .filter(({ cell }) => numbers.has(cell))
+        .map(({ cell, x, y }) => (
+          <rect
+            key={cell}
+            x={x + u * 0.03}
+            y={y + u * 0.03}
+            width={
+              u * 0.08 +
+              String(numbers.get(cell)).length * number * 0.3528 * 0.62
+            }
+            height={u * 0.05 + number * 0.3}
+            className={
+              shadedCircles?.has(cell) === true ? "pp-shade" : "pp-paper"
+            }
+          />
+        ))}
       {open(numbers.keys()).map(({ cell, x, y }) => (
         <text
           key={cell}
           x={x + u * 0.07}
           y={y + number * 0.3 + u * 0.075}
           fontSize={number * 0.3528}
-          fill={INK}
+          className="pp-ink"
         >
           {numbers.get(cell)}
         </text>
@@ -323,7 +350,7 @@ export function PrintedGrid({
         y={-RIM / 2}
         width={width + RIM}
         height={height + RIM}
-        stroke={INK}
+        className="pp-rim"
         strokeWidth={RIM}
         fill="none"
       />

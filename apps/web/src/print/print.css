@@ -92,6 +92,23 @@
   font-family: "Schibsted Grotesk", Arial, sans-serif;
   font-weight: 500;
 }
+/* Black squares, numbers and the edge are the ink's; the lines between squares, and rings, are lighter. */
+.pp-ink {
+  fill: currentColor;
+}
+.pp-rim {
+  stroke: currentColor;
+}
+.pp-line {
+  stroke: #55524c;
+}
+/* A shaded square: seen on a grey printer, and light enough to write on. */
+.pp-shade {
+  fill: #dcdad3;
+}
+.pp-paper {
+  fill: #fff;
+}
 .pp-aside {
   display: flex;
   flex-direction: column;
@@ -100,6 +117,7 @@
 .pp-write {
   height: 15mm;
   flex: none;
+  padding-top: 1.3mm;
   border-bottom: 0.2mm solid #55524c;
   font:
     500 8pt/1 "Schibsted Grotesk",
@@ -161,6 +179,11 @@
 
 /* ---- The browser's page ---- */
 
+/* Room for the title over a clue that goes on over the page. */
+.pp-under {
+  display: none;
+}
+
 @media screen {
   .print-root {
     display: none;
@@ -202,9 +225,12 @@
     height: auto !important;
     margin-left: 14mm;
     padding: 14mm 0;
+    /* Every sheet the clue goes on over keeps its margins. */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
-  .print-root .pp-sheet[data-runs]:first-child .pp-column {
-    padding-top: 34mm;
+  .print-root .pp-under {
+    display: block;
   }
   .print-root .pp-sheet[data-runs] .pp-clue {
     break-inside: auto;

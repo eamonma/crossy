@@ -143,13 +143,22 @@ describe("the print options", () => {
   });
 
   it("says nothing of a number that is true of one paper only", () => {
-    const of = (sheets: number): Plan => ({
+    const of = (sheets: number, runs = false): Plan => ({
       paper: PAPERS.a4,
       pt: 10,
-      sheets: Array.from({ length: sheets }, () => null as never),
+      sheets: Array.from({ length: sheets }, () => ({
+        columns: [],
+        header: null,
+        grid: null,
+        aside: null,
+        copyright: null,
+        runs,
+      })),
     });
     expect(sheetCount([of(2), of(2)])).toBe(2);
     expect(sheetCount([of(3), of(4)])).toBeNull();
+    // One clue longer than a sheet: only the browser knows where it breaks.
+    expect(sheetCount([of(2, true), of(2, true)])).toBeNull();
   });
 
   it("the preview is on the paper the person is likely to have", () => {
