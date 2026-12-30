@@ -796,7 +796,7 @@ function ClueColumn({
         {direction === "down" && (
           <CopyrightLine
             line={lists.copyright}
-            className="py-3 pr-4 pl-[calc(3.2ch+0.5rem)]"
+            className="makers-copyright-column"
           />
         )}
       </div>
@@ -877,10 +877,7 @@ export function ClueSheet({
   // The two lists, and what the maker wrote over and under them.
   const cluesBody = (
     <>
-      <MakersNote
-        note={note}
-        className="max-h-[30dvh] shrink-0 overflow-y-auto px-4 pb-1"
-      />
+      <MakersNote note={note} className="makers-note-sheet px-4 pb-1" />
       <div className="grid grid-rows-2 min-h-0 flex-1">
         <div className="flex min-h-0 border-b border-dashed border-border-dashed">
           <ClueList

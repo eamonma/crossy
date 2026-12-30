@@ -11,10 +11,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import "./makersNote.css";
 
-/** Plain text, with the maker's own line breaks. */
-const WORDS =
-  "m-0 whitespace-pre-line text-ui text-text [overflow-wrap:anywhere]";
 const LINE =
   "hit-target-y flex w-full items-center gap-1.5 text-left text-ui font-medium text-text-muted outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-focus-ring";
 
@@ -44,7 +42,7 @@ export function MakersNote({
         {Copy.solve.note}
       </button>
       {open && (
-        <p id={id} className={cn(WORDS, "pt-0.5 pb-2 pl-5")}>
+        <p id={id} className="makers-words pt-0.5 pb-2 pl-5 text-ui text-text">
           {note}
         </p>
       )}
@@ -70,13 +68,15 @@ export function MakersNoteBar({ note }: { note: string | undefined }) {
           <ChevronRightIcon aria-hidden className="size-3.5 rotate-90" />
         </button>
       </PopoverTrigger>
-      <PopoverContent
-        collisionPadding={12}
-        className="max-h-[50dvh] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto p-4 md:hidden"
-      >
-        <p tabIndex={0} className={cn(WORDS, "text-body outline-none")}>
-          {note}
-        </p>
+      <PopoverContent collisionPadding={12} className="w-auto md:hidden">
+        <div className="makers-note-over">
+          <p
+            tabIndex={0}
+            className="makers-words p-2 text-body text-text outline-none"
+          >
+            {note}
+          </p>
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -93,7 +93,7 @@ export function CopyrightLine({
     <p
       data-part="copyright"
       className={cn(
-        "m-0 text-caption text-text-subtle [overflow-wrap:anywhere]",
+        "makers-copyright text-caption text-text-subtle",
         className,
       )}
     >

@@ -1,0 +1,26 @@
+/* The maker's note and the copyright line (MakersNote.tsx). */
+.makers-words,
+.makers-copyright {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* The maker's own line breaks are kept. */
+.makers-words {
+  white-space: pre-line;
+}
+/* In a phone's list the clues keep most of the sheet. */
+.makers-note-sheet {
+  flex: none;
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+.makers-note-over {
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+/* Under the last clue, on the clues' own edge. */
+.makers-copyright-column {
+  padding: var(--spacing-3) var(--spacing-4) var(--spacing-3)
+    calc(3.2ch + 0.75rem);
+}

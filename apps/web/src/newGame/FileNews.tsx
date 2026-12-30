@@ -36,19 +36,27 @@ export function FileNews({
     <div className="ng-news" role={refused.length > 0 ? "alert" : "status"}>
       {given > 1 && (
         <p className="ng-news-head">
-          {added === 0 ? C.noneAdded : C.added({ count: added })}
+          {added === 0
+            ? C.noneAdded
+            : [
+                C.added({ count: added }),
+                ...(refused.length > 0
+                  ? [C.notAdded({ count: refused.length })]
+                  : []),
+              ].join(" · ")}
         </p>
       )}
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="ng-news-close"
-        aria-label={C.closeFiles}
-        onClick={onClose}
-      >
-        <Cross2Icon />
-      </Button>
+      <span className="ng-news-close">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={C.closeFiles}
+          onClick={onClose}
+        >
+          <Cross2Icon />
+        </Button>
+      </span>
       {/* A long list scrolls, and the keyboard can scroll it. */}
       <ul tabIndex={refused.length + without.length > 3 ? 0 : undefined}>
         {refused.map((line, i) => (

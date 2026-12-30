@@ -849,7 +849,9 @@
   gap: var(--spacing-3);
   max-height: min(15rem, 34dvh);
   margin: 0;
-  padding: 0;
+  /* A longer list fades at the foot, so there is more to be seen to be there; the end of it stands clear. */
+  padding: 0 0 var(--spacing-3);
+  mask-image: linear-gradient(to top, transparent, #000 var(--spacing-4));
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;

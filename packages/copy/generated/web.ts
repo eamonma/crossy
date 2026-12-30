@@ -1552,6 +1552,18 @@ export const create = {
      */
     noneAdded: "No puzzles added",
     /**
+     * {count, plural, one {# file not added} other {# files not added}}
+     * Note: After the words about how many puzzles were added, with a dot between, when some of several files were not. count is one or more.
+     */
+    notAdded: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " file not added";
+        default:
+          return integer.format(args.count) + " files not added";
+      }
+    },
+    /**
      * Added without {things}.
      * Note: Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures in clues and the difficulty rating."
      */

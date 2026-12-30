@@ -141,6 +141,11 @@ messages:
     text: No puzzles added
     platforms: [web]
     note: The same heading when none of several files could be added.
+  create.add.notAdded:
+    text: "{count, plural, one {# file not added} other {# files not added}}"
+    args: { count: number }
+    platforms: [web]
+    note: After the words about how many puzzles were added, with a dot between, when some of several files were not. count is one or more.
   create.add.without:
     text: "Added without {things}."
     args: { things: string }

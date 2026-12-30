@@ -930,7 +930,7 @@ describe("adding a puzzle", () => {
         add.without({ things: `${left.shades} and ${left.other}` }),
       ],
     ]);
-    expect(alert()).toContain("2 puzzles added");
+    expect(alert()).toContain("2 puzzles added · 3 files not added");
     await page.press(add.closeFiles);
     expect(alert()).toBe("");
     await pick("Four Seasons");
