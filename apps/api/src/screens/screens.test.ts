@@ -869,7 +869,7 @@ describe("threat model 4: a seat credential reaches four routes and no other", (
 });
 
 describe("threat model 5: the seat's reads (beyond the vectors)", () => {
-  it("the game view: the member's view, with the invite code in the lobby only (INV-6)", async () => {
+  it("the game view: the member's view but for who may print, with the invite code in the lobby only (INV-6)", async () => {
     const app = makeApp();
     const { gameId, host, inviteCode } = await room(app);
     const tv = await pairTv(app, gameId, host);
@@ -881,7 +881,7 @@ describe("threat model 5: the seat's reads (beyond the vectors)", () => {
       ).inviteCode;
 
     // The lobby, before the session has written any game_state row: the member's view, code
-    // included.
+    // included. A screen prints nothing, and is not told where the puzzle came from.
     const asSeat = await call(app, "GET", `/games/${gameId}`, {
       seat: tv.token,
     });
@@ -889,7 +889,9 @@ describe("threat model 5: the seat's reads (beyond the vectors)", () => {
       bearer: host.token,
     });
     const seatView = (await asSeat.json()) as Record<string, unknown>;
-    expect(seatView).toEqual(await asHost.json());
+    const hostView = (await asHost.json()) as Record<string, unknown>;
+    expect(hostView.puzzleFrom).not.toBeNull();
+    expect(seatView).toEqual({ ...hostView, puzzleFrom: null });
     expect(seatView.inviteCode).toBe(inviteCode);
     expect(JSON.stringify(seatView)).not.toContain('"solution"');
 
