@@ -497,10 +497,10 @@ for (const size of ["phone", "desk"] as const)
     await expect(preview.locator(".pp-clue")).toHaveCount(
       cluesOf(PUZZLES["15-by-15"]!.puzzle).length,
     );
-    if (stills) {
-      await settle(page);
+    // On a phone the options slide up, and the two boxes below are not read in the same frame.
+    await settle(page);
+    if (stills)
       await page.screenshot({ path: `${stills}/options-${size}.png` });
-    }
     // The whole page is seen, and the button is in reach.
     const [box, paper] = await Promise.all([
       preview.boundingBox(),
