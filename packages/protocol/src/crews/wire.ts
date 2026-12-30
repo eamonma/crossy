@@ -127,7 +127,7 @@ export interface CrewGames {
 
 /** One solved puzzle, laid. INV-6: its painting is numbers for people, and no letter. */
 export interface CrewTile extends CrewPuzzleFace, CrewSolve, CrewPainting {
-  /** From 1, in the order laid, with none left out: one that is taken out has those after it counted again.
+  /** From 1, in the order solved, with none left out: one that joins late or is taken out has those after it counted again.
    * `at` and `stone` never change. */
   readonly number: number;
   readonly at: TilePlace;
@@ -146,7 +146,7 @@ export interface CrewStone extends Stone {
   readonly number: number;
 }
 
-/** `GET /crews/{id}/tiles`: solved puzzles where they lie, the last laid first, fifty at a time. */
+/** `GET /crews/{id}/tiles`: solved puzzles where they lie, the last solved first, fifty at a time. */
 export interface CrewTiles {
   readonly tiles: readonly CrewTile[];
   /** Where every tile lies, those of other pages too, in no order. */

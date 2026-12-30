@@ -6,6 +6,7 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
 import { hockeyOf } from "../../crews/floor/hockey/keeps";
+import { lastSeen, saw } from "../../crews/latest/seen";
 import { deletingAccounts } from "../../identity";
 import { AccountSection } from "./AccountSection";
 
@@ -87,14 +88,16 @@ describe("deleting an account", () => {
     },
   );
 
-  it("leaves nothing of air hockey in this browser, once it is deleted", async () => {
+  it("leaves nothing of air hockey or of the crews it was in in this browser, once it is deleted", async () => {
     for (const [status, left] of [
       [401, true],
       [200, false],
     ] as const) {
       hockeyOf("ada").find();
+      saw("ada", "c1", "2026-12-28T20:00:00.000Z");
       await deleteWith(() => Promise.resolve(new Response(null, { status })));
       expect(hockeyOf("ada").hasFound).toBe(left);
+      expect(lastSeen("ada", "c1") !== null).toBe(left);
     }
   });
 

@@ -8,7 +8,14 @@ import { Copy } from "@crossy/copy/server";
 import { wholeName } from "@crossy/protocol";
 import type { InvitationToSend } from "@crossy/protocol";
 import type { Db } from "../db/client";
-import { devicesOf, forgetDead } from "../devices/repository";
+import { sendWithPatience } from "../devices/again";
+import { createPauses } from "../devices/pauses";
+import type { Pauses } from "../devices/pauses";
+import {
+  browsersRegisteredLately,
+  devicesOf,
+  forgetDead,
+} from "../devices/repository";
 import type { Asked } from "./invitation-rows";
 import { listsFor } from "./invitations";
 import type {
@@ -41,37 +48,23 @@ export function createInvitationNotifier(
 ): InvitationNotifier {
   const waitMs = deps.questionWaitMs ?? QUESTION_WAIT_MS;
   const underWay = new Set<Promise<void>>();
-  /** Ends a wait early. */
-  const waiting = new Set<() => void>();
+  const pauses = createPauses();
 
   function send(invitations: readonly Written[], afterMs: number): void {
     if (invitations.length === 0) return;
-    const work = pause(afterMs)
-      .then(() => tell(deps, invitations))
+    const work = pauses
+      .pause(afterMs)
+      .then(() => tell(deps, pauses, invitations))
       .catch((error: unknown) => {
         console.error(`invitations to phones failed: ${codeOf(error)}`);
       })
       .finally(() => underWay.delete(work));
     underWay.add(work);
   }
-  function pause(ms: number): Promise<void> {
-    if (ms === 0) return Promise.resolve();
-    return new Promise((resolve) => {
-      const go = (): void => {
-        clearTimeout(timer);
-        waiting.delete(go);
-        resolve();
-      };
-      const timer = setTimeout(go, ms);
-      waiting.add(go);
+  const settled = (): Promise<void> =>
+    pauses.without(async () => {
+      while (underWay.size > 0) await Promise.all(underWay);
     });
-  }
-  const settled = async (): Promise<void> => {
-    while (underWay.size > 0) {
-      for (const go of [...waiting]) go();
-      await Promise.all(underWay);
-    }
-  };
 
   return {
     written(invitations) {
@@ -99,6 +92,7 @@ export function createInvitationNotifier(
 /** One start or one asking: everyone it wrote to. */
 async function tell(
   { db, push, now }: NotifierDeps,
+  { pause }: Pauses,
   invitations: readonly Written[],
 ): Promise<void> {
   const askedAt = now();
@@ -108,7 +102,16 @@ async function tell(
     const devices = await devicesOf(db, userId);
     if (devices.length === 0) continue;
     const invitation = await invitationToSend(db, id, userId, askedAt);
-    if (invitation !== null) sending.push(push.send(invitation, devices));
+    if (invitation === null) continue;
+    sending.push(
+      sendWithPatience({
+        devices,
+        send: (to) => push.send(invitation, to),
+        registeredLately: (addresses) =>
+          browsersRegisteredLately(db, addresses, askedAt),
+        pause,
+      }),
+    );
   }
   if (sending.length === 0) return;
   const pushed = await Promise.all(sending);

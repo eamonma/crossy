@@ -96,6 +96,12 @@ export interface AppDeps {
    */
   readonly invitationNotifier?: Pick<InvitationNotifier, "written">;
   /**
+   * Whether `POST /devices` takes a browser (PROTOCOL.md section 12d, "In a browser"). Omit and it takes
+   * phones alone. The composition root sets it from WEB_PUSH_ENABLED, which goes on once the session can send
+   * to browsers.
+   */
+  readonly webPushEnabled?: boolean;
+  /**
    * What tells somebody that they were asked about a clue (PROTOCOL.md section 12h). Omit and nobody is
    * told; the ask still waits where they will find it. The composition root sets it with the notifier above.
    */
