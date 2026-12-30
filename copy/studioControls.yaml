@@ -217,6 +217,26 @@ messages:
     text: "All commands"
     note: "Last row of every menu, and a button at the end of the toolbar. It opens the command menu."
 
+  # Commands for a theme entry held over the grid
+  studioControls.hand.place:
+    text: "Place theme entry"
+    note: "Command, while a theme entry is held over the grid. The entry goes in where it is held."
+  studioControls.hand.turn:
+    text: "Turn theme entry"
+    note: "Command, while a theme entry is held over the grid. An Across entry goes Down, and a Down entry Across."
+  studioControls.hand.cancel:
+    text: "Put theme entry back"
+    note: "Command, while a theme entry is held over the grid. Nothing in the grid changes."
+  studioControls.hand.placeShort:
+    text: "Place"
+    note: "Place theme entry, on a button beside the entry."
+  studioControls.hand.turnShort:
+    text: "Turn"
+    note: "Turn theme entry, on a button beside the entry."
+  studioControls.hand.cancelShort:
+    text: "Cancel"
+    note: "Put theme entry back, on a button beside the entry."
+
   # Why a command cannot run
   studioControls.not.letters:
     text: "No letters to clear"

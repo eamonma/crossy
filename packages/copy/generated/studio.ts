@@ -2720,6 +2720,38 @@ export const studioControls = {
    * Note: Last row of every menu, and a button at the end of the toolbar. It opens the command menu.
    */
   all: "All commands",
+  hand: {
+    /**
+     * Place theme entry
+     * Note: Command, while a theme entry is held over the grid. The entry goes in where it is held.
+     */
+    place: "Place theme entry",
+    /**
+     * Turn theme entry
+     * Note: Command, while a theme entry is held over the grid. An Across entry goes Down, and a Down entry Across.
+     */
+    turn: "Turn theme entry",
+    /**
+     * Put theme entry back
+     * Note: Command, while a theme entry is held over the grid. Nothing in the grid changes.
+     */
+    cancel: "Put theme entry back",
+    /**
+     * Place
+     * Note: Place theme entry, on a button beside the entry.
+     */
+    placeShort: "Place",
+    /**
+     * Turn
+     * Note: Turn theme entry, on a button beside the entry.
+     */
+    turnShort: "Turn",
+    /**
+     * Cancel
+     * Note: Put theme entry back, on a button beside the entry.
+     */
+    cancelShort: "Cancel",
+  },
   not: {
     /**
      * No letters to clear
@@ -5220,6 +5252,11 @@ export const studioWords = {
      */
     noneOfFirst: (args: { count: number }): string => "None of the first " + integer.format(args.count) + " words tried works. Narrow the list with the letters you want.",
     /**
+     * No other word fits these crossing entries.
+     * Note: Where the list of other words would be, for an entry that has one.
+     */
+    noOthers: "No other word fits these crossing entries.",
+    /**
      * Show more words
      * Note: Button at the end of the list of words.
      */
@@ -5948,6 +5985,96 @@ export const studioWords = {
         default:
           return "No empty entry has " + integer.format(args.count) + " letters. Move a black square to make one.";
       }
+    },
+    /**
+     * {answer} is too long for this grid.
+     * Note: A short message when a theme entry is picked up to be placed and the grid is neither as wide nor as tall as the entry is long.
+     */
+    tooLongFor: (args: { answer: string }): string => args.answer + " is too long for this grid.",
+    hand: {
+      /**
+       * {count, plural, one {Changes # letter.} other {Changes # letters.}}
+       * Note: While a theme entry is held over the grid: how many letters already there would be changed or taken out by placing the entry here.
+       */
+      clears: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Changes " + integer.format(args.count) + " letter.";
+          default:
+            return "Changes " + integer.format(args.count) + " letters.";
+        }
+      },
+      /**
+       * {count, plural, one {Changes # other entry.} other {Changes # other entries.}}
+       * Note: The same: filled entries that would lose the word they have.
+       */
+      changes: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Changes " + integer.format(args.count) + " other entry.";
+          default:
+            return "Changes " + integer.format(args.count) + " other entries.";
+        }
+      },
+      /**
+       * {count, plural, one {Adds # black square.} other {Adds # black squares.}}
+       * Note: The same: black squares that placing the entry would add.
+       */
+      adds: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Adds " + integer.format(args.count) + " black square.";
+          default:
+            return "Adds " + integer.format(args.count) + " black squares.";
+        }
+      },
+      /**
+       * {count, plural, one {Removes # black square.} other {Removes # black squares.}}
+       * Note: The same: black squares that placing the entry would take out.
+       */
+      removes: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Removes " + integer.format(args.count) + " black square.";
+          default:
+            return "Removes " + integer.format(args.count) + " black squares.";
+        }
+      },
+      /**
+       * {answers} would leave the grid.
+       * Note: The same: other theme entries that would no longer be in the grid. answers is one, or several joined with common.list.
+       */
+      leaves: (args: { answers: string }): string => args.answers + " would leave the grid.",
+      /**
+       * {answer} moves too.
+       * Note: The same: the theme entry in the matching squares, which goes where this one goes.
+       */
+      with: (args: { answer: string }): string => args.answer + " moves too.",
+      /**
+       * {answer} goes outside the grid here.
+       * Note: Why a theme entry held over the grid can't be placed: some of the squares under the entry are not part of the grid.
+       */
+      outside: (args: { answer: string }): string => args.answer + " goes outside the grid here.",
+      /**
+       * A locked letter is in the way.
+       * Note: Why a theme entry held over the grid can't be placed.
+       */
+      locked: "A locked letter is in the way.",
+      /**
+       * A bar is in the way.
+       * Note: Why a theme entry held over the grid can't be placed: a bar would cut the entry in two.
+       */
+      bar: "A bar is in the way.",
+      /**
+       * {answer} and {other} would overlap here.
+       * Note: Why a theme entry held over the grid can't be placed: the entry in the matching squares moves along, and the two would need one square for two letters.
+       */
+      overlap: (args: { answer: string; other: string }): string => args.answer + " and " + args.other + " would overlap here.",
+      /**
+       * {answer} can't end here. The black square after {answer} would need a matching one inside the entry.
+       * Note: Why a theme entry held over the grid can't be placed while symmetry is on.
+       */
+      symmetry: (args: { answer: string }): string => args.answer + " can’t end here. The black square after " + args.answer + " would need a matching one inside the entry.",
     },
     /**
      * {count, plural, one {{answers} is no longer in the grid.} other {{answers} are no longer in the grid.}}

@@ -47,6 +47,7 @@ export * from "./fill/fillStory";
 export * from "./fill/lists";
 export * from "./fill/players";
 export * from "./fill/wording";
+export * from "./hand";
 export * from "./kept/ignoredWarnings";
 export * from "./kept/ownWords";
 export * from "./kept/searched";
