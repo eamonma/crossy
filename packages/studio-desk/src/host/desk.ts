@@ -917,8 +917,8 @@ function openPuzzle(
             .list()
             .filter(
               (action) =>
-                action.applies?.(context) !== false &&
-                (commands === "all" || commands.includes(action.id)),
+                (commands === "all" || commands.includes(action.id)) &&
+                action.applies?.(context) !== false,
             )
             .map(row),
         }),

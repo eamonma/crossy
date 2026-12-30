@@ -35,7 +35,7 @@ import type { InHand } from "../hand";
 import { joinList } from "../listJoin";
 import { Copy } from "@crossy/copy/studio";
 import { plain } from "@crossy/protocol";
-import { lettersOf } from "@crossy/studio";
+import { check, lettersOf, warnings as warningsOf } from "@crossy/studio";
 
 /** The warnings about the pattern alone. They change with the pattern, and typing must cost little. */
 const PATTERN: ReadonlySet<Warning["code"]> = new Set([
@@ -45,6 +45,24 @@ const PATTERN: ReadonlySet<Warning["code"]> = new Set([
   "TOO_MANY_WORDS",
   "NOT_SYMMETRIC",
 ] as const);
+
+const found = new WeakMap<
+  PuzzleView["slices"]["pattern"],
+  { readonly rules: unknown; readonly warnings: readonly Warning[] }
+>();
+function patternWarnings(
+  document: StudioState["document"],
+  view: PuzzleView,
+): readonly Warning[] {
+  const { rules } = document;
+  const known = found.get(view.slices.pattern);
+  if (known?.rules === rules) return known.warnings;
+  const warnings = warningsOf(document, view).filter(({ code }) =>
+    PATTERN.has(code),
+  );
+  found.set(view.slices.pattern, { rules, warnings });
+  return warnings;
+}
 
 const letterCount = (bits: number): number => {
   let count = 0;
@@ -75,8 +93,7 @@ export function puzzleView({
 }: StudioState): object {
   const { slices, entries, numbers } = view;
   const { pattern, shape } = slices;
-  const findings = findingsOf(document, view);
-  const left = stepsLeft(document, view, findings);
+  const left = stepsLeft(document, view, { errors: check(document, view) });
   const record = (letters: string) => document.answers[letters]!;
   return {
     id,
@@ -133,24 +150,22 @@ export function puzzleView({
     rules: document.rules,
     minScore: document.autofill.minScore,
     excluded: document.autofill.excluded,
-    pattern: findings.warnings
-      .filter(({ code }) => PATTERN.has(code))
-      .map((warning) => ({
-        code: warning.code,
-        text: warningLine(warning),
-        squares: [
-          ...(warning.squares ?? []),
-          ...(warning.entries ?? []).flatMap(
-            (place) =>
-              entries.find(
-                (e) =>
-                  e.dir === place.dir &&
-                  e.row === place.row &&
-                  e.col === place.col,
-              )?.squares ?? [],
-          ),
-        ],
-      })),
+    pattern: patternWarnings(document, view).map((warning) => ({
+      code: warning.code,
+      text: warningLine(warning),
+      squares: [
+        ...(warning.squares ?? []),
+        ...(warning.entries ?? []).flatMap(
+          (place) =>
+            entries.find(
+              (e) =>
+                e.dir === place.dir &&
+                e.row === place.row &&
+                e.col === place.col,
+            )?.squares ?? [],
+        ),
+      ],
+    })),
   };
 }
 
