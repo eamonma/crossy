@@ -47,6 +47,18 @@ sealed interface FloorTold {
 
     /** An animal comes down on its feet. */
     data class Foot(val force: Float) : FloorTold
+
+    // Air hockey
+
+    /** A mallet has hit the glass, the reader's or the other. */
+    data class Puck(val force: Float, val isMine: Boolean) : FloorTold
+
+    /** The glass has met the wall: -1 the left one, 1 the right one and 0 an end. */
+    data class Rink(val force: Float, val side: Int) : FloorTold
+
+    /** It has come off a post, and it is in a goal. */
+    data class Post(val force: Float) : FloorTold
+    data class Goal(val isMine: Boolean) : FloorTold
 }
 
 object FloorFeel {
@@ -76,6 +88,11 @@ object FloorFeel {
         FloorTold.Stuck -> listOf(Tap(0.45f, 0.2f))
         FloorTold.Night -> listOf(Tap(0.32f, 0.8f))
         FloorTold.Button -> listOf(Tap(0.42f, 0.5f))
+        // The hardest thing to feel in play is one's own hit. The other's is felt less, and a wall is duller.
+        is FloorTold.Puck -> listOf(Tap((0.34f + 0.62f * told.force) * if (told.isMine) 1f else 0.55f, 0.55f))
+        is FloorTold.Rink -> listOf(Tap(0.12f + 0.36f * told.force, 0.22f))
+        is FloorTold.Post -> listOf(Tap(0.4f + 0.4f * told.force, 1f))
+        is FloorTold.Goal -> listOf(Tap(0.8f, 0.35f), Tap(0.62f, 0.3f, after = 0.13f))
         // Heard, where there is sound, and not felt.
         FloorTold.Plays, is FloorTold.Foot, FloorTold.Stands -> emptyList()
     }
@@ -109,9 +126,9 @@ class FloorGrain {
     private var lastNight = -9.0
 
     /** Whether this one is felt. The table turned fast goes past more puzzles than a hand can count, and they are
-     *  thinned; nothing else is. */
+     *  thinned; and wall after wall is felt as a run and not as a buzz. Nothing else is. */
     fun mayKnock(told: FloorTold, at: Double): Boolean {
-        if (told != FloorTold.Night) return true
+        if (told != FloorTold.Night && told !is FloorTold.Rink) return true
         if (at - lastNight < NIGHTS) return false
         lastNight = at
         return true

@@ -49,14 +49,28 @@ internal class FloorView(context: Context, private val stage: FloorStage) : Surf
         val points = drawnAt
         drawnAt = 0f
         if (points > 0) drawAt(points)
+        if (isRinkUp) keepAllOff()
     }
 
     /** The crystal drawn from the edge of the screen is not the system's swipe back. Android gives an app so much of an
      *  edge and no more, which is enough for the crystal. */
     private fun keepOff(at: V2, radius: Float) {
+        if (isRinkUp) return
         val far = maxOf(radius * 1.2f, 40f)
         val box = Rect(((at.x - far) * density).toInt(), ((at.y - far) * density).toInt(), ((at.x + far) * density).toInt(), ((at.y + far) * density).toInt())
         systemGestureExclusionRects = listOf(box)
+    }
+
+    /** A hand on a mallet goes anywhere at any speed, and none of that is the system's. With its bar out of the way Android
+     *  gives all of an edge. */
+    var isRinkUp = false
+        set(value) {
+            if (field == value) return
+            field = value
+            keepAllOff()
+        }
+    private fun keepAllOff() {
+        systemGestureExclusionRects = if (isRinkUp) listOf(Rect(0, 0, width, height)) else emptyList()
     }
 
     // The fingers

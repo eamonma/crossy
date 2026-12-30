@@ -45,6 +45,8 @@ import crossy.protocol.CrewLinkView
 import crossy.protocol.CrewPage
 import crossy.protocol.CrewPuzzleSolved
 import crossy.protocol.CrewSolve
+import crossy.protocol.CrewStone
+import crossy.protocol.CrewTiles
 import crossy.protocol.CrewToken
 import crossy.protocol.PuzzleFeatures
 import crossy.protocol.PuzzleSummary
@@ -200,7 +202,7 @@ class CrewsScreensTests {
     private fun showPage(crew: Crew, games: List<CrewPuzzleSolved> = emptyList(), fontScale: Float = 1f) {
         server.crewList = CrewsAnswer.Got(listOf(crew))
         server.page = CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/a"), games, null))
-        show(fontScale) { CrewPageScreen("sun", model, { opened += it }, { gameId, at -> opened += "$gameId $at" }, { opened += "wait $it" }, { opened += "start $it" }, { opened += it }, { opened += "home" }) }
+        show(fontScale) { CrewPageScreen("sun", model, { opened += it }, { gameId, at -> opened += "$gameId $at" }, { opened += "wait $it" }, { opened += "start $it" }, { opened += it }, { opened += "home" }, onFloor = { crew, plays -> opened += if (plays) "hockey $crew" else "floor $crew" }) }
     }
 
     @Test
@@ -209,6 +211,52 @@ class CrewsScreensTests {
         compose.onNodeWithText(Copy.crews.page.start).performClick()
         compose.onNodeWithContentDescription(Copy.crews.settings.shareLink).performClick()
         assertEquals(listOf("start sun", "https://crossy.party/crew/a"), opened)
+    }
+
+    /** The rows about air hockey as the crew's menu has them now. */
+    private fun hockeyRows(): List<String> {
+        compose.onNodeWithContentDescription(Copy.crews.settings.title).performClick()
+        compose.waitForIdle()
+        val all = with(Copy.crews.hockey) { listOf(name, spoken, turnOff, turnOn) }
+        return all.filter { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
+    }
+    private fun press(row: String) {
+        compose.onNodeWithText(row).performClick()
+        compose.waitForIdle()
+    }
+
+    /** Before the mallets have been found nothing says that there is anything to find. */
+    @Test
+    fun airHockeyIsInTheMenuOnceItHasBeenFound_andCanBeTurnedOffAndOnAgain() {
+        val words = Copy.crews.hockey
+        server.tiles[null] = CrewsAnswer.Got(CrewTiles(emptyList(), listOf(CrewStone(1, 12, -7, 15, 15)), null))
+        showPage(Sample.crew(lastSolvedAt = "2026-12-20T20:00:00.000Z"))
+        assertEquals(emptyList<String>(), hockeyRows())
+        compose.runOnUiThread { model.hockey.find() }
+        compose.waitForIdle()
+        press(words.turnOff)
+        assertEquals(listOf(words.turnOn), hockeyRows())
+        press(words.turnOn)
+        assertEquals(listOf(words.name, words.turnOff), hockeyRows())
+        press(words.name)
+        assertEquals(listOf("hockey sun"), opened)
+    }
+
+    /** Finding it takes sight, so somebody who hears the screen is told from the start, and told that it is played by sight. */
+    @Test
+    fun withAScreenReaderTheRowIsThereFromTheStart_andSaysWhatCannotBeDone() {
+        shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>().getSystemService(android.view.accessibility.AccessibilityManager::class.java))
+            .setTouchExplorationEnabled(true)
+        server.tiles[null] = CrewsAnswer.Got(CrewTiles(emptyList(), listOf(CrewStone(1, 12, -7, 15, 15)), null))
+        showPage(Sample.crew(lastSolvedAt = "2026-12-20T20:00:00.000Z"))
+        with(Copy.crews.hockey) { assertEquals(listOf(name, spoken, turnOff), hockeyRows()) }
+    }
+
+    @Test
+    fun aCrewWithNoFloorHasNoAirHockey() {
+        showPage(Sample.crew())
+        compose.runOnUiThread { model.hockey.find() }
+        assertEquals(emptyList<String>(), hockeyRows())
     }
 
     @Test

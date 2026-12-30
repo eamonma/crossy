@@ -7,35 +7,47 @@ package crossy.ui.floor
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -61,21 +73,27 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import crossy.floor.FloorBell
+import crossy.floor.V2
 import crossy.floor.V3
 import crossy.protocol.CrewTile
 import crossy.ui.GridGround
@@ -88,6 +106,9 @@ import kotlinx.coroutines.delay
 
 /** The card's words grow so far and no further, since what they are about is under them. A screen reader says them all. */
 private const val CARD_TEXT = 1.6f
+
+/** Points over the rink that the score has. */
+private const val BAR_HIGH = 46
 
 internal fun V3.toColor() = Color(x, y, z)
 
@@ -112,10 +133,12 @@ internal fun FloorScreen(
     isCalmed: Boolean = false,
     /** Somebody hears the screen and does not see it. */
     isSpoken: Boolean = rememberIsSpoken(),
+    /** Air hockey at this table, where there is any. */
+    hockey: FloorHockeyWay? = null,
 ) {
     val sight = stage.sight
     val look = remember(ground) { FloorLook(ground) }
-    val safe = WindowInsets.safeDrawing.asPaddingValues()
+    val safe = floorSafe().asPaddingValues()
     val way = LocalLayoutDirection.current
     val text = minOf(LocalDensity.current.fontScale, CARD_TEXT)
     // For the card, a title and three lines tall, and for the bell beside it.
@@ -125,9 +148,13 @@ internal fun FloorScreen(
         top = maxOf(safe.calculateTopPadding().value + 60, 96f), left = 12f + safe.calculateStartPadding(way).value,
         bottom = safe.calculateBottomPadding().value + strip, right = 12f + safe.calculateEndPadding(way).value, strip = strip,
     )
+    // The score is over the rink, where the page's own bar was. A finger is behind its mallet, and has the foot of the screen.
+    val rinkRoom = V2(safe.calculateTopPadding().value + BAR_HIGH, maxOf(6f, safe.calculateBottomPadding().value))
     val isCalm = rememberReduceMotion() || isCalmed
     SideEffect {
         stage.insets = insets
+        stage.rinkRoom = rinkRoom
+        stage.rink.way = hockey
         stage.isCalm = isCalm
         stage.backOf = { index -> tiles[index + 1]?.let(words::back) }
         stage.onOpen = { index -> tiles[index + 1]?.let(onOpen) }
@@ -139,13 +166,22 @@ internal fun FloorScreen(
         stage.show(true)
         onPauseOrDispose { stage.show(false) }
     }
-    BackHandler { if (sight.held != null) stage.putBack() else onBack() }
+    val isRinkUp = sight.hockey != null
+    BackHandler {
+        when {
+            // A swipe of the hand that plays is not a way out.
+            isRinkUp -> if (!stage.rink.isHeld) stage.rink.leave()
+            sight.held != null -> stage.putBack()
+            else -> onBack()
+        }
+    }
+    if (isRinkUp) NoBarAtTheFoot()
 
     Box(Modifier.fillMaxSize().background(look.ground.toColor())) {
         if (sight.hasGivenUp) {
             FloorList(tiles, words.people, Modifier.padding(top = insets.top.dp), onOpen)
         } else {
-            AndroidView({ FloorView(it, stage) }, Modifier.fillMaxSize())
+            AndroidView({ FloorView(it, stage) }, Modifier.fillMaxSize()) { it.isRinkUp = isRinkUp }
             // Its own ground until there is a frame of it, and never a black screen.
             AnimatedVisibility(!sight.hasDrawn, enter = fadeIn(tween(0)), exit = fadeOut(tween(if (isCalm) 0 else 240))) {
                 Box(Modifier.fillMaxSize().background(look.ground.toColor()))
@@ -158,8 +194,78 @@ internal fun FloorScreen(
                 )
             }
         }
-        FloorTop(name, ground, onBack)
+        AnimatedVisibility(!isRinkUp, enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) { FloorTop(name, ground, onBack) }
+        FloorRinkPlace(stage, look.isDark, safe.calculateTopPadding())
         if (showsTimes || (sight.steps.isNotEmpty() && (sight.hasGivenUp || sight.waited > 2.5))) FloorDebug(stage, showsTimes)
+    }
+}
+
+/** All that the phone has of the screen, also while its bar at the foot is out of the way: nothing jumps when that goes. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun floorSafe(): WindowInsets = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
+
+/** A finger that comes down to the foot of the screen after the glass is not on its way home, or to another app. A swipe
+ *  brings the bar back for a moment, and the next one is the system's. */
+@Composable
+private fun NoBarAtTheFoot() {
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        val was = bars.systemBarsBehavior
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars.hide(WindowInsetsCompat.Type.navigationBars())
+        onDispose {
+            bars.show(WindowInsetsCompat.Type.navigationBars())
+            bars.systemBarsBehavior = was
+        }
+    }
+}
+
+/** The score, the way out and whoever may be chosen, over the rink. */
+@Composable
+private fun FloorRinkPlace(stage: FloorStage, isDark: Boolean, top: Dp) {
+    val now = stage.sight.hockey
+    // It fades with what it last said on it.
+    var last by remember { mutableStateOf(now) }
+    if (now != null) last = now
+    AnimatedVisibility(now != null, enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+        last?.let { FloorHockeyBar(it, isDark, stage.rink::leave, Modifier.padding(top = top)) }
+    }
+    if (now != null) FloorChooser(stage)
+}
+
+/** The far mallet, pressed while somebody else may be chosen for it: everyone the crew has, by the way each plays. */
+@Composable
+private fun FloorChooser(stage: FloorStage) {
+    val far = stage.sight.chooses ?: return
+    val half = maxOf(24f, far.radius + 4)
+    var players by remember { mutableStateOf<List<FloorHockeyWords.Way>?>(null) }
+    Box(
+        Modifier.offset((far.middle.x - half).dp, (far.middle.y - half).dp).size((2 * half).dp)
+            .semantics { contentDescription = Copy.crews.hockey.choose }
+            .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.DropdownList) { players = stage.rink.players() },
+    ) {
+        DropdownMenu(players != null, { players = null }) {
+            for (way in players.orEmpty()) {
+                Text(
+                    way.name, Modifier.padding(horizontal = 12.dp).padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
+                    MaterialTheme.colorScheme.onSurfaceVariant, 13.sp, fontWeight = FontWeight.SemiBold,
+                )
+                for (animal in way.animals) {
+                    val isHere = animal.kind == stage.sight.hockey?.kind
+                    DropdownMenuItem(
+                        { Text(animal.name) },
+                        {
+                            players = null
+                            stage.rink.seat(animal.kind)
+                        },
+                        Modifier.semantics { selected = isHere },
+                        trailingIcon = { if (isHere) Icon(Icons.Filled.Check, contentDescription = null) },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -167,7 +273,7 @@ internal fun FloorScreen(
 private fun FloorTop(name: String, ground: GridGround, onBack: () -> Unit) {
     val ink = ground.tokens.ink.toColor()
     Row(
-        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 4.dp),
+        Modifier.fillMaxWidth().windowInsetsPadding(floorSafe()).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Copy.crews.laid.leave(name = name), tint = ink) }
@@ -244,6 +350,7 @@ internal fun rememberIsSpoken(): Boolean {
 @Composable
 internal fun FloorSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, words: FloorWords, count: Int, modifier: Modifier = Modifier) {
     val sight = stage.sight
+    if (sight.hockey != null) return Box(modifier.fillMaxSize().semantics { contentDescription = Copy.crews.hockey.spoken })
     val held = sight.held?.let { index -> tiles[index + 1]?.let { index to it } }
     if (held != null) {
         Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) { FloorHeldSpoken(stage, held.second, words) }

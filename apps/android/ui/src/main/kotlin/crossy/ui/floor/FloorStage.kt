@@ -38,6 +38,7 @@ import crossy.floor.turnBack
 import crossy.floor.turnForward
 import crossy.floor.turnOver
 import crossy.floor.turnedBack
+import crossy.floor.wakesAt
 import crossy.longplayer.BackFacts
 import crossy.longplayer.Baked
 import crossy.longplayer.Numbers
@@ -60,6 +61,12 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     internal val isDebug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     internal val sight = FloorSight()
+    internal val rink: FloorRink = FloorRink(object : FloorRink.Home {
+        override val world get() = this@FloorStage.world
+        override val sight get() = this@FloorStage.sight
+        override fun wake() = this@FloorStage.wake()
+        override fun wakeIn(seconds: Double) = this@FloorStage.wakeIn(seconds)
+    })
     internal val times = FloorTimes()
     internal var world: FloorWorld? = null
         private set
@@ -101,7 +108,8 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
      *  away is given them again. */
     private val kinds = LinkedHashMap<String, Int>()
     private val pictures = HashMap<String, ByteBuffer>()
-    private var isFetching = false
+    internal var isFetching = false
+        private set
 
     /** The puzzle whose back is wanted now, by its place in the plan, that back, and how far it has come up on the clay. */
     private var turned: Int? = null
@@ -160,6 +168,11 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             // The finish has come: the light the crystal gathers, and its shoulder drawn finer.
             FloorShop.State.WHOLE -> {
                 if (!start.has(Need.SHADERS)) shopIs(FloorShop.State.READY)
+                // And with it, on any chip that will have it, air hockey.
+                chip {
+                    val hasIce = it.shop.kit.hasIce
+                    main.post { if (pen === it) rink.canDraw = hasIce }
+                }
                 wake()
             }
             FloorShop.State.FAILED -> start.failed()
@@ -276,7 +289,8 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     private fun hush() {
         isAsking = false
         Choreographer.getInstance().removeFrameCallback(frames)
-        fingers.cancel(seconds())
+        rink.stop()
+        fingers.cancel(uptime())
         world?.letGo(V2.ZERO)
         world?.letGoPinch()
         world?.turnForward()
@@ -286,6 +300,14 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     // What it shows
 
     internal var insets = FloorInsets(0f, 0f, 0f, 0f, 0f)
+        set(value) {
+            if (field == value) return
+            field = value
+            fit()
+        }
+
+    /** What is not the rink's at the top and at the foot of the screen: the phone's own, and the score. */
+    internal var rinkRoom = V2(46f, 6f)
         set(value) {
             if (field == value) return
             field = value
@@ -324,6 +346,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             it.isDark = look?.isDark ?: false
             it.isCalm = isCalm
             it.setSound(speaker.isOn)
+            if (known != null) rink.moves()
             this.world = it
             // Another puzzle may lie where the one that was looked at did.
             if (known != null) sight.looking = null
@@ -333,8 +356,10 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             start.set(Need.PUZZLES, true)
         }
         world.paint(laid.puzzles.map { it != null })
+        world.chairs = chairs.map { it.turn }
         world.stand(laid.standing(world.shown))
         world.canOpen = laid.puzzles.map { it?.opens ?: false }
+        rink.open()
         wake()
         fetchAnimals()
     }
@@ -371,6 +396,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         val (wide, high) = points
         start.set(Need.SURFACE, surface != null && wide > 0 && high > 0)
         if (size.x <= 0 || size.y <= 0) return
+        world?.hockeyRoom = rinkRoom
         world?.frame = FloorFrame(size, insets.top, insets.left, insets.bottom, insets.right, insets.strip)
         wake()
     }
@@ -479,7 +505,9 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         tilt.step(dt.toFloat())
         tippedFor = tilt.value
         world.tip = tippedFor
+        world.doors.elapse(nanos / 1e9)
         val steps = world.step(dt.toFloat())
+        rink.step(world, nanos / 1e9)
         feel(world, dt)
         tell(world)
         val moves = comeUp(world, dt.toFloat()) || steps
@@ -493,6 +521,8 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         isAsking = false
         Choreographer.getInstance().removeFrameCallback(frames)
         ask(fast = false)
+        // Something stands that is to go down by itself. Nothing is drawn until then.
+        world.wakesAt?.let { wakeIn(max(0.0, it - uptime()) + 0.01) }
         val seen = world.onScreen(world.crystal.at, high = world.crystal.high)
         onCrystal(seen, world.crystalSize * world.camera.scale)
     }
@@ -564,7 +594,8 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         }
         if (FloorTold.Stands in told) laid?.let { world.stand(it.standing(world.shown)) }
         val crystal = world.crystal
-        val speed = if (crystal.isOnTable || crystal.high > 0.08f) 0f else crystal.speed.long * world.camera.scale
+        // In play the glass is in nobody's hand.
+        val speed = if (crystal.isOnTable || crystal.high > 0.08f || world.hockey != null) 0f else crystal.speed.long * world.camera.scale
         hand.drag(speed, world.plan.slab(crystal.at) != null, dt, time)
     }
 
@@ -590,6 +621,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     private val hushesBell = Runnable { sight.hasRung = false }
 
     private fun tell(world: FloorWorld) {
+        if (rink.tell(world)) return
         world.takeOpened()?.let(onOpen)
         val held = world.held?.takeIf { !it.isReleased }
         sight.held = held?.slab
@@ -724,7 +756,20 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         override fun setSound(on: Boolean) = this@FloorStage.setSound(on)
         override fun onTurned() = prefs.edit().putBoolean(HINTED, true).apply()
         override fun onThree() = this@FloorStage.onThree()
+        override val rink get() = this@FloorStage.rink
+        override fun onMallet() = hand.feel(FloorTold.Gives, seconds())
+        override fun later(seconds: Double, body: () -> Unit) {
+            main.postDelayed(body, (seconds * 1000).toLong())
+        }
     })
+
+    // Air hockey
+
+    private val wakesLater = Runnable { wake() }
+    private fun wakeIn(seconds: Double) {
+        main.removeCallbacks(wakesLater)
+        main.postDelayed(wakesLater, (seconds * 1000).toLong())
+    }
 
     /** A finger has come down. */
     internal fun touched() {
@@ -738,12 +783,16 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
 
     /** While nothing is drawn it only looks whether the phone has been tipped. */
     private fun tipped() {
-        if (isAsking) return
+        // The light over a rink is the same however the phone is held.
+        if (isAsking || world?.hockey?.isUp == true) return
         tilt.step(0.02f)
         if (tilt.value.far(tippedFor) > 0.06f) wake()
     }
 
     private fun seconds(): Double = SystemClock.elapsedRealtime() / 1000.0
+
+    /** By the clock that a finger and a frame are timed by. */
+    private fun uptime(): Double = SystemClock.uptimeMillis() / 1000.0
 
     private companion object {
         /** Whoever has this phone has been here, or has turned the table, whose rim hints that it turns only the first time. */

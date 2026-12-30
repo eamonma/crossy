@@ -28,15 +28,23 @@ class FloorSounds(var isOn: Boolean) {
 
         /** An animal, which is small and hollow. */
         SMALL(2.0, 0.16, 0.2, 2600.0, Tone(1.0, 1.0, 0.035), Tone(1.61, 0.4, 0.02), Tone(2.7, 0.16, 0.012)),
+        /** A mallet on the glass is the lowest thing here, and a post the brightest but for the bell. */
+        PUCK(0.63, 0.3, 0.5, 1100.0, Tone(1.0, 1.0, 0.06), Tone(1.52, 0.55, 0.045), Tone(2.35, 0.26, 0.03)),
+        BRASS(3.0, 0.5, 0.1, 3200.0, Tone(1.0, 1.0, 0.14), Tone(2.74, 0.34, 0.07)),
         BELL(3.0, 0.95, 0.12, 3200.0, Tone(1.0, 1.0, 0.24), Tone(1.004, 0.6, 0.2), Tone(2.74, 0.34, 0.1), Tone(5.2, 0.12, 0.04)),
         ;
 
-        /** The bell has one note. */
-        val notes: Int get() = if (this == BELL) 1 else SCALE.size
+        /** The bell has one note, and so have a mallet and a post. */
+        val notes: Int get() = if (own == null) SCALE.size else 1
+        private val own: Int? get() = when (this) {
+            BELL, BRASS -> 3
+            PUCK -> 0
+            else -> null
+        }
 
         /** One struck piece of clay: its tones, and the knock of the thing that struck it. */
         fun wave(note: Int, rate: Double): FloatArray {
-            val pitch = SCALE[if (this == BELL) 3 else note % SCALE.size] * times
+            val pitch = SCALE[own ?: (note % SCALE.size)] * times
             val count = (seconds * rate).toInt()
             val open = 1 - exp(-RADIANS * dull / rate)
             var low = 0.0
@@ -69,6 +77,11 @@ class FloorSounds(var isOn: Boolean) {
         is FloorTold.Bump -> play(Kind.SMALL, note, 0.1f + 0.25f * told.force, at, apart = 0.02)
         is FloorTold.Foot -> play(Kind.SMALL, note, 0.1f + 0.25f * told.force, at, apart = 0.02)
         FloorTold.Plays -> play(Kind.TICK, note, 0.16f, at, apart = 0.045)
+        is FloorTold.Puck -> play(Kind.PUCK, 0, 0.12f + 0.6f * told.force, at, apart = 0.02)
+        // Each side of the rink has a note of its own.
+        is FloorTold.Rink -> play(Kind.SLAB, told.side + 1, 0.08f + 0.42f * told.force, at)
+        is FloorTold.Post -> play(Kind.BRASS, 0, 0.2f + 0.4f * told.force, at, apart = 0.0)
+        is FloorTold.Goal -> play(Kind.BELL, 0, 0.6f, at, apart = 0.0)
         // The bell itself is what is heard of its button.
         FloorTold.Button, FloorTold.Stands -> null
     }

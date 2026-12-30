@@ -5,6 +5,7 @@ import crossy.floor.V2
 import crossy.floor.V3
 import crossy.floor.FloorFurniture
 import crossy.floor.footOf
+import crossy.floor.playHockey
 import crossy.floor.putBack
 import crossy.floor.raiseTable
 import crossy.floor.stand
@@ -219,6 +220,29 @@ class FloorRendererTests {
     }
 
     @Test
+    fun withLessMotion_theFloorFadesOutWhole_beforeTheRinkIsThere() {
+        for (isDark in listOf(false, true)) {
+            val bench = FloorBench(40, isDark)
+            val world = bench.world { isCalm = true }
+
+            /** How unlike each other its places are. */
+            fun spread(): Float {
+                val drawn = bench.draw(world, scale = 1f)
+                val all = (20 until 900 step 23).flatMap { y -> (20 until 400 step 23).map { drawn.at(V2(it.toFloat(), y.toFloat()), 1f).light } }
+                return all.max() - all.min()
+            }
+            assertTrue(spread() > 0.3f)
+            world.playHockey()
+            repeat(30) { world.step(1f / 120) }
+            assertTrue(world.hockey!!.veil > 0.98f)
+            assertTrue("nothing is seen of what changes", spread() < 0.03f)
+            repeat(60) { world.step(1f / 120) }
+            assertTrue(spread() > 0.3f)
+            bench.close()
+        }
+    }
+
+    @Test
     fun anAnimalIsWhitePorcelainWhereItStands() {
         val bench = FloorBench(25, isDark = false)
         val world = bench.world()
@@ -279,7 +303,9 @@ class FloorRendererTests {
     fun itIsCompiledOnce_howeverManyAsk_andSaysHowLongEachStepTook() {
         val one = FloorBench.shop()
         assertTrue(one === FloorBench.shop())
-        assertEquals(listOf("context", "shapes") + FloorKit.Name.entries.map { it.key }, one.steps.steps.map { it.name })
+        // The rink's shapes are made just before what they are drawn with.
+        val names = FloorKit.Name.entries.flatMap { if (it == FloorKit.Name.WALL) listOf("rink", it.key) else listOf(it.key) }
+        assertEquals(listOf("context", "shapes") + names, one.steps.steps.map { it.name })
         assertTrue(one.steps.steps.all { it.error == null })
     }
 

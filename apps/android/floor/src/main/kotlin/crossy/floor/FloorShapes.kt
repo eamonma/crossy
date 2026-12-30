@@ -196,6 +196,89 @@ object FloorShapes {
         return thrown(line, around = 36) { _, _ -> 0f }
     }
 
+    /** How high a mallet is, in its radii, and the one an animal stands on, which has no knob. */
+    const val MALLET_KNOB = 0.74f
+    const val MALLET_STAND = 0.31f
+
+    /** A mallet for air hockey, its radius one: a low round foot, a band all round the top of that, and a knob to hold it by.
+     *  The number is 1 on the band, which has its person's colour. */
+    fun mallet(hasKnob: Boolean = true): FloorShape {
+        val h = MALLET_KNOB
+        val low = listOf(V2(0f, 0f), V2(0.95f, 0f), V2(0.95f, 0f), V2(1f, 0.05f), V2(1f, 0.05f), V2(1f, 0.24f)) +
+            arc(V2(0.93f, 0.24f), 0.07f, 0f, HALF, steps = 5) + listOf(V2(0.93f, 0.31f), V2(0.74f, 0.31f), V2(0.74f, 0.31f))
+        val stand = listOf(V2(0.7f, 0.29f), V2(0.62f, 0.285f), V2(0f, 0.285f))
+        val knob = listOf(V2(0.6f, 0.25f), V2(0.5f, 0.25f), V2(0.44f, 0.3f), V2(0.42f, h - 0.16f)) + arc(V2(0.28f, h - 0.14f), 0.14f, 0.05f, HALF, steps = 6) + V2(0f, h)
+        return thrown(low + if (hasKnob) knob else stand, around = 72) { high, far -> if (high > 0.305f && high < 0.315f && far > 0.7f) 1f else 0f }
+    }
+
+    /** A brass pin at each side of a goal, its radius one. The number is 2, which is brass. */
+    fun post(): FloorShape {
+        val h = 2.7f
+        val line = listOf(V2(0f, 0f), V2(1f, 0f), V2(1f, 0f), V2(1f, h - 0.7f)) + arc(V2(0.3f, h - 0.7f), 0.7f, 0f, HALF, steps = 8) + V2(0f, h)
+        return thrown(line, around = 40) { _, _ -> 2f }
+    }
+
+    /** The low wall round a rink of these half sides, in places: thrown clay with a rolled top, with a gap at each end; or,
+     *  with [gaps], the two pieces that fill those. It stands on the ground, which is as far under the ice as a slab is
+     *  thick. The number is how far round it is (HockeyFence), which each point's height is told by. */
+    fun rink(rink: HockeyRink, gaps: Boolean = false): FloorShape {
+        val half = FloorHockey.halfOf(rink)
+        val corner = (HockeyRink.CORNER / HockeyRink.PER_PLACE).toFloat()
+        val high = FloorHockey.WALL_HIGH
+        val thick = FloorHockey.WALL_THICK
+        val low = -THICK - 0.01f
+        val roll = thick * 0.42f
+        // Across it, from the ice over the top to the ground outside: how far out and how high, and which way it faces.
+        val across = listOf(V2(0f, low) to V2(-1f, 0f), V2(0f, high - roll) to V2(-1f, 0f)) +
+            (1..6).map { it / 6f * HALF }.map { a -> V2(roll * (1 - cos(a)), high - roll * (1 - sin(a))) to V2(-cos(a), sin(a)) } +
+            (0..6).map { it / 6f * HALF }.map { a -> V2(thick - roll * (1 - sin(a)), high - roll * (1 - cos(a))) to V2(sin(a), cos(a)) } +
+            (V2(thick, low) to V2(1f, 0f))
+        // Along it, a point of its inside and the way out from there. A gap's wall ends behind a post.
+        val ends = (rink.mouth / HockeyRink.PER_PLACE).toFloat() / 2 + 0.055f
+        fun straight(a: V2, b: V2, way: V2, n: Int) = (0..n).map { a + (b - a) * (it.toFloat() / n) to way }
+        fun round(middle: V2, from: Float) = (0..20).map { k ->
+            val a = from - k / 20f * HALF
+            val way = V2(cos(a), sin(a))
+            middle + way * corner to way
+        }
+        val lines = if (gaps) {
+            listOf(1f, -1f).map { y -> straight(V2(-ends * y, half.y * y), V2(ends * y, half.y * y), V2(0f, y), 16) }
+        } else {
+            val c = half - V2(corner, corner)
+            val right = straight(V2(ends, half.y), V2(c.x, half.y), V2(0f, 1f), 8) + round(c, HALF) + straight(V2(half.x, c.y), V2(half.x, -c.y), V2(1f, 0f), 30) +
+                round(V2(c.x, -c.y), 0f) + straight(V2(c.x, -half.y), V2(ends, -half.y), V2(0f, -1f), 8)
+            listOf(right, right.map { (at, way) -> V2(-at.x, at.y) to V2(-way.x, way.y) })
+        }
+        class Corner(val at: V3, val way: V3, val part: Float)
+        val out = Clay()
+
+        /** Its corners the way round that has it seen from outside, on either side of the rink. */
+        fun face(a: Corner, b: Corner, c: Corner) {
+            val isOut = (b.at - a.at).cross(c.at - a.at).dot(a.way + b.way + c.way) >= 0
+            for (one in if (isOut) arrayOf(a, b, c) else arrayOf(a, c, b)) out.put(one.at, one.way, one.part)
+        }
+        for (along in lines) {
+            fun corner(i: Int, j: Int): Corner {
+                val (on, way) = along[i]
+                val (off, faces) = across[j]
+                val p = on + way * off.x
+                return Corner(V3(p.x, p.y, off.y), V3(way.x * faces.x, way.y * faces.x, faces.y), HockeyFence.around(V2(on.x, -on.y), half))
+            }
+            for (i in 0 until along.size - 1) for (j in 0 until across.size - 1) {
+                face(corner(i, j), corner(i, j + 1), corner(i + 1, j + 1))
+                face(corner(i, j), corner(i + 1, j + 1), corner(i + 1, j))
+            }
+            if (gaps) continue
+            // Its ends, each beside a post.
+            for (i in listOf(0, along.size - 1)) {
+                val way = V3(if (along[i].first.x > 0) -1f else 1f, 0f, 0f)
+                fun end(j: Int) = Corner(corner(i, j).at, way, corner(i, 0).part)
+                for (j in 1 until across.size - 1) face(end(0), end(j), end(j + 1))
+            }
+        }
+        return out.fired()
+    }
+
     /** The crystal, its shoulder a little rounded. The number is 1 on its foot and 2 on its shoulder. */
     fun crystal(): FloorShape {
         val from = asin((CRYSTAL_WALL - BALL_MIDDLE) / BALL_RADIUS)

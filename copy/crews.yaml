@@ -270,168 +270,175 @@ messages:
 
   crews.hockey.name:
     text: Air hockey
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Row in a crew's menu, once the reader has found the game. The crew's solved puzzles open with a rink over them. Goes on with a match that was stopped less than a day ago.
   crews.hockey.turnOff:
     text: Turn off air hockey
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Row under Air hockey. After a press nothing of the game is left on this phone but the row to turn air hockey on again.
   crews.hockey.turnOn:
     text: Turn on air hockey
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: The only row about the game once the reader has turned air hockey off.
   crews.hockey.spoken:
     text: Played by dragging a mallet by sight. VoiceOver can start a match and leave, but not play.
-    platforms: [ios]
+    overrides:
+      web:
+        text: Played by sight, with a mouse or a finger. With a keyboard or a screen reader you can start a match and leave, but not play.
+        why: Any screen reader may be in use there, and a keyboard with none. A mouse moves the mallet without dragging it.
+      android:
+        text: Played by dragging a mallet by sight. TalkBack can start a match and leave, but not play.
+        why: Android's screen reader is TalkBack.
+    platforms: [web, ios, android]
     note: Under Air hockey in the menu while VoiceOver is on, and what is spoken of the rink itself. The row is there before the game has been found, as finding the game takes sight.
   crews.hockey.leave:
     text: Leave
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Button over the rink. The rink goes down, the match is over and the puzzles are as they were.
   crews.hockey.leaveSpoken:
     text: Leave air hockey
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Spoken label of Leave.
   crews.hockey.score:
     text: "You {mine}, {animal} {theirs}"
     args: { mine: number, animal: string, theirs: number }
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Spoken at each goal, as "You 3, Hare 2". animal is one of crews.hockey.animals or crews.hockey.nobody.
   crews.hockey.nobody:
     text: Far mallet
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: In place of an animal's name beside a score, for a crew that has earned no animal. The mallet plays by itself.
   crews.hockey.choose:
     text: Choose another animal
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Spoken label of the far mallet between two goals. A press opens a menu of the crew's animals under the four headings below, and choosing one starts a new match.
   crews.hockey.steady:
     text: Steady
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Heading in that menu over the animals that play a little of everything.
   crews.hockey.keeper:
     text: Guards the goal
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Heading over the animals that stay close to the goal and hit softly.
   crews.hockey.attacker:
     text: Hits hard
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Heading over the animals that go for everything, and are out of place after a shot.
   crews.hockey.banker:
     text: Plays off the walls
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: Heading over the animals that send the glass off one wall and then the other.
   crews.hockey.animals.bee:
     text: Bee
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: An animal at the far end of the rink, beside its score and in the menu. One name each, the figure of a title.
   crews.hockey.animals.butterfly:
     text: Butterfly
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.camel:
     text: Camel
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.cat:
     text: Cat
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.caterpillar:
     text: Caterpillar
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.chicks:
     text: Chicks
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.crab:
     text: Crab
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.dachshund:
     text: Dachshund
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.goose:
     text: Goose
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.hare:
     text: Hare
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.hen:
     text: Hen
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.horse:
     text: Horse
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.hound:
     text: Hound
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.ladybird:
     text: Ladybird
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.octopus:
     text: Octopus
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.owl:
     text: Owl
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.parrot:
     text: Parrot
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.peacock:
     text: Peacock
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.pelican:
     text: Pelican
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.penguin:
     text: Penguin
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.pig:
     text: Pig
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.ram:
     text: Ram
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.roadrunner:
     text: Roadrunner
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.snail:
     text: Snail
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.squirrel:
     text: Squirrel
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.tortoise:
     text: Tortoise
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.whale:
     text: Whale
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.hockey.animals.zebra:
     text: Zebra
-    platforms: [ios]
+    platforms: [web, ios, android]
     note: As crews.hockey.animals.bee.
   crews.page.onNow:
     text: In progress

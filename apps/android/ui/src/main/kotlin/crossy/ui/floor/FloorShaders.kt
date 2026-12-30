@@ -43,6 +43,13 @@ layout(std140) uniform Page {
   vec4 chairs[12];               // which way each stands from the table's middle
   vec4 chairColours[12];
   vec4 count;                    // chairs
+  // Air hockey (FloorHockeyShader)
+  vec4 rink;                     // half its sides, the round of its corners, and how much ice there is
+  vec4 goal;                     // half a gap, how high the wall is, how deep a goal, and how much all has faded
+  vec4 score;                    // the light in the goal just scored in: less than nothing for the near one
+  vec4 mark;                     // how far aside the glass's shade falls (x), how low the wall is drawn (y), how much quieter the
+                                 // puzzles are under the ice (z), and how even the light over the rink is (w)
+  vec4 fence;                    // the middle of the rink as it is drawn, and how much larger than its own size
 } page;
 """
 
@@ -87,7 +94,11 @@ vec3 sunAt(vec3 p) {
     private const val AROUND = """
 vec3 around(vec3 r) {
   vec3 c = mix(page.earth.xyz * .7, page.sky.xyz * 1.25, sm(.1, .9, .5 + .5 * r.z));
-  return c + page.sky.xyz * 1.6 * sm(.62, .92, dot(r, normalize(page.sun.xyz + vec3(-.2, 0., .85))));
+  // Under one lamp there is only that above, and the room round about is dark: it is that which clear glass shows at its
+  // rim, where it bends the most.
+  float even = page.mark.w;
+  c *= mix(1., .04 + .96 * sm(.25, .9, r.z), even);
+  return c + page.sky.xyz * mix(1.6, .5, even) * sm(.62, .92, dot(r, normalize(page.sun.xyz + vec3(-.2, 0., .85))));
 }
 vec3 seen(vec3 c) {
   c = max(c, 0.);
@@ -104,7 +115,8 @@ vec3 lit(vec3 p, vec3 n, vec3 a, float gloss) {
   vec3 c = a * (mix(page.earth.xyz, page.sky.xyz, .5 + .5 * n.z) + sun * max(0., (nl + .12) / 1.12));
   float f = .035 + .55 * pow(1. - sat(dot(n, v)), 5.);
   float rs = max(dot(r, page.sun.xyz), 0.);
-  c += gloss * (around(r) * f + sun * (pow(rs, 420.) * 1.5 + pow(rs, 34.) * .055));
+  // A large soft lamp has no glint of its own on the glaze.
+  c += gloss * (around(r) * f + sun * (pow(rs, 420.) * 1.5 + pow(rs, 34.) * .055) * (1. - page.mark.w));
   vec3 l = page.lamp.xyz - p; float d = length(l); l /= d;
   float away = d / page.lamp.w, k = 1. / (1. + 5.5 * away * away) * sm(2.1, .5, away);
   float ln = max(dot(n, l), 0.), rl = max(dot(r, l), 0.);
@@ -129,10 +141,9 @@ void main() {
 
     // The ground
 
-    val ground = source(FULL, LIGHT + AROUND + """
-in vec2 vP; out vec4 colour;
-void main() {
-  vec2 p = vP * page.see.xy;
+    private const val GROUND = """
+/// The ground at a point of the screen, in the phone's points.
+vec3 groundAt(vec2 p) {
   float r = length((p - page.see.zw) * vec2(1., 1.08)) / (max(page.see.x, page.see.y) * .66);
   vec3 c = mix(page.ground.xyz, page.far.xyz, sm(.1, 1.25, r));
   vec2 q = (p - page.see.xy / 2.) / page.eye.w;
@@ -143,7 +154,14 @@ void main() {
   vec3 to = page.lamp.xyz - g; float n = length(to) / page.lamp.w;
   l += page.lampColour.xyz / (1. + 5.5 * n * n) * sm(2.1, .5, n) * (.14 + .86 * normalize(to).z);
   c = sqrt(max(dimmed(c * c * l), 0.));
-  colour = vec4(min(c, 1.) + (lot(p) - .5) / 200., 1.);
+  return min(c, 1.);
+}
+"""
+    val ground = source(FULL, LIGHT + AROUND + GROUND + """
+in vec2 vP; out vec4 colour;
+void main() {
+  vec2 p = vP * page.see.xy;
+  colour = vec4(groundAt(p) + (lot(p) - .5) / 200., 1.);
 }
 """)
 
@@ -243,6 +261,8 @@ void main() {
     // From far off a board is one glazed stone, and its black squares are under the glaze.
     float full = pow(wake, .8);
     dark *= mix(1., .66, sm(.22, .5, pw));
+    // Under the ice the glass has to be the darkest thing, and black squares are most of what there is to see.
+    dark *= 1. - page.mark.z * mix(.62, .35 + .25 * page.mark.w, page.sun.w);
     face = mix(face, mix(page.paper.xyz * mix(.86, .74, page.sun.w), page.block.xyz, full), dark * mix(.3, 1., full));
     c = mix(page.paper.xyz, face, inside);
     shine = tint * (1. - dark) * inside * wake;
@@ -306,20 +326,15 @@ void main() {
 
     // The table, its chairs and the bell
 
-    val solid = source("""
+    private const val SOLID = """
 layout(location = 0) in vec3 aPlace; layout(location = 1) in vec3 aWay; layout(location = 2) in float aPart;
 layout(location = 3) in vec4 iAt; layout(location = 4) in vec4 iTurn;
 // w: 0 for a chair, 1 for the table and up to 2 as it is turned back, 3 for the bell, 4 for a chair kept for somebody
 layout(location = 5) in vec4 iColour;
-layout(location = 6) in vec4 iInner;    // a chair's seat; the bell's brass, w: there is sound
+layout(location = 6) in vec4 iInner;    // a chair's seat; the bell's brass, w: there is sound, or -1 for a rink's wall
 out vec3 vOn; out vec3 vWay; out vec3 vPlace; out float vPart; flat out vec4 vTurn; flat out vec4 vColour; flat out vec4 vInner;
-void main() {
-  vOn = aPlace; vPart = aPart; vTurn = iTurn; vColour = iColour; vInner = iInner;
-  vPlace = turned(iTurn, vOn * iAt.w) + iAt.xyz;
-  vWay = turned(iTurn, aWay);
-  gl_Position = page.view * vec4(vPlace, 1.);
-}
-""", LIGHT + AROUND + LIT + """
+"""
+    private const val SOLID_COLOUR = LIGHT + AROUND + LIT + """
 in vec3 vOn; in vec3 vWay; in vec3 vPlace; in float vPart; flat in vec4 vTurn; flat in vec4 vColour; flat in vec4 vInner;
 out vec4 colour;
 const float RIM = .80, DIMPLE = .125, RIBS = 96.;
@@ -387,6 +402,8 @@ float speaker(vec2 q, bool isOn, float w) {
   return max(cut_ * (1. - clear), 1. - sm(-w, w, stroke - .9));
 }
 void main() {
+  // A wall that comes up out of the ground is not seen through that.
+  if (vInner.w < -.5 && vPlace.z < page.mark.y) discard;
   vec3 n = normalize(vWay) * (gl_FrontFacing ? 1. : -1.), c = vColour.xyz;
   vec3 v = normalize(page.eye.xyz - vPlace), r = reflect(-v, n);
   float w = max(fwidth(vOn.x), fwidth(vOn.y)), gloss = 1.;
@@ -427,7 +444,22 @@ void main() {
   }
   colour = vec4(seen(dimmed(lit(vPlace, n, c * c, gloss))), 1.);
 }
-""")
+"""
+    val solid = source(SOLID + """
+void main() {
+  vOn = aPlace; vPart = aPart; vTurn = iTurn; vColour = iColour; vInner = iInner;
+  vPlace = turned(iTurn, vOn * iAt.w) + iAt.xyz;
+  vWay = turned(iTurn, aWay);
+  gl_Position = page.view * vec4(vPlace, 1.);
+}
+""", SOLID_COLOUR)
+
+    // Air hockey
+
+    val wall = source(SOLID + FloorHockeyShader.WALL, SOLID_COLOUR)
+    val ice = source(FloorHockeyShader.SHEET, LIGHT + AROUND + LIT + GROUND + FloorHockeyShader.ICE)
+    val lid = source(FloorHockeyShader.SHEET, FloorHockeyShader.LID)
+    val veil = source(FULL, FloorHockeyShader.VEIL)
 
     // The animals
 
@@ -563,8 +595,9 @@ vec3 through(vec3 p, vec3 n, vec3 v, float ior) {
       d = reflect(d, k); at += d * 1e-3; left *= .97;
     }
   }
-  // Turned back and back again, it has seen the whole room, and is not dark.
-  return c + left * (page.sky.xyz + page.sunColour.xyz * .35);
+  // Turned back and back again, it has seen the whole room, and is not dark. It has seen the dark of it too, where the
+  // light is all from above.
+  return c + left * (page.sky.xyz + page.sunColour.xyz * .35) * mix(1., .05, page.mark.w);
 }
 vec4 glass(vec3 spot, vec3 facing, vec3 place, float part) {
   fine = max(0., log2(max(length(dFdx(spot.xy)), length(dFdy(spot.xy))) * ${FloorBacks.SIDE}. / 2. / page.holds.w));
@@ -594,6 +627,13 @@ vec4 glass(vec3 spot, vec3 facing, vec3 place, float part) {
   // A window's worth of soft light, bent round its shoulder.
   float w = dot(r, normalize(vec3(-.55, .62, .42)));
   c += page.sky.xyz * sm(.70, .78, w) * (1. - sm(.93, .96, w)) * mix(.12, .3, page.sun.w);
+  if (page.mark.w > 0. && !isFoot) {
+    // The lamp itself, large and soft, on the top of it; and what went in there gathers toward its edge, softly: a line there
+    // was a ring round it.
+    vec3 lamp = page.sky.xyz + page.sunColour.xyz;
+    c += lamp * page.mark.w * (sm(.90, .985, dot(r, page.sun.xyz)) * .09
+      + pow(sm(.40, 1., length(spot.xy)), 3.2) * step(WALL - .05, spot.z) * mix(.03, .55, page.sun.w));
+  }
   if (isFoot) {
     // It is ground to a narrow slope all round.
     float far = length(spot.xy); vec3 side = turned(page.turn, vec3(spot.xy / max(far, .01), 0.));

@@ -22,6 +22,12 @@ internal object Floors {
         return FloorPlan(places.take(count).mapIndexed { i, (x, y) -> FloorStone(i + 1, x * 19 - 7, y * 19 - 7, 15, 15) })
     }
 
+    /** So many round the table, the nearest first, as iOS Floors.crew has them. */
+    fun round(count: Int): FloorPlan {
+        val places = (-9..9).flatMap { y -> (-9..9).map { x -> x to y } }.filter { it != 0 to 0 }.sortedBy { (x, y) -> x * x + y * y }
+        return FloorPlan(places.take(count).mapIndexed { i, (x, y) -> FloorStone(i + 1, x * 18 - 7, y * 18 - 7, 15, 15) })
+    }
+
     fun world(plan: FloorPlan = few, animals: List<FloorWorld.Standing> = emptyList()) = FloorWorld(plan, emptyList(), inHand).apply {
         frame = phone
         stand(animals)

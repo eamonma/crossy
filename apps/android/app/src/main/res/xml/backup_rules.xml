@@ -4,4 +4,5 @@
     <exclude domain="sharedpref" path="crossy.slop.xml" />
     <exclude domain="sharedpref" path="crossy.push.xml" />
     <exclude domain="sharedpref" path="crossy.liveRoom.xml" />
+    <exclude domain="sharedpref" path="crossy.hockey.xml" />
 </full-backup-content>

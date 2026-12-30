@@ -44,6 +44,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
     /** Whose page it is. The new crew's becomes the page of the crew that was made, under the reader's hand. */
     var crewId by mutableStateOf(crews.idNow(opened))
         private set
+    val hockey get() = crews.hockey
 
     /** False for the new crew while there is nothing to keep: nobody to invite, no link, and nothing to leave. */
     val isMade: Boolean get() = crewId != NEW_CREW

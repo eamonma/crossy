@@ -42,10 +42,14 @@ class FloorWorld(
 
         /** How it lies while nothing moves it, which is nearly always. */
         internal val still: Quat = lies(level)
+
+        /** The same dead flat, as it lies under the ice of a rink. */
+        internal val flat: Quat = lies(V2.ZERO)
         internal fun lies(tilt: V2): Quat = Quat.round(-turn, Z) * Quat.round(-tilt.x, X) * Quat.round(tilt.y, Y)
     }
 
-    data class Table(val radius: Float) {
+    /** [sunk]: how far down it has gone, for its top to be level with the ice of a rink. */
+    data class Table(val radius: Float, val sunk: Float = 0f) {
         val top: Float get() = radius * FloorShapes.TABLE_TOP
     }
 
@@ -61,7 +65,11 @@ class FloorWorld(
     private fun fit() {
         val wasWhole = !isNear
         whole = FloorCamera.whole(plan.edges, frame)
-        if (wasWhole) camera = whole
+        if (hockey != null) fitHockey() else if (wasWhole) camera = whole
+        if (doors.isOn) placeMallets()
+        if (fence == null) return
+        fence = null
+        mallets?.isReady = false
     }
     var camera = FloorCamera(V2.ZERO, 60f)
     var whole = FloorCamera(V2.ZERO, 60f)
@@ -133,8 +141,30 @@ class FloorWorld(
     var isRaised = false
         internal set
 
+    /** Air hockey, while it is on; how it is come by; and the points over (x) and under (y) its rink. */
+    var hockey: FloorHockey? = null
+        internal set
+    val doors = HockeyDoors()
+    var hockeyRoom = V2.ZERO
+
+    /** The two mallets by the table, once somebody has brought them, and the wall as it shows itself. */
+    var mallets: FloorMallets? = null
+        internal set
+    var fence: HockeyFence? = null
+        internal set
+
+    /** How far round the table each chair is, for the mallets to stand clear of them. */
+    var chairs: List<Float> = emptyList()
+        set(value) {
+            if (field == value) return
+            field = value
+            if (doors.isOn) placeMallets()
+        }
+    internal var malletNear = V2.ZERO
+    internal var malletFar = V2.ZERO
+
     /** How far the table has come up to hold the crystal. */
-    private val welcome = Spring(1f)
+    internal val welcome = Spring(1f)
 
     /** The slab the crystal was last over. */
     internal var under: Int? = null
@@ -191,7 +221,7 @@ class FloorWorld(
     /** The table at rest, and come up to hold the crystal, with its rim and chairs clear all round. */
     private val tableSmall: Float get() = max(TABLE_RADIUS, 20 / camera.scale)
     private val tableLarge: Float get() = tableLarge(camera.scale)
-    private fun tableLarge(scale: Float): Float = max(max(TABLE_RADIUS, 20 / scale), max(0.24f, 27 / scale) / 0.6f)
+    internal fun tableLarge(scale: Float): Float = max(max(TABLE_RADIUS, 20 / scale), max(0.24f, 27 / scale) / 0.6f)
 
     /** Up to be turned: large enough for a finger in the dimple of its rim, on any screen. */
     internal fun tableUp(scale: Float): Float =
@@ -201,11 +231,16 @@ class FloorWorld(
     private val leaves: Float get() = max(0.001f, 1 - (playing?.picture ?: 0f) * 1.2f)
 
     val table: Table
-        get() = Table(mix(mix(tableSmall, tableLarge, max(0f, welcome.at)), tableUp(camera.scale), max(0f, raised.at)) * leaves)
+        get() {
+            val now = hockey ?: return Table(mix(mix(tableSmall, tableLarge, max(0f, welcome.at)), tableUp(camera.scale), max(0f, raised.at)) * leaves)
+            val radius = mix(now.kept.table, 0.4f * now.view.scale, now.viewed) / camera.scale
+            return Table(radius, sunk = now.iced * (radius * FloorShapes.TABLE_TOP - FloorHockey.ICE - 0.006f))
+        }
 
     /** The radius of the crystal's foot. */
     val crystalSize: Float
-        get() = mix(free, mix(seat, tableUp(camera.scale) * 0.6f, max(0f, raised.at)) * leaves, clamp(crystal.seated.at, 0f, 1.04f))
+        get() = hockey?.let { mix(it.kept.crystal, FloorHockey.PUCK * it.view.scale, it.viewed) / camera.scale }
+            ?: mix(free, mix(seat, tableUp(camera.scale) * 0.6f, max(0f, raised.at)) * leaves, clamp(crystal.seated.at, 0f, 1.04f))
     internal val width: Float get() = width(camera.scale)
 
     fun onScreen(p: V2, high: Float = 0f): V2 = camera.see(V3(p.x, -p.y, high), frame).at
@@ -250,6 +285,7 @@ class FloorWorld(
         crystal.speed = V2.ZERO
         crystal.hold = crystal.at
         crystal.isAtEdge = false
+        doors.handComes()
     }
 
     /** The finger would have it here. */
@@ -258,6 +294,7 @@ class FloorWorld(
         crystal.isOnTable = false
         crystal.isLanding = false
         crystal.hold = p
+        doors.handGoes(p * camera.scale)
     }
 
     /** Let go, the finger going at so many points a second. */
@@ -270,6 +307,7 @@ class FloorWorld(
             return
         }
         val fast = points.long
+        flicked(fast)
         if (isAtTable && fast < 420) return sitDown()
         if (isCalm) {
             crystal.speed = V2.ZERO
@@ -335,6 +373,8 @@ class FloorWorld(
 
     /** One frame. False once nothing moves, and then there is nothing more to draw. */
     fun step(seconds: Float): Boolean {
+        doors.elapse(seconds)
+        if (hockey != null) return stepHockey(seconds)
         val n = max(1, ceil(seconds * 120 - 1e-4f).toInt())
         val dt = seconds / n
         var isBusy = moveView(seconds)
@@ -347,6 +387,8 @@ class FloorWorld(
             moves = stepHeld(dt) || moves
             moves = stepTurning(dt) || moves
             moves = stepBell(dt) || moves
+            moves = stepMallets(dt) || moves
+            moves = stepFence(dt) || moves
             moves = stepPlaying(dt) || moves
             meet(at)
             moves = stepHerd(dt, (crystal.speed - speed) / dt) || moves
@@ -414,7 +456,18 @@ class FloorWorld(
     /** The floor's edge turns it back, and so does the table's foot, unless it comes slowly enough to go up. */
     private fun turnBack() {
         val scale = camera.scale
-        val on = plan.nearest(crystal.at)
+        if (meetsWall) {
+            // Its rim meets the wall that comes up for it, and more of its speed comes back than from the floor's own edge.
+            val edge = edge
+            val way = edge.outside(crystal.at, crystalSize)
+            val into = crystal.speed.dot(way)
+            if (edge.far > 0 && into > 0) {
+                crystal.at -= way * min(edge.far, into * 0.02f)
+                crystal.speed -= way * (into * 1.6f)
+                return meetFence(crystal.at + way * crystalSize, clamp(into * scale / 1500, 0.15f, 1f))
+            }
+        }
+        val on = if (meetsWall) crystal.at else plan.nearest(crystal.at)
         var hit: V2? = null
         if (on != crystal.at) {
             hit = (crystal.at - on).let { it / it.long }
@@ -519,6 +572,9 @@ class FloorWorld(
     /** How a slab lies now, in what is drawn (FloorCamera): as it was set, and tipped. */
     fun turnOf(index: Int): Quat {
         val slab = rocking[index]
+        val iced = hockey?.iced ?: 0f
+        if (iced >= 1) return slab.flat
+        if (iced > 0) return slab.lies((slab.tilt + slab.level) * (1 - iced))
         return if (slab.isMoving) slab.lies(slab.tilt + slab.level) else slab.still
     }
     private fun stepSlabs(dt: Float): Boolean {
@@ -537,7 +593,7 @@ class FloorWorld(
 
     // The light
 
-    private fun stepLight(dt: Float): Boolean {
+    internal fun stepLight(dt: Float): Boolean {
         if (isCalm) swell = 0f
         val isWide = isLighting || swell > 0
         swell = max(0f, swell - dt)
@@ -578,16 +634,24 @@ class FloorWorld(
                 isDark, sun,
                 lampAt = V3(crystal.at.x + lean.x, -crystal.at.y - lean.y, crystal.high + max(0.42f, size * 0.55f + far * all * 0.1f)),
                 lampReach = mix(max(2.3f, points / camera.scale), all, far),
-                lamp = tone * (lamp * (1 - 0.72f * smooth(0f, 0.8f, lifted))), reach = far,
+                // Down under the ice it lights nothing.
+                lamp = tone * (lamp * (1 - 0.72f * smooth(0f, 0.8f, lifted)) * (1 - (hockey?.isDown ?: 0f))), reach = far, even = evened,
             )
         }
 
+    /** How far the light is a rink's and not the floor's. */
+    val evened: Float get() = hockey?.lighted ?: 0f
+
     /** The light in the glass itself. */
-    val glow: V3 get() = tone * (lamp * (1 + reach * 0.8f) * (if (isDark) 1f else 0.42f) * (1 - smooth(0f, 0.45f, lifted)))
+    val glow: V3
+        get() {
+            val rinks = (hockey?.viewed ?: 0f) * if (isDark) 0.9f else 3f
+            return tone * (lamp * (1 + reach * 0.8f + rinks) * (1 - evened * 0.86f) * (if (isDark) 1f else 0.42f) * (1 - smooth(0f, 0.45f, lifted)))
+        }
 
     /** What the crystal does with the sun falls on the floor only while it stands there. */
     val gathers: Float
-        get() = (1 - smooth(0.12f, 0.5f, crystal.high / max(0.2f, crystalSize))) * (1 - smooth(0f, 0.25f, lifted))
+        get() = if (crystal.high <= -0.03f) 0f else (1 - evened) * (1 - smooth(0.12f, 0.5f, crystal.high / max(0.2f, crystalSize))) * (1 - smooth(0f, 0.25f, lifted))
 
     companion object {
         private const val TABLE_RADIUS = 0.4f

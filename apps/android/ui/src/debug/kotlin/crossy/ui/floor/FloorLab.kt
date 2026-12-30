@@ -41,11 +41,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** [hard]: the puzzles whose backs are the hard ones, "long" with everybody's name a long one. [pick]: which puzzle, from 1. [does]: something done by itself once the floor is up, for a picture of it: take, over, table, back or play. */
+/** [hard]: the puzzles whose backs are the hard ones, "long" with everybody's name a long one. [pick]: which puzzle, from 1. [does]: something done by itself once the floor is up, for a picture of it: take, over, table, back or play. [hockey]: what the lab keeps of air hockey, as somebody of its own, and [asksHockey] for a rink from the start. */
 @Composable
-fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boolean, isSpoken: Boolean, does: String?, hard: String?, pick: Int?, setDark: (Boolean) -> Unit, onDone: () -> Unit) {
+fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boolean, isSpoken: Boolean, does: String?, hard: String?, pick: Int?, hockey: CrewHockey, asksHockey: Boolean, setDark: (Boolean) -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
-    val stage = remember { FloorStage(context) }
+    // As on a phone that has never had any, once it is told to forget.
+    var visit by remember { mutableStateOf(0) }
+    val stage = remember(visit) { FloorStage(context) }
+    val way = remember(visit) {
+        hockey.belongs(LAB)
+        FloorHockeyWay(hockey, LAB, isAsked = asksHockey)
+    }
     DisposableEffect(stage) { onDispose { stage.close() } }
     val ground = currentGround()
     var count by remember { mutableStateOf(startsAt) }
@@ -105,9 +111,9 @@ fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boo
         FloorScreen(
             stage, made?.first, made?.second?.tiles.orEmpty(), remember(crew) { FloorWords(crew, FloorFixture.YOU) }, remember(crew) { FloorChair.of(crew, FloorFixture.YOU) }, ground,
             name = "The lab's crew", onBack = onDone, onOpen = { opened = CrewWords.puzzle(it.face) }, showsTimes = showsTimes, onThree = { showsTimes = !showsTimes },
-            isCalmed = isCalm, isSpoken = isSpoken || rememberIsSpoken(),
+            isCalmed = isCalm, isSpoken = isSpoken || rememberIsSpoken(), hockey = way,
         )
-        Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 8.dp)) {
+        if (stage.sight.hockey == null) Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 8.dp)) {
             TextButton({ isChoosing = true }) { Text("$count", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = ground.tokens.ink.toColor()) }
             DropdownMenu(isChoosing, { isChoosing = false }) {
                 for (n in FloorFixture.COUNTS) DropdownMenuItem({ Text(if (n == 1) "1 puzzle" else "$n puzzles") }, { count = n; hardly = null; isChoosing = false })
@@ -117,7 +123,11 @@ fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boo
                 DropdownMenuItem({ Text(if (ground.isDark) "Day" else "Night") }, { setDark(!ground.isDark); isChoosing = false })
                 DropdownMenuItem({ Text(if (isCalm) "Full motion" else "Less motion") }, { isCalm = !isCalm; isChoosing = false })
                 DropdownMenuItem({ Text(if (showsTimes) "Hide frame times" else "Show frame times") }, { showsTimes = !showsTimes; isChoosing = false })
+                DropdownMenuItem({ Text("Forget the mallets") }, { hockey.forget(LAB); visit++; isChoosing = false })
             }
         }
     }
 }
+
+/** Whoever plays air hockey in the lab. */
+private const val LAB = "lab"

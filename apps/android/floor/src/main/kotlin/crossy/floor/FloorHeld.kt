@@ -372,6 +372,9 @@ private fun FloorWorld.rise(held: FloorHeld, dt: Float): Boolean {
     return false
 }
 
+/** At once, with nothing seen of the way. */
+internal fun FloorWorld.putDown() = land()
+
 /** It lies where it lay, and the crystal stands on it. */
 private fun FloorWorld.land() {
     val was = held ?: return

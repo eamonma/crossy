@@ -106,7 +106,7 @@ internal fun FloorWorld.stepBell(dt: Float): Boolean {
     pressing.step(to, if (bell.isPressed) 14f else 7f, if (isCalm || bell.isPressed) 1f else 0.5f, dt)
     var isBusy = abs(pressing.at - to) + abs(pressing.speed) * 0.02f > 0.004f
     if (!isBusy) pressing.rest(to)
-    val here = if (isNear) 0f else 1f
+    val here = if (isNear || hockey != null) 0f else 1f
     if (bell.here != here) {
         isBusy = true
         bell.here = if (isCalm || abs(bell.here - here) < 0.01f) here else ease(bell.here, here, 14f, dt)

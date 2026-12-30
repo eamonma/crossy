@@ -6,7 +6,8 @@ status: normative
 
 Companions: `packages/air-hockey/air-hockey.json` has every number the platforms share, `vectors/air-hockey/` says
 what they come to and outranks this page, and `ARCHITECTURE.md` section 10 is the floor it is played on. The iPhone
-has it. The web and Android do not yet, and this page is what they would be built from.
+and Android have it. The web does not yet, and this page is what it would be built from. What is Android's own is under
+"On Android".
 
 ## What it is
 
@@ -40,9 +41,10 @@ the app goes away, and goes on where it was for a day.
 
 It is the crystal the crew reads by, clear, with the puzzles bent in it. Clear glass on pale puzzles is hard to see, and
 what makes it seen is round it and not in it: the ice is two thirds opaque by day and half by night, black squares
-under it are faint, the rim has a bright line and a dark one, and there is a soft ring of shade at its foot that goes with it.
-At the worst of 200 places its edge is 1.93 to 1 against the ice by day and 2.36 to 1 by night, standing still, and about 1.4 to
-1 smeared over a frame at half its top speed.
+under it are faint, the glass is dark at its foot, and there is a soft ring of shade there that goes with it. By night light also
+gathers softly toward its edge. There was a bright line round it, and it was refused: it looked like an outline and not like glass.
+At the worst of 50 places its edge is 2.4 to 1 against the ice by day and 1.8 to 1 by night, standing still, and at the middle one
+2.7 and 3.1.
 
 ## The light
 
@@ -103,6 +105,23 @@ The game is the same.
 On the phone, for each person who signs in there: that the mallets were found, that the game was turned off, the match
 that was on, and how each match against an animal ended, the last 200. Nothing shows the last of these. None of it leaves the phone, and
 deleting the account deletes it.
+
+## On Android
+
+`:floor` has the rink and the match, and `crossy.ui.floor` draws and drives them. The rules above are Android's too, and
+this is what its phones add.
+
+- **All the places a finger was.** Android hands over several places of a finger with each frame, with the time of
+  each. The mallet goes through all of them in the order and at the times they came, so a fast finger is followed and not only
+  where it was last.
+- **The edges are the match's.** The bar at the foot goes away while the wall is up, and a mallet can be drawn in from either edge without
+  that being the way back. The first swipe up from the foot brings the bar back for a moment and does not leave the app. The way
+  back leaves the rink, and does nothing while a finger has the mallet. Nothing on the floor moves over as the bar goes.
+- **TalkBack** has the rows in the menu from the start, hears each score, chooses another animal and leaves.
+- **What is kept** is in a file of its own that is in no backup and goes to no other phone.
+- **Haptics** are the phone's own primitives, and plain clicks where a motor has none. A run of walls is thinned to what can be
+  felt apart.
+- **A slow phone** draws fewer points and then sixty frames, as everywhere on the floor. The match is the same at any number of frames.
 
 ## Tried and refused
 

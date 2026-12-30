@@ -6,6 +6,7 @@
 package crossy.ui.floor
 
 import android.opengl.GLES30
+import crossy.floor.FloorHockey
 import crossy.floor.V3
 import crossy.longplayer.Baked
 import crossy.ui.floor.FloorKit.Name
@@ -47,7 +48,7 @@ internal class FloorRenderer(private val shop: FloorShop) {
     /** The sun it was last worked out for. */
     private var causticFor = V3.ZERO
 
-    private val pages = IntArray(2).also { GLES30.glGenBuffers(2, it, 0) }
+    private val pages = IntArray(3).also { GLES30.glGenBuffers(3, it, 0) }
     private val rows = glName(GLES30::glGenBuffers)
     private val nothing = glName(GLES30::glGenVertexArrays)
     private val arrays = HashMap<Name, Int>()
@@ -127,9 +128,11 @@ internal class FloorRenderer(private val shop: FloorShop) {
             this.scene = null
             FloorSheet(wide, high, GLES30.GL_RGBA8, hasDepth = true).also { this.scene = it }
         }
+        val rink = kit.rink?.takeIf { kit.hasIce }
         send(now)
         paint()
-        gather(now)
+        // Under an even light the glass gathers none, and that is not worked out for each step on the way there.
+        if (!now.isEven) gather(now)
         // A chip that cannot draw what is on a back draws the clay it is made of.
         val back = backs?.takeIf { now.isUp && now.isOver && kit.has(Name.BACK) }
         if (back != null) back.draw(now.back, now.backLight, nothing) else if (now.isUp) drawBoard(now)
@@ -148,7 +151,16 @@ internal class FloorRenderer(private val shop: FloorShop) {
         if (now.fades) GLES30.glEnable(GLES30.GL_BLEND)
         slabs(now.slabs, slabsAt)
         GLES30.glDisable(GLES30.GL_BLEND)
+        if (rink != null) {
+            GLES30.glEnable(GLES30.GL_BLEND)
+            if (now.isIced) sheet(Name.ICE)
+            GLES30.glDepthMask(false)
+            flat(Name.SHADE, now.onIce, onIceAt)
+            GLES30.glDepthMask(true)
+            GLES30.glDisable(GLES30.GL_BLEND)
+        }
         solids(now)
+        if (rink != null) rink(now, rink)
         GLES30.glDepthMask(false)
         GLES30.glEnable(GLES30.GL_BLEND)
         bind(0, GLES30.GL_TEXTURE_2D_ARRAY, pictures)
@@ -169,12 +181,31 @@ internal class FloorRenderer(private val shop: FloorShop) {
         bind(0, GLES30.GL_TEXTURE_2D, scene.picture)
         whole(Name.COPY)
         bind(1, GLES30.GL_TEXTURE_2D, back?.picture ?: board?.picture ?: scene.picture)
+        val iced = rink?.takeIf { now.isIced }
+        if (iced != null) {
+            // What is under the ice is not seen, and what stands before the glass is.
+            GLES30.glDepthMask(true)
+            GLES30.glColorMask(false, false, false, false)
+            sheet(Name.LID)
+            GLES30.glColorMask(true, true, true, true)
+        }
         crystal()
         if (now.isUp && now.isOver) plate()
+        if (iced != null) {
+            read(2)
+            bind(0, GLES30.GL_TEXTURE_2D, caustic)
+            rink(now, iced)
+            GLES30.glDepthMask(false)
+        }
         // Whoever stands before the crystal, or on it, is not behind the glass.
         GLES30.glEnable(GLES30.GL_BLEND)
         bind(0, GLES30.GL_TEXTURE_2D_ARRAY, pictures)
         flat(Name.FIGURE, now.inFront, inFrontAt)
+        if (iced != null && now.isVeiled) {
+            GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+            whole(Name.VEIL)
+            GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+        }
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glDepthMask(true)
         if (isDirect) GLES30.glInvalidateFramebuffer(GLES30.GL_FRAMEBUFFER, 1, intArrayOf(GLES30.GL_DEPTH), 0) else scene.settle(onScreen)
@@ -208,6 +239,8 @@ internal class FloorRenderer(private val shop: FloorShop) {
     private var thrownAt = 0
     private var figuresAt = 0
     private var inFrontAt = 0
+    private var rinkAt = 0
+    private var onIceAt = 0
 
     private fun send(now: FloorNumbers) {
         fun page(which: Int, numbers: FloatArray) {
@@ -218,7 +251,13 @@ internal class FloorRenderer(private val shop: FloorShop) {
         }
         page(0, now.page)
         if (now.isUp) page(1, now.board)
-        val parts = arrayOf(now.shades, now.slabs, now.held, now.solids, now.thrown, now.figures, now.inFront)
+        if (now.isIced) {
+            // The same once more for what is drawn over the glass: of the wall no more than stands over the ice.
+            page.put(FloorNumbers.LOW, FloorHockey.ICE)
+            GLES30.glBindBuffer(GLES30.GL_UNIFORM_BUFFER, pages[2])
+            GLES30.glBufferData(GLES30.GL_UNIFORM_BUFFER, now.page.size * 4, page.rewind(), GLES30.GL_DYNAMIC_DRAW)
+        }
+        val parts = arrayOf(now.shades, now.slabs, now.held, now.solids, now.thrown, now.figures, now.inFront, now.rink, now.onIce)
         val all = parts.sumOf { it.count * it.wide }
         if (packed.capacity() < all) packed = floats(all + 4096)
         packed.clear()
@@ -232,6 +271,8 @@ internal class FloorRenderer(private val shop: FloorShop) {
         thrownAt = at[4]
         figuresAt = at[5]
         inFrontAt = at[6]
+        rinkAt = at[7]
+        onIceAt = at[8]
         packed.flip()
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, rows)
         // The old ones are let go of whole, since the chip may still be reading them.
@@ -297,6 +338,37 @@ internal class FloorRenderer(private val shop: FloorShop) {
             aim(Name.SOLID, solid, now.solids.wide, solidsAt + from * row)
             GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLES, 0, solid.count, count)
         }
+    }
+
+    /** The ice, or what is only in the way in its place. */
+    private fun sheet(name: Name) {
+        GLES30.glUseProgram(kit.program(name).id)
+        GLES30.glBindVertexArray(nothing)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+    }
+
+    /** The wall, its posts and the two mallets, as much of them as there is. */
+    private fun rink(now: FloorNumbers, rink: FloorKit.Rink) {
+        val row = now.rink.wide * 4
+        val walls = if (now.hasWall) 1 else 0
+        fun solid(solid: FloorSolid, from: Int, count: Int) {
+            aim(Name.SOLID, solid, now.rink.wide, rinkAt + from * row)
+            GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLES, 0, solid.count, count)
+        }
+        var from = walls
+        if (now.posts > 0) solid(rink.post, from, now.posts)
+        from += now.posts
+        if (now.hasFar) solid(if (now.isFlat) rink.flat else rink.mallet, from++, 1)
+        if (now.hasNear) solid(rink.mallet, from, 1)
+        if (!now.hasWall) return
+        val high = kit.program(Name.WALL).let { program -> program.at("uHigh") }
+        fun wall(solid: FloorSolid, heights: FloatArray) {
+            aim(Name.WALL, solid, now.rink.wide, rinkAt)
+            GLES30.glUniform4fv(high, heights.size / 4, heights, 0)
+            GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLES, 0, solid.count, 1)
+        }
+        wall(rink.wall, now.high)
+        if (now.hasGaps) wall(rink.gaps, now.gaps)
     }
     private fun crystal() {
         GLES30.glEnable(GLES30.GL_CULL_FACE)
@@ -444,7 +516,7 @@ internal class FloorRenderer(private val shop: FloorShop) {
         net?.close()
         backs?.close()
         GLES30.glDeleteTextures(5, intArrayOf(squares, field, blocks, pictures, caustic), 0)
-        GLES30.glDeleteBuffers(4, intArrayOf(pages[0], pages[1], rows, meshes), 0)
+        GLES30.glDeleteBuffers(5, pages + intArrayOf(rows, meshes), 0)
         GLES30.glDeleteFramebuffers(1, intArrayOf(layerSheet), 0)
         val all = arrays.values.toIntArray() + nothing
         GLES30.glDeleteVertexArrays(all.size, all, 0)

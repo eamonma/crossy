@@ -45,7 +45,7 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 | `:party`      | domain           | nothing                                              | none yet         | yes      |
 | `:crews`      | domain           | protocol                                             | `CrossyCrews`    | yes      |
 | `:slop`       | domain           | protocol                                             | `CrossySlop`     | yes      |
-| `:floor`      | domain           | nothing                                              | `CrossyFloor`    | yes      |
+| `:floor`      | domain           | kotlinx.ser                                          | `CrossyFloor`    | yes      |
 | `:longplayer` | domain           | kotlinx.ser                                          | none yet         | yes      |
 | `:ui`         | adapter          | store, design, party, crews, slop, floor, longplayer | `CrossyUI`       | no       |
 | `:app`        | composition root | everything                                           | app target       | no       |
@@ -74,12 +74,17 @@ answer, how the patterns tried are played, which joke is on, and snake. It runs 
 
 `:floor` carries how a crew's solved puzzles lie round its table and how everything on that floor moves
 (PROTOCOL.md 12d, "Puzzles laid out"): the crystal, the slabs, the animals, the table that is turned back in
-time, the bell and the light, stepped with the time passed in, with what is felt and heard told as numbers. Like
-`:party` it declares no main dependency. Its tests are iOS CrossyFloorTests in Kotlin, the approved feel among
+time, the bell and the light, stepped with the time passed in, with what is felt and heard told as numbers. Its one
+dependency reads air hockey's numbers and writes a match down. Its tests are iOS CrossyFloorTests in Kotlin, the approved feel among
 them (`FloorFeelTests`). How a puzzle turns, tips and goes home in the hand is `design/crews/PUZZLE-IN-HAND.md`:
 `FloorHeld` has the hand and `FloorHome` the way down, and `FloorRoundTests` runs `vectors/puzzle-in-hand`. The
 table and its chairs stand over the puzzles round them once the table is up, so nothing there goes up:
 `FloorFurnitureTests` holds that for every crew and count.
+
+Air hockey is there too (`design/crews/AIR-HOCKEY.md`): `HockeyRink`, `HockeyPuck` and `HockeyMind` are the physics and
+the animals and run `vectors/air-hockey`, `HockeyMatch` is a match, which is one value, and `HockeyDoor`, `FloorMallets` and
+`FloorHockey` are the way in and the rink on the floor. Its numbers are a copy of `packages/air-hockey/air-hockey.json`,
+whole, with a test that holds the copy to it. A match makes nothing for the collector to clear away.
 
 `:longplayer` carries what is on the back of a solved puzzle (`design/crews/LONG-PLAYER.md`): the website's
 `packages/long-player` function by function, laid out and baked to two pictures by arithmetic alone. It runs
@@ -99,7 +104,12 @@ where a screen asks for more. The back of a puzzle is baked on a thread of its o
 (`FloorBaker`), the last three are kept on the chip and nowhere else, and `FloorBackLight` lights the one in the
 hand. The drawing is tested on an emulator (`FloorRendererTests`, and `FloorBackTests` against the reference pictures; `ui/src/androidTest`),
 which CI does not run: `./gradlew :ui:connectedDebugAndroidTest`; `FloorStills` there draws pictures to look at.
-To try it with no crew, a debug build opens it on made-up puzzles from the link `crossy://debug?floor=25`,
+
+`FloorRink` is air hockey on the screen: when a table has any, which finger has the mallet, what is said and what is kept
+(`CrewHockey`, whose file is in no backup). Its shaders are made after the first frame, and there is no air hockey until they are.
+`HockeyStills` draws pictures of it.
+
+To try the floor with no crew, a debug build opens it on made-up puzzles from the link `crossy://debug?floor=25`,
 and on the puzzles whose backs are the hard ones with `&hard=1` or `&hard=long`.
 
 `:protocol` decodes `movePlayback`, `playback`, `screens`, `board.playback` and

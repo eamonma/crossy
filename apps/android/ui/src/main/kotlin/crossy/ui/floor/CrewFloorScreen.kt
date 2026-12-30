@@ -58,9 +58,10 @@ private suspend fun CrewFloorModel.laid(known: FloorPlan?): FloorLaid? {
     return withContext(Dispatchers.Default) { FloorLaid.of(stones, tiles, known) }
 }
 
-/** [stage] has the floor itself, a puzzle in the hand and all, and outlives this page while a room is over it. */
+/** [stage] has the floor itself, a puzzle in the hand and all, and outlives this page while a room is over it.
+ *  [playsHockey]: air hockey is what they came for. */
 @Composable
-fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onSolved: (gameId: String, completedAt: String) -> Unit, onBack: () -> Unit) {
+fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onSolved: (gameId: String, completedAt: String) -> Unit, onBack: () -> Unit, playsHockey: Boolean = false) {
     val floor = remember(crews, crewId) { crews.floor(crewId) }
     val crew = crews.crew(crewId)
     val people = crew?.people.orEmpty()
@@ -82,6 +83,7 @@ fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onSolv
             stage, laid, laid?.tiles ?: floor.tiles, remember(people, crews.you) { FloorWords(people, crews.you) }, remember(people, crews.you) { FloorChair.of(people, crews.you) },
             currentGround(), name = crew?.let { CrewWords.name(it.brief, crews.you) }.orEmpty(), onBack = onBack, onOpen = { onSolved(it.face.gameId, it.completedAt) },
             showsTimes = showsTimes, onThree = { showsTimes = !showsTimes && stage.isDebug },
+            hockey = remember(crews, crewId, playsHockey) { FloorHockeyWay(crews.hockey, crewId, isAsked = playsHockey) },
         )
         // Why a room did not open.
         Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing)) { CrewSaidBars(crews) }

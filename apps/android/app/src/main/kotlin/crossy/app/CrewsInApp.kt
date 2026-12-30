@@ -29,6 +29,8 @@ import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.LocalCrewsWaiting
 import crossy.ui.crews.NextGame
 import crossy.ui.crews.UNDO_LEAVING_MS
+import crossy.ui.floor.CrewHockey
+import crossy.ui.floor.HockeyShelf
 import crossy.ui.rememberReduceMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +57,14 @@ internal class PrefsCrewsShelf(private val prefs: SharedPreferences) : CrewsShel
         prefs.edit().putBoolean("crews.notificationsAnswered.$userId", true).apply()
 }
 
+/** [HockeyShelf] over a file of plain preferences that is in no backup (res/xml): what is kept of air hockey is for this
+ *  phone alone. */
+internal const val HOCKEY_PREFS = "crossy.hockey"
+internal class PrefsHockeyShelf(private val prefs: SharedPreferences) : HockeyShelf {
+    override fun get(name: String): String? = prefs.getString(name, null)
+    override fun set(name: String, text: String?) = prefs.edit().putString(name, text).apply()
+}
+
 /** Sends a crew just left, or a clue somebody has been on, while the screens are taken down: with the app behind
  *  another, or as a room closes. */
 internal val farewells = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -73,6 +83,7 @@ internal fun rememberCrewsModel(session: AppSession, screen: CrewsScreen): Crews
             RealCrews(session.api),
             scope = scope,
             shelf = PrefsCrewsShelf(context.getSharedPreferences("crossy.crews", Context.MODE_PRIVATE)),
+            hockey = CrewHockey(PrefsHockeyShelf(context.getSharedPreferences(HOCKEY_PREFS, Context.MODE_PRIVATE))),
             lessMotion = { still.value },
             messageFor = ::forReader,
             undoLeavingFor = { forReader(UNDO_LEAVING_MS) },
@@ -143,7 +154,7 @@ internal class CrewsInShell(
 @Composable
 internal fun CrewHost(
     crewId: String, crews: CrewsModel, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onHome: () -> Unit,
-    notifications: CrewPageNotifications = CrewPageNotifications(), onFloor: (String) -> Unit = {},
+    notifications: CrewPageNotifications = CrewPageNotifications(), onFloor: (String, Boolean) -> Unit = { _, _ -> },
     onSolved: (String, String) -> Unit = { gameId, _ -> onRoom(gameId) },
 ) {
     val context = LocalContext.current
