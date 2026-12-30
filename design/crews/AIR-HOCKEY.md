@@ -40,9 +40,10 @@ the app goes away, and goes on where it was for a day.
 
 It is the crystal the crew reads by, clear, with the puzzles bent in it. Clear glass on pale puzzles is hard to see, and
 what makes it seen is round it and not in it: the ice is two thirds opaque by day and half by night, black squares
-under it are faint, the rim has a bright line and a dark one, and there is a soft ring of shade at its foot that goes with it.
-At the worst of 200 places its edge is 1.93 to 1 against the ice by day and 2.36 to 1 by night, standing still, and about 1.4 to
-1 smeared over a frame at half its top speed.
+under it are faint, the glass is dark at its foot, and there is a soft ring of shade there that goes with it. By night light also
+gathers softly toward its edge. There was a bright line round it, and it was refused: it looked like an outline and not like glass.
+At the worst of 50 places its edge is 2.4 to 1 against the ice by day and 1.8 to 1 by night, standing still, and at the middle one
+2.7 and 3.1.
 
 ## The light
 
