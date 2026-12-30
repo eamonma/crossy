@@ -55,6 +55,15 @@
     0 0 0 0.3mm rgb(0 0 0 / 8%),
     0 2mm 8mm rgb(0 0 0 / 14%);
 }
+/* An iPhone's own edges: 14 mm all round (PrintOptions.tsx). */
+.po-pages[data-edge] > .pp-sheet {
+  margin: 14mm;
+  overflow: visible;
+  box-shadow:
+    0 0 0 14mm #fff,
+    0 0 0 14.3mm rgb(0 0 0 / 8%),
+    0 2mm 8mm 14mm rgb(0 0 0 / 14%);
+}
 .po-styles {
   flex: none;
   margin: 0;

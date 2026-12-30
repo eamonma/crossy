@@ -10,7 +10,6 @@ import { Copy } from "@crossy/copy/web";
 import type { PuzzleFrom } from "@crossy/protocol";
 import type { Puzzle } from "../domain/types";
 import { ClueText } from "../ui/ClueText";
-import { MARGIN } from "./plan";
 import type { Box, Item, Plan, Sheet } from "./plan";
 import "./print.css";
 
@@ -25,7 +24,8 @@ export interface PageWords {
 }
 export type Ink = "full" | "little";
 
-const mm = (n: number): string => `${n}mm`;
+/** The page's own millimetre (print.css): a real one on the screen, and on paper its share of the width. */
+const mm = (n: number): string => `calc(${n} * var(--mm))`;
 const at = ({ x, y, width, height }: Box): CSSProperties => ({
   left: mm(x),
   top: mm(y),
@@ -102,13 +102,18 @@ export const PrintedPages = memo(function PrintedPages({
           key={i}
           className="pp-sheet"
           data-runs={sheet.runs || undefined}
-          style={{
-            width: mm(plan.paper.width),
-            height: mm(plan.paper.height),
-          }}
+          style={
+            {
+              "--across": plan.paper.width,
+              "--margin": plan.paper.margin,
+              width: mm(plan.paper.width),
+              height: mm(plan.paper.height),
+            } as CSSProperties
+          }
         >
           <SheetOf
             sheet={sheet}
+            margin={plan.paper.margin}
             pt={plan.pt}
             puzzle={puzzle}
             words={words}
@@ -123,6 +128,7 @@ export const PrintedPages = memo(function PrintedPages({
 
 function SheetOf({
   sheet: { header, columns, grid, aside, copyright, runs },
+  margin,
   pt,
   puzzle,
   words,
@@ -130,6 +136,7 @@ function SheetOf({
   code,
 }: {
   sheet: Sheet;
+  margin: number;
   pt: number;
   puzzle: Puzzle;
   words: PageWords;
@@ -150,7 +157,7 @@ function SheetOf({
           className="pp-column"
           pt={pt}
           // Under the title, where the sheet has one: a column that goes on over the page is in its flow.
-          under={runs && header !== null ? column.y - MARGIN : 0}
+          under={runs && header !== null ? column.y - margin : 0}
         >
           {column.items.map((item, k) => (
             <PageItem key={k} item={item} />
@@ -213,7 +220,10 @@ function Placed({
   return (
     <div
       className={`pp-placed ${className}`}
-      style={{ ...at(box), ...(pt !== undefined && { fontSize: `${pt}pt` }) }}
+      style={{
+        ...at(box),
+        ...(pt !== undefined && { fontSize: mm((pt * 25.4) / 72) }),
+      }}
     >
       {under > 0 && <div className="pp-under" style={{ height: mm(under) }} />}
       {children}
