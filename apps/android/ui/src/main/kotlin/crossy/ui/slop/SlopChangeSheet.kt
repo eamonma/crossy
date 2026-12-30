@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -28,7 +27,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.SlopLevel
 import crossy.slop.AskedWords
+import crossy.ui.AppSheet
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewMainButton
@@ -65,7 +64,6 @@ import crossy.ui.plan.personClock
 import crossy.ui.toColor
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SlopChangeSheet(model: SlopRoomModel, onDone: () -> Unit) {
     val ground = currentGround()
@@ -76,10 +74,7 @@ internal fun SlopChangeSheet(model: SlopRoomModel, onDone: () -> Unit) {
     LaunchedEffect(ask) { ask.load() }
     // The count can reset under an open sheet.
     LaunchedEffect(ask.fullUntil) { ask.waitUntilOpen() }
-    ModalBottomSheet(
-        onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = ground.tokens.canvas.toColor(), contentColor = ground.tokens.ink.toColor(),
-    ) { SlopChangeBody(ask, stopsOne = !model.line.isOver) }
+    AppSheet(ground, onDismiss = onDone) { SlopChangeBody(ask, stopsOne = !model.line.isOver) }
 }
 
 /** [stopsOne]: a puzzle is still being made, and another stops it. */

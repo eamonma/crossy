@@ -35,10 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -240,7 +237,6 @@ private val DOT_GAP = 3.dp
 private val BESIDE_GAP = 10.dp
 
 /** Every title, as it played, each playing its moment. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MarqueeSheet(
     reveal: TitlesRevealState,
@@ -253,12 +249,7 @@ private fun MarqueeSheet(
 ) {
     val ink = ground.tokens.ink.toColor()
     val muted = ground.tokens.number.toColor()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = ground.tokens.canvas.toColor(),
-        contentColor = ink,
-    ) {
+    AppSheet(ground, onDismiss = onDismiss) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

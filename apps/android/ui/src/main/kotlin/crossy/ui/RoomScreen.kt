@@ -36,7 +36,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -1761,6 +1760,7 @@ fun RoomScreen(
                         )
                     }
                 }
+                val away = { if (stepping.isShown) 1f - stepping.motion.depth.toFloat() else 0f }
                 Box(
                     Modifier
                         .layoutFrame(boardFrame)
@@ -1803,9 +1803,11 @@ fun RoomScreen(
                             duck = duck,
                             flareFrame = { flareFrame.value },
                             salience = salience,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxSize(),
+                            fillsFrame = true,
                             onCamera = { gridCamera = it },
                             whole = stepping.isShown,
+                            away = away,
                             light = { stepping.light },
                             yields = { stepping.isOpen || stepping.motion.isHeld },
                             // A tap moves the cursor, writing an open rebus entry first (R13); a tap on the
@@ -1824,17 +1826,17 @@ fun RoomScreen(
                                 if (!bare) moveAway { InputActions.swipe(it, intent) }
                             },
                         )
-                        // The sticker overlay ABOVE the grid, sized to it (same fillMaxWidth + aspectRatio, so
-                        // one module edge governs both): reactions render at their cell as native emoji. It
-                        // never hit-tests, so grid taps pass through untouched.
+                        // The sticker overlay ABOVE the grid, sized to it, on the camera it is drawn with, and cut
+                        // off where it is: reactions render at their cell as native emoji. It never hit-tests, so
+                        // grid taps pass through untouched.
                         ReactionStickerLayer(
                             stickers = stickers,
                             geometry = geometry,
-                            camera = gridCamera,
+                            camera = place.camera(gridCamera),
                             reduceMotion = reduceMotion,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(geometry.cols.toFloat() / geometry.rows)
+                                .fillMaxSize()
+                                .throughBoardWindow(geometry, camera = { gridCamera }, away = away)
                                 // Stickers step back with the board while it ducks (FLARE.md F9) and while it
                                 // makes room for a linked clue (SALIENCE.md Y6); the deeper wins (Y17).
                                 .graphicsLayer { alpha = minOf(BoardDuck.treatment(flareFrame.value.depth), salience.stickers) },
@@ -1846,7 +1848,7 @@ fun RoomScreen(
                                 geometry = geometry,
                                 ground = ground,
                                 camera = gridCamera,
-                                modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                                modifier = Modifier.fillMaxSize().throughBoardWindow(geometry, camera = { gridCamera }, away = away),
                             )
                         }
                         // Reconnecting (and the pre-welcome connecting state) dims the board (DESIGN.md §8;
@@ -1889,11 +1891,11 @@ fun RoomScreen(
                             reduceMotion = reduceMotion,
                             onKeep = { rebus = SolveKeys.keep(keyMode()).rebus },
                             onDone = { latestPerformKey.value(HardwareKeyAction.Deck(DeckKey.Rebus)) },
-                            modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                            modifier = Modifier.fillMaxSize(),
                         )
                         AskMenuOnBoard(
                             askMenu, geometry, gridCamera, ground, avatars, reduceMotion, onChoose = ::chooseFromMenu, onDismiss = { askMenu = null },
-                            modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                            modifier = Modifier.fillMaxSize(),
                         )
                 }
                 if (!bare) ClueSlot(
@@ -2151,10 +2153,9 @@ fun RoomScreen(
     }
 }
 
-/** Where the room draws its board, in dp of the solve area: the grid is as wide as its frame and stands in the middle
- *  of it, and [fit] has the whole of it there. */
+/** Where the room draws its board, in dp of the solve area: the grid has the whole of its frame, and [fit] is the
+ *  camera it stands at there until somebody moves it. */
 private class BoardPlace(
-    val frame: androidx.compose.ui.geometry.Rect,
     /** The grid's corner. */
     val at: Offset,
     val fit: GridCamera,
@@ -2168,12 +2169,11 @@ private class BoardPlace(
 
     companion object {
         fun of(frame: androidx.compose.ui.geometry.Rect, layout: SolveLayout, geometry: GridGeometry): BoardPlace {
-            val tall = frame.width * geometry.rows / geometry.cols
-            val at = Offset(frame.left, frame.center.y - tall / 2)
-            val fit = GridCamera.initial(frame.width, tall, geometry.rows, geometry.cols)
+            val at = frame.topLeft
+            val fit = GridCamera.initial(frame.width, frame.height, geometry.rows, geometry.cols)
             val unit = GridModule.UNIT * fit.scale
             return BoardPlace(
-                frame, at, fit,
+                at, fit,
                 androidx.compose.ui.geometry.Rect(
                     at + Offset(fit.offsetX, fit.offsetY), androidx.compose.ui.geometry.Size(geometry.cols * unit, geometry.rows * unit),
                 ),
@@ -2189,13 +2189,11 @@ private fun GraphicsLayerScope.standsBack(stepping: AroundModel, place: BoardPla
     if (!stepping.isShown || back == null) return
     val motion = stepping.motion
     val layer = AroundLayer.of(place.camera(moved), place.at, back, motion.depth.toFloat(), cols)
-    // The grid's corner is not the frame's where the frame is wider or shorter than the grid.
-    val inset = place.at - place.frame.topLeft
     transformOrigin = TransformOrigin(0f, 0f)
     scaleX = layer.scale
     scaleY = layer.scale
-    translationX = (layer.x + inset.x * (1 - layer.scale)) * density
-    translationY = (layer.y + inset.y * (1 - layer.scale)) * density
+    translationX = layer.x * density
+    translationY = layer.y * density
     alpha *= motion.opacity.toFloat()
 }
 

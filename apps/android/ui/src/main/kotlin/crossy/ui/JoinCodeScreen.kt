@@ -5,9 +5,6 @@
 
 package crossy.ui
 
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +35,6 @@ enum class CodeSheetKind(val rule: CodeRule, val holdMillis: Long) {
  * [send] answers a code; [onAccepted] runs once the accepted beat has been shown and the sheet is
  * closing; [onDismiss] runs however it leaves.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CodeBottomSheet(
     kind: CodeSheetKind,
@@ -52,7 +48,6 @@ fun CodeBottomSheet(
     prefill: String = "",
     standing: CodeSheetModel.Standing? = null,
 ) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val latestSend by rememberUpdatedState(send)
     val accepted by rememberUpdatedState(onAccepted)
@@ -70,11 +65,7 @@ fun CodeBottomSheet(
     }
     LaunchedEffect(model) { if (prefill.isNotEmpty() && standing == null) model.typed(prefill) }
     DisposableEffect(model) { onDispose { model.closed() } }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = state,
-        containerColor = ground.tokens.canvas.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onDismiss) {
         CodeSheet(model, kind.words, ground, cursor, scanner, Modifier.imePadding())
     }
 }

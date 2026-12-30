@@ -201,6 +201,34 @@ class EndgamePlaybackInvariantTests {
     }
 
     @Test
+    fun `ENDGAME-SURFACE 6 what lies over the page's foot covers no line of the row being read`() {
+        // A three-line moment, 96 tall, over a capsule that takes 50 of a 220 page.
+        val line = PlayFeel.logLine(height = 220.0, above = 56.0, captionFloor = 200.0, rowTail = 48.0, covered = 50.0)
+        assertEquals(122.0, line)
+        assertEquals(170.0, line + 48)
+        // Where the row is clear of it already, nothing moves.
+        assertEquals(132.0, PlayFeel.logLine(height = 320.0, above = 56.0, captionFloor = 100.0, rowTail = 48.0, covered = 50.0))
+        // Where a moment is too tall for what is left, a short row stands in the middle of it.
+        assertEquals(85.0, PlayFeel.logLine(height = 220.0, above = 56.0, captionFloor = 200.0, rowTail = 120.0, covered = 50.0))
+    }
+
+    @Test
+    fun `ENDGAME-SURFACE 6 a moment too tall for the page ends over what covers its foot`() {
+        // A row of 48, one of 240 and another of 48, on a line at 85 with 170 of the page open.
+        val centres = doubleArrayOf(24.0, 168.0, 312.0)
+        val heights = listOf(48f, 240f, 48f)
+        fun lift(y: Double) = PlayFeel.lift(y, centres, { heights[it] }, line = 85f, open = 170f)
+        assertEquals(0f, lift(24.0))
+        assertEquals(35f, lift(168.0))
+        assertEquals(170f, 85f + 120f - lift(168.0))
+        assertEquals(17.5f, lift(96.0))
+        assertEquals(17.5f, lift(240.0))
+        assertEquals(0f, lift(312.0))
+        assertEquals(0f, lift(400.0))
+        assertEquals(0f, lift(0.0))
+    }
+
+    @Test
     fun `ENDGAME-SURFACE 2_5 each half of the caption room holds two lines or the room's tallest caption`() {
         // Top 6, clear 30, gap 10; a line 19 tall.
         assertEquals(6.0 + 30 + 10 + 2 * 38 + 2, PlayFeel.captionFloor(top = 6.0, clear = 30.0, gap = 10.0, line = 19.0, tallest = 19.0))

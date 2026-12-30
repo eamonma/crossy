@@ -10,10 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,20 +21,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.ui.AppSheet
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
 import crossy.ui.toColor
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationAskSheet(reason: NotificationReason, you: String, onTurnOn: () -> Unit, onNotNow: () -> Unit) {
     val ground = currentGround()
-    ModalBottomSheet(
-        onDismissRequest = onNotNow,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = ground.tokens.canvas.toColor(),
-        contentColor = ground.tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onNotNow) {
         NotificationAskBody(reason, you, onTurnOn, onNotNow)
     }
 }
