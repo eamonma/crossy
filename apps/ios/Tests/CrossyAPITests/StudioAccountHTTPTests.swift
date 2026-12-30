@@ -151,6 +151,15 @@ final class StudioAccountHTTPTests: XCTestCase {
         XCTAssertEqual(gone, .gone)
     }
 
+    func test_saysSoWhenAFullAccountTakesNoPuzzleOutOfTheTrash() async {
+        refuse(422, "LIMIT_REACHED")
+        let full = await mine.restore("p")
+        XCTAssertEqual(full, .refused(.tooMany))
+        refuse(422, "SOMETHING_NEW")
+        let other = await mine.restore("p")
+        XCTAssertEqual(other, .none(.offline()))
+    }
+
     func test_whatARefusedSaveMeans() async {
         let meanings: [(Int, String, AccountAnswer)] = [
             (409, "PUZZLE_DELETED", .deleted),
