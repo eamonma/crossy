@@ -435,3 +435,72 @@ describe("nyt translator: INV-1 (ASCII-only casing)", () => {
     expectReject(d, "UNSOLVABLE_CELL");
   });
 });
+
+describe("nyt translator: a square with several right answers (PROTOCOL.md section 10)", () => {
+  /** The first cell of the grid, and the puzzle it makes. */
+  const first = (cell: Record<string, unknown>) => {
+    const d = doc();
+    ((d["body"] as Record<string, unknown>[])[0]!["cells"] as unknown[])[0] =
+      cell;
+    return d;
+  };
+  const either = (cell: Record<string, unknown>) => {
+    const { puzzle } = accept(first(cell));
+    return { solution: puzzle.solution[0], either: puzzle.either };
+  };
+
+  it("takes the list beside the answer as ways of one square, the answer first", () => {
+    expect(
+      either({ answer: "C", moreAnswers: { valid: ["b", "C", "BAT"] } }),
+    ).toEqual({
+      solution: "C",
+      either: [{ cells: [0], ways: [["C"], ["B"], ["BAT"]] }],
+    });
+  });
+
+  it("reads a slash as two answers, whole on either side, and never as something to type", () => {
+    expect(either({ answer: "HOT/COLD" })).toEqual({
+      solution: "HOT",
+      either: [{ cells: [0], ways: [["HOT"], ["COLD"]] }],
+    });
+    // The list says some of them again, as it does where the answer is written with a slash.
+    expect(
+      either({
+        answer: "HOT/COLD",
+        moreAnswers: { valid: ["HOT", "H/C", "COLD", "HOTCOLD", "HOT/COLD"] },
+      }),
+    ).toEqual({
+      solution: "HOT",
+      either: [
+        { cells: [0], ways: [["HOT"], ["COLD"], ["H"], ["C"], ["HOTCOLD"]] },
+      ],
+    });
+  });
+
+  it("reads a square that has only the list, which is no puzzle without its answers", () => {
+    expect(either({ moreAnswers: { valid: ["C", "B"] } })).toEqual({
+      solution: "C",
+      either: [{ cells: [0], ways: [["C"], ["B"]] }],
+    });
+    expectReject(first({ moreAnswers: { valid: [] } }), "SOLUTION_MISSING");
+    expectReject(first({ moreAnswers: { valid: [7] } }), "SOLUTION_MISSING");
+  });
+
+  it("leaves out a way nobody can type, and refuses a square with no other", () => {
+    expect(
+      either({ answer: "&", moreAnswers: { valid: ["AND", "ABCDEFGHIJK"] } }),
+    ).toEqual({ solution: "AND", either: undefined });
+    expectReject(
+      first({ answer: "&", moreAnswers: { valid: ["+"] } }),
+      "UNSOLVABLE_CELL",
+    );
+  });
+
+  it("INV-6: a list that says the answer again makes no group, and one that is no list is passed over", () => {
+    for (const moreAnswers of [{ valid: ["c", "C"] }, { valid: "B" }, null, 3])
+      expect(either({ answer: "C", moreAnswers })).toEqual({
+        solution: "C",
+        either: undefined,
+      });
+  });
+});

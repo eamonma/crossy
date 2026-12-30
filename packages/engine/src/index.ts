@@ -19,6 +19,7 @@ export type {
   Command,
   CompletionResult,
   Direction,
+  EitherGroup,
   Event,
   ExpireCheckVote,
   GameCompleted,
@@ -35,7 +36,7 @@ export type {
   VoteRejectionCode,
   VoteResult,
 } from "./types";
-export { matches } from "./comparator";
+export { fitsTogether, judge, matches } from "./comparator";
 export { applyWithCompletion, applyWithVote } from "./completion";
 export { firstCorrect } from "./first-correct";
 export type { OwnerMap, WriteEvent } from "./first-correct";

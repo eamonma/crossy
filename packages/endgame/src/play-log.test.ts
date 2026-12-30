@@ -465,3 +465,59 @@ describe("playLog rows against a brute-force replay", () => {
     expect(log.events[11]).toMatchObject({ correct: true, first: false });
   });
 });
+
+describe("a square that is right in more than one way (PROTOCOL.md section 10)", () => {
+  // HE or TA, all or nothing, with an X beside them.
+  const solution: Solution = Object.assign(
+    new Map([
+      [0, "H"],
+      [1, "E"],
+      [2, "X"],
+    ]),
+    {
+      either: [
+        {
+          cells: [0, 1],
+          ways: [
+            ["H", "E"],
+            ["T", "A"],
+          ],
+        },
+      ],
+    },
+  );
+  const words: Word[] = [{ number: 1, direction: "across", cells: [0, 1, 2] }];
+  const typed = (letters: readonly (readonly [number, string])[]): PlayLog =>
+    playLog(
+      letters.map(([cell, value], i) => ({
+        seq: i + 1,
+        cell,
+        userId: "u1",
+        value,
+        at: i * 1000,
+      })),
+      solution,
+      words,
+    );
+
+  it("a keystroke is right in either way, and wrong in neither", () => {
+    const { events } = typed([
+      [0, "T"],
+      [0, "H"],
+      [0, "Q"],
+    ]);
+    expect(events.map((event) => event.correct)).toEqual([true, true, false]);
+  });
+
+  it("a word is finished once all of it is right in one way, not half in each", () => {
+    const { rows } = typed([
+      [0, "T"],
+      [1, "E"],
+      [2, "X"],
+      [1, "A"],
+    ]);
+    expect(rows).toEqual([
+      { event: 3, clues: [{ number: 1, direction: "across" }] },
+    ]);
+  });
+});

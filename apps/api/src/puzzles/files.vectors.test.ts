@@ -31,7 +31,8 @@ for (const format of ["puz", "ipuz"] as const)
       it(one.name, () => {
         const document = one.file ?? one.text ?? JSON.stringify(one.document);
         const result = dispatchIngest({ format, document });
-        const { error, puzzle, solution, printed, ...facts } = one.expect;
+        const { error, puzzle, solution, either, printed, ...facts } =
+          one.expect;
         if (error !== undefined) {
           expect(result).toMatchObject({ ok: false, code: error });
           if (!result.ok) expect(result.facts ?? {}).toEqual(facts);
@@ -46,6 +47,9 @@ for (const format of ["puz", "ipuz"] as const)
         ).toEqual(puzzle);
         if (solution !== undefined)
           expect(result.puzzle.solution).toEqual(solution);
+        // Said of every file that is accepted, so that a square is right in more ways where a case says so
+        // and nowhere else.
+        expect(result.puzzle.either).toEqual(either);
         if (printed !== undefined) expect(result.printed).toEqual(printed);
       });
   });

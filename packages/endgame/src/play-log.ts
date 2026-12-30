@@ -15,7 +15,7 @@
 // booleans. Every `value` in the output is an input keystroke's value, something a member
 // typed, and no field of the output type is read from the solution.
 
-import { collapseIdle, matches, solveTrace } from "@crossy/engine";
+import { collapseIdle, fitsTogether, judge, solveTrace } from "@crossy/engine";
 import type { Direction, Solution, SolveEvent } from "@crossy/engine";
 
 /** A clue's squares, as data: the clue list entry `{ number, direction, cells }`. */
@@ -83,20 +83,18 @@ export function playLog(
   );
 
   const through = wordsThrough(words);
-  // Per square: whether its standing letter is correct. An erasure, a wrong letter and a
-  // square never written all read as not correct.
-  const standsCorrect = new Map<number, boolean>();
+  const { accepts } = judge(solution);
+  // What stands in each square. An erasure and a square never written are both nothing.
+  const standing = new Map<number, string | null>();
+  const valueAt = (cell: number): string | null => standing.get(cell) ?? null;
   const finished = new Set<Word>();
 
   const out: PlayLogEvent[] = [];
   const rows: PlayLogRow[] = [];
 
   for (const [index, keystroke] of keystrokes.entries()) {
-    const expected = solution.get(keystroke.cell);
     const correct =
-      keystroke.value !== null &&
-      expected !== undefined &&
-      matches(expected, keystroke.value);
+      keystroke.value !== null && accepts(keystroke.cell, keystroke.value);
 
     out.push({
       cell: keystroke.cell,
@@ -107,14 +105,14 @@ export function playLog(
       first: placements.has(keystroke.seq),
     });
 
-    standsCorrect.set(keystroke.cell, correct);
+    standing.set(keystroke.cell, keystroke.value);
     // Only a correct keystroke can complete a word, and only a word through its square.
     if (!correct) continue;
     const clues: ClueRef[] = [];
     for (const word of through.get(keystroke.cell) ?? []) {
       // Finished once, at the first completion: a word restored later makes no row.
       if (finished.has(word)) continue;
-      if (word.cells.every((cell) => standsCorrect.get(cell) === true)) {
+      if (fitsTogether(solution, word.cells, valueAt)) {
         finished.add(word);
         clues.push({ number: word.number, direction: word.direction });
       }

@@ -1756,6 +1756,52 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
     expect(await noteIn(after.gameId)).toMatch(/^Read the circles last\./);
   });
 
+  it("a puzzle added again from a document that lists more answers takes them, and nobody is told (INV-6)", async () => {
+    const token = await auth.mintUpgraded();
+    const add = async (moreAnswers?: { valid: string[] }) => {
+      const document = nytDoc();
+      Object.assign(document.body[0]!.cells[0]!, { moreAnswers });
+      const res = await postJson("/puzzles", token, {
+        format: "nyt",
+        document,
+      });
+      const said = await res.text();
+      expect(said).not.toMatch(/either|ways|ZED/);
+      return JSON.parse(said) as { puzzleId: string; duplicate?: boolean };
+    };
+    const eitherIn = async (sql: string, id: string): Promise<unknown> =>
+      (await adminPool.query<{ either: unknown }>(sql, [id])).rows[0]!.either;
+    const stored = (puzzleId: string) =>
+      eitherIn(
+        "select data -> 'either' as either from puzzles where puzzle_id = $1",
+        puzzleId,
+      );
+    const played = (gameId: string) =>
+      eitherIn(
+        "select puzzle_snapshot -> 'either' as either from games where game_id = $1",
+        gameId,
+      );
+    const { puzzleId } = await add();
+    const before = await createGame(token, puzzleId);
+    expect(await stored(puzzleId)).toBeNull();
+    expect(await add({ valid: ["zed"] })).toMatchObject({
+      puzzleId,
+      duplicate: true,
+    });
+    const after = await createGame(token, puzzleId);
+    const taken = [
+      { cells: [0], ways: [[expect.any(String)], ["ZED"]] },
+    ] as unknown;
+    expect(await stored(puzzleId)).toEqual(taken);
+    expect(await played(before.gameId)).toBeNull();
+    expect(await played(after.gameId)).toEqual(taken);
+    const view = await (await get(`/games/${after.gameId}`, token)).text();
+    expect(view).not.toMatch(/either|ways|ZED/);
+    // One that lists others does not write over them.
+    await add({ valid: ["yes"] });
+    expect(await stored(puzzleId)).toEqual(taken);
+  });
+
   it("rejects a puz file that has changed since it was made as FILE_DAMAGED, no leak (INV-6)", async () => {
     const token = await auth.mintUpgraded();
     const res = await postJson("/puzzles", token, {

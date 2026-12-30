@@ -9,7 +9,7 @@
 // edit, never a new walk. The ladder is a fixed engine constant, not a parameter: two
 // clients or two services must never disagree on who the saboteur was.
 //
-// Correctness is everywhere the shared `matches` comparator (INV-1 ASCII casing, the
+// Correctness is everywhere the shared comparator (INV-1 ASCII casing, the
 // rebus first-character rule), never string equality.
 //
 // Two time bases (TITLES.md two-bases rule, the D29 fast-follow): `brokeStall` and the
@@ -35,7 +35,7 @@ import {
   solveTrace,
 } from "./analysis";
 import type { SolveEvent, TraceEntry } from "./analysis";
-import { matches } from "./comparator";
+import { judge } from "./comparator";
 import type { Solution } from "./types";
 
 // The pinned constants (TITLES.md; vectors cite these by name, never inlined).
@@ -454,24 +454,21 @@ export function titleStats(
   // yet, so clearing it is not one either.
   // wrongWrites reads independently of the board: a non-null value that does not match
   // the solution at its cell (dual counting with overwrites is deliberate).
+  const { accepts } = judge(solution);
   const board = new Map<number, string | null>();
   for (const event of ordered) {
     const acc = accs.get(event.userId);
     if (!acc) continue; // unreachable: membership was seeded from the same walk
     acc.writes++;
-    const expected = solution.get(event.cell);
     const valueMatches =
-      event.value !== null &&
-      expected !== undefined &&
-      matches(expected, event.value);
+      event.value !== null && accepts(event.cell, event.value);
     if (event.value !== null && !valueMatches) acc.wrongWrites++;
     const current = board.get(event.cell);
     const placed = ownerByCell.get(event.cell);
     if (
       current !== undefined &&
       current !== null &&
-      expected !== undefined &&
-      matches(expected, current) &&
+      accepts(event.cell, current) &&
       placed !== undefined &&
       placed.seq < event.seq &&
       placed.userId !== event.userId &&

@@ -166,6 +166,12 @@ function sampleServerPuzzle(): ServerPuzzle {
     },
     // cell 0 is a rebus solution; cell 1 is a black square.
     solution: ["CAT" as unknown as Solution, null],
+    either: [
+      {
+        cells: [0],
+        ways: [["CAT" as unknown as Solution], ["DOG" as unknown as Solution]],
+      },
+    ],
   };
 }
 
@@ -187,6 +193,8 @@ describe("no solution leak (INV-6, DESIGN.md §4, §7)", () => {
     const json = JSON.stringify(client);
     expect(json).not.toContain("solution");
     expect(json).not.toContain("CAT");
+    // Nor that the square is right in another way, or that any is (PROTOCOL.md section 10).
+    expect(json).not.toMatch(/either|ways|DOG/);
     // The client shape still carries geometry and clues.
     expect(json).toContain("Feline pet");
   });

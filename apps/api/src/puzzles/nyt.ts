@@ -16,7 +16,8 @@
 // with at least one key is playable: {answer, label?, clues?, type?, ...}. A playable cell
 // without an `answer` is how a stripped or unauthenticated payload looks (label and clues
 // survive, answers do not), which is SOLUTION_MISSING, never a block. A multi-character
-// `answer` is a rebus, subject to the shared cap. A numeric `type` other than 1 marks the cell
+// `answer` is a rebus, and `moreAnswers.valid` lists what else the cell takes (answers.ts); a cell may have
+// that list alone. A rebus is subject to the shared cap. A numeric `type` other than 1 marks the cell
 // circled or shaded (the reference collapses both into one markup bit, so both land in
 // `circles` here; the default when absent is 1, plain).
 // `clues` entries are {cells: [indices], direction: "Across"|"Down", label, text: [{plain}]};
@@ -26,8 +27,8 @@
 // A `body` with more than one puzzle is an acrostic or variety document the one-grid model
 // cannot represent: a named VALIDATION, matching the reference's daily parser, which reads
 // `body[0]` only.
-import { asciiUppercase } from "@crossy/protocol";
-import type { ServerPuzzle, Solution } from "@crossy/protocol";
+import type { ServerPuzzle } from "@crossy/protocol";
+import { Answers } from "./answers";
 import {
   buildRunClue,
   checkDimensions,
@@ -70,6 +71,19 @@ interface NytClue {
   readonly direction: "across" | "down";
   readonly cells: readonly number[];
   readonly text: string;
+}
+
+/**
+ * What a playable cell takes: its `answer`, then what `moreAnswers.valid` lists beside it. Either may be
+ * there without the other. Anything in them that is no text, or is empty, is passed over.
+ */
+function readAnswers(cell: Record<string, unknown>): readonly string[] {
+  const more = isObject(cell["moreAnswers"])
+    ? cell["moreAnswers"]["valid"]
+    : undefined;
+  return [cell["answer"], ...(Array.isArray(more) ? (more as unknown[]) : [])]
+    .filter((one): one is string => typeof one === "string")
+    .filter((one) => one !== "");
 }
 
 function isCellIndexArray(x: unknown, cellCount: number): x is number[] {
@@ -161,7 +175,7 @@ function synthesizeDateTitle(raw: unknown): string | null {
  *  6. VALIDATION          `cells` is width*height entries, each a block (`{}` or null, the
  *                         reference's falsy rule) or a cell object
  *  7. VALIDATION          `clues` is an array of well-formed entries
- *  8. SOLUTION_MISSING    a playable cell's `answer` is absent, null, non-string, or empty
+ *  8. SOLUTION_MISSING    a playable cell has neither an `answer` nor a list of answers it takes
  *                         (a stripped or unauthenticated payload)
  *  9. DEGENERATE_GRID     zero playable cells (shared check)
  * 10. REBUS_TOO_LONG      shared check (a multi-character answer is a rebus)
@@ -259,13 +273,11 @@ export function translateNyt(body: unknown): IngestResult {
     clues.push(clue);
   }
 
-  // 8. v1 requires solutions at ingest (D11). A playable cell without a string answer is the
+  // 8. v1 requires solutions at ingest (D11). A playable cell without any answer is the
   //    stripped-payload signal (absent, null, non-string, and empty all read as missing, like
   //    the guardian boundary). The whole grid is scanned before the code fires.
   for (const cell of cells) {
-    if (cell === null) continue;
-    const answer = cell["answer"];
-    if (typeof answer !== "string" || answer === "") {
+    if (cell !== null && readAnswers(cell).length === 0) {
       return reject(
         "SOLUTION_MISSING",
         "a playable cell carries no answer (a stripped or unauthenticated payload)",
@@ -277,18 +289,19 @@ export function translateNyt(body: unknown): IngestResult {
   // overlay (the reference's markup rule: a numeric `type` other than 1 is circled or shaded,
   // collapsed into one bit; a non-numeric `type` reads as plain, lenient like display fields).
   const blocks: number[] = [];
-  const solution: (Solution | null)[] = [];
+  const answers = new Answers();
   const circles: number[] = [];
   for (const [i, cell] of cells.entries()) {
     if (cell === null) {
       blocks.push(i);
-      solution.push(null);
+      answers.block();
       continue;
     }
-    solution.push(asciiUppercase(cell["answer"] as string) as Solution);
+    answers.square(readAnswers(cell));
     const type = cell["type"];
     if (typeof type === "number" && type !== PLAIN_CELL_TYPE) circles.push(i);
   }
+  const { solution } = answers;
 
   // 9, 10, 11. The shared per-cell domain checks (degenerate, rebus cap, enterability).
   const domain = checkSolutionGrid(solution);
@@ -355,6 +368,7 @@ export function translateNyt(body: unknown): IngestResult {
     circles,
     clues: { across, down },
     solution,
+    ...answers.either,
   };
 
   // A multi-character answer is a rebus; circles come from the cell `type` markup. The

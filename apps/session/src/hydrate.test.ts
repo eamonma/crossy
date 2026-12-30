@@ -73,6 +73,18 @@ describe("hydrateGame stats round-trip (PROTOCOL.md §4; INV-5)", () => {
   });
 });
 
+describe("hydrateGame squares that are right in more than one way (PROTOCOL.md §10)", () => {
+  it("gives the comparator every way, and a puzzle without any the plain map", () => {
+    const either = [{ cells: [1], ways: [["B"], ["Z"]] }];
+    const hydrated = hydrateGame({ ...snapshot, either }, null);
+    expect(hydrated.solution.either).toEqual(either);
+    expect(hydrated.solution.get(1)).toBe("B");
+    // Nothing else the actor starts from says that there are any (INV-6).
+    expect(JSON.stringify({ ...hydrated, solution: null })).not.toContain("Z");
+    expect(hydrateGame(snapshot, null).solution).not.toHaveProperty("either");
+  });
+});
+
 describe("hydrateGame room-check state round-trip (PROTOCOL.md §4, §10; D27; INV-5)", () => {
   it("restores the standing marks and the permanent count from the board snapshot object", () => {
     const hydrated = hydrateGame(snapshot, {

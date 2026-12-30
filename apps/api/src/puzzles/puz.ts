@@ -42,8 +42,9 @@
 // REBUS is ACCEPTED: the Crossy model represents a multi-character cell natively (DESIGN.md section 5 D12),
 // so a GRBS/RTBL rebus becomes multi-character solution cells under the shared cap (`REBUS_TOO_LONG`).
 import { Buffer } from "node:buffer";
-import { asciiUppercase, PUZZLE_FILE_MAX_BYTES } from "@crossy/protocol";
-import type { LeftOut, ServerPuzzle, Solution } from "@crossy/protocol";
+import { PUZZLE_FILE_MAX_BYTES } from "@crossy/protocol";
+import type { LeftOut, ServerPuzzle } from "@crossy/protocol";
+import { Answers } from "./answers";
 import {
   buildRunClue,
   checkDimensions,
@@ -358,13 +359,13 @@ export function translatePuz(document: unknown): IngestResult {
   // playable cell replaces the single grid letter with its full RTBL answer.
   const blocks: number[] = [];
   const circles: number[] = [];
-  const solution: (Solution | null)[] = [];
+  const answers = new Answers();
   let letters = false;
   for (let i = 0; i < cellCount; i += 1) {
     const letter = String.fromCharCode(solutionGrid[i]!);
     if (letter === BLOCK_TOKEN) {
       blocks.push(i);
-      solution.push(null);
+      answers.block();
       continue;
     }
     if (((gext?.[i] ?? 0) & GEXT_CIRCLED) !== 0) circles.push(i);
@@ -373,8 +374,9 @@ export function translatePuz(document: unknown): IngestResult {
     const answer = key === 0 ? letter : rebusTable.get(key - 1);
     if (answer === undefined)
       return damaged("a puz rebus cell has no answer in the table");
-    solution.push(asciiUppercase(answer) as Solution);
+    answers.square([answer]);
   }
+  const { solution } = answers;
   if (holdsNoAnswers(solution))
     return reject("SOLUTION_MISSING", "the puz file has no complete solution");
 
@@ -410,6 +412,7 @@ export function translatePuz(document: unknown): IngestResult {
     clues: { across, down },
     ...words.fields,
     solution,
+    ...answers.either,
   };
   const features: PuzzleFeatures = {
     rebus: solution.some((s) => s !== null && s.length > 1),

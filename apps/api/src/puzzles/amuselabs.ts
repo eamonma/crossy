@@ -32,8 +32,8 @@
 // source and numbering is derived, matching the reference, which reads none of them for the
 // solution). `cellInfos` entries carry `{x, y, isCircled, ...}` for the circle overlay.
 import { Buffer } from "node:buffer";
-import { asciiUppercase } from "@crossy/protocol";
-import type { ServerPuzzle, Solution } from "@crossy/protocol";
+import type { ServerPuzzle } from "@crossy/protocol";
+import { Answers } from "./answers";
 import {
   buildRunClue,
   checkDimensions,
@@ -327,20 +327,21 @@ export function translateAmuseLabs(body: unknown): IngestResult {
   // (INV-1). A NUL cell is a block; an empty cell is a served-without-answers signal, checked
   // next as its own code so it never lands the shared UNSOLVABLE_CELL.
   const blocks: number[] = [];
-  const solution: (Solution | null)[] = [];
+  const answers = new Answers();
   let missing = false;
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
       const cell = columns[c]![r]!;
       if (cell === BLOCK_TOKEN) {
         blocks.push(r * cols + c);
-        solution.push(null);
+        answers.block();
       } else {
         if (cell === "") missing = true;
-        solution.push(asciiUppercase(cell) as Solution);
+        answers.square([cell]);
       }
     }
   }
+  const { solution } = answers;
 
   // 9. v1 requires solutions at ingest (D11): an empty playable cell means the outlet served
   //    the puzzle without answers. The whole grid is scanned above before this code fires.
@@ -408,6 +409,7 @@ export function translateAmuseLabs(body: unknown): IngestResult {
     circles,
     clues: { across, down },
     solution,
+    ...answers.either,
   };
 
   // A multi-character box cell is a rebus; circles come from cellInfos. The format's shading

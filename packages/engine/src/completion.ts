@@ -9,7 +9,7 @@
 // the completion vectors are engine-bound, and it reuses the pure reducer and
 // comparator rather than duplicating either.
 
-import { matches } from "./comparator";
+import { wrongCells } from "./comparator";
 import { reduce } from "./reducer";
 import type {
   BoardState,
@@ -41,33 +41,23 @@ function isFull(state: BoardState): boolean {
   return state.filledCount === playableCount(state);
 }
 
-/** Does every solution cell hold a value the comparator accepts (DESIGN §5, D12)? */
+/** What stands on the board, for the comparator. */
+const standingOn =
+  (state: BoardState) =>
+  (cell: number): string | null =>
+    state.cells.get(cell)?.v ?? null;
+
+/** Is every square right (DESIGN §5, D12), in one of the ways it may be? */
 function boardIsCorrect(state: BoardState, solution: Solution): boolean {
-  for (const [cell, expected] of solution) {
-    const filled = state.cells.get(cell);
-    if (filled === undefined || filled.v === null) return false;
-    if (!matches(expected, filled.v)) return false;
-  }
-  return true;
+  return wrongCells(solution, standingOn(state)).length === 0;
 }
 
 /**
- * Every comparator failure on the board, ascending (PROTOCOL §6), never Map iteration
- * order. Shared by the legacy immediate check and the passing-vote close.
+ * Every comparator failure on the board, ascending (PROTOCOL §6). Shared by the legacy immediate check and
+ * the passing-vote close.
  */
 function comparatorFailures(state: BoardState, solution: Solution): number[] {
-  const wrongCells: number[] = [];
-  for (const [cell, expected] of solution) {
-    const filled = state.cells.get(cell);
-    if (
-      filled === undefined ||
-      filled.v === null ||
-      !matches(expected, filled.v)
-    )
-      wrongCells.push(cell);
-  }
-  wrongCells.sort((a, b) => a - b);
-  return wrongCells;
+  return wrongCells(solution, standingOn(state));
 }
 
 /**
