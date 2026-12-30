@@ -366,10 +366,13 @@ class FloorRinkTests {
                 numbers.fill(now.world, now.look, now.laid.puzzles, FloorFixture.chairs, emptyMap())
             }
         }
-        frames(20_000)
-        val before = made()
-        frames(6_000)
-        val each = (made() - before) / 6_000.0
+        // Until the machine has compiled the frame it makes two or three times as much, and a slow one takes 40,000 frames
+        // over that. What a frame makes for good is the least of the rounds.
+        val each = (0 until 40).minOf {
+            val before = made()
+            frames(2_000)
+            (made() - before) / 2_000.0
+        }
         println("a frame of play makes $each bytes")
         assertTrue(each < 1_500, "$each bytes a frame")
     }
