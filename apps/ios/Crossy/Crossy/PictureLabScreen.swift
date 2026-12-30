@@ -2,7 +2,7 @@
 //  PictureLabScreen.swift
 //  Crossy
 //
-//  A board with a maker's picture on it, with no backend and no launch arguments (Debug only): the three made-up
+//  A board with a maker's picture on it, with no backend and no launch arguments (Debug only): the made-up
 //  pictures of CrossyUI's PictureLab, each in a room being solved by four. The board, the facts sheet with Plain
 //  grid, typing, panning and pinching are the real ones; the room's own back button comes back here.
 //
@@ -64,6 +64,7 @@ struct PictureLabScreen: View {
         case .rings: "Rings"
         case .leaves: "Leaves"
         case .night: "Night"
+        case .border: "Border"
         }
     }
 
@@ -72,6 +73,7 @@ struct PictureLabScreen: View {
         case .rings: "Paints the black squares alone."
         case .leaves: "Tints open squares, half clear. Its maker did not describe it."
         case .night: "Dark over everything, and a little past the grid's edge."
+        case .border: "Four squares and more past the grid. Pinch out to see all of it."
         }
     }
 }

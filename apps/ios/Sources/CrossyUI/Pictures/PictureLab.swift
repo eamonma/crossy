@@ -1,4 +1,4 @@
-// Three made-up pictures, drawn here, so that a board with a picture on it can be looked at with no server
+// Four made-up pictures, drawn here, so that a board with a picture on it can be looked at with no server
 // (debug builds only). Open the list on a phone with the link crossy://debug?boardPictures=1 (paste it in Notes and
 // tap it); =0, or Close the lab, goes back to the app. `-demoBoard 15 -demoPicture night` opens one room.
 
@@ -14,8 +14,10 @@
         case rings
         /// Tints open squares, half clear, and its maker did not describe it.
         case leaves
-        /// Dark over everything, and past the grid's edge.
+        /// Dark over everything, and a little past the grid's edge.
         case night
+        /// Four squares and more past the grid, more on some sides than on others, with something at every edge.
+        case border
 
         public var id: String { rawValue }
 
@@ -54,7 +56,13 @@
         }
 
         /// How far it passes the grid's edge, in squares.
-        private var past: Double { self == .night ? 0.35 : 0 }
+        private var past: (left: Double, top: Double, right: Double, bottom: Double) {
+            switch self {
+            case .rings, .leaves: (0, 0, 0, 0)
+            case .night: (0.35, 0.35, 0.35, 0.35)
+            case .border: (4, 5, 4.5, 4.25)
+            }
+        }
 
         func layer(on puzzle: GridPuzzle) -> ArtLayer {
             let words: String? =
@@ -62,24 +70,26 @@
                 case .rings: "Rings of orange, pink and plum run across the black squares."
                 case .leaves: nil
                 case .night: "A night sky with a moon and stars over dark hills."
+                case .border: "A wide border of coloured bands with a lamp in the middle of each side."
                 }
             return ArtLayer(
                 picture: String(repeating: "\(Self.allCases.firstIndex(of: self)!)", count: 64), alt: words,
                 frame: ArtFrame(
-                    x: -past, y: -past, w: Double(puzzle.cols) + 2 * past, h: Double(puzzle.rows) + 2 * past))
+                    x: -past.left, y: -past.top, w: Double(puzzle.cols) + past.left + past.right,
+                    h: Double(puzzle.rows) + past.top + past.bottom))
         }
 
         /// The bytes of its file.
         func file(for puzzle: GridPuzzle) -> Data? {
             // As sharp as the pictures that come with puzzles, which have about a hundred pixels to a square.
             let side = 100.0
-            let width = Int((Double(puzzle.cols) + 2 * past) * side)
-            let height = Int((Double(puzzle.rows) + 2 * past) * side)
+            let width = Int((Double(puzzle.cols) + past.left + past.right) * side)
+            let height = Int((Double(puzzle.rows) + past.top + past.bottom) * side)
             let drawn = PictureFile.drawn(width: width, height: height) { context in
                 // Squares, from the grid's top left corner.
                 context.translateBy(x: 0, y: CGFloat(height))
                 context.scaleBy(x: side, y: -side)
-                context.translateBy(x: past, y: past)
+                context.translateBy(x: past.left, y: past.top)
                 draw(puzzle, context)
             }
             let data = NSMutableData()
@@ -146,6 +156,27 @@
                     context.setFillColor(colour(UInt32(hill.1)))
                     context.fillEllipse(
                         in: CGRect(x: cols * hill.0 - cols * 0.75, y: rise, width: cols * 1.5, height: rows))
+                }
+            case .border:
+                let all = CGRect(
+                    x: -past.left, y: -past.top, width: cols + past.left + past.right,
+                    height: rows + past.top + past.bottom)
+                // Bands from the edge in, each a square wide, and the outermost another colour again on each side.
+                for (index, band) in ([0x2B1B4D, 0xF2541B, 0xF7B21D, 0x1C8C82] as [UInt32]).enumerated() {
+                    context.setFillColor(colour(band))
+                    context.fill(all.insetBy(dx: Double(index), dy: Double(index)))
+                }
+                context.setFillColor(colour(0xFFFFFF))
+                context.fill(CGRect(x: 0, y: 0, width: cols, height: rows))
+                context.setFillColor(colour(0xF7B21D, 0.18))
+                context.fill(CGRect(x: 0, y: 0, width: cols, height: rows))
+                let lamps: [(x: Double, y: Double, fill: UInt32)] = [
+                    (all.minX + 1.4, all.midY, 0xE8306A), (all.maxX - 1.4, all.midY, 0x5AB0F0),
+                    (all.midX, all.minY + 1.4, 0x7BD66A), (all.midX, all.maxY - 1.4, 0xFFFFFF),
+                ]
+                for lamp in lamps {
+                    disc(lamp.x, lamp.y, 1.4, colour(0x2B1B4D))
+                    disc(lamp.x, lamp.y, 1.1, colour(lamp.fill))
                 }
             }
         }

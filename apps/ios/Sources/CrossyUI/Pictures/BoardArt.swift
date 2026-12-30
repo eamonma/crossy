@@ -18,6 +18,23 @@ struct BoardArt: Sendable {
     let veil: Double
     /// The outlines of the letters, a row in each (LetterRims).
     var letters: [Path] = []
+    /// All that shows of the pictures, in module units; nil for all there is. The board that steps back draws in
+    /// what passes its edge, since everyone stands there (Around/).
+    var shown: CGRect?
+
+    /// With the pictures drawn in to the grid's edge as the board steps back: `depth` is 1 at its own size.
+    func drawnIn(to puzzle: GridPuzzle, depth: Double) -> BoardArt {
+        guard depth < 1 else { return self }
+        let grid = CGRect(origin: .zero, size: GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols))
+        let reach = BoardReach(of: pictures.map(\.frame), past: grid)
+        let out = CGFloat(max(0, depth))
+        var art = self
+        art.shown = CGRect(
+            x: -reach.left * out, y: -reach.top * out,
+            width: grid.width + (reach.left + reach.right) * out,
+            height: grid.height + (reach.top + reach.bottom) * out)
+        return art
+    }
 
     /// Ready for a board with these letters on it.
     @MainActor
@@ -76,5 +93,15 @@ struct PictureSquares: Sendable {
         self.open = open
         self.lines = lines
         numbers = PictureRims.numbers(of: puzzle)
+    }
+}
+
+extension BoardReach {
+    /// How far these go past the grid.
+    init(of frames: [CGRect], past grid: CGRect) {
+        let all = frames.reduce(grid) { $0.union($1) }
+        self.init(
+            left: grid.minX - all.minX, top: grid.minY - all.minY, right: all.maxX - grid.maxX,
+            bottom: all.maxY - grid.maxY)
     }
 }

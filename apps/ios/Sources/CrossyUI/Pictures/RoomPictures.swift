@@ -15,6 +15,12 @@ public struct RoomPictures {
         self.prefs = prefs
     }
 
+    /// A finished board leaves them out, and so does a person who wants the plain grid.
+    @MainActor
+    func isDrawn(in status: RoomStatus) -> Bool {
+        !prefs.plainGrid && status != .completed && pictures.isPictured
+    }
+
     /// The Plain grid switch, where there is a picture for it to take off. Its sheet is a room's that is being
     /// solved.
     @MainActor
@@ -40,10 +46,11 @@ extension CrossyGridView {
     /// The board with the room's pictures on it. A finished board leaves them out.
     @MainActor
     func pictured(_ room: RoomPictures?, on ground: GridGround, status: RoomStatus) -> some View {
-        let isDrawn = room?.prefs.plainGrid == false && status != .completed
+        let isDrawn = room?.isDrawn(in: status) == true
         return pictured(
             isDrawn ? room?.pictures.art(on: ground) : nil,
-            words: status == .completed ? nil : room?.pictures.words
+            words: status == .completed ? nil : room?.pictures.words,
+            reach: isDrawn ? room?.pictures.reach ?? .none : .none
         )
         .modifier(PicturesReady(pictures: room?.pictures, ground: ground, isPlain: !isDrawn))
     }

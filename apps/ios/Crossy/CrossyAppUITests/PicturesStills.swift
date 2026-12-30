@@ -65,39 +65,96 @@ final class PicturesStills: XCTestCase {
         XCTAssertFalse(without.app.switches["Plain grid"].exists)
     }
 
-    func test_stills() throws {
+    /// Where the stills go, or nil on a run that takes none.
+    private func album() throws -> (String) throws -> Void {
         guard let path = ProcessInfo.processInfo.environment["CROSSY_STILLS_DIR"] else {
             throw XCTSkip("set CROSSY_STILLS_DIR to take the stills")
         }
         let directory = URL(fileURLWithPath: path)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        func save(_ name: String) throws {
-            try XCUIScreen.main.screenshot().pngRepresentation.write(to: directory.appendingPathComponent("\(name).png"))
+        return { name in
+            try XCUIScreen.main.screenshot().pngRepresentation.write(
+                to: directory.appendingPathComponent("\(name).png"))
         }
-        for (light, pass) in [("light", "day"), ("dark", "night")] {
+    }
+
+    /// The board under a finger: the whole of its window.
+    private func board(_ app: XCUIApplication) -> XCUIElement {
+        app.otherElements["15 by 15 crossword grid"].firstMatch
+    }
+
+    private func drag(_ app: XCUIApplication, by way: CGVector) {
+        let from = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.36))
+        from.press(
+            forDuration: 0.05, thenDragTo: from.withOffset(way), withVelocity: 500, thenHoldForDuration: 0.1)
+        sleep(1)
+    }
+
+    private let lights = [("light", "day"), ("dark", "night")]
+
+    func test_stills() throws {
+        let save = try album()
+        for (light, pass) in lights {
             for picture in ["rings", "leaves", "night"] {
                 let app = open(picture, ["-appearance", light]).app
                 sleep(3)
                 try save("\(picture)-\(pass)-1-whole")
-                let board = app.windows.firstMatch
-                board.pinch(withScale: 4, velocity: 4)
+                board(app).pinch(withScale: 4, velocity: 4)
                 sleep(1)
                 try save("\(picture)-\(pass)-2-close")
-                guard picture == "night" else { continue }
-                board.pinch(withScale: 0.4, velocity: -3)
-                sleep(1)
-                try save("\(picture)-\(pass)-3-back-out")
-                let plain = openFacts(app)
-                try save("\(picture)-\(pass)-4-facts")
-                press(plain)
-                sleep(1)
-                try save("\(picture)-\(pass)-5-plain-facts")
-                app.swipeDown(velocity: .fast)
-                sleep(1)
-                try save("\(picture)-\(pass)-6-plain")
-                // The switch is this device's own: leave it as it was found.
-                press(openFacts(app))
+                drag(app, by: CGVector(dx: 0, dy: 160))
+                try save("\(picture)-\(pass)-3-panned")
             }
+        }
+    }
+
+    /// The board drawn on under the clue bar, with stickers at its foot, and no picture on it.
+    func test_theFootOfAZoomedBoard() throws {
+        let save = try album()
+        for (light, pass) in lights {
+            let rig = RoomRig(
+                ["-demoRoom", "-demoBoard", "15", "-demoSalience", "plain", "-appearance", light], probe: false)
+            rig.app.launch()
+            rig.waitForDeck(timeout: 120)
+            sleep(3)
+            try save("foot-\(pass)-1-whole")
+            board(rig.app).pinch(withScale: 2.2, velocity: 3)
+            sleep(1)
+            for step in 2...5 {
+                try save("foot-\(pass)-\(step)-close")
+                drag(rig.app, by: CGVector(dx: 0, dy: 34))
+            }
+        }
+    }
+
+    /// A picture that passes the grid by four squares and more: as it opens, all of it, its edges, and Plain grid
+    /// turned on from as far out as it goes.
+    func test_aPictureFarPastTheGrid() throws {
+        let save = try album()
+        for (light, pass) in lights {
+            let app = open("border", ["-appearance", light, "-board.plainGrid", "NO"]).app
+            sleep(3)
+            try save("border-\(pass)-1-opens")
+            board(app).pinch(withScale: 0.3, velocity: -3)
+            sleep(1)
+            try save("border-\(pass)-2-all-of-it")
+            press(openFacts(app))
+            sleep(2)
+            app.swipeDown(velocity: .fast)
+            sleep(1)
+            try save("border-\(pass)-3-plain-from-there")
+            press(openFacts(app))
+            sleep(2)
+            app.swipeDown(velocity: .fast)
+            sleep(1)
+            try save("border-\(pass)-4-back")
+            board(app).pinch(withScale: 2, velocity: 3)
+            sleep(1)
+            drag(app, by: CGVector(dx: 420, dy: 420))
+            drag(app, by: CGVector(dx: 200, dy: 400))
+            try save("border-\(pass)-5-first-corner")
+            for _ in 0..<7 { drag(app, by: CGVector(dx: -210, dy: -260)) }
+            try save("border-\(pass)-6-last-corner")
         }
     }
 }

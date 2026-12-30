@@ -99,6 +99,12 @@ and a constant clue slot, so no chrome covers a cell at rest and the feather is 
 The constant-built law above survives in a stronger form: the board's frame is a
 function of screen size and safe area only. A board panned past fit may still draw
 under the transparent toolbar until the zoom model lands (queued).
+Amended 2026-12-30 (the owner on a phone: "zooming in, we used to have the grid appear under
+the clue bar (but this seems to have disappeared"): a zoomed board is drawn under the clue slot
+again, to the deck's top and never under a key. The band still sets where the board rests and
+how far it pans, so nothing at rest is covered and nothing moved. A veil under the slot's glass
+keeps the clue readable, and the board fades into the canvas in the gap above the keys
+(`BoardFoot`; `design/solve/UX.md`, "The board past its window").
 
 **Camera framing frames the word, not the cursor** (PR #199, 2026-07-12). On a clue
 change the camera frames per axis by whether the WHOLE current word fits the
@@ -137,8 +143,10 @@ draws it through the board's camera, so it cannot lag behind a pan or a pinch.
   go of at sign-out. The board is drawn before they come, and stays plain when they do not.
 - Plain grid, on the facts sheet of a room whose puzzle has a picture, takes it off this device.
   VoiceOver has the maker's words as the board's value either way.
+- One that passes the grid can be seen whole (`BoardLimits`, the same section of `UX.md`). As the
+  board steps back, what passes its edge draws in, since that is where everyone stands.
 - A finished board leaves it out. A moving picture shows its first frame.
-- To try it with no server, a debug build opens three made-up ones with
+- To try it with no server, a debug build opens four made-up ones with
   `crossy://debug?boardPictures=1`.
 
 **Board marks: tint by default, outlines on request** (owner ruling 2026-12-05,

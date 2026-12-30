@@ -736,7 +736,7 @@ public struct SolveScreen: View {
                     // truth from frame one (the constant-built inset, DESIGN.md §2)
                     // and must not move on any data beat, so the grid may only gain
                     // presence, never position.
-                    let viewport = layout.gridViewport
+                    let viewport = boardDrawing(layout)
                     boardView(layout: layout, weather: weather)
                         .frame(width: viewport.width, height: viewport.height)
                         .position(x: viewport.midX, y: viewport.midY)
@@ -744,6 +744,11 @@ public struct SolveScreen: View {
                         // The endgame's stage covers this board (the rule that moves the stickers onto it):
                         // one board for a screen reader, not two.
                         .accessibilityHidden(stickersOnStage)
+                    if keepsTheSlot {
+                        BoardFoot(
+                            layout: layout, ground: ground,
+                            isPictured: roomPictures?.isDrawn(in: status) == true)
+                    }
                 }
             }
             .simultaneousGesture(
@@ -993,14 +998,20 @@ public struct SolveScreen: View {
 
     // MARK: - The board
 
-    /// The board in its band (Home Row). The grid's viewport runs from the screen's
-    /// top edge to the band's floor, and its standing occlusion leaves exactly the
-    /// layout's board frame as the window, so a fitting board lands on that frame and
-    /// a panned one may still bleed under the transparent toolbar (the zoom model is
-    /// queued). Nothing below the band draws a cell: the clue slot never covers the
-    /// board, so the old keep-clear rescue is the standing window itself.
+    /// Where the board is drawn: on under the clue slot to the keys while the slot stands, and
+    /// to its band's floor on a finished board, whose story has the space below. Its window is
+    /// the band's either way, so the camera never moves with it.
+    private func boardDrawing(_ layout: SolveLayout) -> CGRect {
+        keepsTheSlot ? layout.boardDrawing : layout.gridViewport
+    }
+
+    /// The board in its band (Home Row). Its standing occlusion leaves exactly the layout's
+    /// board frame as the window, so a fitting board lands on that frame, and a panned one is
+    /// drawn on under the transparent toolbar and under the clue slot (L4). The slot covers
+    /// only what a pan has put out of the window, so the old keep-clear rescue is the standing
+    /// window itself.
     private func boardView(layout: SolveLayout, weather: RoomWeather) -> some View {
-        let occlusion = layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols)
+        let occlusion = layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols, in: boardDrawing(layout))
         let lens: RebusLensInput? = rebusLens
         let effects = RebusRoomEffects(model: model, canCompose: canComposeRebus)
         return CrossyGridView(
@@ -1320,6 +1331,7 @@ public struct SolveScreen: View {
             around: around, reduceMotion: reduceMotion
         )
         .frame(width: viewport.width, height: viewport.height)
+        .clipped()
         .position(x: viewport.midX, y: viewport.midY)
     }
 

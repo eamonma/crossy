@@ -102,6 +102,25 @@ final class BoardPicturesTests: XCTestCase {
         XCTAssertEqual(asked, ["a"])
     }
 
+    /// Known with the puzzle, so that the board opens where it will stay, and let go of when none will be drawn.
+    func test_howFarTheyPassTheGridIsKnownBeforeTheyCome_andIsNothingWhenTheyDoNot() async {
+        let here = Room(["a": MadePicture.flat([MadePicture.red])])
+        let made = pictures(here, [layer("a", x: -1)])
+        let past = BoardReach(left: 36, top: 0, right: 0, bottom: 0)
+        XCTAssertEqual(made.reach, past)
+        await made.prepare(on: .studio, isPlain: false, displayScale: 3)
+        XCTAssertEqual(made.reach, past)
+
+        let away = pictures(Room([:]), [layer("a", x: -1)])
+        XCTAssertEqual(away.reach, past)
+        await away.prepare(on: .studio, isPlain: false, displayScale: 3)
+        XCTAssertEqual(away.reach, .none)
+        // One of two: what came is what is reached for.
+        let half = pictures(here, [layer("a"), layer("b", x: -1)])
+        await half.prepare(on: .studio, isPlain: false, displayScale: 3)
+        XCTAssertEqual(half.reach, .none)
+    }
+
     // MARK: Its pixels
 
     func test_aPictureHoldsNoMorePixelsThanTheClosestZoomShows_andNoneItNeverHad() throws {

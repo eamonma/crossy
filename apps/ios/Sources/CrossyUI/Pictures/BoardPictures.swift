@@ -17,7 +17,9 @@ public final class BoardPictures {
     private var layers: [ArtLayer] = []
     private var opened: OpenedPictures?
     private var veils: [GridGround: Double] = [:]
-    @ObservationIgnored private var puzzle: GridPuzzle?
+    /// They were asked for and none came, or none would open.
+    private var isMissing = false
+    private var puzzle: GridPuzzle?
     @ObservationIgnored private let read: Read
 
     public init(read: @escaping Read) { self.read = read }
@@ -29,6 +31,21 @@ public final class BoardPictures {
         self.layers = layers
         opened = nil
         veils = [:]
+        isMissing = false
+    }
+
+    /// How far they pass the grid, in module units. The puzzle says where each goes, so the board opens where it will
+    /// stay and does not move as they come. One that does not come is not reached for.
+    var reach: BoardReach {
+        guard let puzzle, !isMissing else { return .none }
+        let grid = CGRect(origin: .zero, size: GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols))
+        return BoardReach(of: opened?.pictures.map(\.frame) ?? layers.map { Self.place($0.frame) }, past: grid)
+    }
+
+    /// Where a picture lies, in module units.
+    nonisolated fileprivate static func place(_ frame: ArtFrame) -> CGRect {
+        let unit = Double(GridModule.unit)
+        return CGRect(x: frame.x * unit, y: frame.y * unit, width: frame.w * unit, height: frame.h * unit)
     }
 
     /// The hashes of what there is to ask for.
@@ -73,14 +90,17 @@ public final class BoardPictures {
             for layer in layers {
                 if let data = await read(layer.picture) { files.append((layer, data)) }
             }
-            guard let new = await OpenedPictures.open(files, on: puzzle, displayScale: displayScale) else { return }
+            guard let new = await OpenedPictures.open(files, on: puzzle, displayScale: displayScale) else {
+                if !Task.isCancelled, asked == layers { isMissing = true }
+                return
+            }
             ready = new
         }
         let veil: Double
         if let known = veils[ground] { veil = known } else { veil = await ready.veil(on: ground) }
         guard !Task.isCancelled, asked == layers else { return }
         veils[ground] = veil
-        if opened == nil { opened = ready }
+        if opened == nil { (opened, isMissing) = (ready, false) }
     }
 
     /// Increase Contrast changes the numbers alone.
@@ -120,12 +140,11 @@ private struct OpenedPictures: Sendable {
                         width: frame.w * side, height: frame.h * side))
             }
         }
-        let unit = Double(GridModule.unit)
         return OpenedPictures(
             pictures: images.map { frame, image in
                 BoardArt.Picture(
                     image: Image(decorative: image, scale: 1).interpolation(.high),
-                    frame: CGRect(x: frame.x * unit, y: frame.y * unit, width: frame.w * unit, height: frame.h * unit))
+                    frame: BoardPictures.place(frame))
             },
             squares: PictureSquares(puzzle), sample: sample ?? [], puzzle: puzzle)
     }
