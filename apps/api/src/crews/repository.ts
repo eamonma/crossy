@@ -1411,7 +1411,9 @@ export async function seatsOf(
 /** A laid puzzle and where it lies. */
 export interface Laid extends TilePlace {
   readonly gameId: string;
+  /** Its place in the order laid. An app is sent another, in the order solved (tiles.ts). */
   readonly number: number;
+  readonly completedAt: string;
   readonly size: StoneSize;
   /** Null for one laid before there were stones, until somebody next asks. */
   readonly stone: TilePlace | null;
@@ -1435,6 +1437,7 @@ export async function placesLaid(
     .select({
       gameId: crewTiles.gameId,
       number: crewTiles.number,
+      completedAt: gameState.completedAt,
       x: crewTiles.x,
       y: crewTiles.y,
       stoneX: crewTiles.stoneX,
@@ -1444,10 +1447,13 @@ export async function placesLaid(
     })
     .from(crewTiles)
     .innerJoin(games, eq(games.gameId, crewTiles.gameId))
+    .innerJoin(gameState, eq(gameState.gameId, games.gameId))
     .where(eq(crewTiles.crewId, crewId))
     .orderBy(crewTiles.number);
-  return rows.map(({ gameId, number, x, y, stoneX, stoneY, rows, cols }) => ({
-    ...{ gameId, number, x, y, size: { cols, rows } },
+  return rows.map(({ stoneX, stoneY, rows, cols, completedAt, ...one }) => ({
+    ...one,
+    completedAt: completedAt!.toISOString(),
+    size: { cols, rows },
     stone: stoneAt({ stoneX, stoneY }),
   }));
 }
@@ -1498,7 +1504,6 @@ export async function addTiles(
 }
 
 export interface TileRow extends SolveFacts {
-  readonly number: number;
   readonly at: TilePlace;
   readonly stone: TilePlace | null;
   readonly face: CrewPuzzleFace;
@@ -1507,14 +1512,14 @@ export interface TileRow extends SolveFacts {
   readonly painting: Painting;
 }
 
-/** A crew's laid puzzles, the last laid first, before a stored number when one is given. */
+/** These of a crew's laid puzzles, in no order. One taken out since it was named is not among them. */
 export async function tilesOf(
   db: Reader,
   crewId: string,
   viewer: string,
-  before: number | null,
-  limit: number,
+  gameIds: readonly string[],
 ): Promise<readonly TileRow[]> {
+  if (gameIds.length === 0) return [];
   const rows = await db
     .select({
       ...faceColumns,
@@ -1530,13 +1535,10 @@ export async function tilesOf(
     .where(
       and(
         eq(crewTiles.crewId, crewId),
-        before === null ? undefined : lt(crewTiles.number, before),
+        inArray(crewTiles.gameId, [...gameIds]),
       ),
-    )
-    .orderBy(desc(crewTiles.number))
-    .limit(limit);
+    );
   return rows.map(({ tile, ...row }) => ({
-    number: tile.number,
     at: { x: tile.x, y: tile.y },
     stone: stoneAt(tile),
     face: faceOf(row),

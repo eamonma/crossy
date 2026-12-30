@@ -516,6 +516,32 @@
     }
   },
   {
+    "name": "INV-S7: a black square and its suggestion are one value, so taking it out changes one address",
+    "given": {
+      "grid": ["A#B"],
+      "squares": {
+        "1": {
+          "suggested": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "removeBlock",
+        "squares": [1]
+      }
+    ],
+    "then": {
+      "grid": ["A.B"],
+      "squares": {
+        "1": {
+          "kind": "open"
+        }
+      },
+      "changes": ["sq/0/1/kind"]
+    }
+  },
+  {
     "name": "adding where the partner is already black adds the one that is missing",
     "given": {
       "grid": ["#..", "...", "..."],

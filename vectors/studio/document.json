@@ -372,6 +372,70 @@
     ]
   },
   {
+    "name": "a suggested black square",
+    "given": {
+      "grid": ["A#B"],
+      "squares": {
+        "1": {
+          "suggested": true
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a black square with its suggestion set to false in place of left out",
+    "given": {
+      "grid": ["A#B"],
+      "squares": {
+        "1": {
+          "suggested": false
+        }
+      }
+    },
+    "then": [
+      {
+        "rule": "D2",
+        "at": "sq/0/1"
+      }
+    ]
+  },
+  {
+    "name": "a suggested black square that names a run",
+    "given": {
+      "grid": ["A#B"],
+      "squares": {
+        "1": {
+          "suggested": true,
+          "run": 1
+        }
+      }
+    },
+    "then": [
+      {
+        "rule": "D2",
+        "at": "sq/0/1"
+      }
+    ]
+  },
+  {
+    "name": "a suggested square that is not part of the grid",
+    "given": {
+      "grid": ["A_B"],
+      "squares": {
+        "1": {
+          "suggested": true
+        }
+      }
+    },
+    "then": [
+      {
+        "rule": "D2",
+        "at": "sq/0/1"
+      }
+    ]
+  },
+  {
     "name": "INV-1: a letter in lower case",
     "given": {
       "grid": ["CAT", "O#E", "TEN"],

@@ -43,6 +43,8 @@ final class CrewVectorTests: XCTestCase {
                 "names.json", "nearest.json",
                 // Its `read` is a phone's, once this app is sent notifications.
                 "notification.json",
+                // The API's alone: the order a crew's solved puzzles are counted in.
+                "numbers.json",
                 "offered.json",
                 // The API's alone: a solved puzzle as colours, and where each one lies.
                 "painting.json", "placement.json", "places.json",

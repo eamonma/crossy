@@ -11,6 +11,7 @@ import {
   type StudioDocument,
 } from "@crossy/protocol/studio";
 import type { PuzzleView } from "./derive";
+import { NEWEST_READ } from "./migrate";
 
 /** A document as vectors/studio/README.md writes one. */
 export interface Drawn {
@@ -31,7 +32,8 @@ export function draw(drawn: Drawn): StudioDocument {
     return c === "." ? { kind: "open" } : { kind: "open", fill: toFill(c) };
   });
   return {
-    schemaVersion: 1,
+    // The newest a reader knows, so that a drawing can hold all there is.
+    schemaVersion: NEWEST_READ,
     type: "crossword",
     rules: {
       preset: "custom",

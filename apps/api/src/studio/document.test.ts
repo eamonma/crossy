@@ -84,9 +84,22 @@ describe("readDocument", () => {
   });
 
   it("INV-S9: refuses a schema newer than it knows, apart from a broken document", () => {
-    expect(readDocument({ ...puzzle(), schemaVersion: 2 })).toEqual({
+    expect(readDocument({ ...puzzle(), schemaVersion: 3 })).toEqual({
       error: "SCHEMA_UNKNOWN",
     });
+  });
+
+  it("INV-S9: takes a suggested black square, whichever part of Crossy is deployed first", () => {
+    const gray = puzzle();
+    const squares = [...gray.grid.squares];
+    squares[0] = { kind: "block", suggested: true };
+    const sent = {
+      ...gray,
+      schemaVersion: 2,
+      grid: { ...gray.grid, squares },
+    };
+    expect(ready(sent)).toMatchObject({ schemaVersion: 2, document: sent });
+    expect(ready(sent).picture.charAt(0)).toBe("#");
   });
 
   it("INV-S15: keeps a field it does not know, and counts it as content", () => {

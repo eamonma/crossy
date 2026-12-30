@@ -1894,6 +1894,68 @@ export const crews = {
         }
       },
       /**
+       * Show all
+       * Note: Button beside the heading crews.page.together.title, over a row of the latest puzzles as pictures. It puts a list of all of them in the row's place, with how long each took and who was there.
+       */
+      all: "Show all",
+      /**
+       * Show details
+       * Note: The same button for a crew that has solved one puzzle or two, which the row shows already.
+       */
+      details: "Show details",
+      /**
+       * Hide the list
+       * Note: The same button while the list is shown.
+       */
+      hide: "Hide the list",
+      /**
+       * Latest solved puzzles. Arrow keys move from one to the next.
+       * Note: Spoken label of that row.
+       */
+      latest: "Latest solved puzzles. Arrow keys move from one to the next.",
+      /**
+       * Newer puzzles
+       * Note: Spoken label of the arrow at the row's start. It moves the row toward the last puzzle solved.
+       */
+      later: "Newer puzzles",
+      /**
+       * Older puzzles
+       * Note: Spoken label of the arrow at the row's end.
+       */
+      earlier: "Older puzzles",
+      /**
+       * New
+       * Note: Last in what is spoken of a puzzle in the row that was solved since the reader was last on this page. On screen it is a red dot.
+       */
+      isNew: "New",
+      night: {
+        /**
+         * Today
+         * Note: Under a solved puzzle's name.
+         */
+        today: "Today",
+        /**
+         * Tonight
+         * Note: The same for one solved this evening, or after midnight.
+         */
+        tonight: "Tonight",
+        /**
+         * Last night
+         * Note: The same for the evening before, up to four in the morning.
+         */
+        last: "Last night",
+        /**
+         * Yesterday
+         * Note: The same for the day before, until five in the afternoon.
+         */
+        yesterday: "Yesterday",
+        /**
+         * {weekday} {day}
+         * Note: The same for a day of this month, more than six days ago. weekday is short, as "Tue 22".
+         */
+        month: (args: { weekday: string; day: number }): string => args.weekday + " " + integer.format(args.day),
+      },
+      /**
        * Show older puzzles
        * Note: Button under a crew's solved puzzles. It adds ten more to the list.
        */
@@ -2095,16 +2157,6 @@ export const crews = {
      * Note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
      */
     newest: (args: { title: string }): string => args.title + " was the newest.",
-    /**
-     * Show a list of solved puzzles
-     * Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
-     */
-    list: "Show a list of solved puzzles",
-    /**
-     * Hide the list
-     * Note: The same button while the list is shown.
-     */
-    hideList: "Hide the list",
   },
   hockey: {
     /**

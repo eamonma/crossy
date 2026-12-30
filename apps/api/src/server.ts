@@ -184,6 +184,8 @@ async function main(): Promise<void> {
     db,
     authPort,
     sessionWsBase: required("SESSION_WS_BASE"),
+    // Browsers are kept only once the session has a key pair to send to them with.
+    webPushEnabled: process.env["WEB_PUSH_ENABLED"] === "true",
     // Every new full account gets a solo starter game on first sight (owner decision).
     starterSeedEnabled: true,
     analytics,

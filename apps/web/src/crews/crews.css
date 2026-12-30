@@ -542,7 +542,10 @@ button.crew-row,
 @container crew-page (min-width: 56rem) {
   .crew-page-parts {
     display: grid;
-    grid-template: "table head" auto "table rest" 1fr / minmax(0, 1fr) 25rem;
+    grid-template:
+      "table head" auto
+      "table strip" auto
+      "table rest" 1fr / minmax(0, 1fr) 25rem;
   }
   .crew-page-table {
     grid-area: table;

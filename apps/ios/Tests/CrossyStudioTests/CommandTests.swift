@@ -35,7 +35,7 @@ final class CommandTests: XCTestCase {
 
     func test_commandVectors_INVS2_INVS4_INVS14() throws {
         try StudioVectors.each(
-            "commands.json", count: 73, keys: ["name", "given", "when", "then"]
+            "commands.json", count: 74, keys: ["name", "given", "when", "then"]
         ) { c in
             let then = c.then.object ?? JSONObject()
             let extra: Set = ["unchanged", "changes"]
@@ -76,6 +76,24 @@ final class CommandTests: XCTestCase {
                 assertOutcome(document, then, c.name)
             }
         }
+    }
+
+    func test_aBlackSquareAndWhoseItIsAreOneValue_INVS7() throws {
+        let empty = try open(draw(#"{"grid": ["A.B", "..."]}"#))
+        let own = try open(draw(#"{"grid": ["A#B", "..."]}"#))
+        let suggested = #"{"grid": ["A#B", "..."], "squares": {"1": {"suggested": true}}}"#
+        let gray = try open(draw(suggested))
+        XCTAssertEqual(empty.changes(to: gray).map(\.path), ["sq/0/1/kind"])
+        XCTAssertEqual(try empty.patched(with: empty.changes(to: gray)), gray)
+        XCTAssertEqual(merge(base: empty, mine: own, theirs: gray), .clash)
+        XCTAssertEqual(merge(base: empty, mine: gray, theirs: own), .clash)
+        XCTAssertEqual(merge(base: gray, mine: own, theirs: empty), .clash)
+        // A puzzle of schema 1 takes in what a newer Crossy did to it.
+        var old = empty
+        old.other["schemaVersion"] = .number(1)
+        let titled = old.applying(.setMeta(MetaEdit(title: "T")))
+        let both = gray.applying(.setMeta(MetaEdit(title: "T")))
+        XCTAssertEqual(merge(base: old, mine: titled, theirs: gray), .merged(both))
     }
 
     /// What a case says of the document it ends with (README.md, "commands.json").

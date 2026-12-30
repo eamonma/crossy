@@ -77,7 +77,7 @@ func draw(_ drawn: JSONObject) -> JSONValue {
         return .object(object)
     }
     var document = JSONObject([
-        ("schemaVersion", .number(1)), ("type", .string("crossword")),
+        ("schemaVersion", .number(StudioDocument.newestRead)), ("type", .string("crossword")),
         (
             "rules",
             with(

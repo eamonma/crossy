@@ -2,7 +2,8 @@
 // addresses, each with its value before and after. Undo, compare and merge all use it.
 //
 //   schemaVersion  type  grid/rows  grid/cols  grid/{field}
-//   sq/{row}/{col}/kind
+//   sq/{row}/{col}/kind            a suggested black square is one value, whole: two devices never
+//                                  settle that it is black on one and whose it is on the other
 //   sq/{row}/{col}/letter          fill, suggested, run, locked and given: one value, because half
 //                                  of it from one device and half from another means nothing
 //   sq/{row}/{col}/{field}         a mark, a bar, or a field this version does not know
@@ -30,6 +31,11 @@ interface Part {
   readonly value: object;
 }
 
+/** The value at `kind` of a black square the Studio put there: the square itself. */
+const isSuggestedBlock = (value: unknown): value is object => {
+  const { kind, suggested } = (value ?? {}) as Partial<Json>;
+  return kind === "block" && suggested !== undefined;
+};
 const LETTER_FIELDS = new Set(["fill", "suggested", "run", "locked", "given"]);
 const SECTIONS = ["rules", "meta", "autofill"] as const;
 const NOT_TOP = new Set<string>(["grid", "answers", ...SECTIONS]);
@@ -63,7 +69,8 @@ function valuesOf({ path, value }: Part): Values {
     if (v !== undefined) values.set(`${path}/${field}`, v);
   };
   const fields = Object.entries(value);
-  if (path.startsWith("sq/")) {
+  if (isSuggestedBlock(value)) put("kind", value);
+  else if (path.startsWith("sq/")) {
     const letter = fields.filter(([field]) => LETTER_FIELDS.has(field));
     if (letter.length > 0) put("letter", Object.fromEntries(letter));
     for (const [field, v] of fields)
@@ -91,7 +98,9 @@ function partFrom(path: string, values: Values): object {
     return Object.assign(
       {},
       ...fields.map(([field, value]) =>
-        field === "letter" ? value : { [field]: value },
+        field === "letter" || isSuggestedBlock(value)
+          ? value
+          : { [field]: value },
       ),
     ) as object;
   if (!path.startsWith("ans/")) return Object.fromEntries(fields);

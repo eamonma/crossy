@@ -128,7 +128,7 @@ public struct Square: JSONPart {
         get { json.string("fill") }
         set { json.set("fill", newValue) }
     }
-    /// Autofill put it there and the maker has not accepted it.
+    /// The Studio put it there, a letter or a black square, and the maker has not accepted it.
     public internal(set) var suggested: Bool {
         get { json.isTrue("suggested") }
         set { json.mark("suggested", newValue) }

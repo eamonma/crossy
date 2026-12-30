@@ -13,7 +13,7 @@
  * is unreachable the suite FAILS with a clear message rather than skipping, because a
  * skipped infra test reads as a passing one.
  */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import type { PoolClient } from "pg";
@@ -753,6 +753,84 @@ describe("android_devices: the API's alone (0028; INV-7; DESIGN.md D39)", () => 
   it("keeps a deleted account's id, as every user_id does (§8)", async () => {
     const { rows } = await pool.query<{ confdeltype: string }>(
       "select confdeltype from pg_constraint where contype = 'f' and conrelid = 'android_devices'::regclass",
+    );
+    expect(rows.map((r) => r.confdeltype)).toEqual(["a"]);
+  });
+});
+
+describe("web_push_subscriptions: the API's alone (0043; INV-7; DESIGN.md D39)", () => {
+  const address = "https://web.push.apple.com/QOFVb3Z0";
+  const keys = ["B".repeat(87), "a".repeat(22)] as const;
+  const add = (
+    value: string,
+    [p256dh, auth]: readonly [string, string] = keys,
+  ) =>
+    pool.query(
+      "insert into web_push_subscriptions (address, user_id, p256dh, auth, registered_at) values ($1, $2, $3, $4, now())",
+      [value, seed.userId, p256dh, auth],
+    );
+
+  it("takes an https address of 2,048 characters, two keys of one length each, and a browser once", async () => {
+    for (const wrong of [
+      "",
+      "http://web.push.apple.com/x",
+      "https://web.push.apple.com",
+      "https://web.push.apple.com:8443/x",
+      "https://maya@web.push.apple.com/x",
+      ` ${address}`,
+      address.padEnd(2049, "a"),
+    ])
+      await expect(add(wrong), wrong.slice(0, 40)).rejects.toThrow(
+        /web_push_subscriptions_address/,
+      );
+    for (const wrong of ["B".repeat(86), "B".repeat(88), `${"B".repeat(86)}=`])
+      await expect(add(address, [wrong, keys[1]])).rejects.toThrow(
+        /web_push_subscriptions_p256dh/,
+      );
+    for (const wrong of ["a".repeat(21), `${"a".repeat(22)}\n`])
+      await expect(add(address, [keys[0], wrong])).rejects.toThrow(
+        /web_push_subscriptions_auth/,
+      );
+    await add(address);
+    await expect(add(address)).rejects.toThrow(/web_push_subscriptions_pkey/);
+    // The longest has to fit in the key's index, and letters that do not repeat do not pack.
+    const long = Array.from({ length: 200 }, (_, n) =>
+      createHash("sha256").update(`${n}`).digest("base64url"),
+    ).join("");
+    await add(`https://web.push.apple.com/${long}`.slice(0, 2048));
+  });
+
+  it("INV-7: lets the api role move a browser to another account and forget it", async () => {
+    await asRole("crossy_api", async (c) => {
+      await c.query("delete from web_push_subscriptions");
+      await c.query(
+        `insert into web_push_subscriptions (address, user_id, p256dh, auth, registered_at)
+         values ($1, $2, $3, $4, now()) on conflict do nothing`,
+        [address, seed.userId, ...keys],
+      );
+      const { rows } = await c.query(
+        "select address, p256dh, auth from web_push_subscriptions",
+      );
+      expect(rows).toEqual([{ address, p256dh: keys[0], auth: keys[1] }]);
+      await c.query("delete from web_push_subscriptions");
+    });
+  });
+
+  it("INV-7: gives the session and a browser's own role nothing", async () => {
+    for (const role of ["crossy_session", "authenticated"])
+      for (const statement of [
+        "select 1 from web_push_subscriptions",
+        "delete from web_push_subscriptions",
+      ])
+        await expect(
+          asRole(role, (c) => c.query(statement)),
+          `${role}: ${statement}`,
+        ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("keeps a deleted account's id, as every user_id does (§8)", async () => {
+    const { rows } = await pool.query<{ confdeltype: string }>(
+      "select confdeltype from pg_constraint where contype = 'f' and conrelid = 'web_push_subscriptions'::regclass",
     );
     expect(rows.map((r) => r.confdeltype)).toEqual(["a"]);
   });
