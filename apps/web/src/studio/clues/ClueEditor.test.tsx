@@ -9,7 +9,8 @@ import type { PreferenceStore } from "../contracts";
 import { buildDefinition } from "@crossy/definitions";
 import type { DefinitionSource } from "@crossy/definitions";
 import { entryAsk } from "@crossy/studio-desk";
-import { createClueBook, type ClueBook } from "./clueBook";
+import type { ClueBook } from "@crossy/studio-desk";
+import { createClueBook } from "./clueBook";
 import { ClueEditor } from "./ClueEditor";
 
 (

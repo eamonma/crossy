@@ -34,6 +34,7 @@ import {
   boardInput,
   boardMarks,
   createActionRegistry,
+  findingsOf,
   firstStep,
   readClues,
   stepsLeft,
@@ -42,7 +43,6 @@ import {
 } from "@crossy/studio-desk";
 import { BOOK, panelTitle } from "../panels";
 import { AutofillOptions } from "../panels/AutofillOptions";
-import { findingsOf } from "@crossy/studio-desk";
 import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";

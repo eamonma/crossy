@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ClueText } from "../../ui/ClueText";
 import { spell } from "@crossy/definitions";
-import type { SavedClue } from "./clueBook";
+import type { SavedClue } from "@crossy/studio-desk";
 import type { TextPart } from "@crossy/clues";
 import { useClueDesk } from "./useClueDesk";
 import "./clues.css";

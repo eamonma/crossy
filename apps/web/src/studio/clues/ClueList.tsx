@@ -14,10 +14,13 @@ import type {
   Letters,
   NumberLookup,
 } from "@crossy/clues";
-import { offersFrom } from "./clueBook";
-import { ClueLine, Difficulty, stateText, StateMark } from "./marks";
-import { CLUE_ORDERS, tagOf as entryTag } from "@crossy/studio-desk";
+import {
+  CLUE_ORDERS,
+  offersFrom,
+  tagOf as entryTag,
+} from "@crossy/studio-desk";
 import type { ClueCounts, GroupId } from "@crossy/studio-desk";
+import { ClueLine, Difficulty, stateText, StateMark } from "./marks";
 import { useClueDesk } from "./useClueDesk";
 import "./clues.css";
 import { Figures } from "../Figures";
