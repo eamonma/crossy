@@ -131,7 +131,7 @@ that had them.
 
 They are stored with the room's picks and titles in `game_picks`, as kinds and facts with
 `PERSONALITIES_VERSION`, on the first read after the finish. Names and lines are chosen on read, so
-wording can improve. A change to a rule raises the version and changes no stored room: unlike
+wording can improve. A change to a rule raises the version and changes no stored room: like its
 titles, a room's are read under every version up to the running one, because a kind and its facts are
 append-only. Everything a rule reads is still in the log of a room finished before them, so such a
 room is given its own the first time its row is read, by the rules of that day, and keeps them.

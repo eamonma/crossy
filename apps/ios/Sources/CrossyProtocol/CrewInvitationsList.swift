@@ -2,6 +2,12 @@
 // build does not know, or that is over in a way it does not know, is dropped alone: there would be
 // nothing true to say about it.
 
+/// How full a board is, as an invitation to it says so (PROTOCOL.md section 12d, "How full the board is"). The
+/// server counts. INV-6: a coarse part of the squares, right or wrong, and never which or what.
+public enum FilledPart: String, Sendable, Equatable, CaseIterable {
+    case quarter, third, half, twoThirds, threeQuarters, nearly
+}
+
 /// A puzzle someone is invited to, one that is still being made, or the question whether to join a crew.
 public struct Invitation: Sendable, Equatable, Decodable {
     public struct Asker: Sendable, Equatable, Decodable {
@@ -22,20 +28,26 @@ public struct Invitation: Sendable, Equatable, Decodable {
         public let face: CrewPuzzleFace
         /// The crew's people who have the room open. Nil when the API could not find out.
         public let here: [String]?
+        /// About how much of the board holds something. Nil where there is too little to say, once the puzzle is
+        /// over, and for a word this build does not know.
+        public let filled: FilledPart?
 
-        public init(face: CrewPuzzleFace, here: [String]?) {
+        public init(face: CrewPuzzleFace, here: [String]?, filled: FilledPart? = nil) {
             self.face = face
             self.here = here
+            self.filled = filled
         }
 
         private enum CodingKeys: String, CodingKey {
-            case here
+            case here, filled
         }
 
         public init(from decoder: any Decoder) throws {
             let o = try decoder.container(keyedBy: CodingKeys.self)
             face = try CrewPuzzleFace(from: decoder)
             here = try o.decodeIfPresent([String].self, forKey: .here)
+            // Whatever a newer server says here, the invitation is still one.
+            filled = (try? o.decodeIfPresent(String.self, forKey: .filled)).flatMap(FilledPart.init(rawValue:))
         }
     }
 

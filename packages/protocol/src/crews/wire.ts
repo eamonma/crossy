@@ -9,6 +9,7 @@ import type { Role } from "../board";
 import type { CrewInvitations } from "./quiet";
 import type { InvitationEnd } from "./state";
 import type { CrewBrief } from "./brief";
+import type { FilledPart } from "./filled";
 import type { Stone } from "./stones";
 import type { CrewLead, CrewPainting, TilePlace } from "./tiles";
 import type { GameSlop, SlopLevel, SlopSize } from "../slop/wire";
@@ -184,10 +185,10 @@ export interface CrewAnswer {
   readonly crew: Crew;
 }
 
-/** `POST /crews`, `POST /crews/{id}/people`. */
+/** `POST /crews`, `POST /crews/{id}/people`, `POST /crews/{id}/games/{gameId}/invite`. */
 export interface CrewAndPuzzle extends CrewAnswer {
   /**
-   * The crew that has the puzzle of `fromGameId` now, which another press may have made a different one.
+   * The crew that has the puzzle now, which another press may have made a different one.
    * Null for none, and for one the caller is not in: they are not told that there is one.
    */
   readonly puzzleIn: RoomCrew | null;
@@ -252,6 +253,8 @@ export interface InvitationBase {
 /** A puzzle someone is invited to. */
 export interface InvitedPuzzle extends CrewPuzzleFace {
   readonly here: readonly string[] | null;
+  /** About how full the board is now. Null where there is too little to say, and once it is over. */
+  readonly filled: FilledPart | null;
 }
 
 /** An invitation to a puzzle, whichever list it is in. */

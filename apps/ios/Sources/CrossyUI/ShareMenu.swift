@@ -14,8 +14,8 @@
 //
 // The rows report their intents (AD-2: CrossyUI reports, the app target owns
 // the pasteboard and UIActivityViewController). Copy link is primary; a menu
-// cannot restyle a row live and closes on the tap, so the room's notice under
-// the bar confirms the copy (RoomNotice). Share… hands to the system sheet.
+// cannot restyle a row live and closes on the tap, so the clue bar confirms
+// the copy (RoomNotice). Share… hands to the system sheet.
 // Show QR code stages a small SwiftUI sheet, because a menu cannot render a
 // scannable code inline (the tile has a size floor); the sheet is pure SwiftUI, so the presentation stays wholly in
 // CrossyUI. The titled section carries the invite code, so the read-aloud
@@ -157,6 +157,8 @@ struct ShareMenuPill: View {
     /// on: a solved room's share link. Nil (a seeded bar before the room is known) holds
     /// `urlString`.
     var link: ShareMenuLink? = nil
+    /// The reader's crews, while the puzzle is being solved (Crews/CrewInvite.swift).
+    var crews: CrewInviteHere? = nil
 
     /// The QR's stage (the kickTarget pattern next door in RosterMenu): a
     /// Menu row cannot present its own sheet (the menu dismisses on tap), so
@@ -191,6 +193,7 @@ struct ShareMenuPill: View {
         .sheet(isPresented: $qrPresented) {
             ShareQRSheet(ground: ground, code: code, urlString: urlString, link: link)
         }
+        .modifier(CrewInviteQuestion(model: crews?.model))
         .modifier(ScreensSheetHost(screens: screens, ground: ground, presented: $tvPresented))
         // The menu lists the room's TVs: read them as the pill stands; the sheet reads them again.
         .task { await screens?.refresh() }
@@ -275,6 +278,11 @@ struct ShareMenuPill: View {
             // The read-aloud channel (the card's headline): the titled
             // section keeps the code visible while the menu stands.
             Text(verbatim: ShareMenuList.sectionHeader(code: code))
+        }
+        // On what every menu has, so it is told of each opening.
+        .onAppear { crews?.opened() }
+        if let crews, let menu = crews.menu {
+            CrewInviteRows(menu: menu, act: crews.act)
         }
         if let screens {
             ScreensMenu(screens: screens, onShow: { tvPresented = true })

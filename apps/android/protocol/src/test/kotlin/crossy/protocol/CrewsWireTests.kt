@@ -237,6 +237,24 @@ class CrewsWireTests {
         }
     }
 
+    /** How full the board is stands beside the puzzle. A word this build does not know, and anything that is not a word,
+     *  says nothing, and the invitation reads as it always did. */
+    @Test
+    fun anInvitationSaysHowFullTheBoardIs_orNothing_PROTOCOL12d() {
+        val list = fixture("invitations")
+        val first = list.first("waiting")
+        fun with(filled: String): Invitations {
+            val game = first.getValue("game").jsonObject.with("filled" to json(filled))
+            return read(Invitations, list.with("waiting" to JsonArray(listOf(first.with("game" to game)) + list.getValue("waiting").jsonArray.drop(1))))
+        }
+        fun said(list: Invitations) = (list.waiting.first().invitation.subject as Invitation.Puzzle).filled
+        val words = listOf("quarter", "third", "half", "twoThirds", "threeQuarters", "nearly")
+        assertEquals(words, BoardFilled.entries.map { it.wire })
+        for (part in BoardFilled.entries) assertEquals(part, said(with("\"${part.wire}\"")))
+        val unsaid = read(Invitations, "invitations").also { assertNull(said(it)) }
+        for (odd in listOf("\"sevenEighths\"", "null", "0.4", "true", """{"part":"half"}""", """["half"]""")) assertEquals(unsaid, with(odd), odd)
+    }
+
     @Test
     fun aRowThatDoesNotReadIsDroppedAlone() {
         val list = fixture("invitations")

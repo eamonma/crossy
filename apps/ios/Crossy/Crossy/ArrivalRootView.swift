@@ -622,8 +622,6 @@ struct ArrivalRootView: View {
                         crews: crewsOnRooms,
                         asks: model.asks
                     )
-                    .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
-                    .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews, isRooms: true) }
                     .safeAreaInset(edge: .bottom) { planCard }
                     // The Rooms nav bar is VISIBLE but title-less now (the
                     // toolbar-adoption ruling, DESIGN.md §4): the screen keeps
@@ -713,7 +711,6 @@ struct ArrivalRootView: View {
                     // navigation bar stays hidden (the RoomsScreen pattern); the room
                     // hides its own bar in the destination.
                     .toolbar(.hidden, for: .navigationBar)
-                    .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
                     .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
                     .safeAreaInset(edge: .bottom) { planCard }
                     .navigationDestination(for: ArrivalRoute.self) { route in
@@ -925,7 +922,7 @@ struct ArrivalRootView: View {
                     navigationPrefs: { typingPrefs.navigationPrefs },
                     swipeTuning: { typingPrefs.swipeTuning },
                     outlinedMarks: { typingPrefs.outlinedBoardMarks },
-                    makesRoom: { typingPrefs.makesRoom }),
+                    makesRoom: { typingPrefs.makesRoom }, places: model.crews.places),
                 arrival: arrival?.gameId == gameId ? arrival : nil,
                 landing: landing,
                 finish: { crewFinish(gameId, $0, title: $1) },
@@ -1040,18 +1037,6 @@ struct ArrivalRootView: View {
     /// Where a press on an ask leads, and what else in the app hears of one, said once.
     private func leadAsks() {
         model.asks.onOpen = { gameId, clue in openAskedRoom(gameId, on: clue) }
-        // In a room the line is the room's: nothing of the pages is on the screen.
-        model.asks.say = { line, isFailure in
-            if let room = model.openRoom.asks {
-                room.say(.notAsked(line))
-            } else {
-                model.crews.say(line, isFailure: isFailure)
-            }
-        }
-        model.asks.sayUndo = { [crews = model.crews] line, undo, gone in
-            crews.say(line, for: AskHomeModel.undoSeconds, undo: undo, gone: gone)
-        }
-        model.asks.unsay = { [crews = model.crews] in crews.unsayLent() }
         model.asks.onUnheard = { [openRoom = model.openRoom] gameId, clue in
             if openRoom.gameId == gameId { openRoom.asks?.release(dismissed: clue) }
         }
@@ -1069,7 +1054,11 @@ struct ArrivalRootView: View {
                 asks.onMuted = { [weak home = model.asks] in home?.wasMuted($0, in: gameId) }
                 asks.onVisited = { [weak home = model.asks] in home?.visited($0, askedAt: $1, in: gameId) }
                 asks.hold(dismissed: model.asks.dismissals(in: gameId))
-                asks.onDismissed = { [weak home = model.asks] clue, askedAt in
+                asks.onDismissed = { [weak home = model.asks, weak asks, openRoom = model.openRoom] clue, askedAt in
+                    // Undone from what this room said before it was left, with the room open again.
+                    if let now = openRoom.asks, openRoom.gameId == gameId, now !== asks {
+                        Task { await now.follow(clue, dismissedAt: askedAt) }
+                    }
                     if let askedAt {
                         home?.holdDismissed(clue, askedAt: askedAt, in: gameId)
                     } else {
@@ -1117,7 +1106,6 @@ struct ArrivalRootView: View {
         )
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
         .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
     }
 

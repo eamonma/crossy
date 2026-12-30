@@ -16,15 +16,17 @@ final class WireSnapshotTests: XCTestCase {
         XCTAssertEqual(hello.protocolVersion, 1)
         XCTAssertEqual(hello.token, "<access JWT>")
         XCTAssertEqual(hello.resumeFromSeq, 123)
+        XCTAssertEqual(hello.utcOffsetMinutes, -300)
     }
 
     func test_helloWithoutResumeFromSeqStaysAbsentOnReencode() throws {
         let hello = try pinClientFrame(HelloMessage.self, "hello-minimal")
         XCTAssertNil(hello.resumeFromSeq)
+        XCTAssertNil(hello.utcOffsetMinutes)
         let reencoded = try JSONEncoder().encode(hello)
         let keys = try XCTUnwrap(try jsonObject(reencoded) as? NSDictionary).allKeys
         XCTAssertFalse(
-            keys.contains { $0 as? String == "resumeFromSeq" },
+            keys.contains { ["resumeFromSeq", "utcOffsetMinutes"].contains($0 as? String) },
             "an absent optional must stay off the wire, never become null (§2, §3)")
     }
 

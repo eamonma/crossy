@@ -1732,6 +1732,7 @@ describe("the crews tables: the API's alone (0022; INV-7, INV-6; design/crews/AR
     "crew_links",
     "crew_members",
     "crew_removals",
+    "crew_times",
     "crews",
   ] as const;
   const crewId = randomUUID();
@@ -1810,7 +1811,7 @@ describe("the crews tables: the API's alone (0022; INV-7, INV-6; design/crews/AR
       ["crew_links", "token"],
       ["crew_removals", "removed_by"],
       ["crew_invitations", "user_id"],
-      ["crew_invitations", "asked_at"],
+      ["crew_invitations", "game_id"],
     ])
       await expect(
         asRole("crossy_api", (c) =>
@@ -1818,6 +1819,23 @@ describe("the crews tables: the API's alone (0022; INV-7, INV-6; design/crews/AR
         ),
         `${table}.${column}`,
       ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("lets the api role give an ended invitation to another crew, and no other role (0042; INV-7)", async () => {
+    const columns = "crew_id, asked_by, asked_at, from_game_id".split(", ");
+    await asRole("crossy_api", (c) =>
+      c.query(
+        `update crew_invitations set ended_at = null, ${columns.map((one) => `${one} = ${one}`).join(", ")}`,
+      ),
+    );
+    for (const role of ["crossy_session", "authenticated"])
+      for (const column of columns)
+        await expect(
+          asRole(role, (c) =>
+            c.query(`update crew_invitations set ${column} = ${column}`),
+          ),
+          `${role}: ${column}`,
+        ).rejects.toThrow(/permission denied/i);
   });
 
   it("gives no two people in a crew one colour, and has twelve of them", async () => {
@@ -1867,6 +1885,35 @@ describe("the crews tables: the API's alone (0022; INV-7, INV-6; design/crews/AR
     );
     await expect(ask(null, null)).rejects.toThrow(/crew_invitations_slot/);
     await expect(ask(null, 12)).rejects.toThrow(/crew_invitations_slot/);
+  });
+
+  it("lets the api role write when somebody was in a crew and find it, and never read the dates", async () => {
+    const api = (sql: string, values: unknown[] = []) =>
+      asRole("crossy_api", (c) => c.query(sql, values));
+    const write = (joined: string, left: string) =>
+      api(
+        `insert into crew_times (crew_id, user_id, joined_at, left_at)
+         values ($1, $2, $3, $4) on conflict do nothing`,
+        [crewId, other, joined, left],
+      );
+    await write("2026-12-01T20:00:00Z", "2026-12-02T20:00:00Z");
+    await write("2026-12-01T20:00:00Z", "2026-12-03T20:00:00Z");
+    await write("2026-12-04T20:00:00Z", "2026-12-04T20:00:00Z");
+    expect(
+      (await api("select 1 from crew_times where user_id = $1", [other]))
+        .rowCount,
+    ).toBe(2);
+    await expect(
+      write("2026-12-06T20:00:00Z", "2026-12-05T20:00:00Z"),
+    ).rejects.toThrow(/crew_times_left_after_joined/);
+    for (const sql of [
+      "select joined_at from crew_times",
+      "select left_at from crew_times",
+      "select * from crew_times",
+      "select 1 from crew_times order by left_at",
+      "update crew_times set left_at = now()",
+    ])
+      await expect(api(sql), sql).rejects.toThrow(/permission denied/i);
   });
 
   it("takes everything of a crew's with it and leaves its room, and never goes with a person (§8)", async () => {

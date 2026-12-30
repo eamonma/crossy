@@ -10,14 +10,26 @@ import SwiftUI
 struct AskedCards: View {
     let asks: AskHomeModel
     let rooms: [AskedRoom]
+    /// With any that has just been dismissed where it was.
+    let order: [String]
     let zoom: RoomZoomSource?
+    let onOrder: () -> Void
+    @State private var heights: [String: CGFloat] = [:]
 
     var body: some View {
-        ForEach(rooms, id: \.face.gameId) { room in
-            AskedCard(room: room, asks: asks)
-                .modifier(RoomZoomSourceMark(source: zoom, gameId: room.face.gameId))
-                .transition(.opacity)
+        ForEach(order, id: \.self) { gameId in
+            if let room = rooms.first(where: { $0.face.gameId == gameId }), asks.places.said[.note(gameId)] == nil {
+                AskedCard(room: room, asks: asks)
+                    .modifier(RoomZoomSourceMark(source: zoom, gameId: gameId))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[gameId] = $0 }
+                    .transition(.opacity)
+            } else {
+                PlaceTurned(
+                    place: .note(gameId), places: asks.places, height: heights[gameId] ?? 120, cornerRadius: 18)
+                    .transition(.opacity)
+            }
         }
+        .onChange(of: order, initial: true, onOrder)
     }
 }
 

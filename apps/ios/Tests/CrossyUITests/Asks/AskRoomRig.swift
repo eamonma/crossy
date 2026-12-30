@@ -41,7 +41,8 @@
         init(
             on phone: Phone = .proMax, ground: GridGround = .studio, roster: [Participant]? = nil,
             status: GameStatus = .ongoing, role: Role = .host, type: DynamicTypeSize = .large,
-            crews: [Crew] = [], waits: [ClueAsk] = [], landing: ClueName? = nil, isStill: Bool = true
+            crews: [Crew] = [], waits: [ClueAsk] = [], landing: ClueName? = nil, isStill: Bool = true,
+            finish: CrewFinishRoom? = nil, invite: CrewInviteModel? = nil
         ) {
             self.phone = phone
             let fixture = EndgameFixtures.room("five")
@@ -56,15 +57,17 @@
             asks.crews = crews
             port.waits = RoomAsks(muted: false, asks: waits)
             if let landing { asks.land(on: landing) }
-            let notice = RoomNoticeModel(announce: { _ in })
+            let notice = RoomNoticeModel(places: Places(announce: { _ in }), gameId: "rig")
             self.notice = notice
             let asks = asks
             let room = SolveScreen(
                 store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
-                onNotice: { notice.post($0) }
+                notice: notice
             )
             .environment(\.askRoom, asks)
-            .roomNotice(notice, ground: ground) { person, clue in Task { await asks.ask(person, about: clue) } }
+            .environment(\.crewFinish, finish)
+            .environment(\.crewInvite, invite)
+            .roomNotice(notice)
             // Said, not read off the machine, as FinishedRoomRig says it.
             .environment(\._accessibilityReduceMotion, isStill)
             .environment(\.dynamicTypeSize, type)
@@ -125,6 +128,9 @@
                     cells: word.cells, isAcross: way == .across)
             }
         }
+
+        /// The reader goes out of the room.
+        func leave() { window.contentView = nil }
 
         // MARK: - Until, and never for a while
 

@@ -155,23 +155,24 @@ fun CrewLeftBars(crews: CrewsModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UndoBar(text: String, undo: String, onHeld: (Boolean) -> Unit, onAway: () -> Unit, modifier: Modifier = Modifier, onUndo: () -> Unit) {
-    val held by rememberUpdatedState(onHeld)
     val away by rememberUpdatedState(onAway)
     val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { to -> (to != SwipeToDismissBoxValue.Settled).also { if (it) away() } })
+    SwipeToDismissBox(swipe, backgroundContent = {}, modifier = modifier.holdsTime(onHeld)) { SaidBar(text, undo, onAct = onUndo) }
+}
+
+/** A finger or the focus here stops a time that runs out ([onHeld]), until it goes. */
+@Composable
+internal fun Modifier.holdsTime(onHeld: (Boolean) -> Unit): Modifier {
+    val held by rememberUpdatedState(onHeld)
     DisposableEffect(Unit) { onDispose { held(false) } }
-    SwipeToDismissBox(
-        swipe, backgroundContent = {},
-        modifier = modifier
-            .onFocusChanged { held(it.hasFocus) }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    held(true)
-                    do { val fingers = awaitPointerEvent(PointerEventPass.Final).changes } while (fingers.any { it.pressed })
-                    held(false)
-                }
-            },
-    ) { SaidBar(text, undo, onAct = onUndo) }
+    return onFocusChanged { held(it.hasFocus) }.pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            held(true)
+            do { val fingers = awaitPointerEvent(PointerEventPass.Final).changes } while (fingers.any { it.pressed })
+            held(false)
+        }
+    }
 }
 
 /** One line on a bar, which a screen reader hears, and beside it the one thing to press when there is one. */

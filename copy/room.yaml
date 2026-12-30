@@ -115,7 +115,7 @@ messages:
   room.share.copied:
     text: Copied
     platforms: [web, ios, android]
-    note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
+    note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room says it for a moment after Copy link in the share menu, in the clue bar on iOS and under the room's bar on Android.
   room.share.linkCopied:
     text: Invite link copied
     platforms: [web]
@@ -243,7 +243,7 @@ messages:
   room.roster.remove.failed:
     text: Couldn't remove them. Try again.
     platforms: [web, ios, android]
-    note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+    note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
   room.around.changeColour:
     text: Change colour
     platforms: [web]
@@ -389,7 +389,7 @@ messages:
   room.endGame.failed:
     text: Couldn't end the game. Try again.
     platforms: [web, ios, android]
-    note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+    note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
 
   # Watching: a spectator's seat, and a guest's
 

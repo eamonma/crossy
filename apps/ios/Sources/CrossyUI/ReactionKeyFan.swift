@@ -34,9 +34,6 @@ struct ReactionKeyFan: View {
     @Binding var fan: ReactionFanModel
     let ground: GridGround
     let layout: SolveLayout
-    /// False while a surface owns the stage (the check vote card): the key stands but
-    /// takes no touch, and the room has already closed the fan.
-    let isEnabled: Bool
     /// The deck stands (an ongoing room, a seated player): previous, the direction bar
     /// and next are drawn in the row. Deck-less states keep the key and its fan only.
     var showsVerbKeys: Bool = false
@@ -77,7 +74,6 @@ struct ReactionKeyFan: View {
                 callKey
             }
         }
-        .allowsHitTesting(isEnabled)
         // The standing fan's idle life (~3 s): the timer sleeps against the opening it
         // saw; the model validates, so a stale timer is a no-op.
         .task(id: fan.openedAt) {

@@ -111,13 +111,13 @@
 
         // MARK: - A26
 
-        func test_A26_dismissedInTheRoom_theNoticeHasUndo_andNothingElseMoves() async {
+        func test_A26_dismissedInTheRoom_theClueBarHasUndo_andNothingElseMoves() async {
             let rig = await AskRoomRig().settled()
             let was = rig.selection.selection
             let clue = empty(rig, after: 3)
             await seen(rig, clue)
             rig.asks.dismiss(clue.ref)
-            XCTAssertEqual(rig.notice.current, .askDismissed(label: clue.spokenName))
+            XCTAssertEqual(rig.notice.said?.text, RoomNotice.askDismissed(label: clue.spokenName).text)
             _ = await rig.settled()
             XCTAssertEqual(rig.selection.selection, was)
             rig.notice.pressUndo()
@@ -161,7 +161,7 @@
             await rig.until("on the clue") { rig.selection.selection.cell == clue.cells[0] }
             await rig.until("the asks are in") { rig.asks.book.waitsFilled(name) }
             _ = await rig.settled()
-            XCTAssertNil(rig.notice.current, "it was filled in when it was asked about (A19)")
+            XCTAssertNil(rig.notice.said, "it was filled in when it was asked about (A19)")
             XCTAssertEqual(rig.port.visited, [])
             rig.selection.jump(to: GridSelection(cell: rig.clues.across[3].cells[0], isAcross: true))
             await rig.until("told") { !rig.port.visited.isEmpty }
@@ -191,7 +191,7 @@
             await rig.until("it has gone out") {
                 rig.store.outbox.contains(.moveCursor(MoveCursorMessage(cell: first, direction: .across)))
             }
-            XCTAssertNil(rig.notice.current)
+            XCTAssertNil(rig.notice.said)
         }
 
         func test_A19_aClueFilledInMeanwhile_isSaidOnce_andHasNoMark() async throws {
@@ -200,7 +200,7 @@
             let clue = try XCTUnwrap(
                 (plain.clues.across + plain.clues.down).first { ClueBrowserList.isFilled($0, filled: filled) })
             let rig = await AskRoomRig(landing: clue.ref).settled()
-            await rig.until("said") { rig.notice.current == .clueFilledIn(label: clue.spokenName) }
+            await rig.until("said") { rig.notice.said?.text == RoomNotice.clueFilledIn(label: clue.spokenName).text }
             XCTAssertEqual(rig.selection.selection.cell, clue.cells.first)
         }
 
@@ -209,7 +209,7 @@
                 status: .completed, landing: ClueName(number: 1, direction: .across)
             ).settled()
             await rig.until("nothing waits to land") { rig.asks.landing == nil }
-            XCTAssertNil(rig.notice.current)
+            XCTAssertNil(rig.notice.said)
         }
 
         // MARK: - A7, A8
@@ -220,12 +220,12 @@
             rig.hold(clue, choosing: .everyone)
             let flare = ClientMessage.flare(FlareMessage(cell: clue.cells[0], direction: .across))
             await rig.until("called") { rig.store.outbox.contains(flare) }
-            guard case .roomCalled(let label, let named, let away)? = rig.notice.current else {
-                return XCTFail("somebody is away, so their faces stand with the line")
-            }
-            XCTAssertEqual(label, clue.spokenName)
-            XCTAssertEqual(named, clue.ref)
-            XCTAssertEqual(Set(away.map(\.userId)), ["leon", "mara", "greg", "guest"])
+            XCTAssertEqual(rig.notice.said?.text, RoomNotice.flareSent(label: clue.spokenName).text)
+            let away = rig.notice.said?.away
+            XCTAssertEqual(away?.clue, clue.ref)
+            XCTAssertEqual(
+                Set(away?.people.map(\.userId) ?? []), ["leon", "mara", "greg", "guest"],
+                "somebody is away, so their faces stand with the words")
             rig.hold(clue, choosing: .everyone)
             _ = await rig.settled()
             XCTAssertEqual(rig.store.outbox.filter { $0 == flare }.count, 1, "at rest (F5)")
@@ -234,9 +234,9 @@
         func test_A8_withNobodyAway_theLineIsTheCallsOwn() async {
             let rig = await AskRoomRig(roster: AskRoomRig.roster(here: Set(AskRoomRig.people.map(\.id)))).settled()
             rig.hold(empty(rig), choosing: .everyone)
-            await rig.until("said") { rig.notice.current != nil }
-            XCTAssertEqual(rig.notice.current, .flareSent(label: empty(rig).spokenName))
-            XCTAssertEqual(rig.notice.current?.seconds, 2.5)
+            await rig.until("said") { rig.notice.said != nil }
+            XCTAssertEqual(rig.notice.said?.text, RoomNotice.flareSent(label: empty(rig).spokenName).text)
+            XCTAssertNil(rig.notice.said?.away)
         }
 
         // MARK: - A6, A9

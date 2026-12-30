@@ -2,6 +2,7 @@
 // 12d; design/crews/ARCHITECTURE.md). Over a real Postgres, as the API's own role.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { schema } from "@crossy/db";
 import { preferredSlot, readCrewList, readCrewPage } from "@crossy/protocol";
 import type { Crew, CrewGames, CrewLinkView, CrewPage } from "@crossy/protocol";
 import {
@@ -695,6 +696,107 @@ describe("leaving, removal and the end", () => {
       );
       expect(came.status).toBe(crew!.lives === true ? 200 : 404);
     }
+  });
+
+  it("keeps when people were in a crew, each time, and tells nobody", async () => {
+    const [maya, theo, june] = await h.people("Maya", "Theo", "June");
+    const { crewId, token } = await h.crew(maya!, theo!, june!);
+    const times = () =>
+      h.rows(
+        `select user_id, joined_at, left_at from crew_times
+          where crew_id = $1 order by left_at`,
+        [crewId],
+      );
+    const since = async (who: Person): Promise<Date> =>
+      (
+        await h.rows(
+          "select joined_at from crew_members where crew_id = $1 and user_id = $2",
+          [crewId, who.id],
+        )
+      )[0]!.joined_at as Date;
+    // Nobody has left, so there is nothing here. The time each is in is on their chair.
+    expect(await times()).toEqual([]);
+
+    const first = await since(theo!);
+    const left = h.wait(3 * DAY + 1234);
+    await h.ok(theo!, "DELETE", `/crews/${crewId}/me`);
+    // A second press is nothing new.
+    await h.ok(theo!, "DELETE", `/crews/${crewId}/me`);
+    const back = h.wait(DAY + 567);
+    expect((await join(theo!, token)).status).toBe(200);
+    const again = h.wait(HOUR + 89);
+    await h.ok(theo!, "DELETE", `/crews/${crewId}/me`);
+    const junes = await since(june!);
+    const removed = h.wait(HOUR + 321);
+    await h.ok(maya!, "DELETE", `/crews/${crewId}/people/${june!.id}`);
+    expect(await times()).toEqual([
+      { user_id: theo!.id, joined_at: first, left_at: left },
+      { user_id: theo!.id, joined_at: back, left_at: again },
+      { user_id: june!.id, joined_at: junes, left_at: removed },
+    ]);
+
+    // Everything the crew, and the two who went, can read about it.
+    const dates = [first, left, back, again, junes, removed].map((at) =>
+      at.toISOString(),
+    );
+    for (const who of [maya!, theo!, june!])
+      for (const path of [
+        "/crews",
+        `/crews/${crewId}`,
+        `/crews/${crewId}/games`,
+        `/crews/${crewId}/tiles`,
+        `/crews/link/${token}`,
+        "/invitations",
+        "/me",
+      ]) {
+        const body = await (await h.call(who, "GET", path)).text();
+        for (const at of dates) expect(body, path).not.toContain(at);
+      }
+    // And no code of the API's can read them by mistake.
+    await expect(h.db.select().from(schema.crewTimes)).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+
+  it("the times go with the crew as its last person leaves, and with an account from every crew", async () => {
+    const [maya, theo, ivo] = await h.people("Maya", "Theo", "Ivo");
+    const stays = await h.crew(maya!, theo!);
+    const ends = await h.crew(ivo!, theo!);
+    const whose = async (crewId: string) =>
+      (
+        await h.rows("select user_id from crew_times where crew_id = $1", [
+          crewId,
+        ])
+      ).map((row) => row.user_id);
+    h.wait(DAY);
+    for (const { crewId } of [stays, ends])
+      await h.ok(theo!, "DELETE", `/crews/${crewId}/me`);
+    expect(await whose(ends.crewId)).toEqual([theo!.id]);
+    await h.ok(ivo!, "DELETE", `/crews/${ends.crewId}/me`);
+    expect(await whose(ends.crewId)).toEqual([]);
+
+    // Theo left this one before he deleted his account. Maya is in it as she deletes hers.
+    expect(await whose(stays.crewId)).toEqual([theo!.id]);
+    await h.ok(theo!, "DELETE", "/account");
+    expect(await whose(stays.crewId)).toEqual([]);
+    const june = await h.person("June");
+    expect((await join(june, stays.token)).status).toBe(200);
+    h.wait(DAY);
+    await h.ok(maya!, "DELETE", "/account");
+    expect(await whose(stays.crewId)).toEqual([]);
+  });
+
+  it("somebody leaves even when the clock has gone back since they came", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const { crewId } = await h.crew(maya!, theo!);
+    h.wait(-HOUR);
+    await h.ok(theo!, "DELETE", `/crews/${crewId}/me`);
+    h.wait(HOUR);
+    const [time] = await h.rows(
+      "select left_at = joined_at as none from crew_times where crew_id = $1",
+      [crewId],
+    );
+    expect(time).toEqual({ none: true });
   });
 
   it("takes a deleted account out of every crew, and frees the chairs kept for it (section 8)", async () => {

@@ -59,22 +59,28 @@ final class CrewLeavingsTests: XCTestCase {
         XCTAssertNil(model.crew("sun"))
         XCTAssertEqual(model.left.map(\.called), ["Sunday crew"])
         XCTAssertEqual(heard, [Copy.crews.said.left(crew: "Sunday crew")])
+        XCTAssertEqual(model.said(.crew("sun"))?.text, heard[0], "on its picture")
+        XCTAssertEqual(model.said(.crew("sun"))?.hasUndo, true)
         await clock.pass(.milliseconds(7_999))
         XCTAssertEqual(told, [])
         await clock.pass(.milliseconds(1))
         XCTAssertEqual(told, ["leave sun"])
         XCTAssertEqual(model.left, [])
         XCTAssertEqual(model.known.map(\.crewId), ["duo"])
+        XCTAssertNil(model.said(.crew("sun")))
+        XCTAssertTrue(model.places.isKept(.crew("sun")), "the page does not move for its going")
     }
 
-    func test_undo_sendsNothingEver_andSaysSo() async {
+    /// The picture that is back says it to whoever sees.
+    func test_undo_sendsNothingEver_andTellsAScreenReader() async {
         let model = await model()
         model.leave(sun, link: link)
         await clock.pass(.seconds(5))
-        model.stay("sun")
+        model.places.pressUndo(.crew("sun"))
         XCTAssertEqual(model.known.map(\.crewId), ["sun", "duo"])
         XCTAssertEqual(model.left, [])
-        XCTAssertEqual(model.message?.text, Copy.crews.said.stayed(crew: "Sunday crew"))
+        XCTAssertEqual(heard.last, Copy.crews.said.stayed(crew: "Sunday crew"))
+        XCTAssertTrue(model.places.said.isEmpty)
         await clock.pass(.seconds(60))
         XCTAssertEqual(told, [])
     }
@@ -93,33 +99,34 @@ final class CrewLeavingsTests: XCTestCase {
         let model = await model()
         model.leave(sun, link: link)
         await clock.pass(.seconds(7))
-        model.hold("sun", true)
+        model.places.hold(.crew("sun"), true, by: .finger)
         await clock.pass(.seconds(60))
         XCTAssertEqual(told, [])
-        model.hold("sun", false)
+        model.places.hold(.crew("sun"), false, by: .finger)
         await clock.pass(.milliseconds(7_999))
         XCTAssertEqual(told, [])
         await clock.pass(.milliseconds(1))
         XCTAssertEqual(told, ["leave sun"])
     }
 
-    func test_aLineSwipedAway_leavesNothingToUndo() async {
+    func test_aMessageSwipedAway_leavesNothingToUndo() async {
         let model = await model()
         model.leave(sun, link: link)
-        model.putAway("sun")
+        model.places.finish(.crew("sun"))
         await settle()
         XCTAssertEqual(told, ["leave sun"])
-        model.stay("sun")
+        model.places.pressUndo(.crew("sun"))
         XCTAssertEqual(model.known.map(\.crewId), ["duo"])
-        XCTAssertNil(model.message)
+        XCTAssertTrue(model.places.said.isEmpty)
     }
 
-    func test_eachCrew_hasALineAndATimeOfItsOwn() async {
+    func test_eachCrew_saysSoItself_andHasATimeOfItsOwn() async {
         let model = await model()
         model.leave(sun, link: link)
         await clock.pass(.seconds(3))
         model.leave(duo, link: nil)
         XCTAssertEqual(model.left.map(\.called), ["Sunday crew", "Lunch minis"])
+        XCTAssertEqual(Set(model.places.said.keys), [.crew("sun"), .crew("duo")])
         XCTAssertEqual(model.known, [])
         await clock.pass(.seconds(5))
         XCTAssertEqual(told, ["leave sun"])
@@ -219,7 +226,7 @@ final class CrewLeavingsTests: XCTestCase {
         let page = CrewPageModel(crewId: "sun", crews: model)
         page.opened()
         XCTAssertEqual(model.known.map(\.crewId), ["sun", "duo"])
-        XCTAssertNil(model.message)
+        XCTAssertTrue(model.places.said.isEmpty)
         // The page they leave from is not opened again by going away.
         model.leave(sun, link: link)
         page.opened()
@@ -238,7 +245,7 @@ final class CrewLeavingsTests: XCTestCase {
         model.leave(sun, link: link)
         await clock.pass(.seconds(8))
         XCTAssertEqual(model.known.map(\.crewId), ["sun", "duo"])
-        XCTAssertEqual(model.message?.text, Copy.crews.error.notLeft(crew: "Sunday crew"))
+        XCTAssertEqual(model.said(.crew("sun"))?.text, Copy.crews.error.notLeft(crew: "Sunday crew"))
     }
 
     func test_aRefusalThatCameBehindAnotherApp_isSaidOnComingBack() async {
@@ -247,9 +254,9 @@ final class CrewLeavingsTests: XCTestCase {
         model.leave(sun, link: link)
         model.inFront(false)
         await settle()
-        XCTAssertNil(model.message)
+        XCTAssertNil(model.said(.crew("sun")))
         model.inFront(true)
-        XCTAssertEqual(model.message?.text, Copy.crews.error.notLeft(crew: "Sunday crew"))
+        XCTAssertEqual(model.said(.crew("sun"))?.text, Copy.crews.error.notLeft(crew: "Sunday crew"))
     }
 
     func test_aListReadBeforeTheServerKnew_doesNotBringTheCrewBack_andOneReadSinceIsRight() async {
@@ -259,7 +266,7 @@ final class CrewLeavingsTests: XCTestCase {
         let early = Task { await model.reload() }
         await settle()
         model.leave(sun, link: link)
-        model.putAway("sun")
+        model.places.finish(.crew("sun"))
         await settle()
         gate.isOpen = true
         await early.value
@@ -317,13 +324,13 @@ final class CrewLeavingsTests: XCTestCase {
         XCTAssertEqual(drawn(), ["d"])
         XCTAssertEqual(model.waiting, 1)
         XCTAssertEqual(model.notices, [])
-        model.stay("sun")
+        model.places.pressUndo(.crew("sun"))
         await settle()
         XCTAssertEqual(drawn(), ["p", "d"])
         // Once the server knows, a list that failed to be read again cannot bring them back.
         model.leave(sun, link: link)
         server.listFails = .offline
-        model.putAway("sun")
+        model.places.finish(.crew("sun"))
         await settle()
         server.crewList = .success([duo])
         await model.reload()
@@ -342,7 +349,7 @@ final class CrewLeavingsTests: XCTestCase {
 }
 
 @MainActor
-private final class Gate {
+final class Gate {
     var isOpen = false
 }
 

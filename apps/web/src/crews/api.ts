@@ -120,6 +120,9 @@ export interface CrewsApi {
     crewId: string,
     request: AddPeopleRequest,
   ): Promise<Answer<CrewAndPuzzle>>;
+  /** Invite a crew to a puzzle that is being solved. `puzzleIn` says which crew has it now. The request
+   * outlives the page. */
+  inviteCrew(crewId: string, gameId: string): Promise<Answer<CrewAndPuzzle>>;
   /** Take a puzzle out of a crew. */
   removePuzzle(crewId: string, gameId: string): Promise<Answer<true>>;
   name(crewId: string, name: string | null): Promise<Answer<Crew>>;
@@ -154,6 +157,14 @@ const crewAndPuzzle = (body: unknown): CrewAndPuzzle | null => {
     puzzleIn: { crewId, name, people, canRemovePuzzle: false },
     ...read,
   };
+};
+
+/** Every server that has the route says where the puzzle is. */
+const readCrewAndPuzzleNow = (body: unknown): CrewAndPuzzle | null => {
+  const read = readCrewAndPuzzle(body);
+  return read?.puzzleIn === undefined
+    ? null
+    : { crew: read.crew, puzzleIn: read.puzzleIn };
 };
 
 export interface InvitationsRead {
@@ -241,6 +252,14 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
       leavingFirst(() => ask("POST", "/crews", crewAndPuzzle, request)),
     addPeople: (id, request) =>
       ask("POST", `${crew(id)}/people`, crewAndPuzzle, request),
+    inviteCrew: (id, gameId) =>
+      ask(
+        "POST",
+        `${crew(id)}/games/${encodeURIComponent(gameId)}/invite`,
+        readCrewAndPuzzleNow,
+        undefined,
+        { keepalive: true },
+      ),
     removePuzzle: (id, gameId) =>
       ask("DELETE", `${crew(id)}/games/${encodeURIComponent(gameId)}`, nothing),
     name: (id, name) => ask("PATCH", crew(id), readCrewAnswer, { name }),

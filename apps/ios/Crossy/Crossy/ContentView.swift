@@ -136,11 +136,12 @@ struct DemoRoomView: View {
     /// island writes the very images the room already resolved (no second fetch).
     @State private var avatarCache = AvatarImageCache()
     @State private var shareInvite: ShareInvitePayload?
-    /// The room's notice under the bar (RoomNotice): offline, Copy link speaks, and Show on a
-    /// TV once its sheet has closed.
+    /// What the room has to say (RoomNotice): offline, Copy link, and Show on a TV once its sheet has closed.
     @State private var notice: RoomNoticeModel
     /// Asking, offline: whoever is asked is asked, and nobody asks back.
     @State private var asks: AskRoomModel
+    /// Inviting a crew, of the made-up ones (-i3Crews).
+    @State private var crewInvite: CrewInviteModel
     @Environment(\.gridGround) private var ground
     /// The personal reaction set the fan wears (D25): the arrival flow passes the
     /// model's shared store so a Settings edit reaches this room live; the standalone
@@ -170,6 +171,10 @@ struct DemoRoomView: View {
         let asks = AskRoomModel(port: FixtureAsks())
         asks.stand(in: notice)
         _asks = State(initialValue: asks)
+        // The id the walk's finish has.
+        let crewInvite = CrewInviteModel(gameId: "fixture")
+        crewInvite.stand(in: notice)
+        _crewInvite = State(initialValue: crewInvite)
         _screens = State(
             initialValue: Self.screens(
                 arguments ?? ProcessInfo.processInfo.arguments, store: room.store,
@@ -243,8 +248,8 @@ struct DemoRoomView: View {
             reactionSets: reactionSets ?? fallbackReactionSets,
             prefersOutlinedMarks: (typingPrefs ?? fallbackTypingPrefs).outlinedBoardMarks,
             makesRoom: (typingPrefs ?? fallbackTypingPrefs).makesRoom,
-            // The call's quiet lines (design/solve/FLARE.md F3, F5) on the room's notice.
-            onNotice: { notice.post($0) }
+            // What the room has to say, in its clue bar.
+            notice: notice
         )
         // Everyone round the board, and the colours nobody here has, with no server to ask.
         .environment(\.aroundRoom, room.around)
@@ -253,7 +258,8 @@ struct DemoRoomView: View {
         // -demoScreens (ScreensStandIn, debug only): the share menu's TVs, offline.
         .environment(\.screens, screens)
         .environment(\.askRoom, asks)
-        .roomNotice(notice, ground: ground) { person, clue in Task { await asks.ask(person, about: clue) } }
+        .environment(\.crewInvite, crewInvite)
+        .roomNotice(notice)
         // The island (I5a): starts on backgrounding an ongoing room, per the
         // policy the composition root feeds (SolveActivityController). `total` is
         // the puzzle's playable-cell count, so the born-live first frame carries the
@@ -560,12 +566,13 @@ struct RealRoomView: View {
                     prefersOutlinedMarks: room.prefersOutlinedMarks,
                     // The Make room for cross-references switch, read here likewise.
                     makesRoom: room.makesRoom,
-                    // The call's quiet lines (design/solve/FLARE.md F3, F5): "Called the
-                    // room to 12 Across" and the hold hint, on the room's notice.
-                    onNotice: { room.notice.post($0) }
+                    // What the room has to say, in its clue bar: a call's own "Called the room to 12 Across"
+                    // (design/solve/FLARE.md F3, F5), and what is posted here.
+                    notice: room.notice
                 )
                 .environment(\.aroundRoom, aroundRoom)
                 .environment(\.crewFinish, ready ? finish?(room.crewRoom, room.puzzleTitle) : nil)
+                .environment(\.crewInvite, room.crewInvite)
                 .environment(\.askRoom, room.asks)
                 // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
                 // member is once the welcome says. Only the endgame reads it.
@@ -586,11 +593,9 @@ struct RealRoomView: View {
                 .shareCardSheet(payload: $shareCardPayload)
             }
         }
-        // The room's notice under the bar (RoomNotice), on either branch: a seeded room that
-        // cannot open still offers Copy link and the host's remove.
-        .roomNotice(room.notice, ground: ground) { person, clue in
-            Task { await room.asks.ask(person, about: clue) }
-        }
+        // On either branch: a seeded room that cannot open still offers Copy link and the host's
+        // remove, and with no clue bar says what came of them under its bar.
+        .roomNotice(room.notice)
         .modifier(RoomAskingWatch(asking: asking, gameId: room.gameId, asks: room.asks))
         .task(id: retries) {
             await room.run(onReady: {

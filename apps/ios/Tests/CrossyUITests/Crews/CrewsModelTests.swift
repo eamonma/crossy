@@ -176,93 +176,67 @@ final class CrewsModelTests: XCTestCase {
         return { heard.said }
     }
 
-    /// The website's times for the same words (apps/web/src/components/ui/sonner.tsx).
-    func test_aMessage_standsAsLongAsOnTheWebsite() async {
-        _ = timed()
-        for (tone, seconds) in [(CrewMessage.Tone.done, 2.0), (.plain, 3.2), (.failure, 4)] {
-            model.say("Said", as: tone)
-            await hands.pass(.seconds(seconds) - .milliseconds(1))
-            XCTAssertEqual(model.message?.text, "Said", "\(tone)")
-            await hands.pass(.milliseconds(1))
-            XCTAssertNil(model.message, "\(tone)")
-        }
-        model.say("Said", as: .plain, undo: "p1")
-        await hands.pass(.milliseconds(5_999))
-        XCTAssertEqual(model.message, CrewMessage("Said", undo: "p1"))
-        await hands.pass(.milliseconds(1))
-        XCTAssertNil(model.message)
-    }
-
-    /// A line with an Undo of somebody else's (design/solve/ASKING.md A26): what follows it happens once, however
-    /// the line goes, and never after Undo.
-    func test_aLentLine_isOverOnce_howeverItGoes_andNotAfterUndo() async {
-        var heard: [String] = []
-        func lend(_ line: String) {
-            model.say(line, for: 60, undo: { heard.append("undo \(line)") }, gone: { heard.append("gone \(line)") })
-        }
-        lend("a")
-        lend("b")
-        XCTAssertEqual(heard, ["gone a"])
-        model.undoLent()
-        XCTAssertEqual(heard, ["gone a", "undo b"])
-        XCTAssertNil(model.message)
-        lend("c")
-        model.say("another", as: .plain)
-        XCTAssertEqual(heard.last, "gone c")
-        model.unsayLent()
-        XCTAssertEqual(model.message?.text, "another", "the crews' own line stands")
-        lend("d")
-        model.dismissMessage()
-        lend("e")
-        model.forget()
-        XCTAssertEqual(heard.suffix(2), ["gone d", "gone e"])
-    }
-
-    /// Somebody who moves by swipes or a switch needs longer than a hand does to reach Undo.
-    func test_aMessage_standsForAsLongAsItsReaderNeeds() async {
+    /// Somebody who moves by swipes or a switch needs longer than a hand does to reach Undo. Words alone were
+    /// spoken as they came, and stay over what was pressed no longer than anybody's.
+    func test_undo_standsForAsLongAsItsReaderNeeds() async {
         _ = timed(slow: true)
-        model.say("Said", as: .plain, undo: "p1")
+        model.say("Said", at: .invitation("p1")) {}
+        model.say("Failed", isFailure: true)
         await hands.pass(.seconds(59))
-        XCTAssertEqual(model.message, CrewMessage("Said", undo: "p1"))
+        XCTAssertNil(model.said())
+        XCTAssertEqual(model.said(.invitation("p1"))?.text, "Said")
         await hands.pass(.seconds(1))
-        XCTAssertNil(model.message)
+        XCTAssertNil(model.said(.invitation("p1")))
     }
 
-    func test_aMessage_waitsUnderAFinger_andGoesWhenSwipedAway() async {
-        _ = timed()
-        model.say("Said", as: .done)
-        await hands.pass(.seconds(1))
-        model.holdMessage(true)
-        await hands.pass(.seconds(60))
-        XCTAssertNotNil(model.message)
-        model.holdMessage(false)
-        await hands.pass(.milliseconds(1_999))
-        XCTAssertNotNil(model.message)
-        await hands.pass(.milliseconds(1))
-        XCTAssertNil(model.message)
-
-        model.say("Said", as: .done)
-        model.holdMessage(true)
-        model.dismissMessage()
-        XCTAssertNil(model.message)
-        // The finger that swiped one message away does not hold the next.
-        model.say("Next", as: .done)
-        await hands.pass(.seconds(2))
-        XCTAssertNil(model.message)
-    }
-
-    /// Over the tabs a message goes first, and the invitation is there again after it.
-    func test_aMessage_hidesAnInvitationOnlyWhileItStands() async {
+    /// A message has a place of its own, and nothing stands in for the invitation over the tabs.
+    func test_aMessage_leavesTheInvitationOverTheTabsWhereItIs() async {
         server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
         let heard = timed()
         await open(.elsewhere("puzzles", covered: false))
-        XCTAssertEqual(model.overTabs, .invitation(.one(id: "p1")))
-        model.say("Said", as: .failure)
-        XCTAssertEqual(model.overTabs, .message(CrewMessage("Said")))
-        await hands.pass(.seconds(4))
-        XCTAssertEqual(model.overTabs, .invitation(.one(id: "p1")))
+        XCTAssertEqual(model.toast, .one(id: "p1"))
+        model.say("Said", isFailure: true)
+        XCTAssertEqual(model.toast, .one(id: "p1"))
         XCTAssertEqual(heard().count, 2)
         XCTAssertEqual(server.calls("mark"), [])
+    }
+
+    /// Whatever failed is said where it was pressed, and what was pressed is there again under the words.
+    func test_aFailure_isSaidOnWhatWasPressed_whichIsThereAgain() async {
+        server.list = Sample.list(
+            waiting: [Sample.waiting(Sample.puzzle("p1"))], notices: [.quiet(Sample.brief("sun"))])
+        await open()
+        await model.join(invitation: "p1")
+        XCTAssertEqual(model.said(.invitation("p1"))?.text, Copy.common.errors.network)
+        XCTAssertEqual(model.said(.invitation("p1"))?.isFailure, true)
+        XCTAssertEqual(drawn, ["p1"])
+        await model.join(invitation: "p1", fromNotification: true)
+        XCTAssertEqual(model.said()?.text, Copy.common.errors.network, "nothing on the page was pressed")
+        server.changed = .failure(CrewsFailure(.offline))
+        let notice = model.notices[0]
+        await model.answer(notice, keepShowing: true)
+        XCTAssertEqual(model.said(.notice(notice.id))?.text, Copy.common.errors.network)
+        XCTAssertEqual(model.notices, [notice])
+    }
+
+    func test_oneThatWasPutOff_saysWhyItCouldNotBeJoinedThere_andAtAFinishTheRoomDoes() async {
+        server.list = Sample.list(passed: [PassedInvitation(invitation: Sample.puzzle("p1"), keptUntil: nil)])
+        await open()
+        await model.join(invitation: "p1")
+        XCTAssertNotNil(model.said(.passed("p1")))
+        XCTAssertNil(model.said())
+        model.stand(at: .room("g"))
+        await model.join(invitation: "p1")
+        XCTAssertNotNil(model.said())
+    }
+
+    /// The app may not be back, so nothing waits on Undo behind another.
+    func test_behindAnotherApp_whatWaitsOnUndoIsDone() async {
+        await open()
+        var gone = 0
+        model.places.post("Dismissed", at: .room("g"), undo: {}, gone: { gone += 1 })
+        model.inFront(false)
+        XCTAssertEqual(gone, 1)
     }
 
     // MARK: Out loud
@@ -287,15 +261,13 @@ final class CrewsModelTests: XCTestCase {
         XCTAssertEqual(heard(), [said, Copy.crews.waiting.many(count: 2)])
     }
 
-    func test_anInvitationThatArrivesUnderAMessage_isAnnouncedAfterIt() async {
+    func test_anInvitationThatArrivesBesideAMessage_isAnnounced_andNotOverIt() async {
         let heard = timed()
         await open(.elsewhere("puzzles", covered: false))
-        model.say("Said", as: .failure)
+        model.say("Said", isFailure: true)
         server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
         model.online()
         await settle()
-        XCTAssertEqual(heard(), ["now: Said"])
-        await hands.pass(.seconds(4))
         XCTAssertEqual(heard(), ["now: Said", model.rows["p1"]!.said(you: "priya").spoken])
     }
 
@@ -332,15 +304,16 @@ final class CrewsModelTests: XCTestCase {
         await Task.yield()
         XCTAssertEqual(drawn, [])
         XCTAssertEqual(model.placement?.passed, ["p1"])
-        XCTAssertEqual(model.message, CrewMessage(Copy.crews.said.passed, undo: "p1"))
+        XCTAssertEqual(model.said(.invitation("p1"))?.text, Copy.crews.said.passed)
+        XCTAssertTrue(model.places.isKept(.invitation("p1")), "where the invitation was")
         await press.value
         // Undo comes back under the hand that pressed it.
         model.pressed()
         server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"), toast: false)])
-        await model.undo("p1")
+        model.places.pressUndo(.invitation("p1"))
         await settle()
         XCTAssertEqual(drawn, ["p1"])
-        XCTAssertNil(model.message)
+        XCTAssertTrue(model.places.said.isEmpty)
         XCTAssertEqual(server.calls("mark").suffix(2), ["mark p1 passed", "mark p1 waiting"])
     }
 
@@ -413,7 +386,7 @@ final class CrewsModelTests: XCTestCase {
         await open()
         model.onGo = { _, _ in XCTFail("went somewhere") }
         await model.join(invitation: "w1")
-        XCTAssertEqual(model.message?.text, Copy.crews.error.neverMade)
+        XCTAssertEqual(model.said(.invitation("w1"))?.text, Copy.crews.error.neverMade)
     }
 
     func test_aPuzzleThatEndedUnderThePress_saysHow_andGoesNowhere() async {
@@ -422,14 +395,14 @@ final class CrewsModelTests: XCTestCase {
         await open()
         model.onGo = { _, _ in XCTFail("went somewhere") }
         await model.join(invitation: "p1")
-        XCTAssertEqual(model.message?.text, Copy.crews.error.puzzleSolved)
+        XCTAssertEqual(model.said(.invitation("p1"))?.text, Copy.crews.error.puzzleSolved)
     }
 
     func test_removedFromTheRoomByItsHost_isAboutTheRoom_notTheCrew() async {
         server.joined = .failure(CrewsFailure(.code(.denied)))
         await open()
         await model.join(invitation: "p1")
-        XCTAssertEqual(model.message?.text, Copy.common.removedByHost)
+        XCTAssertEqual(model.said(.invitation("p1"))?.text, Copy.common.removedByHost)
     }
 
     // MARK: From a crew's picture on Rooms
@@ -448,7 +421,7 @@ final class CrewsModelTests: XCTestCase {
         server.joinedMaking = .failure(CrewsFailure(.code(.slopOver), how: "neverMade"))
         let reads = server.calls("crews").count
         await model.enter(Sample.making(), of: "sun")
-        XCTAssertEqual(model.message?.text, Copy.crews.error.neverMade)
+        XCTAssertEqual(model.said(.crew("sun"))?.text, Copy.crews.error.neverMade)
         XCTAssertEqual(went.count, 3)
         XCTAssertEqual(server.calls("crews").count, reads + 1)
     }

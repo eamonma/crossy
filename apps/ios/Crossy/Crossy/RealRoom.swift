@@ -37,8 +37,9 @@ final class RealRoom {
     let screens: ScreensModel
     let chrome = RoomChromeModel()
     /// The room's notice (RoomNotice): what a host action that failed after its sheet or menu
-    /// closed says, under the bar, and the Copy link confirmation. RealRoomView stands it.
-    let notice = RoomNoticeModel()
+    /// closed says, in the clue bar, and the Copy link confirmation. The places are the app's, so that what
+    /// this room said is there when the person comes back to it within its time.
+    let notice: RoomNoticeModel
     /// Asking one person about one clue, and being asked (PROTOCOL.md section 12h).
     let asks: AskRoomModel
 
@@ -68,7 +69,9 @@ final class RealRoom {
     private(set) var inviteCode: String?
     /// The crew the room is of, for a member who is in it, and when everybody took their seat (PROTOCOL.md
     /// section 12d). Held from the game view; empty until the fetch lands.
-    private(set) var crewRoom = CrewRoom()
+    var crewRoom: CrewRoom { crewInvite.room }
+    /// Inviting a crew to the puzzle while it is being solved, which holds the room's crew as it is known now.
+    let crewInvite: CrewInviteModel
 
     /// The puzzle's title and byline, held from the game view (PROTOCOL.md §12, §13.1:
     /// `GET /games/{id}` returns the additive `puzzleTitle` and `puzzleAuthor`). The facts
@@ -159,9 +162,11 @@ final class RealRoom {
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default },
         swipeTuning: @escaping () -> SwipeTuning = { .standard },
         outlinedMarks: @escaping () -> Bool = { false },
-        makesRoom: @escaping () -> Bool = { true }
+        makesRoom: @escaping () -> Bool = { true },
+        places: Places? = nil
     ) {
         self.gameId = gameId
+        notice = RoomNoticeModel(places: places ?? Places(), gameId: gameId)
         self.sessionBaseURL = sessionBaseURL
         self.tokenProvider = tokenProvider
         self.navigationPrefs = navigationPrefs
@@ -175,6 +180,8 @@ final class RealRoom {
         api = CrossyAPIClient(baseURL: apiBaseURL, tokenProvider: tokenProvider)
         asks = AskRoomModel(port: RealRoomAsks(api: api, gameId: gameId))
         asks.stand(in: notice)
+        crewInvite = CrewInviteModel(gameId: gameId)
+        crewInvite.stand(in: notice)
         if let askedAbout { asks.land(on: askedAbout) }
         screens = .live(
             store: store, port: LiveScreensPort(api: api, gameId: gameId),
@@ -238,7 +245,7 @@ final class RealRoom {
             name: view.name, puzzleTitle: view.puzzleTitle,
             cols: mapped.puzzle.cols, rows: mapped.puzzle.rows)
         inviteCode = view.inviteCode
-        crewRoom = CrewRoom(view)
+        crewInvite.read(CrewRoom(view))
         puzzleFacts = RoomPuzzleFacts(view)
         // Re-target the ONE model in place (the one-host arrival, DESIGN.md §4):
         // the view's @State pin holds this instance, and its navigationPrefs

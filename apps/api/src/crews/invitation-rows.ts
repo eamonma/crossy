@@ -328,24 +328,57 @@ export async function askedSince(
   return past;
 }
 
-/** Ask people to a crew's puzzle. Answers each invitation with its person. */
+interface AskedTo {
+  readonly crewId: string;
+  readonly gameId: string;
+  readonly askedBy: string;
+}
+interface Invited {
+  readonly userId: string;
+  readonly fromGameId: string | null;
+}
+
+/**
+ * Give people the invitation to this puzzle that ended when it was taken out of a crew, for the crew that
+ * has it now. What they did with it stands. Answers whose were given back; somebody who has come in since
+ * their invitation is not among them.
+ */
+export async function giveBack(
+  tx: DbTx,
+  { gameId, ...puzzle }: AskedTo,
+  people: readonly Invited[],
+  now: Date,
+): Promise<ReadonlySet<string>> {
+  const back = new Set<string>();
+  for (const { userId, fromGameId } of people) {
+    const given = await tx
+      .update(invitations)
+      .set({ ...puzzle, fromGameId, askedAt: now, endedAt: null })
+      .where(
+        and(
+          eq(invitations.gameId, gameId),
+          eq(invitations.userId, userId),
+          isNull(invitations.joinedAt),
+          isNotNull(invitations.endedAt),
+        ),
+      );
+    if (given.rowCount === 1) back.add(userId);
+  }
+  return back;
+}
+
+/** Ask people to a crew's puzzle, each once. Answers each invitation it wrote with its person. */
 export async function addInvitations(
   tx: DbTx,
-  puzzle: {
-    readonly crewId: string;
-    readonly gameId: string;
-    readonly askedBy: string;
-  },
-  people: readonly {
-    readonly userId: string;
-    readonly fromGameId: string | null;
-  }[],
+  puzzle: AskedTo,
+  people: readonly Invited[],
   now: Date,
 ): Promise<readonly { readonly id: string; readonly userId: string }[]> {
   if (people.length === 0) return [];
   return tx
     .insert(invitations)
     .values(people.map((person) => ({ ...puzzle, ...person, askedAt: now })))
+    .onConflictDoNothing({ target: [invitations.gameId, invitations.userId] })
     .returning({ id: invitations.invitationId, userId: invitations.userId });
 }
 

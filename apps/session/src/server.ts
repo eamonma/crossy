@@ -782,7 +782,10 @@ function handleConnection(
         send,
         close: (code, reason) => ws.close(code, reason),
       };
-      const attach = result.actor.addConnection(conn);
+      const attach = result.actor.addConnection(
+        conn,
+        first.hello.utcOffsetMinutes ?? null,
+      );
       if (attach.attached) {
         attachedActor = result.actor;
         firstForUser = attach.firstForUser;

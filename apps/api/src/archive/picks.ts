@@ -8,10 +8,10 @@
 // TITLES_VERSION (section 5.9), inserts both into `game_picks` with ON CONFLICT (game_id) DO
 // NOTHING, and serves what is stored; every later read serves the stored row. So a retune of the
 // picker or the titles never changes an old room behind its back, two first reads at once store
-// one row, and a room picked by an earlier version is still served as that version. A row stored
-// before titles has none and is served without them, and so is a row whose titles another version
-// of their rule stored; deleting the row re-picks the room, titles and all, under the running
-// versions. Sentences and title lines are derived on read from the stored facts (`picksBody`),
+// one row, and a room picked by an earlier version is still served as that version, with the titles
+// an earlier version of their rule gave it. A row stored before titles has none and is served without
+// them, and so is a row whose titles a newer build stored; deleting the row re-picks the room, titles
+// and all, under the running versions. Sentences and title lines are derived on read from the stored facts (`picksBody`),
 // never stored.
 //
 // Personalities (design/post-game/PERSONALITIES.md) are kept in the same row, chosen once with the
@@ -43,6 +43,7 @@ import {
   personalities,
   pickMoments,
   picksBody,
+  readsTitles,
   titles,
 } from "@crossy/endgame";
 import type {
@@ -163,8 +164,9 @@ export async function rarestTitles(
     .where(inArray(schema.gamePicks.gameId, [...gameIds]));
   for (const row of rows) {
     const { titles: stored, titlesVersion } = row.picks as StoredColumn;
-    const last =
-      titlesVersion === TITLES_VERSION ? stored?.reveal.at(-1) : undefined;
+    const last = readsTitles(titlesVersion, TITLES_VERSION)
+      ? stored?.reveal.at(-1)
+      : undefined;
     found.set(row.gameId, last ?? null);
   }
   const unpicked = gameIds.filter((id) => !found.has(id));
@@ -249,10 +251,9 @@ async function storedColumn(db: Db, gameId: string): Promise<StoredRow | null> {
 }
 
 /**
- * The row as this build may read it. Titles stored under another version of their rule are not read:
- * their shape is that version's, and this build reads only its own. Personalities are read from every
- * version up to this build's, since a kind and its facts are append-only, so a change of rules leaves
- * an old room exactly what it had. Ones a newer build stored are left alone and not sent.
+ * The row as this build may read it. Titles and personalities are read from every version up to this
+ * build's, since a kind and its facts are append-only, so a change of rules leaves an old room exactly
+ * what it had. Ones a newer build stored are left alone and not sent.
  */
 function readable({ pickerVersion, column }: StoredRow): StoredPicks {
   const { windowSeconds, picks } = column;
@@ -260,7 +261,8 @@ function readable({ pickerVersion, column }: StoredRow): StoredPicks {
     pickerVersion,
     windowSeconds,
     picks,
-    ...(column.titles !== undefined && column.titlesVersion === TITLES_VERSION
+    ...(column.titles !== undefined &&
+    readsTitles(column.titlesVersion, TITLES_VERSION)
       ? { titles: column.titles }
       : {}),
     ...(column.personalities !== undefined &&

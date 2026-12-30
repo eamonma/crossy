@@ -37,6 +37,9 @@ struct RealCrews: CrewsPort {
     func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<CrewAndPuzzle> {
         await ask { try await api.addPeople(to: crewId, body) }
     }
+    func inviteCrew(_ crewId: String, to gameId: String) async -> CrewsAnswer<CrewAndPuzzle> {
+        await ask { try await api.inviteCrew(crewId, to: gameId) }
+    }
     func removePuzzle(_ gameId: String, from crewId: String) async -> CrewsAnswer<Void> {
         await ask { try await api.removePuzzle(gameId, from: crewId) }
     }

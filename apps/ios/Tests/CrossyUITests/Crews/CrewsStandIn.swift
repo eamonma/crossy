@@ -70,6 +70,14 @@ final class CrewsStandIn: CrewsPort {
         await beforeAdded()
         return made.map { CrewAndPuzzle(crew: $0, puzzleIn: puzzleIn) }
     }
+    /// What `POST /crews/{id}/games/{gameId}/invite` answers, and what runs before it does.
+    var invited: CrewsAnswer<PuzzleIn> = .success(.nowhere)
+    var beforeInvited: () async -> Void = {}
+    func inviteCrew(_ crewId: String, to gameId: String) async -> CrewsAnswer<CrewAndPuzzle> {
+        note("invite \(crewId) \(gameId)")
+        await beforeInvited()
+        return invited.map { CrewAndPuzzle(crew: Sample.crew(crewId), puzzleIn: $0) }
+    }
     func removePuzzle(_ gameId: String, from crewId: String) async -> CrewsAnswer<Void> {
         note("takeOut \(gameId) \(crewId)")
         return takenOut
@@ -171,11 +179,11 @@ enum Sample {
 
     static func puzzle(
         _ id: String, crew: CrewBrief = brief(), by: Invitation.Asker? = .init(userId: "maya", name: "Maya", inCrew: true),
-        here: [String]? = nil, from: String? = nil, at: String = "2026-12-22T19:59:00.000Z"
+        here: [String]? = nil, filled: FilledPart? = nil, from: String? = nil, at: String = "2026-12-22T19:59:00.000Z"
     ) -> Invitation {
         Invitation(
             invitationId: id, askedAt: at, askedBy: by, crew: crew, fromGameId: from,
-            subject: .puzzle(.init(face: face("g-\(id)"), here: here)))
+            subject: .puzzle(.init(face: face("g-\(id)"), here: here, filled: filled)))
     }
 
     static func wait(
@@ -218,4 +226,14 @@ enum Sample {
     ) -> Invitations {
         Invitations(waiting: waiting, passed: passed, ended: ended, notices: notices)
     }
+}
+
+extension CrewsModel {
+    /// What is said in a place. With none, in the heading of the page.
+    func said(_ place: Place = .heading) -> PlaceMessage? { places.said[place] }
+}
+
+extension RoomNoticeModel {
+    /// What the room itself is saying.
+    var said: PlaceMessage? { places.said[.room(gameId)] }
 }

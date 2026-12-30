@@ -111,8 +111,7 @@ public struct ReactionFanModel: Equatable, Sendable {
         close()
     }
 
-    /// Yield to a surface that takes the stage (the check vote card,
-    /// design/solve/UX.md): close whatever the phase, a held fan included, so the
+    /// Yield to another place the fan opens at (EndgameReactionViews): close whatever the phase, a held fan included, so the
     /// finger's eventual release fires nothing.
     public mutating func yield() {
         close()

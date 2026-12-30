@@ -994,13 +994,13 @@ final class ArrivalModel {
         }
         self.crews = CrewsModel(
             port: crews, lessMotion: { UIAccessibility.isReduceMotionEnabled },
-            stands: stands, stayAwake: { BackgroundTime.ask(for: "crew-leaving") },
+            stands: stands, stayAwake: { BackgroundTime.ask(for: "crew-undo") },
             announce: { text, isUrgent in
                 var spoken = AttributedString(text)
                 spoken.accessibilitySpeechAnnouncementPriority = isUrgent ? .high : .default
                 AccessibilityNotification.Announcement(spoken).post()
             })
-        self.asks = AskHomeModel(port: asks)
+        self.asks = AskHomeModel(port: asks, places: self.crews.places)
         self.slop = SlopModel(port: slop)
         self.plan = PlanModel(port: plan)
         self.slop.onAsked = { [plan = self.plan] in Task { await plan.refresh() } }

@@ -235,6 +235,8 @@ struct RoomBarInputs {
     let shareCard: ShareMenuCard?
     /// The share menu's one link, which its QR holds (ShareMenuLink): a solved room's share link.
     let shareLink: ShareMenuLink?
+    /// The reader's crews in the share menu, while the puzzle is being solved.
+    var crewInvite: CrewInviteHere? = nil
     let status: RoomStatus
     /// Who solved, once the room is solved: the sealed pill speaks solo or together.
     let company: CopyCompany
@@ -343,7 +345,7 @@ struct RoomBarInputs {
                         ground: inputs.ground, code: code, urlString: url,
                         onCopyLink: inputs.onCopyShareLink,
                         onShare: inputs.onShareInvite, card: inputs.shareCard,
-                        link: inputs.shareLink)
+                        link: inputs.shareLink, crews: inputs.crewInvite)
                 }
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
             }
@@ -408,7 +410,7 @@ struct RoomToolbarFallback: ToolbarContent {
                     ground: inputs.ground, code: code, urlString: url,
                     onCopyLink: inputs.onCopyShareLink,
                     onShare: inputs.onShareInvite, card: inputs.shareCard,
-                    link: inputs.shareLink)
+                    link: inputs.shareLink, crews: inputs.crewInvite)
             }
         }
         if inputs.showsPlayers {

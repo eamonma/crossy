@@ -33,13 +33,9 @@ public final class AskHomeModel {
 
     /// Into a room, on a clue.
     @ObservationIgnored public var onOpen: (_ gameId: String, _ clue: ClueName) -> Void = { _, _ in }
-    /// One line over the page, for a press that came to nothing.
-    @ObservationIgnored public var say: (_ line: String, _ isFailure: Bool) -> Void = { _, _ in }
-    /// The one line with Undo beside it, for eight seconds. `gone` is called once, as it goes by any way but Undo.
-    @ObservationIgnored public var sayUndo:
-        (_ line: String, _ undo: @escaping () -> Void, _ gone: @escaping () -> Void) -> Void = { _, _, gone in gone() }
-    /// Takes that line away.
-    @ObservationIgnored public var unsay: () -> Void = {}
+    /// Where what a press came to is said: on the note itself. Somebody who pressed a notification pressed nothing
+    /// on the page, and is told in its heading.
+    @ObservationIgnored let places: Places
     /// The rooms something waits in, each time they are read: a notification of any other is out of date.
     @ObservationIgnored public var onRead: (Set<String>) -> Void = { _ in }
     @ObservationIgnored public var onMuted: (_ gameId: String, _ muted: Bool) -> Void = { _, _ in }
@@ -63,8 +59,8 @@ public final class AskHomeModel {
     /// The clues they are done with in each room, with the latest ask of each: a read has them until the server
     /// does.
     @ObservationIgnored private var dismissed: [String: [ClueName: String]] = [:]
-    /// The room that Undo still brings back, and what was dismissed of it before.
-    @ObservationIgnored private var held: Held?
+    /// The rooms that Undo still brings back, each on its own, and what was dismissed of each before.
+    @ObservationIgnored private var held: [String: Held] = [:]
     @ObservationIgnored private var pressedAt: TimeInterval = -.infinity
     @ObservationIgnored private var isHome = false
     @ObservationIgnored private var isFront = false
@@ -75,23 +71,21 @@ public final class AskHomeModel {
     @ObservationIgnored private var settling: Task<Void, Never>?
 
     private struct Held {
-        let gameId: String
         let clues: [ClueName: String]
         let before: [ClueName: String]
     }
 
-    /// How long the line with Undo stands.
-    public static let undoSeconds = AskDismissal.undoSeconds
     /// Between two reads while a person looks at home.
     static let every = 30.0
     /// After a finger, before anything moves under it.
     static let stillness = 1.0
 
     public init(
-        port: any AskHomePort, clock: @escaping () -> TimeInterval = { Date().timeIntervalSinceReferenceDate },
+        port: any AskHomePort, places: Places = Places(), clock: @escaping () -> TimeInterval = { Date().timeIntervalSinceReferenceDate },
         sleep: (@MainActor (Double) async throws -> Void)? = nil
     ) {
         self.port = port
+        self.places = places
         self.clock = clock
         self.sleep = sleep ?? { try await Task.sleep(for: .seconds($0)) }
     }
@@ -104,8 +98,9 @@ public final class AskHomeModel {
         self.isSignedIn = isSignedIn
         if !isSignedIn {
             (rooms, listed, tag, busy, hasRead, visits) = ([], [], nil, [], false, [:])
-            (held, dismissed) = (nil, [:])
-            unsay()
+            let before = held.keys
+            (held, dismissed) = ([:], [:])
+            for gameId in before { places.finish(.note(gameId)) }
             reading += 1
         }
         look()
@@ -114,7 +109,6 @@ public final class AskHomeModel {
     public func stand(atHome isHome: Bool) {
         guard isHome != self.isHome else { return }
         self.isHome = isHome
-        if !isHome { sendDismissed() }
         look()
     }
 
@@ -193,55 +187,52 @@ public final class AskHomeModel {
     /// A card's line, on its newest clue.
     func press(_ room: AskedRoom) async {
         guard let clue = room.asks.first?.clue else { return }
-        await open(room.face.gameId, on: clue)
+        await open(room.face.gameId, on: clue, from: .note(room.face.gameId))
     }
 
-    /// Pressing a notification, or a card. The same for somebody with a seat and somebody without one.
-    public func open(_ gameId: String, on clue: ClueName) async {
+    /// Pressing a notification. The same for somebody with a seat and somebody without one.
+    public func open(_ gameId: String, on clue: ClueName) async { await open(gameId, on: clue, from: .heading) }
+
+    private func open(_ gameId: String, on clue: ClueName, from pressed: Place) async {
         guard busy.insert(gameId).inserted else { return }
         defer { busy.remove(gameId) }
         switch await port.join(gameId) {
         case .success: onOpen(gameId, clue)
-        case .failure(let failure): say(AskWords.whyNotIn(failure), true)
+        case .failure(let failure): places.post(AskWords.whyNotIn(failure), at: pressed, isFailure: true)
         }
         await read()
     }
 
     // MARK: - Dismissing (A26)
 
-    /// Done with everything that waits in a room. It is gone at once, and the server hears once the line with
-    /// Undo has gone.
+    /// Done with everything that waits in a room. It is gone at once, and the server hears once Undo has. Several
+    /// notes have an Undo each, wherever the person goes meanwhile.
     func dismiss(_ room: AskedRoom) {
-        sendDismissed()
         let gameId = room.face.gameId
+        // One that came meanwhile: what was dismissed before it is done.
+        places.finish(.note(gameId))
         let before = dismissed[gameId] ?? [:]
         let clues = AskDismissal.latest(room.asks)
         guard !clues.isEmpty else { return }
-        held = Held(gameId: gameId, clues: clues, before: before)
+        held[gameId] = Held(clues: clues, before: before)
         dismissed[gameId] = before.merging(clues) { $1 }
         rooms = standing(rooms)
-        sayUndo(
-            AskWords.dismissed(Array(clues.keys)), { [weak self] in self?.bringBack() },
-            { [weak self] in self?.commitDismissed(gameId, clues) })
+        places.post(
+            AskWords.dismissed(Array(clues.keys)), at: .note(gameId), leavesRoom: true,
+            undo: { [weak self] in self?.bringBack(gameId) }, gone: { [weak self] in self?.commitDismissed(gameId) })
     }
 
-    private func bringBack() {
-        guard let held else { return }
-        self.held = nil
-        dismissed[held.gameId] = held.before
+    private func bringBack(_ gameId: String) {
+        guard let held = held.removeValue(forKey: gameId) else { return }
+        dismissed[gameId] = held.before
         rooms = latest
     }
 
-    private func sendDismissed() {
-        guard let held else { return }
-        commitDismissed(held.gameId, held.clues)
-        unsay()
-    }
+    private func sendDismissed() { for gameId in Array(held.keys) { places.finish(.note(gameId)) } }
 
-    private func commitDismissed(_ gameId: String, _ clues: [ClueName: String]) {
-        guard held?.gameId == gameId, held?.clues == clues else { return }
-        held = nil
-        for (clue, time) in clues {
+    private func commitDismissed(_ gameId: String) {
+        guard let held = held.removeValue(forKey: gameId) else { return }
+        for (clue, time) in held.clues {
             Task {
                 guard await !port.dismissed(clue, askedAt: time, in: gameId),
                     dismissed[gameId]?[clue] == time
@@ -273,11 +264,11 @@ public final class AskHomeModel {
 
     public func mute(_ muted: Bool, in gameId: String) async {
         guard await port.mute(muted, in: gameId) else {
-            return say(Copy.common.errors.network, true)
+            return places.post(Copy.common.errors.network, at: .note(gameId), isFailure: true)
         }
         wasMuted(muted, in: gameId)
         onMuted(gameId, muted)
-        if muted { say(Copy.asking.mute.muted, false) }
+        if muted { places.post(Copy.asking.mute.muted, at: .note(gameId)) }
     }
 
     /// Muted in the room itself.

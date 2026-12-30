@@ -80,7 +80,7 @@ final class PressedInvitationTests: XCTestCase {
         } then: { order in
             XCTAssertEqual(went, [.room(gameId: "g")], order)
             XCTAssertEqual(roomsShown, 0, order)
-            XCTAssertNil(model.message, order)
+            XCTAssertNil(model.said(), order)
             XCTAssertTrue(model.isOn, order)
         }
     }
@@ -131,7 +131,7 @@ final class PressedInvitationTests: XCTestCase {
             } then: { order in
                 XCTAssertEqual(went, [], order)
                 XCTAssertEqual(roomsShown, 1, order)
-                XCTAssertEqual(model.message?.text, Copy.crews.error.puzzleSolved, order)
+                XCTAssertEqual(model.said()?.text, Copy.crews.error.puzzleSolved, order)
             }
             try await tearDown()
             try await setUp()
@@ -146,7 +146,7 @@ final class PressedInvitationTests: XCTestCase {
         } then: { order in
             XCTAssertEqual(roomsShown, 1, order)
             XCTAssertEqual(drawn, ["q1"], order)
-            XCTAssertNil(model.message, order)
+            XCTAssertNil(model.said(), order)
         }
     }
 
@@ -158,7 +158,7 @@ final class PressedInvitationTests: XCTestCase {
                 await model.open(invitation: "q1")
             } then: { order in
                 XCTAssertEqual(roomsShown, 1, order)
-                XCTAssertEqual(model.message?.text, Copy.crews.error.withdrawn, order)
+                XCTAssertEqual(model.said()?.text, Copy.crews.error.withdrawn, order)
             }
             try await tearDown()
             try await setUp()
@@ -170,7 +170,7 @@ final class PressedInvitationTests: XCTestCase {
         try await eachWay {
             await model.open(invitation: "q1")
         } then: { order in
-            XCTAssertEqual(model.message?.text, Copy.common.errors.network, order)
+            XCTAssertEqual(model.said()?.text, Copy.common.errors.network, order)
         }
     }
 
@@ -211,7 +211,7 @@ final class PressedInvitationTests: XCTestCase {
         await model.notNow("p1", fromNotification: true)
         XCTAssertEqual(drawn, [])
         XCTAssertEqual(server.calls("mark p1 passed"), ["mark p1 passed"])
-        XCTAssertNil(model.message)
+        XCTAssertNil(model.said())
         model.inFront(true)
         await settle()
         XCTAssertEqual(drawn, [])

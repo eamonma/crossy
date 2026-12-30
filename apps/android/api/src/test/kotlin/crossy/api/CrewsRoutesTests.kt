@@ -8,6 +8,7 @@ import crossy.protocol.PuzzleIn
 import crossy.protocol.APIErrorCode
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.CreateGameRequest
+import crossy.protocol.CrewBrief
 import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewNotice
 import crossy.protocol.CrewToken
@@ -18,6 +19,7 @@ import crossy.protocol.JoinedSlop
 import crossy.protocol.MakeCrewRequest
 import crossy.protocol.ProtocolJson
 import crossy.protocol.Role
+import crossy.protocol.RoomCrew
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.RecordedRequest
@@ -113,6 +115,17 @@ class CrewsRoutesTests : MockServerTest() {
         answerNothing()
         client().removePuzzle("c-1", "g-1")
         assertSent("DELETE /crews/c-1/games/g-1")
+    }
+
+    /** No body, and answered as asking people in is. */
+    @Test
+    fun invitingACrewMidway_PROTOCOL12d(): Unit = runBlocking {
+        answer(200, """{"crew":$CREW,"puzzleIn":{"crewId":"c-1","name":"Sunday crew","people":[],"canRemovePuzzle":true}}""")
+        val answer = client().inviteCrew("c-1", "g-1")
+        assertEquals(PuzzleIn.InCrew(RoomCrew(CrewBrief("c-1", "Sunday crew", emptyList()), canRemovePuzzle = true)), answer.puzzleIn)
+        assertSent("POST /crews/c-1/games/g-1/invite")
+        answer(200, """{"crew":$CREW,"puzzleIn":null}""")
+        assertEquals(PuzzleIn.Nowhere, client().inviteCrew("c-1", "g-1").puzzleIn)
     }
 
     @Test

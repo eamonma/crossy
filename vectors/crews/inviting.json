@@ -1,0 +1,858 @@
+{
+  "purpose": "While a puzzle is being solved, which of the reader's crews can be invited to it (PROTOCOL.md section 12d, \"Inviting a crew midway\"). Shapes and rules: README.md.",
+  "inviting": [
+    {
+      "name": "two of a crew of five are at the board",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": ["sun"]
+    },
+    {
+      "name": "the reader is alone at the board",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": ["sun"]
+    },
+    {
+      "name": "somebody else in the crew started the room",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "theo",
+            "role": "host"
+          },
+          {
+            "userId": "maya",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": ["sun"]
+    },
+    {
+      "name": "the host is not in the crew",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "oskar",
+            "role": "host"
+          },
+          {
+            "userId": "maya",
+            "role": "solver"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "the host has been invited to the crew and has not answered",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "oskar",
+            "role": "host"
+          },
+          {
+            "userId": "maya",
+            "role": "solver"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "oskar",
+                "asked": true
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "friends beside them change nothing",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "oskar",
+            "role": "solver"
+          },
+          {
+            "userId": "june",
+            "role": "solver"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          },
+          {
+            "userId": "ines",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": ["sun"]
+    },
+    {
+      "name": "the puzzle has a crew",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": "sun",
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "the puzzle has another crew",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": "office",
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          },
+          {
+            "crewId": "office",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "ines",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "everyone in the crew is at the board",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          },
+          {
+            "userId": "priya",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "trio",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "somebody in the crew is at the board to watch",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          },
+          {
+            "userId": "priya",
+            "role": "spectator"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "trio",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "only somebody who has not answered the crew is not at the board",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "trio",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": true
+              }
+            ]
+          }
+        ]
+      },
+      "then": ["trio"]
+    },
+    {
+      "name": "somebody who has not answered the crew is at the board",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "oskar",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "duo",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "oskar",
+                "asked": true
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "the reader watches",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "theo",
+            "role": "host"
+          },
+          {
+            "userId": "maya",
+            "role": "spectator"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": ["sun"]
+    },
+    {
+      "name": "a crew of the reader alone",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "oskar",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "solo",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "three crews, in the order given",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "office",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "ines",
+                "asked": false
+              }
+            ]
+          },
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          },
+          {
+            "crewId": "film",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "lou",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": ["office", "sun", "film"]
+    },
+    {
+      "name": "of two crews the host is in one",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "theo",
+            "role": "host"
+          },
+          {
+            "userId": "maya",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "office",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "ines",
+                "asked": false
+              }
+            ]
+          },
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": ["sun"]
+    },
+    {
+      "name": "nobody is host of the room any more",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "spectator"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "the reader has no seat at the board",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "theo",
+            "role": "host"
+          },
+          {
+            "userId": "priya",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": [
+          {
+            "crewId": "sun",
+            "people": [
+              {
+                "userId": "maya",
+                "asked": false
+              },
+              {
+                "userId": "theo",
+                "asked": false
+              },
+              {
+                "userId": "priya",
+                "asked": false
+              },
+              {
+                "userId": "sam",
+                "asked": false
+              },
+              {
+                "userId": "lena",
+                "asked": false
+              }
+            ]
+          }
+        ]
+      },
+      "then": []
+    },
+    {
+      "name": "the reader is in no crew",
+      "given": {
+        "you": "maya",
+        "people": [
+          {
+            "userId": "maya",
+            "role": "host"
+          },
+          {
+            "userId": "theo",
+            "role": "solver"
+          }
+        ],
+        "roomCrewId": null,
+        "crews": []
+      },
+      "then": []
+    }
+  ]
+}

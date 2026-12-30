@@ -47,6 +47,7 @@ import crossy.ui.copy.Copy
 import crossy.ui.floor.CrewFloorModel
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -164,8 +165,8 @@ class CrewsModel(
     private val messageFor: (Long) -> Long = { it },
     /** How long a leaving can be undone, for whoever is reading now. */
     undoLeavingFor: () -> Long = { UNDO_LEAVING_MS },
-    /** Where a leaving is sent from. It has to outlive the screens, and nothing else runs there. */
-    farewells: CoroutineScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])),
+    /** Where what was waiting for its Undo is sent from. It has to outlive the screens, and nothing else runs there. */
+    private val farewells: CoroutineScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])),
 ) {
     sealed interface Crews {
         data object Loading : Crews
@@ -561,6 +562,14 @@ class CrewsModel(
         scope.launch { work() }
     }
 
+    /** How long inviting a crew can be undone: as long as leaving one. */
+    internal val undoFor: () -> Long = undoLeavingFor
+
+    /** Something whose time to undo has passed. The request is out when this returns, before the app can be stopped. */
+    internal fun farewell(work: suspend () -> Unit) {
+        farewells.launch(start = CoroutineStart.UNDISPATCHED) { work() }
+    }
+
     // MARK: - Leaving a crew
 
     /** Leave a crew, with a while to undo it. */
@@ -610,7 +619,11 @@ class CrewsModel(
             list = list?.outside(setOf(crew.crewId))
             return
         }
-        val sentence = Copy.crews.error.notLeft(crew = crew.called)
+        sayInFront(Copy.crews.error.notLeft(crew = crew.called))
+    }
+
+    /** Said now, or when the app is in front again. */
+    internal fun sayInFront(sentence: String) {
         if (front) say(sentence) else owed = sentence
     }
 

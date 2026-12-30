@@ -32,7 +32,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -57,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import crossy.ui.copy.Copy
+import crossy.ui.crews.CrewInviteModel
+import crossy.ui.crews.CrewInviteRows
 
 /** The QR tile's pure geometry (iOS QRTileLayout): a paper tile with a quiet zone, sized above the
  *  scannable floor. Dark modules on a light tile in BOTH grounds, the projector's rule. */
@@ -110,6 +114,8 @@ fun ShareSheet(
     // then Show on a TV, which opens the camera sheet.
     screens: ScreensModel? = null,
     onShowOnTv: () -> Unit = {},
+    /** The reader's crews that can be invited while the puzzle is being solved, over the link. */
+    crews: CrewInviteModel? = null,
 ) {
     val tokens = ground.tokens
     // Opens to its whole height: with the room's TVs and their switches the rows run past a half
@@ -126,9 +132,11 @@ fun ShareSheet(
         contentColor = tokens.ink.toColor(),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            // With crews and TVs, or at the largest text, the rows run past a small phone.
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (crews != null && !showQr) CrewInviteRows(crews)
             // The read-aloud headline: the code verbatim, monospaced so it never jitters, tabular for
             // reading it aloud on a call (EXPERIENCE.md §5). Present in both the row view and the QR
             // view, so the spoken channel survives either.
@@ -187,7 +195,7 @@ private fun ShareRowItem(row: ShareRow, ground: GridGround, onClick: () -> Unit)
     ShareRowItem(row.title, ground, bold = row == ShareRow.COPY_LINK, onClick)
 
 @Composable
-private fun ShareRowItem(title: String, ground: GridGround, bold: Boolean, onClick: () -> Unit) {
+internal fun ShareRowItem(title: String, ground: GridGround, bold: Boolean, onClick: () -> Unit) {
     val tokens = ground.tokens
     Box(
         modifier = Modifier

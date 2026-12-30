@@ -235,8 +235,29 @@ One continuous material with two registers, used semantically:
 
 A message that passes is neither. It is read once, over whatever is behind it, so it lies
 on solid paper with a hairline and a soft shadow (`NoticePaper`), day and night, and does
-not clear with the chrome: the room's notice capsule, a vote's caption and result, the
-line that says who is calling, and the lines over the tabs.
+not clear with the chrome: the line that says who is calling, and a heading that has come down to the top of its page (below).
+
+**In place.** What a press came to is said where the press was (`InPlace/`). Nothing on
+the page moves for a message or for its going, and no message is queued behind another.
+
+- **The place.** The thing that was pressed turns over: a note, an invitation, a crew's
+  picture, a row, a button. Where that has gone, or nothing was pressed, the heading of the
+  page says it: the title, and in a room the clue bar. A title that is scrolled away comes
+  down on paper; so does the word of a finished room, which has no clue bar.
+- **The time.** Eight seconds with Undo, five for a failure, three otherwise, and it stops
+  under a finger or the focus. Each message has its own Undo and its own time. The time
+  runs wherever the person goes, so coming back finds the message.
+- **The space.** A thing that has gone leaves its space blank until the page is scrolled or
+  left.
+- **The type.** A message is set as the words it stands in for: the note's 13 pt semibold,
+  a crew's name, the page's 14 pt sentence, the clue. Undo has the size and weight of its
+  message in the quiet ink, as Dismiss has, on 44 points.
+- **In a room** the next key gives the clue back. An Undo that is still open, or a failure,
+  stays small at the end of the bar. Somebody calling the room has the bar first.
+  The newest message has the words. A crew about to be invited waits under a newer one with
+  its time stopped, and is there again after it.
+- **Anything new** calls `Places.post` with a place. There is no line over the tabs and no
+  capsule under the room's bar to put it in.
 
 The standing pieces:
 
@@ -246,6 +267,7 @@ The standing pieces:
 | clue bar     | frosted  | the clue slot (2026-12-05, Home Row, `design/solve/UX.md`): constant height per device class, all text, the label run in at a fixed position, one type step from 15 to 13 pt on compact and standard phones; previous and next moved to the deck's verb row. Supersedes the breathing bar (owner ruling 2026-07-10, the ClueFitLab verdict) and the feather it floated on |
 | sheets       | frosted  | clue browser; a custom overlay panel (SP-i1), a morph target below. The roster and the share pill ride system menus instead; the facts card is a plain system sheet (RoomFactsSheet, PR #203; the earlier metaball note superseded, §4 amendment 2026-07-12) |
 | key deck     | clear    | interactive pucks over solid canvas, never over the grid (ID-4); four rows since 2026-12-05: three letter rows at the system keyboard's height and a verb row (reaction key, previous, direction bar, next) in the space bar's place, the arrows 1.7 times the reaction key and the bar the rest since 2026-12-06 (`design/solve/UX.md`) |
+| two keys     | clear    | the key deck while the room asks whether to check its puzzle: Keep solving and Check puzzle in the letters' material, with a socket between them for the person's own face. The glass does not answer a finger; the key's colour does, in the key's shape (`design/check-vote/UX.md` U11) |
 | rebus lens   | clear    | momentary, standing beside its square off the word being solved, ringed in the cursor's gold (`design/solve/REBUS.md` R6). Replaces the interim field in the clue slot's frame |
 | island       | system   | the room condensed; shares capsule geometry with the room bar    |
 
@@ -791,7 +813,7 @@ the squares, one line.
   progress word, the refusal, the result. It keeps its height, so nothing above it moves.
 - **Dismiss on success.** An accepted code is shown for a beat (0.9 s for a TV, 0.45 s for
   a join, whose confirmation is the room itself) and the sheet closes itself. For a TV the
-  room then says "The TV will show the room in a moment." in its notice capsule
+  room then says "The TV will show the room in a moment." in its clue bar
   (`RoomNotice.tvConnected`), so the result outlives the sheet; nothing ever blocks. The
   room's TVs and Disconnect are the share menu's alone (`ScreensMenu`), so the sheet holds
   the one act.
@@ -866,7 +888,7 @@ and in `KeyboardClaimFrameTests`. Nothing else is tuned by hand.
 The deck's pixels stay in the room on purpose. An input view lives in the keyboard's
 own window, above the app's, outside the navigation transition and outside the room's
 SwiftUI hierarchy. A deck drawn there cannot zoom back into its card with the room
-under a finger, cannot be covered by the clue list or the vote scrim, cannot crossfade
+under a finger, cannot be covered by the clue list, cannot turn into a vote's two keys, cannot crossfade
 in place for the endgame, and slides away under every system sheet. Each of those can
 only be patched by keeping a second deck in the room for the moments the keyboard's
 window cannot serve, so the room's deck is the only deck and the keyboard's window
@@ -874,8 +896,8 @@ holds nothing. (PR #223 hosted the old deck in the input view; it got the floati
 window right and lost the pop.)
 
 When the claim stands is pure and pinned (`DeckClaim`, `DeckClaimTests`): a settled,
-ongoing room with a seat. The vote card keeps it (the deck is still there under the
-scrim, and a floating window must not jump); a system sheet, a spectator's seat and a
+ongoing room with a seat. A vote's two keys keep it (they stand in the deck's own frame,
+and a floating window must not jump); a system sheet, a spectator's seat and a
 terminal room release it; so does the first frame of a pop, the edge swipe included,
 and a cancelled swipe claims it again. The claim arrives after the push has landed,
 never during it, so the list underneath never lays out against a keyboard. VoiceOver
@@ -1241,7 +1263,7 @@ floor, and the page then has no picture and no gap where one would be.
 
 Format follows the root decision log. ID-1 through ID-5 were ruled by the owner on
 2026-07-10. This log is not complete for room chrome: the check-vote surface's law
-lives in `design/check-vote/UX.md`, as amended by the device-tuning reversal (#327).
+lives in `design/check-vote/UX.md` (the two keys, U11).
 
 - **ID-1 Attribution at rest is ink** (adopted 2026-07-10). Letters never carry
   color at rest; the only person-marker on the board at rest is the presence puck

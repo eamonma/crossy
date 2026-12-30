@@ -6,7 +6,7 @@ import CrossyCopy
 import CrossyCrews
 import CrossyProtocol
 
-/// What a finish needs of the room it is in: its crew, and who was there for the solve.
+/// What the crews need of a room: its crew, and who was there for the solve.
 public struct CrewRoom: Equatable, Sendable {
     /// Nil for none, and for one the reader is not in: they are not told that there is one.
     public let crew: RoomCrew?
@@ -20,6 +20,9 @@ public struct CrewRoom: Equatable, Sendable {
         self.joinedAt = joinedAt
         self.isOver = isOver
     }
+
+    /// The same room with this crew, or with none.
+    func with(_ crew: RoomCrew?) -> CrewRoom { CrewRoom(crew: crew, joinedAt: joinedAt, isOver: isOver) }
 
     public init(_ view: GameView) {
         self.init(
@@ -91,27 +94,21 @@ extension CrewsModel {
         }
     }
 
-    /// Say over the tabs what became of a puzzle, with Undo where the reader's own press put it there.
+    /// Say what became of a puzzle whose own control has gone, with Undo where the reader's own press put it there.
     func say(_ join: PuzzleJoin, of puzzle: CrewPuzzle, meant crew: CrewBrief) {
         guard let text = CrewWords.said(join, of: puzzle.name, meant: crew, you: you) else { return }
         switch join {
         case .joined(let crew) where crew.canRemovePuzzle:
-            say(text, as: .plain, puzzle: .init(puzzle: puzzle, crewId: crew.crewId))
-        case .joined, .first, .was, .unknown: say(text, as: .plain)
-        case .not, .failed: say(text, as: .failure)
+            say(text) { [weak self] in Task { await self?.undoAdding(puzzle, to: crew.crewId) } }
+        case .joined, .first, .was, .unknown: say(text)
+        case .not, .failed: say(text, isFailure: true)
         }
     }
 
-    /// Undo was pressed on a line.
-    func undo(_ message: CrewMessage) async {
-        if let id = message.undo { return await undo(id) }
-        guard let added = message.added else { return }
-        dismissMessage()
-        let failure = await takeOut(added.puzzle.gameId, of: added.crewId)
-        let name = added.puzzle.name
-        say(
-            failure == nil ? Copy.crews.said.puzzleRemoved(puzzle: name) : Copy.crews.error.removePuzzle(puzzle: name),
-            as: failure == nil ? .plain : .failure)
+    private func undoAdding(_ puzzle: CrewPuzzle, to crewId: String) async {
+        let failure = await takeOut(puzzle.gameId, of: crewId)
+        let words = failure == nil ? Copy.crews.said.puzzleRemoved : Copy.crews.error.removePuzzle
+        say(words(puzzle.name), isFailure: failure != nil)
         await reload()
     }
 }
@@ -167,15 +164,15 @@ extension CrewWords {
         }
     }
 
-    /// The question before a puzzle is taken out of a crew.
-    static func askToRemove(_ puzzle: CrewPuzzle, from crew: CrewBrief, you: String) -> CrewQuestion {
+    /// The question before a puzzle is taken out of a crew. `isOn`: it is still being solved.
+    static func askToRemove(_ puzzle: CrewPuzzle, from crew: CrewBrief, you: String, isOn: Bool = false) -> CrewQuestion {
         let words = Copy.crews.confirm.removePuzzle.self
         let title = with(
             crew, you, named: { words.title(puzzle: puzzle.name, crew: $0) },
             unnamed: { words.titleUnnamed(puzzle: puzzle.name, crew: $0) },
             alone: { words.titleAlone(puzzle: puzzle.name) })
         return CrewQuestion(
-            title: title, body: words.body, yes: words.yes,
+            title: title, body: isOn ? words.bodyOn : words.body, yes: words.yes,
             act: .removePuzzle(gameId: puzzle.gameId, puzzle: puzzle.name))
     }
 }

@@ -136,7 +136,7 @@ key stops at the start of the word it is in, and only a fresh press crosses, so 
 shared room a held key cannot chew through a friend's word. In a rebus entry the held
 key trims the entry and stops when it is empty, never closing it (`design/solve/REBUS.md`). Lifting the finger, a second finger on
 any other key (the verb row and the reaction key included), the app resigning active,
-and the deck leaving or being covered (a terminal status, the vote card, the clue list,
+and the deck leaving or being covered (a terminal status, a check vote, the clue list,
 the fan opening) all stop it. No other key repeats. The timing is `KeyRepeat`, a pure
 state machine (idle, armed, repeating) over an injected clock.
 
@@ -220,8 +220,8 @@ The fan keeps every capability it had (ReactionFanModel is unchanged):
   still lands) and after about 3 s idle.
 - Firing always closes the fan. Sends stay gated by the set and the 5/s cap; stickers
   land on the board at your cursor, as today.
-- The fan yields to the check vote card: the card's arrival closes it, and the key
-  stands under the card's scrim.
+- On an iPhone a check vote waits for an open fan. On Android the fan yields to the vote's
+  card: the card's arrival closes it, and the key stands under the card's scrim.
 - The key and its fan stand in every room status (completed and abandoned included)
   and for spectators, at the same frame.
 
@@ -288,7 +288,7 @@ need keys. So the list takes the keys' half of the screen and never the board's.
   web's pointer rule, which lands on the first cell.
 - **Closing.** A tap on the slot; a drag on the slot (up closes, down opens); an upward
   drag on the list once it rests at its end (the system sheet's arbitration, mirrored);
-  a row tap; and the room's own yields (the facts sheet opening, a check vote arriving,
+  a row tap; and the room's own yields (the facts sheet opening, on Android a check vote arriving,
   the room turning terminal).
 - **The morph** is the glass melt, retargeted: the top edge holds and the bottom edge
   unrolls over the keys. The deck is covered, never pushed: everything of it above the
@@ -321,7 +321,9 @@ move when the clue changes.
   separately.
 - **Abandoned.** The one-line notice stands in the letter rows' frame; the reaction key
   keeps its frame.
-- **The check vote card** stands over its scrim with the deck in place beneath it.
+- **A check vote** turns the deck into two keys in its own frame on an iPhone
+  (`design/check-vote/UX.md` U11). On Android its card stands over a scrim with the deck in
+  place beneath it.
 - **Opening** (the live room before REST lands) withholds the board and the deck, as
   today.
 

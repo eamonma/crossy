@@ -1,10 +1,12 @@
-// A solved puzzle joining a crew and being taken out of one (PROTOCOL.md section 12d, "Adding a puzzle" and "Taking a
-// puzzle out"), for every place that does either: a finish, the form that makes a crew, New game and a crew's page.
+// A puzzle joining a crew and being taken out of one (PROTOCOL.md section 12d, "Adding a puzzle", "Inviting a crew midway"
+// and "Taking a puzzle out"), for every place that does either: a room's share sheet, a finish, the form that makes a crew,
+// New game and a crew's page.
 // Whatever was pressed, what became of the puzzle is said, and that is worked out here once. The twin of iOS
 // CrewPuzzles.
 
 package crossy.ui.crews
 
+import crossy.protocol.APIErrorCode
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.CrewBrief
 import crossy.protocol.GameEnding
@@ -27,7 +29,7 @@ data class CrewRoom(
     }
 }
 
-/** A solved puzzle, as a sentence names it. */
+/** A puzzle, as a sentence names it. */
 data class CrewPuzzle(val gameId: String, val name: String)
 
 /** What became of a puzzle that was to join a crew. */
@@ -128,12 +130,38 @@ internal fun CrewWords.askToAdd(puzzle: String, crew: CrewBrief, you: String): S
     crew.inWords(you, { title(puzzle = puzzle, crew = it) }, { titleUnnamed(puzzle = puzzle, crew = it) }) { titleMany(puzzle = puzzle) }
 }
 
+private fun CrewWords.othersOnAButton(crew: CrewBrief, you: String): String =
+    people(crew.people.map { it.userId }.filter { it != you }, calledInCrew(crew.people), max = NAMES_ON_A_BUTTON)
+
 /** The button. A crew nobody named says two of its people and counts the rest. */
 internal fun CrewWords.addTo(crew: CrewBrief, you: String): String = with(Copy.crews.finish.puzzle) {
-    crew.inWords(
-        you, { add(crew = it) },
-        { addUnnamed(crew = people(crew.people.map { it.userId }.filter { it != you }, calledInCrew(crew.people), max = NAMES_ON_A_BUTTON)) },
-    ) { add(crew = name(crew, you)) }
+    crew.inWords(you, { add(crew = it) }, { addUnnamed(crew = othersOnAButton(crew, you)) }) { add(crew = name(crew, you)) }
+}
+
+/** The button that invites a crew midway. Nobody is offered a crew of themselves alone, here and below. */
+internal fun CrewWords.invite(crew: CrewBrief, you: String): String = with(Copy.crews.invite) {
+    crew.name?.let { action(crew = it) } ?: actionUnnamed(crew = othersOnAButton(crew, you))
+}
+
+internal fun CrewWords.inviting(crew: CrewBrief, you: String): String = with(Copy.crews.invite) {
+    crew.name?.let { inviting(crew = it) } ?: invitingUnnamed(crew = name(crew, you))
+}
+
+internal fun CrewWords.invited(crew: CrewBrief, you: String): String = with(Copy.crews.invite) {
+    crew.name?.let { invited(crew = it) } ?: invitedUnnamed(crew = name(crew, you))
+}
+
+/** Why a crew was not invited, where the reader can do something about it. [failure] is null where the server said no
+ *  more than that another crew has the puzzle. */
+internal fun CrewWords.notInvited(failure: CrewsFailure?, crew: CrewBrief, you: String): String {
+    val plain = with(Copy.crews.invite) { crew.name?.let { failed(crew = it) } ?: failedUnnamed(crew = name(crew, you)) }
+    return when (val why = failure?.why) {
+        // The crew's day or the reader's hour is full, which has words of its own.
+        CrewsFailure.Why.Busy -> Copy.crews.newGame.tooMany
+        CrewsFailure.Why.Offline, CrewsFailure.Why.SignedOut -> whyNot(failure)
+        is CrewsFailure.Why.Code -> if (why.code == APIErrorCode.GAME_ENDED || why.code == APIErrorCode.CREW_NOT_FOUND) whyNot(failure) else plain
+        else -> plain
+    }
 }
 
 internal fun CrewWords.isIn(puzzle: String, crew: CrewBrief, you: String): String = with(Copy.crews.finish.puzzle) {
@@ -156,10 +184,10 @@ internal fun CrewWords.said(join: PuzzleJoin, puzzle: String, meant: CrewBrief, 
     PuzzleJoin.Unknown -> null
 }
 
-/** The question before a puzzle is taken out of a crew. */
-internal fun CrewWords.askToRemove(puzzle: CrewPuzzle, crew: CrewBrief, you: String): CrewQuestion = with(Copy.crews.confirm.removePuzzle) {
+/** The question before a puzzle is taken out of a crew. [isOn]: it is still being solved. */
+internal fun CrewWords.askToRemove(puzzle: CrewPuzzle, crew: CrewBrief, you: String, isOn: Boolean = false): CrewQuestion = with(Copy.crews.confirm.removePuzzle) {
     CrewQuestion(
         crew.inWords(you, { title(puzzle = puzzle.name, crew = it) }, { titleUnnamed(puzzle = puzzle.name, crew = it) }) { titleAlone(puzzle = puzzle.name) },
-        body, yes, CrewQuestion.Act.RemovePuzzle(puzzle),
+        if (isOn) bodyOn else body, yes, CrewQuestion.Act.RemovePuzzle(puzzle),
     )
 }

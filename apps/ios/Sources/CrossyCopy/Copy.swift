@@ -401,6 +401,40 @@ public enum Copy {
             /// Note: What the person who asked sees while the others decide.
             public static var waiting: String { CopyTable.string("check.vote.waiting", "Check") }
 
+            /// Waiting for {name}
+            /// Note: In the question's place once the reader has answered, while one person still has to. name is that person's whole name, however long.
+            public static func waitingOne(name: String) -> String {
+                CopyTable.format("check.vote.waitingOne", "Check", name)
+            }
+
+            /// Waiting for {first} and {second}
+            /// Note: The same, for two people. first and second are their whole names.
+            public static func waitingTwo(first: String, second: String) -> String {
+                CopyTable.format("check.vote.waitingTwo", "Check", first, second)
+            }
+
+            /// Waiting for {count} people
+            /// Note: The same, for three people or more. count is how many still have to answer.
+            public static func waitingMany(count: Int) -> String {
+                CopyTable.format("check.vote.waitingMany", "Check", count)
+            }
+
+            /// Your answer is in
+            /// Note: In the question's place for a moment, when somebody who has answered tries to move their face to the other key. An answer cannot be changed. Also spoken.
+            public static var given: String { CopyTable.string("check.vote.given", "Check") }
+
+            /// Your answer didn't go through. Answer again.
+            /// Note: In the question's place when the server did not take the reader's answer. Their face is back between the two keys. Also spoken.
+            public static var notSent: String { CopyTable.string("check.vote.notSent", "Check") }
+
+            /// Show the keyboard
+            /// Note: Spoken label of the button that puts the letters back in place of the two keys. Its picture is a keyboard.
+            public static var letters: String { CopyTable.string("check.vote.letters", "Check") }
+
+            /// Shows the two answers.
+            /// Note: VoiceOver hint of the small pair of keys at the end of the clue bar, for somebody who has the letters while the room decides. Its label is the question. Third person, with a full stop.
+            public static var pairHint: String { CopyTable.string("check.vote.pairHint", "Check") }
+
             /// Check puzzle
             /// Note: Button that votes to check the puzzle now. A small button; keep it short.
             public static var checkIt: String { CopyTable.string("check.vote.checkIt", "Check") }
@@ -419,20 +453,20 @@ public enum Copy {
                 CopyTable.format("check.vote.toFix", "Check", count)
             }
 
-            /// {reason, select, rejected {The room keeps solving} expired {The vote lapsed} other {Vote ended, the grid changed}}
-            /// Note: Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way.
-            public static func closed(reason: String) -> String {
+            /// {reason, select, rejected {Not yet} expired {Not enough answers} other {A square changed}}
+            /// Note: In the clue bar when the room did not check the puzzle, until the reader does something in the room. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. It says what happened, and never who answered how.
+            public static func ended(reason: String) -> String {
                 switch reason {
-                case "rejected": return CopyTable.string("check.vote.closed#rejected", "Check")
-                case "expired": return CopyTable.string("check.vote.closed#expired", "Check")
-                default: return CopyTable.string("check.vote.closed#other", "Check")
+                case "rejected": return CopyTable.string("check.vote.ended#rejected", "Check")
+                case "expired": return CopyTable.string("check.vote.ended#expired", "Check")
+                default: return CopyTable.string("check.vote.ended#other", "Check")
                 }
             }
 
-            /// {approvals} of {needed}
-            /// Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took.
-            public static func tally(approvals: Int, needed: Int) -> String {
-                CopyTable.format("check.vote.tally", "Check", approvals, needed)
+            /// {approvals} of {needed} said check
+            /// Note: After check.vote.ended, only for the person who asked. approvals is how many answered Check puzzle; needed is how many it took.
+            public static func saidCheck(approvals: Int, needed: Int) -> String {
+                CopyTable.format("check.vote.saidCheck", "Check", approvals, needed)
             }
 
             public enum announce {
@@ -459,6 +493,10 @@ public enum Copy {
                 /// A teammate wants to check the puzzle.
                 /// Note: Announced to someone who cannot vote when the asker left the room or has no name.
                 public static var observerUnknown: String { CopyTable.string("check.vote.announce.observerUnknown", "Check") }
+
+                /// Ten seconds left to answer
+                /// Note: Announced to somebody who has not answered yet. On the screen their face has begun to fall to Keep solving, which is what saying nothing comes to.
+                public static var tenSeconds: String { CopyTable.string("check.vote.announce.tenSeconds", "Check") }
 
                 /// {count, plural, one {# to fix.} other {# to fix.}}
                 /// Note: Announced once the check marked the wrong squares. count is how many squares are wrong.
@@ -845,7 +883,7 @@ public enum Copy {
             }
 
             /// Remove puzzle from crew…
-            /// Note: Button that takes a solved puzzle out of its crew, in the finished room and in the crew's list of solved puzzles. It opens a question before anything happens. Only somebody who may do it has the button.
+            /// Note: Button that takes a puzzle out of its crew, in the finished room, in the crew's list of solved puzzles, and in Share this room while the puzzle is being solved. It opens a question before anything happens. Only somebody who may do it has the button.
             public static var removePuzzle: String { CopyTable.string("crews.page.removePuzzle", "Crews") }
 
             /// Remove {puzzle} from crew…
@@ -1360,7 +1398,7 @@ public enum Copy {
 
             public enum removePuzzle {
                 /// Remove {puzzle} from {crew}?
-                /// Note: Heading of the question before taking a solved puzzle out of a crew. puzzle is its title, crew the crew's name.
+                /// Note: Heading of the question before taking a puzzle out of a crew. puzzle is its title, crew the crew's name.
                 public static func title(puzzle: String, crew: String) -> String {
                     CopyTable.format("crews.confirm.removePuzzle.title", "Crews", puzzle, crew)
                 }
@@ -1380,6 +1418,10 @@ public enum Copy {
                 /// Everyone who solved the puzzle keeps the room. Nobody is notified.
                 /// Note: Under Remove the puzzle from the crew?
                 public static var body: String { CopyTable.string("crews.confirm.removePuzzle.body", "Crews") }
+
+                /// Everyone in the room can keep solving. Unanswered invitations disappear. Nobody is notified.
+                /// Note: The same line while the puzzle is still being solved.
+                public static var bodyOn: String { CopyTable.string("crews.confirm.removePuzzle.bodyOn", "Crews") }
 
                 /// Remove puzzle
                 /// Note: Button that takes the puzzle out of the crew.
@@ -1429,7 +1471,7 @@ public enum Copy {
             }
 
             /// You're still in {crew}.
-            /// Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was.
+            /// Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page.
             public static func stayed(crew: String) -> String {
                 CopyTable.format("crews.said.stayed", "Crews", crew)
             }
@@ -1447,7 +1489,7 @@ public enum Copy {
             }
 
             /// {puzzle} was removed from the crew.
-            /// Note: Toast after taking a solved puzzle out of a crew, in the finished room or in the crew's list.
+            /// Note: Toast after taking a puzzle out of a crew.
             public static func puzzleRemoved(puzzle: String) -> String {
                 CopyTable.format("crews.said.puzzleRemoved", "Crews", puzzle)
             }
@@ -1467,7 +1509,7 @@ public enum Copy {
             public static var passed: String { CopyTable.string("crews.said.passed", "Crews") }
 
             /// Undo
-            /// Note: Button on that toast, on the line that says the reader left a crew, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, or the puzzle is taken out of the crew.
+            /// Note: Button on that toast, on the line that says the reader left a crew, beside a crew that is about to be invited to a puzzle, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, the crew is not invited, or the puzzle is taken out of the crew.
             public static var undo: String { CopyTable.string("crews.said.undo", "Crews") }
         }
 
@@ -1710,6 +1752,19 @@ public enum Copy {
                 CopyTable.format("crews.invitation.here", "Crews", names, count)
             }
 
+            /// {part, select, quarter {About a quarter filled in.} third {About a third filled in.} half {About half filled in.} twoThirds {About two thirds filled in.} threeQuarters {About three quarters filled in.} other {Nearly done.}}
+            /// Note: Last under the heading of a puzzle invitation, once some of the board is filled in. A half-full board needs help, and one that is nearly done is almost over. Never says whether the letters are right. part is quarter, third, half, twoThirds, threeQuarters or nearly. Left out when the server says nothing, or a part the app does not know.
+            public static func filled(part: String) -> String {
+                switch part {
+                case "quarter": return CopyTable.string("crews.invitation.filled#quarter", "Crews")
+                case "third": return CopyTable.string("crews.invitation.filled#third", "Crews")
+                case "half": return CopyTable.string("crews.invitation.filled#half", "Crews")
+                case "twoThirds": return CopyTable.string("crews.invitation.filled#twoThirds", "Crews")
+                case "threeQuarters": return CopyTable.string("crews.invitation.filled#threeQuarters", "Crews")
+                default: return CopyTable.string("crews.invitation.filled#other", "Crews")
+                }
+            }
+
             /// {name} invited you to {crew}
             /// Note: Heading of an invitation to a crew with a name.
             public static func asked(name: String, crew: String) -> String {
@@ -1865,6 +1920,64 @@ public enum Copy {
             public static var titleUnnamed: String { CopyTable.string("crews.removed.titleUnnamed", "Crews") }
         }
 
+        public enum invite {
+            /// Anyone in the crew can join until the puzzle is solved.
+            /// Note: Under a crew's name in Share this room, over the button that invites the crew. Said once when there are several crews.
+            public static var body: String { CopyTable.string("crews.invite.body", "Crews") }
+
+            /// Invite {crew}
+            /// Note: Button that invites a crew to the puzzle the reader is solving. With several crews, each has this button. crew is its name. The app waits eight seconds, with crews.said.undo, before anybody hears.
+            public static func action(crew: String) -> String {
+                CopyTable.format("crews.invite.action", "Crews", crew)
+            }
+
+            /// Invite crew with {crew}
+            /// Note: The same button for a crew nobody has named. crew is its people's names.
+            public static func actionUnnamed(crew: String) -> String {
+                CopyTable.format("crews.invite.actionUnnamed", "Crews", crew)
+            }
+
+            /// Inviting {crew}
+            /// Note: In place of that button for eight seconds, with crews.said.undo beside this line. Nobody has heard yet. crew is its name.
+            public static func inviting(crew: String) -> String {
+                CopyTable.format("crews.invite.inviting", "Crews", crew)
+            }
+
+            /// Inviting your crew with {crew}
+            /// Note: The same for a crew nobody has named. crew is its people's names.
+            public static func invitingUnnamed(crew: String) -> String {
+                CopyTable.format("crews.invite.invitingUnnamed", "Crews", crew)
+            }
+
+            /// {crew} is invited.
+            /// Note: In the same place once the crew is invited, and a toast when the panel has been closed. crew is its name. Never says who in the crew was sent an invitation, because someone may have turned invitations off.
+            public static func invited(crew: String) -> String {
+                CopyTable.format("crews.invite.invited", "Crews", crew)
+            }
+
+            /// Your crew with {crew} is invited.
+            /// Note: The same for a crew nobody has named. crew is its people's names.
+            public static func invitedUnnamed(crew: String) -> String {
+                CopyTable.format("crews.invite.invitedUnnamed", "Crews", crew)
+            }
+
+            /// Someone else invited a crew first.
+            /// Note: Under crews.finish.puzzle.joined, for somebody who pressed a moment later and had chosen another crew. Only said when the reader is in the crew that has the puzzle.
+            public static var first: String { CopyTable.string("crews.invite.first", "Crews") }
+
+            /// Couldn't invite {crew}.
+            /// Note: Shown when the crew was not invited, with the button back. It gives no reason, because another crew may have the puzzle and the reader may not be in that crew. crew is its name.
+            public static func failed(crew: String) -> String {
+                CopyTable.format("crews.invite.failed", "Crews", crew)
+            }
+
+            /// Couldn't invite your crew with {crew}.
+            /// Note: The same for a crew nobody has named. crew is its people's names.
+            public static func failedUnnamed(crew: String) -> String {
+                CopyTable.format("crews.invite.failedUnnamed", "Crews", crew)
+            }
+        }
+
         public enum newGame {
             /// Play with
             /// Note: Heading over the choice of who a new game is with.
@@ -1887,7 +2000,7 @@ public enum Copy {
             public static var sameLine: String { CopyTable.string("crews.newGame.sameLine", "Crews") }
 
             /// The crew has started a lot of puzzles today. Try again later.
-            /// Note: Shown when starting a game for a crew is refused because of how many there have been.
+            /// Note: Shown when starting a game for a crew, or inviting a crew to a puzzle, is refused because of how many there have been.
             public static var tooMany: String { CopyTable.string("crews.newGame.tooMany", "Crews") }
 
             /// Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.
@@ -1998,7 +2111,7 @@ public enum Copy {
                 }
 
                 /// {puzzle} is in {crew}.
-                /// Note: The row once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
+                /// Note: In Share this room while the puzzle is being solved, and the row at the finish once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
                 public static func joined(puzzle: String, crew: String) -> String {
                     CopyTable.format("crews.finish.puzzle.joined", "Crews", puzzle, crew)
                 }
@@ -4103,7 +4216,7 @@ public enum Copy {
             public static var action: String { CopyTable.string("room.share.action", "Room") }
 
             /// Copied
-            /// Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room's notice under its bar says it for a moment after Copy link in the share menu.
+            /// Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room says it for a moment after Copy link in the share menu, in the clue bar on iOS and under the room's bar on Android.
             public static var copied: String { CopyTable.string("room.share.copied", "Room") }
 
             /// Copy link
@@ -4188,7 +4301,7 @@ public enum Copy {
                 public static var cancel: String { CopyTable.string("room.roster.remove.cancel", "Room") }
 
                 /// Couldn't remove them. Try again.
-                /// Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+                /// Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
                 public static var failed: String { CopyTable.string("room.roster.remove.failed", "Room") }
             }
         }
@@ -4359,7 +4472,7 @@ public enum Copy {
             public static var cancel: String { CopyTable.string("room.endGame.cancel", "Room") }
 
             /// Couldn't end the game. Try again.
-            /// Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+            /// Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
             public static var failed: String { CopyTable.string("room.endGame.failed", "Room") }
         }
 
@@ -5144,7 +5257,7 @@ public enum Copy {
             public static var retry: String { CopyTable.string("share.card.retry", "Share") }
 
             /// Couldn't create the card. Try again.
-            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
+            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
             public static var failed: String { CopyTable.string("share.card.failed", "Share") }
 
             /// Crossy saves share cards to your photos.
