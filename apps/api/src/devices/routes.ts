@@ -1,5 +1,5 @@
-// `/devices` (PROTOCOL.md section 12d, "Notifications"): which phones an account's notifications go to. A
-// token is in a body and never in an address, and nothing here logs one.
+// `/devices` (PROTOCOL.md section 12d, "Notifications"): which phones and browsers an account's notifications
+// go to. A token is in a body and never in the address of a request to us, and nothing here logs one.
 import { Hono } from "hono";
 import { isPhone, readDevice, readForgetDevice } from "@crossy/protocol";
 import { authMiddleware } from "../auth/middleware";
@@ -39,12 +39,15 @@ export function deviceRoutes(deps: AppDeps): Hono<ApiEnv> {
     rateLimit(limiter(30, 60 * MINUTE_MS), byUser),
     async (c) => {
       const device = readDevice(await readBody(c));
-      // A browser is kept nowhere yet.
-      if (device === null || !isPhone(device))
+      // With browsers off one is refused as a kind nobody knows, so that none is kept for a session that
+      // could not send to it.
+      const taken =
+        device !== null && (isPhone(device) || deps.webPushEnabled === true);
+      if (!taken)
         return fail(
           c,
           "VALIDATION",
-          "token is required, with an iPhone's environment or platform android",
+          "token is required, with an iPhone's environment, or with a platform and what it needs",
         );
       await registerDevice(deps.db, byUser(c), device, now());
       return c.body(null, 204);

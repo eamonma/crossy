@@ -1496,6 +1496,48 @@ export const androidDevices = pgTable(
 );
 
 /**
+ * `web_push_subscriptions` (writer: API). The browsers that are sent an account's notifications (PROTOCOL.md
+ * section 12d, "In a browser"), beside `device_tokens` and `android_devices` and by their rules. An account
+ * keeps ten, counted apart from its phones.
+ *
+ * The checks are of the shape alone. Which makers' hosts are taken is `readDevice`'s to say, in the API and
+ * again in the session, since a check is not loosened by an expand-only migration.
+ */
+export const webPushSubscriptions = pgTable(
+  "web_push_subscriptions",
+  {
+    // The URL the browser's maker gave it. The session calls it.
+    address: text("address").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // What a message is sealed with for this browser (RFC 8291), in base64url: a point of P-256 and 16 bytes.
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    // The last time the page registered it. A maker may not know a new address for some seconds.
+    registeredAt: timestamp("registered_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index("web_push_subscriptions_user_id_registered_at_idx").on(
+      t.userId,
+      t.registeredAt,
+    ),
+    check(
+      "web_push_subscriptions_address",
+      sql`${t.address} ~ '^https://[a-z0-9.-]+/' AND octet_length(${t.address}) <= 2048`,
+    ),
+    check(
+      "web_push_subscriptions_p256dh",
+      sql`${t.p256dh} ~ '^[A-Za-z0-9_-]{87}$'`,
+    ),
+    check(
+      "web_push_subscriptions_auth",
+      sql`${t.auth} ~ '^[A-Za-z0-9_-]{22}$'`,
+    ),
+  ],
+);
+
+/**
  * `account_plans` (writer: API). The plan an account is on (PROTOCOL.md section 12f). A row is written when
  * a plan changes, so an account that has always been on Regular has none. It is the last thing known: with no
  * answer about the flag `deluxe`, what is here holds.
