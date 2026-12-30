@@ -1,5 +1,5 @@
-// The room's one warm note, a gold paired per ground (ID-8): the check vote's hold ring and card
-// accent, and the ring a completed hold lights. Every other chrome emphasis is achromatic (DESIGN.md
+// The room's one warm note, a gold paired per ground (ID-8): the fill and the ring of the hold
+// that asks the room to check its puzzle. Every other chrome emphasis is achromatic (DESIGN.md
 // section 3). Tuned to hold on bone and on void, so neither ground washes the accent out. A plain
 // RGBColor, so the palette pins the same on any surface; :ui maps to Compose Color at the draw site.
 

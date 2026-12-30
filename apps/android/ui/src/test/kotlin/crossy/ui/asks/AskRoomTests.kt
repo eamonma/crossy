@@ -4,7 +4,7 @@
 package crossy.ui.asks
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.activity.ComponentActivity
@@ -51,6 +51,8 @@ import crossy.ui.RoomNoticeModel
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import crossy.ui.gridCursorDescription
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -77,6 +79,7 @@ class AskRoomTests {
     private lateinit var port: AskStandIn
     private lateinit var asks: AskRoomModel
     private lateinit var store: GameStore
+    private lateinit var places: Places
 
     @Before
     fun setUp() {
@@ -212,6 +215,7 @@ class AskRoomTests {
         manual()
         node(Copy.asking.menu.everyone).performClick()
         step()
+        step(400)
         assertEquals(listOf(FlareMessage(4, Direction.ACROSS)), store.outbox.filterIsInstance<ClientMessage.Flare>().map { it.message })
         node(Copy.room.flare.sent(label = "4 Across")).assertExists()
         step(4_000)
@@ -299,12 +303,13 @@ class AskRoomTests {
         node("Leon Fischer asked you about 2 Down").assertDoesNotExist()
         small().assertDoesNotExist()
         assertTrue(asks.book.asks.isEmpty())
+        assertEquals(Copy.asking.dismiss.done(label = "2 Down"), places.said[Place.Room("g1")]?.text)
     }
 
     /** On a screen so short that the list is longer than the half of it that opens first. */
     @Test
     @Config(qualifiers = "w411dp-h480dp-xxhdpi")
-    fun aRowOfTheClueList_hasDismissByName_onlyWhereSomebodyAsked_andTheListHasTheMessage_A26() {
+    fun aRowOfTheClueList_hasDismissByName_onlyWhereSomebodyAsked_andTheRowItselfSaysSo_A26() {
         open(waits = listOf(AskSample.ask(2, Direction.DOWN, by = "leon", at = 1)))
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, Copy.solve.clueList.show)).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
@@ -313,12 +318,16 @@ class AskRoomTests {
         custom(offers()[0], dismiss)
         assertEquals(0, offers().fetchSemanticsNodes().size)
         assertTrue(asks.book.asks.isEmpty())
-        // The list is over the app, so it has the message, where the list can be seen however far it is open.
-        node(Copy.asking.dismiss.done(label = "2 Down")).assertIsDisplayed()
-        node(Copy.asking.dismiss.undo).assertIsDisplayed().performClick()
+        // Under the clue's own words, and in the clue bar behind the list for whoever closes it.
+        val said = compose.onAllNodes(hasText(Copy.asking.dismiss.done(label = "2 Down")))
+        assertEquals(2, said.fetchSemanticsNodes().size)
+        val row = compose.onAllNodes(hasText("Tea, in Tours"), useUnmergedTree = true)
+        val undo = compose.onAllNodes(hasText(Copy.asking.dismiss.undo))
+        assertTrue(row.fetchSemanticsNodes().isNotEmpty())
+        undo[1].performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(1, offers().fetchSemanticsNodes().size)
-        node(Copy.asking.dismiss.undo).assertDoesNotExist()
+        assertEquals(0, undo.fetchSemanticsNodes().size)
     }
 
     @Test
@@ -405,16 +414,15 @@ class AskRoomTests {
         port = AskStandIn(RoomAsks(muted = false, asks = waits))
         store = GameStore().also { it.receive(welcome(role, letters, alone = alone)) }
         val clock = { compose.mainClock.currentTime / 1000.0 }
-        val dismissals = AskDismissals(scope) { _, _, _ -> true }
+        val notices = RoomNoticeModel(Places(scope), "g1")
+        places = notices.places
+        val dismissals = AskDismissals(scope, places = notices.places) { _, _, _ -> true }
         asks = AskRoomModel(port, scope, clock = clock, gameId = "g1", dismissals = dismissals)
         landing?.let(asks::land)
-        val notices = RoomNoticeModel(scope)
         asks.say = notices::post
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
             it.setContent {
-                CompositionLocalProvider(LocalAskDismissals provides dismissals) {
-                    RoomScreen(store, AskSample.puzzle, "Asking", notices = notices, flareClock = clock, asks = asks)
-                }
+                RoomScreen(store, AskSample.puzzle, "Asking", notices = notices, flareClock = clock, asks = asks)
             }
         }
         compose.waitForIdle()

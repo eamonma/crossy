@@ -653,7 +653,7 @@ messages:
     text: Replace link
     note: Button that replaces the link.
 
-  # What a toast says once the control that did it has gone. An iPhone has no toasts: what was pressed says it,
+  # What a toast says once the control that did it has gone. An iPhone and an Android phone have no toasts: what was pressed says it,
   # or the heading of the page (apps/ios/DESIGN.md section 4, In place).
 
   crews.said.left:
@@ -663,7 +663,7 @@ messages:
   crews.said.stayed:
     text: "You're still in {crew}."
     args: { crew: string }
-    note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page.
+    note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS and Android only a screen reader says it, since the crew is back on the page.
   crews.said.joined:
     text: "You're in {crew}."
     args: { crew: string }
@@ -957,7 +957,7 @@ messages:
 
   crews.said.passed:
     text: Moved below your rooms. Nobody is notified.
-    note: Toast after Not now, with Undo for six seconds.
+    note: Toast after Not now, with Undo for six seconds, and for eight on iOS and Android, where the invitation itself says it.
   crews.said.undo:
     text: Undo
     note: Button on that toast, on the line that says the reader left a crew, beside a crew that is about to be invited to a puzzle, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, the crew is not invited, or the puzzle is taken out of the crew.

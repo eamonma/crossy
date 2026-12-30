@@ -95,12 +95,6 @@
       "fontSize: \"1.15rem\"": 1
     }
   },
-  "apps/web/src/share/shareCardData.ts": {
-    "raw-color": {
-      "#75717B": 1,
-      "#8C8880": 1
-    }
-  },
   "apps/web/src/ui/AnalysisPanel.tsx": {
     "primitive-for-role": {
       "bg-sand-3": 2,

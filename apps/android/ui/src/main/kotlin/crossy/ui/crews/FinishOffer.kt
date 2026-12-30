@@ -18,11 +18,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,6 +47,8 @@ import crossy.protocol.APIErrorCode
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Participant
 import crossy.protocol.RoomCrew
+import crossy.ui.AppSheet
+import crossy.ui.RoomNoticeModel
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
 import crossy.ui.toColor
@@ -72,9 +71,9 @@ class CrewFinishRoom(
     fun of(crew: RoomCrew?): CrewFinishRoom = if (crew == room.crew) this else CrewFinishRoom(crews, gameId, title, room.copy(crew = crew), onNext, onCrew)
 
     /** Inviting a crew while the puzzle is being solved. */
-    internal fun inviting(puzzle: ClientPuzzle, scope: CoroutineScope, people: () -> List<Participant>, isOver: () -> Boolean, say: (String) -> Unit) = CrewInviteModel(
+    internal fun inviting(puzzle: ClientPuzzle, scope: CoroutineScope, people: () -> List<Participant>, isOver: () -> Boolean, notice: RoomNoticeModel) = CrewInviteModel(
         crews, CrewPuzzle(gameId, CrewWords.puzzle(title, cols = puzzle.cols, rows = puzzle.rows)), room.crew, scope,
-        people = { people().map { RoomPerson(it.userId, it.role) } }, isOver, say,
+        people = { people().map { RoomPerson(it.userId, it.role) } }, isOver, notice,
     )
 
     fun finished(completedAt: String?, participants: List<Participant>, puzzle: ClientPuzzle): FinishedRoom? = completedAt?.let {
@@ -195,16 +194,10 @@ internal fun FinishNextRow(room: FinishedRoom, finish: CrewFinishRoom, model: Fi
 
 // MARK: - Make a crew
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MakeCrewSheet(model: MakeCrewModel, onDone: (MakeCrewModel.Made?) -> Unit) {
     val ground = currentGround()
-    ModalBottomSheet(
-        onDismissRequest = { onDone(null) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = ground.tokens.canvas.toColor(),
-        contentColor = ground.tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = { onDone(null) }) {
         MakeCrewForm(model, onDone)
     }
 }

@@ -180,3 +180,6 @@ room is given its own the first time its row is read, by the rules of that day, 
   numbers and no sentence.
 - **On the share card** each credit is the name and "a wanderer", at every size, with no counted line:
   a card sets everyone one under another, and two counts there would read as a ranking.
+- **Under a link's picture** is what everyone was like in the order they came, and nobody by name: "A metronome and a
+  headliner solved this on Crossy." People who were the same thing are counted together, and past about 100
+  characters all of them are: "Seven people solved this together on Crossy."

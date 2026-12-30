@@ -475,7 +475,7 @@ public enum Copy {
                 public static var proposed: String { CopyTable.string("check.vote.announce.proposed", "Check") }
 
                 /// {name} wants to check the puzzle. Actions available.
-                /// Note: Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user the card holds the two buttons.
+                /// Note: Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user that the two answers can be given.
                 public static func elector(name: String) -> String {
                     CopyTable.format("check.vote.announce.elector", "Check", name)
                 }
@@ -515,7 +515,7 @@ public enum Copy {
                 }
 
                 /// {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} gridBroken {Vote ended, the grid changed. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
-                /// Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took.
+                /// Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (no app gives the count then any more), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took.
                 public static func closedTally(reason: String, approvals: Int, needed: Int) -> String {
                     switch reason {
                     case "rejected": return CopyTable.format("check.vote.announce.closedTally#rejected", "Check", reason, approvals, needed)
@@ -1471,7 +1471,7 @@ public enum Copy {
             }
 
             /// You're still in {crew}.
-            /// Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page.
+            /// Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS and Android only a screen reader says it, since the crew is back on the page.
             public static func stayed(crew: String) -> String {
                 CopyTable.format("crews.said.stayed", "Crews", crew)
             }
@@ -1505,7 +1505,7 @@ public enum Copy {
             public static var newLink: String { CopyTable.string("crews.said.newLink", "Crews") }
 
             /// Moved below your rooms. Nobody is notified.
-            /// Note: Toast after Not now, with Undo for six seconds.
+            /// Note: Toast after Not now, with Undo for six seconds, and for eight on iOS and Android, where the invitation itself says it.
             public static var passed: String { CopyTable.string("crews.said.passed", "Crews") }
 
             /// Undo
@@ -4216,7 +4216,7 @@ public enum Copy {
             public static var action: String { CopyTable.string("room.share.action", "Room") }
 
             /// Copied
-            /// Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room says it for a moment after Copy link in the share menu, in the clue bar on iOS and under the room's bar on Android.
+            /// Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room says it for a moment after Copy link in the share menu, in the clue bar.
             public static var copied: String { CopyTable.string("room.share.copied", "Room") }
 
             /// Copy link
@@ -4301,7 +4301,7 @@ public enum Copy {
                 public static var cancel: String { CopyTable.string("room.roster.remove.cancel", "Room") }
 
                 /// Couldn't remove them. Try again.
-                /// Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
+                /// Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room says it for a few seconds, in the clue bar, and a screen reader reads it out.
                 public static var failed: String { CopyTable.string("room.roster.remove.failed", "Room") }
             }
         }
@@ -4472,7 +4472,7 @@ public enum Copy {
             public static var cancel: String { CopyTable.string("room.endGame.cancel", "Room") }
 
             /// Couldn't end the game. Try again.
-            /// Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
+            /// Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room says it for a few seconds, in the clue bar, and a screen reader reads it out.
             public static var failed: String { CopyTable.string("room.endGame.failed", "Room") }
         }
 
@@ -5257,7 +5257,7 @@ public enum Copy {
             public static var retry: String { CopyTable.string("share.card.retry", "Share") }
 
             /// Couldn't create the card. Try again.
-            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
+            /// Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room says it for a few seconds under its bar, and a screen reader reads it out.
             public static var failed: String { CopyTable.string("share.card.failed", "Share") }
 
             /// Crossy saves share cards to your photos.

@@ -32,6 +32,7 @@ import type { Device, Role } from "@crossy/protocol";
 import type { AppDeps, ApiEnv } from "../context";
 import type { Db } from "../db/client";
 import { fail } from "../http/errors";
+import { publicOrigin } from "../http/origin";
 import { parseBefore, parseLimit } from "../http/pagination";
 import { createRateLimiter, rateLimit } from "../http/rate-limit";
 import type { RateLimiter } from "../http/rate-limit";
@@ -61,6 +62,7 @@ import { gameAnalysis } from "../archive/analysis";
 import { gameKeystrokes, respondKeystrokes } from "../archive/keystrokes";
 import { gamePicks } from "../archive/picks";
 import type { PicksView } from "../archive/picks";
+import { cardUrlOf } from "../share/drawing";
 import { mintShareToken } from "../share/token";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1179,9 +1181,9 @@ export function gameRoutes(
     const origin =
       deps.inviteHost !== undefined && deps.inviteHost !== ""
         ? `https://${deps.inviteHost}`
-        : new URL(c.req.url).origin;
+        : publicOrigin(c.req.url);
     const shareUrl = `${origin}/s/${token}`;
-    return c.json({ shareUrl, token });
+    return c.json({ shareUrl, token, cardUrl: cardUrlOf(shareUrl) });
   });
 
   // POST /games/{id}/role: self-upgrade spectator to solver (PROTOCOL.md §12, DESIGN.md §8).

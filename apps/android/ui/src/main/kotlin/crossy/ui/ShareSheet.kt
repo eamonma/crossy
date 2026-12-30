@@ -35,10 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,7 +97,6 @@ enum class ShareRow {
  * [onSystemShare] (the system share sheet) and [onCopyLink] (the clipboard), and passes on the same
  * [link]; this layer owns only the presentation and the matrix.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShareSheet(
     ground: GridGround,
@@ -120,17 +116,11 @@ fun ShareSheet(
     val tokens = ground.tokens
     // Opens to its whole height: with the room's TVs and their switches the rows run past a half
     // sheet, and Show on a TV, the last row, would sit under the fold.
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showQr by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(screens) { screens?.refresh() }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = tokens.canvas.toColor(),
-        contentColor = tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onDismiss) {
         Column(
             // With crews and TVs, or at the largest text, the rows run past a small phone.
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),

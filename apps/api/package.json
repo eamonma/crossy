@@ -13,15 +13,18 @@
     "@crossy/db": "workspace:*",
     "@crossy/endgame": "workspace:*",
     "@crossy/engine": "workspace:*",
+    "@crossy/long-player": "workspace:*",
     "@crossy/protocol": "workspace:*",
     "@crossy/share-card": "workspace:*",
     "@crossy/studio": "workspace:*",
     "@hono/node-server": "^1.13.0",
     "@resvg/resvg-js": "^2.6.2",
     "drizzle-orm": "^0.36.0",
+    "harfbuzzjs": "^1.6.4",
     "hono": "^4.6.0",
     "pg": "^8.13.0",
-    "posthog-node": "^5.40.0"
+    "posthog-node": "^5.40.0",
+    "tsx": "^4.19.0"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^10.0.0",

@@ -10,6 +10,7 @@ import type { AskTeller } from "./asks/port";
 import type { InvitationNotifier } from "./crews/push";
 import type { RoomPresence } from "./crews/presence";
 import type { Db } from "./db/client";
+import type { Painter } from "./share/record/painter";
 
 /**
  * A membership change the API has already committed and now signals to the session service
@@ -104,6 +105,9 @@ export interface AppDeps {
    * API-owned tombstone still runs); the composition root sets the real adapter at M3b.
    */
   readonly vendorIdentity?: VendorIdentityPort;
+  /** Who draws a shared solve's pictures (share/record/painter.ts). Without one the share routes open their own, whose
+   * thread starts with the first picture; a suite that asks for none passes a stand-in. */
+  readonly painter?: Pick<Painter, "paint">;
   /**
    * The product analytics port (src/analytics, the only dir that imports posthog-node).
    * Omit to capture nothing (tests, and the composition root's noop when POSTHOG_TOKEN is

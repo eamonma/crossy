@@ -117,5 +117,4 @@ private val ROW_CLEAR = 24.dp
 
 /** Space under the last of them, and the least of them in sight at rest: the reader's own two lines and why. */
 internal val TAIL_AIR = 14.dp
-internal val REMOTE_LINE = 52.dp
 internal val TAIL_LEAST = 88.dp

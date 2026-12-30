@@ -32,6 +32,7 @@ import crossy.protocol.MakeCrewRequest
 import crossy.protocol.PassedInvitation
 import crossy.protocol.SlopLevel
 import crossy.protocol.WaitingInvitation
+import crossy.ui.inplace.Place
 import kotlinx.coroutines.yield
 
 internal fun failed(why: CrewsFailure.Why) = CrewsAnswer.Failed(CrewsFailure(why))
@@ -161,7 +162,8 @@ internal class CrewsStandIn : CrewsPort {
         repeat(5) { yield() }
         return joined
     }
-    override suspend fun mark(id: String, mark: InvitationMark): CrewsAnswer<Unit> = changed.also { note("mark $id ${mark.wire}") }
+    var marks: CrewsAnswer<Unit>? = null
+    override suspend fun mark(id: String, mark: InvitationMark): CrewsAnswer<Unit> = (marks ?: changed).also { note("mark $id ${mark.wire}") }
     override suspend fun startGame(puzzleId: String, crewId: String?): CrewsAnswer<String> =
         started.also { note("start $puzzleId ${crewId ?: "anyone"}") }
 }
@@ -214,3 +216,6 @@ internal object Sample {
         ended: List<EndedInvitation> = emptyList(), notices: List<CrewNotice> = emptyList(),
     ) = Invitations(waiting, passed, ended, notices)
 }
+
+/** What is said in a place, or in the heading of the page. */
+internal fun CrewsModel.said(at: Place = Place.Heading): String? = places.said[at]?.text

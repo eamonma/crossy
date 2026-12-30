@@ -53,6 +53,9 @@ importers:
       '@crossy/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@crossy/long-player':
+        specifier: workspace:*
+        version: link:../../packages/long-player
       '@crossy/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -71,6 +74,9 @@ importers:
       drizzle-orm:
         specifier: ^0.36.0
         version: 0.36.4(@opentelemetry/api@1.10.0)(@types/pg@8.20.0)(@types/react@19.2.17)(pg@8.22.0)(react@19.2.7)
+      harfbuzzjs:
+        specifier: ^1.6.4
+        version: 1.6.4
       hono:
         specifier: ^4.6.0
         version: 4.12.28
@@ -80,6 +86,9 @@ importers:
       posthog-node:
         specifier: ^5.40.0
         version: 5.40.0
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.0
     devDependencies:
       '@testcontainers/postgresql':
         specifier: ^10.0.0
@@ -3867,6 +3876,9 @@ packages:
   happy-dom@21.0.4:
     resolution: {integrity: sha512-tFm+GaLBgo6o0awHnvHaNoraVo27qJ+2tZEtZ+cIa08hXbeitrxAJajLI05hsUy/2/YTKcUjQYzHe5mCcraLBw==}
     engines: {node: '>=20.0.0'}
+
+  harfbuzzjs@1.6.4:
+    resolution: {integrity: sha512-T/PyfhVt1gGR2Tkf5KJUj1DQFkVBXHw552lS1iLEEDhV1Lukb3eq1pk2ov85kgbT2YUiZtJBTak9w+M7YgzUEQ==}
 
   has-flag@4.0.0:
     resolution: {integrity: sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ==}
@@ -8351,6 +8363,8 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+
+  harfbuzzjs@1.6.4: {}
 
   has-flag@4.0.0: {}
 

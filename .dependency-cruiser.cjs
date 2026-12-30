@@ -26,10 +26,10 @@ module.exports = {
     {
       name: "share-card-is-standalone",
       comment:
-        "packages/share-card is a pure SVG builder (design/post-game/SHARE.md): it " +
-        "imports NOTHING outside itself — no npm deps, no workspace packages, no node " +
-        "builtins — so the same card can render in the browser today and on the server " +
-        "for the S2 OG image without dragging a dependency graph across that boundary. " +
+        "packages/share-card is the brand's mark and its link previews as pure SVG: it " +
+        "imports NOTHING outside itself, no npm deps, no workspace packages and no node " +
+        "builtins, so a script and the server draw the same outlines without dragging a " +
+        "dependency graph along. " +
         "The engine-is-pure posture, stricter than protocol's (which allows npm schema " +
         "tooling). Test files may import vitest.",
       severity: "error",

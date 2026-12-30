@@ -10,6 +10,7 @@ import crossy.protocol.GameStatus
 import crossy.store.SyncState
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import crossy.ui.vote.closeReasonCode
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -39,14 +40,14 @@ class RoomCopyLogicTests {
     @Test
     fun everyCloseReasonOnTheWireMapsToItsSelectCode_PROTOCOL10() {
         // PROTOCOL.md §10: REJECTED and EXPIRED fail, GRID_BROKEN and TERMINAL cancel.
-        assertEquals("rejected", CheckVoteBenchModel.closeReasonCode("REJECTED"))
-        assertEquals("expired", CheckVoteBenchModel.closeReasonCode("EXPIRED"))
-        assertEquals("gridBroken", CheckVoteBenchModel.closeReasonCode("GRID_BROKEN"))
+        assertEquals("rejected", closeReasonCode("REJECTED"))
+        assertEquals("expired", closeReasonCode("EXPIRED"))
+        assertEquals("gridBroken", closeReasonCode("GRID_BROKEN"))
         // TERMINAL is silent (the completion or abandon surface supersedes), and so is a reason this
         // build does not know: no line rather than a wrong one.
-        assertNull(CheckVoteBenchModel.closeReasonCode("TERMINAL"))
-        assertNull(CheckVoteBenchModel.closeReasonCode(null))
-        assertNull(CheckVoteBenchModel.closeReasonCode("SOME_FUTURE_REASON"))
+        assertNull(closeReasonCode("TERMINAL"))
+        assertNull(closeReasonCode(null))
+        assertNull(closeReasonCode("SOME_FUTURE_REASON"))
     }
 
     @Test

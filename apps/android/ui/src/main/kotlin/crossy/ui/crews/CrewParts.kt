@@ -1,4 +1,4 @@
-// The pieces the crews screens share: their buttons, their papers, a line said once, and a page with
+// The pieces the crews screens share: their buttons, their papers, and a page with
 // nothing to show.
 
 package crossy.ui.crews
@@ -21,33 +21,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,7 +48,6 @@ import crossy.ui.copy.Copy
 import crossy.ui.currentGround
 import crossy.ui.toColor
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** How many invitations wait outside the room, for the room's back button. */
 val LocalCrewsWaiting = compositionLocalOf { 0 }
@@ -126,40 +116,6 @@ internal fun CrewCloseButton(label: String, modifier: Modifier = Modifier, onCli
     }
 }
 
-/** What the crews say at the foot of a page: a line for each crew just left, and under them the one line said
- *  after a press whose own control has gone, with Undo where there is one. */
-@Composable
-fun CrewSaidBars(crews: CrewsModel) {
-    val scope = rememberCoroutineScope()
-    Column {
-        CrewLeftBars(crews)
-        crews.message?.let { message ->
-            SaidBar(message.text, Copy.crews.said.undo, if (message.hasUndo) ({ scope.launch { crews.undo(message) } }) else null)
-        }
-    }
-}
-
-/** A line for each crew just left, with the time to undo it. A finger or the keyboard on the line stops the
- *  time, and a line swiped away leaves nothing to undo. */
-@Composable
-fun CrewLeftBars(crews: CrewsModel) {
-    for (left in crews.left) key(left.crewId) {
-        UndoBar(
-            Copy.crews.said.left(crew = left.called), Copy.crews.said.undo, onHeld = { crews.hold(left.crewId, it) }, onAway = { crews.putAway(left.crewId) },
-        ) { crews.stay(left.crewId) }
-    }
-}
-
-/** One line on a bar with the way to undo what it says. A finger or the focus on it stops its time ([onHeld]), and one
- *  swiped away leaves nothing to undo. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun UndoBar(text: String, undo: String, onHeld: (Boolean) -> Unit, onAway: () -> Unit, modifier: Modifier = Modifier, onUndo: () -> Unit) {
-    val away by rememberUpdatedState(onAway)
-    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { to -> (to != SwipeToDismissBoxValue.Settled).also { if (it) away() } })
-    SwipeToDismissBox(swipe, backgroundContent = {}, modifier = modifier.holdsTime(onHeld)) { SaidBar(text, undo, onAct = onUndo) }
-}
-
 /** A finger or the focus here stops a time that runs out ([onHeld]), until it goes. */
 @Composable
 internal fun Modifier.holdsTime(onHeld: (Boolean) -> Unit): Modifier {
@@ -173,24 +129,6 @@ internal fun Modifier.holdsTime(onHeld: (Boolean) -> Unit): Modifier {
             held(false)
         }
     }
-}
-
-/** One line on a bar, which a screen reader hears, and beside it the one thing to press when there is one. */
-@Composable
-internal fun SaidBar(text: String, act: String, onAct: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val tokens = currentGround().tokens
-    Snackbar(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        containerColor = tokens.ink.toColor(),
-        contentColor = tokens.canvas.toColor(),
-        action = if (onAct == null) null else {
-            {
-                TextButton(onAct, colors = ButtonDefaults.textButtonColors(contentColor = tokens.canvas.toColor())) {
-                    Text(act, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        },
-    ) { Text(text) }
 }
 
 /** A page with nothing to show: what happened, and the one way on. */

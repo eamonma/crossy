@@ -16,10 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -42,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import crossy.protocol.JoinedSlop
 import crossy.protocol.SlopLinkView
 import crossy.protocol.SlopToken
+import crossy.ui.AppSheet
 import crossy.ui.SignInProvider
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewColors
@@ -54,7 +52,6 @@ import crossy.ui.plan.personClock
 import crossy.ui.toColor
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SlopLinkSheet(
     token: SlopToken,
@@ -67,12 +64,7 @@ fun SlopLinkSheet(
     val ground = currentGround()
     val model = remember(token) { SlopLinkModel(token, port) }
     LaunchedEffect(model) { model.load() }
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = ground.tokens.canvas.toColor(),
-        contentColor = ground.tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onClose) {
         SlopLinkBody(model, signIn, onJoined, onClose)
     }
 }

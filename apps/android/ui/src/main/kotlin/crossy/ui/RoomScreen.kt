@@ -19,6 +19,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -36,7 +37,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,7 +53,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.withFrameNanos
@@ -103,6 +102,13 @@ import crossy.store.endgame.Reveal
 import crossy.store.endgame.RoomOpening
 import crossy.store.endgame.endgameData
 import crossy.store.endgame.picksOnly
+import crossy.ui.asks.width
+import crossy.ui.inplace.ClueBarSays
+import crossy.ui.inplace.ClueBarState
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
+import crossy.ui.inplace.RoomSays
+import crossy.ui.inplace.Says
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -138,12 +144,20 @@ import crossy.ui.asks.AskMenuView
 import crossy.ui.asks.AskPeople
 import crossy.ui.asks.AskRoomModel
 import crossy.ui.asks.AskTile
-import crossy.ui.asks.LocalAskDismissals
-import crossy.ui.asks.CalledLine
 import crossy.ui.asks.isFilledIn
 import crossy.ui.asks.label
 import crossy.ui.asks.named
+import crossy.store.VoteView
 import crossy.ui.copy.Copy
+import crossy.ui.vote.CheckVoteAct
+import crossy.ui.vote.CheckVoteModel
+import crossy.ui.vote.CheckWash
+import crossy.ui.vote.KeyTurn
+import crossy.ui.vote.OpenVote
+import crossy.ui.vote.VoteKeys
+import crossy.ui.vote.VoteLayer
+import crossy.ui.vote.VoteWords
+import crossy.ui.vote.lettersAway
 import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.LocalCrewsWaiting
@@ -235,13 +249,10 @@ fun RoomScreen(
     // The endgame's two reads (design/post-game/ENDGAME.md; Wave 18.6). With none (the demo room,
     // previews) a finished room stands at rest.
     endgame: EndgameHost = EndgameHost.NONE,
-    // The room's notice (RoomNotice): the line a host action that failed after its sheet closed says,
-    // and the Copy link confirmation, posted by the composition root, and the call's own lines, posted
-    // here. Shown under the room bar in the status capsule and read out by TalkBack. Null (previews)
-    // leaves only the room's own.
+    // What the room says of itself (RoomNotice): the line a host action that failed after its sheet closed
+    // says, and the Copy link confirmation, posted by the composition root, and the call's own lines,
+    // posted here. In the clue bar. Null (previews) leaves only the room's own.
     notices: RoomNoticeModel? = null,
-    // An invite to another room waits, and is being said to: the way to it (HeldInviteBar).
-    onHeldInvite: (() -> Unit)? = null,
     gameId: String? = null,
     // The flare's clock in seconds (design/solve/FLARE.md): the call's hold and rest, the marks' five
     // seconds, the duck and the way back all read it. The monotonic clock on a device; a test or a
@@ -392,92 +403,99 @@ fun RoomScreen(
     var stickers by remember(puzzle) { mutableStateOf(emptyList<ReactionSticker>()) }
     var reactionSentAt by remember(puzzle) { mutableStateOf(emptyList<Double>()) }
 
-    // The check vote UX (PROTOCOL.md §10, D32; Wave 15.6): the Bench and the resolution beat. The
-    // store owns the vote state; here the composable owns the transient resolution (a closed vote
-    // animating out, whose count and tally are snapshotted since the store has cleared `checkVote`)
-    // and a frame clock the resolution withdraws and the mark wash time against. Solo is suppressed:
-    // the store's render never sets showVoteBench for a solo electorate, so none of this renders for
-    // the auto-pass triple, not for a frame.
-    var voteResolution by remember(puzzle) { mutableStateOf<VoteResolution?>(null) }
+    // The check vote (PROTOCOL.md §10, D32; vote/VoteLayer.kt). The store owns the vote. The room owns what plays after
+    // it: what it came to, and the breath and the wash of a pass, whose marks are held back until then. Nothing of it
+    // for a solo electorate, not for a frame.
+    var voteAct by remember(puzzle) { mutableStateOf<CheckVoteAct>(CheckVoteAct.None) }
     var pendingVotePass by remember(puzzle) { mutableStateOf(false) }
-    var voteNowMs by remember(puzzle) { mutableLongStateOf(System.currentTimeMillis()) }
-    // The blocking card's dismissal (Wave 15.12): a viewer without a castable ballot (the proposer, a
-    // non-elector, a rejoined already-voted elector) may put the card away and return to the board while
-    // the vote runs; an elector's ballot is the only exit, so their card can never set this. A fresh
-    // proposal always re-presents (reset at open). The vote stays live; the resolution re-presents.
-    var voteCardDismissed by remember(puzzle) { mutableStateOf(false) }
-    // Whether the clue list stands open over the room (the slot's door). The room owns it so the vote
-    // can close it ("the vote wins the stage", Wave 15.12) and a hardware Escape can too.
+    var revealing by remember(puzzle) { mutableStateOf<Int?>(null) }
+    var isWashing by remember(puzzle) { mutableStateOf(false) }
+    // Whether the clue list stands open over the room (the slot's door). The room owns it so a hardware Escape can
+    // close it.
     var clueListOpen by remember(puzzle) { mutableStateOf(false) }
-    // The reaction fan in the verb row (design/solve/UX.md): the room owns the model so the vote card's
-    // arrival, a hardware Escape and a tap away can close it. Re-dressed when the personal five change.
+    // The reaction fan in the verb row (design/solve/UX.md): the room owns the model so
+    // a hardware Escape and a tap away can close it. Re-dressed when the personal five change.
     var fan by remember(reactionEmojis) { mutableStateOf(ReactionFanModel(reactionEmojis)) }
     // The held Backspace's repeat (17.6): any other key, the fan opening and the deck leaving stop it.
     val deckRepeat = remember(puzzle) { DeckRepeat() }
-    val liveVote = rememberUpdatedState(render.checkVote)
-    val liveSolo = rememberUpdatedState(render.isSoloRoom)
     // The polite TalkBack announcer (U10; twin of iOS announceVote): the vote's beats post through the
-    // host view so a screen-reader solver hears the room's motion without focus theft. The pure strings
-    // are CheckVoteBenchModel's; only the posting lives here.
+    // host view so a screen-reader solver hears the room's motion without focus theft. The words
+    // are VoteWords'; only the posting lives here.
     val hostView = LocalView.current
     fun announceVote(line: String?) { line?.let { hostView.announceForAccessibility(it) } }
-    // The room's notice (RoomNotice): each post is read out through the same polite announcer, once,
-    // and the capsule under the bar holds its line until the model takes it down. The last line stays
-    // in hand so the capsule's fade-out still reads it.
+    // What the room has to say, each read out once as it is posted (inplace/Places.kt), and who has the clue bar's
+    // words.
     val noticeScope = rememberCoroutineScope()
-    val roomNotices = remember(puzzle, notices) { notices ?: RoomNoticeModel(noticeScope) }
-    val notice = roomNotices.current.collectAsStateWithLifecycle().value
-    var noticeLine by remember(puzzle) { mutableStateOf("") }
-    var lastNotice by remember(puzzle) { mutableStateOf<RoomNotice?>(null) }
-    LaunchedEffect(notice) {
-        notice?.let {
-            noticeLine = it.notice.text
-            lastNotice = it.notice
-            announceVote(it.notice.text)
-        }
+    val roomNotices = remember(puzzle, notices) { notices ?: RoomNoticeModel(Places(noticeScope, announce = ::announceVote), gameId.orEmpty()) }
+    val clueBar = remember(puzzle) { ClueBarState() }
+    // The person went on with the puzzle, and has the clue.
+    fun goOnFromMessage() {
+        val (place, said) = roomNotices.places.heading(roomNotices.gameId) ?: return
+        if (clueBar.goOn(said)) roomNotices.places.finish(place)
     }
-    // The room bar's height in px, so the notice sits just under it (RoomBar opens the column).
+    // The person did something in the room: a key, a square, a swipe.
+    fun actInRoom() {
+        asks?.act()
+        clueBar.act()
+    }
+    // The reader's side of the vote, and the keyboard's way to its two keys and back.
+    val voteKeys = remember(puzzle, store) {
+        VoteKeys(noticeScope).also { it.cast = { vote, approve, id -> store.castCheckVote(approve, commandId = id, voteSeq = vote) } }
+    }
+    val keyTurn = remember(puzzle) { KeyTurn(noticeScope) }
+    SideEffect {
+        voteKeys.onFelt = haptics::play
+        voteKeys.face.onFelt = { if (it == null) haptics.keyTick() else haptics.play(it) }
+    }
+    // The vote as the store has it. One found in a snapshot opens with no beat, and ends by its own `expiresAt`.
+    fun standAtVote(vote: VoteView?) {
+        if (vote == null || vote.isSolo) return voteKeys.stand(null)
+        voteKeys.stand(OpenVote.of(vote, store.render.value.selfUserId, OpenVote.endOfFound(vote.expiresAt, System.currentTimeMillis(), voteKeys.face.time())))
+    }
+    val connections by store.welcomes.collectAsStateWithLifecycle()
+    LaunchedEffect(voteKeys, render.checkVote) { standAtVote(render.checkVote) }
+    LaunchedEffect(voteKeys, connections) {
+        if (connections == 0) return@LaunchedEffect
+        standAtVote(store.render.value.checkVote)
+        voteKeys.reconnected()
+    }
+    // The room bar's height in px, so what lies under it sits just there (RoomBar opens the column).
     var roomBarHeight by remember { mutableIntStateOf(0) }
     // A disconnect/resync heals the vote wholesale via snapshot with no puzzleChecked event, so a
     // pending reveal armed at a passing close would strand and replay full vote chrome on a LATER solo
     // check (solo-zero-chrome, D32; fix 3). Every heal leaves LIVE first, so clear the flag there.
-    LaunchedEffect(render.sync) {
-        if (render.sync != SyncState.LIVE) pendingVotePass = false
+    fun forgetPass() {
+        pendingVotePass = false
+        if (revealing == null && voteAct == CheckVoteAct.Checking) voteAct = CheckVoteAct.None
     }
-    // The frame clock: while a vote or its resolution is on screen, sample wall-clock each frame so the
-    // resolution withdraws on time and the mark wash advances. It also retires a finished resolution.
-    val voteOnScreen = render.showVoteBench || voteResolution != null
-    LaunchedEffect(voteOnScreen) {
-        while (voteOnScreen) {
-            withFrameMillis { voteNowMs = System.currentTimeMillis() }
-            voteResolution?.let { if (CheckVoteBenchModel.resolutionComplete(it, voteNowMs)) voteResolution = null }
+    LaunchedEffect(render.sync) { if (render.sync != SyncState.LIVE) forgetPass() }
+    LaunchedEffect(voteAct) {
+        if (voteAct == CheckVoteAct.None) return@LaunchedEffect
+        // The newest thing has the clue bar's words, and an Undo that is still open is small beside them.
+        goOnFromMessage()
+        // A pass is followed by its marks at once. If they never come, nothing goes on saying that they will.
+        if (voteAct == CheckVoteAct.Checking) {
+            delay(PASS_WAITS_MS)
+            forgetPass()
         }
     }
-    // The success haptic is timed to the WASH START, not the close event (D32 reveal beat): after the
-    // "Checking…" breath, when the ring flash-dissolves and the marks wash in. A resolution replaced
-    // or withdrawn before the breath cancels this cleanly (the key change).
-    LaunchedEffect(voteResolution) {
-        val passed = voteResolution as? VoteResolution.Passed ?: return@LaunchedEffect
-        delay(VoteBenchTiming.REVEAL_BREATH_MS)
+    // The reveal of a pass (D32; UX.md U6): a breath with the marks held back, then the wash in ascending order (the
+    // grid has the stagger) with the success haptic timed to its start, and the count last. Under reduced motion the
+    // marks and the count are there at once.
+    LaunchedEffect(revealing) {
+        val count = revealing ?: return@LaunchedEffect
+        if (!reduceMotion) delay(CheckWash.BREATH_MS)
         haptics.play(SolveHaptic.VOTE_PASSED)
-        // "{n} to fix" lands LAST (U6): announce it after the wash settles, mirroring the capsule's
-        // text turning from "Checking…" to the count (reduced motion has no wash, so it lands at once).
-        if (!reduceMotion) delay(VoteBenchTiming.WASH_MAX_MS)
-        announceVote(CheckVoteBenchModel.resolutionAnnouncement(passed))
+        if (!reduceMotion) {
+            isWashing = true
+            delay(CheckWash.MAX_MS)
+        }
+        voteAct = CheckVoteAct.Revealed(count)
+        announceVote(VoteWords.closed(voteAct))
+        isWashing = false
+        revealing = null
     }
-    // The reveal beat's mark choreography (D32; UX.md U6). During the breath (0..600ms) the grid holds
-    // all marks back so the beat reads "Checking…" first. After the breath the marks wash in in
-    // ascending cell order over <900ms (the grid owns the per-cell stagger). Reduced motion shows them
-    // all at once at the breath end, no stagger, so the wash gates off there. A solo/bare check has no
-    // resolution, so its instant marks are untouched.
-    val passedReveal = voteResolution as? VoteResolution.Passed
-    val sinceRevealMs = passedReveal?.let { voteNowMs - it.startedAt }
-    // Reduced motion has no breath: the marks apply instantly rather than being withheld 600 ms (U6;
-    // fix 6). Only the animated path holds the marks back through the breath.
-    val revealingBreath = !reduceMotion && sinceRevealMs != null && sinceRevealMs < VoteBenchTiming.REVEAL_BREATH_MS
-    val washingChecks = sinceRevealMs != null && !reduceMotion &&
-        sinceRevealMs >= VoteBenchTiming.REVEAL_BREATH_MS &&
-        sinceRevealMs < VoteBenchTiming.REVEAL_BREATH_MS + VoteBenchTiming.WASH_MAX_MS + 100L
+    val revealingBreath = !reduceMotion && revealing != null && !isWashing
 
     // The conflict flash (PROTOCOL.md §8, D02): the store detects the trigger, the grid animates the
     // ~300 ms wash in the writer's color. The book is held HERE beside the render model (the iOS
@@ -486,7 +504,8 @@ fun RoomScreen(
     // latest participants off the store so the closure captures nothing stale. Recording is ID-1
     // gated inside FlashBook.record, so muting color-in-motion silences the flash at the source.
     var flashes by remember(puzzle) { mutableStateOf(FlashBook()) }
-    DisposableEffect(store, ground) {
+    fun nameInRoom(userId: String): String? = store.render.value.participants.firstOrNull { it.userId == userId }?.displayName
+    DisposableEffect(store, ground, voteKeys) {
         store.onConflictFlash = { flash ->
             val writer = store.render.value.participants.firstOrNull { it.userId == flash.by }
             val identity = writer?.let { IdentityRoster.colorForWireColor(it.color) ?: IdentityRoster.color(it.userId) }
@@ -499,14 +518,9 @@ fun RoomScreen(
         // so no gate is needed here. The marks and count themselves are state the grid and facts read.
         store.onPuzzleChecked = { checked ->
             if (pendingVotePass) {
-                // A passing vote's reveal (D32): open the reveal beat ("Checking…" then the ~600 ms
-                // breath then the marks and "{n} to fix"). The success haptic is NOT played here (the
-                // close event): it is timed to the wash start below. A solo/bare check never sets this.
+                // A passing vote's reveal, above. A solo/bare check never sets this.
                 pendingVotePass = false
-                voteResolution = VoteResolution.Passed(
-                    checked.wrongCells.size,
-                    System.currentTimeMillis(),
-                )
+                revealing = checked.wrongCells.size
             } else {
                 // A solo auto-pass or a bare puzzleChecked (server rollout window): the check lands as
                 // today, one soft thud, no vote chrome (D32 solo suppression; §10 tolerance).
@@ -516,81 +530,44 @@ fun RoomScreen(
         // The vote opened (D32): the firm click. Solo is suppressed at the source (a solo electorate of
         // one shows no chrome and no haptic, not for a frame): only a real multi-elector vote clicks.
         // Snapshot healing stays silent (the §7 seq gate).
+        // Nothing is taken out of the hands: a list or a sheet stays, and the keyboard turns after it.
         store.onVoteOpened = { opened ->
-            if (opened.electorate.size > 1) {
-                voteResolution = null
-                // A fresh question always re-presents the card, superseding any standing dismissal.
-                voteCardDismissed = false
-                // The vote wins the stage (the collision ruling, U8): the facts sheet and an open clue
-                // browser yield, so a pending vote is never hidden behind a modal sheet.
-                factsOpen = false
-                clueListOpen = false
-                fan = ReactionFanModel(fan.emojis)
-                deckRepeat.cancel()
+            val vote = VoteView.opened(opened)
+            if (!vote.isSolo) {
+                voteAct = CheckVoteAct.None
+                revealing = null
+                isWashing = false
+                voteKeys.stand(OpenVote.of(vote, store.render.value.selfUserId, OpenVote.endOfNew(opened.at, opened.expiresAt, voteKeys.face.time())), isNew = true)
                 haptics.play(SolveHaptic.VOTE_OPENED) // one firm click: the floor is called
-                // The polite open announcement, per role (U10), from the vote the store just set.
-                store.render.value.checkVote?.let { v ->
-                    // Null for a departed or unknown proposer, which reads its own sentence.
-                    val proposerName = store.render.value.participants.firstOrNull { it.userId == v.by }?.displayName
-                    announceVote(
-                        CheckVoteBenchModel.openAnnouncement(
-                            CheckVoteBenchModel.role(v, store.render.value.selfUserId), proposerName,
-                        ),
-                    )
-                }
+                announceVote(VoteWords.opened(CheckVoteModel.of(vote, store.render.value.selfUserId, ::nameInRoom)))
             }
         }
         // A ballot settled (D32; U9): a light tick per ballot. The store fires this only for a truly
-        // applied cast (never on snapshot healing); the self ballot already ticked at its tap, so only
-        // remote ballots tick here (no double tick for the local voter). Fix 7.
+        // applied cast (never on snapshot healing); the reader's own was felt as it was given here.
         store.onVoteCast = { cast ->
-            if (cast.by != store.render.value.selfUserId) haptics.play(SolveHaptic.VOTE_BALLOT)
+            if (cast.by != store.render.value.selfUserId || voteKeys.mine == null) haptics.play(SolveHaptic.VOTE_BALLOT)
         }
-        // The vote closed (D32): a pass defers its reveal to the puzzleChecked that follows; a fail or
-        // cancel shows its one calm line now, with the proposer-only tally from the pre-close vote.
-        // Solo is suppressed (the auto-pass triple shows no chrome). A TERMINAL cancellation is silent
-        // (fix 1): no line, no fail haptic, because the completion/abandon surface supersedes it.
+        // The vote closed (D32): a pass waits for the puzzleChecked that follows, whose wash has the success haptic
+        // (U6). Anything else says its one calm line, with the count for whoever asked. A TERMINAL close is silent: the
+        // completion or the room's end has its own words. The render still holds the vote as it was.
         store.onVoteClosed = { closed ->
-            val vote = liveVote.value
-            val solo = liveSolo.value || (vote?.isSolo ?: true)
-            if (!solo) {
-                when {
-                    closed.outcome == "passed" -> {
-                        // The pass: the card condenses to the "Checking…" capsule and yields the board to
-                        // the breath and the wash (onPuzzleChecked). The success haptic fires there, timed
-                        // to the wash (U6), never here.
-                        pendingVotePass = true
-                        announceVote(Copy.check.vote.checking)
-                    }
-                    closed.reason == "TERMINAL" -> {
-                        // The completion/abandon surface supersedes: withdraw the vote quietly, no
-                        // resolution sliver, no fail haptic, no line.
-                        pendingVotePass = false
-                        voteResolution = null
-                    }
-                    else -> {
-                        // The recess (U7): two soft ticks, the one calm line (plus the proposer's tally)
-                        // re-presents in the card for ~2.5 s, scrim lifted, then withdraws.
-                        haptics.play(SolveHaptic.VOTE_FAILED)
-                        val ended = VoteResolution.Ended(
-                            reason = closed.reason,
-                            approvalsAtClose = vote?.approvals?.size ?: 0,
-                            needed = vote?.needed ?: 0,
-                            isProposer = vote?.by == store.render.value.selfUserId,
-                            startedAt = System.currentTimeMillis(),
-                        )
-                        voteResolution = ended
-                        announceVote(CheckVoteBenchModel.closeAnnouncement(ended))
-                    }
-                }
+            val vote = store.render.value.checkVote
+            if (vote != null && !vote.isSolo) {
+                val role = CheckVoteModel.of(vote, store.render.value.selfUserId, ::nameInRoom).viewerRole
+                voteAct = CheckVoteAct.ofClose(closed.outcome, closed.reason, role, vote.approvals.size, vote.needed)
+                pendingVotePass = voteAct == CheckVoteAct.Checking
+                voteAct.haptic?.let(haptics::play)
+                announceVote(VoteWords.closed(voteAct))
             }
         }
+        store.onRefused = { voteKeys.refused(it.code, it.commandId) }
         onDispose {
             store.onConflictFlash = null
             store.onPuzzleChecked = null
             store.onVoteOpened = null
             store.onVoteCast = null
             store.onVoteClosed = null
+            store.onRefused = null
         }
     }
     // The sweep (the FlashBook pattern): re-armed on every trigger, it sleeps to the soonest envelope
@@ -965,7 +942,9 @@ fun RoomScreen(
     // both take): the rebus entry, pencil, and every cursor rule through InputActions. False hands the
     // key back.
     fun performKey(action: HardwareKeyAction): Boolean {
-        asks?.act()
+        keyTurn.press()
+        goOnFromMessage()
+        actInRoom()
         val step = SolveKeys.perform(action, env(), keyMode()) { values[it] }
         applyStep(step)
         return step.handled
@@ -980,8 +959,10 @@ fun RoomScreen(
     // switches the axis exactly as a tap on the current square does, and pencil toggles the mode (D33).
     // A clue step and the direction bar are moves, so an open rebus entry writes first (R13).
     fun onVerb(verb: VerbKey) {
+        keyTurn.press()
+        goOnFromMessage()
         stepping.close()
-        asks?.act()
+        actInRoom()
         when (verb) {
             VerbKey.PREVIOUS_CLUE -> moveAway { InputActions.previousWord(it) }
             VerbKey.NEXT_CLUE -> moveAway { InputActions.nextWord(it) }
@@ -1019,10 +1000,9 @@ fun RoomScreen(
     var flareButton by remember(puzzle) { mutableStateOf(FlareButton()) }
     var rosterOpen by remember(puzzle) { mutableStateOf(false) }
     // F16: a flare that arrives while the board is not on screen shows nothing and is not kept. A
-    // sheet (the facts, the roster), the clue list, a blocking vote card, or the app away.
+    // sheet (the facts, the roster), the clue list, or the app away.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val boardOnScreen = !factsOpen && !clueListOpen && !rosterOpen &&
-        !(render.showVoteBench && !voteCardDismissed) && !finished
+    val boardOnScreen = !factsOpen && !clueListOpen && !rosterOpen && !finished
     val flareContext = rememberUpdatedState(
         FlareContext(render.selfUserId, render.status == GameStatus.ONGOING, boardOnScreen, flareClueAt),
     )
@@ -1248,8 +1228,8 @@ fun RoomScreen(
     // A press held on a square opens the menu of the word it is in, the way the cursor is going, and the cursor
     // moves there (A1). A move, so an open rebus entry writes first (REBUS.md R13).
     fun holdSquare(cell: Int) {
-        asks?.act()
-        if (!canAsk || (render.showVoteBench && !voteCardDismissed)) return
+        actInRoom()
+        if (!canAsk) return
         val clue = askClues.held(cell, selection.isAcross) ?: return
         val menu = AskMenu.of(clue, askPeople, flareButton.isResting(flareNow()), cell) ?: return
         haptics.play(SolveHaptic.SQUARE_HELD)
@@ -1316,19 +1296,16 @@ fun RoomScreen(
         if (ongoing) asks?.book?.marks(askClues, filled, members).orEmpty() else emptyMap()
     }
 
-    val dismissals = LocalAskDismissals.current
-    val barEnds = with(LocalDensity.current) { roomBarHeight.toDp() }
-    if (dismissals != null && roomBarHeight > 0) SideEffect { dismissals.under = barEnds }
     // The line goes with its ask (A25).
     if (asks != null) LaunchedEffect(asks, askMarks) { asks.keepLine(askMarks) }
 
-    // A hardware keyboard (design/solve/ACCESSIBILITY.md A8): a seated player's keys, while no card
-    // owns the stage, through the web's keyboard map. Android repeats every held key: Delete and the
+    // A hardware keyboard (design/solve/ACCESSIBILITY.md A8): a seated player's keys,
+    // through the web's keyboard map. Android repeats every held key: Delete and the
     // arrows take their repeats (a held Delete its held step), the rest are swallowed as iOS sends one
     // press. A key whose press the room took keeps its release too.
-    val keysEnabled = !bare && !spectating && !(render.showVoteBench && !voteCardDismissed)
+    val keysEnabled = !bare && !spectating
     val keysEnabledState = rememberUpdatedState(keysEnabled)
-    // Who may open a rebus entry (R4): a host or a solver, in a live room, while no card owns the stage.
+    // Who may open a rebus entry (R4): a host or a solver, in a live room.
     val rebusAllowed = pencilKeyShown && keysEnabled
     val rebusAllowedState = rememberUpdatedState(rebusAllowed)
     val heldKeys = remember(puzzle) { mutableSetOf<Int>() }
@@ -1412,7 +1389,7 @@ fun RoomScreen(
     // MARK: Everyone round the board (around/)
 
     // Nothing stands over the board that has to be seen through.
-    val aroundClear = !factsOpen && !clueListOpen && !rosterOpen && !(render.showVoteBench && !voteCardDismissed) && voteResolution !is VoteResolution.Ended
+    val aroundClear = !factsOpen && !clueListOpen && !rosterOpen
     val roomsCrew = around?.colours?.crew
     val everyone = remember(members, roomsCrew, render.selfUserId, ongoing) {
         AroundEveryone.of(members, roomsCrew, render.selfUserId, isOver = !ongoing, were = aroundWere)
@@ -1761,6 +1738,7 @@ fun RoomScreen(
                         )
                     }
                 }
+                val away = { if (stepping.isShown) 1f - stepping.motion.depth.toFloat() else 0f }
                 Box(
                     Modifier
                         .layoutFrame(boardFrame)
@@ -1783,9 +1761,9 @@ fun RoomScreen(
                             cursorTint = cursorTint,
                             crossReference = if (bare) emptySet() else crossReference,
                             // Held back through the reveal breath so a passing vote reads "Checking…" first, then
-                            // the marks wash in ascending (U6, driven by washingChecks); shown as today otherwise.
+                            // the marks wash in ascending (U6); shown as today otherwise.
                             checkedWrong = if (revealingBreath) emptySet() else visibleCheckMarks,
-                            washingChecks = washingChecks,
+                            washingChecks = isWashing,
                             flashes = flashes,
                             reduceMotion = reduceMotion,
                             gridContentDescription = gridA11yLabel,
@@ -1803,15 +1781,17 @@ fun RoomScreen(
                             duck = duck,
                             flareFrame = { flareFrame.value },
                             salience = salience,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxSize(),
+                            fillsFrame = true,
                             onCamera = { gridCamera = it },
                             whole = stepping.isShown,
+                            away = away,
                             light = { stepping.light },
                             yields = { stepping.isOpen || stepping.motion.isHeld },
                             // A tap moves the cursor, writing an open rebus entry first (R13); a tap on the
                             // composing square keeps its value to add to (R18).
                             onCellTap = { cell ->
-                                asks?.act()
+                                actInRoom()
                                 if (!bare) SolveKeys.tap(env(), keyMode(), cell)?.let { applyStep(it) }
                             },
                             // A press held on a square opens the menu of its clue (ASKING.md A1).
@@ -1820,21 +1800,21 @@ fun RoomScreen(
                             // SelectionModel.swipe): along the solving axis is next/prev word, across it toggles.
                             // A move, so an open rebus entry writes first (R13).
                             onSwipe = { intent ->
-                                asks?.act()
+                                actInRoom()
                                 if (!bare) moveAway { InputActions.swipe(it, intent) }
                             },
                         )
-                        // The sticker overlay ABOVE the grid, sized to it (same fillMaxWidth + aspectRatio, so
-                        // one module edge governs both): reactions render at their cell as native emoji. It
-                        // never hit-tests, so grid taps pass through untouched.
+                        // The sticker overlay ABOVE the grid, sized to it, on the camera it is drawn with, and cut
+                        // off where it is: reactions render at their cell as native emoji. It never hit-tests, so
+                        // grid taps pass through untouched.
                         ReactionStickerLayer(
                             stickers = stickers,
                             geometry = geometry,
-                            camera = gridCamera,
+                            camera = place.camera(gridCamera),
                             reduceMotion = reduceMotion,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(geometry.cols.toFloat() / geometry.rows)
+                                .fillMaxSize()
+                                .throughBoardWindow(geometry, camera = { gridCamera }, away = away)
                                 // Stickers step back with the board while it ducks (FLARE.md F9) and while it
                                 // makes room for a linked clue (SALIENCE.md Y6); the deeper wins (Y17).
                                 .graphicsLayer { alpha = minOf(BoardDuck.treatment(flareFrame.value.depth), salience.stickers) },
@@ -1846,7 +1826,7 @@ fun RoomScreen(
                                 geometry = geometry,
                                 ground = ground,
                                 camera = gridCamera,
-                                modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                                modifier = Modifier.fillMaxSize().throughBoardWindow(geometry, camera = { gridCamera }, away = away),
                             )
                         }
                         // Reconnecting (and the pre-welcome connecting state) dims the board (DESIGN.md §8;
@@ -1860,19 +1840,6 @@ fun RoomScreen(
                                     .matchParentSize()
                                     .background(ground.tokens.canvas.toColor().copy(alpha = RoomWeather.boardDimOpacity.toFloat())),
                             )
-                        }
-                        // The pass's condensed voice (U6): the card has yielded the board to the wash, so the count
-                        // rides a small capsule just above the clue bar (the board is the star; this is the caption).
-                        // "Checking…" holds through the breath and the wash, then "{n} to fix" lands last (the
-                        // resolutionLine timing). A fail/lapse never lands here (its card carries the calm line).
-                        (voteResolution as? VoteResolution.Passed)?.let { passed ->
-                            CheckVoteBenchModel.resolutionLine(passed, voteNowMs, reduceMotion)?.let { line ->
-                                CheckVoteStatusCapsule(
-                                    text = line,
-                                    ground = ground,
-                                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
-                                )
-                            }
                         }
                         // The rebus lens (R6 to R9, R25 to R28), beside its square on the grid's camera,
                         // over everything the board carries. Read after the board (R27).
@@ -1889,20 +1856,23 @@ fun RoomScreen(
                             reduceMotion = reduceMotion,
                             onKeep = { rebus = SolveKeys.keep(keyMode()).rebus },
                             onDone = { latestPerformKey.value(HardwareKeyAction.Deck(DeckKey.Rebus)) },
-                            modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                            modifier = Modifier.fillMaxSize(),
                         )
                         AskMenuOnBoard(
                             askMenu, geometry, gridCamera, ground, avatars, reduceMotion, onChoose = ::chooseFromMenu, onDismiss = { askMenu = null },
-                            modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                            modifier = Modifier.fillMaxSize(),
                         )
                 }
+                val askedSmall = asks?.line?.takeIf { ongoing && !it.isWhole && shownFlare == null && pickedMember == null && !clueBar.isSaying }
+                // The clue bar, short of a vote's small pair of keys at its end.
+                val lineSlot = solveLayout.clueSlot.let { it.copy(right = it.right - clueBar.pair.value) }
                 if (!bare) ClueSlot(
                     layout = solveLayout,
                     clue = activeClue,
                     ground = ground,
                     maxClueNumber = maxClueNumber,
                     modifier = Modifier.layoutFrame(solveLayout.clueSlot).graphicsLayer { alpha = arrival.value }
-                        .then(if (pickedMember != null) Modifier.clearAndSetSemantics {} else Modifier),
+                        .then(if (pickedMember != null || clueBar.isSaying) Modifier.clearAndSetSemantics {} else Modifier),
                     // The clue keeps its slot while a rebus entry composes (R8); Rebus is an action on it (R27).
                     accessibilityActions = rebusActions + askActions,
                     acrossRows = ClueBrowser.marked(acrossRows, askMarks),
@@ -1919,9 +1889,14 @@ fun RoomScreen(
                     },
                     onDismissAsk = { row -> askClues.at(row.firstCell, row.isAcross)?.let { asks?.dismiss(it.named) } },
                     // It keeps its end of the bar while the list is up, so that the clue's words stay where they are.
-                    asked = asks?.line?.takeIf { ongoing && !it.isWhole && shownFlare == null && pickedMember == null }?.let { line ->
-                        line.showing?.let { AskTile(it, line.more, asks::openLine) }
+                    asked = askedSmall?.let { line ->
+                        line.showing?.let { AskTile(it, line.more, asks!!::openLine) }
                     },
+                    isSaying = clueBar.isSaying,
+                    small = clueBar.tile,
+                    pair = clueBar.pair,
+                    places = roomNotices.places,
+                    gameId = roomNotices.gameId,
                 )
                 // A menu asked for by name opens from the clue slot.
                 Box(Modifier.layoutFrame(solveLayout.clueSlot)) {
@@ -1930,7 +1905,7 @@ fun RoomScreen(
                 // Whoever is pressed round the board, in the clue's place.
                 AnimatedContent(
                     pickedMember?.userId,
-                    Modifier.layoutFrame(solveLayout.clueSlot),
+                    Modifier.layoutFrame(lineSlot),
                     transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) },
                     label = "",
                 ) { id ->
@@ -1942,6 +1917,17 @@ fun RoomScreen(
                         joinIn = if (isSelf && person.isSpectator) onJoinIn else null,
                     )
                 }
+                // What the room has to say, in the bar. Whoever is pressed round the board has the words before it.
+                LaunchedEffect(pickedMember != null) { if (pickedMember != null) goOnFromMessage() }
+                val isAside = pickedMember != null && clueBar.isSmall
+                if (!bare) ClueBarSays(
+                    roomNotices.places, roomNotices.gameId, clueBar, solveLayout.slotType, ground, avatars,
+                    end = askedSmall?.showing?.let { AskTile(it, askedSmall.more) {}.width(solveLayout.slotType) + AskTile.GAP } ?: 0.dp,
+                    onAsk = { person, called -> asks?.let { relayScope.launch { it.ask(person, called.clue.named) } } },
+                    modifier = Modifier.layoutFrame(lineSlot).then(if (isAside) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier)
+                        // Read right after the clue.
+                        .semantics { isTraversalGroup = true; traversalIndex = 1f },
+                )
                 // The instrument: the letter rows (or what stands in their frame) and the verb row, one
                 // object that rises together. A terminal status or a seat change crossfades the letter
                 // rows' frame while the reaction key stands.
@@ -1953,6 +1939,7 @@ fun RoomScreen(
                 if (!bare) Box(
                     Modifier
                         .fillMaxSize()
+                        .lettersAway(keyTurn, reduceMotion)
                         .graphicsLayer { translationY = (1f - arrival.value) * solveLayout.deckRise * density }
                         // The instrument reads after the clue slot and the line that says someone is here
                         // (FLARE.md F18), its keys in their own order.
@@ -1978,7 +1965,7 @@ fun RoomScreen(
                                 // The spectator edge (iOS watchingZone): the Watching line and Join in stand in
                                 // the letter rows' frame.
                                 DeckState.WATCHING -> Box(Modifier.layoutFrame(solveLayout.letterDeck), contentAlignment = Alignment.Center) {
-                                    WatchingZone(ground, onJoinIn)
+                                    WatchingZone(ground, roomNotices, onJoinIn)
                                 }
                                 // A host-ended room's one quiet line where the letters stood.
                                 DeckState.ENDED -> Box(Modifier.layoutFrame(solveLayout.letterDeck), contentAlignment = Alignment.Center) {
@@ -1998,9 +1985,8 @@ fun RoomScreen(
                             fan = next
                         },
                         onFire = { fireReaction(it) },
-                        // The key stands under the vote card's scrim and takes no touch; before the first
-                        // welcome there is no cursor to aim at.
-                        enabled = render.sync != SyncState.CONNECTING && !(render.showVoteBench && !voteCardDismissed),
+                        // Before the first welcome there is no cursor to aim at.
+                        enabled = render.sync != SyncState.CONNECTING,
                         showsVerbKeys = deckState == DeckState.KEYS,
                         isAcross = selection.isAcross,
                         pencilOn = pencilMode,
@@ -2011,6 +1997,17 @@ fun RoomScreen(
                         call = callKey,
                     )
                 }
+                // A check vote: two keys where the letters are, or a small pair in the clue bar.
+                if (!bare) VoteLayer(
+                    voteKeys, keyTurn, clueBar, solveLayout, ground, avatars, render.checkVote, voteAct, render.selfUserId,
+                    isBusy = rebus != null || clueListOpen || fan.isOpen || factsOpen || rosterOpen || askMenu != null, reduceMotion = reduceMotion,
+                    // Whoever has voted and gone is still somebody who voted.
+                    member = { id ->
+                        members.firstOrNull { it.userId == id }?.copy(connected = true)
+                            ?: RosterMember(id, "", wireColor = "", avatarUrl = null, isHost = false, isSpectator = false, connected = true, cursor = null)
+                    },
+                    announce = ::announceVote, onTurn = { deckRepeat.cancel() },
+                )
             }
         }
       }
@@ -2025,66 +2022,11 @@ fun RoomScreen(
               modifier = Modifier.matchParentSize(),
           )
       }
-      // The check-vote card (PROTOCOL.md §10, D32; Wave 15.12): the vote's venue, a native centered
-      // BLOCKING card over its scrim (the room's own material, one modal shadow), mounted as the room's
-      // top overlay so nothing reaches the deck or grid beneath it. A viewer without a castable ballot
-      // may put it away and return to the board; a fail/lapse re-presents the calm line for its recess.
-      // Solo is suppressed (showVoteBench is false for a solo electorate). The pass speaks through the
-      // status capsule above the clue bar, not here.
-      if (render.showVoteBench || voteResolution is VoteResolution.Ended) {
-          CheckVoteCardLayer(
-              vote = render.checkVote?.takeIf { render.showVoteBench },
-              resolution = voteResolution,
-              dismissed = voteCardDismissed,
-              selfUserId = render.selfUserId,
-              ground = ground,
-              reduceMotion = reduceMotion,
-              // Null for a departed/unknown elector; the model supplies the collective fallback copy
-              // (never a raw userId).
-              nameFor = { id -> render.participants.firstOrNull { it.userId == id }?.displayName },
-              wireColorFor = { id -> render.participants.firstOrNull { it.userId == id }?.color },
-              avatarFor = { id -> render.participants.firstOrNull { it.userId == id }?.avatarUrl },
-              avatars = avatars,
-              // The verbs settle disabled while a ballot is in flight: no doomed second ballot.
-              ballotPending = render.pendingVoteCommandId != null,
-              // Casting a ballot is the elector's exit (owner ruling): the card withdraws with the ballot
-              // on the wire; the resolution re-presents when the room answers.
-              onApprove = { store.castCheckVote(approve = true); haptics.play(SolveHaptic.VOTE_BALLOT); voteCardDismissed = true },
-              onKeepSolving = { store.castCheckVote(approve = false); haptics.play(SolveHaptic.VOTE_BALLOT); voteCardDismissed = true },
-              onDismiss = { voteCardDismissed = true },
-              modifier = Modifier.matchParentSize(),
-          )
-      }
-      // The room's notice (RoomNotice; twin of iOS RoomNoticeLayer): the status capsule just under the
-      // room bar, where the action that failed came from, fading in and out. It takes no touch, so the
-      // board beneath stays live; TalkBack hears the line through the announcer above. A held invite
-      // stands over it, since the invite has a button and must not move under a finger.
-      Column(
-          modifier = Modifier
-              .align(Alignment.TopCenter)
-              .padding(top = with(LocalDensity.current) { roomBarHeight.toDp() }),
-          horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-          AnimatedVisibility(visible = onHeldInvite != null, enter = fadeIn(), exit = fadeOut()) {
-              HeldInviteBar(onJoin = { onHeldInvite?.invoke() })
-          }
-          AnimatedVisibility(
-              visible = notice != null,
-              enter = fadeIn(),
-              exit = fadeOut(),
-              modifier = Modifier.padding(top = 8.dp).padding(horizontal = 24.dp),
-          ) {
-              val called = (notice?.notice ?: lastNotice)?.called
-              if (called == null) {
-                  CheckVoteStatusCapsule(text = notice?.notice?.text ?: noticeLine, ground = ground)
-              } else {
-                  CalledLine(noticeLine, called, ground, avatars, onHeld = roomNotices::hold, onAsk = { person ->
-                      roomNotices.dismiss()
-                      asks?.let { relayScope.launch { it.ask(person, called.clue.named) } }
-                  })
-              }
-          }
-      }
+      // A finished room, and one nobody has said is not, have no clue bar: what the room has to say is on paper under the
+      // room's own bar.
+      if (finished || bare) RoomSays(
+          roomNotices, Modifier.align(Alignment.TopCenter).padding(top = with(LocalDensity.current) { roomBarHeight.toDp() }),
+      )
       // After the back chevron and the count beside it, so the way out of the room never leaves.
       val waiting = LocalCrewsWaiting.current
       val lineStart = FLARE_LINE_START.dp + if (waiting == 0) 0.dp else with(LocalDensity.current) { 10.sp.toDp() * "$waiting".length }
@@ -2151,10 +2093,9 @@ fun RoomScreen(
     }
 }
 
-/** Where the room draws its board, in dp of the solve area: the grid is as wide as its frame and stands in the middle
- *  of it, and [fit] has the whole of it there. */
+/** Where the room draws its board, in dp of the solve area: the grid has the whole of its frame, and [fit] is the
+ *  camera it stands at there until somebody moves it. */
 private class BoardPlace(
-    val frame: androidx.compose.ui.geometry.Rect,
     /** The grid's corner. */
     val at: Offset,
     val fit: GridCamera,
@@ -2168,12 +2109,11 @@ private class BoardPlace(
 
     companion object {
         fun of(frame: androidx.compose.ui.geometry.Rect, layout: SolveLayout, geometry: GridGeometry): BoardPlace {
-            val tall = frame.width * geometry.rows / geometry.cols
-            val at = Offset(frame.left, frame.center.y - tall / 2)
-            val fit = GridCamera.initial(frame.width, tall, geometry.rows, geometry.cols)
+            val at = frame.topLeft
+            val fit = GridCamera.initial(frame.width, frame.height, geometry.rows, geometry.cols)
             val unit = GridModule.UNIT * fit.scale
             return BoardPlace(
-                frame, at, fit,
+                at, fit,
                 androidx.compose.ui.geometry.Rect(
                     at + Offset(fit.offsetX, fit.offsetY), androidx.compose.ui.geometry.Size(geometry.cols * unit, geometry.rows * unit),
                 ),
@@ -2189,15 +2129,16 @@ private fun GraphicsLayerScope.standsBack(stepping: AroundModel, place: BoardPla
     if (!stepping.isShown || back == null) return
     val motion = stepping.motion
     val layer = AroundLayer.of(place.camera(moved), place.at, back, motion.depth.toFloat(), cols)
-    // The grid's corner is not the frame's where the frame is wider or shorter than the grid.
-    val inset = place.at - place.frame.topLeft
     transformOrigin = TransformOrigin(0f, 0f)
     scaleX = layer.scale
     scaleY = layer.scale
-    translationX = (layer.x + inset.x * (1 - layer.scale)) * density
-    translationY = (layer.y + inset.y * (1 - layer.scale)) * density
+    translationX = layer.x * density
+    translationY = layer.y * density
     alpha *= motion.opacity.toFloat()
 }
+
+/** How long "Checking" stands for marks that do not come. */
+private const val PASS_WAITS_MS = 5_000L
 
 /** The room bar's back chevron and its gap (RoomBar): the line that says someone is here starts after
  *  them, so the way out of the room never leaves. */
@@ -2208,7 +2149,7 @@ private const val FLARE_LINE_START: Float = 12f + 28f + 6f
  *  (changeRole spectator -> solver, the only server-supported transition, PROTOCOL.md §12); the words
  *  are plain (ID-5). Sits where the deck would, so the room's shape holds when the seat changes. */
 @Composable
-private fun WatchingZone(ground: GridGround, onJoinIn: () -> Unit) {
+private fun WatchingZone(ground: GridGround, notices: RoomNoticeModel, onJoinIn: () -> Unit) {
     val tokens = ground.tokens
     Column(
         modifier = Modifier
@@ -2225,7 +2166,7 @@ private fun WatchingZone(ground: GridGround, onJoinIn: () -> Unit) {
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
         )
-        Surface(
+        Says(notices.places, Place.JoinIn(notices.gameId), Modifier.fillMaxWidth()) { Surface(
             color = tokens.cell.toColor(),
             contentColor = tokens.ink.toColor(),
             shape = RoundedCornerShape(23.dp),
@@ -2241,7 +2182,7 @@ private fun WatchingZone(ground: GridGround, onJoinIn: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
             )
-        }
+        } }
     }
 }
 

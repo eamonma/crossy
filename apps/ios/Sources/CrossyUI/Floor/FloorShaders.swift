@@ -687,9 +687,11 @@ enum FloorShaders {
         }
         c = shone(page, c, eye, v, n);
         if (page.mark.w > 0 && !isFoot) {
-            // The lamp itself, large and soft, on the top of it; and the light that went in there comes out at its edge.
+            // The lamp itself, large and soft, on the top of it; and what went in there gathers toward its edge, softly: a line
+            // there was a ring round it.
             float3 lamp = page.sky.xyz + page.sunColour.xyz; float3 r = reflect(eye, turned(page.turn, n));
-            c += lamp * page.mark.w * (smoothstep(0.90, 0.985, dot(r, page.sun.xyz)) * 0.09 + (part > 1.5 ? mix(0.55, 1.5, page.sun.w) : 0.0));
+            c += lamp * page.mark.w * (smoothstep(0.90, 0.985, dot(r, page.sun.xyz)) * 0.09
+                + pow(smoothstep(0.40, 1.0, length(spot.xy)), 3.2) * step(WALL - 0.05, spot.z) * mix(0.03, 0.55, page.sun.w));
         }
         if (isFoot) {
             // It is ground to a narrow slope all round.

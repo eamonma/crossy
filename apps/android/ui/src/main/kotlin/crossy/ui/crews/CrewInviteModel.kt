@@ -15,6 +15,8 @@ import crossy.crews.crewsToInvite
 import crossy.protocol.CrewAndPuzzle
 import crossy.protocol.CrewBrief
 import crossy.protocol.RoomCrew
+import crossy.ui.RoomNotice
+import crossy.ui.RoomNoticeModel
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -62,8 +64,8 @@ class CrewInviteModel internal constructor(
     private val people: () -> List<RoomPerson>,
     /** Solved or closed: there is nothing to invite anybody to. */
     private val isOver: () -> Boolean,
-    /** What came of a press, where the sheet is not there to say so. */
-    private val sayInRoom: (String) -> Unit,
+    /** The room's own place, which says what came of a press, and has the Undo, where the sheet is not there to. */
+    private val notice: RoomNoticeModel,
 ) {
     private sealed interface Press {
         data object None : Press
@@ -99,7 +101,7 @@ class CrewInviteModel internal constructor(
     private var hasLeft = false
 
     /** What came of a press while the app was behind another. */
-    private var owed: String? = null
+    private var owed: Pair<String, Boolean>? = null
 
     // MARK: What the sheet shows
 
@@ -141,6 +143,7 @@ class CrewInviteModel internal constructor(
     /** The sheet is up: somebody else may have invited a crew. */
     internal fun opened() {
         isOpen = true
+        notice.unkeep()
         if (!crews.isOn) return
         scope.launch { crews.reload() }
         scope.launch { read() }
@@ -151,6 +154,11 @@ class CrewInviteModel internal constructor(
         isOpen = false
         note = null
         hold(false)
+        // The room says it from here, for the time that is left to undo it, and while the server is hearing.
+        val going = (press as? Press.Held)?.crew ?: (press as? Press.Sending)?.crew ?: return
+        if (hasLeft) return
+        notice.keep(CrewWords.inviting(going, you), onHeld = ::hold, onAway = ::send, onUndo = ::undo)
+        if (press is Press.Sending) notice.keepTooLate()
     }
 
     // MARK: The press
@@ -166,6 +174,7 @@ class CrewInviteModel internal constructor(
         if (press !is Press.Held) return
         clock?.cancel()
         press = Press.None
+        notice.unkeep()
     }
 
     /** A finger or the focus came onto the row, or went. The time does not run out under it. */
@@ -186,7 +195,7 @@ class CrewInviteModel internal constructor(
     fun inFront(isInFront: Boolean) {
         isBehind = !isInFront
         if (!isInFront) return send()
-        owed?.let(sayInRoom)
+        owed?.let { (sentence, isFailure) -> notice.post(RoomNotice.ofCrews(sentence, isFailure)) }
         owed = null
     }
 
@@ -194,6 +203,7 @@ class CrewInviteModel internal constructor(
     fun left() {
         hasLeft = true
         send()
+        notice.unkeep()
     }
 
     private fun startClock() {
@@ -207,6 +217,7 @@ class CrewInviteModel internal constructor(
         val held = press as? Press.Held ?: return
         if (isOver()) return undo()
         press = Press.Sending(held.crew)
+        notice.keepTooLate()
         crews.farewell { took(crews.port.inviteCrew(puzzle.gameId, held.crew.crewId), held.crew) }
         clock?.cancel()
     }
@@ -217,6 +228,7 @@ class CrewInviteModel internal constructor(
             is CrewsAnswer.Failed -> PuzzleJoin.Failed
         }
         turn += 1
+        notice.unkeep()
         when (join) {
             is PuzzleJoin.Joined -> {
                 has(join.crew, isFirst = false)
@@ -230,7 +242,7 @@ class CrewInviteModel internal constructor(
                 press = Press.None
                 val why = CrewWords.notInvited((answer as? CrewsAnswer.Failed)?.failure, meant, you)
                 note = why.takeIf { isOpen }
-                tell(why)
+                tell(why, isFailure = true)
                 // Another crew may have it.
                 if (!hasLeft) scope.launch { read() }
             }
@@ -244,12 +256,12 @@ class CrewInviteModel internal constructor(
     }
 
     /** Where the sheet is not there to say it. */
-    private fun tell(sentence: String) {
+    private fun tell(sentence: String, isFailure: Boolean = false) {
         when {
-            hasLeft -> crews.sayInFront(sentence)
+            hasLeft -> crews.sayInFront(sentence, isFailure = isFailure)
             isOpen -> Unit
-            isBehind -> owed = sentence
-            else -> sayInRoom(sentence)
+            isBehind -> owed = sentence to isFailure
+            else -> notice.post(RoomNotice.ofCrews(sentence, isFailure))
         }
     }
 
@@ -270,6 +282,7 @@ class CrewInviteModel internal constructor(
             // Somebody else has invited a crew under the reader's hand, so there is nothing to send.
             clock?.cancel()
             press = Press.Done(next.crewId, isFirst = next.crewId != held.crew.crewId)
+            notice.unkeep()
         }
         crew = next
     }
@@ -297,7 +310,7 @@ class CrewInviteModel internal constructor(
             }
             val sentence = CrewWords.out(puzzle.name, failure)
             note = sentence.takeIf { isOpen }
-            tell(sentence)
+            tell(sentence, isFailure = failure != null)
             crews.reload()
         }
     }

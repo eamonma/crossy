@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import crossy.crews.InvitationToast
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Says
 import crossy.ui.rememberReduceMotion
 import crossy.ui.toColor
 
@@ -58,7 +60,12 @@ fun CrewBanner(crews: CrewsModel, modifier: Modifier = Modifier) {
             shape = CrewPaper, color = CrewColors.bubble(ground), shadowElevation = 6.dp,
         ) {
             // The page behind the banner has the words at any size, on Rooms.
-            CappedText(1.6f) { BannerRow(shown, crews) }
+            CappedText(1.6f) {
+                val one = shown as? InvitationToast.One
+                // What came of its press is said on it.
+                if (one == null) BannerRow(shown, crews)
+                else Says(crews.places, Place.Invitation(one.id), Modifier.fillMaxWidth()) { BannerRow(shown, crews) }
+            }
         }
     }
 }

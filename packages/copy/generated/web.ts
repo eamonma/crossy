@@ -2607,7 +2607,7 @@ export const crews = {
     left: (args: { crew: string }): string => "You left " + args.crew + ".",
     /**
      * You're still in {crew}.
-     * Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS only a screen reader says it, since the crew is back on the page.
+     * Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. On iOS and Android only a screen reader says it, since the crew is back on the page.
      */
     stayed: (args: { crew: string }): string => "You’re still in " + args.crew + ".",
     /**
@@ -2637,7 +2637,7 @@ export const crews = {
     newLink: "Crew link replaced.",
     /**
      * Moved below your rooms. Nobody is notified.
-     * Note: Toast after Not now, with Undo for six seconds.
+     * Note: Toast after Not now, with Undo for six seconds, and for eight on iOS and Android, where the invitation itself says it.
      */
     passed: "Moved below your rooms. Nobody is notified.",
     /**
@@ -6628,7 +6628,7 @@ export const room = {
     copy: "Copy",
     /**
      * Copied
-     * Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room says it for a moment after Copy link in the share menu, in the clue bar on iOS and under the room's bar on Android.
+     * Note: Takes the place of Copy for about two seconds after the link or code was copied. On iOS, and on Android before version 13 (later versions show their own), the room says it for a moment after Copy link in the share menu, in the clue bar.
      */
     copied: "Copied",
     /**
@@ -6764,7 +6764,7 @@ export const room = {
       working: "Removing…",
       /**
        * Couldn't remove them. Try again.
-       * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
+       * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room says it for a few seconds, in the clue bar, and a screen reader reads it out.
        */
       failed: "Couldn’t remove them. Try again.",
     },
@@ -6978,7 +6978,7 @@ export const room = {
     working: "Ending…",
     /**
      * Couldn't end the game. Try again.
-     * Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room says it for a few seconds, in the clue bar on iOS and under the room's bar on Android, and a screen reader reads it out.
+     * Note: Shown in the room's actions when ending the game failed. On iOS and Android the facts sheet has closed by then, so the room says it for a few seconds, in the clue bar, and a screen reader reads it out.
      */
     failed: "Couldn’t end the game. Try again.",
   },
@@ -8013,43 +8013,23 @@ export const share = {
      */
     action: "Share card",
     /**
-     * Active time
-     * Note: Label over the time the room spent solving, with long breaks between sittings left out, on the card. The panel's narrower cell says Time (analysis.stats.time). Shown in capitals in one of three equal cells, about 15 characters wide.
+     * Preparing…
+     * Note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
      */
-    time: "Active time",
+    preparing: "Preparing…",
     /**
-     * Sittings
-     * Note: Label over how many sittings, on the card of a game one person solved alone, in place of Solvers. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals in one of three equal cells, about 15 characters wide.
+     * Open share sheet
+     * Note: Takes the place of Share card when the image took so long that the browser wants another press before it opens the share sheet. The image is ready, and pressing opens the sheet at once.
      */
-    sittings: "Sittings",
+    openSheet: "Open share sheet",
     /**
-     * First square
-     * Note: Label at the left end of a color ramp on the card of a solo game, where squares run pale (solved first) to gold (solved last). Shown in capitals in about 12 characters of room; keep it short.
+     * Couldn't create card
+     * Note: Takes the place of Share card for about three seconds when the image could not be made or fetched. Then the button reads Share card again and can be pressed. Keep it short; the phones say share.card.failed.
      */
-    firstSquare: "First square",
-    /**
-     * Last square
-     * Note: Label at the right end of the same ramp, the gold end. Shown in capitals in about 12 characters of room; keep it short.
-     */
-    lastSquare: "Last square",
-    /**
-     * Solved by
-     * Note: Heading over the card's credits, each solver's name with the title they earned. Shown in capitals.
-     */
-    solvedBy: "Solved by",
-    /**
-     * by {author} · {cols}×{rows}
-     * Note: Line under the puzzle's title on the card. author is the puzzle's author, already cut to fit (38 characters on the tall card, 28 on the link preview). cols and rows are the grid's size in squares; × reads "by". The whole line has about 50 characters of room.
-     */
-    byline: (args: { author: string; cols: number; rows: number }): string => "by " + args.author + " · " + integer.format(args.cols) + "×" + integer.format(args.rows),
-    /**
-     * {cols}×{rows}
-     * Note: The grid's size, in place of the line under the title when the puzzle's author is unknown. × reads "by".
-     */
-    size: (args: { cols: number; rows: number }): string => integer.format(args.cols) + "×" + integer.format(args.rows),
+    notMade: "Couldn’t create card",
     /**
      * {cols} × {rows} crossword
-     * Note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by". About 22 characters of room on the link preview.
+     * Note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by".
      */
     untitled: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
   },

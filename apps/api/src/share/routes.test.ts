@@ -22,14 +22,11 @@ import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
 import { Copy } from "@crossy/copy/server";
 import { SLOT_COUNT, assignRoomSlots, preferredSlot } from "@crossy/protocol";
-import { completionCardSvg } from "@crossy/share-card";
 import { buildApp } from "../app";
 import { createDb } from "../db/client";
 import type { ApiEnv, AppDeps } from "../context";
 import { assembleShareCard } from "./cardData";
-import { CARD_WORDS } from "./cardWords";
-import { IDENTITY_ROSTER } from "./identityRoster";
-import { LOOP_SECONDS } from "./shell";
+import type { Asked } from "./record/solve";
 import { SHARE_TOKEN_PATTERN } from "./token";
 
 const POSTGRES_IMAGE = "postgres:16-alpine";
@@ -55,6 +52,8 @@ let adminPool: Pool;
 let auth: FakeAuthProvider;
 let app: Hono<ApiEnv>;
 let deps: AppDeps;
+/** What was asked of the painter. The pictures themselves are record/draw.test.ts's, and one here is a real one. */
+const asked: Asked[] = [];
 
 function bearer(token: string): Record<string, string> {
   return {
@@ -74,9 +73,9 @@ async function post(
   });
 }
 /** An unauthenticated GET on the public share host (so the invite-host `/s/*` forward is exercised
- * against the same host the links point at). */
+ * against the same host the links point at). By `http`, as it reaches this service once TLS has ended in front of it. */
 async function getPublic(path: string): Promise<Response> {
-  return app.request(`https://${INVITE_HOST}${path}`, { method: "GET" });
+  return app.request(`http://${INVITE_HOST}${path}`, { method: "GET" });
 }
 
 async function ingestFixture(token: string): Promise<string> {
@@ -170,6 +169,12 @@ beforeAll(async () => {
     sessionWsBase: SESSION_WS_BASE,
     inviteHost: INVITE_HOST,
     webOrigin: WEB_ORIGIN,
+    painter: {
+      paint: (one) => {
+        asked.push(one);
+        return Promise.resolve(new Uint8Array([137, 80, 78, 71]));
+      },
+    },
   };
   app = buildApp(deps);
 }, BOOT_TIMEOUT_MS);
@@ -184,10 +189,15 @@ describe("POST /games/{id}/share gates and idempotent mint (SHARE.md S2; INV-7)"
     const { gameId, hostToken } = await completedGame();
     const res = await post(`/games/${gameId}/share`, hostToken, {});
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { shareUrl: string; token: string };
+    const body = (await res.json()) as Record<
+      "shareUrl" | "token" | "cardUrl",
+      string
+    >;
     expect(SHARE_TOKEN_PATTERN.test(body.token)).toBe(true);
     // The public origin follows how invite links build theirs (INVITE_HOST), path /s/{token}.
     expect(body.shareUrl).toBe(`https://${INVITE_HOST}/s/${body.token}`);
+    // Where its pictures are, for whoever sends one on. The number changes when they are drawn another way.
+    expect(body.cardUrl).toBe(`${body.shareUrl}/card.png?v=2`);
   });
 
   it("is idempotent: a re-POST returns the same active token, one row per game (INV-7 single writer)", async () => {
@@ -244,17 +254,23 @@ describe("public GET /s/{token} shell + card (SHARE.md S2)", () => {
     expect(res.headers.get("content-type")).toContain("text/html");
     const html = await res.text();
     expect(html).toContain(`og:image`);
-    expect(html).toContain(`/s/${token}/card.png`);
+    // A page on https shows no picture that it names on http.
+    expect(html).toContain(`https://${INVITE_HOST}/s/${token}/card.png`);
+    expect(html).not.toContain("http://");
     expect(html).toContain(`content="1200"`);
     expect(html).toContain(`content="630"`);
   });
 
-  it("rasterizes the card PNG at 1200x630, long-cached", async () => {
+  it("draws the picture at 1200x630 in its own thread, long-cached", async () => {
     const { gameId, hostToken } = await completedGame();
     const { token } = (await (
       await post(`/games/${gameId}/share`, hostToken, {})
     ).json()) as { token: string };
-    const res = await getPublic(`/s/${token}/card.png`);
+    const without = { ...deps };
+    delete (without as { painter?: unknown }).painter;
+    const res = await buildApp(without).request(
+      `https://${INVITE_HOST}/s/${token}/card.png`,
+    );
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
     expect(res.headers.get("cache-control")).toContain("immutable");
@@ -312,12 +328,6 @@ describe("public GET /s/{token} shell + card (SHARE.md S2)", () => {
   });
 });
 
-/** The IHDR width/height of a PNG body (bytes 16..20 and 20..24), after the 8-byte signature. */
-function pngDims(png: Uint8Array): { width: number; height: number } {
-  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
-  return { width: view.getUint32(16), height: view.getUint32(20) };
-}
-
 describe("the card.png variant/ground params (SHARE.md; PROTOCOL.md §12)", () => {
   /** Mint a share token for a fresh two-solver completed game. */
   async function sharedGame(): Promise<string> {
@@ -328,44 +338,52 @@ describe("the card.png variant/ground params (SHARE.md; PROTOCOL.md §12)", () =
     return token;
   }
 
-  it("defaults a bare card.png to the og shape, unchanged: image/png, 1200x630, immutable (og:image bytes never move)", async () => {
+  it.each([
+    ["", "wide", false],
+    ["?variant=og", "wide", false],
+    // What a preview's address ends in: the number of the drawing, which nothing reads.
+    ["?v=2", "wide", false],
+    ["?variant=portrait", "tall", false],
+    ["?variant=portrait&ground=dark", "tall", true],
+    ["?variant=page&ground=light", "page", false],
+    ["?variant=page-tall&ground=dark", "pageTall", true],
+  ] as const)("%s asks for %s, dark %s", async (query, shape, dark) => {
     const token = await sharedGame();
-    const res = await getPublic(`/s/${token}/card.png`);
+    const res = await getPublic(`/s/${token}/card.png${query}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
-    expect(res.headers.get("cache-control")).toBe(
-      "public, max-age=31536000, immutable",
-    );
-    const png = new Uint8Array(await res.arrayBuffer());
-    expect(pngDims(png)).toEqual({ width: 1200, height: 630 });
+    expect(asked.at(-1)).toMatchObject({ shape, dark });
+    // The website may read it from wherever a copy was kept.
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
   });
 
-  it("serves variant=portrait as a PNG at the flagship dimensions 1080x1620, immutable (the native-client shape)", async () => {
+  it("asks whoever comes while too many are waiting to come back, and is not kept", async () => {
     const token = await sharedGame();
-    const res = await getPublic(`/s/${token}/card.png?variant=portrait`);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("content-type")).toBe("image/png");
-    expect(res.headers.get("cache-control")).toContain("immutable");
-    const png = new Uint8Array(await res.arrayBuffer());
-    expect([...png.subarray(0, 8)]).toEqual([
-      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-    ]);
-    expect(pngDims(png)).toEqual({ width: 1080, height: 1620 });
+    const busy = buildApp({
+      ...deps,
+      painter: { paint: () => Promise.resolve(null) },
+    });
+    const res = await busy.request(
+      `https://${INVITE_HOST}/s/${token}/card.png`,
+    );
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("5");
+    expect(res.headers.get("access-control-expose-headers")).toBe(
+      "retry-after",
+    );
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("renders ground=dark differently from the default light ground (the device-dark shape is a distinct render)", async () => {
+  it("is open to every origin even where the API's own rule names one, since one kept copy serves everybody", async () => {
     const token = await sharedGame();
-    const light = new Uint8Array(
-      await (
-        await getPublic(`/s/${token}/card.png?variant=portrait`)
-      ).arrayBuffer(),
-    );
-    const dark = new Uint8Array(
-      await (
-        await getPublic(`/s/${token}/card.png?variant=portrait&ground=dark`)
-      ).arrayBuffer(),
-    );
-    expect([...dark]).not.toEqual([...light]);
+    const listed = buildApp({ ...deps, corsOrigin: WEB_ORIGIN });
+    for (const headers of [{}, { origin: WEB_ORIGIN }]) {
+      const res = await listed.request(
+        `https://${INVITE_HOST}/s/${token}/card.png`,
+        { headers },
+      );
+      expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    }
   });
 
   it("carries the immutable cache posture on every variant/ground combination (a completed card never changes for any shape)", async () => {
@@ -391,7 +409,8 @@ describe("the card.png variant/ground params (SHARE.md; PROTOCOL.md §12)", () =
     // A valid token with a bad param must not become a valid-vs-invalid oracle: it dies exactly like
     // an unknown token, a plain 404, never confirming the token or naming the bad param.
     for (const query of [
-      "?variant=solo", // real builder variant, but not a whitelisted param value
+      "?variant=wide", // a shape's name in here, and no value of the parameter
+      "?variant=constructor",
       "?variant=square",
       "?ground=sepia",
       "?variant=portrait&ground=sepia",
@@ -408,85 +427,68 @@ describe("the card.png variant/ground params (SHARE.md; PROTOCOL.md §12)", () =
   });
 });
 
-/** The reveal moment (seconds into the loop) the shell emitted for a cell: its rect's reveal-group
- * class, then that group's keyframes first stop. */
-function revealSecondOf(html: string, cell: number): number {
-  const rect = new RegExp(
-    `<rect data-cell="${cell}" [^>]*class="rv (k\\d+)"/>`,
-  ).exec(html);
-  expect(rect, `cell ${cell} carries a reveal group`).not.toBeNull();
-  const frames = new RegExp(
-    `@keyframes ${rect![1]}\\{0%,([\\d.]+)%\\{opacity:0`,
-  ).exec(html);
-  expect(frames, `keyframes for ${rect![1]} exist`).not.toBeNull();
-  return (Number(frames![1]) / 100) * LOOP_SECONDS;
-}
-
-describe("the replay loop on the shell (SHARE.md S3; PROTOCOL.md §12)", () => {
-  it("animates only under no-preference motion, revealing cells in the solve's own order", async () => {
+describe("the page behind the link (SHARE.md; PROTOCOL.md section 12)", () => {
+  it("has everybody as text, and INV-6: no letter of the board and no script", async () => {
     const { gameId, hostToken } = await completedGame();
     const { token } = (await (
       await post(`/games/${gameId}/share`, hostToken, {})
     ).json()) as { token: string };
     const res = await getPublic(`/s/${token}`);
-    expect(res.status).toBe(200);
-    // The shell's cache posture is unchanged from S2.
     expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
     const html = await res.text();
-    // The whole animation lives inside the reduced-motion gate; nothing animates outside it.
-    const gate = html.indexOf("@media (prefers-reduced-motion: no-preference)");
-    expect(gate).toBeGreaterThan(-1);
-    expect(html.indexOf("@keyframes")).toBeGreaterThan(gate);
-    expect(html.slice(0, gate)).not.toContain("animation");
-    // The seeded solve went 0, 1, 2, 3 at distinct seconds: the emitted delays are strictly
-    // monotone in that order (parsed from the keyframes, not trusted from the input).
-    const seconds = [0, 1, 2, 3].map((cell) => revealSecondOf(html, cell));
-    for (let i = 1; i < seconds.length; i += 1) {
-      expect(seconds[i]!).toBeGreaterThan(seconds[i - 1]!);
-    }
-    // Both grounds ride the page: the light and dark boards, and the dark-scheme swap.
-    expect(html).toContain('class="g-light"');
-    expect(html).toContain('class="g-dark"');
-    expect(html).toContain("@media (prefers-color-scheme: dark)");
-  });
-
-  it("a solo solve's shell replays the gold ramp (SHARE.md solo rule)", async () => {
-    const hostId = randomUUID();
-    const hostToken = await auth.mintUpgraded({
-      sub: hostId,
-      userMetadata: { full_name: "Ada" },
-    });
-    const { gameId } = await createGame(hostToken);
-    await seedFill(gameId, hostId, 1, 0, "H");
-    await seedFill(gameId, hostId, 2, 1, "I");
-    await seedFill(gameId, hostId, 3, 2, "O");
-    await seedFill(gameId, hostId, 4, 3, "N");
-    await seedCompleted(gameId);
-    const { token } = (await (
-      await post(`/games/${gameId}/share`, hostToken, {})
-    ).json()) as { token: string };
-    const html = await (await getPublic(`/s/${token}`)).text();
-    // The last square lands on brand gold (#978365), the one place gold may live.
-    expect(html).toContain("#978365");
-    // And it still replays: the last-filled cell reveals after the first.
-    expect(revealSecondOf(html, 3)).toBeGreaterThan(revealSecondOf(html, 0));
-  });
-
-  it("INV-6: the shell's board is rects and timings only, never a text node (no letter can render)", async () => {
-    const { gameId, hostToken } = await completedGame();
-    const { token } = (await (
-      await post(`/games/${gameId}/share`, hostToken, {})
-    ).json()) as { token: string };
-    const html = await (await getPublic(`/s/${token}`)).text();
-    // The board SVGs carry no <text> element at all, and the page runs no script: the replay is
-    // cells, owners, and seconds, so nothing letter-shaped exists to leak.
-    expect(html).not.toContain("<text");
-    expect(html).not.toContain("<script");
+    const cameo = `<span class="was">${Copy.personality.cameo.name}</span>`;
+    for (const name of ["Ada", "Grace"])
+      expect(html).toContain(`dir="auto">${name}</span>${cameo}`);
+    expect(html).toContain("Two cameos solved this on Crossy.");
+    expect(html).not.toMatch(/<script|<text|<svg/);
   });
 });
 
-describe("the server card's words come from the catalog, end to end (copy-catalog.md §8)", () => {
-  it("assembles a card from the database whose words, untitled fallback and departed name are the server table's", async () => {
+/** Everything a picture and the page are made from, for a game. */
+const shared = async (gameId: string) =>
+  (await assembleShareCard(deps.db, gameId))!;
+
+describe("what is shared, from the database", () => {
+  it("INV-6: is who placed each square, in what order and where it is black, and no letter", async () => {
+    const { gameId } = await completedGame();
+    const { solve } = await shared(gameId);
+    expect(solve).toEqual({
+      title: Copy.share.card.untitled({ cols: 2, rows: 2 }),
+      facts: [
+        expect.stringMatching(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/),
+        "under 1 min",
+      ],
+      ...{ rows: 2, cols: 2, mask: ["..", ".."] },
+      people: [
+        expect.objectContaining({ name: "Ada" }),
+        expect.objectContaining({ name: "Grace" }),
+      ],
+      ...{ squares: [0, 0, 1, 1], order: [0, 1, 2, 3] },
+      instead: {
+        name: Copy.common.someone,
+        title: Copy.share.card.untitled({ cols: 2, rows: 2 }),
+      },
+    });
+    for (const letter of FIXTURE.grid)
+      expect(JSON.stringify(solve)).not.toContain(`"${letter}"`);
+  });
+
+  it("names nobody and says no time for a game with no log", async () => {
+    const hostToken = await auth.mintUpgraded({
+      sub: randomUUID(),
+      userMetadata: { full_name: "Ada" },
+    });
+    const { gameId } = await createGame(hostToken);
+    await seedCompleted(gameId);
+    const { solve, kinds } = await shared(gameId);
+    expect(solve).toMatchObject({
+      ...{ people: [], order: [], squares: [null, null, null, null] },
+      facts: [expect.any(String)],
+    });
+    expect(kinds).toEqual([]);
+  });
+
+  it("has whoever left the room since by the catalog's word for them, in nobody's colour", async () => {
     const hostId = randomUUID();
     const hostToken = await auth.mintUpgraded({
       sub: hostId,
@@ -513,33 +515,18 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
       [gameId, goneId],
     );
 
-    const assembly = await assembleShareCard(deps.db, gameId);
-    expect(assembly).not.toBeNull();
-    const { card } = assembly!;
-    // Every word is the server table's, and the og card the unfurl draws can be built from it.
-    expect(card.words).toBe(CARD_WORDS);
-    // The fixture puzzle and the room are both unnamed.
-    expect(card.puzzle.title).toBe(
-      Copy.share.card.untitled({ cols: 2, rows: 2 }),
-    );
-    expect(card.solvers.map((s) => s.name)).toContain(Copy.common.someone);
-    const { svg } = completionCardSvg(card, { ground: "light", variant: "og" });
-    expect(svg).toContain(Copy.share.card.solvers({ count: 2 }));
-    expect(svg).toContain(Copy.share.card.untitled({ cols: 2, rows: 2 }));
+    expect((await shared(gameId)).solve.people).toEqual([
+      expect.objectContaining({ name: "Ada", slot: expect.any(Number) }),
+      expect.objectContaining({ name: Copy.common.someone, slot: null }),
+    ]);
   });
 
   it("D37: paints a crew's people in the crew's colours, and a room of no crew as the hash rule does", async () => {
     const { gameId, hostId, joinerId } = await completedGame();
-    const colours = async (): Promise<Record<string, unknown>> => {
-      const { card } = (await assembleShareCard(deps.db, gameId))!;
-      return Object.fromEntries(
-        card.solvers.map((s) => [s.name, [s.colorLight, s.colorDark]]),
+    const colours = async (): Promise<Record<string, unknown>> =>
+      Object.fromEntries(
+        (await shared(gameId)).solve.people.map((p) => [p.name, p.slot]),
       );
-    };
-    const drawn = (slot: number): string[] => [
-      IDENTITY_ROSTER[slot]!.light,
-      IDENTITY_ROSTER[slot]!.dark,
-    ];
     const joined = await adminPool.query<{ user_id: string; joined_at: Date }>(
       "select user_id, joined_at from memberships where game_id = $1",
       [gameId],
@@ -551,8 +538,8 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
       })),
     );
     expect(await colours()).toEqual({
-      Ada: drawn(own.get(hostId)!),
-      Grace: drawn(own.get(joinerId)!),
+      Ada: own.get(hostId)!,
+      Grace: own.get(joinerId)!,
     });
 
     // Neither slot is the one the person's own hash asks for.
@@ -567,14 +554,14 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
     );
     // The room kept the colours it gave them (D40), so they are what is drawn until there are none.
     expect(await colours()).toEqual({
-      Ada: drawn(own.get(hostId)!),
-      Grace: drawn(own.get(joinerId)!),
+      Ada: own.get(hostId)!,
+      Grace: own.get(joinerId)!,
     });
     await adminPool.query(
       "update memberships set slot = null where game_id = $1",
       [gameId],
     );
-    expect(await colours()).toEqual({ Ada: drawn(ada), Grace: drawn(grace) });
+    expect(await colours()).toEqual({ Ada: ada, Grace: grace });
   });
 
   it("names a member with no display name from the catalog, never the wire's English placeholder (copy-catalog.md §8)", async () => {
@@ -585,34 +572,21 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
       "update users set display_name = null where user_id = $1",
       [joinerId],
     );
-    const assembly = await assembleShareCard(deps.db, gameId);
-    const names = assembly!.card.solvers.map((s) => s.name);
+    const names = (await shared(gameId)).solve.people.map((p) => p.name);
     expect([...names].sort()).toEqual(["Ada", Copy.common.someone].sort());
   });
 });
 
 describe("the card says what each person was like (PERSONALITIES.md; SHARE.md)", () => {
-  const credits = async (gameId: string): Promise<unknown[]> =>
-    (await assembleShareCard(deps.db, gameId))!.card.solvers.map((s) => [
-      s.name,
-      s.title,
-    ]);
-
   it("credits everyone in the order of their first square with the kept name alone, and no older title", async () => {
     const { gameId } = await completedGame();
     // Two squares each in one sitting: a cameo apiece.
-    const cameo = { label: Copy.personality.cameo.name };
-    expect(await credits(gameId)).toEqual([
-      ["Ada", cameo],
-      ["Grace", cameo],
+    const { solve, kinds } = await shared(gameId);
+    expect(solve.people.map((p) => [p.name, p.persona])).toEqual([
+      ["Ada", Copy.personality.cameo.name],
+      ["Grace", Copy.personality.cameo.name],
     ]);
-    const { card } = (await assembleShareCard(deps.db, gameId))!;
-    for (const variant of ["og", "portrait"] as const) {
-      const { svg } = completionCardSvg(card, { ground: "light", variant });
-      expect(svg).toContain(Copy.personality.cameo.name);
-      for (const old of Object.values(Copy.titles))
-        expect(svg).not.toContain(old.label);
-    }
+    expect(kinds).toEqual(["cameo.name", "cameo.name"]);
   });
 
   it("a link posted before personalities still opens, and its card says what the room says", async () => {

@@ -48,6 +48,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +87,12 @@ import crossy.protocol.Invitation
 import crossy.ui.SkeletonBlock
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.PlaceHeights
+import crossy.ui.inplace.PlacePicture
+import crossy.ui.inplace.PlaceTurned
+import crossy.ui.inplace.Places
+import crossy.ui.inplace.Says
 import crossy.ui.loadingRegion
 import crossy.ui.rememberReduceMotion
 import crossy.ui.toColor
@@ -110,35 +117,62 @@ private val CrewsModel.cards: List<CrewInvitation>
 fun CrewsSection(crews: CrewsOnRooms, modifier: Modifier = Modifier) {
     val model = crews.model
     if (!model.isOn) return
+    val places = model.places
     val scope = rememberCoroutineScope()
     val cards = model.cards
     val state = model.crews
+    // Where things stood and how tall they were, so that one that has gone says so where it was.
+    val heights = remember { PlaceHeights() }
+    val stood = remember { StoodIn() }
     // The card for someone in no crew has New crew on it, so the heading has none until the card goes.
     // Somebody with an invitation to answer has something better to read.
-    val showsCard = state is CrewsModel.Crews.Ready && state.crews.isEmpty() && !model.hidesCard && cards.isEmpty()
+    val showsCard = state is CrewsModel.Crews.Ready && state.crews.isEmpty() && !model.hidesCard && cards.isEmpty() && model.left.isEmpty() &&
+        stood.crews.none { places.stands(Place.Crew(it)) } && stood.cards.none { places.stands(Place.Invitation(it)) }
     val reduceMotion = rememberReduceMotion()
     Column(
         modifier.fillMaxWidth().then(if (reduceMotion) Modifier else Modifier.animateContentSize(crewSettle(false))),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CrewsHeading(showsNew = !showsCard, onNew = model::newCrew)
-        for (notice in model.notices) key(notice.id) { CrewNoticeCard(notice, model) }
+        val notices = Places.keeping(stood.notices, model.notices.map { it.id }) { Place.Notice(it) in places.said }
+        for (id in notices) key(id) {
+            val notice = model.notices.firstOrNull { it.id == id }
+            if (notice != null && Place.Notice(id) !in places.said) CrewNoticeCard(notice, model, heights.measured(Place.Notice(id)))
+            else PlaceTurned(places, Place.Notice(id), heights.of(Place.Notice(id), 100.dp), shape = CrewPaper)
+        }
+        val invitations = Places.keeping(stood.cards, cards.map { it.id }) { places.stands(Place.Invitation(it)) }
+        val only = invitations.singleOrNull()
         when {
-            cards.size == 1 -> CrewInvitationBubble(
-                cards[0], model,
-                // Only a crew the reader is in has a page to open.
-                onOpenCrew = cards[0].invitation.crew.crewId.takeIf { model.crew(it) != null }?.let { { crews.onOpenCrew(it) } },
-            )
-            cards.size > 1 -> CrewInvitationLines(cards, model)
+            only != null -> {
+                val row = cards.firstOrNull { it.id == only }
+                if (row != null && Place.Invitation(only) !in places.said) CrewInvitationBubble(
+                    row, model, heights.measured(Place.Invitation(only)),
+                    // Only a crew the reader is in has a page to open.
+                    onOpenCrew = row.invitation.crew.crewId.takeIf { model.crew(it) != null }?.let { { crews.onOpenCrew(it) } },
+                )
+                else PlaceTurned(places, Place.Invitation(only), heights.of(Place.Invitation(only), 128.dp), shape = CrewPaper)
+            }
+            invitations.size > 1 -> CrewInvitationLines(invitations, cards, model, heights)
+        }
+        SideEffect {
+            stood.notices = notices
+            stood.cards = invitations
         }
         when (state) {
             CrewsModel.Crews.Loading -> BlankCrews(model.blanks ?: 0)
             CrewsModel.Crews.Failed -> CouldNotLoad { scope.launch { model.reload() } }
             is CrewsModel.Crews.Ready ->
                 if (showsCard) NoCrewsCard(model::newCrew, model::hideCard)
-                else CrewPins(crews, speaking = cards.map { it.invitation.crew.crewId }.toSet())
+                else CrewPins(crews, speaking = cards.map { it.invitation.crew.crewId }.toSet(), stood, heights)
         }
     }
+}
+
+/** The order things stood in when they were last drawn. Only what is drawn next reads it. */
+private class StoodIn {
+    var notices = emptyList<String>()
+    var cards = emptyList<String>()
+    var crews = emptyList<String>()
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -192,12 +226,20 @@ private fun <T> CrewCells(items: List<T>, modifier: Modifier = Modifier, cell: @
 
 /** A crew with something to say stands beside what it says, and the rest stay pinned. */
 @Composable
-private fun CrewPins(crews: CrewsOnRooms, speaking: Set<String>) {
+private fun CrewPins(crews: CrewsOnRooms, speaking: Set<String>, stood: StoodIn, heights: PlaceHeights) {
     var showsAll by rememberSaveable { mutableStateOf(false) }
+    val places = crews.model.places
     val pinned = crews.model.known.filter { it.crewId !in speaking }
-    val visible = if (showsAll) pinned else pinned.take(SHOWN)
-    if (visible.isNotEmpty()) CrewCells(visible) { crew -> CrewPin(crew, crews) }
-    if (pinned.size > visible.size) CrewOtherButton(Copy.crews.all, isWide = false) { showsAll = true }
+    // One that was left on its own page is where its picture was.
+    val all = crews.model.withLeft.filter { it !in speaking }
+    val visible = Places.keeping(stood.crews, if (showsAll) all else all.take(SHOWN)) { places.stands(Place.Crew(it)) }
+    SideEffect { stood.crews = visible }
+    if (visible.isNotEmpty()) CrewCells(visible) { id ->
+        val crew = pinned.firstOrNull { it.crewId == id }
+        if (crew != null && Place.Crew(id) !in places.said) Box(heights.measured(Place.Crew(id))) { CrewPin(crew, crews) }
+        else PlacePicture(places, Place.Crew(id), heights.of(Place.Crew(id), 150.dp))
+    }
+    if (pinned.size > SHOWN && !showsAll) CrewOtherButton(Copy.crews.all, isWide = false) { showsAll = true }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -326,7 +368,7 @@ internal fun InvitationMarkPicture(row: CrewInvitation, you: String, size: Dp, m
 
 /** Words that come from a crew's picture, as a message does from a group's. */
 @Composable
-internal fun CrewInvitationBubble(row: CrewInvitation, crews: CrewsModel, onOpenCrew: (() -> Unit)? = null) {
+internal fun CrewInvitationBubble(row: CrewInvitation, crews: CrewsModel, modifier: Modifier = Modifier, onOpenCrew: (() -> Unit)? = null) {
     val ground = currentGround()
     val said = row.said(crews.you)
     val picture = @Composable {
@@ -351,13 +393,13 @@ internal fun CrewInvitationBubble(row: CrewInvitation, crews: CrewsModel, onOpen
         }
     }
     if (isLargeText()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             picture()
             words(Modifier.fillMaxWidth())
         }
     } else {
         Row(
-            Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             picture()
             Box(Modifier.weight(1f)) {
@@ -417,14 +459,17 @@ internal fun CrewJoinButton(row: CrewInvitation, crews: CrewsModel, title: Strin
 // MARK: - Several
 
 @Composable
-private fun CrewInvitationLines(cards: List<CrewInvitation>, crews: CrewsModel) {
+private fun CrewInvitationLines(order: List<String>, cards: List<CrewInvitation>, crews: CrewsModel, heights: PlaceHeights) {
     val ground = currentGround()
     val many = Copy.crews.waiting.many(count = cards.size)
     Column(Modifier.fillMaxWidth().clip(CrewPaper).background(CrewColors.bubble(ground)).semantics { contentDescription = many }) {
-        cards.forEachIndexed { index, row ->
-            key(row.id) {
+        order.forEachIndexed { index, id ->
+            key(id) {
                 if (index > 0) HorizontalDivider(Modifier.padding(start = if (isLargeText()) 14.dp else 74.dp), color = ground.tokens.gridLine.toColor())
-                CrewInvitationLine(row, crews)
+                val row = cards.firstOrNull { it.id == id }
+                val place = Place.Invitation(id)
+                if (row != null && place !in crews.places.said) Box(heights.measured(place)) { CrewInvitationLine(row, crews) }
+                else PlaceTurned(crews.places, place, heights.of(place, 72.dp), hasPaper = false)
             }
         }
     }
@@ -481,11 +526,11 @@ private fun CrewInvitationLine(row: CrewInvitation, crews: CrewsModel) {
 /** What a crew's switch did by itself, and being removed. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CrewNoticeCard(notice: CrewNotice, crews: CrewsModel) {
+private fun CrewNoticeCard(notice: CrewNotice, crews: CrewsModel, modifier: Modifier = Modifier) {
     val ground = currentGround()
     val scope = rememberCoroutineScope()
     val said = CrewWords.say(notice, crews.you)
-    Column(Modifier.fillMaxWidth().crewCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxWidth().crewCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(said.title, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = ground.tokens.ink.toColor())
             said.line?.let { Text(it, fontSize = 15.sp, lineHeight = 20.sp, color = CrewColors.quiet(ground)) }
@@ -559,7 +604,7 @@ fun CrewsPassed(crews: CrewsModel, modifier: Modifier = Modifier) {
         AnimatedVisibility(isOpen, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             Column {
                 for (row in passed) key(row.id) {
-                    Row(
+                    Says(crews.places, Place.Passed(row.id), Modifier.fillMaxWidth()) { Row(
                         Modifier.fillMaxWidth().padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -574,7 +619,7 @@ fun CrewsPassed(crews: CrewsModel, modifier: Modifier = Modifier) {
                                 scope.launch { crews.join(row.id) }
                             }
                         }
-                    }
+                    } }
                 }
             }
         }
