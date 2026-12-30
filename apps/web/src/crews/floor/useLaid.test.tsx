@@ -15,6 +15,35 @@ afterEach(async () => {
   screen = null;
 });
 
+it("asks for nothing while there is nothing, and for the first page alone where they are not drawn", async () => {
+  const asked: (number | null)[] = [];
+  const api = {
+    tiles: (_: string, before: number | null) => {
+      asked.push(before);
+      const all = laid(6);
+      return Promise.resolve({
+        ok: true as const,
+        value: { ...all, tiles: all.tiles.slice(0, 3), nextBefore: 4 },
+      });
+    },
+  } as unknown as CrewsApi;
+  function Floor() {
+    const [epoch, setEpoch] = useState<string | null>(null);
+    const { laid: now } = useLaid(api, "c1", epoch, false);
+    return (
+      <>
+        <p>{now.tiles.map((tile) => tile.number).join()}</p>
+        <button onClick={() => setEpoch("1")}>Solve</button>
+      </>
+    );
+  }
+  screen = await show(<Floor />);
+  expect(asked).toEqual([]);
+  await screen.press("Solve");
+  expect(asked).toEqual([null]);
+  expect(screen.host.querySelector("p")!.textContent).toBe("6,5,4");
+});
+
 it("a puzzle laid leaves what is drawn as it is, and one taken out has it drawn anew", async () => {
   let page: CrewTiles = { ...laid(3), nextBefore: null };
   const api = {

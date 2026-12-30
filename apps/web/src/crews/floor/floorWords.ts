@@ -17,7 +17,7 @@ const DAY = new Intl.DateTimeFormat(undefined, {
 
 /** Who was there, by name for the crew's people and counted for the rest. */
 function whoIn(
-  tile: CrewTile,
+  tile: Pick<CrewTile, "by" | "others">,
   people: readonly CrewPerson[],
   you: string,
 ): string[] {

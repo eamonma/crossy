@@ -155,11 +155,8 @@ test("one crew: added, undone, added again, and taken out from the crew's own li
   const absent = await theirs.newPage();
   for (const page of [there, absent]) {
     await page.goto(`${harness.webUrl}/crews/${crewId}`);
-    const list = button(page, "Show a list of solved puzzles");
-    const alone = page.getByText("Tuesday Mini").first();
-    await expect(list.or(alone).first()).toBeVisible();
-    if (await list.isVisible()) await list.click();
-    await expect(alone).toBeVisible();
+    await button(page, "Show details").click();
+    await expect(page.getByText("Tuesday Mini").first()).toBeVisible();
   }
   await expect(button(absent, "Remove Tuesday Mini from crew…")).toHaveCount(0);
   await button(there, "Remove Tuesday Mini from crew…").click();
@@ -411,13 +408,11 @@ test("a still of each state", async () => {
       await page.setViewportSize({ width, height: width === 440 ? 956 : 900 });
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await page.goto(`${harness.webUrl}/crews/${crew.crewId}`);
-      const list = button(page, "Show a list of solved puzzles");
-      const alone = page.getByRole("button", {
-        name: /^Remove .* from crew…$/,
-      });
-      await expect(list.or(alone).first()).toBeVisible();
-      if (await list.isVisible()) await list.click();
-      await alone.first().scrollIntoViewIfNeeded();
+      await page.getByRole("button", { name: /^Show (all|details)$/ }).click();
+      await page
+        .getByRole("button", { name: /^Remove .* from crew…$/ })
+        .first()
+        .scrollIntoViewIfNeeded();
       await settle(page);
       await page.screenshot({
         path: `${stills}/10-the-crews-list-${width}-${theme}.png`,

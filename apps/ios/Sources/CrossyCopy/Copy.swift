@@ -1027,14 +1027,6 @@ public enum Copy {
             public static func newest(title: String) -> String {
                 CopyTable.format("crews.laid.newest", "Crews", title)
             }
-
-            /// Show a list of solved puzzles
-            /// Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
-            public static var list: String { CopyTable.string("crews.laid.list", "Crews") }
-
-            /// Hide the list
-            /// Note: The same button while the list is shown.
-            public static var hideList: String { CopyTable.string("crews.laid.hideList", "Crews") }
         }
 
         public enum hockey {
