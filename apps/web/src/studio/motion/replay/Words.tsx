@@ -1,8 +1,8 @@
 // The words for the entry in hand: the ones that didn't work struck through, the one being tried
 // marked, and the best of the ones still to try.
 import { Copy } from "@crossy/copy/studio";
-import { TraceCode } from "../../fill/players";
-import type { Held } from "../../fill/players";
+import { TraceCode } from "@crossy/studio-desk";
+import type { Held } from "@crossy/studio-desk";
 import { num, Part } from "./Part";
 import type { Shown } from "./Part";
 

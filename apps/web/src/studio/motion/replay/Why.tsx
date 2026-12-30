@@ -3,7 +3,7 @@
 // there. For the others, what the step changed or what it was chosen from.
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
-import { GaveUp, TraceCode } from "../../fill/players";
+import { GaveUp, TraceCode } from "@crossy/studio-desk";
 import type { StepCause } from "../../contracts";
 import { joinList } from "../../../ui/listJoin";
 import { Figures } from "../../Figures";

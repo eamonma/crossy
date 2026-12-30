@@ -8,7 +8,15 @@ import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSource } from "../../grid/source";
-import { entryIn, otherWords, samePlace, spellIn } from "../autofill";
+import {
+  entryIn,
+  nameOf,
+  namer,
+  otherWords,
+  samePlace,
+  spellIn,
+  tagOf,
+} from "@crossy/studio-desk";
 import { usePreferences, useStudio } from "../contracts";
 import type {
   Candidate,
@@ -18,7 +26,7 @@ import type {
 } from "../contracts";
 import { DefinitionLine, useDefinitions } from "../definitions";
 import type { KnownDefinitions } from "../definitions";
-import { nameOf, namer, tagOf, useSurvey } from "./useSelected";
+import { useSurvey } from "./useSelected";
 
 const text = Copy.studioWords;
 /** Words asked for at first, and by each Show more words. */

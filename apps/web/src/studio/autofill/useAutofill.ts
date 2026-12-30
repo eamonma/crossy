@@ -1,9 +1,25 @@
 // The open puzzle's autofill session, for as long as its page is up.
 import { useLayoutEffect, useState } from "react";
 import type { DeviceServices } from "../contracts";
-import { createSearchedPuzzles } from "./searched";
-import { createAutofillSession } from "./session";
-import type { AutofillDeps, OwnedAutofillSession } from "./session";
+import {
+  createAutofillSession,
+  createSearchedPuzzles,
+} from "@crossy/studio-desk";
+import type {
+  AutofillDeps,
+  Clock,
+  OwnedAutofillSession,
+} from "@crossy/studio-desk";
+
+/** The page's own time. */
+export const pageClock = (now: () => number): Clock => ({
+  now,
+  elapsed: () => performance.now(),
+  after(ms, run) {
+    const timer = setTimeout(run, ms);
+    return () => clearTimeout(timer);
+  },
+});
 
 export function useAutofill(
   studio: AutofillDeps["studio"],
@@ -23,7 +39,8 @@ export function useAutofill(
       preferences: device.services.preferences,
       ownWords: device.services.ownWords,
       searched: createSearchedPuzzles(device.storage),
-      now: device.now,
+      clock: pageClock(device.now),
+      newSeed: () => Math.floor(Math.random() * 2 ** 31),
     }),
   );
   // A layout effect, so letters that are waiting go in before the puzzle closes and is saved. The

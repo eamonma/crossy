@@ -10,19 +10,23 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useSource } from "../../grid/source";
 import { InlineError } from "../../ui/settings/layout";
-import { otherWords } from "../autofill";
+import {
+  goToEntry,
+  nameOf,
+  noGridYet,
+  otherWords,
+  placesFor,
+  setStars,
+  themeEntriesOf,
+} from "@crossy/studio-desk";
+import type { ThemePlace } from "@crossy/studio-desk";
 import { readWrittenForm } from "../clues";
 import { starsIn } from "@crossy/clues";
-import { setStars } from "../clues/stars";
 import { useStudio } from "../contracts";
 import type { EntryView, PanelProps, PuzzleView } from "../contracts";
 import { plain } from "../written";
 import { AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
-import { noGridYet, themeEntriesOf } from "./theme";
-import { placesFor } from "./themePlaces";
-import type { ThemePlace } from "./themePlaces";
-import { goToEntry, nameOf } from "./useSelected";
 import "./panels.css";
 
 const text = Copy.studioWords.theme;
@@ -63,7 +67,7 @@ export function ThemeEntries(props: PanelProps) {
             />
           ))}
         </ul>
-        <Stars studio={studio} view={view} editable={editable} />
+        <Stars {...{ studio, view, editable }} newId={services.newId} />
       </div>
       <Build {...props} />
     </div>
@@ -75,7 +79,12 @@ function Stars({
   studio,
   view,
   editable,
-}: Pick<PanelProps, "studio"> & { view: PuzzleView; editable: boolean }) {
+  newId,
+}: Pick<PanelProps, "studio"> & {
+  view: PuzzleView;
+  editable: boolean;
+  newId: () => string;
+}) {
   const answers = useStudio(studio, (s) => s.document.answers);
   const { without, starred } = starsIn(view.entries, answers);
   if (without.length + starred.length === 0) return null;
@@ -85,7 +94,7 @@ function Stars({
       variant="secondary"
       className="mt-4"
       disabled={!editable}
-      onClick={() => setStars(studio, on)}
+      onClick={() => setStars(studio, on, newId)}
     >
       {on ? Copy.studioClues.stars.add : Copy.studioClues.stars.remove}
     </Button>

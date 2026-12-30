@@ -25,7 +25,12 @@ import type {
   StudioStore,
   TraceLog,
 } from "../contracts";
-import { buildText, endingText, errorText, filledText } from "../fill/wording";
+import {
+  buildText,
+  endingText,
+  errorText,
+  filledText,
+} from "@crossy/studio-desk";
 import type { Conductor, Showing } from "./conductor";
 import { Told } from "./replay/Beside";
 import { Controls } from "./replay/Controls";

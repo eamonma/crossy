@@ -14,8 +14,8 @@ import {
   referencedKeys,
   referencesStarredClues,
 } from "../../ui/clueRefs";
-import { drawn, fakeStudio } from "../contracts/fakes";
-import { setStars } from "./stars";
+import { drawn, fakeStudio, newIds } from "../contracts/fakes";
+import { setStars } from "@crossy/studio-desk";
 
 const ROWS = ["STAR", "TOES", "ODDS", "ARMS"];
 function open(clues: Record<string, string>) {
@@ -102,7 +102,7 @@ describe("the theme clues", () => {
   it("are starred in one step, the revealer not among them, and light for a solver", () => {
     const { studio, says } = open(CLUES);
     const before = says();
-    setStars(studio, true);
+    setStars(studio, true, newIds());
     expect(says()).toEqual({
       ...before,
       STAR: "*Night light",
@@ -140,8 +140,8 @@ describe("the theme clues", () => {
 
   it("lose every star in one step, one typed by hand on any clue too", () => {
     const { studio, says } = open({ ...CLUES, STOA: "*Greek porch" });
-    setStars(studio, true);
-    setStars(studio, false);
+    setStars(studio, true, newIds());
+    setStars(studio, false, newIds());
     expect(Object.values(says()).filter((t) => t.startsWith("*"))).toEqual([]);
     expect(says()["STOA"]).toBe("Greek porch");
     studio.undo();

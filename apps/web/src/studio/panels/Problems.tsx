@@ -8,7 +8,7 @@ import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { useSource } from "../../grid/source";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
-import { troubleText } from "../fill/wording";
+import { namer, readClues, troubleText, writeClue } from "@crossy/studio-desk";
 import { useStudio } from "../contracts";
 import type {
   PanelProps,
@@ -23,11 +23,9 @@ import {
   isWrong,
   nameOfWarning,
   placesOf,
-  useFindings,
   warningLine,
-} from "./findings";
-import { namer } from "./useSelected";
-import { readClues, writeClue } from "../clues/view";
+} from "@crossy/studio-desk";
+import { useFindings } from "./useFindings";
 import { useStanding } from "../publishing/standing";
 import { goToPanel } from "./goToPanel";
 import "./panels.css";

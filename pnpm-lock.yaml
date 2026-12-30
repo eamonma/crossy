@@ -273,6 +273,9 @@ importers:
       '@crossy/studio':
         specifier: workspace:*
         version: link:../../packages/studio
+      '@crossy/studio-desk':
+        specifier: workspace:*
+        version: link:../../packages/studio-desk
       '@crossy/typing':
         specifier: workspace:*
         version: link:../../packages/typing
@@ -681,6 +684,46 @@ importers:
       '@crossy/protocol':
         specifier: workspace:*
         version: link:../protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      fast-check:
+        specifier: ^3.23.0
+        version: 3.23.2
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
+
+  packages/studio-desk:
+    dependencies:
+      '@crossy/clues':
+        specifier: workspace:*
+        version: link:../clues
+      '@crossy/copy':
+        specifier: workspace:*
+        version: link:../copy
+      '@crossy/definitions':
+        specifier: workspace:*
+        version: link:../definitions
+      '@crossy/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@crossy/fill':
+        specifier: workspace:*
+        version: link:../fill
+      '@crossy/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@crossy/studio':
+        specifier: workspace:*
+        version: link:../studio
+      '@crossy/typing':
+        specifier: workspace:*
+        version: link:../typing
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -5324,6 +5367,18 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
+  ws@8.21.0:
+    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   ws@8.23.4:
     resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
@@ -8363,7 +8418,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.23.4
+      ws: 8.21.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -9813,6 +9868,8 @@ snapshots:
       strip-ansi: 7.2.0
 
   wrappy@1.0.2: {}
+
+  ws@8.21.0: {}
 
   ws@8.23.4: {}
 

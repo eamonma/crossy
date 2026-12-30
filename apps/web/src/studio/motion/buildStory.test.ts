@@ -1,8 +1,7 @@
-import { BuildTracePlayer } from "../fill/players";
+import { BuildTracePlayer, FillStory } from "@crossy/studio-desk";
 import { describe, expect, it } from "vitest";
 import type { BuildResult, BuildTraceChunk } from "../contracts";
 import { BuildStory } from "./buildStory";
-import { FillStory } from "./fillStory";
 import { recordedRun } from "./recorded/runs.test-util";
 
 const RUNS = ["buildEleven", "buildFifteen"] as const;

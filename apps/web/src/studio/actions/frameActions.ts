@@ -6,7 +6,7 @@ import type { LayoutStore } from "../layout/layoutStore";
 import { PRESETS, STEPS, keyOfStep } from "../layout/presets";
 import { PANELS } from "../panels";
 import { words as controls } from "./words";
-import type { Timeline } from "./timeline";
+import type { Timeline } from "@crossy/studio-desk";
 
 const words = Copy.studio.actions;
 

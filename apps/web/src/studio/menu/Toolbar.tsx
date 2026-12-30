@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import type { MutableSource } from "../../grid/source";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { keyHint, rowOf, useActionsNow } from "../actions/rows";
-import { whereIs } from "../actions/where";
+import { whereIs } from "@crossy/studio-desk";
 import { words } from "../actions/words";
 import type { ActionContext, StudioAction } from "../contracts";
 import { ToolSwitch } from "../editor/ToolSwitch";

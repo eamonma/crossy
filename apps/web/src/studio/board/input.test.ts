@@ -3,11 +3,12 @@
 // session are read back.
 import { describe, expect, it } from "vitest";
 import type { SessionState, StudioStore, Tool } from "../contracts";
+import { boardTools } from "./tools";
 import type { Gesture } from "../../grid/gestures";
 import type { Hit } from "../../grid/units";
-import { boardInput } from "./input";
-import type { StudioIntent } from "./intents";
-import { looks, openPuzzle } from "./openPuzzle.test-util";
+import { boardInput } from "@crossy/studio-desk";
+import type { StudioIntent } from "@crossy/studio-desk";
+import { looks, openPuzzle } from "@crossy/studio-desk/testing";
 
 const hit = (square: number, u = 18, v = 18): Hit => ({
   square,
@@ -22,7 +23,7 @@ function point(studio: StudioStore, ...gestures: Gesture[]) {
   const input = boardInput(studio);
   const menus: (readonly number[])[] = [];
   for (const gesture of gestures) {
-    const tool = input.tools[studio.session.read().tool];
+    const tool = boardTools(studio)[studio.session.read().tool];
     for (const intent of tool.on(gesture))
       if (intent.type === "openMenu") menus.push(intent.squares);
       else input.send(intent);
@@ -199,9 +200,8 @@ describe("the menu", () => {
   it("on a clue number is for its entry; elsewhere in the square, or with no number, it is not", () => {
     const studio = openPuzzle(GRID);
     const about = (square: number, u: number, v: number) => {
-      const input = boardInput(studio);
-      const [asked] = input.tools.select
-        .on({ type: "menu", hit: hit(square, u, v), x: 0, y: 0 })
+      const [asked] = boardTools(studio)
+        .select.on({ type: "menu", hit: hit(square, u, v), x: 0, y: 0 })
         .filter((intent) => intent.type === "openMenu");
       return asked;
     };

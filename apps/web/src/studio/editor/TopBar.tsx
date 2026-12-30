@@ -46,10 +46,10 @@ import type {
 import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import { MORE_LAYOUTS, PRESETS, STEPS, keyOfStep } from "../layout/presets";
-import { findingsOf } from "../panels/findings";
+import { findingsOf } from "@crossy/studio-desk";
 import { PublishButton } from "../publishing/PublishButton";
-import { stepsLeft } from "./steps";
-import type { StepsLeft } from "./steps";
+import { stepsLeft } from "@crossy/studio-desk";
+import type { StepsLeft } from "@crossy/studio-desk";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.editor;

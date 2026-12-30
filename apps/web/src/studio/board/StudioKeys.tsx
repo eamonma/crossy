@@ -5,7 +5,7 @@ import { Keyboard } from "../../ui/Keyboard";
 import { useNavPrefs } from "../../ui/useNavPrefs";
 import { useStudio } from "../contracts";
 import type { StudioStore } from "../contracts";
-import { boardInput } from "./input";
+import { boardInput } from "@crossy/studio-desk";
 
 export function StudioKeys({ studio }: { studio: StudioStore }) {
   const editable = useStudio(studio, (s) => s.editable);

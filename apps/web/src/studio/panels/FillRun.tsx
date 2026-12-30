@@ -7,7 +7,19 @@ import { Button } from "@/components/ui/button";
 import { useSource } from "../../grid/source";
 import { CapsLabel } from "../../ui/primitives";
 import { joinList } from "../../ui/listJoin";
-import { keptText } from "../clues";
+import {
+  buildText,
+  endingText,
+  entryIn,
+  errorText,
+  fixCost,
+  fixText,
+  goToEntry,
+  keptText,
+  nameOf,
+  namer,
+  troubleText,
+} from "@crossy/studio-desk";
 import { useStudio } from "../contracts";
 import type {
   AutofillSession,
@@ -17,17 +29,7 @@ import type {
   StudioStore,
   SurveyState,
 } from "../contracts";
-import { entryIn } from "../autofill";
-import {
-  buildText,
-  endingText,
-  errorText,
-  fixText,
-  troubleText,
-} from "../fill/wording";
 import { ReplayButton, SaidHere } from "../motion";
-import { fixCost } from "./fixCost";
-import { goToEntry, namer, nameOf } from "./useSelected";
 import { Figures } from "../Figures";
 
 const text = Copy.studioWords;

@@ -1,7 +1,7 @@
 // A build's trace, read as the arrangements it held: where each one put the theme entries, and the
 // black squares tried round them. A build goes through far more than an eye could follow, so a
 // drawing picks from these; each is one it really had. Read as the chunks come.
-import { BuildCode, BuildTracePlayer } from "../fill/players";
+import { BuildCode, BuildTracePlayer } from "@crossy/studio-desk";
 import type { BuildTraceChunk, TraceChunk } from "../contracts";
 
 export interface Placement {

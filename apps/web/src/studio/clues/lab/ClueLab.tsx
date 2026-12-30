@@ -80,6 +80,7 @@ function samplePuzzle(): StudioStore {
 const studio = samplePuzzle();
 const services = {
   definitions: createStaticDefinitionSource(),
+  newId: () => crypto.randomUUID(),
   preferences: fakePreferences({ showDefinitions: !params.has("ask") }),
 };
 const memory = new Map<string, string>();

@@ -15,7 +15,7 @@ import type {
 import { createAsking } from "../account/asking";
 import { whenSaved, whenThere } from "../account/saved";
 import type { Later } from "../account/runSync";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 
 /** How often to look for the puzzle a used version has become, until it is here. */
 const LOOK_AGAIN_MS = 1_000;

@@ -2,9 +2,8 @@
 // system for less motion. It reads the trace as it grows and words only the lines that are shown.
 import { Copy } from "@crossy/copy/studio";
 import type { BuildTraceChunk, TraceChunk, TraceLog } from "../contracts";
-import { TraceCode } from "../fill/players";
+import { FillStory, TraceCode } from "@crossy/studio-desk";
 import { BuildStory } from "./buildStory";
-import { FillStory } from "./fillStory";
 import { sayArrangement, sayStep } from "./say";
 
 const words = Copy.studioMotion.build;

@@ -3,6 +3,53 @@
 const plural = /* @__PURE__ */ new Intl.PluralRules("en");
 const integer = /* @__PURE__ */ new Intl.NumberFormat("en");
 
+export const common = {
+  list: {
+    /**
+     * {first} and {second}
+     * Note: A list of exactly two names, like "Ana and Ben".
+     */
+    two: (args: { first: string; second: string }): string => args.first + " and " + args.second,
+    /**
+     * {first}, {rest}
+     * Note: Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list.
+     */
+    series: (args: { first: string; rest: string }): string => args.first + ", " + args.rest,
+    /**
+     * {rest}, and {last}
+     * Note: Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined.
+     */
+    last: (args: { rest: string; last: string }): string => args.rest + ", and " + args.last,
+  },
+} as const;
+
+export const solve = {
+  /**
+   * {direction, select, across {{number}A} other {{number}D}}
+   * Note: A clue's short label, like 12A for 12 Across, before the clue in the clue bar and in the list of who is solving now. number is the clue's number; direction is across or down. A and D abbreviate Across and Down. It sits in a narrow fixed-width column; keep the letter to one character.
+   */
+  clueTag: (args: { number: number; direction: string }): string => {
+    switch (args.direction) {
+      case "across":
+        return integer.format(args.number) + "A";
+      default:
+        return integer.format(args.number) + "D";
+    }
+  },
+  /**
+   * {direction, select, across {{number} Across} other {{number} Down}}
+   * Note: A clue's spoken name, like "12 Across", set into the spoken lines below as label. number is the clue's number; direction is across or down.
+   */
+  clueName: (args: { number: number; direction: string }): string => {
+    switch (args.direction) {
+      case "across":
+        return integer.format(args.number) + " Across";
+      default:
+        return integer.format(args.number) + " Down";
+    }
+  },
+} as const;
+
 export const studio = {
   /**
    * Studio
@@ -5930,6 +5977,6 @@ export const studioWords = {
 } as const;
 
 /** Every studio string, in English. */
-export const Copy = { studio, studioClues, studioControls, studioFill, studioGrid, studioMotion, studioPublish, studioVersions, studioWords } as const;
+export const Copy = { common, solve, studio, studioClues, studioControls, studioFill, studioGrid, studioMotion, studioPublish, studioVersions, studioWords } as const;
 
 export type CopyTable = typeof Copy;

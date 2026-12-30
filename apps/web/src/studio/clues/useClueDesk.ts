@@ -64,19 +64,21 @@ import {
 } from "./clueBook";
 import {
   countStates,
+  entryAsk,
   groupEntries,
   nextWithoutClue,
+  setStars,
   statesOf,
   step,
-  type ClueCounts,
-  type ClueOrder,
-  type EntryGroup,
-} from "./order";
-import { entryAsk } from "../board";
-import type { EntryAsk } from "../board";
-import { writeSee } from "./splits";
-import { setStars } from "./stars";
-import type { ClueView } from "./view";
+  writeSee,
+} from "@crossy/studio-desk";
+import type {
+  ClueCounts,
+  ClueOrder,
+  ClueView,
+  EntryAsk,
+  EntryGroup,
+} from "@crossy/studio-desk";
 
 export interface ClueDesk {
   readonly entries: readonly EntryView[];
@@ -171,7 +173,7 @@ const today = (): string => new Date().toISOString().slice(0, 10);
 
 export function useClueDeskState(
   studio: StudioStore,
-  services: Pick<StudioServices, "definitions" | "preferences">,
+  services: Pick<StudioServices, "definitions" | "preferences" | "newId">,
   clueBook: ClueBook,
   view: ClueView,
 ): ClueDesk {
@@ -290,7 +292,7 @@ export function useClueDeskState(
       from: Pick<Clue, "parts" | "source"> & { from?: Clue["from"] },
       join?: string,
     ): string => {
-      const id = crypto.randomUUID();
+      const id = services.newId();
       studio.run(
         {
           type: "addClue",
@@ -492,7 +494,7 @@ export function useClueDeskState(
       addAllSaved() {
         const { view, document } = studio.read();
         actions.leave();
-        const join = `saved:${crypto.randomUUID()}`;
+        const join = `saved:${services.newId()}`;
         for (const at of view.entries) {
           if (at.letters === null) continue;
           const record = recordOf(document.answers, at);
@@ -585,11 +587,12 @@ export function useClueDeskState(
       writeSee() {
         actions.leave();
         const at = here();
-        if (at?.clue != null) writeSee(studio, at.entry, at.clue.parts);
+        if (at?.clue != null)
+          writeSee(studio, at.entry, at.clue.parts, services.newId);
       },
       setStars(on) {
         actions.leave();
-        setStars(studio, on);
+        setStars(studio, on, services.newId);
       },
       wantDefinitions: (letters) => definitions.want(letters),
       setShowDefinitions: (on) =>

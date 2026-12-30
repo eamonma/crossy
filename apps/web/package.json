@@ -27,6 +27,7 @@
     "@crossy/protocol": "workspace:*",
     "@crossy/share-card": "workspace:*",
     "@crossy/studio": "workspace:*",
+    "@crossy/studio-desk": "workspace:*",
     "@crossy/typing": "workspace:*",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/bowlby-one": "^5.3.1",

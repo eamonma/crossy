@@ -16,9 +16,9 @@ import type {
 } from "@crossy/clues";
 import { offersFrom } from "./clueBook";
 import { ClueLine, Difficulty, stateText, StateMark } from "./marks";
-import { CLUE_ORDERS, type ClueCounts, type GroupId } from "./order";
+import { CLUE_ORDERS, tagOf as entryTag } from "@crossy/studio-desk";
+import type { ClueCounts, GroupId } from "@crossy/studio-desk";
 import { useClueDesk } from "./useClueDesk";
-import { entryTag } from "./warningText";
 import "./clues.css";
 import { Figures } from "../Figures";
 

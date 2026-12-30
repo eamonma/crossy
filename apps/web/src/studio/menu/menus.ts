@@ -1,7 +1,7 @@
 // What each menu on the grid holds, in the order people want it: by what it was opened on, with a
 // rule between parts. A command that does not apply is left out; one that applies and cannot run
 // stays, with its reason.
-import { whereIs } from "../actions/where";
+import { whereIs } from "@crossy/studio-desk";
 import { entryName, words } from "../actions/words";
 import type { ActionContext, MenuRequest, StudioAction } from "../contracts";
 

@@ -4,11 +4,11 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { drawn, fakePreferences, fakeStudio } from "../contracts/fakes";
+import { drawn, fakePreferences, fakeStudio, newIds } from "../contracts/fakes";
 import type { PreferenceStore } from "../contracts";
 import { buildDefinition } from "@crossy/definitions";
 import type { DefinitionSource } from "@crossy/definitions";
-import { entryAsk } from "../board";
+import { entryAsk } from "@crossy/studio-desk";
 import { createClueBook, type ClueBook } from "./clueBook";
 import { ClueEditor } from "./ClueEditor";
 
@@ -63,7 +63,7 @@ async function open(
     root.render(
       <ClueEditor
         studio={studio}
-        services={{ definitions, preferences }}
+        services={{ definitions, preferences, newId: newIds() }}
         clueBook={book}
         form={options.form ?? "desktop"}
         view={options.view ?? "write"}
@@ -361,7 +361,7 @@ describe("the list and the review", () => {
 
 describe("words to use before a change", () => {
   it("counts the entries that have clues to keep", async () => {
-    const { keptAnswers, keptText } = await import("./KeptClue");
+    const { keptAnswers, keptText } = await import("@crossy/studio-desk");
     await open();
     await type("Lead in the cast");
     const { view, document: puzzle } = studio.read();

@@ -15,21 +15,22 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useSource } from "../../grid/source";
-import { hardestEntry, squaresAround, squaresToClear } from "../autofill";
+import {
+  goToEntry,
+  hardestEntry,
+  nameOf,
+  noGridYet,
+  squaresAround,
+  squaresToClear,
+  themeEntriesOf,
+} from "@crossy/studio-desk";
 import { usePreferences, useSession, useStudio } from "../contracts";
 import type { EntryView, PanelProps, PuzzleView } from "../contracts";
 import { DefinitionLine, useDefinitions } from "../definitions";
 import { AutofillOptions, AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
 import { FillWords } from "./FillWords";
-import { noGridYet, themeEntriesOf } from "./theme";
-import {
-  goToEntry,
-  nameOf,
-  useSelected,
-  useShown,
-  useSurvey,
-} from "./useSelected";
+import { useSelected, useShown, useSurvey } from "./useSelected";
 import "./panels.css";
 import { Figures } from "../Figures";
 

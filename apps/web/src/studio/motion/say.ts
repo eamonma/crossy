@@ -1,9 +1,9 @@
 // A step of a run, in one plain sentence (copy/studioMotion.yaml).
 import { Copy } from "@crossy/copy/studio";
 import { Copy as Shared } from "@crossy/copy/web";
-import { GaveUp, TraceCode } from "../fill/players";
+import { GaveUp, TraceCode } from "@crossy/studio-desk";
+import type { FillStory } from "@crossy/studio-desk";
 import type { Arrangement, BuildStory } from "./buildStory";
-import type { FillStory } from "./fillStory";
 
 const words = Copy.studioMotion;
 

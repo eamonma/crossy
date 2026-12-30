@@ -6,7 +6,8 @@ import {
   fakeStudio,
 } from "../contracts/fakes";
 import type { ActionContext, StudioAction } from "../contracts";
-import { actionForKey, createActionRegistry } from "./registry";
+import { createActionRegistry } from "@crossy/studio-desk";
+import { actionForKey } from "./keys";
 
 const action = (
   id: string,
@@ -37,7 +38,7 @@ const press = (key: string, held: object = {}) => ({
 
 describe("the action registry", () => {
   it("lists actions by group, then as they were added, and drops them when asked", () => {
-    const registry = createActionRegistry();
+    const registry = createActionRegistry<StudioAction>();
     const told = vi.fn();
     registry.subscribe(told);
     const stop = registry.add([action("a", "layout"), action("b", "history")]);
@@ -50,7 +51,7 @@ describe("the action registry", () => {
   });
 
   it("refuses two actions with one id", () => {
-    const registry = createActionRegistry();
+    const registry = createActionRegistry<StudioAction>();
     registry.add([action("a", "fill")]);
     expect(() => registry.add([action("a", "fill")])).toThrow();
     expect(registry.list()).toHaveLength(1);

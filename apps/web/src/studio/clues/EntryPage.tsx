@@ -45,7 +45,7 @@ import { ClueLine, difficultyText, StateMark } from "./marks";
 import { useNaming } from "./naming";
 import { SavedClueRow } from "./SavedClues";
 import { themeReferences, useClueDesk } from "./useClueDesk";
-import { entryName } from "./warningText";
+import { nameOf as entryName } from "@crossy/studio-desk";
 import { Warnings } from "./Warnings";
 import "./clues.css";
 import { Figures } from "../Figures";

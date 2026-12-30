@@ -1,7 +1,7 @@
 // A later fill, live: its letters as they are tried, or a heat map of how few words fit.
 import type { Shape } from "../../grid/units";
 import type { TraceChunk, TraceLog } from "../contracts";
-import { FillStory } from "./fillStory";
+import { FillStory } from "@crossy/studio-desk";
 import { LetterPlay } from "./letterPlay";
 import { Scene } from "./scene";
 

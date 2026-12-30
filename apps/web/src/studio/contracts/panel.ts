@@ -3,9 +3,12 @@
 // never moved in the page, so its scroll position, focus and half-typed text survive any layout
 // change. A panel that is behind a tab stays mounted and is hidden.
 import type { ComponentType } from "react";
-import type { AutofillSession } from "./autofill";
+import type {
+  AutofillSession,
+  FillPort,
+  StudioStore,
+} from "@crossy/studio-desk";
 import type { DefinitionSource } from "./definitions";
-import type { FillPort } from "./fill";
 import type { PuzzleOnline } from "./online";
 import type { LayoutControls, PanelId } from "./layout";
 import type {
@@ -13,7 +16,6 @@ import type {
   OwnWordsStore,
   PreferenceStore,
 } from "./preferences";
-import type { StudioStore } from "./store";
 
 /** What the Studio's screens reach beside the puzzle itself. */
 export interface StudioServices extends DeviceServices {
@@ -31,6 +33,7 @@ export interface DeviceServices {
   readonly preferences: PreferenceStore;
   readonly ownWords: OwnWordsStore;
   readonly ignored: IgnoredWarnings;
+  readonly newId: () => string;
 }
 
 export interface PanelProps {

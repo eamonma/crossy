@@ -25,7 +25,7 @@ import type {
   PuzzleOnline,
   StudioStore,
 } from "../contracts";
-import { findingsOf } from "../panels/findings";
+import { findingsOf } from "@crossy/studio-desk";
 import { SignInButton } from "../SignInButton";
 import { useKeptFocus } from "../useKeptFocus";
 import { printOf } from "./print";

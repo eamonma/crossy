@@ -34,8 +34,8 @@ import { ContextCards, CrossingEntries } from "./CrossingEntries";
 import { EntryPage, EntrySteps } from "./EntryPage";
 import { SavedClues } from "./SavedClues";
 import { ClueDeskProvider, useClueDesk, useClueDeskState } from "./useClueDesk";
-import { cluesShown } from "./view";
-import type { ClueView } from "./view";
+import { cluesShown } from "@crossy/studio-desk";
+import type { ClueView } from "@crossy/studio-desk";
 import "./clues.css";
 
 const text = Copy.studioClues;
@@ -78,7 +78,7 @@ export function ClueEditor({
   board,
 }: {
   studio: StudioStore;
-  services: Pick<StudioServices, "definitions" | "preferences">;
+  services: Pick<StudioServices, "definitions" | "preferences" | "newId">;
   clueBook: ClueBook;
   form: "desktop" | "phone";
   view: ClueView;

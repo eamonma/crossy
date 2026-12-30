@@ -21,6 +21,7 @@ import type {
   PuzzleOnline,
   LayoutControls,
   MenuRequest,
+  StudioAction,
   PhoneTab,
   StudioServices,
   StudioStore,
@@ -31,28 +32,34 @@ import { useNotices } from "../Notice";
 import type { NoticeMessage } from "../Notice";
 import { useAutofill } from "../autofill";
 import { AutofillBoard, motionActions } from "../motion";
-import { boardInput, entryAsk } from "../board";
+import { actionForKey } from "../actions/keys";
+import {
+  boardInput,
+  boardMarks,
+  createActionRegistry,
+  createTimeline,
+  entryAsk,
+  firstStep,
+  readClues,
+  refusal,
+  stepsLeft,
+  whereChanged,
+  whereIs,
+  writeClue,
+} from "@crossy/studio-desk";
 import { BOOK, panelTitle } from "../panels";
 import { AutofillOptions } from "../panels/AutofillOptions";
-import { findingsOf } from "../panels/findings";
+import { findingsOf } from "@crossy/studio-desk";
 import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
+import { gridActions } from "../actions/gridActions";
 import { frameActions } from "../actions/frameActions";
 import { fetchTheRest, laterDialog } from "../later";
-import { gridActions } from "../actions/gridActions";
-import { refusal } from "../actions/refusal";
-import { actionForKey, createActionRegistry } from "../actions/registry";
-import { createTimeline } from "../actions/timeline";
-import { whereIs } from "../actions/where";
-import { whereChanged } from "../actions/whereChanged";
 import { entryName, words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
-import { readClues, writeClue } from "../clues/view";
-import { boardMarks } from "./boardMarks";
 import { withVersions } from "../versions/WithVersions";
 import { SLOTS } from "./slots";
-import { firstStep, stepsLeft } from "./steps";
 import { TopBar } from "./TopBar";
 import { GRID, Workspace, focusGrid } from "./Workspace";
 import { useTyping } from "./useTyping";
@@ -338,7 +345,7 @@ export function Editor({
     latestBack.current = goBack;
   }, [goBack]);
   const [registry] = useState(() => {
-    const made = createActionRegistry();
+    const made = createActionRegistry<StudioAction>();
     made.add(
       frameActions({
         timeline,

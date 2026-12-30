@@ -2,7 +2,7 @@
 // To do, Word list, Theme entries, and Errors and warnings, on a small word list.
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { PanelId, PanelProps } from "../contracts";
-import { cluesShown, readClues } from "../clues/view";
+import { cluesShown, readClues } from "@crossy/studio-desk";
 import { fakeLayout } from "../contracts/fakes";
 import { openPanel } from "./openPanel.test-util";
 import type { OpenPanel } from "./openPanel.test-util";

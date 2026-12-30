@@ -7,9 +7,8 @@ import { useSource } from "../../grid/source";
 import type { Source } from "../../grid/source";
 import { UNIT, xOf, yOf } from "../../grid/units";
 import type { EntryView, GridSlices, Tool } from "../contracts";
-import { entryAimed, entryPressed } from "./asking";
-import type { EntryAsk } from "./asking";
-import type { Stroke } from "./intents";
+import { entryAimed, entryPressed } from "@crossy/studio-desk";
+import type { EntryAsk, Stroke } from "@crossy/studio-desk";
 
 /**
  * Where black squares would go or come out, with their partners: under the pointer while the tool is

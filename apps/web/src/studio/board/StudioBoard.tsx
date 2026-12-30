@@ -36,18 +36,24 @@ import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { useNavPrefs } from "../../ui/useNavPrefs";
 import { useSession, useStudio } from "../contracts";
 import type { EntryView, SessionState, StudioBoardProps } from "../contracts";
-import { entryAimed, entryAsk } from "./asking";
+import {
+  NO_MARKS,
+  boardInput,
+  copied,
+  entryAimed,
+  entryAsk,
+  entryLine,
+  pasted,
+  squareNames,
+} from "@crossy/studio-desk";
+import type { StudioIntent } from "@crossy/studio-desk";
 import { studioClaims } from "./claims";
-import { copied, pasted } from "./clipboard";
 import { studioGlyphs } from "./glyphs";
-import { boardInput } from "./input";
-import type { StudioIntent } from "./intents";
 import { Aimed, Losing, Ring, SymmetryPreview } from "./layers";
-import { NO_MARKS } from "./marks";
 import type { BoardMarks } from "../contracts";
 import { useStrip } from "./useStrip";
-import { entryLine, squareNames } from "./names";
 import { words } from "./words";
+import { boardTools } from "./tools";
 
 const noMarks: Source<BoardMarks> = createSource(NO_MARKS);
 
@@ -228,7 +234,7 @@ export function StudioBoard({
           <GridHost
             shape={shape}
             label={null}
-            tool={input.tools[asked === null ? tool : "select"]}
+            tool={boardTools(studio)[asked === null ? tool : "select"]}
             onIntent={perform}
             className={
               asked !== null
