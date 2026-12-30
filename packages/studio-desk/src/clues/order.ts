@@ -1,4 +1,5 @@
 // The orders a maker can work through clues in, and what is left to do.
+import { Copy } from "@crossy/copy/studio";
 import { clueState, recordOf } from "@crossy/clues";
 import type { Answers, ClueState, EntryView } from "@crossy/clues";
 
@@ -115,4 +116,18 @@ export function step(
   const list = groups.flatMap((group) => group.entries);
   const at = list.indexOf(from);
   return list[(at + by + list.length) % list.length] ?? from;
+}
+
+/** How far the clues are. "Every entry has a clue" only when each of them is filled and has one. */
+export function cluesHeading({
+  total,
+  noClue,
+  suggested,
+  notFilled,
+}: ClueCounts): string {
+  const { title, list } = Copy.studioClues;
+  if (notFilled === total) return title;
+  const toWrite = noClue + suggested;
+  if (toWrite > 0) return list.toWrite({ count: toWrite });
+  return notFilled > 0 ? list.allFilledWritten : list.allWritten;
 }

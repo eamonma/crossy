@@ -9,13 +9,13 @@ import { CapsLabel } from "../../ui/primitives";
 import { joinList } from "../../ui/listJoin";
 import {
   buildText,
+  costWords,
   endingText,
   entryIn,
   errorText,
   fixCost,
   fixText,
   goToEntry,
-  keptText,
   nameOf,
   namer,
   troubleText,
@@ -252,12 +252,7 @@ function FixButton({ studio, autofill, fix }: Parts & { fix: Fix }) {
   const document = useStudio(studio, (s) => s.document);
   const editable = useStudio(studio, (s) => s.editable);
   const cost = fixCost(fix, view, document);
-  const costs = [
-    cost.letters > 0 && text.fill.fixes.refill({ count: cost.letters }),
-    cost.themeEntries.length > 0 &&
-      text.fill.fixes.themeEntry({ count: cost.themeEntries.length }),
-    keptText(cost.clued),
-  ].filter((part) => typeof part === "string");
+  const costs = costWords(cost);
   return (
     <button
       type="button"
@@ -272,9 +267,7 @@ function FixButton({ studio, autofill, fix }: Parts & { fix: Fix }) {
           (square) => view.slices.letters.get(square) ?? "",
         )}
       </span>
-      {costs.length > 0 && (
-        <span className="text-text-muted">{costs.join(" ")}</span>
-      )}
+      {costs !== "" && <span className="text-text-muted">{costs}</span>}
     </button>
   );
 }

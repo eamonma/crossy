@@ -1,6 +1,7 @@
 // What a suggested fix takes from the puzzle, for the maker to weigh. The filler knows letters and
 // nothing of what they are worth (contracts/fill.ts). Pure.
-import { keptAnswers } from "../clues/kept";
+import { Copy } from "@crossy/copy/studio";
+import { keptAnswers, keptText } from "../clues/kept";
 import type { Fix, Letters, PuzzleView, StudioDocument } from "../contracts";
 
 export interface FixCost {
@@ -32,4 +33,16 @@ export function fixCost(
       .map(({ letters }) => letters!),
     clued: keptAnswers(entries, answers, gone),
   };
+}
+
+/** What it takes, in words. "" when it takes nothing. */
+export function costWords({ letters, themeEntries, clued }: FixCost): string {
+  const { fixes } = Copy.studioWords.fill;
+  return [
+    letters > 0 && fixes.refill({ count: letters }),
+    themeEntries.length > 0 && fixes.themeEntry({ count: themeEntries.length }),
+    keptText(clued),
+  ]
+    .filter((part) => typeof part === "string")
+    .join(" ");
 }

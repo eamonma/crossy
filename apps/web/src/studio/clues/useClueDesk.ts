@@ -18,10 +18,7 @@ import {
   type StudioServices,
   type StudioStore,
 } from "../contracts";
-import {
-  useKnownDefinitions,
-  type KnownDefinitions,
-} from "../definitions/definitionStore";
+import { useKnownDefinitions } from "../definitions/definitionStore";
 import {
   NO_REST,
   numberLookup,
@@ -63,6 +60,7 @@ import type {
   ClueWriting,
   EntryAsk,
   EntryGroup,
+  KnownDefinitions,
 } from "@crossy/studio-desk";
 
 import { useSource } from "../../grid/source";

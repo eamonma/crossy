@@ -3,6 +3,7 @@
 import { Copy } from "@crossy/copy/studio";
 import type {
   BuildResult,
+  Candidate,
   FillResult,
   Place,
   SuggestedFix,
@@ -122,3 +123,24 @@ export function buildText(result: BuildResult, toAccept: boolean): string {
 
 export const errorText = (code: FillErrorCode): string =>
   code === "badRequest" ? copy.error.unavailable : copy.error[code];
+
+const { fill } = Copy.studioWords;
+
+/** What a word does to the entries that cross it. */
+export function noteOf(
+  { works, leaves, stuck, trouble }: Candidate,
+  nameEntry: NameEntry,
+): string {
+  if (works === "no") {
+    if (trouble?.kind === "repeated")
+      return fill.repeated({ word: trouble.word });
+    if (trouble?.kind === "tried" || stuck === undefined)
+      return fill.doesNotWork;
+    return fill.stuck({ entry: nameEntry(stuck) });
+  }
+  if (leaves === undefined) return "";
+  const entry = nameEntry(leaves.entry);
+  return leaves.only !== null
+    ? fill.leavesOnly({ entry, word: leaves.only })
+    : fill.leaves({ entry, count: leaves.words });
+}

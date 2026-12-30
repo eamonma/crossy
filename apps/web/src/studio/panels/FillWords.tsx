@@ -12,6 +12,7 @@ import {
   entryIn,
   nameOf,
   namer,
+  noteOf,
   otherWords,
   samePlace,
   spellIn,
@@ -370,25 +371,6 @@ function WordRow({
       </span>
     </li>
   );
-}
-
-/** What a word does to the entries that cross it. */
-export function noteOf(
-  { works, leaves, stuck, trouble }: Candidate,
-  nameEntry: ReturnType<typeof namer>,
-): string {
-  if (works === "no") {
-    if (trouble?.kind === "repeated")
-      return text.fill.repeated({ word: trouble.word });
-    if (trouble?.kind === "tried" || stuck === undefined)
-      return text.fill.doesNotWork;
-    return text.fill.stuck({ entry: nameEntry(stuck) });
-  }
-  if (leaves === undefined) return "";
-  const entry = nameEntry(leaves.entry);
-  return leaves.only !== null
-    ? text.fill.leavesOnly({ entry, word: leaves.only })
-    : text.fill.leaves({ entry, count: leaves.words });
 }
 
 function Excluded({
