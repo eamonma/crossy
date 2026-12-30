@@ -115,6 +115,41 @@ describe("an invitation, sent to a phone", () => {
     expect(await res.json()).toEqual({ sent: 10, failed: 0, dead: [] });
   });
 
+  it("takes ten phones and ten browsers with the longest addresses there are", async () => {
+    const { phones } = apple();
+    const web = {
+      site: "https://crossy.party",
+      send: (): Promise<AlertResult> => Promise.resolve({ as: "sent" }),
+    };
+    const browser = (n: number) => ({
+      platform: "web",
+      token: `https://web.push.apple.com/${n}`.padEnd(2048, "a"),
+      keys: {
+        p256dh:
+          "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+        auth: "BTBZMqHH6r4Tts7J_aSIgg",
+      },
+    });
+    const ten = Array.from({ length: 10 }, (_, n) => n);
+    const res = await ask(await start({ phones: { ...phones, web } }), {
+      ...BODY,
+      title: "👩‍👩‍👧".repeat(80),
+      devices: [...ten.map(phone), ...ten.map(browser)],
+    });
+    expect(await res.json()).toEqual({ sent: 20, failed: 0, dead: [] });
+  });
+
+  it("goes to an iPhone beside a device from the future", async () => {
+    const { phones, sent } = apple();
+    const res = await ask(await start({ phones }), {
+      ...BODY,
+      devices: [{ platform: "watch", token: "x", face: 3 }, phone(1)],
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ sent: 1, failed: 1, dead: [] });
+    expect(sent.map(({ token }) => token)).toEqual([phone(1).token]);
+  });
+
   it("sends nothing without either key, and says that nothing was sent", async () => {
     const res = await ask(await start({}), BODY);
     expect(res.status).toBe(200);
