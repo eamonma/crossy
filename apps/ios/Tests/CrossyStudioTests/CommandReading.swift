@@ -37,6 +37,12 @@ private struct CommandFields {
         return list.compactMap { if case .number(let n) = $0 { n.whole } else { nil } }
     }
 
+    mutating func squares(orNil key: String) throws -> [Int]? {
+        guard let value = value(key) else { return nil }
+        guard case .array(let list) = value else { throw missing(key) }
+        return list.compactMap { if case .number(let n) = $0 { n.whole } else { nil } }
+    }
+
     mutating func place(_ key: String) -> Place? { value(key).flatMap(Place.init) }
 
     mutating func edit<T>(_ key: String, _ read: (JSONValue) -> T?) -> FieldEdit<T>? {
@@ -98,10 +104,11 @@ private func read(_ c: inout CommandFields) throws -> StudioCommand {
         let side = try XCTUnwrap(StudioCommand.BarSide(rawValue: c.text("side")))
         return .setBar(try c.whole("square"), side: side, on: try c.flag("on"))
     case "resize": return .resize(rows: try c.whole("rows"), cols: try c.whole("cols"))
-    case "acceptAutofill":
-        let run = AutofillRun(json: c.value("run")?.object ?? JSONObject())
-        return .acceptAutofill(
-            try c.squares(), values: texts(c.value("values")) ?? [], run: run)
+    case "suggest":
+        return .suggest(
+            try c.squares(), values: texts(c.value("values")) ?? [],
+            run: (c.value("run")?.object).map(AutofillRun.init),
+            blocks: try c.squares(orNil: "blocks"), replacing: try c.squares(orNil: "replacing") ?? [])
     default: return try readOther(&c)
     }
 }

@@ -1,5 +1,6 @@
-// Opening a saved puzzle (design/studio/ARCHITECTURE.md, section 4.5; INV-S9). A schema is read one release
-// before it is written, so the newest one read can be past the one a new puzzle is made with.
+// Opening a saved puzzle (design/studio/ARCHITECTURE.md, section 4.5; INV-S9). An older document is brought
+// up to today's shape by a chain of steps, one per schema version, kept for good and pinned by
+// vectors/studio/migrate.json.
 
 public enum CannotOpen: Error, Sendable, Equatable {
     /// Saved by a newer Crossy than this one. It is not damaged: update the app and open it.
@@ -9,16 +10,23 @@ public enum CannotOpen: Error, Sendable, Equatable {
 }
 
 extension StudioDocument {
-    public static let schemaVersion = 1
-    /// A document of this schema is opened, and saved again, as it is.
-    static let newestRead = 2
+    public static let schemaVersion = 2
 
-    /// A saved document, with any field this version does not know still in it.
+    /// `steps[n]` takes a document at schema n + 1 to n + 2.
+    private static let steps: [@Sendable (inout JSONObject) -> Void] = [
+        // A black square can be a suggestion. Every one from before is the maker's.
+        { $0["schemaVersion"] = .number(2) }
+    ]
+
+    /// A saved document in today's shape, with any field this version does not know still in it.
     public static func open(_ json: JSONValue) throws(CannotOpen) -> StudioDocument {
-        if case .number(let version)? = json.object?["schemaVersion"],
-            version.double > Double(newestRead)
-        {
-            throw .schemaTooNew
+        var json = json
+        if var object = json.object, case .number(let version)? = object["schemaVersion"] {
+            if version.double > Double(schemaVersion) { throw .schemaTooNew }
+            if let from = version.whole, from >= 1 {
+                for step in steps.dropFirst(from - 1) { step(&object) }
+                json = .object(object)
+            }
         }
         let broken = validate(json)
         guard broken.isEmpty, let object = json.object else { throw .unreadable(broken) }

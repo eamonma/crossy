@@ -9,7 +9,7 @@ import XCTest
 
 final class ViewTests: XCTestCase {
     func test_deriveVectors_INVS1_INVS3() throws {
-        try StudioVectors.each("derive.json", count: 23, keys: ["name", "given", "then"]) { c in
+        try StudioVectors.each("derive.json", count: 34, keys: ["name", "given", "then"]) { c in
             assertMatch(plain(derive(try c.document())), c.then, c.name)
         }
     }
@@ -77,6 +77,7 @@ final class ViewTests: XCTestCase {
             ),
             ("numbers", plain(slices.structure.numbers, JSONValue.number)),
             ("letters", plain(slices.letters, JSONValue.string)),
+            ("suggestedBlocks", plain(slices.suggestedBlocks)),
             ("suggested", plain(slices.suggested)), ("given", plain(slices.given)),
             ("circled", plain(slices.circled)), ("shaded", plain(slices.shaded)),
             ("notes", plain(slices.notes)),

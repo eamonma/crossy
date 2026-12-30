@@ -65,7 +65,7 @@ extension Dice {
             ownWords: 0)
         switch below(14) {
         case 0, 1, 2: return .fill(squares(), values: values())
-        case 3, 4: return .acceptAutofill(squares(), values: values(), run: run)
+        case 3, 4: return suggestion(run)
         case 5: return .clear(squares())
         case 6: return pick([.accept(squares()), .lock(squares()), .unlock(squares())])
         case 7: return .addBlock(squares(2), alone: flip())
@@ -76,6 +76,13 @@ extension Dice {
         case 12: return .setBar(squares()[0], side: pick([.right, .below]), on: flip())
         default: return .resize(rows: below(8), cols: below(8))
         }
+    }
+
+    mutating func suggestion(_ run: AutofillRun? = nil) -> StudioCommand {
+        let blocks = below(3) == 0 ? nil : squares(4)
+        return .suggest(
+            squares(), values: values(), run: run, blocks: blocks,
+            replacing: flip() ? squares() : Array(0..<49))
     }
 
     mutating func answerCommand() -> StudioCommand {
@@ -252,6 +259,45 @@ final class LawTests: XCTestCase {
         XCTAssertEqual(record.clues[0].parts[0].json["x"], .number(6))
         XCTAssertEqual(record.clues[0].parts[0].json.object("ref")["x"], .number(5))
         XCTAssertEqual(record.clues[0].difficulty, 2)
+    }
+
+    // MARK: - What is the maker's (INV-S16)
+
+    func test_nothingTheStudioDoesChangesASquareThatIsTheMakers_INVS16() {
+        var dice = Dice(seed: 16)
+        var put = 0
+        for i in 0..<800 {
+            let before = dice.puzzle()
+            let after = before.applying(dice.suggestion())
+            let gray = derive(before).slices.suggestedBlocks
+            for (n, was) in before.grid.squares.enumerated() {
+                let now = after.grid.squares[n]
+                let isFree = was.kind == .block ? gray.contains(n) : was.isOpen && isEmpty(was)
+                if !isFree { XCTAssertEqual(now, was, "\(i): square \(n)") }
+                if now != was, now.kind == .block {
+                    put += 1
+                    XCTAssertTrue(now.suggested, "\(i): square \(n)")
+                }
+            }
+        }
+        XCTAssertGreaterThan(put, 50)
+    }
+
+    private func isEmpty(_ square: Square) -> Bool { square.fill == nil || square.suggested }
+
+    func test_whereEveryLetterIsTheMakersNoGrayBlackSquareClosesAnEntry_INVS16() {
+        var dice = Dice(seed: 160)
+        for i in 0..<200 {
+            let puzzle = dice.puzzle().applying(dice.suggestion())
+            let all = Array(puzzle.grid.squares.indices)
+            let filled = puzzle.applying(.unlock(all))
+                .applying(.fill(all, values: all.map { _ in "A" }))
+            let slices = derive(filled).slices
+            for entry in derive(filled).entries {
+                let ends = slices.closingBlocks(entry.place.dir, entry.squares)
+                XCTAssertTrue(slices.suggestedBlocks.isDisjoint(with: ends), "\(i)")
+            }
+        }
     }
 
     // MARK: - Two devices (INV-S7)

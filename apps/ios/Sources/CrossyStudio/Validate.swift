@@ -36,8 +36,7 @@ private struct Checks {
     }
 
     mutating func check(_ document: JSONObject) {
-        let schema = document["schemaVersion"]
-        hold(schema == .number(1) || schema == .number(2), "D10", "schemaVersion")
+        hold(document["schemaVersion"] == .number(2), "D10", "schemaVersion")
         hold(document["type"] == .string("crossword"), "D10", "type")
         hold(optional(document["notes"]) { isText($0, StudioLimits.notes) }, "D10", "notes")
         if let rules = document["rules"]?.object {

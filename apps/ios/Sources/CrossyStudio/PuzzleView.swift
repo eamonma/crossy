@@ -10,7 +10,12 @@ public struct GridSlices: Sendable, Equatable, Unlogged {
     public let structure: Structure
     public let symmetry: Symmetry
     public fileprivate(set) var letters: [Int: String] = [:]
+    /// Suggested letters.
     public fileprivate(set) var suggested: Set<Int> = []
+    /// Black squares to draw gray: the Studio put them in, the maker has not accepted them, and nothing
+    /// holds them. A black square is held, and drawn as the maker's own, while it or a partner of it closes
+    /// an entry made only of the maker's letters, or while a partner of it is the maker's.
+    public fileprivate(set) var suggestedBlocks: Set<Int> = []
     public fileprivate(set) var given: Set<Int> = []
     public fileprivate(set) var circled: Set<Int> = []
     public fileprivate(set) var shaded: Set<Int> = []
@@ -28,6 +33,33 @@ public struct GridSlices: Sendable, Equatable, Unlogged {
     /// Where a black square here would also go, under the puzzle's symmetry.
     public func partners(of square: Int) -> [Int] {
         partnersOf(rows: rows, cols: cols, symmetry, square)
+    }
+
+    /// The black squares that close an entry: the one before its first square and the one after its last.
+    func closingBlocks(_ dir: Dir, _ squares: [Int]) -> [Int] {
+        guard let first = squares.first, let last = squares.last else { return [] }
+        var ends: [Int] = []
+        if dir == .across {
+            if first % cols > 0 { ends.append(first - 1) }
+            if last % cols < cols - 1 { ends.append(last + 1) }
+        } else {
+            ends = [first - cols, last + cols]
+        }
+        return ends.filter { pattern.blocks.contains($0) }
+    }
+
+    /// `suggestedBlocks`, of the black squares that are suggestions.
+    fileprivate func free(_ gray: Set<Int>) -> Set<Int> {
+        if gray.isEmpty { return [] }
+        // The black squares that hold their partners: the maker's, and those that close a word of theirs.
+        var holds = pattern.blocks.subtracting(gray)
+        for entry in structure.entries {
+            let isMakers = entry.squares.allSatisfy {
+                letters[$0] != nil && !suggested.contains($0)
+            }
+            if isMakers { holds.formUnion(closingBlocks(Dir(entry.direction), entry.squares)) }
+        }
+        return gray.filter { !holds.contains($0) && holds.isDisjoint(with: partners(of: $0)) }
     }
 
     /// The number of the entry that starts at a place today.
@@ -116,6 +148,7 @@ public func derive(_ document: StudioDocument) -> PuzzleView {
     slices.given = marks.given
     slices.circled = marks.circled
     slices.shaded = marks.shaded
+    slices.suggestedBlocks = slices.free(marks.gray)
 
     let offers = offersByPlace(document)
     var spelled: Set<Letters> = []
@@ -142,6 +175,7 @@ public func derive(_ document: StudioDocument) -> PuzzleView {
 /// What the squares hold, by kind.
 private struct Marks {
     var blocks: Set<Int> = []
+    var gray: Set<Int> = []
     var voids: Set<Int> = []
     var bars: [Int: Pattern.Bars] = [:]
     var letters: [Int: String] = [:]
@@ -154,7 +188,9 @@ private struct Marks {
     init(_ squares: [Square]) {
         for (i, square) in squares.enumerated() {
             switch square.kind {
-            case .block: blocks.insert(i)
+            case .block:
+                blocks.insert(i)
+                if square.suggested { gray.insert(i) }
             case .void: voids.insert(i)
             case .open: add(square, i)
             }
