@@ -18,13 +18,24 @@ export const namer =
     return entry === undefined ? "" : name(entry);
   };
 
-/** Select an entry, at its first empty square. */
-export function goToEntry(studio: StudioStore, entry: EntryView): void {
+/** An entry's first empty square, or its first. */
+const landingIn = (studio: StudioStore, { squares }: EntryView): number => {
   const { letters } = studio.read().view.slices;
-  const empty = entry.squares.find((square) => !letters.has(square));
+  return squares.find((square) => !letters.has(square)) ?? squares[0]!;
+};
+/** Select an entry, at its first empty square. */
+export const goToEntry = (studio: StudioStore, entry: EntryView): void =>
   studio.session.set({
-    cursor: empty ?? entry.squares[0]!,
+    cursor: landingIn(studio, entry),
     direction: entry.dir,
     area: null,
   });
+/** Going to it would change nothing. */
+export function isThere(studio: StudioStore, entry: EntryView): boolean {
+  const { cursor, direction, area } = studio.session.read();
+  return (
+    area === null &&
+    direction === entry.dir &&
+    cursor === landingIn(studio, entry)
+  );
 }

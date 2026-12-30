@@ -1,4 +1,5 @@
 // What a press goes through, over the real store and the real autofill session.
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createDesk } from "./desk";
 import { createOwnWords } from "./kept/ownWords";
@@ -11,7 +12,7 @@ import {
   fakeStudio,
   testClock,
 } from "./testing";
-import type { FillPort } from "./contracts";
+import type { FillPort, FillResult } from "./contracts";
 import type { Undoable } from "./actions/timeline";
 import { createListeners } from "./store/listeners";
 
@@ -125,6 +126,77 @@ describe("Undo", () => {
     it.says.read()[0]!.way!.run();
     expect(moved).toBe(false);
     expect(it.said()).toEqual([]);
+  });
+});
+
+describe("Undo while autofill runs", () => {
+  /** A search that says each thing when it is told to. */
+  function scripted() {
+    let say: ((result: IteratorResult<FillResult>) => void) | null = null;
+    const answer = (value: FillResult) => say?.({ done: false, value });
+    const autofill: FillPort["autofill"] = () => ({
+      [Symbol.asyncIterator]: () => ({
+        next: () => new Promise((heard) => (say = heard)),
+      }),
+    });
+    return { autofill, answer };
+  }
+  const found: FillResult = {
+    type: "result",
+    requestId: "",
+    ending: "filled",
+    squares: Array.from({ length: 9 }, (_, i) => [i, "Z"] as const),
+    filled: 6,
+    entries: 6,
+    trouble: null,
+    hardest: [],
+    ms: 1,
+  };
+
+  it("takes back what the maker sees last, whenever it comes, and nothing arrives after", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(
+          fc.tuple(
+            fc.integer({ min: 0, max: 8 }),
+            fc.constantFrom("A", "B", "C"),
+          ),
+          { minLength: 1, maxLength: 5 },
+        ),
+        // Undo comes before the answer, after it while the letters wait to be drawn, or once they are in.
+        fc.constantFrom("searching", "waiting", "placed"),
+        async (letters, when) => {
+          const { autofill, answer } = scripted();
+          const it = setUp(["...", "...", "..."], { autofill });
+          let place = (): void => {};
+          it.autofill.present((now) => {
+            place = now;
+          });
+          await settled();
+          const grids = [it.grid()];
+          for (const [square, letter] of letters) {
+            type(it, square, letter);
+            if (it.grid().join() !== grids.at(-1)!.join())
+              grids.push(it.grid());
+          }
+          it.autofill.start();
+          await settled();
+          if (when !== "searching") answer(found);
+          await settled();
+          if (when === "placed") place();
+          it.studio.undo();
+          // The letters that were found are a step, once they are found.
+          const back = when === "searching" ? grids.at(-2) : grids.at(-1);
+          expect(it.grid()).toEqual(back);
+          answer(found);
+          place();
+          await settled();
+          expect(it.grid()).toEqual(back);
+          expect(it.autofill.run.read().status).toBe("ended");
+        },
+      ),
+      { numRuns: 200 },
+    );
   });
 });
 

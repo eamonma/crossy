@@ -2757,6 +2757,21 @@ export const studioControls = {
      */
     gridFilled: "Every entry is filled",
     /**
+     * Every other entry is filled
+     * Note: Why Go to next unfilled entry cannot run: the cursor is in the only one.
+     */
+    othersFilled: "Every other entry is filled",
+    /**
+     * This is the hardest entry
+     * Note: Why Go to hardest entry cannot run: the cursor is there already.
+     */
+    atHardest: "This is the hardest entry",
+    /**
+     * Every square is selected
+     * Note: Why Select all squares cannot run.
+     */
+    allSelected: "Every square is selected",
+    /**
      * Nothing to fill there
      * Note: Why Autofill cannot run on an area or round an entry: each square has a letter the maker put in or accepted.
      */
@@ -2931,6 +2946,11 @@ export const studioControls = {
      * Note: A short message after typing a letter on a black square, beside a Remove black square button.
      */
     black: "That square is black.",
+    /**
+     * That square isn't part of the grid.
+     * Note: A short message after typing a letter where the grid has no square.
+     */
+    outside: "That square isn’t part of the grid.",
     /**
      * Those letters are locked.
      * Note: A short message when clearing did nothing because every letter is locked, beside an Unlock button.

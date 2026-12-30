@@ -13,7 +13,7 @@ import { openRebus } from "@crossy/typing";
 import type { RebusEntry } from "@crossy/typing";
 import { rebusKeyEffect } from "@crossy/typing";
 import type { GridSlices, SessionState } from "../contracts";
-import type { StudioIntent } from "./intents";
+import type { Refused, StudioIntent } from "./intents";
 import { lockedSquares, locksInTheWay } from "./locks";
 
 export interface KeyContext {
@@ -28,7 +28,8 @@ export interface KeyContext {
   readonly repeat: boolean;
 }
 type Intents = readonly StudioIntent[];
-const READ_ONLY: Intents = [{ type: "refuse", why: "readOnly" }];
+const refuse = (why: Refused): Intents => [{ type: "refuse", why }];
+const READ_ONLY = refuse("readOnly");
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -72,6 +73,9 @@ const isKept = ({ slices }: KeyContext, change: Mutation): boolean =>
 
 const isBlack = ({ slices, session }: KeyContext) =>
   slices.pattern.blocks.has(session.cursor);
+
+const isOutside = ({ slices, session }: KeyContext): boolean =>
+  slices.pattern.voids?.has(session.cursor) === true;
 
 /** One square along an axis. Unlike solving's, it stops on black squares: a square the cursor
  * cannot stand on is one the keyboard cannot take out. */
@@ -155,10 +159,12 @@ const clear = (key: string) => ({
     // With Shift it is a command: clear, and keep what crossing entries use.
     if (e.shiftKey) return null;
     if (!ctx.editable) return READ_ONLY;
-    if (area !== null)
-      return [
-        { type: "run", command: { type: "clear", squares: area.squares } },
-      ];
+    if (area !== null) {
+      const { squares } = area;
+      return squares.some((square) => ctx.slices.letters.has(square))
+        ? [{ type: "run", command: { type: "clear", squares } }]
+        : refuse("noLetters");
+    }
     return isBlack(ctx)
       ? [{ type: "run", command: { type: "removeBlock", squares: [cursor] } }]
       : null;
@@ -256,11 +262,13 @@ export const studioKeys: KeyMap<KeyContext, StudioIntent> = [
       const { blocks, voids } = ctx.slices.pattern;
       if (area !== null) {
         const inside = area.squares.filter((s) => voids?.has(s) !== true);
+        if (inside.length === 0) return refuse("outside");
         const type = inside.every((s) => blocks.has(s))
           ? "removeBlock"
           : "addBlock";
         return [{ type: "run", command: { type, squares: inside } }];
       }
+      if (isOutside(ctx)) return refuse("outside");
       const squares = [cursor];
       if (isBlack(ctx))
         return [{ type: "run", command: { type: "removeBlock", squares } }];
@@ -304,7 +312,8 @@ export const studioKeys: KeyMap<KeyContext, StudioIntent> = [
       if (effect === null) return null;
       // Frozen, a key that would write gives back the very same place.
       if (!ctx.editable && effect.selection === env.selection) return READ_ONLY;
-      if (isBlack(ctx)) return [{ type: "refuse", why: "black" }];
+      if (isBlack(ctx)) return refuse("black");
+      if (isOutside(ctx) && e.key !== "Tab") return refuse("outside");
       const { cell: to, direction } = effect.selection;
       const change = writes(effect.mutations);
       // A lock keeps it out: ask all the same, for the reason, and stay on that letter.

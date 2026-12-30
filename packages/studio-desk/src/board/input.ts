@@ -14,7 +14,7 @@ import { rebusKeep } from "@crossy/typing";
 import type { RebusEntry } from "@crossy/typing";
 import { rebusLeave } from "@crossy/typing";
 import type { SessionState, StudioStore } from "../contracts";
-import type { Stroke, StudioIntent } from "./intents";
+import type { Refused, Stroke, StudioIntent } from "./intents";
 import { studioKeys, writes } from "./keys";
 
 /** A rebus being composed. */
@@ -162,10 +162,16 @@ function createBoardInput(studio: StudioStore): BoardInput {
     }
   };
 
-  function refuse(why: "black" | "readOnly"): void {
-    if (why === "readOnly")
-      return studio.refuse({ text: Copy.studio.actions.readOnly });
-    const { refused, removeBlack } = Copy.studioControls;
+  function refuse(why: Refused): void {
+    const { refused, not, removeBlack } = Copy.studioControls;
+    if (why !== "black")
+      return studio.refuse({
+        text: {
+          readOnly: Copy.studio.actions.readOnly,
+          outside: refused.outside,
+          noLetters: not.letters,
+        }[why],
+      });
     const squares = [session.read().cursor];
     studio.refuse({
       text: refused.black,

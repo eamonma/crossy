@@ -239,6 +239,15 @@ messages:
   studioControls.not.gridFilled:
     text: "Every entry is filled"
     note: "Why Go to next unfilled entry or Autofill grid cannot run."
+  studioControls.not.othersFilled:
+    text: "Every other entry is filled"
+    note: "Why Go to next unfilled entry cannot run: the cursor is in the only one."
+  studioControls.not.atHardest:
+    text: "This is the hardest entry"
+    note: "Why Go to hardest entry cannot run: the cursor is there already."
+  studioControls.not.allSelected:
+    text: "Every square is selected"
+    note: "Why Select all squares cannot run."
   studioControls.not.areaFilled:
     text: "Nothing to fill there"
     note: "Why Autofill cannot run on an area or round an entry: each square has a letter the maker put in or accepted."
@@ -331,6 +340,9 @@ messages:
   studioControls.refused.black:
     text: "That square is black."
     note: "A short message after typing a letter on a black square, beside a Remove black square button."
+  studioControls.refused.outside:
+    text: "That square isn't part of the grid."
+    note: "A short message after typing a letter where the grid has no square."
   studioControls.refused.cleared:
     text: "Those letters are locked."
     note: "A short message when clearing did nothing because every letter is locked, beside an Unlock button."

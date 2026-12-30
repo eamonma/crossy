@@ -11,7 +11,7 @@ import { setStars } from "../clues/stars";
 import { writeClue } from "../clues/view";
 import { joinList } from "../listJoin";
 import type { DeskContext, Command, EntryView, DeskAction } from "../contracts";
-import { goToEntry } from "../names";
+import { goToEntry, isThere } from "../names";
 import { clearing } from "./clearing";
 import type { Clearing } from "./clearing";
 import { takesFrom } from "./says";
@@ -331,8 +331,11 @@ export function gridActions({
       group: "fill",
       target: "grid",
       applies: (context) => !onArea(context),
-      enabled: (context) =>
-        nextUnfilled(whereIs(context)) === null ? words.not.gridFilled : true,
+      enabled(context) {
+        const next = nextUnfilled(whereIs(context));
+        if (next === null) return words.not.gridFilled;
+        return isThere(context.studio, next) ? words.not.othersFilled : true;
+      },
       run(context) {
         const next = nextUnfilled(whereIs(context));
         if (next !== null) goToEntry(context.studio, next);
@@ -344,9 +347,13 @@ export function gridActions({
       group: "fill",
       target: "grid",
       keywords: ["constrained"],
-      enabled: (context) =>
-        autofillIs(context).waiting ??
-        (hardest(context) === null ? words.not.gridFilled : true),
+      enabled(context) {
+        const { waiting } = autofillIs(context);
+        if (waiting !== null) return waiting;
+        const entry = hardest(context);
+        if (entry === null) return words.not.gridFilled;
+        return isThere(context.studio, entry) ? words.not.atHardest : true;
+      },
       run(context) {
         const entry = hardest(context);
         if (entry !== null) goToEntry(context.studio, entry);
@@ -785,7 +792,13 @@ export function gridActions({
       title: words.selectAll,
       group: "select",
       target: "grid",
-      enabled: () => true,
+      enabled(context) {
+        const { cols, rows } = whereIs(context).view.slices.shape;
+        const { area } = context.studio.session.read();
+        return area?.squares.length === cols * rows
+          ? words.not.allSelected
+          : true;
+      },
       run(context) {
         const { shape } = whereIs(context).view.slices;
         select(context, 0, shape.cols * shape.rows - 1);

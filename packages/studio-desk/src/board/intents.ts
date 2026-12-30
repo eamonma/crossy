@@ -5,6 +5,9 @@ import type { Direction } from "@crossy/engine";
 import type { GridCommand } from "../contracts";
 import type { RebusEntry } from "@crossy/typing";
 
+/** Why nothing can be typed or cleared there. */
+export type Refused = "black" | "outside" | "readOnly" | "noLetters";
+
 export type StudioIntent =
   // The session's: never saved, never undone.
   /** A tap on a square. On the cursor's own square it turns the cursor. */
@@ -30,7 +33,7 @@ export type StudioIntent =
       touch?: true;
     }
   /** Nothing can be typed here, and why. */
-  | { type: "refuse"; why: "black" | "readOnly" }
+  | { type: "refuse"; why: Refused }
   // The document's: one command, one undo step.
   | { type: "run"; command: GridCommand }
   | { type: "undo" | "redo" };
