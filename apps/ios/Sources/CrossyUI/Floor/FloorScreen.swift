@@ -25,6 +25,8 @@
         var isCalmed = false
         /// Air hockey at this table, where there is any.
         var hockey: FloorHockeyWay?
+        /// The puzzle somebody came for, by its place. It is taken up once.
+        var takesUp: Int?
         /// The puzzle's room is over the floor, which is still there under it.
         var isCovered = false
         @State private var holder = Holder()
@@ -56,7 +58,7 @@
                     backOf: { index, isDark in
                         tile(index).map { FloorBackKey(gameId: $0.face.gameId, isDark: isDark, facts: words.back(of: $0)) }
                     },
-                    hockey: hockey,
+                    hockey: hockey, takesUp: takesUp,
                     onOpen: { index in if let tile = tile(index) { onOpen(tile) } },
                     onThree: { showsTimes.toggle() }, onTimes: showsTimes ? { (times, drawnAt) = ($0, $1) } : nil
                 )
@@ -209,6 +211,7 @@
         let insets: UIEdgeInsets
         let backOf: (Int, Bool) -> FloorBackKey?
         let hockey: FloorHockeyWay?
+        let takesUp: Int?
         let onOpen: (Int) -> Void
         let onThree: () -> Void
         let onTimes: ((FloorTimes.Told, CGFloat) -> Void)?
@@ -227,6 +230,7 @@
             view.onOpen = onOpen
             view.hockey = hockey
             view.dress(look)
+            view.wanted = takesUp
             if let laid { view.lay(laid, chairs: chairs) }
             #if DEBUG
                 view.onThree = onThree

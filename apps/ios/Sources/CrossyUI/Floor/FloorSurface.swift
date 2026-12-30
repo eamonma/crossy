@@ -51,6 +51,9 @@
         /// The table in front of the reader has been told of it, and whoever came for the rink has had it.
         private var isRinkSet = false
         private var hasAsked = false
+        /// The puzzle somebody came for, by its place, and whether they have had it.
+        var wanted: Int? { didSet { takeUpWanted() } }
+        private var hasHadWanted = false
         /// It was up when the crew's puzzles changed under it, and comes up again over the new ones.
         private var isRinkOwed = false
         /// Called when a debug build's read-out is asked for: three fingers, tapped.
@@ -226,7 +229,7 @@
                 rinkGrips.removeAll()
                 backed = nil
                 fit()
-                let isNew = !isCalm && !UserDefaults.standard.bool(forKey: Self.hintedKey)
+                let isNew = !isCalm && wanted == nil && !UserDefaults.standard.bool(forKey: Self.hintedKey)
                 self.world!.arrive(hints: isNew)
                 if isNew { UserDefaults.standard.set(true, forKey: Self.hintedKey) }
                 start.set(.puzzles, true)
@@ -236,6 +239,7 @@
             world!.stand(laid.standing(shown: world!.shown))
             world!.canOpen = laid.puzzles.map { $0?.opens ?? false }
             setHockey()
+            takeUpWanted()
             wake()
             fetchAnimals(laid)
         }
@@ -475,6 +479,14 @@
             world?.takeUp(index)
             look(.puzzle(index))
             wake()
+        }
+        /// What they came for is taken up, once: whatever they do with it after that is theirs.
+        private func takeUpWanted() {
+            guard let wanted, !hasHadWanted, world != nil, let puzzles = laid?.puzzles, puzzles.indices.contains(wanted),
+                puzzles[wanted] != nil
+            else { return }
+            hasHadWanted = true
+            takeUp(wanted)
         }
         func putBack() {
             world?.putBack()

@@ -877,6 +877,42 @@ public enum Copy {
                     CopyTable.format("crews.page.together.others", "Crews", count)
                 }
 
+                /// Hide the list
+                /// Note: The same button while the list is shown.
+                public static var hide: String { CopyTable.string("crews.page.together.hide", "Crews") }
+
+                /// Show the list
+                /// Note: Button under the picture of a crew's solved puzzles. The list has the same puzzles as the picture and the row over it, with how long each took and who was there. crews.page.together.hide puts it away.
+                public static var list: String { CopyTable.string("crews.page.together.list", "Crews") }
+
+                /// Latest solved puzzles
+                /// Note: Spoken label of the row of the last sixteen, the last one solved first.
+                public static var row: String { CopyTable.string("crews.page.together.row", "Crews") }
+
+                public enum night {
+                    /// Today
+                    /// Note: Under a solved puzzle's name.
+                    public static var today: String { CopyTable.string("crews.page.together.night.today", "Crews") }
+
+                    /// Tonight
+                    /// Note: The same for one solved this evening, or after midnight.
+                    public static var tonight: String { CopyTable.string("crews.page.together.night.tonight", "Crews") }
+
+                    /// Last night
+                    /// Note: The same for the evening before, up to four in the morning.
+                    public static var last: String { CopyTable.string("crews.page.together.night.last", "Crews") }
+
+                    /// Yesterday
+                    /// Note: The same for the day before, until five in the afternoon.
+                    public static var yesterday: String { CopyTable.string("crews.page.together.night.yesterday", "Crews") }
+
+                    /// {weekday} {day}
+                    /// Note: The same for a day of this month, more than six days ago. weekday is short, as "Tue 22".
+                    public static func month(weekday: String, day: Int) -> String {
+                        CopyTable.format("crews.page.together.night.month", "Crews", weekday, day)
+                    }
+                }
+
                 /// Show older puzzles
                 /// Note: Button under a crew's solved puzzles. It adds ten more to the list.
                 public static var more: String { CopyTable.string("crews.page.together.more", "Crews") }
