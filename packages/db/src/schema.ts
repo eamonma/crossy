@@ -135,7 +135,7 @@ export const puzzles = pgTable(
     // What it was printed with, as the document said (DESIGN.md D44): the day it is dated on the
     // publisher's own calendar, the number its series gave it, and who published and edited it. Null when
     // the document did not say, and for every puzzle made here or added before these columns. No answer to
-    // anybody carries them. Not solutions, so INV-6 is untouched.
+    // anybody carries them but the publisher, which a room's view names (PROTOCOL.md section 12, `puzzleFrom`). Not solutions, so INV-6 is untouched.
     printedOn: date("printed_on", { mode: "string" }),
     printedNumber: integer("printed_number"),
     publisher: text("publisher"),

@@ -1,0 +1,74 @@
+# Print: a room's puzzle on paper. The words on the printed page, and the options that open before the
+# browser's own print window.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand: sentence case.
+# Read from other surfaces: Across and Down over the clues are solve.direction.name; Close is shell.close.
+# The words on the page have little room: beside the grid a line is about 40 millimetres wide.
+surface: print
+platforms: [web]
+banned:
+  cell: Say square, the solver's word.
+  it: Name the page, the puzzle or the paper.
+  its: Name the page, the puzzle or the paper.
+  that: Point at nothing. Name the page, the puzzle or the paper.
+  this: Point at nothing. Name the page, the puzzle or the paper.
+messages:
+  # The way in
+
+  print.show:
+    text: Print puzzle
+    note: Row in the menu under a room's name, and in the command menu. It opens the print options. What prints is the blank puzzle, with nobody's letters.
+  print.keywords:
+    text: paper page pdf printer blank
+    note: Words somebody might type in the command menu to find Print puzzle. Never shown.
+
+  # The options
+
+  print.title:
+    text: "Print {title}"
+    args: { title: string }
+    note: Heading of the print options. title is the puzzle's name, as in "Print Second Breakfast".
+  print.preview:
+    text: "{count, plural, one {Preview of the printed page} other {Preview of the # printed pages}}"
+    args: { count: number }
+    note: Spoken label of the picture of the pages, which is the pages themselves drawn small. count is how many there are.
+  print.style.label:
+    text: Page style
+    note: Heading over the styles of page to choose from.
+  print.style.everyday.name:
+    text: Everyday
+    note: A style of printed page, the usual one, with solid black squares.
+  print.style.everyday.says:
+    text: Solid black squares
+    note: Under Everyday, what the page looks like.
+  print.style.littleInk.name:
+    text: Little ink
+    note: A style of printed page that uses less ink. Each black square is a small tile in the middle of its square.
+  print.style.littleInk.says:
+    text: Small tiles save ink
+    note: Under Little ink, what the page looks like and what for.
+  print.paper:
+    text: The page is blank, and fits A4 and US Letter paper.
+    note: Quiet line over the Print button. Blank means with none of the letters people have typed in the room. The paper is chosen in the browser's print window, which the button opens.
+  print.go:
+    text: "{count, plural, one {Print # sheet} other {Print # sheets}}"
+    args: { count: number }
+    note: The button that opens the browser's print window. count is how many sheets of paper the puzzle takes, on A4 and on Letter alike.
+  print.goAny:
+    text: Print puzzle
+    note: The same button when the puzzle takes one more sheet on one kind of paper than on the other, so no number is true of both.
+
+  # On the page
+
+  print.page.solvedBy:
+    text: Solved by
+    note: On the printed page beside the grid, over a line to write names on.
+  print.page.date:
+    text: Date
+    note: On the printed page, over a line to write the day on.
+  print.page.time:
+    text: Time
+    note: On the printed page, over a line to write how long the solve took.
+  print.page.code:
+    text: Open the room in Crossy
+    note: On the printed page under a square code. A phone's camera on the code opens the room the page was printed from.

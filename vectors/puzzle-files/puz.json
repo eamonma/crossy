@@ -1,0 +1,470 @@
+[
+  {
+    "name": "a plain file",
+    "file": "m/pBQ1JPU1MmRE9XTgAAUknMEekTaaamMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQURPRy0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAA==",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "solution": ["C", "A", "T", "U", null, "A", "D", "O", "G"]
+    }
+  },
+  {
+    "name": "the notepad is the note, line breaks kept, and the copyright line is kept",
+    "file": "HVJBQ1JPU1MmRE9XTgAAUknMEXgTaabRMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQURPRy0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAKkgMjAyNiBBZGEgVmFsZQBGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAUmVhZCB0aGUgY2lyY2xlcyBsYXN0Lg0KDQpUaGFuayB5b3UgdG8gVC5KLiAmYW1wOyBDby4A",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        },
+        "copyright": "© 2026 Ada Vale",
+        "note": "Read the circles last.\n\nThank you to T.J. & Co."
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "before version 2 the text is Windows-1252: Latin-1 letters and typographic quotes",
+    "file": "Ny5BQ1JPU1MmRE9XTgAAUknMETITaabxMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQURPRy0tLS0uLS0tLUNhZukgk0xhdGWUAEFkYSBWYWxlAABTZfFvcpJzIGNhdABDaGV3ZWQgbW9yc2VsAExhYmVsAENhbmluZQAA",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Señor’s cat",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Café “Late”",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "version 2 is UTF-8",
+    "file": "smJBQ1JPU1MmRE9XTgAAUknMEYoTaaYgMi4wAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQURPRy0tLS0uLS0tLcWad2l0AEFkYSBWYWxlAADnjKssIG9yINC60L7RggBDaGV3ZWQgbW9yc2VsAExhYmVsAENhbmluZQDOlCBmaXJzdAA=",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "猫, or кот",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        },
+        "note": "Δ first"
+      },
+      "title": "Świt",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "entities and tags in a clue are the same clue markup as in every other format",
+    "file": "2v9BQ1JPU1MmRE9XTgAAUknMET4TaaYHMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQURPRy0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAAA8aT5Ub20gJmFtcDsgSmVycnkmcnNxdW87czwvaT4gVG9tLCBpbiBicmllZgBDaGV3ZWQgbW9yc2VsAExhYmVsAENhbmluZQAA",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Tom & Jerry’s Tom, in brief",
+              "cellIndices": [0, 1, 2],
+              "runs": [
+                {
+                  "t": "Tom & Jerry’s",
+                  "s": ["i"]
+                },
+                {
+                  "t": " Tom, in brief"
+                }
+              ]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "circles",
+    "file": "m/pBQ1JPU1MmRE9XTgAAUknMEekTaaamMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQURPRy0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAEdFWFQJAICAgAAAAAAAAACAAA==",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [0, 8],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "a rebus square holds its whole answer",
+    "file": "m/pBQ1JPU1MmRE9XTgAAUknMEekTaaamMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQURPRy0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAEdSQlMJAAABAQAAAAAAAAAAAFJUQkwHAIBAIDA6Q0FOOwA=",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "solution": ["CAN", "A", "T", "U", null, "A", "D", "O", "G"]
+    }
+  },
+  {
+    "name": "letters already filled in are left out, and said",
+    "file": "XAJBQ1JPU1MmRE9XTgAAUknMEukTaWSmMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQURPR0NBLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAA==",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": ["letters"]
+    }
+  },
+  {
+    "name": "bytes before the file begins and after it ends are passed over",
+    "file": "SFRUUC8xLjEgMjAwDQoNCpv6QUNST1NTJkRPV04AAFJJzBHpE2mmpjEuMwAAAAAAAAAAAAAAAAAAAAAAAwMEAAEAAABDQVRVLkFET0ctLS0tLi0tLS1TbWFsbCBIb3VycwBBZGEgVmFsZQAARmVsaW5lAENoZXdlZCBtb3JzZWwATGFiZWwAQ2FuaW5lAAANCgAAAAAAAAAAAAA=",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "locked answers are refused by name",
+    "file": "oHpBQ1JPU1MmRE9XTgACUkvMEekT0KamMS4zAAAAjmoAAAAAAAAAAAAAAAADAwQAAQAEAExQWkouQlFLRi0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAA==",
+    "expect": {
+      "error": "PUZZLE_LOCKED"
+    }
+  },
+  {
+    "name": "a file that says it has no answers",
+    "file": "Rl9BQ1JPU1MmRE9XTgABUkgaEekTt6amMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQACAC0tLS0uLS0tLS0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAA==",
+    "expect": {
+      "error": "SOLUTION_MISSING"
+    }
+  },
+  {
+    "name": "an X in every square is no answers",
+    "file": "eKxBQ1JPU1MmRE9XTgAAUknuEekTXKamMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAFhYWFguWFhYWC0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAA==",
+    "expect": {
+      "error": "SOLUTION_MISSING"
+    }
+  },
+  {
+    "name": "one square without its answer",
+    "file": "i/lBQ1JPU1MmRE9XTgAAUkk9EekTaaamMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQUQtRy0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAA==",
+    "expect": {
+      "error": "SOLUTION_MISSING"
+    }
+  },
+  {
+    "name": "diagramless",
+    "file": "qBpBQ1JPU1MmRE9XTgABUkjMEukTqeamMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQQAAENBVFU6QURPRy0tLS06LS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAA==",
+    "expect": {
+      "error": "DIAGRAMLESS"
+    }
+  },
+  {
+    "name": "one clue too few",
+    "file": "9GNBQ1JPU1MmRE9XTgAASknMEWsLaaY8MS4zAAAAAAAAAAAAAAAAAAAAAAADAwMAAQAAAENBVFUuQURPRy0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbAAA",
+    "expect": {
+      "error": "CLUES_MISMATCH"
+    }
+  },
+  {
+    "name": "over 25 squares wide",
+    "file": "EOdBQ1JPU1MmRE9XTgAAYEnCEV0hi6z6MS4zAAAAAAAAAAAAAAAAAAAAAAAaAQEAAQAAAEFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS1TbWFsbCBIb3VycwBBZGEgVmFsZQAATG9uZwAA",
+    "expect": {
+      "error": "OVERSIZE_GRID"
+    }
+  },
+  {
+    "name": "cut short in its third clue: two whole clues",
+    "file": "m/pBQ1JPU1MmRE9XTgAAUknMEekTaaamMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUuQURPRy0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWI=",
+    "expect": {
+      "error": "FILE_DAMAGED",
+      "clues": 2
+    }
+  },
+  {
+    "name": "cut short in its grid",
+    "file": "m/pBQ1JPU1MmRE9XTgAAUknMEekTaaamMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAENBVFUu",
+    "expect": {
+      "error": "FILE_DAMAGED"
+    }
+  },
+  {
+    "name": "one letter changed since the file was made",
+    "file": "m/pBQ1JPU1MmRE9XTgAAUknMEekTaaamMS4zAAAAAAAAAAAAAAAAAAAAAAADAwQAAQAAAFhBVFUuQURPRy0tLS0uLS0tLVNtYWxsIEhvdXJzAEFkYSBWYWxlAABGZWxpbmUAQ2hld2VkIG1vcnNlbABMYWJlbABDYW5pbmUAAA==",
+    "expect": {
+      "error": "FILE_DAMAGED"
+    }
+  },
+  {
+    "name": "not a .puz file",
+    "file": "JVBERi0xLjcgeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg=",
+    "expect": {
+      "error": "VALIDATION"
+    }
+  },
+  {
+    "name": "not base64",
+    "file": "not base64 !!!",
+    "expect": {
+      "error": "VALIDATION"
+    }
+  }
+]

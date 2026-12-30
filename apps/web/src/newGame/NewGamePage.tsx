@@ -6,8 +6,8 @@
 // a sheet. The board stands still whatever is chosen. Somebody with no puzzles has a page of the ways to get
 // one, round an empty board.
 //
-// INV-6: a puzzle being added goes to the server as the text it came as, answers and all. Nothing here
-// reads the text, and what comes back to be drawn is the pattern of its black squares.
+// INV-6: a puzzle being added goes to the server as it came, answers and all. Nothing here reads more of a
+// file than what kind it is (files.ts), and what comes back to be drawn is the pattern of its black squares.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
@@ -33,6 +33,8 @@ import { Spinner } from "../ui/settings/layout";
 import type { Resource } from "../ui/useResource";
 import { FirstPuzzle, NewPuzzle, PastePuzzle, useFileDrop } from "./AddPuzzle";
 import { Board } from "./Board";
+import { FileNews } from "./FileNews";
+import { PICKED } from "./files";
 import { factsOf } from "./library";
 import type { Item } from "./library";
 import { PlayWith, PlayWithButton } from "./PlayWith";
@@ -163,10 +165,9 @@ export function NewGamePage({
     );
 
   const at = chosen === null ? -1 : items.indexOf(chosen);
-  const refusedText = given === "text" ? game.refused : null;
   const paste = {
     adding: game.adding,
-    refused: refusedText,
+    refused: game.refused,
     onPaste: (text: string) => void add({ text }),
     onType: game.forgetRefused,
   };
@@ -243,7 +244,8 @@ export function NewGamePage({
           className="sr-only"
           tabIndex={-1}
           aria-label={C.add.file.label}
-          accept=".json,application/json"
+          accept={PICKED}
+          multiple
           onChange={(e) => {
             const files = [...(e.target.files ?? [])];
             // So the same file can be chosen again once it is put right.
@@ -264,7 +266,7 @@ export function NewGamePage({
             />
             {none && (
               <div className="ng-drop">
-                {wide && <p>{C.add.drop}</p>}
+                {wide && <p className="ng-drop-here">{C.add.drop}</p>}
                 <Button
                   type="button"
                   size="lg"
@@ -275,9 +277,10 @@ export function NewGamePage({
                   {game.adding && given === "file" && <Spinner />}
                   {C.add.file.choose}
                 </Button>
-                {game.refused !== null && given === "file" && (
-                  <div className="ng-drop-refused">
-                    <ErrorLine role="alert">{game.refused}</ErrorLine>
+                <p className="ng-drop-kinds">{C.add.file.kinds}</p>
+                {game.news !== null && (
+                  <div className="ng-drop-news">
+                    <FileNews outcome={game.news} onClose={game.forgetNews} />
                   </div>
                 )}
               </div>
@@ -312,11 +315,7 @@ export function NewGamePage({
                 </div>
               )
             ) : (
-              <Said
-                game={game}
-                wide={wide}
-                elsewhere={open === "paste" && given === "text"}
-              />
+              <Said game={game} wide={wide} />
             )}
             <div className="ng-foot-row">
               {!wide && choosesPeople && !waits && (
@@ -427,24 +426,17 @@ function RoomName({ game }: { game: NewGame }) {
 }
 
 /** What stands over Start game: what went wrong, what is happening, or what starting does. */
-function Said({
-  game,
-  wide,
-  elsewhere,
-}: {
-  game: NewGame;
-  wide: boolean;
-  /** Pasted text says what became of it itself. */
-  elsewhere: boolean;
-}): ReactNode {
-  const wrong = game.problem ?? (elsewhere ? null : game.refused);
-  if (wrong !== null) return <ErrorLine role="alert">{wrong}</ErrorLine>;
-  if (game.adding)
+function Said({ game, wide }: { game: NewGame; wide: boolean }): ReactNode {
+  if (game.problem !== null)
+    return <ErrorLine role="alert">{game.problem}</ErrorLine>;
+  if (game.addingSays !== null)
     return (
       <p role="status" className="ng-line">
-        {C.add.adding}
+        {game.addingSays}
       </p>
     );
+  if (game.news !== null)
+    return <FileNews outcome={game.news} onClose={game.forgetNews} />;
   if (game.missing !== null) return <ErrorLine>{game.missing}</ErrorLine>;
   // On a narrow page this is in the sheet, but for what sends people an invitation.
   const { line, whom } = game.company;

@@ -1520,32 +1520,81 @@ export const create = {
      */
     slop: "Make a puzzle with Slop",
     /**
-     * Drop a puzzle file here
-     * Note: On the empty board, for someone who has no puzzles, over Choose JSON file. Shown only where there is room to drag a file.
+     * Drop puzzle files here
+     * Note: On the empty board, for someone who has no puzzles, over Choose puzzle files. Shown only where there is room to drag a file.
      */
-    drop: "Drop a puzzle file here",
+    drop: "Drop puzzle files here",
     /**
      * Adding puzzle…
      * Note: Shown while a dropped, chosen or pasted puzzle is being added.
      */
     adding: "Adding puzzle…",
-    file: {
-      /**
-       * Choose JSON file
-       * Note: Button that opens the computer's file picker. JSON is a file format; keep it as is.
-       */
-      choose: "Choose JSON file",
-      /**
-       * Puzzle file
-       * Note: Spoken label of the file field behind Choose JSON file.
-       */
-      label: "Puzzle file",
+    /**
+     * Adding puzzle {number} of {count}…
+     * Note: Shown while several dropped or chosen files are being added, one after another. number is the file being added now and count is how many files there are, always two or more.
+     */
+    addingMany: (args: { number: number; count: number }): string => "Adding puzzle " + integer.format(args.number) + " of " + integer.format(args.count) + "…",
+    /**
+     * {count, plural, one {# puzzle added} other {# puzzles added}}
+     * Note: Heading over the files that need a word, after several files were dropped or chosen at once. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more.
+     */
+    added: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " puzzle added";
+        default:
+          return integer.format(args.count) + " puzzles added";
+      }
     },
     /**
-     * Drop the file to add the puzzle
-     * Note: Over the whole page while the person drags a file across the page.
+     * No puzzles added
+     * Note: The same heading when none of several files could be added.
      */
-    dropping: "Drop the file to add the puzzle",
+    noneAdded: "No puzzles added",
+    /**
+     * {count, plural, one {# file not added} other {# files not added}}
+     * Note: After the words about how many puzzles were added, with a dot between, when some of several files were not. count is one or more.
+     */
+    notAdded: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " file not added";
+        default:
+          return integer.format(args.count) + " files not added";
+      }
+    },
+    /**
+     * Added without {things}.
+     * Note: Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures in clues and the difficulty rating."
+     */
+    without: (args: { things: string }): string => "Added without " + args.things + ".",
+    /**
+     * Close the list of files
+     * Note: Spoken label of the small × that puts away what was said about dropped or chosen files.
+     */
+    closeFiles: "Close the list of files",
+    file: {
+      /**
+       * Choose puzzle files
+       * Note: Button that opens the device's file picker, where one file or several can be chosen.
+       */
+      choose: "Choose puzzle files",
+      /**
+       * .puz, .ipuz or JSON
+       * Note: Quiet line under Choose puzzle files on the empty board, naming the kinds of file Crossy opens. The names of the formats stay as they are.
+       */
+      kinds: ".puz, .ipuz or JSON",
+      /**
+       * Puzzle files
+       * Note: Spoken label of the file field behind Choose puzzle files.
+       */
+      label: "Puzzle files",
+    },
+    /**
+     * Drop puzzle files to add puzzles
+     * Note: Over the whole page while the person drags one or more files across the page.
+     */
+    dropping: "Drop puzzle files to add puzzles",
     paste: {
       /**
        * Paste a puzzle
@@ -1625,18 +1674,13 @@ export const create = {
      */
     notAdded: "Couldn’t add the puzzle. Try again.",
     /**
-     * {file}: {why}
-     * Note: Why a file was not added, with the file's name first. why is one of the sentences about puzzles below, as in "monday.json, The grid has no squares to fill."
+     * Couldn't read the file. Choose the file again.
+     * Note: Shown when the browser could not read the dropped or chosen file, or when a folder was dropped.
      */
-    inFile: (args: { file: string; why: string }): string => args.file + ": " + args.why,
-    /**
-     * Couldn't read the file. Try pasting the puzzle's JSON instead.
-     * Note: Shown when the browser could not read the dropped or chosen file. JSON is a file format; keep it as is.
-     */
-    fileRead: "Couldn’t read the file. Try pasting the puzzle’s JSON instead.",
+    fileRead: "Couldn’t read the file. Choose the file again.",
     /**
      * Crossy couldn't find a crossword in the JSON. Check the JSON and try again.
-     * Note: Shown when the file or pasted text is not a crossword in a format Crossy reads. JSON is a file format; keep it as is.
+     * Note: Shown when pasted text is not a crossword in a format Crossy reads. A file has create.file.notAPuzzle. JSON is a file format; keep it as is.
      */
     invalidPuzzle: "Crossy couldn’t find a crossword in the JSON. Check the JSON and try again.",
     /**
@@ -1686,6 +1730,140 @@ export const create = {
      * Note: Shown in the browser extension when the server does not know the kind of crossword the extension found on the page, which happens when the extension is newer than the server.
      */
     unknownFormat: "Crossy can’t read the kind of crossword in the JSON yet.",
+  },
+  file: {
+    /**
+     * Crossy can't open {kind} files. Choose a .puz, .ipuz or JSON file.
+     * Note: kind is the end of the file's name with its dot, as ".pdf". The names of the formats stay as they are.
+     */
+    otherFormat: (args: { kind: string }): string => "Crossy can’t open " + args.kind + " files. Choose a .puz, .ipuz or JSON file.",
+    /**
+     * Crossy couldn't find a crossword in the file. Choose a .puz, .ipuz or JSON file of a crossword.
+     * Note: The file's name or contents promised a puzzle, and there is none in the file. The names of the formats stay as they are.
+     */
+    notAPuzzle: "Crossy couldn’t find a crossword in the file. Choose a .puz, .ipuz or JSON file of a crossword.",
+    /**
+     * The file is too big to be a crossword. Choose the puzzle's own file.
+     * Note: Shown for a file over one megabyte, a hundred times the size of a crossword.
+     */
+    tooBig: "The file is too big to be a crossword. Choose the puzzle’s own file.",
+    /**
+     * The file is damaged. Download the file again.
+     * Note: The file is a puzzle, and part of the file is missing or has changed since the file was made.
+     */
+    damaged: "The file is damaged. Download the file again.",
+    /**
+     * The file stops after {count, plural, one {# clue} other {# clues}}. Download the file again.
+     * Note: The file ends in the middle of its clues. count is how many whole clues there are, one or more.
+     */
+    cutShort: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The file stops after " + integer.format(args.count) + " clue. Download the file again.";
+        default:
+          return "The file stops after " + integer.format(args.count) + " clues. Download the file again.";
+      }
+    },
+    /**
+     * The answers are locked. Ask the maker for an unlocked file.
+     * Note: The maker locked the answers in the file with a code. Crossy never unlocks a file.
+     */
+    locked: "The answers are locked. Ask the maker for an unlocked file.",
+    /**
+     * The file has no answers, and Crossy needs the answers to check the grid. Ask the maker for a file with answers.
+     * Note: The file has the grid and the clues, and some or all of the answers are missing.
+     */
+    noAnswers: "The file has no answers, and Crossy needs the answers to check the grid. Ask the maker for a file with answers.",
+    /**
+     * {kind, select, sudoku {The file is a sudoku. Crossy plays crosswords.} wordsearch {The file is a word search. Crossy plays crosswords.} acrostic {The file is an acrostic. Crossy plays crosswords.} arrowword {The file is an arrowword. Crossy plays crosswords with numbered clues.} other {The file isn't a crossword Crossy can play. Crossy plays crosswords with across and down clues.}}
+     * Note: The file holds another kind of puzzle. kind is a fixed word from the server and is never shown.
+     */
+    otherKind: (args: { kind: string }): string => {
+      switch (args.kind) {
+        case "sudoku":
+          return "The file is a sudoku. Crossy plays crosswords.";
+        case "wordsearch":
+          return "The file is a word search. Crossy plays crosswords.";
+        case "acrostic":
+          return "The file is an acrostic. Crossy plays crosswords.";
+        case "arrowword":
+          return "The file is an arrowword. Crossy plays crosswords with numbered clues.";
+        default:
+          return "The file isn’t a crossword Crossy can play. Crossy plays crosswords with across and down clues.";
+      }
+    },
+    /**
+     * The grid has bars between squares. Crossy plays grids with black squares.
+     * Note: In a barred grid, thick lines between squares end an answer, where most crosswords have a black square.
+     */
+    barred: "The grid has bars between squares. Crossy plays grids with black squares.",
+    /**
+     * The clues don't match the grid. Ask the maker for a file with one clue for each answer.
+     * Note: The file has more or fewer clues than the grid has answers, or a clue with no answer.
+     */
+    clues: "The clues don’t match the grid. Ask the maker for a file with one clue for each answer.",
+  },
+  left: {
+    /**
+     * the letters already filled in
+     * Note: In "Added without …". Somebody had started solving the puzzle in the file.
+     */
+    letters: "the letters already filled in",
+    /**
+     * the different colors of squares
+     * Note: In "Added without …". Crossy shades all the colored squares alike.
+     */
+    shades: "the different colors of squares",
+    /**
+     * the outlines around squares
+     * Note: In "Added without …". Heavy lines round groups of squares.
+     */
+    areas: "the outlines around squares",
+    /**
+     * the marks in squares
+     * Note: In "Added without …". Small letters, pictures or lines in or on a square.
+     */
+    marks: "the marks in squares",
+    /**
+     * the gaps in the grid, now black squares
+     * Note: In "Added without …". The puzzle's shape had holes, and Crossy draws a black square in each.
+     */
+    gaps: "the gaps in the grid, now black squares",
+    /**
+     * the maker's own numbering
+     * Note: In "Added without …". Crossy numbers the grid the usual way.
+     */
+    numbers: "the maker’s own numbering",
+    /**
+     * the pictures in clues
+     * Note: In "Added without …".
+     */
+    pictures: "the pictures in clues",
+    /**
+     * the sounds in clues
+     * Note: In "Added without …".
+     */
+    sounds: "the sounds in clues",
+    /**
+     * the maker's explanation of the answers
+     * Note: In "Added without …". Words to read after the puzzle is solved.
+     */
+    explanations: "the maker’s explanation of the answers",
+    /**
+     * the difficulty rating
+     * Note: In "Added without …".
+     */
+    difficulty: "the difficulty rating",
+    /**
+     * the end of a very long note
+     * Note: In "Added without …".
+     */
+    words: "the end of a very long note",
+    /**
+     * some details of the puzzle
+     * Note: In "Added without …". Said once for anything the page has no phrase for.
+     */
+    other: "some details of the puzzle",
   },
 } as const;
 
@@ -6175,6 +6353,111 @@ export const plan = {
   close: "Close",
 } as const;
 
+export const print = {
+  /**
+   * Print puzzle
+   * Note: Row in the menu under a room's name, and in the command menu. It opens the print options. What prints is the blank puzzle, with nobody's letters.
+   */
+  show: "Print puzzle",
+  /**
+   * paper page pdf printer blank
+   * Note: Words somebody might type in the command menu to find Print puzzle. Never shown.
+   */
+  keywords: "paper page pdf printer blank",
+  /**
+   * Print {title}
+   * Note: Heading of the print options. title is the puzzle's name, as in "Print Second Breakfast".
+   */
+  title: (args: { title: string }): string => "Print " + args.title,
+  /**
+   * {count, plural, one {Preview of the printed page} other {Preview of the # printed pages}}
+   * Note: Spoken label of the picture of the pages, which is the pages themselves drawn small. count is how many there are.
+   */
+  preview: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return "Preview of the printed page";
+      default:
+        return "Preview of the " + integer.format(args.count) + " printed pages";
+    }
+  },
+  style: {
+    /**
+     * Page style
+     * Note: Heading over the styles of page to choose from.
+     */
+    label: "Page style",
+    everyday: {
+      /**
+       * Everyday
+       * Note: A style of printed page, the usual one, with solid black squares.
+       */
+      name: "Everyday",
+      /**
+       * Solid black squares
+       * Note: Under Everyday, what the page looks like.
+       */
+      says: "Solid black squares",
+    },
+    littleInk: {
+      /**
+       * Little ink
+       * Note: A style of printed page that uses less ink. Each black square is a small tile in the middle of its square.
+       */
+      name: "Little ink",
+      /**
+       * Small tiles save ink
+       * Note: Under Little ink, what the page looks like and what for.
+       */
+      says: "Small tiles save ink",
+    },
+  },
+  /**
+   * The page is blank, and fits A4 and US Letter paper.
+   * Note: Quiet line over the Print button. Blank means with none of the letters people have typed in the room. The paper is chosen in the browser's print window, which the button opens.
+   */
+  paper: "The page is blank, and fits A4 and US Letter paper.",
+  /**
+   * {count, plural, one {Print # sheet} other {Print # sheets}}
+   * Note: The button that opens the browser's print window. count is how many sheets of paper the puzzle takes, on A4 and on Letter alike.
+   */
+  go: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return "Print " + integer.format(args.count) + " sheet";
+      default:
+        return "Print " + integer.format(args.count) + " sheets";
+    }
+  },
+  /**
+   * Print puzzle
+   * Note: The same button when the puzzle takes one more sheet on one kind of paper than on the other, so no number is true of both.
+   */
+  goAny: "Print puzzle",
+  page: {
+    /**
+     * Solved by
+     * Note: On the printed page beside the grid, over a line to write names on.
+     */
+    solvedBy: "Solved by",
+    /**
+     * Date
+     * Note: On the printed page, over a line to write the day on.
+     */
+    date: "Date",
+    /**
+     * Time
+     * Note: On the printed page, over a line to write how long the solve took.
+     */
+    time: "Time",
+    /**
+     * Open the room in Crossy
+     * Note: On the printed page under a square code. A phone's camera on the code opens the room the page was printed from.
+     */
+    code: "Open the room in Crossy",
+  },
+} as const;
+
 export const puzzles = {
   /**
    * Start a fresh game from a puzzle you've uploaded.
@@ -9148,6 +9431,11 @@ export const solve = {
    * Note: Shown in the clue bar, and spoken on iOS and Android, when no word runs through the cursor's square in the current direction.
    */
   noWord: "No word here",
+  /**
+   * Note from the maker
+   * Note: Button that opens what the puzzle's maker wrote to whoever solves the puzzle, as "Read the circles last." At the head of the clue list, under a phone's clue bar and in the room's menu. The words stay closed until somebody presses the button, since a note can give an answer away.
+   */
+  note: "Note from the maker",
   clueList: {
     /**
      * Show all clues
@@ -9605,6 +9893,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, asking, check, command, common, completion, create, crews, endgame, join, keyboard, party, personality, plan, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
+export const Copy = { analysis, arrival, asking, check, command, common, completion, create, crews, endgame, join, keyboard, party, personality, plan, print, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

@@ -619,3 +619,31 @@ describe("ingestion ACL: clue markup is captured as runs at the seam (owner ruli
     });
   });
 });
+
+describe("the maker's note and the copyright line of an XWord Info document (PROTOCOL.md section 12)", () => {
+  const doc = {
+    size: { rows: 1, cols: 2 },
+    grid: ["O", "N"],
+    clues: { across: ["1. Lit"], down: [] },
+  };
+  const read = (over: object) => {
+    const result = translateXwordInfo({ ...doc, ...over });
+    if (!result.ok) throw new Error(result.code);
+    return result;
+  };
+  it("are kept on the puzzle, as plain text", () => {
+    const { puzzle } = read({
+      notepad: "<b>Read</b> the circles last.",
+      copyright: "&copy; 2026, Ada Vale",
+    });
+    expect(puzzle.note).toBe("Read the circles last.");
+    expect(puzzle.copyright).toBe("\u00a9 2026, Ada Vale");
+  });
+  it("are absent, not empty, where the document has none", () => {
+    for (const none of [{}, { notepad: null, copyright: "" }, { notepad: 7 }]) {
+      const { puzzle } = read(none);
+      expect(puzzle).not.toHaveProperty("note");
+      expect(puzzle).not.toHaveProperty("copyright");
+    }
+  });
+});

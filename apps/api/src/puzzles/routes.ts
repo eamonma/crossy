@@ -6,10 +6,15 @@
 // is chosen by the dispatch rules and the ACL's fixed check order, and the response body carries
 // no solution or document content on any path. Full accounts only.
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
-import { deriveMask, toClientPuzzle } from "@crossy/protocol";
-import type { ClientPuzzle, Mask } from "@crossy/protocol";
+import {
+  deriveMask,
+  PUZZLE_BODY_MAX_BYTES,
+  toClientPuzzle,
+} from "@crossy/protocol";
+import type { ClientPuzzle, LeftOut, Mask } from "@crossy/protocol";
 import type { AppDeps, ApiEnv } from "../context";
 import { fail } from "../http/errors";
 import { parseBefore, parseLimit } from "../http/pagination";
@@ -27,6 +32,8 @@ interface PuzzleView {
   readonly puzzleId: string;
   readonly puzzle: ClientPuzzle;
   readonly duplicate?: true;
+  /** What the document had that the puzzle does not, by kind and never by content (INV-6). */
+  readonly leftOut?: readonly LeftOut[];
 }
 
 /**
@@ -60,7 +67,11 @@ export function puzzleRoutes(deps: AppDeps): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
   app.use("*", authMiddleware(deps));
 
-  app.post("/", async (c) => {
+  const limitBody = bodyLimit({
+    maxSize: PUZZLE_BODY_MAX_BYTES,
+    onError: (c) => fail(c, "FILE_TOO_BIG", "the body is over the size cap"),
+  });
+  app.post("/", limitBody, async (c) => {
     const identity = c.get("identity");
     if (identity.isAnonymous) {
       return fail(
@@ -81,7 +92,7 @@ export function puzzleRoutes(deps: AppDeps): Hono<ApiEnv> {
     if (!parsed.ok) {
       // One named rejection with a stable code; the message never echoes solution or
       // document content (INV-6 discipline, PROTOCOL.md §12).
-      return fail(c, parsed.code, parsed.message);
+      return fail(c, parsed.code, parsed.message, parsed.facts);
     }
 
     // Into the caller's library, solutions included, server-side only (library.ts). A re-post of
@@ -100,6 +111,7 @@ export function puzzleRoutes(deps: AppDeps): Hono<ApiEnv> {
       puzzleId: added.puzzleId,
       puzzle: toClientPuzzle(parsed.puzzle),
       ...(!added.added && { duplicate: true }),
+      ...(parsed.leftOut.length > 0 && { leftOut: parsed.leftOut }),
     };
     return c.json(view, added.added ? 201 : 200);
   });

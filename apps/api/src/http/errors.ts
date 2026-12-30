@@ -72,6 +72,12 @@ export type ApiErrorCode =
   | "AMBIGUOUS_SOLUTION" // 422: two clues for one slot, a Schroedinger puzzle (SP5)
   | "UNKNOWN_FORMAT" // 400: the envelope names a format not in the registry (PROTOCOL.md §12)
   | "SOLUTION_MISSING" // 422: a well-formed document with no complete solution grid (PROTOCOL.md §12, D11)
+  | "FILE_TOO_BIG" // 413: a puzzle file, or the body it came in, over its limit (PROTOCOL.md §12)
+  | "FILE_DAMAGED" // 400: a puzzle file cut short or changed since it was made; may carry `clues` (§12)
+  | "PUZZLE_LOCKED" // 422: a puzzle file whose answers its maker locked (§12)
+  | "NOT_A_CROSSWORD" // 422: a puzzle file of another kind of puzzle; carries `kind` (§12)
+  | "BARRED_GRID" // 422: a puzzle file whose answers end at bars (§12)
+  | "CLUES_MISMATCH" // 422: a puzzle file without one clue for each answer (§12)
   | "NAME_REQUIRED" // 422: a display name that is empty after canonicalization (PATCH /me)
   | "NAME_TOO_LONG" // 422: a display name over 40 graphemes after canonicalization (PATCH /me)
   | "NAME_INVALID" // 422: a display name with a control, lone zero-width, or bidi-override char (PATCH /me)
@@ -103,6 +109,12 @@ const STATUS: Record<ApiErrorCode, ContentfulStatusCode> = {
   AMBIGUOUS_SOLUTION: 422,
   UNKNOWN_FORMAT: 400,
   SOLUTION_MISSING: 422,
+  FILE_TOO_BIG: 413,
+  FILE_DAMAGED: 400,
+  PUZZLE_LOCKED: 422,
+  NOT_A_CROSSWORD: 422,
+  BARRED_GRID: 422,
+  CLUES_MISMATCH: 422,
   NAME_REQUIRED: 422,
   NAME_TOO_LONG: 422,
   NAME_INVALID: 422,

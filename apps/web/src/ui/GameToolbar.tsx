@@ -44,11 +44,13 @@ import {
   SpeakerLoudIcon,
   SpeakerOffIcon,
 } from "@radix-ui/react-icons";
+import { Printer } from "lucide-react";
 import { renderSVG } from "uqr";
 import type { GameStatus, ScreenOptions } from "@crossy/protocol";
 import type { SyncState } from "../store/gameStore";
 import { CapsLabel, cx } from "./primitives";
 import type { StackMember } from "./primitives";
+import { CopyrightLine, MakersNote } from "./MakersNote";
 import { abandonGame, isHost, kickMember, partitionRoster } from "./roomAdmin";
 import { removeTitle } from "./roomLines";
 import { checkedCountLabel, emptyCellsHint } from "./roomActions";
@@ -640,6 +642,8 @@ function RecordLine({
 export function RoomPanel({
   title,
   author,
+  note,
+  copyright,
   status,
   checkCount,
   timer,
@@ -648,11 +652,14 @@ export function RoomPanel({
   inviteCode,
   link,
   onEnterParty,
+  onPrint,
   mute = null,
   crews,
 }: {
   title: string;
   author: string | null;
+  note?: string | undefined;
+  copyright?: string | undefined;
   status: GameStatus;
   checkCount: number;
   timer: string | null;
@@ -661,6 +668,8 @@ export function RoomPanel({
   inviteCode: string | null;
   link: RoomShareLink | undefined;
   onEnterParty?: (() => void) | undefined;
+  /** Opens the print options. Absent where the reader is offered no Print. */
+  onPrint?: (() => void) | undefined;
   mute?: RoomMute | null;
   crews?: CrewsInShare | null | undefined;
 }) {
@@ -699,6 +708,7 @@ export function RoomPanel({
             {Copy.room.facts.byline({ author })}
           </p>
         )}
+        <CopyrightLine line={copyright} />
         {timer !== null && (
           <RecordLine
             status={status}
@@ -707,8 +717,13 @@ export function RoomPanel({
             company={company}
           />
         )}
+        {/* The clues can be put out of sight, and the note is still here. */}
+        <MakersNote note={note} />
       </div>
-      {(invite || onEnterParty !== undefined || mute !== null) && (
+      {(invite ||
+        onEnterParty !== undefined ||
+        onPrint !== undefined ||
+        mute !== null) && (
         <>
           <div className={RULE} />
           <div className="-mx-1 flex flex-col">
@@ -731,6 +746,13 @@ export function RoomPanel({
                 label={Copy.party.name}
                 icon={<DesktopIcon aria-hidden />}
                 onClick={onEnterParty}
+              />
+            )}
+            {onPrint !== undefined && (
+              <MenuRow
+                label={Copy.print.show}
+                icon={<Printer aria-hidden />}
+                onClick={onPrint}
               />
             )}
             {mute !== null && (
@@ -1330,11 +1352,14 @@ export function GameToolbar({
   shareUrl,
   inviteCode = null,
   author = null,
+  note,
+  copyright,
   elapsedSeconds = null,
   admin = null,
   roomActions = null,
   goTo,
   onEnterParty,
+  onPrint,
   onSettings,
   solvedShareLink,
   pencil = null,
@@ -1357,6 +1382,9 @@ export function GameToolbar({
   inviteCode?: string | null;
   /** The puzzle's author, for the room's facts; null where the puzzle names none. */
   author?: string | null;
+  /** The maker's note and the copyright line, for the room's facts. */
+  note?: string | undefined;
+  copyright?: string | undefined;
   /** The shared clock in seconds, for the phase slot's first minute. */
   elapsedSeconds?: number | null;
   /** REST wiring for the host controls (end game, remove). Absent on surfaces with no live
@@ -1369,6 +1397,8 @@ export function GameToolbar({
   goTo?: { targets: ReadonlySet<string>; run: (userId: string) => void };
   /** Enters party mode (the `?party=1` projector). Absent, the row does not render. */
   onEnterParty?: (() => void) | undefined;
+  /** Opens the print options (print/PrintOptions.tsx). Absent where the reader is offered no Print. */
+  onPrint?: (() => void) | undefined;
   /** Opens Settings, from your door. */
   onSettings?: (() => void) | undefined;
   /** Mint (or return) the solve's share link (`POST /games/{id}/share`). Pass it only once the
@@ -1502,6 +1532,8 @@ export function GameToolbar({
             <RoomPanel
               title={title}
               author={author}
+              note={note}
+              copyright={copyright}
               status={status}
               checkCount={roomActions?.checkCount ?? 0}
               timer={timer}
@@ -1510,6 +1542,14 @@ export function GameToolbar({
               inviteCode={inviteCode}
               link={link}
               onEnterParty={showsOnTv ? undefined : enterParty}
+              onPrint={
+                onPrint === undefined
+                  ? undefined
+                  : () => {
+                      close();
+                      onPrint();
+                    }
+              }
               crews={crews}
               mute={
                 mute === null
@@ -1743,6 +1783,7 @@ export function GameToolbar({
         link={link}
         onShowOnTv={showsOnTv ? showOnTv : undefined}
         onEnterParty={onEnterParty}
+        onPrint={onPrint}
       />
     </header>
   );
@@ -1763,6 +1804,7 @@ function RoomCommands({
   link,
   onShowOnTv,
   onEnterParty,
+  onPrint,
 }: {
   title: string;
   roomActions: RoomActions | null;
@@ -1774,6 +1816,7 @@ function RoomCommands({
   /** Opens the Show on a TV dialog; undefined where the room cannot be shown on a TV. */
   onShowOnTv: (() => void) | undefined;
   onEnterParty?: (() => void) | undefined;
+  onPrint?: (() => void) | undefined;
 }) {
   const endGame = useEndGame(admin);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -1798,6 +1841,7 @@ function RoomCommands({
         share: openSystemShare,
         showOnTv: onShowOnTv,
         party: onEnterParty,
+        print: onPrint,
       },
     }),
   );

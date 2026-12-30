@@ -14,6 +14,7 @@
  */
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
@@ -1068,13 +1069,25 @@ describe("POST /puzzles dedup (DESIGN.md D23, PROTOCOL.md §12; INV-6)", () => {
       expect((await postJson("/puzzles", anas, later)).status).toBe(200);
     expect(await printedWith(ana)).toEqual([kept]);
 
-    // In no answer: the one to adding it, the library, a room's page or the list of rooms.
+    // In no answer: the one to adding it, the library or the list of rooms.
     const { gameId } = await createGame(anas, puzzleId);
     const answers = [await again.text()];
-    for (const path of ["/puzzles", "/games", `/games/${gameId}`])
+    for (const path of ["/puzzles", "/games"])
       answers.push(await (await get(path, anas)).text());
     expect(answers.join()).toContain(puzzleId);
     expect(answers.join()).not.toMatch(
+      /1976|Synthetic Times|Ed Itor|printed|publisher|editor/i,
+    );
+    // A room's view names the publisher, for the page somebody prints, and nothing else of the four.
+    const { puzzleFrom, ...view } = (await (
+      await get(`/games/${gameId}`, anas)
+    ).json()) as { puzzleFrom: unknown };
+    expect(puzzleFrom).toEqual({
+      kind: "unknown",
+      publisher: "The Synthetic Times",
+      addedByYou: true,
+    });
+    expect(JSON.stringify(view)).not.toMatch(
       /1976|Synthetic Times|Ed Itor|printed|publisher|editor/i,
     );
   });
@@ -1374,7 +1387,7 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
   it("rejects an unknown format as UNKNOWN_FORMAT 400, naming the format, never the document (INV-6)", async () => {
     const token = await auth.mintUpgraded();
     const res = await postJson("/puzzles", token, {
-      format: "puz",
+      format: "nonesuch",
       document: { grid: [MARKER], answer: MARKER },
     });
     await expectRejectionNoLeak(res, 400, "UNKNOWN_FORMAT", MARKER);
@@ -1668,6 +1681,88 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
       kind: "upload",
       format: "cells-words",
     });
+  });
+
+  // Files from the vectors (vectors/puzzle-files/), whose expectations files.vectors.test.ts runs.
+  const vectorFile = (format: "puz" | "ipuz", name: string): string => {
+    const found = (
+      JSON.parse(
+        readFileSync(
+          new URL(
+            `../../../vectors/puzzle-files/${format}.json`,
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      ) as { name: string; file?: string; document?: unknown }[]
+    ).find((one) => one.name.startsWith(name))!;
+    return found.file ?? JSON.stringify(found.document);
+  };
+
+  for (const [format, name, note] of [
+    ["puz", "the notepad is the note", /^Read the circles last\.\n\nThank you/],
+    [
+      "ipuz",
+      "the intro and the notes",
+      /^Read the circles last\.\nThen rest\./,
+    ],
+  ] as const)
+    it(`stores a ${format} file with its answers, and a room is sent the note and the copyright line and no answer (INV-6)`, async () => {
+      const token = await auth.mintUpgraded();
+      const res = await postJson("/puzzles", token, {
+        format,
+        document: vectorFile(format, name),
+      });
+      expect(res.status).toBe(201);
+      const { puzzleId } = (await res.json()) as { puzzleId: string };
+      expect(await storedSource(puzzleId)).toEqual({ kind: "upload", format });
+      const { rows } = await adminPool.query(
+        "select data from puzzles where puzzle_id = $1",
+        [puzzleId],
+      );
+      expect(rows[0].data.solution).toEqual([..."CATU", null, ..."ADOG"]);
+      const { gameId } = await createGame(token, puzzleId);
+      const view = (await (await get(`/games/${gameId}`, token)).json()) as {
+        puzzle: { note: string; copyright: string };
+      };
+      expect(hasKeyDeep(view, "solution")).toBe(false);
+      expect(view.puzzle.note).toMatch(note);
+      expect(view.puzzle.copyright).toBe("\u00a9 2026 Ada Vale");
+    });
+
+  it("a puzzle added again from a file with a note takes the note; a game already started does not", async () => {
+    const token = await auth.mintUpgraded();
+    const add = async (name: string) => {
+      const res = await postJson("/puzzles", token, {
+        format: "puz",
+        document: vectorFile("puz", name),
+      });
+      return (await res.json()) as { puzzleId: string; duplicate?: boolean };
+    };
+    const { puzzleId } = await add("a plain file");
+    const noteIn = async (gameId: string): Promise<unknown> =>
+      (
+        (await (await get(`/games/${gameId}`, token)).json()) as {
+          puzzle: { note?: string };
+        }
+      ).puzzle.note;
+    const before = await createGame(token, puzzleId);
+    expect(await add("the notepad is the note")).toMatchObject({
+      puzzleId,
+      duplicate: true,
+    });
+    const after = await createGame(token, puzzleId);
+    expect(await noteIn(before.gameId)).toBeUndefined();
+    expect(await noteIn(after.gameId)).toMatch(/^Read the circles last\./);
+  });
+
+  it("rejects a puz file that has changed since it was made as FILE_DAMAGED, no leak (INV-6)", async () => {
+    const token = await auth.mintUpgraded();
+    const res = await postJson("/puzzles", token, {
+      format: "puz",
+      document: vectorFile("puz", "one letter changed"),
+    });
+    await expectRejectionNoLeak(res, 400, "FILE_DAMAGED");
   });
 });
 
@@ -2172,6 +2267,37 @@ describe("GET /games/{id} (PROTOCOL.md §12; INV-6)", () => {
     // The fields sit beside `puzzle`, which stays exactly ClientPuzzle (INV-6:
     // structural, so no new field creeps into the solve payload).
     expect(body.puzzle).not.toHaveProperty("author");
+  });
+
+  it("says where the puzzle came from, and only the person who added the puzzle is told that they did", async () => {
+    const token = await auth.mintUpgraded();
+    const { puzzleId } = (await (
+      await postJson("/puzzles", token, {
+        format: "cells-words",
+        document: {
+          width: 2,
+          cells: ["H", "I", "O", "N"].map((answer) => ({ answer })),
+          words: [
+            { clue: "a", direction: "across", indexes: [0, 1] },
+            { clue: "b", direction: "across", indexes: [2, 3] },
+            { clue: "c", direction: "down", indexes: [0, 2] },
+            { clue: "d", direction: "down", indexes: [1, 3] },
+          ],
+        },
+      })
+    ).json()) as { puzzleId: string };
+    const { gameId, inviteCode } = await createGame(token, puzzleId);
+    const other = await auth.mintUpgraded();
+    await postJson(`/games/${gameId}/join`, other, { code: inviteCode });
+    const from = async (reader: string): Promise<unknown> =>
+      (
+        (await (await get(`/games/${gameId}`, reader)).json()) as {
+          puzzleFrom: unknown;
+        }
+      ).puzzleFrom;
+    const said = { kind: "publisher", publisher: null };
+    expect(await from(token)).toEqual({ ...said, addedByYou: true });
+    expect(await from(other)).toEqual({ ...said, addedByYou: false });
   });
 
   it("reads puzzleTitle and puzzleAuthor as null when the document carried none (first-class null)", async () => {

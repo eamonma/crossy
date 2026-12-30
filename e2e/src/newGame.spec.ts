@@ -124,7 +124,7 @@ test("no puzzles: a file dropped on the page is a puzzle to play", async () => {
     );
   await drop("shopping.json", "milk, eggs");
   await expect(her.getByRole("alert")).toHaveText(
-    /^shopping\.json: Crossy couldn’t find a crossword/,
+    /^shopping\.json\s*Crossy couldn’t find a crossword/,
   );
   await expect(title(her)).toHaveText("Add your first puzzle");
   await drop(

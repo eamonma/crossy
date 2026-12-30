@@ -15,7 +15,7 @@ import {
   Link2Icon,
   Share1Icon,
 } from "@radix-ui/react-icons";
-import { TvMinimal } from "lucide-react";
+import { Printer, TvMinimal } from "lucide-react";
 import type { GameStatus } from "@crossy/protocol";
 import type { SyncState } from "../store/gameStore";
 import { emptyCellsHint, showRoomActions } from "./roomActions";
@@ -66,6 +66,8 @@ export interface RoomCommandInput {
     showOnTv?: (() => void) | undefined;
     /** Absent where the toolbar has no party row. */
     party?: (() => void) | undefined;
+    /** Open the print options. Absent where the reader is offered no Print. */
+    print?: (() => void) | undefined;
   };
 }
 
@@ -152,6 +154,15 @@ export function roomCommands(input: RoomCommandInput): Command[] {
       run: on.party,
     });
   }
+  if (on.print !== undefined)
+    commands.push({
+      id: "room.print",
+      label: Copy.print.show,
+      keywords: words(Copy.print.keywords),
+      icon: <Printer />,
+      group,
+      run: on.print,
+    });
   commands.push({
     id: "room.endGame",
     label: Copy.room.endGame.action,

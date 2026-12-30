@@ -796,7 +796,7 @@
   padding: var(--spacing-6);
   pointer-events: none;
 }
-.ng-drop > p {
+.ng-drop-here {
   margin: 0;
   padding: 0 var(--spacing-2);
   background: var(--silhouette-open);
@@ -806,11 +806,83 @@
 .ng-drop > button {
   pointer-events: auto;
 }
-.ng-drop-refused {
-  max-width: 22rem;
-  padding: var(--spacing-2) var(--spacing-3);
-  border-radius: var(--radius-3);
+.ng-drop-kinds {
+  margin: 0;
+  padding: 0 var(--spacing-2);
+  background: var(--silhouette-open);
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+}
+.ng-drop-news {
+  width: min(24rem, 100%);
+  padding: var(--spacing-3);
+  border-radius: var(--radius-4);
   background: var(--color-panel);
+  box-shadow: 0 0 0 1px var(--color-border);
+  pointer-events: auto;
+}
+
+/* What became of several files: each by its name, and as many as fit before the list scrolls. */
+.ng-news {
+  position: relative;
+  display: grid;
+  gap: var(--spacing-2);
+  min-width: 0;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+.ng-news p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ng-news-head {
+  padding-right: 2.25rem;
+  font-weight: 600;
+}
+.ng-news-close {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+}
+.ng-news > ul {
+  display: grid;
+  gap: var(--spacing-3);
+  max-height: min(15rem, 34dvh);
+  margin: 0;
+  /* A longer list fades at the foot, so there is more to be seen to be there; the end of it stands clear. */
+  padding: 0 0 var(--spacing-3);
+  mask-image: linear-gradient(to top, transparent, #000 var(--spacing-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.ng-news > ul:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.ng-news li {
+  display: flex;
+  gap: var(--spacing-2);
+  color: var(--color-text-muted);
+}
+.ng-news li > svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: 0.1875rem;
+}
+.ng-news li > div {
+  min-width: 0;
+}
+.ng-news li[data-refused] > svg {
+  color: var(--color-danger-text);
+}
+.ng-news-file {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.ng-news > .ng-news-close + ul > li:first-child .ng-news-file {
+  padding-right: 2.25rem;
 }
 
 .ng-dropping {

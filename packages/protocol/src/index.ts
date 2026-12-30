@@ -7,7 +7,9 @@
 export const PROTOCOL_VERSION = 1;
 
 export * from "./values";
+export * from "./printing";
 export * from "./puzzle";
+export * from "./puzzle-files";
 export * from "./board";
 export * from "./playback";
 export * from "./playback-step";
