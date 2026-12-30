@@ -250,6 +250,130 @@ final class MakerPuzzlesTests: XCTestCase {
         XCTAssertEqual(row, "DOG")
     }
 
+    func test_aFullAccountThatTakesOnePuzzleNoMore_stillGetsTheOthers_INVS6() async throws {
+        let phone = world.phone()
+        let typedIn = try await phone.create("CAT")
+        let trashed = try await phone.create("CAT")
+        await arrives(typedIn, "CAT")
+        await arrives(trashed, "CAT")
+        try await phone.puzzles.remove(trashed)
+        await world.until("deleted") { world.account.puzzles[trashed]?.deletedAt != nil }
+        world.account.refusal = .tooMany
+        phone.online = false
+        try await phone.puzzles.restore(trashed)
+        try await phone.write(typedIn, "DOG")
+        await wait()
+        // The last saved goes first, and it is the one that is refused.
+        try await phone.write(trashed, "PIG")
+        phone.online = true
+        phone.puzzles.moment(.online)
+        await arrives(typedIn, "DOG")
+        XCTAssertNotNil(world.account.puzzles[trashed]?.deletedAt)
+        world.account.refusal = nil
+        phone.puzzles.moment(.online)
+        await world.until("restored") { world.account.puzzles[trashed]?.deletedAt == nil }
+        phone.puzzles.moment(.tick)
+        await arrives(trashed, "PIG")
+    }
+
+    func test_saysTheAccountIsFull_whenThatIsWhyAPuzzleThereCannotBeRestored() async throws {
+        let (laptop, phone) = (world.phone(), world.phone())
+        let id = try await laptop.create("CAT")
+        await arrives(id, "CAT")
+        try await phone.puzzles.remove(id)
+        world.account.refusal = .tooMany
+        do {
+            try await phone.puzzles.restore(id)
+            XCTFail("said it was restored")
+        } catch { XCTAssertTrue(error is AccountFull) }
+    }
+
+    func test_tellsADeletedPuzzleFromOneThereIsNot_whereverItIs_andToItsMakerAlone_INVS10()
+        async throws
+    {
+        let (laptop, phone) = (world.phone(), world.phone())
+        let id = try await laptop.create("CAT")
+        await arrives(id, "CAT")
+        for puzzles in [laptop.puzzles!, phone.puzzles!] {
+            let isDeleted = try await puzzles.isDeleted(id)
+            XCTAssertFalse(isDeleted)
+        }
+        try await laptop.puzzles.remove(id)
+        await world.until("deleted") { world.account.puzzles[id]?.deletedAt != nil }
+        // The phone has never had it, and has not read the list.
+        for puzzles in [laptop.puzzles!, phone.puzzles!] {
+            guard case .notFound = await puzzles.open(id) else { return XCTFail() }
+            let isDeleted = try await puzzles.isDeleted(id)
+            XCTAssertTrue(isDeleted)
+            let isNowhere = try await puzzles.isDeleted("nowhere")
+            XCTAssertFalse(isNowhere)
+        }
+        phone.online = false
+        do {
+            _ = try await phone.puzzles.isDeleted(id)
+            XCTFail("said it knew")
+        } catch { XCTAssertTrue(error is AccountUnreachable) }
+        for someone in [nobody, MakerSession(account: "other", mayStart: true)] {
+            laptop.signIn(someone)
+            let isDeleted = try await laptop.puzzles.isDeleted(id)
+            XCTAssertFalse(isDeleted)
+        }
+    }
+
+    // MARK: a puzzle the account refuses
+
+    func test_isSentOnce_andAgainOnlyWhenItHasChanged() async throws {
+        world.account.refusal = .tooLarge
+        let phone = world.phone()
+        let id = try await phone.create("CAT")
+        for moment in [Moment.tick, .look, .online] {
+            await wait()
+            phone.puzzles.moment(moment)
+        }
+        await wait()
+        XCTAssertEqual(world.account.offered, [id])
+        try await phone.write(id, "DOG")
+        await wait()
+        XCTAssertEqual(world.account.offered, [id, id])
+    }
+
+    func test_goesToAnAccountThatWasFull_onceAPuzzleThereIsDeleted_hereOrElsewhere_INVS6()
+        async throws
+    {
+        let phone = world.phone()
+        let kept = [try await phone.create("CAT"), try await phone.create("CAT")]
+        await world.until("two") { world.account.puzzles.count == 2 }
+        // Reads the account's list, so that a shorter one is news.
+        phone.puzzles.moment(.look)
+        await wait()
+        world.account.refusal = .tooMany
+        let id = try await phone.create("CAT")
+        func offers() -> Int { world.account.offered.filter { $0 == id }.count }
+        await wait()
+        XCTAssertEqual(offers(), 1)
+        try await phone.puzzles.remove(kept[0])
+        await wait()
+        XCTAssertEqual(offers(), 2)
+        phone.puzzles.moment(.look)
+        await wait()
+        world.account.puzzles[kept[1]]?.deletedAt = world.time.now
+        world.account.refusal = nil
+        phone.puzzles.moment(.look)
+        await arrives(id, "CAT")
+    }
+
+    func test_isSentWhenItsMakerAsksForItToBeSavedToTheirAccount() async throws {
+        world.account.refusal = .tooLarge
+        let phone = world.phone(nobody)
+        let id = try await phone.create("CAT")
+        phone.signIn(me)
+        for times in 1...2 {
+            try await phone.puzzles.saveToAccount(id)
+            await wait()
+            XCTAssertEqual(world.account.offered.count, times)
+        }
+    }
+
     // MARK: an account that is deleted
 
     func test_anAccountThatIsDeletedIsNotGivenItsPuzzlesBack() async throws {
