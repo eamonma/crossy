@@ -155,6 +155,56 @@ messages:
     text: "{count, plural, one {# other} other {# others}}"
     args: { count: number }
     note: Last in a list of who solved a puzzle, for people in the room who are not in the crew. count is how many.
+  crews.page.together.all:
+    text: Show all
+    platforms: [web]
+    note: Button beside the heading crews.page.together.title, over a row of the latest puzzles as pictures. It puts a list of all of them in the row's place, with how long each took and who was there.
+  crews.page.together.details:
+    text: Show details
+    platforms: [web]
+    note: The same button for a crew that has solved one puzzle or two, which the row shows already.
+  crews.page.together.hide:
+    text: Hide the list
+    platforms: [web]
+    note: The same button while the list is shown.
+  crews.page.together.latest:
+    text: "Latest solved puzzles. Arrow keys move from one to the next."
+    platforms: [web]
+    note: Spoken label of that row.
+  crews.page.together.later:
+    text: Newer puzzles
+    platforms: [web]
+    note: Spoken label of the arrow at the row's start. It moves the row toward the last puzzle solved.
+  crews.page.together.earlier:
+    text: Older puzzles
+    platforms: [web]
+    note: Spoken label of the arrow at the row's end.
+  crews.page.together.isNew:
+    text: New
+    platforms: [web]
+    note: Last in what is spoken of a puzzle in the row that was solved since the reader was last on this page. On screen it is a red dot.
+  # When a puzzle in that row was solved. After a week it is the day, as "22 October", and with its year once that is over.
+  crews.page.together.night.today:
+    text: Today
+    platforms: [web]
+    note: Under a solved puzzle's name.
+  crews.page.together.night.tonight:
+    text: Tonight
+    platforms: [web]
+    note: The same for one solved this evening, or after midnight.
+  crews.page.together.night.last:
+    text: Last night
+    platforms: [web]
+    note: The same for the evening before, up to four in the morning.
+  crews.page.together.night.yesterday:
+    text: Yesterday
+    platforms: [web]
+    note: The same for the day before, until five in the afternoon.
+  crews.page.together.night.month:
+    text: "{weekday} {day}"
+    args: { weekday: string, day: number }
+    platforms: [web]
+    note: The same for a day of this month, more than six days ago. weekday is short, as "Tue 22".
   crews.page.together.more:
     text: Show older puzzles
     note: Button under a crew's solved puzzles. It adds ten more to the list.
@@ -260,12 +310,6 @@ messages:
     text: "{title} was the newest."
     args: { title: string }
     note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
-  crews.laid.list:
-    text: Show a list of solved puzzles
-    note: Button on a crew's page. The list has the same puzzles as the picture beside it.
-  crews.laid.hideList:
-    text: Hide the list
-    note: The same button while the list is shown.
   # Air hockey on the crew's solved puzzles (design/crews/AIR-HOCKEY.md)
 
   crews.hockey.name:

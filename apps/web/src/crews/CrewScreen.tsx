@@ -3,8 +3,8 @@
 // stands beside the words where there is room and between them where there is not (crews.css). Once the
 // crew has solved something, and where the browser can draw it, the table stands among those puzzles, each
 // as large as it is and in the colours of whoever solved it (floor/CrewFloor.tsx). A press gives them the
-// whole screen, and the list of them is a press away too.
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+// whole screen. The last ones solved are in a row (latest/Strip.tsx), and the list of them is a press away there.
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import { SquareIcon } from "../ui/SquareIcon";
 import type {
@@ -39,7 +39,11 @@ import type { CrewsDesk } from "./desk";
 import { canDraw } from "./floor/canDraw";
 import type { CrewFloorProps } from "./floor/CrewFloor";
 import { HockeyRows } from "./floor/hockey/HockeyRows";
+import { useLaid } from "./floor/useLaid";
 import { sayMaking } from "./invitationWords";
+import { latestOf } from "./latest/latest";
+import { useNewSince } from "./latest/seen";
+import { Strip } from "./latest/Strip";
 import { leavings } from "./leaving";
 import { MakingMark } from "./MakingMark";
 import { keepNewCrew } from "./newCrew";
@@ -141,7 +145,6 @@ export function CrewScreen({
   const [notMade, setNotMade] = useState<string | null>(null);
   /** The solved puzzles cannot be laid out here, so the page is its table and a list. */
   const [flat, setFlat] = useState(() => !canDraw());
-  const [listed, setListed] = useState(false);
   /** How many times air hockey has been asked for here. */
   const [asksHockey, setAsksHockey] = useState(0);
   /** How many links this page has replaced. */
@@ -155,6 +158,32 @@ export function CrewScreen({
       here.current = false;
     };
   }, []);
+
+  // Read here and not where they are drawn, since the row of the latest has their colours too, and is there before
+  // what draws the rest is loaded.
+  const ready = state.phase === "ready" ? state.page : null;
+  const read = useLaid(
+    api,
+    crewId,
+    ready === null || ready.crew.lastSolvedAt === null
+      ? null
+      : `${ready.crew.lastSolvedAt} ${ready.games.map((game) => game.gameId).join()}`,
+    !flat,
+  );
+  const latest = useMemo(
+    () => (ready === null ? [] : latestOf(ready, read.laid.tiles)),
+    [ready, read.laid.tiles],
+  );
+  const newSince = useNewSince(
+    you,
+    crewId,
+    ready === null || crewId === NEW_CREW
+      ? undefined
+      : (latest[0]?.completedAt ?? null),
+  );
+  /** The puzzle a press took up, until it is up, and what was pressed. */
+  const [takes, setTakes] = useState<string | null>(null);
+  const from = useRef<HTMLElement | null>(null);
 
   // The address of the solved puzzles, where there are none or they cannot be drawn, is the crew's page.
   const nothingLaid =
@@ -342,6 +371,34 @@ export function CrewScreen({
     );
   }
 
+  const strip = latest.length > 0 && (
+    <Strip
+      latest={latest}
+      more={state.page.nextBefore !== null}
+      people={crew.people}
+      you={you}
+      now={now}
+      newSince={newSince}
+      takesUp={laidOut}
+      onPress={({ gameId }, pressed) => {
+        if (!laidOut) return onRoom(gameId);
+        from.current = pressed;
+        setTakes(gameId);
+        onLaid(true);
+      }}
+    >
+      <PuzzlesTogether
+        games={state.page}
+        people={crew.people}
+        you={you}
+        now={now}
+        onOlder={older}
+        onRoom={onRoom}
+        onRemove={removePuzzle}
+      />
+    </Strip>
+  );
+
   return (
     <PageFrame bleed>
       <div className="crew-page">
@@ -388,16 +445,25 @@ export function CrewScreen({
             )}
           </header>
 
+          {/* Over the picture on a phone, where a hand looks first. A table has the way into a puzzle on it, and stays
+              where it is. */}
+          {laidOut && strip}
           {laidOut ? (
             <div className="crew-page-table" data-laid>
               <Suspense fallback={laid ? <LaidWaits /> : null}>
                 <CrewFloor
                   crew={crew}
                   you={you}
-                  api={api}
-                  epoch={`${crew.lastSolvedAt} ${state.page.games.map((game) => game.gameId).join()}`}
+                  read={read}
                   full={laid}
-                  onFull={onLaid}
+                  onFull={(open) => {
+                    if (open) from.current = null;
+                    setTakes(null);
+                    onLaid(open);
+                  }}
+                  takes={takes}
+                  onTaken={() => setTakes(null)}
+                  from={from}
                   onRoom={onRoom}
                   asksHockey={asksHockey}
                   onFlat={() => setFlat(true)}
@@ -443,6 +509,7 @@ export function CrewScreen({
             </div>
           )}
 
+          {!laidOut && strip}
           <div className="crew-page-rest">
             {laidOut && refused !== null && (
               <ErrorLine role="alert">{refused}</ErrorLine>
@@ -513,27 +580,6 @@ export function CrewScreen({
             )}
             {laidOut && (
               <CrewPeople crew={crew} you={you} details={personDetails} />
-            )}
-            {laidOut && (
-              <Button
-                variant="quietLink"
-                className="self-start"
-                aria-expanded={listed}
-                onClick={() => setListed(!listed)}
-              >
-                {listed ? C.laid.hideList : C.laid.list}
-              </Button>
-            )}
-            {state.page.games.length > 0 && (!laidOut || listed) && (
-              <PuzzlesTogether
-                games={state.page}
-                people={crew.people}
-                you={you}
-                now={now}
-                onOlder={older}
-                onRoom={onRoom}
-                onRemove={removePuzzle}
-              />
             )}
             <CrewSettings
               crew={crew}

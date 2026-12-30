@@ -20,6 +20,8 @@ export interface AskCarrier {
       readonly userId: string;
       readonly by: string;
       readonly wasFilled: boolean;
+      /** The room was told the first time, and only these devices are left. */
+      readonly again?: boolean;
     },
     devices: readonly Device[],
   ): Promise<Pushed>;

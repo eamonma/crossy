@@ -329,6 +329,9 @@ describe("a crew's page", () => {
     });
     expect(screen.find(/Loose Change/)).toBeUndefined();
     expect(screen.find(/Small Hours/)).toBeDefined();
+    await screen.press("Show details");
+    expect(screen.find(/Loose Change/)).toBeUndefined();
+    expect(screen.find(/Small Hours/)).toBeDefined();
     expect(screen.text()).toContain("in 41 minutes");
     expect(
       screen.host.querySelector('[role="img"]')?.getAttribute("aria-label"),
@@ -362,6 +365,7 @@ describe("a crew's page", () => {
         return { status: 204 };
       },
     });
+    await screen.press("Show details");
     expect(screen.find("Remove Small Hours from crew…")).toBeUndefined();
     await screen.press("Remove Loose Change from crew…");
     expect(screen.text()).toContain(
