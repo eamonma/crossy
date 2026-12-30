@@ -11,14 +11,13 @@ export interface PuzzleFrom {
   readonly addedByYou: boolean;
 }
 
-/** The formats the browser extension reads off a publisher's page, and the outlet, where a format is one
- * outlet's. */
-const OUTLETS: ReadonlyMap<unknown, string | null> = new Map([
-  ["nyt", "The New York Times"],
-  ["guardian", "The Guardian"],
-  ["amuselabs", null],
-  ["cells-words", null],
-]);
+/** The formats that are read off a publisher's own page. */
+const OFF_A_PAGE: readonly unknown[] = [
+  "nyt",
+  "guardian",
+  "amuselabs",
+  "cells-words",
+];
 const MADE_HERE: readonly unknown[] = ["studio", "slop"];
 
 /** What the view says to `reader` of a stored puzzle. `source` is the row's own, whatever is in it. */
@@ -36,10 +35,10 @@ export function puzzleFromOf(row: {
   return {
     kind: MADE_HERE.includes(kind)
       ? "crossy"
-      : kind === "upload" && OUTLETS.has(format)
+      : kind === "upload" && OFF_A_PAGE.includes(format)
         ? "publisher"
         : "unknown",
-    publisher: row.publisher ?? OUTLETS.get(format) ?? null,
+    publisher: row.publisher,
     addedByYou: row.addedBy === row.reader,
   };
 }

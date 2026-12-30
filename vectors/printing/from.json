@@ -38,7 +38,7 @@
     }
   },
   {
-    "name": "from The New York Times: the person who added the puzzle, under the outlet's name",
+    "name": "from a publisher's page: the person who added the puzzle",
     "given": {
       "source": {
         "kind": "upload",
@@ -51,14 +51,14 @@
     "then": {
       "puzzleFrom": {
         "kind": "publisher",
-        "publisher": "The New York Times",
+        "publisher": null,
         "addedByYou": true
       },
       "offersPrint": true
     }
   },
   {
-    "name": "from The New York Times: nobody else",
+    "name": "from a publisher's page: nobody else",
     "given": {
       "source": {
         "kind": "upload",
@@ -71,14 +71,14 @@
     "then": {
       "puzzleFrom": {
         "kind": "publisher",
-        "publisher": "The New York Times",
+        "publisher": null,
         "addedByYou": false
       },
       "offersPrint": false
     }
   },
   {
-    "name": "from The Guardian: nobody else",
+    "name": "from another publisher's page: nobody else",
     "given": {
       "source": {
         "kind": "upload",
@@ -91,14 +91,14 @@
     "then": {
       "puzzleFrom": {
         "kind": "publisher",
-        "publisher": "The Guardian",
+        "publisher": null,
         "addedByYou": false
       },
       "offersPrint": false
     }
   },
   {
-    "name": "from another outlet's page, whose document names its publisher",
+    "name": "from a publisher's page, whose document names its publisher",
     "given": {
       "source": {
         "kind": "upload",
@@ -118,7 +118,7 @@
     }
   },
   {
-    "name": "from another outlet's page, which names nobody",
+    "name": "from a page that several publishers use, whose document names nobody",
     "given": {
       "source": {
         "kind": "upload",
@@ -135,26 +135,6 @@
         "addedByYou": false
       },
       "offersPrint": false
-    }
-  },
-  {
-    "name": "the document's own name for its publisher comes before the outlet's",
-    "given": {
-      "source": {
-        "kind": "upload",
-        "format": "nyt"
-      },
-      "publisher": "The Synthetic Times",
-      "addedBy": "ada",
-      "reader": "ada"
-    },
-    "then": {
-      "puzzleFrom": {
-        "kind": "publisher",
-        "publisher": "The Synthetic Times",
-        "addedByYou": true
-      },
-      "offersPrint": true
     }
   },
   {
