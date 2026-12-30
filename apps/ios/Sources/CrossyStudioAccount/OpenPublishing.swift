@@ -30,6 +30,9 @@ public final class OpenPublishing {
     @ObservationIgnored private let asking: Asking
     @ObservationIgnored private var isClosed = false
     @ObservationIgnored private var isListing = false
+    @ObservationIgnored private var isListingAgain = false
+    /// Why the last press came to nothing for want of the account's copy, which may be had by now.
+    @ObservationIgnored private var waited: PublishStop?
     /// Each is asked at every change of the page, until it says true.
     @ObservationIgnored private var watching: [() -> Bool] = []
     @ObservationIgnored private var stops: [() -> Void] = []
@@ -44,7 +47,8 @@ public final class OpenPublishing {
         newKey: @escaping () -> UUID = { UUID() }
     ) {
         self.page = page
-        self.portOf = portOf
+        let puzzles = page.puzzles
+        self.portOf = { puzzles.hearing(portOf($0)) }
         self.newKey = newKey
         asking = Asking(clock: page.puzzles.clock)
         asking.changed = { [weak self] in
@@ -54,7 +58,11 @@ public final class OpenPublishing {
         hurdle = findHurdle()
         stops = [
             page.changed.add { [weak self] in self?.pageChanged() },
-            page.woken.add { [weak self] in self?.asking.wake() },
+            page.woken.add { [weak self] in
+                guard let self else { return }
+                asking.wake()
+                Task { await self.listAgain() }
+            },
         ]
         heed()
         if let left = try? device.askNow({ try $0.sentPress(page.id) }) {
@@ -86,6 +94,10 @@ public final class OpenPublishing {
     private func pageChanged() {
         if page.isClosed { return close() }
         hurdle = findHurdle()
+        if hurdle == nil, let waited, stop == waited {
+            stop = nil
+            self.waited = nil
+        }
         look()
         heed()
     }
@@ -178,6 +190,24 @@ public final class OpenPublishing {
         if case .listed(let editions) = answer { show(editions) } else { show([]) }
     }
 
+    /// Another device may have published the puzzle since, or withdrawn it.
+    private func listAgain() async {
+        if isListingAgain { return }
+        isListingAgain = true
+        defer { isListingAgain = false }
+        while !isClosed, let before = editions {
+            guard case .listed(let next)? = await ask({ [id] in await $0.editions(id) })
+            else { return }
+            // What was published or withdrawn here while this was asked is later than what it says.
+            guard editions == before else { continue }
+            // Most looks bring no news, and what is known of the latest one stands.
+            let (was, now) = (before.first, next.first)
+            let isNews = now?.number != was?.number || now?.withdrawnAt != was?.withdrawnAt
+            if isNews { show(next) }
+            return
+        }
+    }
+
     private func show(_ next: [PublishedEdition]) {
         let before = live
         editions = next
@@ -225,11 +255,13 @@ public final class OpenPublishing {
         let key = newKey()
         publishing = .saving
         stop = nil
+        waited = nil
         guard let saved = await whenSaved() else { return }
         switch saved {
         case .stopped(let why):
             publishing = nil
             stop = why
+            waited = why == .clash ? nil : why
         case .held(let held) where printOf(held.document) != pressed:
             publishing = nil
             stop = .movedOn
@@ -293,25 +325,27 @@ public final class OpenPublishing {
 
     // MARK: - Rooms
 
-    /// `not`: one that is known already is not the one just asked for. False: there is none.
+    /// `not`: one that is known already is not the one just asked for. It is still there to go to. False:
+    /// there is no other.
     @discardableResult
     private func findRoom(_ puzzleId: String, not known: String? = nil) async -> Bool {
         guard let answer = await ask({ await $0.room(puzzleId) }), live?.puzzleId == puzzleId,
             // One was started while this was asked.
             room == .looking
         else { return true }
-        guard let found = answer, found.gameId != known else {
+        guard let found = answer else {
             room = .none
             return false
         }
         room = .open(found)
-        return true
+        return found.gameId != known
     }
 
     public func startRoom() async {
         guard let puzzleId = live?.puzzleId, room != .starting else { return }
-        var before: String?
-        if case .open(let room) = room { before = room.gameId }
+        let before = room
+        var known: String?
+        if case .open(let room) = room { known = room.gameId }
         room = .starting
         stop = nil
         let answer = await call { await $0.startRoom(puzzleId) }
@@ -324,12 +358,12 @@ public final class OpenPublishing {
             stop = .noRoom
             await list()
         case .failure(.notSignedIn):
-            room = .none
+            room = before
             stop = .hurdle(.signInAgain)
         case .failure(.offline):
             // It may have started. Asking again could start two, so look for it.
             room = .looking
-            if await !findRoom(puzzleId, not: before) { stop = .noRoom }
+            if await !findRoom(puzzleId, not: known) { stop = .noRoom }
         }
     }
 }

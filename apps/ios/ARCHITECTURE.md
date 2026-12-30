@@ -165,7 +165,9 @@ are in the same file, so they cannot disagree. It holds the puzzles of everyone 
 signed in on the phone, each with its owner, and shows a maker their own and nobody's
 (INV-S10). The file is in the phone's backups: a puzzle made signed out is nowhere else,
 and one that is in an account is merged with the account's copy after a restore. It is
-encrypted until the phone is first unlocked after a restart.
+encrypted until the phone is first unlocked after a restart. When the file says no, on a
+full phone, what was typed waits in memory and in a small file beside it
+(`UnsavedPuzzles`), and is taken up when the puzzle next opens.
 
 ## 7. Replay is the superpower
 

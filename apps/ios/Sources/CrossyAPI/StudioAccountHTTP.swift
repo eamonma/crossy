@@ -226,8 +226,12 @@ public struct StudioAccountHTTP: AccountPort, PublishingPort {
 
     private func moved(_ answer: Result<Void, Said>, _ done: AccountAnswer) -> AccountAnswer {
         guard case .failure(let said) = answer else { return done }
-        if case .gone = said.no { return .gone }
-        return .none(said.noAnswer)
+        switch said.no {
+        case .gone: return .gone
+        // An account that is full takes nothing out of its trash.
+        case .refused(.limitReached): return .refused(.tooMany)
+        default: return .none(said.noAnswer)
+        }
     }
 
     // MARK: - Publishing

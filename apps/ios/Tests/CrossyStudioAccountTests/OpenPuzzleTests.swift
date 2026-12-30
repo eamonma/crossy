@@ -129,6 +129,127 @@ final class OpenPuzzleTests: XCTestCase {
         XCTAssertEqual(row, "C..")
     }
 
+    // MARK: what could not be saved
+
+    private let long = StudioCommand.setNotes(String(repeating: "A note. ", count: 60_000))
+
+    /// Letters on a phone with no room for them, and the page they were typed on closed.
+    private func leaveUnsaved() async throws -> String {
+        let (id, page, _) = try await begin()
+        try phone.database.limit(pages: 1)
+        page.run(long)
+        page.run(letter(0, "C"))
+        await page.save()
+        XCTAssertEqual(page.saving, .failed(.full))
+        page.close()
+        return id
+    }
+    private func makeRoom() throws { try phone.database.limit(pages: 1_000_000) }
+
+    func test_isThereWhenThePuzzleOpensAgain_andIsSavedThen_INVS6() async throws {
+        let id = try await leaveUnsaved()
+        let full = try await phone.page(id)
+        XCTAssertEqual(full.row, "C..", "there is still no room")
+        await breathe()
+        XCTAssertEqual(full.saving, .failed(.full))
+        full.close()
+        try makeRoom()
+        let page = try await phone.page(id)
+        XCTAssertEqual(page.row, "C..")
+        await world.until("saved") { page.saving == .saved }
+        XCTAssertNil(page.copyId)
+        page.run(letter(1, "A"))
+        page.run(letter(0, "B"))
+        page.close()
+        // Kept no longer than it is needed.
+        let again = try await phone.page(id)
+        XCTAssertEqual(again.row, "BA.")
+        XCTAssertNil(again.copyId)
+        XCTAssertEqual(try phone.database.rows().count, 1)
+    }
+
+    func test_isAPuzzleOfItsOwnOnceSomethingNewerIsSaved_andThePageSaysSo_INVS6() async throws {
+        let id = try await leaveUnsaved()
+        try makeRoom()
+        try await phone.write(id, "DOG")
+        let page = try await phone.page(id)
+        await world.until("a copy") { page.copyId != nil }
+        XCTAssertEqual(page.row, "DOG")
+        let copy = try await phone.row(XCTUnwrap(page.copyId))
+        XCTAssertEqual(copy, "C..")
+        page.close()
+        // Once is enough.
+        let again = try await phone.page(id)
+        await world.time.pass(1000)
+        XCTAssertNil(again.copyId)
+        XCTAssertEqual(try phone.database.rows().count, 2)
+    }
+
+    /// The app can end in the background, with no page closed.
+    func test_isThereAfterTheAppEnds_INVS6() async throws {
+        let storage = TestStorage()
+        func start(_ database: PuzzleDatabase) -> MakerPuzzles {
+            MakerPuzzles(
+                device: DevicePuzzles(database, inPlace: true), session: TestSession(.nobody),
+                portOf: { [world] in world.account.port($0) }, merge: alwaysClash,
+                clock: world.time.clock)
+        }
+        let database = storage.open()
+        let first = start(database)
+        let id = try await first.create(drawn("..."))
+        guard case .open(let page) = await first.open(id) else { return XCTFail() }
+        try database.limit(pages: 1)
+        page.run(long)
+        page.run(letter(0, "C"))
+        first.leaving()
+        XCTAssertEqual(page.saving, .failed(.full))
+        guard case .open(let again) = await start(storage.open()).open(id) else { return XCTFail() }
+        XCTAssertEqual(again.row, "C..")
+        await world.until("saved") { again.saving == .saved }
+    }
+
+    func test_makesNoCopyOfWhatWasSavedAllTheSame_norOfWhatCannotBeRead() async throws {
+        let id = try await phone.create("CAT")
+        let unsaved = phone.database.unsaved
+        for document in [drawn("CAT").json, .object(JSONObject([("schemaVersion", .null)]))] {
+            unsaved.keep(id, Unsaved(after: 0, document: document))
+            let page = try await phone.page(id)
+            XCTAssertNil(unsaved.read(id))
+            XCTAssertNil(page.copyId)
+            XCTAssertEqual(page.row, "CAT")
+            page.close()
+        }
+        XCTAssertEqual(try phone.database.rows().count, 1)
+    }
+
+    func test_leavesWhatANewerAppLeftBehindForOneThatCanReadIt_INVS9() async throws {
+        let id = try await phone.create("CAT")
+        var newer = JSONObject()
+        newer["schemaVersion"] = .number(JSONNumber(99))
+        let left = Unsaved(after: 0, document: .object(newer))
+        phone.database.unsaved.keep(id, left)
+        let page = try await phone.page(id)
+        XCTAssertNil(page.copyId)
+        page.run(letter(0, "B"))
+        page.close()
+        XCTAssertEqual(phone.database.unsaved.read(id), left)
+    }
+
+    func test_goesOnKeepingItWhileThereIsNoRoomForACopy_INVS6() async throws {
+        let id = try await phone.create("...")
+        let left = Unsaved(after: 0, document: drawn("OLD").applying(long).json)
+        phone.database.unsaved.keep(id, left)
+        try phone.database.limit(pages: 1)
+        let page = try await phone.page(id)
+        XCTAssertNil(page.copyId)
+        page.close()
+        XCTAssertEqual(phone.database.unsaved.read(id), left)
+        try makeRoom()
+        let again = try await phone.page(id)
+        await world.until("a copy") { again.copyId != nil }
+        XCTAssertNil(phone.database.unsaved.read(id))
+    }
+
     func test_bringsBackAPuzzleDeletedUnderIt_withWhatIsHere() async throws {
         let (id, page, _) = try await begin()
         try phone.database.remove(id)

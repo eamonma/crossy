@@ -64,6 +64,108 @@ final class OpenPublishingTests: XCTestCase {
         await breathe()
     }
 
+    // MARK: what another device published
+
+    /// Some other device of the maker's.
+    private var elsewhere: MemoryPublishing.Port {
+        server.port("me") { deliver in
+            deliver()
+            return nil
+        }
+    }
+
+    func test_isHeardWhenThePageIsLookedAtAgain_andSoIsThatDeviceWithdrawingIt() async throws {
+        let it = try await begin()
+        await world.until("listed") { it.publishing.editions == [] }
+        let revision = world.account.puzzles[it.id]!.revision
+        _ = await elsewhere.publish(it.id, revision: revision, key: UUID())
+        it.here.puzzles.moment(.look)
+        await world.until("heard") { it.publishing.editions?.count == 1 }
+        await breathe()
+        XCTAssertEqual(it.publishing.print, it.print)
+        XCTAssertEqual(it.publishing.room, .none)
+        XCTAssertEqual(it.view, .published(editions(it)[0]))
+        _ = await elsewhere.withdraw(it.id, number: 1)
+        it.here.puzzles.moment(.online)
+        await world.until("withdrawn") { it.publishing.editions?.first?.withdrawnAt != nil }
+        XCTAssertEqual(it.view, .withdrawn(editions(it)[0], []))
+        XCTAssertNil(it.publishing.stop)
+    }
+
+    func test_isNotAskedForTwiceAtOnce_andAnOldAnswerDoesNotUndoAPress() async throws {
+        let here = world.phone()
+        let id = try await here.puzzles.create(ready())
+        let page = try await here.page(id)
+        let port = SlowEditions(port: elsewhere)
+        let publishing = OpenPublishing(page) { _ in port }
+        await world.until("listed") { publishing.editions == [] }
+        port.isSlow = true
+        here.puzzles.moment(.look)
+        here.puzzles.moment(.look)
+        await world.until("asked") { port.waiting.count == 1 }
+        await publishing.publish()
+        XCTAssertEqual(publishing.editions?.count, 1)
+        port.isSlow = false
+        port.waiting.first?.resume()
+        await world.time.pass(200)
+        XCTAssertEqual(port.waiting.count, 1)
+        XCTAssertEqual(publishing.editions?.count, 1)
+    }
+
+    // MARK: what the list says of it
+
+    private func isListed(_ puzzles: MakerPuzzles) async throws -> Bool {
+        let listed = try await puzzles.list(.kept)
+        return try XCTUnwrap(listed.first).isPublished
+    }
+
+    /// The same phone after the app has ended, with no way to ask the account anything.
+    private func offlineLater(_ phone: TestPhone) -> MakerPuzzles {
+        MakerPuzzles(
+            device: DevicePuzzles(phone.database, inPlace: true), session: phone.session,
+            portOf: { [world] in world.account.port($0) { _ in .offline() } },
+            merge: alwaysClash, clock: world.time.clock, settle: 5)
+    }
+
+    /// The account's list is asked for every half minute at most. A delete asks its question at once.
+    func test_isListedAsPublishedFromTheMomentItIs_andNotOnceItIsWithdrawn() async throws {
+        let it = try await begin()
+        _ = try await isListed(it.here.puzzles)
+        await breathe()
+        let before = try await isListed(it.here.puzzles)
+        XCTAssertFalse(before)
+        var told = 0
+        it.here.puzzles.changed.add { told += 1 }
+        await publish(it)
+        XCTAssertGreaterThan(told, 0)
+        let published = try await isListed(it.here.puzzles)
+        XCTAssertTrue(published)
+        let later = try await isListed(offlineLater(it.here))
+        XCTAssertTrue(later)
+        await it.publishing.withdraw()
+        let withdrawn = try await isListed(it.here.puzzles)
+        XCTAssertFalse(withdrawn)
+        await breathe()
+        let laterStill = try await isListed(offlineLater(it.here))
+        XCTAssertFalse(laterStill)
+    }
+
+    func test_aPhoneThatStartsOfflineRemembersWhatTheAccountListed() async throws {
+        let it = try await begin()
+        it.page.close()
+        for isPublished in [true, false] {
+            world.account.puzzles[it.id]?.isPublished = isPublished
+            it.here.puzzles.moment(.look)
+            await world.time.pass(100)
+            // A save here changes nothing about that.
+            try await it.here.write(it.id, isPublished ? "CAT" : "DOG")
+            let now = try await isListed(it.here.puzzles)
+            XCTAssertEqual(now, isPublished)
+            let later = try await isListed(offlineLater(it.here))
+            XCTAssertEqual(later, isPublished)
+        }
+    }
+
     // MARK: a press of Publish
 
     func test_waitsForWhatWasJustTypedToBeSaved_andPublishesThat() async throws {
@@ -180,6 +282,18 @@ final class OpenPublishingTests: XCTestCase {
         XCTAssertEqual(editions(it), [])
     }
 
+    func test_doesNotGoOnSayingItIsOfflineOnceItIsNot() async throws {
+        let it = try await begin()
+        it.here.online = false
+        it.page.run(says("Offline"))
+        await publish(it)
+        XCTAssertEqual(it.publishing.stop, .hurdle(.offline))
+        it.here.online = true
+        it.here.puzzles.moment(.online)
+        await world.until("back") { it.publishing.hurdle == nil }
+        XCTAssertNil(it.publishing.stop)
+    }
+
     func test_saysWhatIsNotReadyInWhatTheAccountHolds_INVS12() async throws {
         let it = try await begin(document: ready(title: ""))
         await publish(it)
@@ -258,6 +372,15 @@ final class OpenPublishingTests: XCTestCase {
         XCTAssertNotNil(editions(it)[0].withdrawnAt)
     }
 
+    func test_theListHearsOfAWithdrawalBeforeADelete() async throws {
+        let it = try await begin()
+        await publish(it)
+        let isFree = await it.here.puzzles.hearing(elsewhere).withdrawLatest(it.id)
+        XCTAssertTrue(isFree)
+        let listed = try await isListed(it.here.puzzles)
+        XCTAssertFalse(listed)
+    }
+
     // MARK: a room on what was published
 
     func test_startsARoom_andFindsItAgainTheNextTime() async throws {
@@ -302,6 +425,28 @@ final class OpenPublishingTests: XCTestCase {
         await it.publishing.startRoom()
         XCTAssertEqual(it.publishing.room, .open(Room(gameId: "g1", code: "CODE1")))
         XCTAssertNil(it.publishing.stop)
+    }
+
+    func test_keepsTheRoomThereIsWhenAnotherDoesNotStart() async throws {
+        var why: NoAnswer?
+        let it = try await begin { deliver in
+            defer { why = nil }
+            if let why { return why }
+            deliver()
+            return nil
+        }
+        await publish(it)
+        await it.publishing.startRoom()
+        let first = RoomState.open(Room(gameId: "g1", code: "CODE1"))
+        XCTAssertEqual(it.publishing.room, first)
+        why = .offline()
+        await it.publishing.startRoom()
+        XCTAssertEqual(it.publishing.room, first)
+        XCTAssertEqual(it.publishing.stop, .noRoom)
+        why = .notSignedIn
+        await it.publishing.startRoom()
+        XCTAssertEqual(it.publishing.room, first)
+        XCTAssertEqual(it.publishing.stop, .hurdle(.signInAgain))
     }
 
     func test_aRoomBelongsToItsEdition_soACorrectionStartsWithoutOne() async throws {
@@ -479,4 +624,35 @@ final class PublishViewTests: XCTestCase {
         XCTAssertEqual(view([edition], publishing: .saving), .busy(.saving))
         XCTAssertEqual(view([], [], .signedOut, publishing: .sent), .busy(.sent))
     }
+}
+
+/// Publishing whose list of editions can take its time to arrive.
+@MainActor
+private final class SlowEditions: PublishingPort {
+    let port: MemoryPublishing.Port
+    var isSlow = false
+    private(set) var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(port: MemoryPublishing.Port) { self.port = port }
+
+    func editions(_ id: String) async -> Result<EditionsAnswer, NoAnswer> {
+        let answer = await port.editions(id)
+        if isSlow { await withCheckedContinuation { waiting.append($0) } }
+        return answer
+    }
+    func publish(
+        _ id: String, revision: Int, key: UUID
+    ) async -> Result<PublishAnswer, NoAnswer> {
+        await port.publish(id, revision: revision, key: key)
+    }
+    func withdraw(_ id: String, number: Int) async -> Result<WithdrawAnswer, NoAnswer> {
+        await port.withdraw(id, number: number)
+    }
+    func published(_ id: String, revision: Int) async -> Result<StudioDocument?, NoAnswer> {
+        await port.published(id, revision: revision)
+    }
+    func startRoom(_ puzzleId: String) async -> Result<Room?, NoAnswer> {
+        await port.startRoom(puzzleId)
+    }
+    func room(_ puzzleId: String) async -> Result<Room?, NoAnswer> { await port.room(puzzleId) }
 }

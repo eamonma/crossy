@@ -17,11 +17,16 @@ final class MemoryAccount {
         var createdAt: Int
         var savedAt: Int
         var deletedAt: Int?
+        var isPublished = false
         /// Documents a clash replaced.
         var versions: [StudioDocument] = []
     }
 
     var puzzles: [String: Kept] = [:]
+    /// Why it takes no puzzle more. What is there can still be saved.
+    var refusal: Refusal?
+    /// Every puzzle it was asked to take, in order.
+    private(set) var offered: [String] = []
     let now: () -> Int
 
     init(now: @escaping () -> Int) { self.now = now }
@@ -67,7 +72,8 @@ final class MemoryAccount {
                     else { return nil }
                     return ListedPuzzle(
                         id: id, summary: PuzzleSummary(kept.document), revision: kept.revision,
-                        createdAt: kept.createdAt, savedAt: kept.savedAt, deletedAt: kept.deletedAt)
+                        createdAt: kept.createdAt, savedAt: kept.savedAt, deletedAt: kept.deletedAt,
+                        isPublished: kept.isPublished)
                 }
             }
             return why.map(Result.failure) ?? .success(rows)
@@ -86,6 +92,8 @@ final class MemoryAccount {
         func create(_ id: String, _ document: StudioDocument) async -> AccountAnswer {
             await ask {
                 guard let kept = account.puzzles[id] else {
+                    account.offered.append(id)
+                    if let refusal = account.refusal { return .refused(refusal) }
                     let now = account.now()
                     account.puzzles[id] = Kept(
                         owner: owner, revision: 1, document: document, createdAt: now, savedAt: now)
@@ -122,6 +130,7 @@ final class MemoryAccount {
 
         func restore(_ id: String) async -> AccountAnswer {
             await with(id) { kept in
+                if kept.deletedAt != nil, let refusal = account.refusal { return .refused(refusal) }
                 kept.deletedAt = nil
                 return .restored
             }
