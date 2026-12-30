@@ -127,8 +127,7 @@ internal fun clueRowState(row: ClueBrowserRow): String? = when {
  *  once (ClueSlotType, over real line counts from the text measurer) and fades at its tail past that.
  *  A tap opens the clue list. While a rebus entry composes the clue keeps the slot: the entry stands
  *  beside its square (design/solve/REBUS.md R8), and the slot offers Rebus to TalkBack (R27). The
- *  list itself stays the bottom sheet (ClueBrowserSheet); the room owns whether it is open, so the vote and Escape can
- *  close it. */
+ *  list itself stays the bottom sheet (ClueBrowserSheet); the room owns whether it is open, so Escape can close it. */
 @Composable
 fun ClueSlot(
     layout: SolveLayout,
@@ -158,11 +157,13 @@ fun ClueSlot(
     // The bar has a message in it and not the clue (inplace/ClueBarSays.kt), or one small at its end this wide.
     isSaying: Boolean = false,
     small: Dp = 0.dp,
+    // A check vote's small pair of keys, outside everything else at the bar's end (vote/VotePair.kt).
+    pair: Dp = 0.dp,
     places: Places? = null,
     gameId: String = "",
 ) {
     val askedWidth = asked?.width(layout.slotType)
-    val reserve = (if (askedWidth == null) 0.dp else askedWidth + AskTile.INSET + AskTile.GAP - ClueSlotType.HORIZONTAL_PADDING.dp) + small
+    val reserve = (if (askedWidth == null) 0.dp else askedWidth + AskTile.INSET + AskTile.GAP - ClueSlotType.HORIZONTAL_PADDING.dp) + small + pair
     val still = rememberReduceMotion()
     val clueShown by animateFloatAsState(if (isSaying) 0f else 1f, tween(if (still) 0 else 160), label = "")
     val hasBrowser = acrossRows.isNotEmpty() || downRows.isNotEmpty()
@@ -204,7 +205,7 @@ fun ClueSlot(
             if (asked != null && askedWidth != null) {
                 AskLineSmall(
                     asked, ground, layout.slotType, avatars, askedWidth, layout.clueSlot.height.dp - AskTile.INSET * 2,
-                    Modifier.align(Alignment.CenterEnd).padding(end = AskTile.INSET),
+                    Modifier.align(Alignment.CenterEnd).padding(end = AskTile.INSET + pair),
                 )
             }
         }

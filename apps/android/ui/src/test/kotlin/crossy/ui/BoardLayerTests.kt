@@ -23,8 +23,8 @@ class BoardLayerTests {
     private val elsewhere = setOf(BoardLayer.WORD_LOUPE)
 
     /** What else the room lays over the board's frame and is no mark of the board: the reconnecting wash
-     *  over everything, the check vote's caption, and the menu of a held square, which is a window of its own. */
-    private val notTheBoards = setOf("Box", "CheckVoteStatusCapsule", "AskMenuOnBoard")
+     *  over everything, and the menu of a held square, which is a window of its own. */
+    private val notTheBoards = setOf("Box", "AskMenuOnBoard")
 
     @Test
     fun everyPaintCallOfTheGridNamesItsLayer_Y1() {

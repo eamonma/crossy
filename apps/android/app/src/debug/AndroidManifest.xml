@@ -42,6 +42,11 @@
             android:name=".ShareLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The vote lab (VoteLabActivity): the room asks whether to check its puzzle, over a stand-in server. -->
+        <activity
+            android:name=".VoteLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The crews lab (CrewsLabActivity): made-up crews and invitations on the real screens. -->
         <activity
             android:name=".CrewsLabActivity"

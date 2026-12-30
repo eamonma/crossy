@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.IntSize
 import crossy.design.Motion
 import crossy.design.RGBColor
 import crossy.ui.around.AroundLight
+import crossy.ui.vote.CheckWash
 import kotlin.math.exp
 
 /**

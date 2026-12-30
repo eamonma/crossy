@@ -278,7 +278,7 @@ internal fun VerbRow(
     fan: ReactionFanModel,
     onFan: (ReactionFanModel) -> Unit,
     onFire: (String) -> Unit,
-    // False while a surface owns the stage (the check vote card): the key stands but takes no touch.
+    // False before the first welcome, when there is no cursor to aim at: the key stands but takes no touch.
     enabled: Boolean,
     // The deck stands (a live room, a seated player): previous, the bar, next and pencil are drawn.
     // Deck-less states keep the reaction key and its fan only.
@@ -861,7 +861,7 @@ private fun BackspaceGlyph(color: Color, modifier: Modifier) {
 }
 
 @Composable
-private fun CheckGlyph(color: Color, modifier: Modifier) {
+internal fun CheckGlyph(color: Color, modifier: Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
