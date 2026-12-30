@@ -309,6 +309,22 @@ class FinishedRoomTests {
         }
     }
 
+    /** The time of the replay and the squares in place, on a line each beside the controls. */
+    @Test
+    fun theReplaysClockAndItsSquaresAreEachOnOneLine_atTheLargestText() {
+        val side = 14
+        val open = ClientPuzzle(side, side, emptyList(), emptyList(), clues = Clues(List(side) { row -> Clue(row + 1, "Row", List(side) { row * side + it }) }, emptyList()))
+        val filled = (0 until side * side).associateWith { "A" }
+        val play = EndgameData.Play(
+            KeystrokesResponse(1_170.0, filled.keys.map { EndgameKeystroke(it, "ann", "A", it * 6.0, correct = true, first = true) }, emptyList()), emptyList(),
+        )
+        for (width in listOf(360, 411)) for (scale in listOf(1f, 1.3f, 2f)) {
+            show(scale) { EndgameRoom(open, play, roster, filled, GridGround.STUDIO, reduceMotion = false, Modifier.size(width.dp, 780.dp)) }
+            compose.onNodeWithText("196 / 196", useUnmergedTree = true).assertWhole("the squares at $width, $scale")
+            compose.onNodeWithText("19:30", useUnmergedTree = true).assertWhole("the time at $width, $scale")
+        }
+    }
+
     @Test
     fun aFacesLetterStaysInsideTheFace_atTheLargestText() {
         show(fontScale = 2f) { Box(Modifier.fillMaxSize()) { RosterPuck("ann", "Ann", GridGround.STUDIO, 22.dp, contentDescription = "Ann") } }

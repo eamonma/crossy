@@ -43,11 +43,10 @@ enum class SolveHaptic {
      *  live-event beat only (GameStore.onPuzzleChecked); snapshot healing stays silent. */
     CHECK_LANDED,
 
-    /** A check vote opened (PROTOCOL.md §6, §10; D32): a firm click as the Bench rises and the ring
-     *  ignites. The predefined CLICK register, the call of the ceremony. */
+    /** A check vote opened (PROTOCOL.md §6, §10; D32): a firm click, the call of the ceremony. */
     VOTE_OPENED,
 
-    /** A ballot settled its chip (D32): a light tick in the division, one per ballot. */
+    /** Somebody answered (D32), the reader included: a light tick, one per ballot. */
     VOTE_BALLOT,
 
     /** The vote passed (D32): a success-shaped double, timed to the mark wash starting. */

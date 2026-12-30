@@ -103,7 +103,7 @@ when nobody else is connected.
 somebody of the room is away, the same line shows their faces, the most recently here first, as many as fit.
 Pressing one asks that person about the clue just called. With faces the line lives about 6 seconds in place
 of F5's 2.5, and does not leave while a finger, a pointer or the focus is on it. Without anybody away it is F5's
-line, unchanged. Each face's spoken label is `asking.menu.person`. On an iPhone all of it is in
+line, unchanged. Each face's spoken label is `asking.menu.person`. In the phone apps all of it is in
 the clue bar, the faces beside the words.
 
 **A9 "Asked Leon about 36 Down".** `asking.sent`, once, for about 2.5 seconds, where the platform shows its
@@ -188,11 +188,11 @@ An ask that was waiting when the room opened has its mark, and no line.
   cleared brings back nothing that was dismissed.
 - **Undo.** One quiet line says `asking.dismiss.done`, or `asking.dismiss.doneMany` for several clues, with
   `asking.dismiss.undo`, for 8 seconds, and for as long as a pointer or the focus is on it. Undo brings
-  everything back as it was. The cursor, the focus and the keys are left alone. On an iPhone the note itself
+  everything back as it was. The cursor, the focus and the keys are left alone. In the phone apps the note itself
   says it on home, each with its own Undo, and in a room the clue bar does.
 - **When the server hears.** Once that time is over, or at once when the line is put away, the room is left, or the
   app or the page goes out of sight, since it may not be back. The app sends `POST /games/{id}/asks/dismissed` for
-  each clue. On an iPhone leaving the room or home sends nothing early: Undo is where it was for whoever comes
+  each clue. In the phone apps leaving the room or home sends nothing early: Undo is where it was for whoever comes
   back in time, and only the app going out of sight ends it. If the server does not hear, the ask is simply still there, and nothing says that anything failed.
 - **The other devices** follow at their next read, as with a visit.
 - **Put away is not dismissed.** A message on another page, a notification and the line about an Undo can be put

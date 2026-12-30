@@ -11,6 +11,7 @@ import crossy.protocol.JoinedSlop
 import crossy.protocol.PassedInvitation
 import crossy.protocol.Role
 import crossy.ui.copy.Copy
+import crossy.ui.inplace.Place
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -39,8 +40,8 @@ class CrewsModelTests {
     private var clock = 1_797_969_600_000
 
     /** The timing asks again for as long as somebody is looking, so the model lives in the background. */
-    private fun TestScope.model(messageFor: (Long) -> Long = { it }) =
-        CrewsModel(server, backgroundScope, shelf, now = { clock }, messageFor = messageFor)
+    private fun TestScope.model(stands: (Long) -> Long = { it }) =
+        CrewsModel(server, backgroundScope, shelf, now = { clock }, stands = stands)
 
     private fun TestScope.open(screen: CrewsScreen = CrewsScreen.Home, features: List<String> = listOf("crews")): CrewsModel {
         val model = model()
@@ -220,42 +221,50 @@ class CrewsModelTests {
     // MARK: Answers
 
     @Test
-    fun `a message stands for as long as its reader needs`() = runTest {
-        var times = 1
-        val model = model(messageFor = { it * times })
-        model.say("Said")
-        advanceTimeBy(CrewMessage.Stands.WHY_NOT.ms + 1)
-        assertNull(model.message)
-        times = 10
-        model.say("Said")
-        advanceTimeBy(CrewMessage.Stands.WHY_NOT.ms * 9)
-        assertEquals(CrewMessage("Said"), model.message)
-    }
-
-    // The website's times (components/ui/sonner.tsx, InvitationsProvider.tsx).
-    @Test
-    fun `each kind of line stands as long as it does on the web`() {
-        assertEquals(listOf(2_000L, 3_200L, 4_000L, 6_000L), CrewMessage.Stands.entries.map { it.ms })
+    fun `what can be undone stands for as long as its reader needs`() = runTest {
+        server.list = waits("p1")
+        val model = model(stands = { it * 10 })
+        model.stand(CrewsScreen.Home)
+        model.account("priya", listOf("crews"))
+        model.inFront(true)
+        runCurrent()
+        model.notNow("p1")
+        advanceTimeBy(79_999)
+        assertNotNull(model.said(Place.Invitation("p1")))
+        advanceTimeBy(2)
+        assertNull(model.said(Place.Invitation("p1")))
     }
 
     @Test
-    fun `Not now can be undone for six seconds, and a later line takes its place with a time of its own`() = runTest {
+    fun `Not now has an Undo and eight seconds for each invitation, on its own card`() = runTest {
+        server.list = waits("p1", "p2")
+        val model = open()
+        model.notNow("p1")
+        advanceTimeBy(5_000)
+        model.notNow("p2")
+        model.say("Done")
+        assertEquals(setOf(Place.Invitation("p1"), Place.Invitation("p2"), Place.Heading), model.places.said.keys)
+        advanceTimeBy(3_001)
+        assertNull(model.said(Place.Invitation("p1")))
+        assertTrue(model.places.isKept(Place.Invitation("p1")), "nothing on the page moves for its going")
+        assertEquals(true, model.places.said[Place.Invitation("p2")]?.hasUndo)
+        advanceTimeBy(5_000)
+        assertTrue(model.places.said.isEmpty())
+    }
+
+    @Test
+    fun `the time runs wherever the person goes, and ends with the app behind another`() = runTest {
         server.list = waits("p1")
         val model = open()
         model.notNow("p1")
-        advanceTimeBy(5_900)
-        assertEquals("p1", model.message?.undo)
-        // Another press on a crew's page does not take the Undo away.
-        model.hush()
-        assertEquals("p1", model.message?.undo)
-        model.say("Done", CrewMessage.Stands.DONE)
-        advanceTimeBy(1_900)
-        assertEquals(CrewMessage("Done"), model.message)
-        advanceTimeBy(200)
-        assertNull(model.message)
-        model.notNow("p1")
-        advanceTimeBy(6_001)
-        assertNull(model.message)
+        model.stand(puzzles())
+        advanceTimeBy(7_000)
+        model.stand(CrewsScreen.Home)
+        assertNotNull(model.said(Place.Invitation("p1")))
+        model.say("Added") {}
+        model.inFront(false)
+        // There is nothing to send for either, so both are there for whoever comes straight back.
+        assertEquals(2, model.places.said.size)
     }
 
     @Test
@@ -268,14 +277,14 @@ class CrewsModelTests {
         press.join()
         assertEquals(emptyList<String>(), model.drawn)
         assertEquals(listOf("p1"), model.placement?.passed)
-        assertEquals(CrewMessage(Copy.crews.said.passed, undo = "p1"), model.message)
+        assertEquals(Copy.crews.said.passed, model.said(Place.Invitation("p1")))
         // Undo comes back under the hand that pressed it.
         model.pressed()
         server.list = Sample.list(waiting = listOf(Sample.waiting(Sample.puzzle("p1"), toast = false)))
-        model.undo("p1")
+        model.places.press(Place.Invitation("p1"))
         runCurrent()
         assertEquals(listOf("p1"), model.drawn)
-        assertNull(model.message)
+        assertTrue(model.places.said.isEmpty())
         assertEquals(listOf("mark p1 passed", "mark p1 waiting"), server.calls("mark").takeLast(2))
     }
 
@@ -364,7 +373,7 @@ class CrewsModelTests {
         val went = ArrayList<CrewDestination>()
         model.onGo = { went += it }
         assertNull(model.join("p1"))
-        assertEquals(Copy.crews.error.puzzleSolved, model.message?.text)
+        assertEquals(Copy.crews.error.puzzleSolved, model.said(Place.Invitation("p1")))
         assertTrue(went.isEmpty())
     }
 
@@ -373,7 +382,7 @@ class CrewsModelTests {
         server.joined = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.DENIED))
         val model = open()
         model.join("p1")
-        assertEquals(Copy.common.removedByHost, model.message?.text)
+        assertEquals(Copy.common.removedByHost, model.said(Place.Invitation("p1")))
     }
 
     @Test
@@ -388,6 +397,18 @@ class CrewsModelTests {
     }
 
     @Test
+    fun `an answer that was not heard puts the card back as it was, and the card says why`() = runTest {
+        server.list = waits("p1")
+        val model = open()
+        server.marks = offline
+        server.listFails = CrewsFailure.Why.Offline
+        model.notNow("p1")
+        assertEquals(listOf("p1"), model.drawn)
+        assertEquals(Copy.common.errors.network, model.said(Place.Invitation("p1")))
+        assertEquals(false, model.places.said[Place.Invitation("p1")]?.hasUndo)
+    }
+
+    @Test
     fun `into a crew's puzzle from Rooms, whoever has a seat goes straight in`() = runTest {
         val model = open()
         val went = ArrayList<CrewDestination>()
@@ -398,7 +419,7 @@ class CrewsModelTests {
         assertEquals(listOf<CrewDestination>(CrewDestination.Room("g"), CrewDestination.Room("game")), went)
         server.started = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.GAME_ENDED, how = "closed"))
         model.enter(Sample.on(), "sun")
-        assertEquals(Copy.crews.error.puzzleClosed, model.message?.text)
+        assertEquals(Copy.crews.error.puzzleClosed, model.said(Place.Crew("sun")))
         assertEquals(2, went.size)
     }
 
@@ -418,7 +439,7 @@ class CrewsModelTests {
         server.making = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.SLOP_OVER, how = "neverMade"))
         val read = server.calls("crews").size
         model.enter(Sample.making(), "sun")
-        assertEquals(Copy.crews.error.neverMade, model.message?.text)
+        assertEquals(Copy.crews.error.neverMade, model.said(Place.Crew("sun")))
         assertEquals(3, went.size)
         assertEquals(read + 1, server.calls("crews").size)
     }
@@ -509,10 +530,11 @@ class CrewsModelTests {
         model.onShowInvitations = { shown += 1 }
         assertNull(model.join("a", fromNotification = true))
         assertEquals(1, shown)
-        assertNotNull(model.message)
-        // From its own button it is said where the person is.
+        assertNotNull(model.said())
+        // From its own button it is said on it, where the person is.
         model.join("a")
         assertEquals(1, shown)
+        assertNotNull(model.said(Place.Invitation("a")))
     }
 
     @Test
@@ -525,10 +547,10 @@ class CrewsModelTests {
         runCurrent()
         assertEquals(1, shown)
         assertEquals(listOf("a"), model.drawn)
-        assertNull(model.message)
+        assertNull(model.said())
 
         model.open("gone")
-        assertEquals(Copy.crews.error.withdrawn, model.message?.text)
+        assertEquals(Copy.crews.error.withdrawn, model.said())
 
         // They said Not now, and want to see it after all.
         server.list = Sample.list(passed = listOf(PassedInvitation(Sample.puzzle("b"), null)))

@@ -126,8 +126,8 @@ shows nothing. A flare whose `cell` is not a playable square of the puzzle shows
 sender with no known name shows as `common.someone`. A sender who disconnects while their
 flare shows does not clear it.
 
-**F16 Nothing queues.** A flare that arrives while the board is not on screen (a sheet, the clue
-list, on Android a blocking vote card over the board) shows nothing and is not kept for later. A flare is
+**F16 Nothing queues.** A flare that arrives while the board is not on screen (a sheet or the clue
+list over it) shows nothing and is not kept for later. A flare is
 never in a snapshot, so a screen that connects or reconnects mid-flare never sees it. Both are
 accepted.
 

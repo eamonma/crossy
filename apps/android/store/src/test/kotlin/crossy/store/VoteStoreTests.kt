@@ -236,6 +236,32 @@ class VoteStoreTests {
         }
     }
 
+    /** Whoever gave the ballot has to know which it was, and that it was refused, with no toast. */
+    @Test
+    fun aRefusalReachesWhoeverSentTheCommand_whateverTheCode_PROTOCOL11() {
+        val store = liveAt(30)
+        val refused = mutableListOf<Pair<ErrorCode, String?>>()
+        store.onRefused = { refused += it.code to it.commandId }
+        store.receive(opened(31, listOf("me", "u2", "u3"), needed = 2, by = "u2"))
+        for (code in listOf(ErrorCode.ALREADY_VOTED, ErrorCode.NOT_ELECTOR, ErrorCode.RATE_LIMITED)) {
+            store.castCheckVote(approve = true, commandId = "$code")
+            // A resync shows no ballot and forgets the intent; the refusal comes after it all the same.
+            store.receive(ServerMessage.Sync(crossy.protocol.SyncMessage(board(31, checkVote = CheckVoteSnapshot(31, "u2", listOf("me", "u2", "u3"), listOf("u2"), emptyList(), 2, expires)))))
+            store.receive(ServerMessage.Error(ErrorMessage(code, "no", fatal = false, commandId = "$code")))
+        }
+        assertEquals(listOf(ErrorCode.ALREADY_VOTED to "ALREADY_VOTED", ErrorCode.NOT_ELECTOR to "NOT_ELECTOR", ErrorCode.RATE_LIMITED to "RATE_LIMITED"), refused)
+    }
+
+    @Test
+    fun aBallotForAnotherVoteThanTheOpenOneIsNotSent_PROTOCOL10() {
+        val store = liveAt(30)
+        store.receive(opened(31, listOf("me", "u2", "u3"), needed = 2, by = "u2"))
+        store.castCheckVote(approve = true, voteSeq = 29)
+        assertFalse(store.outbox.any { it is ClientMessage.CastCheckVote })
+        store.castCheckVote(approve = true, voteSeq = 31)
+        assertTrue(store.outbox.any { it is ClientMessage.CastCheckVote })
+    }
+
     @Test
     fun reconnectReleasesALostBallotAndTrustsTheSnapshot_PROTOCOL4_PROTOCOL7() {
         for (accepted in listOf(false, true)) {

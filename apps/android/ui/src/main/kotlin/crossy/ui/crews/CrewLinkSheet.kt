@@ -13,10 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -37,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.CrewLinkView
 import crossy.protocol.CrewToken
+import crossy.ui.AppSheet
 import crossy.ui.SignInProvider
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
@@ -47,7 +45,6 @@ import kotlinx.coroutines.launch
  *  Welcome, under the sheet. */
 class CrewLinkSignIn(val isBusy: Boolean, val onProvider: (SignInProvider) -> Unit, val onOther: () -> Unit)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrewLinkSheet(
     token: CrewToken,
@@ -61,12 +58,7 @@ fun CrewLinkSheet(
     val ground = currentGround()
     val model = remember(token) { CrewLinkModel(token, port) }
     LaunchedEffect(model) { model.load() }
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = ground.tokens.canvas.toColor(),
-        contentColor = ground.tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onClose) {
         CrewLinkBody(model, signIn, onJoined, onClose)
     }
 }

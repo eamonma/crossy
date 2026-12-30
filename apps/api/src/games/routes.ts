@@ -32,6 +32,7 @@ import type { Device, Role } from "@crossy/protocol";
 import type { AppDeps, ApiEnv } from "../context";
 import type { Db } from "../db/client";
 import { fail } from "../http/errors";
+import { publicOrigin } from "../http/origin";
 import { parseBefore, parseLimit } from "../http/pagination";
 import { createRateLimiter, rateLimit } from "../http/rate-limit";
 import type { RateLimiter } from "../http/rate-limit";
@@ -1180,7 +1181,7 @@ export function gameRoutes(
     const origin =
       deps.inviteHost !== undefined && deps.inviteHost !== ""
         ? `https://${deps.inviteHost}`
-        : new URL(c.req.url).origin;
+        : publicOrigin(c.req.url);
     const shareUrl = `${origin}/s/${token}`;
     return c.json({ shareUrl, token, cardUrl: cardUrlOf(shareUrl) });
   });

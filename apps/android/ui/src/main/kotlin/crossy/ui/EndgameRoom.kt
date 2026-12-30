@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -284,6 +285,7 @@ fun EndgameRoom(
         val hasCredits = settled && reveal.said.isNotEmpty() && !reveal.showing && reveal.moment == null
         val isPlay = form == EndgameForm.PLAY && log != null
         var headHeight by remember { mutableStateOf(PLAY_HEAD) }
+        var remoteHeight by remember { mutableStateOf(0.dp) }
         val follows = EndgameAfter(said, after, bayPeople, rememberPersonalityPress(said))
         // On the shortest pages the strip lies over the log, empty as it is at rest, and the credits step aside.
         val isShort = isPlay && frame.bayH - STRIP - headHeight - (if (hasCredits) marqueeClear else 0.dp) < LEAST_PAGE
@@ -318,6 +320,7 @@ fun EndgameRoom(
                 isShort = isShort,
                 placed = placed,
                 onHeadHeight = { headHeight = it },
+                covered = if (remoteHeight > 0.dp) remoteHeight + REMOTE_GAP else 0.dp,
             )
         } else {
             ListForm(
@@ -339,10 +342,13 @@ fun EndgameRoom(
         Box(boardModifier, content = boardOverlay)
         // Over the bar while the log has the bay; a word's own view says Show on TV or Close itself.
         follower?.takeIf { openClue == null }?.let { f ->
+            val density = LocalDensity.current
+            DisposableEffect(f) { onDispose { remoteHeight = 0.dp } }
             RemoteLine(
                 f, ground,
                 onOpenShown = { shown -> clueRequest = words[wordKey(ClueRef(shown.word.num, if (shown.word.dir == crossy.party.WordDirection.Across) Direction.ACROSS else Direction.DOWN))] },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight + 2.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight + REMOTE_GAP)
+                    .onSizeChanged { remoteHeight = with(density) { it.height.toDp() } },
             )
         }
         EndgameActions(
@@ -420,6 +426,7 @@ private fun PlayForm(
     isShort: Boolean = false,
     placed: Map<Int, String> = emptyMap(),
     onHeadHeight: (Dp) -> Unit = {},
+    covered: Dp = 0.dp,
 ) {
     val stage = remember(log) { StageState(log) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -548,8 +555,11 @@ private fun PlayForm(
         f.heard(r.now())
         r.frames.collect { f.heard(it) }
     }
-    PlayBay(controller, picks, words, bayPeople, ground, geometry.playableCellCount, onStepTick, bayModifier, follower, onChooseSpeed, after, isShort, onHeadHeight)
+    PlayBay(controller, picks, words, bayPeople, ground, geometry.playableCellCount, onStepTick, bayModifier, follower, onChooseSpeed, after, isShort, onHeadHeight, covered)
 }
+
+/** Between the remote's line and the bar under it. */
+private val REMOTE_GAP = 2.dp
 
 /** The remote's one line over the bar (iOS RoomRemote): who is showing which word, a tap opening it
  *  on this phone; who just moved the replay, for a beat; or, stepped out of the room's replay, Back

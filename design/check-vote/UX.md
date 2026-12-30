@@ -23,8 +23,8 @@ the tuned card. Web keeps its 15.7 Proscenium, minus the ring (wave 15.11).
 
 Amended 2026-12-29 (iPhone, tried on a phone): the card is retired on iOS. The keyboard
 turns into two keys (U2, U8 and U11), what it came to is said in the clue bar (U1, U7), and
-nobody sees how the others answered before they have answered (U5). Web and Android are as
-they were.
+nobody sees how the others answered before they have answered (U5). Android has the same since
+the same day, and the card is gone from both. Web is as it was.
 
 ## The frame
 
@@ -49,17 +49,16 @@ proposer falls back to "A teammate", a chip name to "Player"; a raw user id neve
 renders. "Checking…" uses the single ellipsis character on every platform. Long
 names truncate inside the name span only; the verb phrase survives.
 
-On iOS the closing lines say what happened and not how the vote works: "Not yet",
+On the phones the closing lines say what happened and not how the vote works: "Not yet",
 "Not enough answers", "A square changed". Once a person has answered, the question's line
 says who is waited for, by name while there are one or two. Names there are never cut.
 
-**U2 Non-blocking on web; blocking on the phones (rewritten at device tuning).**
+**U2 Nothing blocks (rewritten at device tuning, and again on 2026-12-29).**
 Play continues during a vote by wire contract, always: the room's other members keep
 solving no matter what any one screen shows. On web the vote stays in transforming
-product furniture (the Proscenium), never a modal, and focus is never stolen. On iOS
-and Android the owner traded the non-blocking law for decisiveness: the vote presents
-as a blocking card, and answering it is the way back to the board. Since 2026-12-29 that is
-Android alone. On iOS the vote takes the letters and nothing else: the board and the clue
+product furniture (the Proscenium), never a modal, and focus is never stolen. On the phones
+the owner had traded the non-blocking law for decisiveness, with a card that blocked the
+board. Since 2026-12-29 the vote there takes the letters and nothing else: the board and the clue
 stay to be read and touched, only somebody with an answer to give loses their letters, and
 nobody loses them in the middle of a word.
 
@@ -78,9 +77,9 @@ a future owner call, not a door for the ring to return through.
 
 **U5 Faces, not numbers.** The room reads elector chips (the existing identity
 system): settled chips voted, dimmed chips have not. No tallies or counts render for
-the room. After a failed vote the proposer alone sees "{approvals} of {needed}". On iOS an
-elector who still owes an answer sees who has answered and not how; the faces go to their
-sides once they have.
+the room. After a failed vote the proposer alone sees "{approvals} of {needed}". On the
+phones an elector who still owes an answer sees who has answered and not how; the faces go to
+their sides once they have.
 
 **U6 The reveal is choreographed.** On a pass: the venue resolves to "Checking...",
 one deliberate breath (~600 ms of stillness), then the wrong-cell marks wash across
@@ -89,7 +88,7 @@ style), and "{n} to fix" lands last. Reduced motion: marks apply instantly. On
 phones the pass carries a success haptic timed to the wash.
 
 **U7 Quiet recess, no re-litigation.** A failed, lapsed, or cancelled vote shows its
-one line for about 2.5 s and withdraws (on iOS it stands in the clue bar until the person does
+one line for about 2.5 s and withdraws (on the phones it stands in the clue bar until the person does
 something in the room, and for 1.6 s at least). No try-again affordance exists; a new proposal
 requires a fresh deliberate hold.
 
@@ -106,16 +105,8 @@ requires a fresh deliberate hold.
   store and copy; no further ceremony owed. Compromises land here, never on
   desktop — but the ballot verb is never unreachable: past a few electors the chips
   collapse to a stack before a verb ever leaves the screen.
-- **iOS, the two keys (2026-12-29)**: U11.
-- **Android, the Card (rewritten at device tuning; on iOS until 2026-12-29)**: the vote presents as
-  a native centered card, blocking, in each platform's own material and idiom —
-  deliberately simple: the proposal line, the elector pucks settling as ballots
-  land, the two verbs. Casting a ballot is the card's exit; the resolution plays
-  in the card (the calm line, the proposer's tally) before it withdraws, and a
-  pass yields to the board for the wash. The strip-first Bench and every previous
-  iOS vote surface are scrapped. iOS (wave 15.10, a fresh design) is the
-  reference; Android copies the tuned card. A clue-browser or facts sheet
-  collision still resolves in the vote's favor; a pending vote is never invisible.
+- **iOS and Android, the two keys (2026-12-29)**: U11. The blocking card, the strip-first Bench
+  and every vote surface before them are gone.
 
 **U9 Haptic grammar (native apps).** Open: one firm impact. Each ballot: a light
 tick. Pass: success, timed to the wash. Fail or lapse: two soft ticks.
@@ -125,7 +116,7 @@ VoiceOver, TalkBack); the ring is decorative and hidden from assistive tech; ver
 are labeled and reachable; the hold gesture has an accessible activation path;
 reduced-motion signals honored everywhere motion is specified.
 
-**U11 The two keys (iOS).** `apps/ios/Sources/CrossyUI/Vote/`.
+**U11 The two keys (the phones).** `apps/ios/Sources/CrossyUI/Vote/` and Android's `crossy/ui/vote/`.
 
 - **The turn.** The letters' keys gather into two, in the keyboard's own frame. It begins once
   0.8 s has passed without a key, and waits for a rebus being typed, the clue list, the
@@ -151,8 +142,11 @@ reduced-motion signals honored everywhere motion is specified.
   passes over it.
 - **The small pair is the vote** wherever the keys are not: the clue list open, a rebus being
   typed, somebody typing, on the screen or on a hardware keyboard, a person who watches or came
-  after the vote opened, and VoiceOver, which finds the question and both answers on it and has
-  no key moved from under it. No card is kept anywhere on iOS. A TV has no vote.
+  after the vote opened, and VoiceOver or TalkBack, which finds the question and both answers on
+  it and has no key moved from under it. A TV has no vote.
+- **On Android** the system's back puts the two keys away, as it does a keyboard: the letters
+  are back, the small pair waits, and an answer that was on its way is not given. TalkBack hears
+  who is on which side where the faces show it.
 
 ## Deferred by owner ruling
 

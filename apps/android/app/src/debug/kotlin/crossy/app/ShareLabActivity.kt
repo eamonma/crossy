@@ -60,6 +60,7 @@ import crossy.store.GameStore
 import crossy.ui.CodeBottomSheet
 import crossy.ui.CodeSheetKind
 import crossy.ui.CrossyTheme
+import crossy.ui.RoomNoticeModel
 import crossy.ui.ScreensCall
 import crossy.ui.ScreensModel
 import crossy.ui.ScreensPort
@@ -71,6 +72,7 @@ import crossy.ui.crews.CrewRoom
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.rememberCrewInvite
 import crossy.ui.groundFor
+import crossy.ui.inplace.RoomSays
 
 class ShareLabActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -121,9 +123,9 @@ class ShareLabActivity : ComponentActivity() {
             }
             val crews = remember { CrewsModel(fixture, scope) }
             LaunchedEffect(Unit) { if (crewsSay != null || roomCrew != null) crews.account(FixtureCrews.YOU, listOf(AccountFeature.CREWS)) }
-            var said by remember { mutableStateOf<String?>(null) }
+            val notices = remember { RoomNoticeModel(crews.places, "lab") }
             val finish = remember { CrewFinishRoom(crews, "lab", "Tuesday Mini", CrewRoom(roomCrew, isOver = false), onNext = {}, onCrew = {}) }
-            val invite = rememberCrewInvite(finish, remember { storeOf(people, status) }, PUZZLE, isOut = { false }) { said = it }
+            val invite = rememberCrewInvite(finish, remember { storeOf(people, status) }, PUZZLE, isOut = { false }, notices)
             LifecycleStartEffect(crews) {
                 crews.inFront(true)
                 onStopOrDispose { crews.inFront(false) }
@@ -143,8 +145,8 @@ class ShareLabActivity : ComponentActivity() {
                             crews = invite,
                         )
                     }
-                    // The room's notice stands here in the app.
-                    said?.let { Text(it, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) }
+                    // In the clue bar in the app.
+                    RoomSays(notices, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
                     if (tvSheetOpen) {
                         CodeBottomSheet(
                             kind = CodeSheetKind.SCREEN,

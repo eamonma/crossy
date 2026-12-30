@@ -52,6 +52,7 @@ import crossy.ui.CrossyTheme
 import crossy.ui.GridGround
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import crossy.ui.inplace.Place
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -283,34 +284,16 @@ class CrewsScreensTests {
         compose.waitForIdle()
         assertEquals(emptyList<String>(), server.calls("leave"))
         assertEquals(listOf("home"), opened)
-        // The page's own bar is the app's.
-        compose.onNodeWithText(Copy.crews.said.left(crew = "Sunday crew")).assertIsDisplayed()
-        compose.onNodeWithText(Copy.crews.said.undo).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(Copy.crews.said.left(crew = "Sunday crew")).assertDoesNotExist()
-        assertEquals(listOf("sun"), model.known.map { it.crewId })
+        // Its picture on Rooms has the words and the Undo (InPlacePageTests).
+        assertEquals(true, model.places.said[Place.Crew("sun")]?.hasUndo)
         assertEquals(emptyList<String>(), server.calls("leave"))
     }
 
-    /** What was said on Rooms is still said here, and Undo on it works. */
     @Test
-    fun thePageSaysWhatTheCrewsSay_andUndoOnItWorks() {
+    fun onThePage_whatHasNoPlaceIsSaidOnce_andTheNewestLineTakesItsPlace() {
         server.list = Sample.list(waiting = listOf(Sample.waiting(Sample.puzzle("p1"))))
         showPage(Sample.crew())
-        scenario!!.onActivity { scope.launch { model.notNow("p1") } }
-        compose.waitForIdle()
-        compose.onNodeWithText(Copy.crews.said.passed).assertIsDisplayed()
-        compose.onNodeWithText(Copy.crews.said.undo).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(Copy.crews.said.passed).assertDoesNotExist()
-        assertEquals("mark p1 waiting", server.calls("mark").last())
-    }
-
-    @Test
-    fun onThePage_aJoinThatFailedIsSaidOnce_andTheNewestLineTakesItsPlace() {
-        server.list = Sample.list(waiting = listOf(Sample.waiting(Sample.puzzle("p1"))))
-        showPage(Sample.crew())
-        scenario!!.onActivity { scope.launch { model.join("p1") } }
+        scenario!!.onActivity { model.say(Copy.common.errors.network, isFailure = true) }
         compose.waitForIdle()
         assertEquals(1, compose.onAllNodesWithText(Copy.common.errors.network).fetchSemanticsNodes().size)
         compose.onNodeWithText(Copy.common.errors.network).assertIsDisplayed()
@@ -320,28 +303,6 @@ class CrewsScreensTests {
         compose.waitForIdle()
         compose.onNodeWithText(Copy.crews.said.newLink).assertIsDisplayed()
         compose.onNodeWithText(Copy.common.errors.network).assertDoesNotExist()
-    }
-
-    @Test
-    fun undoOfALeaving_pressedOnAnotherCrewsPage_isAnswered() {
-        showPage(Sample.crew())
-        scenario!!.onActivity { model.leave(Sample.crew("duo", "Duo"), null) }
-        compose.waitForIdle()
-        compose.onNodeWithText(Copy.crews.said.undo).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(Copy.crews.said.stayed(crew = "Duo")).assertIsDisplayed()
-    }
-
-    @Test
-    fun aLineSwipedAwayIsSentAtOnce() {
-        server.crewList = CrewsAnswer.Got(listOf(Sample.crew()))
-        show { CrewLeftBars(model) }
-        scenario!!.onActivity { model.leave(Sample.crew(), null) }
-        compose.waitForIdle()
-        compose.onNodeWithText(Copy.crews.said.left(crew = "Sunday crew")).performTouchInput { swipe(center, center + Offset(800f, 0f)) }
-        compose.waitForIdle()
-        compose.onNodeWithText(Copy.crews.said.left(crew = "Sunday crew")).assertDoesNotExist()
-        assertEquals(listOf("leave sun"), server.calls("leave"))
     }
 
     /** No name fits in the picture at the largest text, so the names are words under it. */

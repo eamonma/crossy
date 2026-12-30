@@ -11,8 +11,10 @@ import crossy.protocol.Crew
 import crossy.protocol.PuzzleIn
 import crossy.protocol.Role
 import crossy.protocol.RoomCrew
+import crossy.ui.RoomNoticeModel
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import crossy.ui.inplace.Place
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -31,7 +33,9 @@ class CrewInviteModelTests {
     private lateinit var crews: CrewsModel
     private val words get() = Copy.crews.invite
     private val puzzle = "Tuesday Mini"
-    private val said = ArrayList<String>()
+    /** What the room says in its clue bar. */
+    private val said: List<String> get() = listOfNotNull(crews.said(Place.Room("g")))
+    private val inviting = Place.Inviting("g")
     private var isOver = false
     private var people = listOf(RoomPerson("maya", Role.HOST), RoomPerson("theo", Role.SOLVER))
 
@@ -51,7 +55,7 @@ class CrewInviteModelTests {
         crews.inFront(true)
         crews.reload()
         val model = CrewInviteModel(
-            crews, CrewPuzzle("g", puzzle), room, backgroundScope, people = { people }, isOver = { isOver }, sayInRoom = { said += it },
+            crews, CrewPuzzle("g", puzzle), room, backgroundScope, people = { people }, isOver = { isOver }, notice = RoomNoticeModel(crews.places, "g"),
         )
         if (isOpen) model.opened()
         runCurrent()
@@ -214,9 +218,10 @@ class CrewInviteModelTests {
         assertEquals(emptyList<String>(), said)
         model.inFront(true)
         assertEquals(listOf(words.invited(crew = "Sunday crew")), said)
+        advanceTimeBy(5_000)
         model.inFront(false)
         model.inFront(true)
-        assertEquals(1, said.size)
+        assertEquals(emptyList<String>(), said, "and once")
     }
 
     @Test
@@ -228,8 +233,74 @@ class CrewInviteModelTests {
         model.left()
         runCurrent()
         assertEquals(listOf("invite g sun"), sent())
-        assertEquals(words.invited(crew = "Sunday crew"), crews.message?.text)
+        assertEquals(words.invited(crew = "Sunday crew"), crews.said())
         assertEquals(emptyList<String>(), said)
+    }
+
+    // MARK: With the sheet closed
+
+    @Test
+    fun `the room says that the crew is being invited, with the Undo and the time that are left`() = runTest {
+        answers(sun)
+        val model = open()
+        model.invite(sun.brief)
+        assertNull(crews.said(inviting), "the row says it")
+        model.closed()
+        assertEquals(words.inviting(crew = "Sunday crew"), crews.said(inviting))
+        advanceTimeBy(5_000)
+        crews.places.press(inviting)
+        advanceTimeBy(60_000)
+        assertEquals(emptyList<String>(), sent())
+        assertEquals(emptyList<String>(), said)
+
+        model.opened()
+        model.invite(sun.brief)
+        model.closed()
+        model.opened()
+        assertNull(crews.said(inviting), "the row says it again")
+        model.closed()
+        advanceTimeBy(8_001)
+        assertNull(crews.said(inviting))
+        assertEquals(listOf("invite g sun"), sent())
+        assertEquals(listOf(words.invited(crew = "Sunday crew")), said)
+    }
+
+    @Test
+    fun `while the server is hearing it is too late for Undo, and swiped away there is nothing to undo`() = runTest {
+        answers(sun)
+        val gate = CompletableDeferred<Unit>()
+        server.beforeInvited = { gate.await() }
+        val model = open()
+        model.invite(sun.brief)
+        model.closed()
+        crews.places.finish(inviting)
+        runCurrent()
+        assertEquals(listOf("invite g sun"), sent())
+        model.opened()
+        model.closed()
+        assertEquals(true, crews.places.said[inviting]?.isTooLate)
+        crews.places.press(inviting)
+        gate.complete(Unit)
+        runCurrent()
+        assertNull(crews.said(inviting))
+        assertEquals(listOf(words.invited(crew = "Sunday crew")), said)
+    }
+
+    /** Whoever cannot see Undo has no time to press it. */
+    @Test
+    fun `another message in the bar stops the time, which starts again after it`() = runTest {
+        answers(sun)
+        val model = open()
+        model.invite(sun.brief)
+        model.closed()
+        advanceTimeBy(6_000)
+        crews.say("Copied", Place.Room("g"))
+        advanceTimeBy(3_000)
+        assertEquals(emptyList<String>(), sent())
+        advanceTimeBy(7_999)
+        assertEquals(emptyList<String>(), sent())
+        advanceTimeBy(2)
+        assertEquals(1, sent().size)
     }
 
     @Test

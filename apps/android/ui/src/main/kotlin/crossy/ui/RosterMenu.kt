@@ -22,12 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -217,7 +214,6 @@ fun interface RosterAvatars {
  * @param onKick remove a member (host only; the composition root wires DELETE .../members/{id}).
  * @param onJoinIn a spectator promotes to solver (the composition root wires POST .../role).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RosterMenu(
     members: List<RosterMember>,
@@ -230,7 +226,6 @@ fun RosterMenu(
     onDismiss: () -> Unit,
 ) {
     val tokens = ground.tokens
-    val sheetState = rememberModalBottomSheetState()
     val hosting = RosterList.selfIsHost(members, selfUserId)
     val (here, away) = RosterList.sections(members, selfUserId)
     val spectating = RosterList.selfIsSpectator(members, selfUserId)
@@ -238,12 +233,7 @@ fun RosterMenu(
     // target, the dialog fires over the sheet, and only its confirm reports the intent up.
     var kickTarget by remember { mutableStateOf<RosterMember?>(null) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = tokens.canvas.toColor(),
-        contentColor = tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onDismiss, halfway = true) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

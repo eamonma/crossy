@@ -68,7 +68,7 @@
 /* Announced to the person who asked, when the vote opens. */
 "check.vote.announce.proposed" = "Check proposed. Waiting for the room.";
 
-/* Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user the card holds the two buttons. */
+/* Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user that the two answers can be given. */
 "check.vote.announce.elector" = "%1$@ wants to check the puzzle. Actions available.";
 
 /* Announced to someone who can vote when the asker left the room or has no name. */
@@ -88,7 +88,7 @@
 "check.vote.announce.closed#expired" = "The vote lapsed.";
 "check.vote.announce.closed#other" = "Vote ended, the grid changed.";
 
-/* Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took. */
+/* Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (no app gives the count then any more), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took. */
 "check.vote.announce.closedTally#rejected" = "The room keeps solving. %2$lld of %3$lld.";
 "check.vote.announce.closedTally#gridBroken" = "Vote ended, the grid changed. %2$lld of %3$lld.";
 "check.vote.announce.closedTally#other" = "The vote lapsed. %2$lld of %3$lld.";

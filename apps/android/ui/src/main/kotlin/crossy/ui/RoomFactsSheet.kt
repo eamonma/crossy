@@ -26,12 +26,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import crossy.ui.copy.Copy
+import crossy.ui.vote.CHECK_HOLD_MS
+import crossy.ui.vote.checkHoldFraction
 import crossy.ui.crews.CrewColors
 
 /** The header's spoken line (twin of iOS RoomFactsSheet.accessibilityLine): the name, the clock, each
@@ -163,7 +162,6 @@ internal fun checkRowTrailing(check: FactsOperations.Check, holdToPropose: Boole
  * ongoing). The 1 Hz loop keeps the headline honest while the room runs; [onEndGame] fires only after
  * the two-beat confirm.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoomFactsSheet(
     ground: GridGround,
@@ -185,7 +183,6 @@ fun RoomFactsSheet(
     onMute: (Boolean) -> Unit = {},
 ) {
     val tokens = ground.tokens
-    val sheetState = rememberModalBottomSheetState()
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     var confirmingCheck by remember { mutableStateOf(false) }
     var confirmingEnd by remember { mutableStateOf(false) }
@@ -197,12 +194,7 @@ fun RoomFactsSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = tokens.canvas.toColor(),
-        contentColor = tokens.ink.toColor(),
-    ) {
+    AppSheet(ground, onDismiss = onDismiss, halfway = true) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 32.dp),
         ) {
@@ -285,10 +277,10 @@ fun RoomFactsSheet(
                     }
                     LaunchedEffect(holdStartMs) {
                         val start = holdStartMs ?: return@LaunchedEffect
-                        delay(VoteBenchTiming.HOLD_MS)
+                        delay(CHECK_HOLD_MS)
                         if (holdStartMs == start) { holdStartMs = null; proposeCheck() } // the hold filled: propose
                     }
-                    val fill = holdStartMs?.let { CheckVoteBenchModel.holdFraction(holdNowMs - it) } ?: 0f
+                    val fill = holdStartMs?.let { checkHoldFraction(holdNowMs - it) } ?: 0f
 
                     val gesture = when {
                         // The grid-short disabled row: name it and mark it disabled so TalkBack does

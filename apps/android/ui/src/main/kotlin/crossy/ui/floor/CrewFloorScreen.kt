@@ -42,10 +42,10 @@ import androidx.compose.ui.unit.sp
 import crossy.floor.FloorPlan
 import crossy.floor.V2
 import crossy.ui.copy.Copy
-import crossy.ui.crews.CrewSaidBars
 import crossy.ui.crews.CrewWords
 import crossy.ui.crews.CrewsModel
 import crossy.ui.currentGround
+import crossy.ui.inplace.HeadingWords
 import crossy.ui.toColor
 import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +84,7 @@ fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onSolv
             showsTimes = showsTimes, onThree = { showsTimes = !showsTimes && stage.isDebug },
         )
         // Why a room did not open.
-        Box(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing)) { CrewSaidBars(crews) }
+        HeadingWords(crews.places, crews.places.heading(null), modifier = Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 56.dp))
     }
 }
 

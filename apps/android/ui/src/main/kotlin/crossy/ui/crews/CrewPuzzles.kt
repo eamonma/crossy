@@ -90,29 +90,18 @@ internal fun CrewsModel.addOnTheWay(puzzle: CrewPuzzle, crew: CrewBrief) = outli
     reload()
 }
 
-/** Say over the tabs what became of a puzzle, with Undo where the reader's own press put it there. */
+/** Say what became of a puzzle whose own control has gone, with Undo where the reader's own press put it there. */
 internal fun CrewsModel.say(join: PuzzleJoin, puzzle: CrewPuzzle, meant: CrewBrief) {
     val text = CrewWords.said(join, puzzle.name, meant, you) ?: return
-    when (join) {
-        is PuzzleJoin.Joined -> if (join.crew.canRemovePuzzle) say(CrewMessage(text, added = CrewMessage.Added(puzzle, join.crew.crewId))) else say(text, CrewMessage.Stands.NEWS)
-        PuzzleJoin.Not, PuzzleJoin.Failed -> say(text)
-        else -> say(text, CrewMessage.Stands.NEWS)
-    }
+    val undo: (() -> Unit)? = (join as? PuzzleJoin.Joined)?.takeIf { it.crew.canRemovePuzzle }?.let { { outliving { undoAdding(puzzle, it.crew.crewId) } } }
+    say(text, isFailure = join == PuzzleJoin.Not || join == PuzzleJoin.Failed, undo = undo)
 }
 
-/** Undo was pressed on a line. */
-suspend fun CrewsModel.undo(message: CrewMessage) {
-    message.undo?.let { return undo(it) }
-    val added = message.added ?: return
-    dismissMessage()
-    val failure = takeOut(added.puzzle.gameId, added.crewId)
-    sayOut(added.puzzle.name, failure)
+private suspend fun CrewsModel.undoAdding(puzzle: CrewPuzzle, crewId: String) {
+    val failure = takeOut(puzzle.gameId, crewId)
+    say(CrewWords.out(puzzle.name, failure), isFailure = failure != null)
     reload()
 }
-
-/** Say over the tabs that a puzzle is out of its crew, or is still there. */
-internal fun CrewsModel.sayOut(puzzle: String, failure: CrewsFailure?) =
-    if (failure == null) say(CrewWords.out(puzzle, null), CrewMessage.Stands.NEWS) else say(CrewWords.out(puzzle, failure))
 
 // MARK: - Words
 

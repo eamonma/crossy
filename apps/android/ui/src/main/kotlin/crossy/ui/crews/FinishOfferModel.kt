@@ -288,7 +288,7 @@ class FinishOfferModel(val crews: CrewsModel) {
         if (failure == null) moved = Moved(null)
         puzzleSaid = CrewWords.out(room.puzzle, failure)
         puzzleAnswers += 1
-        if (hasLeft) crews.sayOut(room.puzzle, failure)
+        if (hasLeft) crews.say(CrewWords.out(room.puzzle, failure), isFailure = failure != null)
         crews.reload()
     }
 

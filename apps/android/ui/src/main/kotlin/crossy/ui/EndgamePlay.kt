@@ -24,6 +24,7 @@ import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.rememberSplineBasedDecay
@@ -174,11 +175,27 @@ internal object PlayFeel {
 
     /** The midpoint from the board to the bottom bar, expressed in the log viewport's coordinates.
      *  A tall row can raise it, and the caption room can lower it, never so far that the row on the
-     *  line runs under the bar. */
-    fun logLine(height: Double, above: Double, captionFloor: Double, rowTail: Double): Double {
+     *  line runs under the bar, or under what lies over the page's foot ([covered]). It keeps to the middle
+     *  of what is left where a row is too tall for that, and [lift] has the row's end. */
+    fun logLine(height: Double, above: Double, captionFloor: Double, rowTail: Double, covered: Double = 0.0): Double {
         val middle = (height - above) / 2
-        val lowest = height - rowTail
+        val open = height - covered
+        val lowest = if (covered > 0) maxOf(open - rowTail, open / 2) else open - rowTail
         return maxOf(minOf(middle, lowest), minOf(captionFloor, lowest)).coerceIn(0.0, height)
+    }
+
+    /** How much further up the log is drawn so that the end of the row on the [line] is over what covers the page's
+     *  foot, which leaves [open] of the page. Nothing for a row that is clear of it; between two rows, between what
+     *  each of them needs. [y] is a place on the log, [centres] and [height] its rows'. */
+    fun lift(y: Double, centres: DoubleArray, height: (Int) -> Float, line: Float, open: Float): Float {
+        if (centres.isEmpty()) return 0f
+        fun needs(row: Int) = maxOf(0f, line + height(row) / 2 - open)
+        val after = centres.indexOfFirst { it >= y }
+        if (after == 0) return needs(0)
+        if (after < 0) return needs(centres.size - 1)
+        val (from, to) = centres[after - 1] to centres[after]
+        val along = if (to > from) ((y - from) / (to - from)).toFloat() else 1f
+        return needs(after - 1) + (needs(after) - needs(after - 1)) * along
     }
 
     /** The least line for the caption room above it: under the room's top and its clear band, two
@@ -571,6 +588,8 @@ internal fun PlayBay(
     // A page too short for a log under the strip and the controls: the strip lies over the log's top.
     isShort: Boolean = false,
     onHeadHeight: (Dp) -> Unit = {},
+    // How much of the page's foot the room's remote lies over (RemoteLine).
+    covered: Dp = 0.dp,
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -691,7 +710,8 @@ internal fun PlayBay(
                     enabled = detail == null && !quiet,
                     after = after,
                     rests = rests,
-                    isCovered = follower?.let { it.out || it.face == RemoteFace.OUT_OF_DATE || it.shown != null } == true,
+                    // Who just moved the replay is said for a moment, and nothing moves for it.
+                    covered = if (follower?.let { it.out || it.face == RemoteFace.OUT_OF_DATE || it.shown != null } == true) covered else 0.dp,
                     modifier = Modifier
                         .fillMaxSize()
                         // Less than a row of the log is nothing to read.
@@ -883,8 +903,8 @@ private fun PlayLogView(
     enabled: Boolean,
     after: EndgameAfter,
     rests: Boolean,
-    // The room's remote says something over the page's foot (RemoteLine).
-    isCovered: Boolean,
+    // How much of the page's foot has something over it.
+    covered: Dp,
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
@@ -996,13 +1016,15 @@ private fun PlayLogView(
             )
         }
         val above = with(density) { pageHeight.toPx() } - viewport
-        val lineY = PlayFeel.logLine(viewport.toDouble(), above.toDouble(), captionFloor.toDouble(), drawn.rowTail).toFloat()
+        val makesRoom by animateDpAsState(covered, tween(PlayFeel.MARKS_MS), label = "")
+        val coveredPx = with(density) { makesRoom.toPx() }
+        val lineY = PlayFeel.logLine(viewport.toDouble(), above.toDouble(), captionFloor.toDouble(), drawn.rowTail, coveredPx.toDouble()).toFloat()
         val roomFootPx = (lineY - clearPx).coerceAtLeast(0f)
         val veilFootPx = with(density) { PlayFeel.VEIL_FOOT_DP.dp.toPx() }
         val measure = {
             page.measure(
                 view = viewport.toFloat(), line = lineY, row = drawn.height(controller.endRow - 1), end = drawn.height(controller.endRow),
-                height = drawn.after, least = with(density) { TAIL_LEAST.toPx() }, air = with(density) { (if (isCovered) TAIL_AIR + REMOTE_LINE else TAIL_AIR).toPx() },
+                height = drawn.after, least = with(density) { TAIL_LEAST.toPx() }, air = with(density) { (TAIL_AIR + covered).toPx() },
             )
         }
         SideEffect { if (viewport > 0) measure() }
@@ -1015,7 +1037,9 @@ private fun PlayLogView(
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .onPlaced { drawn.column = it }
                 .graphicsLayer {
-                    translationY = (lineY - controller.frame.y).toFloat() - page.past
+                    val y = controller.frame.y
+                    val lift = if (coveredPx > 0f) PlayFeel.lift(y, controller.player.centres, drawn::height, lineY, viewport - coveredPx) else 0f
+                    translationY = (lineY - y).toFloat() - page.past - lift
                     alpha = if (controller.laidOut) 1f else 0f
                 },
         ) {
