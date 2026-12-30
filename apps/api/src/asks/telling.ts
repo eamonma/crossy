@@ -3,8 +3,9 @@
 // answered, and no time it takes, says what is found out here: whether the person muted it, has a phone, or
 // has the room open.
 //
-// The session is asked once. It tells the person in the room if they have it open, and sends to the phones
-// named unless they are at it there. None are named for somebody who muted it.
+// The session is asked once, and again only for a browser too new for its maker to know. It tells the person in
+// the room if they have it open, and sends to the phones and browsers named unless they are at it there. None
+// are named for somebody who muted it.
 //
 // Nothing here logs a token, a name or a clue: a count, or an error's own code.
 import { Copy } from "@crossy/copy/server";
@@ -12,7 +13,13 @@ import { askLine, askMuted, askSounds, wholeName } from "@crossy/protocol";
 import type { AskToSend } from "@crossy/protocol";
 import { crewIdsOf, crewsWithSwitch } from "../crews/repository";
 import type { Db } from "../db/client";
-import { devicesOf, forgetDead } from "../devices/repository";
+import { sendWithPatience } from "../devices/again";
+import { createPauses } from "../devices/pauses";
+import {
+  browsersRegisteredLately,
+  devicesOf,
+  forgetDead,
+} from "../devices/repository";
 import { faultForLog } from "../http/fault";
 import type { AskCarrier, AskTeller, WrittenAsk } from "./port";
 import { isListed } from "./reading";
@@ -30,6 +37,7 @@ export function createAskTeller(deps: {
   readonly now: () => Date;
 }): AskTeller {
   const underWay = new Set<Promise<void>>();
+  const pauses = createPauses();
   /**
    * When a room last sounded on somebody's phones, by room and person. Kept here and not stored, as the rate
    * limits are: a restart forgets it, and one more ask sounds.
@@ -63,16 +71,20 @@ export function createAskTeller(deps: {
           if (askSounds(at, time)) sounded.delete(one);
       sounded.set(key, time);
     }
-    const { sent, failed, dead } = await carrier.tell(
-      {
-        ...sayingOf(row),
-        userId,
-        by: askedBy,
-        sounds,
-        wasFilled: row.ask.wasFilled,
-      },
+    const ask = {
+      ...sayingOf(row),
+      userId,
+      by: askedBy,
+      sounds,
+      wasFilled: row.ask.wasFilled,
+    };
+    const { sent, failed, dead } = await sendWithPatience({
       devices,
-    );
+      send: (to, again) => carrier.tell(again ? { ...ask, again } : ask, to),
+      registeredLately: (addresses) =>
+        browsersRegisteredLately(db, addresses, askedAt),
+      pause: pauses.pause,
+    });
     // No phone made a sound: they are at the room and were told there alone, or nothing arrived.
     if (sounds && sent === 0 && sounded.get(key) === time) sounded.delete(key);
     if (devices.length === 0) return;
@@ -82,9 +94,10 @@ export function createAskTeller(deps: {
     );
   }
 
-  const settled = async (): Promise<void> => {
-    while (underWay.size > 0) await Promise.all(underWay);
-  };
+  const settled = (): Promise<void> =>
+    pauses.without(async () => {
+      while (underWay.size > 0) await Promise.all(underWay);
+    });
   return {
     written(ask) {
       const work = tell(ask)
