@@ -11,7 +11,7 @@ This document stands alone. Two frozen extraction reports (`reports/v2-spec-extr
 
 ## 1. What Crossy is
 
-Crossy is a real-time collaborative crossword solver. A few friends open the same grid in a browser or the iOS app and solve it together. Letters appear as anyone types, everyone sees everyone else's cursor, and the room shares one timer. Players bring their own puzzles as JSON files in the XWord Info format, uploaded directly or fetched from a URL. A game is shared with a single link. When the grid is filled correctly, the timer freezes and the room celebrates.
+Crossy is a real-time collaborative crossword solver. A few friends open the same grid in a browser or the iOS app and solve it together. Letters appear as anyone types, everyone sees everyone else's cursor, and the room shares one timer. Players bring their own puzzles as `.puz` or ipuz files, or as JSON in the XWord Info format, uploaded directly or fetched from a URL. A game is shared with a single link. When the grid is filled correctly, the timer freezes and the room celebrates.
 
 The product bet: the multiplayer layer is the product. Single-player crossword apps have a hundred competitors. A room where four friends on a call watch each other's cursors dance has almost none.
 

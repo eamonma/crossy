@@ -9314,6 +9314,11 @@ export const solve = {
    * Note: Shown in the clue bar, and spoken on iOS and Android, when no word runs through the cursor's square in the current direction.
    */
   noWord: "No word here",
+  /**
+   * Note from the maker
+   * Note: Button that opens what the puzzle's maker wrote to whoever solves the puzzle, as "Read the circles last." At the head of the clue list, under a phone's clue bar and in the room's menu. The words stay closed until somebody presses the button, since a note can give an answer away.
+   */
+  note: "Note from the maker",
   clueList: {
     /**
      * Show all clues

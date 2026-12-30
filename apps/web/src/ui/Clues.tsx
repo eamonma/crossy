@@ -15,6 +15,7 @@ import type { Direction } from "@crossy/engine";
 import type { Clue } from "../domain/types";
 import type { CluePresence, SolverEntry } from "./roster";
 import { ClueText } from "./ClueText";
+import { CopyrightLine, MakersNote, MakersNoteBar } from "./MakersNote";
 import { clueRowLabel } from "./clueLines";
 import { joinSeries } from "./listJoin";
 import { Divider, cx } from "./primitives";
@@ -390,6 +391,7 @@ export function ClueBar({
  * mutations, not clue navigation, so neither the desktop strip nor mobile bar is unmounted. */
 export function ActiveClueHeader({
   clue,
+  note,
   completed,
   hideStripOnDesktop = false,
   onOpen,
@@ -397,6 +399,8 @@ export function ActiveClueHeader({
   onNext,
 }: {
   clue: Clue | undefined;
+  /** The maker's, which a phone has a line for here. */
+  note?: string | undefined;
   completed: boolean;
   /** Hide the desktop clue strip while the vote Proscenium occupies its band. */
   hideStripOnDesktop?: boolean;
@@ -414,6 +418,7 @@ export function ActiveClueHeader({
         onPrev={onPrev}
         onNext={onNext}
       />
+      <MakersNoteBar note={note} />
     </>
   );
 }
@@ -634,6 +639,9 @@ export interface ClueListProps {
   readonly presence?: CluePresence | undefined;
   readonly referenced?: ReferencedClues | undefined;
   readonly onJump: (clue: Clue) => void;
+  /** What the maker wrote to whoever solves the puzzle, over the clues, and the copyright line under them. */
+  readonly note?: string | undefined;
+  readonly copyright?: string | undefined;
 }
 
 /** The two lists on a desk or a tablet, each where the frame has it (SolveFrame.tsx), with the people
@@ -760,6 +768,9 @@ function ClueColumn({
         {title}
       </h2>
       <div ref={scroller} className="clue-scroll">
+        {direction === "across" && (
+          <MakersNote note={lists.note} className="px-3 pt-1" />
+        )}
         {clues.length === 0 ? (
           <p className="px-4 py-2 text-ui text-text-subtle">
             {Copy.solve.clueList.empty}
@@ -781,6 +792,12 @@ function ClueColumn({
               </li>
             ))}
           </ul>
+        )}
+        {direction === "down" && (
+          <CopyrightLine
+            line={lists.copyright}
+            className="py-3 pr-4 pl-[calc(3.2ch+0.5rem)]"
+          />
         )}
       </div>
       {foot !== null && foot !== undefined && (
@@ -833,6 +850,8 @@ export function ClueSheet({
   referenced,
   analysisTab,
   onJump,
+  note,
+  copyright,
 }: {
   open: boolean;
   onClose: () => void;
@@ -847,40 +866,49 @@ export function ClueSheet({
   /** Present only once the room is completed; absent leaves the sheet byte-identical to today. */
   analysisTab?: AnalysisTab | undefined;
   onJump: (clue: Clue) => void;
+  note?: string | undefined;
+  copyright?: string | undefined;
 }) {
   const jumpAndClose = (clue: Clue): void => {
     onJump(clue);
     onClose();
   };
 
-  // The frozen two-list Clues body, unchanged.
+  // The two lists, and what the maker wrote over and under them.
   const cluesBody = (
-    <div className="grid grid-rows-2 min-h-0 flex-1">
-      <div className="flex min-h-0 border-b border-dashed border-border-dashed">
-        <ClueList
-          title={Copy.solve.direction.name({ direction: "across" })}
-          clues={across}
-          activeNumber={activeAcross}
-          isCurrentAxis={currentDirection === "across"}
-          filled={filled}
-          presence={presence}
-          referenced={referenced}
-          onJump={jumpAndClose}
-        />
+    <>
+      <MakersNote
+        note={note}
+        className="max-h-[30dvh] shrink-0 overflow-y-auto px-4 pb-1"
+      />
+      <div className="grid grid-rows-2 min-h-0 flex-1">
+        <div className="flex min-h-0 border-b border-dashed border-border-dashed">
+          <ClueList
+            title={Copy.solve.direction.name({ direction: "across" })}
+            clues={across}
+            activeNumber={activeAcross}
+            isCurrentAxis={currentDirection === "across"}
+            filled={filled}
+            presence={presence}
+            referenced={referenced}
+            onJump={jumpAndClose}
+          />
+        </div>
+        <div className="flex min-h-0">
+          <ClueList
+            title={Copy.solve.direction.name({ direction: "down" })}
+            clues={down}
+            activeNumber={activeDown}
+            isCurrentAxis={currentDirection === "down"}
+            filled={filled}
+            presence={presence}
+            referenced={referenced}
+            onJump={jumpAndClose}
+          />
+        </div>
       </div>
-      <div className="flex min-h-0">
-        <ClueList
-          title={Copy.solve.direction.name({ direction: "down" })}
-          clues={down}
-          activeNumber={activeDown}
-          isCurrentAxis={currentDirection === "down"}
-          filled={filled}
-          presence={presence}
-          referenced={referenced}
-          onJump={jumpAndClose}
-        />
-      </div>
-    </div>
+      <CopyrightLine line={copyright} className="shrink-0 px-4 py-2" />
+    </>
   );
 
   // The panel is md:hidden, but shadcn's overlay renders through a portal and cannot inherit
