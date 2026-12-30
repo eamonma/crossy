@@ -2747,6 +2747,11 @@ export const studioControls = {
      */
     lettersOnly: "Autofill can’t change a grid like this one",
     /**
+     * A square has a number or more than one letter
+     * Note: Why Build a grid cannot run: autofill keeps what the person put in, and can't build around such a square.
+     */
+    oneLetter: "A square has a number or more than one letter",
+    /**
      * A theme entry doesn't fit
      * Note: Why Build a grid cannot run: a theme entry has more letters than the grid is wide, or fewer than three.
      */
@@ -3317,6 +3322,63 @@ export const studioFill = {
      * Note: A symmetry that Build a grid found places for the theme entries in, after the puzzle's own did not work. symmetry is one of studioFill.symmetryName.
      */
     fitWith: (args: { symmetry: string }): string => "These theme entries fit with " + args.symmetry + ".",
+    around: {
+      /**
+       * No grid with {symmetry} was found that keeps the letters in this grid.
+       * Note: Build a grid never changes letters the person put in or accepted, and with those there was no grid. The ends of theme entries count as part of them. symmetry is one of studioFill.symmetryName, never none. studioFill.build.around.clearLetters or studioFill.build.around.fitWith follows it.
+       */
+      lettersWithSymmetry: (args: { symmetry: string }): string => "No grid with " + args.symmetry + " was found that keeps the letters in this grid.",
+      /**
+       * No grid was found that keeps the letters in this grid.
+       * Note: The same for a puzzle with no symmetry. studioFill.build.around.clearLetters follows it.
+       */
+      letters: "No grid was found that keeps the letters in this grid.",
+      /**
+       * Clear a theme entry or other letters, then build again.
+       * Note: What to do when the letters in the grid leave no grid. A theme entry that is cleared stays in the list and gets a new place.
+       */
+      clearLetters: "Clear a theme entry or other letters, then build again.",
+      /**
+       * No grid with {symmetry} can keep the black squares in this grid.
+       * Note: Build a grid tried everything around the black squares that stay, with no letters at all. symmetry is one of studioFill.symmetryName, never none. studioFill.build.around.changeBlackSquares or studioFill.build.around.fitWith follows it.
+       */
+      blackSquaresWithSymmetry: (args: { symmetry: string }): string => "No grid with " + args.symmetry + " can keep the black squares in this grid.",
+      /**
+       * No grid can keep the black squares in this grid.
+       * Note: The same for a puzzle with no symmetry. studioFill.build.around.changeBlackSquares follows it.
+       */
+      blackSquares: "No grid can keep the black squares in this grid.",
+      /**
+       * Remove a black square or clear a theme entry, then build again.
+       * Note: What to do when the black squares in the grid leave no grid. Black squares at the ends of a theme entry stay as long as the entry does.
+       */
+      changeBlackSquares: "Remove a black square or clear a theme entry, then build again.",
+      /**
+       * No grid with {symmetry} was found that holds every theme entry and keeps the letters in this grid.
+       * Note: Some theme entries still need a place, and with the letters that are in the grid already there was no grid. symmetry is one of studioFill.symmetryName, never none. studioFill.build.around.changeEntries or studioFill.build.around.fitWith follows it.
+       */
+      entriesWithSymmetry: (args: { symmetry: string }): string => "No grid with " + args.symmetry + " was found that holds every theme entry and keeps the letters in this grid.",
+      /**
+       * No grid was found that holds every theme entry and keeps the letters in this grid.
+       * Note: The same for a puzzle with no symmetry. studioFill.build.around.changeEntries follows it.
+       */
+      entries: "No grid was found that holds every theme entry and keeps the letters in this grid.",
+      /**
+       * Remove a theme entry or clear some letters, then build again.
+       * Note: What to do when the theme entries and the letters in the grid leave no grid together.
+       */
+      changeEntries: "Remove a theme entry or clear some letters, then build again.",
+      /**
+       * The letters fit in a grid with {symmetry}.
+       * Note: A symmetry that Build a grid found black squares in around the letters that are in the grid, after the puzzle's own did not work. symmetry is one of studioFill.symmetryName.
+       */
+      fitWith: (args: { symmetry: string }): string => "The letters fit in a grid with " + args.symmetry + ".",
+      /**
+       * No grid that keeps the letters in this grid was found in time. Try again, or clear some letters.
+       * Note: The time limit passed before a grid was found around the letters the person put in or accepted, which does not mean that there is none.
+       */
+      ranOutOfTime: "No grid that keeps the letters in this grid was found in time. Try again, or clear some letters.",
+    },
   },
   symmetryName: {
     /**
@@ -3677,6 +3739,23 @@ export const studioMotion = {
      * Note: The sentence before the first step of making a grid.
      */
     emptyGrid: "Autofill starts with an empty grid.",
+    /**
+     * Autofill starts with the letters and black squares that stay.
+     * Note: The sentence before the first step of making a grid that had something in it.
+     */
+    startsWith: "Autofill starts with the letters and black squares that stay.",
+    /**
+     * {count, plural, one {# grid pattern tried so far.} other {# grid patterns tried so far.}}
+     * Note: The sentence while the replay goes quickly through the making of a grid whose theme entries all have their places.
+     */
+    patternsTried: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " grid pattern tried so far.";
+        default:
+          return integer.format(args.count) + " grid patterns tried so far.";
+      }
+    },
     /**
      * Pause to see why
      * Note: Quiet button under a sentence that says a word left an entry with no words. Holds the replay, and the reasons show below.
@@ -4167,6 +4246,11 @@ export const studioMotion = {
      * Note: A step of making a grid.
      */
     startsAgain: "Starting again with an empty grid.",
+    /**
+     * Starting again with only the letters and black squares that stay.
+     * Note: A step of making a grid that had something in it. Autofill never changes letters the person put in or accepted.
+     */
+    startsAgainWith: "Starting again with only the letters and black squares that stay.",
     /**
      * {word} goes in.
      * Note: A step of making a grid. word is a theme entry, in capitals.
@@ -5888,10 +5972,10 @@ export const studioWords = {
      */
     buildAgain: "Build another grid",
     /**
-     * Replaces the whole grid.
-     * Note: Under Build another grid.
+     * Keeps your letters and theme entries. Replaces suggestions and black squares.
+     * Note: Under Build another grid. The black squares at the ends of theme entries stay.
      */
-    buildReplaces: "Replaces the whole grid.",
+    buildReplaces: "Keeps your letters and theme entries. Replaces suggestions and black squares.",
     cannot: {
       /**
        * Building works only when the grid is as wide as it is tall.
@@ -5903,6 +5987,11 @@ export const studioWords = {
        * Note: Why Build a grid is off.
        */
       shape: "Building works only on a grid with no bars and no missing squares.",
+      /**
+       * Building works only when no square has a number or more than one letter.
+       * Note: Why Build a grid is off.
+       */
+      letters: "Building works only when no square has a number or more than one letter.",
       /**
        * Building needs every required theme entry to have three letters or more, no digits, and to fit the grid.
        * Note: Why Build a grid is off.

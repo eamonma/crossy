@@ -558,7 +558,8 @@ export function createAutofillSession({
             ...madeRequest(grid, asked),
             requestId: id,
           };
-        over(mine, said, new Map(grid?.letters), () =>
+        const put = new Map(takes(studio.read(), grid?.letters ?? []));
+        over(mine, said, put, () =>
           grid === null ? [] : placeGrid(studio.read(), grid, record(mine)),
         );
       },

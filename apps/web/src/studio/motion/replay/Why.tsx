@@ -329,12 +329,14 @@ function SoFar({
         note={skipped > 0 ? sofar.notRecorded({ count: skipped }) : undefined}
       >
         <Table>
-          <tr>
-            <td>{sofar.ways}</td>
-            <td>
-              <Num of={after.arrangements} />
-            </td>
-          </tr>
+          {after.places.length > 0 && (
+            <tr>
+              <td>{sofar.ways}</td>
+              <td>
+                <Num of={after.arrangements} />
+              </td>
+            </tr>
+          )}
           <tr>
             <td>{sofar.patterns}</td>
             <td>
@@ -356,7 +358,8 @@ function Sum(shown: Shown) {
   const rows: [number, string][] = [];
   if (build !== null) {
     const { arrangements, patterns } = build.end;
-    rows.push([arrangements, sum.ways({ count: arrangements })]);
+    if (build.open.themeEntries.length > 0)
+      rows.push([arrangements, sum.ways({ count: arrangements })]);
     rows.push([patterns, sum.patterns({ count: patterns })]);
   }
   if (fill !== null) {

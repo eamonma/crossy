@@ -291,16 +291,17 @@ export function gridActions({
         const { autofill: session } = context.services;
         const reason = session.cannotBuild();
         if (reason === "themeEntries") return words.not.themeTooLong;
+        if (reason === "letters") return words.not.oneLetter;
         if (reason !== null) return words.not.lettersOnly;
         return autofillIs(context).waiting ?? true;
       }),
       preview: ({ studio }) => {
-        const { letters } = studio.read().view.slices;
-        return letters.size === 0
+        const { suggested } = studio.read().view.slices;
+        return suggested.size === 0
           ? null
-          : words.removesLetters({ count: letters.size });
+          : words.removesLetters({ count: suggested.size });
       },
-      loses: ({ studio }) => [...studio.read().view.slices.letters.keys()],
+      loses: ({ studio }) => [...studio.read().view.slices.suggested],
       run: ({ services }) => services.autofill.build(),
     },
 

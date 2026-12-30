@@ -10,7 +10,8 @@
 // how to get from the state last shown to the one now, so a drawing is true however much is
 // skipped.
 //
-//   Restart    1                                 clear the board: a new set of arrangements
+//   Restart    1                                 clear the board, but for the squares that were
+//                                                fixed: a new set of arrangements
 //   Place      2, entry, square, dir             a theme entry goes in; dir 0 across, 1 down
 //   TakeBack   3, entry                          it comes out again
 //   Squares    4, a, r, a x square, r x square   black squares added, then removed. A symmetric
@@ -50,6 +51,9 @@ export const GaveUp = {
 export interface BuildTraceOpen {
   size: number;
   themeEntries: readonly string[];
+  /** The squares that were fixed, as the build was asked: letters and "#". They are there from the
+   * start, through every Restart, and have no record of their own. Left out: none was. */
+  pattern?: readonly string[];
 }
 
 export interface BuildTraceChunk {
@@ -76,6 +80,13 @@ export interface Placed {
 
 const BLACK = 2;
 
+/** 1 where a square is black before anything is placed. */
+export function fixedBlack({ size, pattern }: BuildTraceOpen): Uint8Array {
+  const out = new Uint8Array(size * size);
+  [...(pattern ?? []).join("")].forEach((v, i) => (out[i] = v === "#" ? 1 : 0));
+  return out;
+}
+
 export class BuildRecorder {
   private readonly buffer = new RecordBuffer();
   private readonly where: (string | null)[];
@@ -86,10 +97,17 @@ export class BuildRecorder {
   private open: BuildTraceOpen | null;
   private fill: TraceChunk | null = null;
 
-  constructor(size: number, themeEntries: readonly string[]) {
-    this.open = { size, themeEntries };
+  private readonly fixed: Uint8Array;
+
+  constructor(
+    size: number,
+    themeEntries: readonly string[],
+    pattern?: readonly string[],
+  ) {
+    this.open = { size, themeEntries, ...(pattern && { pattern }) };
     this.where = themeEntries.map(() => null);
-    this.black = new Uint8Array(size * size);
+    this.fixed = fixedBlack(this.open);
+    this.black = this.fixed.slice();
   }
 
   private get full(): boolean {
@@ -114,7 +132,7 @@ export class BuildRecorder {
     this.note();
     this.buffer.push(BuildCode.Restart);
     this.where.fill(null);
-    this.black.fill(0);
+    this.black.set(this.fixed);
   }
 
   /** The build holds this state: these entries placed, and these squares settled. */
@@ -225,9 +243,9 @@ export class BuildTracePlayer {
     removed: [],
   };
 
-  constructor(open: BuildTraceOpen) {
+  constructor(private readonly open: BuildTraceOpen) {
     this.places = open.themeEntries.map(() => null);
-    this.black = new Uint8Array(open.size * open.size);
+    this.black = fixedBlack(open);
   }
 
   /** Apply the record at `i`. Returns where the next one starts. */
@@ -243,7 +261,7 @@ export class BuildTracePlayer {
     switch (code) {
       case BuildCode.Restart:
         this.places.fill(null);
-        this.black.fill(0);
+        this.black.set(fixedBlack(this.open));
         this.trying = false;
         return i + 1;
       case BuildCode.Place:
