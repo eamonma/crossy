@@ -1,16 +1,17 @@
 // Opening a saved puzzle (ARCHITECTURE.md, section 4.5; INV-S9). An older document is brought up
 // to today's shape by a chain of steps, one per schema version, kept for good. A schema is read one
-// release before it is written, so the newest one read can be past today's.
+// release before it is written.
 import type { StudioDocument } from "@crossy/protocol/studio";
 import { validate } from "./validate";
 import type { Violation } from "./validate";
 
 type Json = Record<string, unknown>;
 /** STEPS[n] takes a document at schema n to n + 1. */
-const STEPS: readonly ((document: Json) => Json)[] = [];
-export const SCHEMA_VERSION = 1;
-/** A document of this schema is opened, and saved again, as it is. */
-export const NEWEST_READ = 2;
+const STEPS: readonly ((document: Json) => Json)[] = [
+  // A black square can be a suggestion. Every one from before is the maker's.
+  (document) => ({ ...document, schemaVersion: 2 }),
+];
+export const SCHEMA_VERSION = 2;
 
 /** The puzzle was saved by a newer Crossy than this one. It is not damaged: reload and open it. */
 export class SchemaTooNew extends Error {
@@ -27,10 +28,10 @@ export class DocumentUnreadable extends Error {
   }
 }
 
-/** A saved document in today's shape or a newer one that is read, with any field this version does not know still in it. */
+/** A saved document in today's shape, with any field this version does not know still in it. */
 export function migrate(json: unknown): StudioDocument {
   const version = (json as Json | null)?.schemaVersion;
-  if (typeof version === "number" && version > NEWEST_READ)
+  if (typeof version === "number" && version > SCHEMA_VERSION)
     throw new SchemaTooNew(`saved with schema ${version}`);
   let document = json;
   if (Number.isInteger(version) && (version as number) >= 1)

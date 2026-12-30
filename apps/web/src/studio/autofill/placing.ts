@@ -34,11 +34,13 @@ export function placeFill(
   run: AutofillRun,
   area?: readonly number[],
 ): Command[] {
-  const filled = new Set(letters.map(([square]) => square));
-  const left = [...suggestedIn(state, area)].filter((s) => !filled.has(s));
   return [
-    ...(left.length > 0 ? [{ type: "clear", squares: left } as const] : []),
-    { type: "acceptAutofill", ...split(letters), run },
+    {
+      type: "suggest",
+      ...split(letters),
+      run,
+      replacing: [...suggestedIn(state, area)],
+    },
   ];
 }
 
@@ -116,7 +118,7 @@ export function placeGrid(
     },
     { type: "fill", ...split(letters.filter(([square]) => theme.has(square))) },
     {
-      type: "acceptAutofill",
+      type: "suggest",
       ...split(letters.filter(([square]) => !theme.has(square))),
       run,
     },

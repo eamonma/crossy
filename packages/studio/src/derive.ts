@@ -26,7 +26,14 @@ export interface GridSlices {
   /** Replaced only with the pattern. */
   readonly structure: Structure;
   readonly letters: ReadonlyMap<number, string>;
+  /** Suggested letters. */
   readonly suggested: ReadonlySet<number>;
+  /**
+   * Black squares to draw gray: the Studio put them in, the maker has not accepted them, and nothing
+   * holds them. A black square is held, and drawn as the maker's own, while it or a partner of it closes
+   * an entry made only of the maker's letters, or while a partner of it is the maker's.
+   */
+  readonly suggestedBlocks: ReadonlySet<number>;
   readonly given: ReadonlySet<number>;
   readonly circled: ReadonlySet<number>;
   readonly shaded: ReadonlySet<number>;
@@ -128,6 +135,22 @@ const placeKey = ({ dir, row, col }: Place): string => `${dir}/${row}/${col}`;
 const crossing = (direction: Direction): Direction =>
   direction === "across" ? "down" : "across";
 
+/** The black squares that close an entry: the one before its first square and the one after its last. */
+export function closingBlocks(
+  { rows, cols, blocks }: Pattern,
+  { direction, squares }: Pick<Entry, "direction" | "squares">,
+): number[] {
+  const [first, last] = [squares[0]!, squares.at(-1)!];
+  const ends =
+    direction === "across"
+      ? [
+          ...(first % cols > 0 ? [first - 1] : []),
+          ...(last % cols < cols - 1 ? [last + 1] : []),
+        ]
+      : [first - cols, last + cols].filter((i) => i >= 0 && i < rows * cols);
+  return ends.filter((i) => blocks.has(i));
+}
+
 /** The number of the entry that starts at a place today. */
 export function numberAt(
   { shape, structure }: Pick<GridSlices, "shape" | "structure">,
@@ -152,6 +175,7 @@ export function derive(
   const last = previous?.slices;
 
   const blocks = new Set<number>();
+  const gray = new Set<number>();
   const voids = new Set<number>();
   const bars = new Map<number, 1 | 2 | 3>();
   const letters = new Map<number, string>();
@@ -161,8 +185,10 @@ export function derive(
   const shaded = new Set<number>();
   const locked = new Set<number>();
   squares.forEach((square, i) => {
-    if (square.kind === "block") blocks.add(i);
-    else if (square.kind === "void") voids.add(i);
+    if (square.kind === "block") {
+      blocks.add(i);
+      if (square.suggested) gray.add(i);
+    } else if (square.kind === "void") voids.add(i);
     else {
       const sides = (square.barRight ? 1 : 0) + (square.barBelow ? 2 : 0);
       if (sides !== 0) bars.set(i, sides as 1 | 2 | 3);
@@ -184,6 +210,19 @@ export function derive(
   const patternKept = last !== undefined && pattern === last.pattern;
   const structure = patternKept ? last.structure : numberGrid(pattern);
   const inOrder = [...structure.across, ...structure.down];
+
+  // The black squares that hold their partners: the maker's, and those that close a word of theirs.
+  const holds = new Set([...blocks].filter((i) => !gray.has(i)));
+  if (gray.size > 0)
+    for (const entry of inOrder)
+      if (entry.squares.every((i) => letters.has(i) && !suggested.has(i)))
+        for (const i of closingBlocks(pattern, entry)) holds.add(i);
+  const suggestedBlocks = new Set(
+    [...gray].filter(
+      (i) => ![i, ...partnersOf(shape, symmetry, i)].some((n) => holds.has(n)),
+    ),
+  );
+
   const before = patternKept ? previous?.entries : undefined;
 
   const offersAt = new Map<string, Letters[]>();
@@ -276,6 +315,7 @@ export function derive(
       structure,
       letters: keep(last?.letters, letters, sameMap),
       suggested: keep(last?.suggested, suggested, sameSet),
+      suggestedBlocks: keep(last?.suggestedBlocks, suggestedBlocks, sameSet),
       given: keep(last?.given, given, sameSet),
       circled: keep(last?.circled, circled, sameSet),
       shaded: keep(last?.shaded, shaded, sameSet),

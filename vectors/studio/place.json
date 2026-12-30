@@ -1,0 +1,795 @@
+[
+  {
+    "name": "INV-S16: the letters are the maker's, and what closes the entry is suggested, with its partner",
+    "given": {
+      "grid": [".....", ".....", "....."],
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["CAT#.", ".....", ".#..."],
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "C"
+        },
+        "3": {
+          "kind": "block",
+          "suggested": true
+        },
+        "11": {
+          "kind": "block",
+          "suggested": true
+        }
+      }
+    }
+  },
+  {
+    "name": "down, closed at both ends",
+    "given": {
+      "grid": ["...", "...", "...", "...", "..."]
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "down",
+          "row": 1,
+          "col": 1
+        }
+      }
+    ],
+    "then": {
+      "grid": [".#.", ".C.", ".A.", ".T.", ".#."]
+    }
+  },
+  {
+    "name": "the edge closes it without a black square",
+    "given": {
+      "grid": ["...", "..."]
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["CAT", "..."]
+    }
+  },
+  {
+    "name": "a black square that is there already stays whose it is",
+    "given": {
+      "grid": ["...#."]
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["CAT#."],
+      "squares": {
+        "3": {
+          "kind": "block"
+        }
+      }
+    }
+  },
+  {
+    "name": "a move takes its letters along, and the black squares that nothing holds any longer",
+    "given": {
+      "grid": ["CAT#.", ".....", ".....", ".....", ".#..."],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "21": {
+          "suggested": true
+        }
+      },
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "from": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        },
+        "to": {
+          "dir": "across",
+          "row": 1,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": [".....", "CAT#.", ".....", ".#...", "....."],
+      "squares": {
+        "3": {
+          "kind": "open"
+        },
+        "8": {
+          "kind": "block",
+          "suggested": true
+        },
+        "16": {
+          "kind": "block",
+          "suggested": true
+        },
+        "21": {
+          "kind": "open"
+        }
+      }
+    }
+  },
+  {
+    "name": "a move leaves the black squares the maker drew",
+    "given": {
+      "grid": ["CAT#.", ".....", "....."],
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "from": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        },
+        "to": {
+          "dir": "across",
+          "row": 2,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["...#.", ".....", "CAT#."],
+      "squares": {
+        "3": {
+          "kind": "block"
+        },
+        "13": {
+          "kind": "block",
+          "suggested": true
+        }
+      }
+    }
+  },
+  {
+    "name": "a letter of the maker's where it closes gives way, and holds nothing from then on",
+    "given": {
+      "grid": ["CAT#.", "...D.", "...O."],
+      "squares": {
+        "3": {
+          "suggested": true
+        }
+      },
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "from": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        },
+        "to": {
+          "dir": "across",
+          "row": 2,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": [".....", "...D.", "CAT#."],
+      "squares": {
+        "13": {
+          "kind": "block",
+          "suggested": true
+        }
+      }
+    }
+  },
+  {
+    "name": "a move leaves a black square that closes another word of the maker's",
+    "given": {
+      "grid": ["CAT#.", "...D.", "...O.", "....."],
+      "squares": {
+        "3": {
+          "suggested": true
+        }
+      },
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "from": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        },
+        "to": {
+          "dir": "across",
+          "row": 3,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["...#.", "...D.", "...O.", "CAT#."],
+      "squares": {
+        "3": {
+          "kind": "block",
+          "suggested": true
+        }
+      }
+    }
+  },
+  {
+    "name": "letters that a crossing theme entry also has stay with it, and the rest go",
+    "given": {
+      "grid": ["CAT", "O..", "D..", "#..", "..."],
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        },
+        "COD": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "from": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        },
+        "to": {
+          "dir": "across",
+          "row": 4,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["C..", "O..", "D..", "#..", "CAT"],
+      "squares": {
+        "9": {
+          "kind": "block"
+        }
+      }
+    }
+  },
+  {
+    "name": "two entries that are partners move together",
+    "given": {
+      "grid": ["CAT#.", ".....", ".....", ".....", ".#DOG"],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "21": {
+          "suggested": true
+        }
+      },
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        },
+        "DOG": {
+          "clues": [],
+          "themeEntry": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "from": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        },
+        "to": {
+          "dir": "across",
+          "row": 1,
+          "col": 0
+        }
+      },
+      {
+        "letters": "DOG",
+        "from": {
+          "dir": "across",
+          "row": 4,
+          "col": 2
+        },
+        "to": {
+          "dir": "across",
+          "row": 3,
+          "col": 2
+        }
+      }
+    ],
+    "then": {
+      "grid": [".....", "CAT#.", ".....", ".#DOG", "....."],
+      "squares": {
+        "3": {
+          "kind": "open"
+        },
+        "8": {
+          "kind": "block",
+          "suggested": true
+        },
+        "16": {
+          "kind": "block",
+          "suggested": true
+        },
+        "21": {
+          "kind": "open"
+        }
+      }
+    }
+  },
+  {
+    "name": "what is in its squares gives way, a letter or a black square with its partner",
+    "given": {
+      "grid": ["X#.", "...", ".#."],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["CAT", "...", "..."]
+    }
+  },
+  {
+    "name": "a rebus moves with its entry",
+    "given": {
+      "grid": ["CBT", "..."],
+      "squares": {
+        "1": {
+          "fill": "AA"
+        }
+      },
+      "answers": {
+        "CAAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAAT",
+        "from": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        },
+        "to": {
+          "dir": "across",
+          "row": 1,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["...", "CAT"],
+      "squares": {
+        "4": {
+          "kind": "open",
+          "fill": "AA"
+        }
+      }
+    }
+  },
+  {
+    "name": "put down where it was, nothing changes",
+    "given": {
+      "grid": ["CAT#."],
+      "squares": {
+        "3": {
+          "suggested": true
+        }
+      },
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "from": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        },
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "it does not go past the edge",
+    "given": {
+      "grid": ["...."]
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 2
+        }
+      }
+    ],
+    "then": {
+      "cannot": {
+        "why": "outside",
+        "squares": []
+      }
+    }
+  },
+  {
+    "name": "nor over a square that is not in the grid",
+    "given": {
+      "grid": [".._."]
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "cannot": {
+        "why": "outside",
+        "squares": [2]
+      }
+    }
+  },
+  {
+    "name": "nor over a locked letter that is another one",
+    "given": {
+      "grid": [".X."],
+      "squares": {
+        "1": {
+          "locked": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "cannot": {
+        "why": "locked",
+        "squares": [1]
+      }
+    }
+  },
+  {
+    "name": "a locked letter that is the same one is no hurdle",
+    "given": {
+      "grid": [".A."],
+      "squares": {
+        "1": {
+          "locked": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["CAT"],
+      "squares": {
+        "1": {
+          "kind": "open",
+          "fill": "A",
+          "locked": true
+        }
+      }
+    }
+  },
+  {
+    "name": "a locked entry is not moved",
+    "given": {
+      "grid": ["CAT", "..."],
+      "squares": {
+        "0": {
+          "locked": true
+        }
+      },
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "from": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        },
+        "to": {
+          "dir": "across",
+          "row": 1,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "cannot": {
+        "why": "locked",
+        "squares": [0]
+      }
+    }
+  },
+  {
+    "name": "a bar inside it would cut it in two",
+    "given": {
+      "grid": ["...."],
+      "squares": {
+        "1": {
+          "barRight": true
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "cannot": {
+        "why": "bar",
+        "squares": [1]
+      }
+    }
+  },
+  {
+    "name": "the black square that closes it would need its partner inside it",
+    "given": {
+      "grid": ["....", "....", "...."],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 1,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "cannot": {
+        "why": "symmetry",
+        "squares": [7]
+      }
+    }
+  },
+  {
+    "name": "two entries cannot have one square and two letters",
+    "given": {
+      "grid": ["...", "...", "..."]
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      },
+      {
+        "letters": "DOG",
+        "to": {
+          "dir": "down",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "cannot": {
+        "why": "overlap",
+        "squares": [0]
+      }
+    }
+  },
+  {
+    "name": "nor can one stand where the other closes",
+    "given": {
+      "grid": ["....."]
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      },
+      {
+        "letters": "GO",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 3
+        }
+      }
+    ],
+    "then": {
+      "cannot": {
+        "why": "overlap",
+        "squares": [3, 2]
+      }
+    }
+  },
+  {
+    "name": "a suggested letter where it closes gives way",
+    "given": {
+      "grid": ["...X."],
+      "squares": {
+        "3": {
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": [
+      {
+        "letters": "CAT",
+        "to": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["CAT#."],
+      "squares": {
+        "3": {
+          "kind": "block",
+          "suggested": true
+        }
+      }
+    }
+  }
+]

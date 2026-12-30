@@ -1,0 +1,218 @@
+[
+  {
+    "name": "for an autofill: the maker's letters and every black square, and nothing where a letter is a suggestion",
+    "given": {
+      "grid": ["CAT#.", "X.#Y.", ".#..."],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "5": {
+          "suggested": true,
+          "run": 1
+        },
+        "7": {
+          "suggested": true
+        },
+        "8": {
+          "locked": true
+        },
+        "11": {
+          "suggested": true
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "then": {
+      "rebus": [],
+      "locked": [8],
+      "pattern": ["CAT#.", "..#Y.", ".#..."]
+    }
+  },
+  {
+    "name": "for a build: only the black squares that are the maker's or held",
+    "given": {
+      "grid": ["CAT#.", "X.#Y.", ".#..."],
+      "squares": {
+        "3": {
+          "suggested": true
+        },
+        "5": {
+          "suggested": true,
+          "run": 1
+        },
+        "7": {
+          "suggested": true
+        },
+        "8": {
+          "locked": true
+        },
+        "11": {
+          "suggested": true
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": {
+      "blocks": true
+    },
+    "then": {
+      "rebus": [],
+      "locked": [8],
+      "pattern": ["CAT#.", "...Y.", ".#..."]
+    }
+  },
+  {
+    "name": "for an area: suggestions outside it stand as they are",
+    "given": {
+      "grid": ["AB#C#"],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "run": 1
+        },
+        "1": {
+          "suggested": true,
+          "run": 1
+        },
+        "2": {
+          "suggested": true
+        },
+        "4": {
+          "suggested": true
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": {
+      "blocks": true,
+      "among": [1, 4]
+    },
+    "then": {
+      "rebus": [],
+      "locked": [],
+      "pattern": ["A.#C."]
+    }
+  },
+  {
+    "name": "with nothing free: the whole grid as it is",
+    "given": {
+      "grid": ["AB#"],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": {
+      "among": []
+    },
+    "then": {
+      "rebus": [],
+      "locked": [],
+      "pattern": ["AB#"]
+    }
+  },
+  {
+    "name": "a rebus is its first letter, and listed",
+    "given": {
+      "grid": ["AB."],
+      "squares": {
+        "1": {
+          "fill": "HEART"
+        }
+      }
+    },
+    "then": {
+      "rebus": [[1, "HEART"]],
+      "locked": [],
+      "pattern": ["AH."]
+    }
+  },
+  {
+    "name": "a square outside the grid is black and locked, so that it is told from a black square",
+    "given": {
+      "grid": ["_A#"]
+    },
+    "when": {
+      "blocks": true
+    },
+    "then": {
+      "rebus": [],
+      "locked": [0],
+      "pattern": ["#A#"]
+    }
+  }
+]

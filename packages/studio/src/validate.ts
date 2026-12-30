@@ -189,7 +189,7 @@ export function validate(value: unknown): Violation[] {
   };
   if (!isObject(value)) return [{ rule: "D10", at: "" }];
   const { grid, answers, meta, rules, autofill } = value;
-  if (!isOneOf(1, 2)(value.schemaVersion)) breaks("D10", "schemaVersion");
+  if (value.schemaVersion !== 2) breaks("D10", "schemaVersion");
   if (value.type !== "crossword") breaks("D10", "type");
   if (!optional(value.notes, (notes) => isText(notes, LIMITS.notes)))
     breaks("D10", "notes");

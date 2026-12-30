@@ -1,7 +1,7 @@
 // Autofill as the Studio asks for it (design/studio/ARCHITECTURE.md, section 10). Requests and
 // answers are plain data, so this runs over a worker's messages today and could run over a network
 // later. The filler knows no document: it reads a pattern and gives back letters, and
-// `acceptAutofill` puts them in the puzzle. Write a void as "#", and list it in `locked` when asking
+// `suggest` puts them in the puzzle. Write a void as "#", and list it in `locked` when asking
 // for fixes, so that none offers to take it out.
 //
 // The shapes are packages/fill's own, so there is one copy of each. These are types and one error:

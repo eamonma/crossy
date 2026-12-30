@@ -95,7 +95,7 @@ function mount({ card = false, phone = false } = {}) {
 }
 const place = vi.fn(() => {
   studio.run({
-    type: "acceptAutofill",
+    type: "suggest",
     squares: LETTERS.map(([q]) => q),
     values: LETTERS.map(([, letter]) => letter),
     run: {

@@ -1,0 +1,139 @@
+[
+  {
+    "name": "a theme entry that lost a letter",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "clear",
+        "squares": [1]
+      }
+    ],
+    "then": ["CAT"]
+  },
+  {
+    "name": "a theme entry that a black square cut, and the revealer, in the order they had",
+    "given": {
+      "grid": ["DOGS", "CATS"],
+      "answers": {
+        "CATS": {
+          "clues": [],
+          "themeEntry": true
+        },
+        "DOGS": {
+          "clues": [],
+          "revealer": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [1, 5]
+      }
+    ],
+    "then": ["DOGS", "CATS"]
+  },
+  {
+    "name": "one that moved is still in the grid",
+    "given": {
+      "grid": ["CAT", "..."],
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "clear",
+        "squares": [0, 1, 2]
+      },
+      {
+        "type": "fill",
+        "squares": [3, 4, 5],
+        "values": ["C", "A", "T"]
+      }
+    ],
+    "then": []
+  },
+  {
+    "name": "one that was not in the grid did not leave",
+    "given": {
+      "grid": ["..."],
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["C"]
+      }
+    ],
+    "then": []
+  },
+  {
+    "name": "an answer that is no theme entry is not named",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "when": [
+      {
+        "type": "clear",
+        "squares": [1]
+      }
+    ],
+    "then": []
+  },
+  {
+    "name": "one that was in the grid twice and still is once",
+    "given": {
+      "grid": ["CAT", "CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "clear",
+        "squares": [1]
+      }
+    ],
+    "then": []
+  },
+  {
+    "name": "one the maker made an ordinary entry again is still in the grid",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "removeThemeEntry",
+        "letters": "CAT"
+      }
+    ],
+    "then": []
+  }
+]

@@ -43,7 +43,7 @@ function filled(
       alone: true,
     });
   document = apply(document, {
-    type: "acceptAutofill",
+    type: "suggest",
     squares: open,
     values: open.map((i) => squares[i]!),
     run: {

@@ -1,5 +1,6 @@
 // A puzzle, as the filler is asked about it. Pure.
 import { fromFill } from "@crossy/protocol/studio";
+import { standingGrid } from "@crossy/studio";
 import type {
   BuildAroundRequest,
   CannotBuild,
@@ -66,6 +67,17 @@ export function gridRequest(
     ...wordsOf(autofill, rules),
   };
 }
+
+/** An autofill: what the maker put in stands, and suggestions are free, all of them or those among some
+ * squares. */
+export const autofillRequest = (
+  document: StudioDocument,
+  among: readonly number[] | undefined,
+  rules: WordRules,
+): Asked => ({
+  ...standingGrid(document, among && { among }),
+  ...wordsOf(document.autofill, rules),
+});
 
 export function wordsRequest(
   { autofill }: StudioDocument,

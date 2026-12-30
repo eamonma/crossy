@@ -83,7 +83,7 @@ export function createDocument(options: NewPuzzleOptions): StudioDocument {
       );
   }
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     type: "crossword",
     rules: {
       ...presetRules(options.preset, rows, cols),
