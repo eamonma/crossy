@@ -411,9 +411,33 @@ describe("buildAround", () => {
       expect(result).not.toHaveProperty("blockedBy");
     });
 
-    test("must be as large as asked, and spelled in letters", () => {
+    test("must be as large as asked, and spelled one letter a square", () => {
       for (const pattern of [["..."], drawn(9, [["9", 0, 0, "across"]])])
         expect(() => run(lexicon, { pattern })).toThrow();
+      const pattern = drawn(9, [["A", 0, 0, "across"]]);
+      expect(() => run(lexicon, { pattern, rebus: [[0, "AB"]] })).toThrow();
+      const { result } = run(lexicon, { pattern, rebus: [], locked: [0] });
+      expect(result.ending).toBe("filled");
+    });
+
+    test("may have free squares that must stay open", () => {
+      const { result: before } = run(lexicon, { themeEntries: THEME });
+      const black = [...before.pattern!.join("")].flatMap((v, q) =>
+        v === "#" ? [q] : [],
+      );
+      const open = black.slice(0, 2);
+      const asked = { themeEntries: THEME.slice(0, 2), open };
+      const { result } = run(lexicon, asked);
+      expect(result).toMatchObject({ ending: "filled", fixed: 2 });
+      for (const q of open)
+        expect(result.pattern!.join("")[q]).toMatch(/[A-Z]/);
+      // The black square that ends a word may not go on one.
+      const pattern = drawn(9, [["OSCAR", 0, 0, "across"]], [[0, 5]]);
+      expect(run(lexicon, { pattern, open: [75] }).result).toMatchObject({
+        ending: "cannotBeFilled",
+        blockedBy: "fixedSquares",
+      });
+      expect(() => run(lexicon, { open: [81] })).toThrow();
     });
 
     test("stands still while a trace of the build is played", () => {
@@ -522,6 +546,7 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
     most: number,
     symmetry: Symmetry,
     fixed: string[],
+    open: readonly number[],
   ) =>
     patterns.some((rows) => {
       const { squares, slots } = readGrid(rows);
@@ -531,7 +556,7 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
           (p) => (squares[p] === "#") === (v === "#"),
         ),
       );
-      if (!matches) return false;
+      if (!matches || open.some((q) => squares[q] === "#")) return false;
       const begun = squares.map((v, i) => {
         const f = fixed[i]!;
         return f === "." ? v : (f === "#") === (v === "#") ? f : null;
@@ -575,13 +600,13 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
       theme.add(words[Math.floor(rand() * words.length)]!);
     const most = [4, 6, 7, 16][Math.floor(rand() * 4)]!;
     const symmetry = SYMMETRIES[t % SYMMETRIES.length]!;
-    const agrees = (fixed: string[]) => {
+    const agrees = (fixed: string[], open: readonly number[] = []) => {
       const { result } = run(
         lex,
         {
           size: n,
           themeEntries: [...theme],
-          ...(fixed !== empty && { pattern: toRows(fixed, n) }),
+          ...(fixed !== empty && { pattern: toRows(fixed, n), open }),
           maxBlackSquares: most,
           symmetry,
           budgetMs: 1e6,
@@ -589,9 +614,9 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
         },
         { slice: 1e6 },
       );
-      const label = `${[...theme]} within ${most}, ${symmetry}, ${toRows(fixed, n)}`;
+      const label = `${[...theme]} within ${most}, ${symmetry}, ${toRows(fixed, n)}, open ${open}`;
       expect(result.ending, label).toBe(
-        possible([...theme], most, symmetry, fixed)
+        possible([...theme], most, symmetry, fixed, open)
           ? "filled"
           : "cannotBeFilled",
       );
@@ -607,6 +632,7 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
       // Only what is within the limit: more than that raises it.
       agrees(part);
       const at = Math.floor(rand() * part.length);
+      agrees(part, [at]);
       if (part[at] !== "#") part[at] = "AEST"[Math.floor(rand() * 4)]!;
       agrees(part);
     }

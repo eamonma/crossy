@@ -51,7 +51,9 @@ export class Board {
   readonly letters: Uint8Array;
   /** Fixed black squares. */
   readonly blacks: readonly number[];
-  /** How many squares are fixed. */
+  /** Squares that may not be black, whatever goes in them. */
+  readonly open: readonly number[];
+  /** How many squares are fixed or must stay open. */
   readonly fixed: number;
   /** What the fixed squares settle, or null when no pattern can hold them. Every state starts here. */
   readonly first: Int8Array | null;
@@ -66,6 +68,7 @@ export class Board {
     readonly symmetry: Symmetry,
     maxBlack: number,
     pattern?: readonly string[],
+    open: readonly number[] = [],
   ) {
     this.lines = linesOf(n);
     this.squares = n * n;
@@ -80,7 +83,11 @@ export class Board {
     squares.forEach((v, i) => {
       if (v !== "." && v !== "#") this.letters[i] = v.charCodeAt(0) - A + 1;
     });
-    this.fixed = squares.filter((v) => v !== ".").length;
+    this.open = open;
+    this.fixed = new Set([
+      ...squares.flatMap((v, i) => (v === "." ? [] : [i])),
+      ...open,
+    ]).size;
     this.dirs = new Uint8Array(n * n);
     this.first = new Int8Array(n * n);
     if (!this.fixed) return;
@@ -732,6 +739,7 @@ export class Arrangement {
         s[p] = v;
         return true;
       });
+    for (const i of board.open) if (!put(i, OPEN)) return null;
     for (let i = 0; i < s.length; i++) {
       if (this.letter[i] && !put(i, OPEN)) return null;
       if (this.end[i] && !put(i, BLACK)) return null;

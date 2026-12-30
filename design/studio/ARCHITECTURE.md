@@ -1111,7 +1111,8 @@ since its answer would be for a grid that has gone.
 are or that some are theme entries: `themeEntries` is only the words it is to find places for, and
 `places` answers for those. Black squares that symmetry needs opposite fixed ones are added, and the
 limit on black squares is never under what the fixed ones need. A fixed word may be one the word list
-lacks once a "#" or the edge is at both its ends, which is for the caller to see to.
+lacks once a "#" or the edge is at both its ends, which is for the caller to see to. `open` lists free squares that may have any letter but may not be
+black.
 
 What is fixed is decided in one place, `buildRequest` (`apps/web/src/studio/autofill/request.ts`):
 

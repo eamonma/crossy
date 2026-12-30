@@ -155,6 +155,12 @@ export interface BuildRequest {
   /** The grid as it stands, a string a row: a letter or "#" is fixed, and "." may become either. Left
    * out: nothing is fixed. The two squares that end a fixed word are fixed only when they are "#". */
   pattern?: readonly string[];
+  /** Squares of more than one letter, as an autofill is asked. A build can't have any. */
+  rebus?: Rebus;
+  /** As an autofill is asked. It changes nothing: every square written in `pattern` stays. */
+  locked?: readonly number[];
+  /** Free squares that may have any letter but may not be black. */
+  open?: readonly number[];
   /** Letters of the entries that must be in the grid and are not in `pattern` yet. */
   themeEntries: readonly string[];
   symmetry: Symmetry;
@@ -201,7 +207,7 @@ export interface BuildResult extends BuildCounts {
   /** When there is no grid, and the theme entries were the trouble: another symmetry of those asked
    * about, in which they have places and a complete pattern round them. */
   fitsWith?: Symmetry;
-  /** How many squares were fixed. Left out: none. */
+  /** How many squares were fixed or had to stay open. Left out: none. */
   fixed?: number;
   /** When there is no grid: fixed squares that are known to have none in this symmetry, with no theme
    * entry to place. The black squares by themselves, or all of the fixed squares together. */

@@ -181,13 +181,17 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
      * looks no further itself. */
     private readonly lookingFor: "pattern" | "grid" | null = null,
   ) {
-    const { size, themeEntries, pattern } = req;
+    const { size, themeEntries, pattern, open = [], rebus = [] } = req;
     if (
       pattern &&
       (pattern.length !== size ||
         pattern.some((row) => row.length !== size || !/^[A-Z.#]*$/.test(row)))
     )
       throw new Error("The grid is as large as asked, of A to Z, # and dots.");
+    if (rebus.length)
+      throw new Error("A grid is built with one letter in a square.");
+    if (!open.every((q) => q >= 0 && q < size * size))
+      throw new Error("No such square to keep open.");
     if (!themeEntries.every(isWord))
       throw new Error("Theme entries are letters, A to Z.");
     this.usual = req.symmetry === "rotational" || req.symmetry === "none";
@@ -197,6 +201,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
       req.maxBlackSquares ??
         Math.floor(size * size * (size > BIGGEST_SMALL ? 0.2 : 0.3)),
       pattern,
+      open,
     );
     const given = [...themeEntries, ...this.board.words.map((w) => w.word)];
     this.lex = lex.withWords(given, req.minScore);
@@ -237,7 +242,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     const bare = { themeEntries: [], maxBlackSquares: board.maxBlack };
     if (board.blacks.length) {
       const pattern = req.pattern!.map((row) => row.replace(/[A-Z]/g, "."));
-      const alone = yield* this.look({ ...bare, pattern });
+      const alone = yield* this.look({ ...bare, pattern, open: [] });
       if (alone === "cannotBeFilled") this.blockedBy = "blackSquares";
     }
     if (this.blockedBy) return;
