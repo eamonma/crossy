@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { deriveMask, toClientPuzzle } from "./puzzle";
 import type { ClientPuzzle, ServerPuzzle, Solution } from "./puzzle";
+import type { ArtLayer, EndingLayer, EndingPicture } from "./art";
 import type { Board } from "./board";
 import type { ClientMessage, ServerMessage } from "./messages";
 import type {
@@ -46,10 +47,10 @@ import {
 
 // --- Compile-time structural proof ---
 //
-// ContainsAnswers<T> is true iff a Solution or a Fill appears anywhere in T, transitively through
-// objects and arrays (so a leak "embedded in clue structures" is caught too). Both are branded, so
-// a plain string never matches; only a real solution or a maker's letter does.
-type ContainsAnswers<T> = T extends Solution | Fill
+// ContainsAnswers<T> is true iff a Solution, a Fill or an ending's picture appears anywhere in T,
+// transitively through objects and arrays (so a leak "embedded in clue structures" is caught too). All are
+// branded, so a plain string never matches; only a real solution, a maker's letter or an ending does.
+type ContainsAnswers<T> = T extends Solution | Fill | EndingPicture
   ? true
   : T extends readonly (infer U)[]
     ? ContainsAnswers<U>
@@ -80,6 +81,8 @@ function structuralProof(): void {
   const screensNotice: IsFalse<ContainsAnswers<ScreensNotice>> = true;
   const screenPoll: IsFalse<ContainsAnswers<ScreenPollResponse>> = true;
   const screenList: IsFalse<ContainsAnswers<ScreenSeatList>> = true;
+  const endingControl: IsTrue<ContainsAnswers<EndingLayer>> = true;
+  const boardArt: IsFalse<ContainsAnswers<ArtLayer>> = true;
   const serverPuzzleControl: IsTrue<ContainsAnswers<ServerPuzzle>> = true;
   const studioControl: IsTrue<ContainsAnswers<StudioDocument>> = true;
   // INV-S10: of the Studio's own answers (PROTOCOL.md section 12c), only one that carries a whole
@@ -124,6 +127,8 @@ function structuralProof(): void {
     screensNotice,
     screenPoll,
     screenList,
+    endingControl,
+    boardArt,
     serverPuzzleControl,
     studioControl,
     studioOpenedControl,
@@ -172,6 +177,17 @@ function sampleServerPuzzle(): ServerPuzzle {
         ways: [["CAT" as unknown as Solution], ["DOG" as unknown as Solution]],
       },
     ],
+    art: [{ picture: "b0a2d", alt: null, frame: { x: 0, y: 0, w: 2, h: 1 } }],
+    ending: {
+      art: [
+        {
+          picture: "e4d1" as EndingPicture,
+          alt: "A cat asleep",
+          frame: { x: 0, y: 0, w: 2, h: 1 },
+          over: true,
+        },
+      ],
+    },
   };
 }
 
@@ -195,6 +211,9 @@ describe("no solution leak (INV-6, DESIGN.md §4, §7)", () => {
     expect(json).not.toContain("CAT");
     // Nor that the square is right in another way, or that any is (PROTOCOL.md section 10).
     expect(json).not.toMatch(/either|ways|DOG/);
+    // Nor what it ends with, or that it ends with anything (section 12).
+    expect(json).not.toMatch(/ending|e4d1|asleep|over/);
+    expect(client.art?.[0]?.picture).toBe("b0a2d");
     // The client shape still carries geometry and clues.
     expect(json).toContain("Feline pet");
   });

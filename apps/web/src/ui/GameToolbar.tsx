@@ -77,6 +77,7 @@ import { joinSeries } from "./listJoin";
 import { useOpenShortcuts } from "../shortcuts/opener";
 import { PlacePictures } from "../solveLayout/PlacePictures";
 import { useAsked } from "../solveLayout/layoutStore";
+import { setPlainGrid, usePlainGrid } from "../art/plainGrid";
 import { useNavPrefs } from "./useNavPrefs";
 import { useTheme } from "./useTheme";
 import type { Bearer } from "./homeData";
@@ -998,6 +999,27 @@ export function PeoplePanel({
   );
 }
 
+/** One switch of your panel, its name before it. */
+function PanelSwitch({
+  name,
+  on,
+  onChange,
+}: {
+  name: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2 py-1">
+      <span id={id} className="min-w-0 flex-1 text-ui text-text">
+        {name}
+      </span>
+      <Switch aria-labelledby={id} checked={on} onCheckedChange={onChange} />
+    </div>
+  );
+}
+
 /**
  * Your door, at the bar's far right: your name and colour, the solving settings that matter
  * mid-solve (the real switches, per browser), the keyboard shortcuts and Settings. No theme in
@@ -1007,6 +1029,7 @@ export function MePanel({
   self,
   isDark,
   spectator,
+  pictured = false,
   onColour,
   onShortcuts,
   onSettings,
@@ -1015,6 +1038,8 @@ export function MePanel({
   isDark: boolean;
   /** A spectator does not type, so the solving switches stay out. */
   spectator: boolean;
+  /** The board has a maker's picture on it, which Plain grid takes off this screen (art/). */
+  pictured?: boolean;
   /** Steps back from the board to the free colours round it (around/). */
   onColour?: (() => void) | undefined;
   onShortcuts?: (() => void) | undefined;
@@ -1022,7 +1047,7 @@ export function MePanel({
 }) {
   const { prefs, setSkipFilledInWord, setBackspaceIntoPreviousWord } =
     useNavPrefs();
-  const ids = useId();
+  const plain = usePlainGrid();
   const S = Copy.settings.solving;
   // A room being solved where the clues have somewhere to go: not a phone, not a finished room.
   const arranging = useAsked() !== null;
@@ -1047,37 +1072,32 @@ export function MePanel({
           </Button>
         )}
       </div>
-      {!spectator && (
+      {(!spectator || pictured) && (
         <>
           <div className={RULE} />
           <div className="flex flex-col gap-1 px-1">
-            <CapsLabel>{S.title}</CapsLabel>
-            <div className="flex items-center gap-2 py-1">
-              <span
-                id={`${ids}-skip`}
-                className="min-w-0 flex-1 text-ui text-text"
-              >
-                {S.skipFilled.title}
-              </span>
-              <Switch
-                aria-labelledby={`${ids}-skip`}
-                checked={prefs.skipFilledInWord}
-                onCheckedChange={setSkipFilledInWord}
+            {!spectator && (
+              <>
+                <CapsLabel>{S.title}</CapsLabel>
+                <PanelSwitch
+                  name={S.skipFilled.title}
+                  on={prefs.skipFilledInWord}
+                  onChange={setSkipFilledInWord}
+                />
+                <PanelSwitch
+                  name={S.backspace.title}
+                  on={prefs.backspaceIntoPreviousWord}
+                  onChange={setBackspaceIntoPreviousWord}
+                />
+              </>
+            )}
+            {pictured && (
+              <PanelSwitch
+                name={Copy.solve.plainGrid}
+                on={plain}
+                onChange={setPlainGrid}
               />
-            </div>
-            <div className="flex items-center gap-2 py-1">
-              <span
-                id={`${ids}-back`}
-                className="min-w-0 flex-1 text-ui text-text"
-              >
-                {S.backspace.title}
-              </span>
-              <Switch
-                aria-labelledby={`${ids}-back`}
-                checked={prefs.backspaceIntoPreviousWord}
-                onCheckedChange={setBackspaceIntoPreviousWord}
-              />
-            </div>
+            )}
           </div>
         </>
       )}
@@ -1363,6 +1383,7 @@ export function GameToolbar({
   onSettings,
   solvedShareLink,
   pencil = null,
+  pictured = false,
   tvOptions = null,
   round = null,
   mute = null,
@@ -1408,6 +1429,8 @@ export function GameToolbar({
   /** Pencil mode (D33) and its toggle. Null for a spectator and a finished room, where nothing is
    * typed; the hold stays so the bar never moves. */
   pencil?: { on: boolean; onToggle: () => void } | null | undefined;
+  /** The board being solved has a maker's picture on it, so your panel has Plain grid. */
+  pictured?: boolean;
   /** The room's TV switches (PROTOCOL.md §9b) while it is being solved, for the room's door under
    * its TVs; null otherwise. */
   tvOptions?: {
@@ -1743,6 +1766,7 @@ export function GameToolbar({
                   self={self}
                   isDark={isDark}
                   spectator={spectator}
+                  pictured={pictured}
                   onColour={
                     round?.yours == null
                       ? undefined

@@ -27,7 +27,8 @@
 // A `body` with more than one puzzle is an acrostic or variety document the one-grid model
 // cannot represent: a named VALIDATION, matching the reference's daily parser, which reads
 // `body[0]` only.
-import type { ServerPuzzle } from "@crossy/protocol";
+import type { ArtFrame, ServerPuzzle } from "@crossy/protocol";
+import type { PlacedPicture } from "../pictures/placing";
 import { Answers } from "./answers";
 import {
   buildRunClue,
@@ -65,6 +66,52 @@ const MONTHS = [
   "November",
   "December",
 ] as const;
+
+/** The line round the board in the publisher's own drawing of it, in that drawing's units, and how wide a
+ * square is there when the drawing does not say. */
+const DRAWN_LINE = 3;
+const DRAWN_SQUARE = 23;
+
+/**
+ * Where a picture lies. It covers the publisher's whole drawing of the board, the line round it too, so it
+ * passes the grid by that line on every side. `board` is that drawing, and its `viewBox` says how large.
+ */
+function pictureFrame(board: unknown, rows: number, cols: number): ArtFrame {
+  const drawn =
+    typeof board === "string"
+      ? /viewBox="0 0 (\d{1,5}(?:\.\d{1,4})?) (\d{1,5}(?:\.\d{1,4})?)"/.exec(
+          board,
+        )
+      : null;
+  const across = (Number(drawn?.[1]) - 2 * DRAWN_LINE) / cols;
+  const down = (Number(drawn?.[2]) - 2 * DRAWN_LINE) / rows;
+  const square =
+    across > DRAWN_LINE && Math.abs(across - down) < 0.5
+      ? across
+      : DRAWN_SQUARE;
+  const line = DRAWN_LINE / square;
+  return { x: -line, y: -line, w: cols + 2 * line, h: rows + 2 * line };
+}
+
+/**
+ * The pictures of the document: one on the board from the start, and one that is laid over the finished
+ * board, letters and all. `overlays` names each by its place in the document's `assets`, from 1.
+ */
+function readPictures(
+  overlays: unknown,
+  frame: ArtFrame,
+): readonly PlacedPicture[] {
+  if (!isObject(overlays)) return [];
+  const alt = null; // the document has no words for them
+  return [
+    ...(overlays["beforeStart"]
+      ? [{ place: "board", frame, alt } as const]
+      : []),
+    ...(overlays["afterSolve"]
+      ? [{ place: "ending", frame, alt, over: true } as const]
+      : []),
+  ];
+}
 
 /** One structurally validated clue entry: its slot cells and its raw display text. */
 interface NytClue {
@@ -396,5 +443,9 @@ export function translateNyt(body: unknown): IngestResult {
     editor: readMetadata(body["editor"]),
   };
 
-  return { ok: true, puzzle, features, title, author, printed };
+  const pictures = readPictures(
+    grid["overlays"],
+    pictureFrame(grid["board"], rows, cols),
+  );
+  return { ok: true, puzzle, features, title, author, printed, pictures };
 }

@@ -35,6 +35,7 @@ import {
 } from "./auth/store";
 import { silentSignInThenRender } from "./popup-silent";
 import { buildEnvelope } from "./envelope";
+import { namedPictures, withPictures } from "./pictures";
 import { requestExtraction } from "./messaging";
 import type { ExtractResponse } from "./messaging";
 import { applyPageText, popupText } from "./page-text";
@@ -53,6 +54,8 @@ import { rejectionSentence } from "./rejection";
 import {
   hasPuzzleSitePermissions,
   loadBases,
+  pictureOrigins,
+  requestIngestPermissions,
   requestOriginPermissions,
   requestPuzzleSitePermissions,
   selectPlayUrl,
@@ -271,7 +274,11 @@ type IngestRun =
 async function ingest(
   extraction: ExtractResponse & { ok: true },
 ): Promise<IngestRun> {
-  const granted = await requestOriginPermissions([bases.apiBaseUrl]);
+  const envelope = buildEnvelope(extraction.format, extraction.document);
+  const granted = await requestIngestPermissions(
+    bases.apiBaseUrl,
+    pictureOrigins(namedPictures(envelope)),
+  );
   if (!granted) {
     return {
       ok: false,
@@ -297,7 +304,7 @@ async function ingest(
     outcome = await postPuzzle(
       bases.apiBaseUrl,
       token.accessToken,
-      buildEnvelope(extraction.format, extraction.document),
+      await withPictures(envelope),
     );
   } catch {
     return {

@@ -575,7 +575,7 @@ readAsSeat(world, request) -> { status, error? }
   also gives `inviteCode`, the game's code in the lobby (ongoing, `firstFillAt` null), else
   `null`, and the game's own `completedAt` and `abandonedAt`, as a member reads them.
 
-The cases pin the four routes a seat credential reaches and a refusal on others (the analysis
+The cases pin the five routes a seat credential reaches and a refusal on others (the analysis
 bundle, a share link, a join, the room menu), a seat token sent as `Bearer`, the check order
 on the game routes, and the rules this group exists for: the picks and the play log of a game
 that has not completed are `GAME_NOT_FOUND`, checked before the entitlement, and the game view

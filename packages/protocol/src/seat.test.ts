@@ -349,9 +349,12 @@ function readOracle(
   request: SeatReadRequest,
 ): SeatReadResult {
   const [scheme, token] = request.authorization.split(" ");
-  const route = request.path.replace(/^\/games\/[^/]+/, "/games/{id}");
+  const route = request.path
+    .replace(/^\/games\/[^/]+/, "/games/{id}")
+    .replace(/\/pictures\/[^/]+$/, "/pictures/{hash}");
   const allowed = [
     "GET /games/{id}",
+    "GET /games/{id}/pictures/{hash}",
     "GET /games/{id}/picks",
     "GET /games/{id}/keystrokes",
     "DELETE /screens/self",
@@ -379,6 +382,9 @@ function readOracle(
       abandonedAt: game.abandonedAt,
     };
   }
+  // No puzzle of this world has a picture.
+  if (route === "/games/{id}/pictures/{hash}")
+    return err(404, "PICTURE_NOT_FOUND");
   // The play log and the picks exist only for a completed game, before any entitlement check.
   if (world.games[gameId]!.completedAt === null) {
     return err(404, "GAME_NOT_FOUND");

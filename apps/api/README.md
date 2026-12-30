@@ -225,7 +225,8 @@ in-memory fake, which mints real ES256 tokens; the Supabase adapter is construct
 `INTERNAL_BEARER_TOKEN`, `APPLE_APP_ID` (the iOS `<TeamID>.<bundleID>` for the AASA
 route; owner-set in Railway once the Apple app record exists, see `deploy/README.md`),
 `INVITE_HOST` (the short-link hostname that activates the invite-host redirect),
-`WEB_PUSH_ENABLED` (`true` lets a browser register for notifications, once the session can send to one),
+`PICTURES_ENDPOINT` and the four beside it (the bucket that puzzles' pictures are kept in; any unset leaves
+pictures out), `WEB_PUSH_ENABLED` (`true` lets a browser register for notifications, once the session can send to one),
 `WEB_ORIGIN` (the redirect target, falling back to `CORS_ORIGIN` since the SPA and web
 origins coincide), `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (the admin credentials
 for vendor identity deletion; both unset disables it), `POSTHOG_TOKEN` (product analytics

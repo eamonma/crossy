@@ -3,6 +3,7 @@
 // background precedence black square > current cell > check > active word >
 // teammate-here > default; teammate presence anchors to the cell's bottom-right,
 // clear of the top-left clue number (DESIGN section 10, owner-approved Wave 2.1d).
+// A maker's picture lies between the bare squares and all of these (art/).
 // The active word derives from the engine's wordBounds, and the conflict flash
 // (Decision 2.1d-1) renders as a 300 ms ease-out fade of the writer's color.
 import { useId, useRef } from "react";
@@ -14,6 +15,8 @@ import type { Selection } from "@crossy/typing";
 import type { Puzzle } from "../domain/types";
 import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
 import { useAvatarSource } from "@/components/ui/use-avatar-source";
+import { ArtUnder, useBoardArt } from "../art/BoardArt";
+import { drawable } from "../art/pictures";
 import { ShadedCircle } from "../grid/parts/ShadedCircle";
 import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
@@ -339,6 +342,8 @@ export function CrosswordGrid({
   onFlashEnd,
 }: Props) {
   const { cols, rows } = puzzle;
+  const art = useBoardArt();
+  const described = useId();
   const menu = useSquareMenu(onCellMenu);
   const grid: Grid = { cols, rows, blocks: puzzle.blocks };
   const activeWord = activeWordCells(grid, selection);
@@ -436,9 +441,17 @@ export function CrosswordGrid({
               ? `color-mix(in srgb, var(--cell-default) calc(var(--step-back) * 100%), ${coat})`
               : coat;
 
+    // A square with nothing of its own on it lets the maker's picture through (art/).
+    const bare =
+      art !== null &&
+      ground === null &&
+      !ducked &&
+      (role === "default" || role === "block");
+
     cells.push(
       <g
         key={cell}
+        data-over-art={(bare && !isBlock) || undefined}
         data-cell={cell}
         data-flare={
           flare !== null && marked
@@ -459,7 +472,8 @@ export function CrosswordGrid({
           width={UNIT}
           height={UNIT}
           fill={`var(--cell-${role})`}
-          stroke="var(--stroke)"
+          // The lines are the open squares'. A picture runs over black ones that touch as over one.
+          stroke={isBlock && art !== null ? "none" : "var(--stroke)"}
           strokeWidth={0.6}
           data-square={isBlock ? undefined : cell}
           onClick={
@@ -477,6 +491,7 @@ export function CrosswordGrid({
             // gold is the lamp on your own square. A coat of 0 (light) leaves --cell-teammate.
             // A call's wash or solid square takes the ground (F8); the duck takes the rest back
             // toward the room (F9).
+            ...(bare ? { fill: "transparent" } : {}),
             ...(ducked
               ? { fill: duckedFill(ground ?? `var(--cell-${role})`) }
               : ground !== null
@@ -616,6 +631,7 @@ export function CrosswordGrid({
     );
   }
 
+  const pictured = drawable(puzzle.art);
   return (
     // ph-no-capture is the INV-6 belt: board letters converge on the solution, so nothing
     // under this node may ride an analytics event. PostHog autocapture skips the subtree
@@ -627,7 +643,19 @@ export function CrosswordGrid({
       viewBox={viewBoxOf(puzzle)}
       role="img"
       aria-label={Copy.solve.grid.name({ cols, rows })}
+      aria-describedby={pictured.length > 0 ? described : undefined}
+      // A picture may pass the grid's edge.
+      style={art === null ? undefined : { overflow: "visible" }}
     >
+      {/* Said with Plain grid on too: whoever cannot see the picture loses nothing by it. */}
+      {pictured.length > 0 && (
+        <desc id={described}>
+          {pictured.map(({ alt }) => alt ?? Copy.solve.grid.picture).join(" ")}
+        </desc>
+      )}
+      {art !== null && (
+        <ArtUnder cols={cols} rows={rows} blocks={puzzle.blocks} art={art} />
+      )}
       {cells}
       {flashRects}
       {/* The v2 outer frame: a quiet 2-unit rule closing the board (border-width-2 in the

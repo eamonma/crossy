@@ -41,6 +41,7 @@ import { Answers, isEnterable, MAX_REBUS_LENGTH } from "./answers";
 import { decodeEntities } from "./entities";
 import { parseClueRuns } from "./clue-runs";
 import type { ClueRun } from "./clue-runs";
+import type { PlacedPicture } from "../pictures/placing";
 import { printedUsDay } from "./printed";
 import type { Printed } from "./printed";
 import { wordsOf } from "./prose";
@@ -156,6 +157,8 @@ export type IngestResult =
       readonly printed: Printed;
       /** What the document had that the puzzle does not. Absent reads as nothing. */
       readonly leftOut?: readonly LeftOut[];
+      /** The pictures the document says it has, which travel beside it (pictures/placing.ts). */
+      readonly pictures?: readonly PlacedPicture[];
     }
   | {
       readonly ok: false;

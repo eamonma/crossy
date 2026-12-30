@@ -3,7 +3,7 @@
 // deterministically, never by guessing:
 //
 //   1. A JSON object carrying both a string `format` and a `document` key is the envelope
-//      `{format, document}`: `format` names a registry entry, `document` is the raw outlet
+//      `{format, document}`, with `pictures` beside them where there are any (pictures/placing.ts): `format` names a registry entry, `document` is the raw outlet
 //      payload, untransformed (the extension is deliberately dumb, DESIGN.md section 7).
 //   2. A body without a `format` key is the legacy bare XWord Info document, byte-compatible
 //      with the pre-envelope contract (equivalent to `format: "xwordinfo"`).
@@ -28,6 +28,7 @@ import { translateNyt } from "./nyt";
 import { translateCellsWords } from "./cells-words";
 import { translateIpuz } from "./ipuz";
 import { translatePuz } from "./puz";
+import type { PlacedPicture } from "../pictures/placing";
 import type { Printed } from "./printed";
 
 /** A registered translator: one raw outlet document in, one IngestResult out (DESIGN.md 7). */
@@ -73,6 +74,7 @@ export type DispatchResult =
       readonly title: string | null;
       readonly author: string | null;
       readonly printed: Printed;
+      readonly pictures: readonly PlacedPicture[];
       readonly leftOut: readonly LeftOut[];
     }
   | {
@@ -94,6 +96,7 @@ function tagged(format: string, result: IngestResult): DispatchResult {
     author: result.author,
     printed: result.printed,
     leftOut: result.leftOut ?? [],
+    pictures: result.pictures ?? [],
   };
 }
 
