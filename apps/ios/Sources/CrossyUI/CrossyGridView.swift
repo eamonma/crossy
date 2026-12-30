@@ -101,6 +101,10 @@ public struct CrossyGridView: View {
     /// Stepping back from the board to everyone round it (Around/). Nil where there is no room to.
     private var around: AroundBoard?
     private var isBare = false
+    /// The maker's pictures, and what is said of them (Pictures/). Nil for the plain grid.
+    private var art: BoardArt?
+    private var artWords: String?
+    @State private var rims = LetterRims()
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -228,6 +232,14 @@ public struct CrossyGridView: View {
         return view
     }
 
+    /// The same board with its puzzle's pictures on it, and what is said of them, drawn or not.
+    func pictured(_ art: BoardArt?, words: String?) -> CrossyGridView {
+        var view = self
+        view.art = art
+        view.artWords = words
+        return view
+    }
+
     public var body: some View {
         GeometryReader { proxy in
             let viewport = proxy.size
@@ -256,6 +268,10 @@ public struct CrossyGridView: View {
             // An open rebus entry previews in its square (design/solve/REBUS.md R7).
             let frame: GridFrame =
                 rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored
+            // A finished board has colours of its own, and a bare one may turn out to be finished.
+            let art =
+                isBare || store.status == .completed
+                ? nil : self.art?.with(rims, frame: frame, ground: ground)
             // Teammates' photos, read from the cache here in body so @Observable redraws
             // the board when a load lands (the Canvas closure runs outside tracking). A url
             // still loading or failed is absent, and its puck draws the initial.
@@ -325,7 +341,7 @@ public struct CrossyGridView: View {
                     Self.draw(
                         frame: frame, camera: camera, ground: ground, light: nil, flashes: flashes,
                         mosaic: nil, wash: nil, now: renderedAt, markStyle: markStyle, photos: photos,
-                        flare: flare, duck: duck, ownForward: ownForward, salience: standing(renderedAt),
+                        flare: flare, duck: duck, ownForward: ownForward, salience: standing(renderedAt), art: art,
                         context: &context, viewport: size)
                 }
             }
@@ -351,9 +367,14 @@ public struct CrossyGridView: View {
                         flashes: flashes, mosaic: mosaic, wash: wash, now: now,
                         markStyle: markStyle, photos: photos,
                         flare: flare, duck: duck, ownForward: ownForward,
-                        salience: standing(now), context: &context, viewport: size)
+                        salience: standing(now), art: art, context: &context, viewport: size)
                 }
             }
+            // What the picture shows, said once: the name below goes to every part of the board that can be
+            // heard, a sticker and the held square's menu among them, and this to the squares alone.
+            .accessibilityElement()
+            .accessibilityValue(Text(verbatim: artWords ?? ""))
+            .accessibilityHidden(artWords == nil)
             // Fetch each teammate's photo once; the cache dedupes and remembers misses.
             .task(id: photoUrls) {
                 for url in photoUrls { avatarCache?.load(url) }
@@ -799,7 +820,7 @@ extension CrossyGridView {
         flashes: FlashBook, mosaic: MosaicWash?, wash: CheckWash?, now: TimeInterval,
         markStyle: BoardMarkStyle, photos: [String: Image],
         flare: FlareBoard?, duck: BoardDuck, ownForward: Set<Int>, salience: SalienceFrame?,
-        context: inout GraphicsContext, viewport: CGSize
+        art: BoardArt? = nil, context: inout GraphicsContext, viewport: CGSize
     ) {
         let puzzle = frame.puzzle
         let board = ground.board
@@ -812,7 +833,11 @@ extension CrossyGridView {
         let dimming: (Int) -> Double =
             duck.current == nil
             ? { _ in 0 } : { duck.dimming(cell: $0, alsoForward: ownForward, at: now) }
-        drawFills(frame, visible, board, markStyle, wash, now, dimming, salience, &context)
+        if let art {
+            drawPictures(art, puzzle, visible.rows, board, letters: light?.others ?? 1, &context)
+        }
+        drawFills(
+            frame, visible, board, markStyle, wash, now, dimming, salience, overPictures: art != nil, &context)
         // One person's squares, while their place round the board is pressed.
         if let lit = light?.lit, let coat = light?.coat, coat > 0 {
             for cell in lit.cells where !puzzle.blocks.contains(cell) {
@@ -831,9 +856,15 @@ extension CrossyGridView {
         // The called word's wash (FLARE.md F8): a coat like the others, under the lattice and
         // every glyph.
         if let flare {
-            drawFlareWash(flare, visible, frame.puzzle, ground, now, &context)
+            drawFlareWash(flare, visible, frame, ground, now, overPictures: art != nil, &context)
         }
-        drawLines(puzzle, visible, board, &context)
+        if let art {
+            // layer: lines
+            context.stroke(
+                art.squares.lines, with: .color(Color(rgb: board.gridLine)), lineWidth: GridModule.hairline)
+        } else {
+            drawLines(puzzle, visible, board, &context)
+        }
         // Rims (outlined style only) sit over the lattice they replace and under every
         // glyph and puck. Friends' rims step back with the board (F9); yours stand.
         drawRims(
@@ -876,6 +907,35 @@ extension CrossyGridView {
             lineWidth: GridModule.frameStroke)
     }
 
+    /// The bare squares, the maker's pictures over them, and over the open ones their own colour: a veil only as
+    /// strong as a letter needs (PictureVeil), and a rim round what is written (PictureRims). A square with
+    /// anything of its own on it is painted over all of this, solid.
+    private nonisolated static func drawPictures(
+        _ art: BoardArt, _ puzzle: GridPuzzle, _ rows: Range<Int>, _ board: BoardTokens, letters: Double,
+        _ context: inout GraphicsContext
+    ) {
+        let paper = Color(rgb: board.cell)
+        let size = GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols)
+        // layer: blackSquare
+        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(rgb: board.block)))
+        // layer: plainSquare
+        context.fill(art.squares.open, with: .color(paper))
+        for picture in art.pictures {
+            // layer: picture
+            context.draw(picture.image, in: picture.frame)
+        }
+        if art.veil > 0 {
+            // layer: picture
+            context.fill(art.squares.open, with: .color(paper.opacity(art.veil)))
+        }
+        // layer: picture
+        context.stroke(art.squares.numbers, with: .color(paper), style: PictureRims.numbers)
+        for row in art.letters.indices where rows.contains(row) {
+            // layer: picture
+            context.stroke(art.letters[row], with: .color(paper.opacity(letters)), style: PictureRims.letters)
+        }
+    }
+
     /// Background precedence per cell (root DESIGN.md §10, resolved by CellFill):
     /// a base coat, then the highlight level's tint over it, at the style's alphas. A
     /// friend's square takes a faint coat of their color under the tint style and keeps
@@ -884,7 +944,7 @@ extension CrossyGridView {
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
         _ board: BoardTokens, _ style: BoardMarkStyle, _ wash: CheckWash?,
         _ now: TimeInterval, _ dimming: (Int) -> Double, _ salience: SalienceFrame?,
-        _ context: inout GraphicsContext
+        overPictures: Bool, _ context: inout GraphicsContext
     ) {
         // A linked entry comes forward while the board makes room for it (SALIENCE.md Y7).
         let linkedAlpha = SaliencePaint.linkedAlpha(style, level: salience?.level ?? 0)
@@ -893,6 +953,8 @@ extension CrossyGridView {
                 let cell = row * frame.puzzle.cols + col
                 let rect = GridModule.cellRect(cell, cols: frame.puzzle.cols)
                 let fill = frame.fill(cell)
+                // A square with nothing of its own lets the picture under it through.
+                if overPictures, fill == .block || fill == .base { continue }
                 // The duck fades a square's coat back toward its plain paper (F9).
                 let dim = dimming(cell)
                 func coat(_ alpha: Double) -> Double { BoardDuck.ducked(alpha, by: dim) }
@@ -1144,19 +1206,26 @@ extension CrossyGridView {
     /// the word, fading with the marks.
     private nonisolated static func drawFlareWash(
         _ flare: FlareBoard, _ visible: (rows: Range<Int>, cols: Range<Int>),
-        _ puzzle: GridPuzzle, _ ground: GridGround, _ now: TimeInterval,
+        _ frame: GridFrame, _ ground: GridGround, _ now: TimeInterval, overPictures: Bool,
         _ context: inout GraphicsContext
     ) {
         let opacity = flare.opacity(at: now)
         guard opacity > 0 else { return }
+        let puzzle = frame.puzzle
         let color = Color(rgb: ground.rosterColor(flare.marks.washColor))
             .opacity(FlarePaint.washAlpha * opacity)
         for cell in flare.marks.wash {
             guard visible.rows.contains(cell / puzzle.cols),
                 visible.cols.contains(cell % puzzle.cols)
             else { continue }
+            let square = Path(GridModule.cellRect(cell, cols: puzzle.cols))
+            // So thin a coat is read over paper, never over a picture.
+            if overPictures, frame.fill(cell) == .base {
+                // layer: plainSquare
+                context.fill(square, with: .color(Color(rgb: ground.board.cell).opacity(opacity)))
+            }
             // layer: calledWord
-            context.fill(Path(GridModule.cellRect(cell, cols: puzzle.cols)), with: .color(color))
+            context.fill(square, with: .color(color))
         }
     }
 

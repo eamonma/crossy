@@ -397,6 +397,7 @@ struct ArrivalRootView: View {
                 model.crews.forget()
                 model.slop.forget()
                 model.plan.forget()
+                model.forgetPictures()
                 slopGame = nil
                 nextGame = nil
                 puzzlesZoomSourceID = nil
@@ -922,7 +923,8 @@ struct ArrivalRootView: View {
                     navigationPrefs: { typingPrefs.navigationPrefs },
                     swipeTuning: { typingPrefs.swipeTuning },
                     outlinedMarks: { typingPrefs.outlinedBoardMarks },
-                    makesRoom: { typingPrefs.makesRoom }, places: model.crews.places),
+                    makesRoom: { typingPrefs.makesRoom }, prefs: typingPrefs, shelf: model.pictures,
+                    places: model.crews.places),
                 arrival: arrival?.gameId == gameId ? arrival : nil,
                 landing: landing,
                 finish: { crewFinish(gameId, $0, title: $1) },

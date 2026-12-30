@@ -253,8 +253,13 @@ enum RoomFactsSheetLayout {
             + (notify > 0 ? notifyGap + notify : 0)
     }
 
-    /// The room's switch for being told about clues (design/solve/ASKING.md A21), under everything else. It
-    /// has two lines that follow the text size, so its height is measured and not reckoned.
+    /// The reader's own switches, under everything else: Plain grid, and being told about clues
+    /// (design/solve/ASKING.md A21). Their lines follow the text size, so their height is measured and not
+    /// reckoned. Until it is, they are taken to be this high.
+    static func switchesHeight(measured: CGFloat, plainGrid: Bool, mute: Bool) -> CGFloat {
+        let least: CGFloat = (plainGrid ? operationRowHeight : 0) + (mute ? 60 : 0)
+        return least == 0 ? 0 : max(measured, least)
+    }
     static let notifyGap: CGFloat = 14
 }
 
@@ -287,9 +292,11 @@ struct RoomFactsSheet: View {
     var soloRoom: Bool = true
     /// The reader's own switch, on when the room is muted. Nil offers none.
     var muted: Binding<Bool>? = nil
+    /// The reader's own switch for the maker's pictures (Pictures/). Nil offers none.
+    var plainGrid: Binding<Bool>? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var muteHeight: CGFloat = 0
+    @State private var switchesHeight: CGFloat = 0
     @State private var confirmingCheck = false
     @State private var confirmingEnd = false
 
@@ -309,7 +316,8 @@ struct RoomFactsSheet: View {
                             // honestly with its hint (R7; the Wave 15.10 clip fix).
                             holdCheckRow: !soloRoom && operations.check != nil,
                             holdHint: !soloRoom && operations.check?.hint != nil,
-                            notify: muted == nil ? 0 : max(muteHeight, 60)))
+                            notify: RoomFactsSheetLayout.switchesHeight(
+                                measured: switchesHeight, plainGrid: plainGrid != nil, mute: muted != nil)))
                 ])
                 .presentationDragIndicator(.visible)
             #endif
@@ -345,10 +353,16 @@ struct RoomFactsSheet: View {
             if operations.hasAny {
                 operationBlock()
             }
-            if let muted {
+            if muted != nil || plainGrid != nil {
                 Color.clear.frame(height: RoomFactsSheetLayout.notifyGap)
-                muteSwitch(muted)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { muteHeight = $0 }
+                VStack(alignment: .leading, spacing: 0) {
+                    if let plainGrid {
+                        switchRow(Copy.solve.plainGrid, isOn: plainGrid)
+                            .frame(minHeight: RoomFactsSheetLayout.operationRowHeight)
+                    }
+                    if let muted { muteSwitch(muted) }
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { switchesHeight = $0 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -407,17 +421,21 @@ struct RoomFactsSheet: View {
 
     private func muteSwitch(_ isOn: Binding<Bool>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle(isOn: isOn) {
-                Text(verbatim: Copy.asking.mute.mute)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(ink)
-            }
-            .toggleStyle(.ink)
+            switchRow(Copy.asking.mute.mute, isOn: isOn)
             Text(verbatim: Copy.asking.mute.footer)
                 .font(.footnote)
                 .foregroundStyle(quiet)
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func switchRow(_ name: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(verbatim: name)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(ink)
+        }
+        .toggleStyle(.ink)
     }
 
     // MARK: Operations (only what the API already supports, §12)

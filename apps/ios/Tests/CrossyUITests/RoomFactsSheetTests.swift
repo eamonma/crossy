@@ -422,4 +422,13 @@ final class FactsOperationsTests: XCTestCase {
         XCTAssertEqual(check.emptyCells, 0)
         XCTAssertTrue(check.isEnabled)
     }
+
+    /// Neither, either or both of the reader's own switches, counted before they are measured.
+    func test_theReadersSwitchesAreCounted_soTheSheetNeverCutsOne_R7() {
+        typealias L = RoomFactsSheetLayout
+        XCTAssertEqual(L.switchesHeight(measured: 90, plainGrid: false, mute: false), 0)
+        XCTAssertEqual(L.switchesHeight(measured: 0, plainGrid: true, mute: false), 44)
+        XCTAssertEqual(L.switchesHeight(measured: 0, plainGrid: true, mute: true), 104)
+        XCTAssertEqual(L.switchesHeight(measured: 131, plainGrid: true, mute: true), 131)
+    }
 }

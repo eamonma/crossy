@@ -235,6 +235,8 @@ public struct SolveScreen: View {
     @Environment(\.aroundRoom) private var aroundRoom
     /// Asking one person about one clue, and being asked (design/solve/ASKING.md). Nil offers neither.
     @Environment(\.askRoom) private var askRoom
+    /// The maker's pictures on the board, and Plain grid (Pictures/).
+    @Environment(\.roomPictures) private var roomPictures
     /// Who has the clue bar's words (InPlace/ClueBarSays.swift).
     @State private var clueBar = ClueBarState()
     /// A clue's menu asked for by name (A5).
@@ -1071,6 +1073,7 @@ public struct SolveScreen: View {
         .bare(finishedOpening.isBare || (stickersOnStage && !completion.sawSolve))
         // A finished board is the endgame's, which steps back itself.
         .around(!postGame.showsEndgame && (aroundOffered || around.isShown) ? aroundBoard : nil)
+        .pictured(roomPictures, on: ground, status: roomStatus)
         .overlay {
             // Reconnecting dims the room (DESIGN.md §8): a paper wash,
             // never a modal, never a spinner. Input stays live; the
@@ -1609,7 +1612,8 @@ public struct SolveScreen: View {
             // hold-to-propose control, opening the vote for the room (PROTOCOL.md §10, D32;
             // Wave 15.5). Solo is the only connected host/solver (the electorate of one).
             soloRoom: isSoloRoom,
-            muted: asksMuted)
+            muted: asksMuted,
+            plainGrid: roomPictures?.plainGrid(in: roomStatus))
     }
 
     /// Whether this person has muted the room's clues (design/solve/ASKING.md A21).

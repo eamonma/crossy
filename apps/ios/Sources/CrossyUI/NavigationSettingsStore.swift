@@ -32,6 +32,7 @@ public final class NavigationSettingsStore {
         static let swipeSensitivity = "input.swipeSensitivity"
         static let makesRoom = "board.makeRoom"
         static let outlinedBoardMarks = "board.outlinedMarks"
+        static let plainGrid = "board.plainGrid"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -103,6 +104,13 @@ public final class NavigationSettingsStore {
         didSet { defaults.set(outlinedBoardMarks, forKey: Key.outlinedBoardMarks) }
     }
 
+    /// Off (the default everywhere): a maker's picture is drawn on the board (PROTOCOL.md section 12, "A
+    /// picture on the board"). On, it is left out, on this device alone. The switch is in the room, on the facts
+    /// sheet of a puzzle that has a picture, and not on the Solving page.
+    public var plainGrid: Bool {
+        didSet { defaults.set(plainGrid, forKey: Key.plainGrid) }
+    }
+
     /// Reads any persisted values, else the pre-slice defaults. `UserDefaults.bool`
     /// returns false for an absent key, so an unset device would read `skipFilledInWord`
     /// and `backspaceIntoPreviousWord` false by mistake; the presence check restores the
@@ -127,6 +135,7 @@ public final class NavigationSettingsStore {
         self.makesRoom =
             defaults.object(forKey: Key.makesRoom) == nil || defaults.bool(forKey: Key.makesRoom)
         self.outlinedBoardMarks = defaults.bool(forKey: Key.outlinedBoardMarks)
+        self.plainGrid = defaults.bool(forKey: Key.plainGrid)
     }
 
     /// The store's prefs re-expressed for the navigation layer (BoardNavigation owns the
