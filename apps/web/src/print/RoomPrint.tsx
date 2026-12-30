@@ -4,19 +4,25 @@
 // button goes by the options (PrintOptions.tsx); the browser's command prints the everyday page.
 //
 // A browser says what paper it has only to a stylesheet, once it is printing, so the pages for A4 and for
-// Letter are both there and print.css shows one of them.
+// Letter are both there and print.css shows one of them. On an iPhone or an iPad every browser keeps the
+// edges of the paper for itself, so there the page is made for what is left.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { Puzzle } from "../domain/types";
 import { layOut, loadFaces } from "./layOut";
 import { PAPERS } from "./plan";
-import type { Plan } from "./plan";
+import type { Paper, Plan } from "./plan";
 import { PrintedPages } from "./PrintedPages";
 import type { PageWords } from "./PrintedPages";
 import { EVERYDAY } from "./styles";
 import type { PageStyle } from "./styles";
 
-export const BOTH = [PAPERS.a4, PAPERS.letter];
+const keepsTheEdges = (): boolean =>
+  typeof CSS !== "undefined" &&
+  (CSS.supports?.("-webkit-touch-callout", "none") ?? false);
+/** The papers this browser may have. */
+const papers = (): readonly Paper[] =>
+  keepsTheEdges() ? [PAPERS.inside] : [PAPERS.a4, PAPERS.letter];
 
 /** What the page is of, for somebody who may be offered Print and for whoever uses the browser's own. */
 export interface Printable {
@@ -24,13 +30,13 @@ export interface Printable {
   readonly words: PageWords;
 }
 
-/** The pages for both papers, laid out the first time they are asked for. */
+/** The pages for each paper, laid out the first time they are asked for. */
 export function usePlans({ puzzle, words }: Printable): () => readonly Plan[] {
   const { title, byline, copyright, link } = words;
   return useMemo(() => {
     let plans: readonly Plan[] | null = null;
     return () =>
-      (plans ??= layOut(puzzle, { title, byline, copyright, link }, BOTH));
+      (plans ??= layOut(puzzle, { title, byline, copyright, link }, papers()));
   }, [puzzle, title, byline, copyright, link]);
 }
 
