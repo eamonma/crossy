@@ -24,8 +24,8 @@ export interface Library {
   readonly rest: "loading" | "failed" | "done";
   /** Ask again for whatever did not come. */
   readonly retry: () => void;
-  /** Read the newest again until this puzzle, which was added a moment ago, is here. */
-  readonly bring: (puzzleId: string) => Promise<void>;
+  /** Read the newest again until these puzzles, which were added a moment ago, are here. */
+  readonly bring: (puzzleIds: readonly string[]) => Promise<void>;
 }
 
 export function useLibrary(
@@ -94,11 +94,14 @@ export function useLibrary(
   const latest = useRef(known);
   latest.current = known;
   const bring = useCallback(
-    async (puzzleId: string): Promise<void> => {
-      if (latest.current.some((one) => one.puzzleId === puzzleId)) return;
+    async (puzzleIds: readonly string[]): Promise<void> => {
+      const awaited = new Set(puzzleIds);
+      for (const { puzzleId } of latest.current) awaited.delete(puzzleId);
+      if (awaited.size === 0) return;
       await eachPuzzlePage(apiBase, bearer, (page) => {
         take(page);
-        return !page.some((one) => one.puzzleId === puzzleId);
+        for (const { puzzleId } of page) awaited.delete(puzzleId);
+        return awaited.size > 0;
       });
     },
     [apiBase, bearer, take],

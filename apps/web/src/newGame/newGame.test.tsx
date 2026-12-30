@@ -253,9 +253,9 @@ const field = (label: string): HTMLInputElement =>
 const file = (text: string, name = "monday.json"): File =>
   new File([text], name, { type: "application/json" });
 /** The file picker's answer. */
-const chooseFile = async (one: File): Promise<void> => {
+const chooseFile = async (...some: File[]): Promise<void> => {
   const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
-  Object.defineProperty(input, "files", { value: [one], configurable: true });
+  Object.defineProperty(input, "files", { value: some, configurable: true });
   await act(async () => {
     input.dispatchEvent(new Event("change", { bubbles: true }));
   });
@@ -774,9 +774,9 @@ describe("adding a puzzle", () => {
     const { page } = await open({ crewId: "c1" }, adds("Field Work", LIBRARY));
     await type(field("Room name"), "Quarter final");
     expect(await drag("dragover", [])).toBe(true);
-    expect(page.text()).toContain("Drop the file to add the puzzle");
+    expect(page.text()).toContain(Copy.create.add.dropping);
     expect(await drag("drop", [file("{}")])).toBe(true);
-    expect(page.text()).not.toContain("Drop the file to add the puzzle");
+    expect(page.text()).not.toContain(Copy.create.add.dropping);
     expect(heading()).toBe("Field Work");
     expect(checked("with")).toContain("Sunday crew");
     expect(field("Room name").value).toBe("Quarter final");
@@ -799,17 +799,36 @@ describe("adding a puzzle", () => {
   });
 
   it("says each refusal the API can give, with the file's name, and keeps the page as it was", async () => {
-    const { error } = Copy.create;
-    const said: [number, string, string][] = [
-      [400, "VALIDATION", error.invalidPuzzle],
+    const { error, file: of } = Copy.create;
+    const said: [number, string, string, object?][] = [
+      [400, "VALIDATION", of.notAPuzzle],
+      [413, "FILE_TOO_BIG", of.tooBig],
+      [400, "FILE_DAMAGED", of.damaged],
+      [400, "FILE_DAMAGED", of.damaged, { clues: 0 }],
+      [400, "FILE_DAMAGED", of.cutShort({ count: 31 }), { clues: 31 }],
+      [422, "PUZZLE_LOCKED", of.locked],
+      [422, "BARRED_GRID", of.barred],
+      [422, "CLUES_MISMATCH", of.clues],
+      [
+        422,
+        "NOT_A_CROSSWORD",
+        "The file is a sudoku. Crossy plays crosswords.",
+        { kind: "sudoku" },
+      ],
+      [
+        422,
+        "NOT_A_CROSSWORD",
+        of.otherKind({ kind: "other" }),
+        { kind: "a kind from a newer server" },
+      ],
       [422, "UNSOLVABLE_CELL", error.unsolvableSquare],
       [422, "REBUS_TOO_LONG", error.rebusTooLong({ max: 10 })],
       [422, "OVERSIZE_GRID", error.oversizeGrid({ size: 25 })],
       [422, "AMBIGUOUS_SOLUTION", error.ambiguousSolution],
       [422, "DEGENERATE_GRID", error.degenerateGrid],
       [422, "DIAGRAMLESS", error.diagramless],
-      [422, "SOLUTION_MISSING", error.solutionMissing],
-      [422, "UNKNOWN_FORMAT", error.unknownFormat],
+      [422, "SOLUTION_MISSING", of.noAnswers],
+      [400, "UNKNOWN_FORMAT", of.notAPuzzle],
       [403, "FULL_ACCOUNT_REQUIRED", error.fullAccountRequired],
       [401, "UNAUTHORIZED", Copy.common.errors.unauthorized],
       [500, "INTERNAL", error.notAdded],
@@ -820,8 +839,11 @@ describe("adding a puzzle", () => {
       {},
       {
         "POST /puzzles": () => {
-          const [status, code] = answer;
-          return { status, json: { error: code, message: "secret" } };
+          const [status, code, , facts] = answer;
+          return {
+            status,
+            json: { error: code, message: "secret", ...facts },
+          };
         },
       },
     );
@@ -829,7 +851,7 @@ describe("adding a puzzle", () => {
     for (answer of said) {
       const [, , why] = answer;
       await drag("drop", [file("{}")]);
-      expect(alert()).toBe(error.inFile({ file: "monday.json", why }));
+      expect(alert()).toBe(`monday.json${why}`);
       expect(heading()).toBe("Slow Burn");
     }
     expect(page.text()).not.toContain("secret");
@@ -841,13 +863,92 @@ describe("adding a puzzle", () => {
   it("a file that cannot be read, and no network, are said the same way", async () => {
     const { page } = await open();
     await drag("drop", [
-      { name: "folder", text: () => Promise.reject(new Error("a folder")) },
+      {
+        name: "folder",
+        size: 96,
+        arrayBuffer: () => Promise.reject(new Error("a folder")),
+      },
     ]);
     expect(alert()).toContain(Copy.create.error.fileRead);
     vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
     await drag("drop", [file("{}")]);
     expect(alert()).toContain(Copy.common.errors.network);
     expect(page.find("Start game")).toBeDefined();
+  });
+
+  it("several files at once: a bad one stops none of the others, and each line names its file and what is wrong", async () => {
+    let all: PuzzleSummary[] = [...LIBRARY];
+    const { page } = await open(
+      {},
+      {
+        "GET /puzzles": () => ({ json: { puzzles: all } }),
+        "POST /puzzles": (body) => {
+          const { format, document } = body as {
+            format: string;
+            document: string;
+          };
+          const text = format === "puz" ? atob(document) : document;
+          if (text.includes("locked"))
+            return { status: 422, json: { error: "PUZZLE_LOCKED" } };
+          const title = text.includes("first") ? "First In" : "Four Seasons";
+          const one = puzzle(title === "First In" ? 0 : -1, title);
+          all = [one, ...all];
+          return {
+            status: 201,
+            json: {
+              puzzleId: one.puzzleId,
+              puzzle: {},
+              ...(title === "Four Seasons" && {
+                leftOut: ["shades", "from a newer server"],
+              }),
+            },
+          };
+        },
+      },
+    );
+    const puz = (text: string, name: string) =>
+      new File([`..ACROSS&DOWN\u0000${text}`], name);
+    await drag("drop", [
+      puz("locked", "saturday.puz"),
+      puz("first", "first.puz"),
+      new File(["%PDF-1.7"], "Scan.PDF"),
+      new File(['{"version":"http://ipuz.org/v2"}'], "seasons.ipuz"),
+      new File([new Uint8Array(1_100_000)], "holiday.puz"),
+    ]);
+    // The first that was added is on the board, and both are in the library.
+    expect(heading()).toBe("First In");
+    const { file: of, left, add } = Copy.create;
+    const lines = [...document.querySelectorAll(".ng-news li")].map((one) =>
+      [...one.querySelectorAll("p")].map((p) => p.textContent),
+    );
+    expect(lines).toEqual([
+      ["saturday.puz", of.locked],
+      ["Scan.PDF", of.otherFormat({ kind: ".pdf" })],
+      ["holiday.puz", of.tooBig],
+      [
+        "seasons.ipuz",
+        add.without({ things: `${left.shades} and ${left.other}` }),
+      ],
+    ]);
+    expect(alert()).toContain("2 puzzles added");
+    await page.press(add.closeFiles);
+    expect(alert()).toBe("");
+    await pick("Four Seasons");
+    expect(heading()).toBe("Four Seasons");
+  });
+
+  it("says which of several files is being added", async () => {
+    const { page } = await open();
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
+    await chooseFile(file("{}"), file("{}", "tuesday.json"));
+    expect(page.text()).toContain("Adding puzzle 1 of 2…");
+  });
+
+  it("the picker takes both kinds of puzzle file and JSON, and several files", async () => {
+    await open();
+    const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+    expect(input.multiple).toBe(true);
+    expect(input.accept).toContain(".puz,.ipuz,.json");
   });
 
   it("pasted: a refusal keeps the text, and typing again takes the refusal away", async () => {
@@ -897,7 +998,7 @@ describe("adding a puzzle", () => {
   it("a file chosen from New puzzle is added and chosen", async () => {
     const { page } = await open({}, adds("Field Work", LIBRARY));
     expect(await newPuzzle()).toEqual([
-      "Choose JSON file",
+      "Choose puzzle files",
       "Paste puzzle JSON",
     ]);
     await chooseFile(file("{}"));
