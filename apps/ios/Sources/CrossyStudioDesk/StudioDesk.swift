@@ -35,8 +35,8 @@ public final class StudioDesk {
 
     // MARK: What is told
 
-    /// There was something new to draw, and it is here.
-    @ObservationIgnored public var onChange: (() -> Void)?
+    /// There was something new to draw, and it is here: these parts.
+    @ObservationIgnored public var onChange: ((Set<DeskPart>) -> Void)?
     /// The puzzle is another one now: save what `document()` and `history()` give.
     @ObservationIgnored public var onSave: (() -> Void)?
     /// A command wants this on screen: "fill" or "clues", and the field in it.
@@ -160,7 +160,7 @@ public final class StudioDesk {
     func press(json: String) -> DeskPressed {
         var answer: DeskPressed?
         call { answer = decode(DeskPressed.self, invoke("press", json)) }
-        return answer ?? DeskPressed(changed: false, refused: nil)
+        return answer ?? .nothing
     }
 
     // MARK: Reading
@@ -193,6 +193,7 @@ public final class StudioDesk {
         guard program.isObject, !versions.isEmpty || isNew else { return }
         isNew = false
         guard let answer = read(parts: DeskPart.allCases.filter(shows.contains), commands: watches) else { return }
+        let changed = answer.versions.filter { versions[$0.key] != $0.value }.keys
         versions.merge(answer.versions) { $1 }
         if let now = answer.puzzle { puzzle = now }
         if let now = answer.place { place = now }
@@ -204,7 +205,7 @@ public final class StudioDesk {
         if let now = answer.review { review = now }
         let rows = Dictionary((answer.commands ?? []).map { ($0.id, $0) }) { $1 }
         if rows != commands { commands = rows }
-        onChange?()
+        onChange?(Set(changed.compactMap(DeskPart.init)))
     }
 
     // MARK: What comes back from outside

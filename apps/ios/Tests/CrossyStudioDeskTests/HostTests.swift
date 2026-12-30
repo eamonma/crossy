@@ -27,16 +27,17 @@ final class HostTests: XCTestCase {
     func testAPressIsDrawnBeforeItReturnsAndSavedOnce() throws {
         let desk = try opened()
         var saves = 0
-        var changes = 0
+        var changes: [Set<DeskPart>] = []
         desk.onSave = { saves += 1 }
-        desk.onChange = { changes += 1 }
+        desk.onChange = { changes.append($0) }
         let answer = desk.press(.key("a"))
         XCTAssertEqual(answer, DeskPressed(changed: true, refused: nil))
         XCTAssertEqual(desk.puzzle?.letters[0], "A")
         XCTAssertEqual(desk.place?.cursor, 1)
-        XCTAssertEqual([saves, changes], [1, 1])
+        XCTAssertEqual(changes.map { $0.contains(.puzzle) }, [true])
         desk.press(.square(7))
-        XCTAssertEqual([saves, changes], [1, 2], "the cursor is not part of the puzzle")
+        XCTAssertEqual(changes.last, [.place])
+        XCTAssertEqual(saves, 1, "the cursor is not part of the puzzle")
     }
 
     func testAPartThatIsNotOnScreenIsNotRead() throws {

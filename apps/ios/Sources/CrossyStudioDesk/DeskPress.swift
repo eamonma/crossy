@@ -161,4 +161,7 @@ public struct DeskPressed: Codable, Sendable, Equatable {
     public let changed: Bool
     /// What was refused, in words.
     public let refused: String?
+
+    /// It came to nothing, and nothing was said.
+    public static let nothing = DeskPressed(changed: false, refused: nil)
 }

@@ -146,6 +146,11 @@ public struct DeskPlace: Codable, Sendable, Equatable {
     public let trying: Trying?
     public let rebus: String?
     public let asking: Asking?
+
+    /// Before there is a puzzle.
+    public static let start = DeskPlace(
+        cursor: 0, direction: .across, entry: nil, crossing: nil, area: nil, selecting: false, tool: .select,
+        trying: nil, rebus: nil, asking: nil)
 }
 
 /// A theme entry held over the grid.
@@ -224,6 +229,8 @@ public struct DeskAutofill: Codable, Sendable, Equatable {
         public let status: Status
         public let kind: Kind
         public let progress: Progress
+        /// The squares it may fill, when it was asked for some of them.
+        public let squares: [Int]?
         /// "filled", "cannotBeFilled", "ranOutOfTime", "stopped" or "failed".
         public let ending: String?
         /// The letters are in, or never will be.
