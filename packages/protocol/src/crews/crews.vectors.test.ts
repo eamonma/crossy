@@ -46,7 +46,13 @@ import { chairOrder, longestIn, tableSeats } from "./table";
 import type { ChairFacts, Seat } from "./table";
 import { layStones, nextStone } from "./stones";
 import type { Stone, StoneSize } from "./stones";
-import { nextPlace, paintingFor, paintingOf, standingOn } from "./tiles";
+import {
+  inOrderSolved,
+  nextPlace,
+  paintingFor,
+  paintingOf,
+  standingOn,
+} from "./tiles";
 import type { CrewPainting, TilePlace } from "./tiles";
 
 const folder = resolve(
@@ -87,6 +93,7 @@ it("reads every file of vectors/crews", () => {
     "names.json",
     "nearest.json",
     "notification.json",
+    "numbers.json",
     "offered.json",
     "painting.json",
     "placement.json",
@@ -325,6 +332,17 @@ each(
         given.crew,
       ),
     ).toEqual(then);
+  },
+);
+
+each(
+  "crews/numbers.json",
+  read<{
+    numbers: Case<{ gameId: string; completedAt: string }[], string[]>[];
+  }>("numbers.json").numbers,
+  6,
+  ({ given, then }) => {
+    expect(inOrderSolved(given).map((one) => one.gameId)).toEqual(then);
   },
 );
 

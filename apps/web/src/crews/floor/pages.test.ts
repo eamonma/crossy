@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { laid, tile } from "./floor.test-util";
-import { NONE, beside, pageAfter, tookOneOut, withPage } from "./pages";
+import { laid, tile, withOld } from "./floor.test-util";
+import { NONE, beside, pageAfter, renumbered, withPage } from "./pages";
 
 describe("pages of laid puzzles", () => {
   const all = laid(7);
@@ -10,7 +10,7 @@ describe("pages of laid puzzles", () => {
     nextBefore,
   });
 
-  it("every stone is known from the first page, and the colours follow, the last laid first", () => {
+  it("every stone is known from the first page, and the colours follow, the last solved first", () => {
     const first = page(0, 3, 5);
     const one = withPage(NONE, first)!;
     expect([one.stones.length, one.tiles.length]).toEqual([7, 3]);
@@ -59,13 +59,37 @@ describe("a puzzle taken out of the crew", () => {
     expect(pageAfter(now, first)).toBe(5);
   });
 
-  it("is told from one that was laid", () => {
+  it("is told from one solved since", () => {
     const have = withPage(NONE, laid(6))!;
-    expect(tookOneOut(NONE, all)).toBe(false);
-    expect(tookOneOut(have, all)).toBe(false);
-    expect(tookOneOut(withPage(NONE, all)!, all)).toBe(false);
+    expect(renumbered(NONE, all)).toBe(false);
+    expect(renumbered(have, all)).toBe(false);
+    expect(renumbered(withPage(NONE, all)!, all)).toBe(false);
     for (const gone of [1, 3, 7])
-      expect(tookOneOut(withPage(NONE, all)!, without(gone))).toBe(true);
+      expect(renumbered(withPage(NONE, all)!, without(gone))).toBe(true);
+  });
+});
+
+describe("a puzzle from before that is added to the crew", () => {
+  it("has each one solved after it counted one higher, and every one keeps its own colours", () => {
+    const have = withPage(NONE, laid(6))!;
+    const after = withOld(6, 3);
+    expect(renumbered(have, after)).toBe(true);
+    const now = withPage(have, after)!;
+    expect(now.tiles).toEqual(after.tiles);
+    expect(now.tiles.map((t) => t.gameId)).toEqual([
+      "g6",
+      "g5",
+      "g4",
+      "g3",
+      "old",
+      "g2",
+      "g1",
+    ]);
+    // The first page alone: what is held of those counted again is asked for again.
+    const first = { ...after, tiles: after.tiles.slice(0, 2), nextBefore: 6 };
+    const partly = withPage(have, first)!;
+    expect(partly.tiles.map((t) => t.number)).toEqual([7, 6, 2, 1]);
+    expect(pageAfter(partly, first)).toBe(6);
   });
 });
 

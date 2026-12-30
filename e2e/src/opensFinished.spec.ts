@@ -583,7 +583,7 @@ const WAYS: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
     async (page) => {
       await page.goto(`${web.url}/crews/${CREW}`);
       await page
-        .getByRole("button", { name: "Show a list of solved puzzles" })
+        .getByRole("button", { name: "Show details", exact: true })
         .click();
       await page.locator("button.crew-row").click();
     },
@@ -593,6 +593,7 @@ const WAYS: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
     async (page) => {
       await page.goto(`${web.url}/crews/${CREW}/puzzles`);
       await page
+        .locator("dialog")
         .getByRole("button", { name: /^Second Breakfast\. / })
         .press("Enter");
       await page

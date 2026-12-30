@@ -1,0 +1,55 @@
+{
+  "purpose": "The order a crew's laid puzzles are counted in: the order they were solved in, whenever each was laid (PROTOCOL.md section 12d, 'Puzzles laid out'). The rule is in README.md.",
+  "numbers": [
+    {
+      "name": "laid as they were solved",
+      "given": [
+        { "gameId": "a1", "completedAt": "2026-12-20T20:00:00.000Z" },
+        { "gameId": "b2", "completedAt": "2026-12-21T20:00:00.000Z" },
+        { "gameId": "c3", "completedAt": "2026-12-22T20:00:00.000Z" }
+      ],
+      "then": ["a1", "b2", "c3"]
+    },
+    {
+      "name": "one solved before all of them and laid last is the first",
+      "given": [
+        { "gameId": "b2", "completedAt": "2026-12-21T20:00:00.000Z" },
+        { "gameId": "c3", "completedAt": "2026-12-22T20:00:00.000Z" },
+        { "gameId": "a1", "completedAt": "2026-07-03T20:00:00.000Z" }
+      ],
+      "then": ["a1", "b2", "c3"]
+    },
+    {
+      "name": "one solved between two and laid last goes between them",
+      "given": [
+        { "gameId": "a1", "completedAt": "2026-12-20T20:00:00.000Z" },
+        { "gameId": "c3", "completedAt": "2026-12-22T20:00:00.000Z" },
+        { "gameId": "b2", "completedAt": "2026-12-21T20:00:00.000Z" }
+      ],
+      "then": ["a1", "b2", "c3"]
+    },
+    {
+      "name": "at one instant, by id",
+      "given": [
+        { "gameId": "c3", "completedAt": "2026-12-20T20:00:00.000Z" },
+        { "gameId": "a1", "completedAt": "2026-12-20T20:00:00.000Z" },
+        { "gameId": "b2", "completedAt": "2026-12-20T20:00:00.000Z" }
+      ],
+      "then": ["a1", "b2", "c3"]
+    },
+    {
+      "name": "times are compared as times and not as text",
+      "given": [
+        { "gameId": "c3", "completedAt": "2026-12-20T20:00:00Z" },
+        { "gameId": "a1", "completedAt": "2026-12-20T20:00:00.000Z" },
+        { "gameId": "b2", "completedAt": "2026-12-20T19:59:59.999Z" }
+      ],
+      "then": ["b2", "a1", "c3"]
+    },
+    {
+      "name": "a crew with none has no order",
+      "given": [],
+      "then": []
+    }
+  ]
+}
