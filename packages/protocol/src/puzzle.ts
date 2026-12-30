@@ -62,6 +62,11 @@ export interface PuzzleBase {
   /** Shaded-circle cells, a render variant of circles (DESIGN.md §7). */
   readonly shadedCircles?: readonly number[];
   readonly clues: Clues;
+  /** The maker's words to whoever solves the puzzle, which may give an answer away: a client keeps them
+   * closed until they are opened. Line breaks are `\n`. Absent when there are none (PROTOCOL.md §12). */
+  readonly note?: string;
+  /** The copyright line as the document has it. Absent when it has none (PROTOCOL.md §12). */
+  readonly copyright?: string;
 }
 
 /**

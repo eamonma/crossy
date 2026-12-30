@@ -1,7 +1,7 @@
 /**
  * .puz (Across Lite) translator unit vectors (PROTOCOL.md section 12; DESIGN.md section 7, D21;
  * ROADMAP 6.1). `translatePuz` is pure, so these run with no infrastructure. They pin the binary
- * parse: the header magic and dimensions, Latin-1 (never UTF-8) string decoding, the CIB / global
+ * parse: the header magic and dimensions, Latin-1 string decoding, the CIB / global
  * / masked-checksum verification, the scrambled-puzzle rejection, the interleaved clue ordering
  * dealt against grid-derived numbering, the GEXT circles and GRBS/RTBL rebus sections, and that
  * the shared domain checks apply identically to this format.
@@ -281,29 +281,32 @@ describe("puz translator: happy path (PROTOCOL.md section 12; DESIGN.md section 
     ]);
   });
 
-  it("reads title and author, dropping copyright, as display metadata", () => {
+  it("reads title and author as display metadata, and the copyright line onto the puzzle", () => {
     const r = accept(buildPuz(base3x3()));
     expect(r.title).toBe("Synthetic Puzzle");
     expect(r.author).toBe("Synthia Synthetic");
+    expect(r.puzzle.copyright).toBe("(c) 2026 Synthetic");
     // Empty metadata reads as null, never a rejection.
     const bare = accept(
       buildPuz(base3x3({ title: "", author: "", copyright: "" })),
     );
     expect(bare.title).toBeNull();
     expect(bare.author).toBeNull();
+    expect(bare.puzzle).not.toHaveProperty("copyright");
   });
 
-  it("ignores the player-state grid entirely (DESIGN.md section 7)", () => {
+  it("takes no answer from the player-state grid, and says its letters were left out (DESIGN.md section 7)", () => {
     // Seat a fully SOLVED player grid (the checksums fold it, so the file stays valid). The
     // parser must still take its answer from the solution grid, not the player grid, and a
     // block cell must stay '.' in the player grid or the file is not well-formed.
-    const r = accept(buildPuz(base3x3({ player: "CATU.ADOG" })));
+    const r = accept(buildPuz(base3x3({ player: "DOGS.PAWS" })));
+    expect(r.leftOut).toEqual(["letters"]);
     expect(r.puzzle.solution).toEqual(SOLVED);
     expect(r.puzzle.blocks).toEqual([4]);
   });
 });
 
-describe("puz translator: Latin-1 string decoding (never UTF-8)", () => {
+describe("puz translator: Latin-1 string decoding (never UTF-8 before version 2)", () => {
   it("decodes high Latin-1 bytes as single characters, never UTF-8 multi-byte", () => {
     // 0xE9 is 'é' in Latin-1 (one byte). A UTF-8 reader would mis-decode or replace it. Placed in
     // the title (display metadata), which is not charset-validated, so it survives verbatim.
@@ -326,29 +329,32 @@ describe("puz translator: checksum verification (corrupt files reject cleanly, n
     expect(accept(buildPuz(base3x3())).puzzle.blocks).toEqual([4]);
   });
 
-  it("rejects a flipped solution-grid byte as VALIDATION (global + masked mismatch)", () => {
+  it("rejects a flipped solution-grid byte as FILE_DAMAGED (global + masked mismatch)", () => {
     // Offset 0x34 is the first solution cell; flip 'C' (0x43) to 'X' (0x58) without recomputing.
-    const message = expectReject(corrupt(base3x3(), 0x34, 0x58), "VALIDATION");
+    const message = expectReject(
+      corrupt(base3x3(), 0x34, 0x58),
+      "FILE_DAMAGED",
+    );
     expect(message).toContain("checksum");
   });
 
-  it("rejects a tampered CIB field as VALIDATION (the CIB checksum guard fires first)", () => {
+  it("rejects a tampered CIB field as FILE_DAMAGED (the CIB checksum guard fires first)", () => {
     // Flip a byte of the stored CIB checksum at 0x0E.
-    expectReject(corrupt(base3x3(), 0x0e, 0xff), "VALIDATION");
+    expectReject(corrupt(base3x3(), 0x0e, 0xff), "FILE_DAMAGED");
   });
 
-  it("rejects a tampered global checksum as VALIDATION", () => {
-    expectReject(corrupt(base3x3(), 0x00, 0xff), "VALIDATION");
+  it("rejects a tampered global checksum as FILE_DAMAGED", () => {
+    expectReject(corrupt(base3x3(), 0x00, 0xff), "FILE_DAMAGED");
   });
 
-  it("rejects a tampered masked-low checksum as VALIDATION", () => {
-    expectReject(corrupt(base3x3(), 0x10, 0xff), "VALIDATION");
+  it("rejects a tampered masked-low checksum as FILE_DAMAGED", () => {
+    expectReject(corrupt(base3x3(), 0x10, 0xff), "FILE_DAMAGED");
   });
 
-  it("rejects a clue-count that disagrees with the file's clue list as VALIDATION", () => {
+  it("rejects a clue-count that disagrees with the file's clue list as FILE_DAMAGED", () => {
     // Bump the stored clue count at 0x2E without adding a clue string. The CIB checksum folds
-    // this field, so it fails the CIB verify: a clean VALIDATION, never a read past the strings.
-    expectReject(corrupt(base3x3(), 0x2e, 0x09), "VALIDATION");
+    // this field, so it fails the CIB verify: a clean refusal, never a read past the strings.
+    expectReject(corrupt(base3x3(), 0x2e, 0x09), "FILE_DAMAGED");
   });
 
   it("never echoes solution content in a checksum-rejection message (INV-6)", () => {
@@ -357,25 +363,25 @@ describe("puz translator: checksum verification (corrupt files reject cleanly, n
       grid: "MARK.WORS", // MAR / K#W / ORS around a center block (playable, enterable)
       clues: CLUES_3x3,
     });
-    const message = expectReject(corrupt(marked, 0x35, 0x58), "VALIDATION");
+    const message = expectReject(corrupt(marked, 0x35, 0x58), "FILE_DAMAGED");
     expect(message).not.toContain("MARK");
     expect(message).not.toContain("WORS");
   });
 });
 
 describe("puz translator: scrambled/locked puzzles reject (we never unscramble)", () => {
-  it("rejects a set scramble tag (0x32) as VALIDATION with a named message", () => {
+  it("rejects a set scramble tag (0x32) as PUZZLE_LOCKED with a named message", () => {
     const message = expectReject(
       buildPuz(base3x3({ scrambledTag: 0x0004 })),
-      "VALIDATION",
+      "PUZZLE_LOCKED",
     );
     expect(message).toContain("scrambled");
   });
 
-  it("rejects a nonzero scrambled checksum (0x1E) as VALIDATION", () => {
+  it("rejects a nonzero scrambled checksum (0x1E) as PUZZLE_LOCKED", () => {
     const message = expectReject(
       buildPuz(base3x3({ scrambledChecksum: 0x1234 })),
-      "VALIDATION",
+      "PUZZLE_LOCKED",
     );
     expect(message).toContain("scrambled");
   });
@@ -385,7 +391,7 @@ describe("puz translator: scrambled/locked puzzles reject (we never unscramble)"
     // yet still rejects for being scrambled: the message names scrambling, not corruption.
     const message = expectReject(
       buildPuz(base3x3({ scrambledTag: 0x0001 })),
-      "VALIDATION",
+      "PUZZLE_LOCKED",
     );
     expect(message).toContain("scrambled");
     expect(message).not.toContain("checksum");
@@ -394,7 +400,7 @@ describe("puz translator: scrambled/locked puzzles reject (we never unscramble)"
   it("never echoes solution content in the scrambled rejection (INV-6)", () => {
     const message = expectReject(
       buildPuz(base3x3({ grid: "MARK.WORS", scrambledTag: 1 })),
-      "VALIDATION",
+      "PUZZLE_LOCKED",
     );
     expect(message).not.toContain("MARK");
     expect(message).not.toContain("WORS");
@@ -429,21 +435,21 @@ describe("puz translator: malformed and truncated files reject as distinct VALID
     // A valid header but the buffer ends right after it, with no room for the two grids.
     const full = Buffer.from(buildBytes(base3x3()));
     const truncated = full.subarray(0, 0x34 + 5); // header + 5 of 18 grid bytes
-    expectReject(truncated.toString("base64"), "VALIDATION");
+    expectReject(truncated.toString("base64"), "FILE_DAMAGED");
   });
 
   it("rejects a file truncated in its clue list", () => {
     const full = Buffer.from(buildBytes(base3x3()));
     // Cut inside the string block: keep the header, grids, and the first metadata string only.
     const cut = 0x34 + 18 + 5;
-    expectReject(full.subarray(0, cut).toString("base64"), "VALIDATION");
+    expectReject(full.subarray(0, cut).toString("base64"), "FILE_DAMAGED");
   });
 
-  it("rejects a zero-dimension header as VALIDATION before any grid math", () => {
+  it("rejects a zero-dimension header as FILE_DAMAGED before any grid math", () => {
     // A width of 0. The builder makes it checksum-valid, so the zero-dimension guard is what fires.
     const message = expectReject(
       buildPuz({ width: 0, height: 3, grid: "", clues: [] }),
-      "VALIDATION",
+      "FILE_DAMAGED",
     );
     expect(message).toContain("zero dimension");
   });
@@ -475,10 +481,10 @@ describe("puz translator: shared domain checks apply identically (PROTOCOL.md se
     );
   });
 
-  it("rejects a '-' empty cell as UNSOLVABLE_CELL (a missing answer has no enterable first char)", () => {
+  it("rejects a '-' empty cell as SOLUTION_MISSING (the file has no complete solution)", () => {
     // A 3x3 where one playable cell carries '-' (the outlet served no answer for it). The grid
     // shape is otherwise the CAT/DOG grid.
-    expectReject(buildPuz(base3x3({ grid: "-ATU.ADOG" })), "UNSOLVABLE_CELL");
+    expectReject(buildPuz(base3x3({ grid: "-ATU.ADOG" })), "SOLUTION_MISSING");
   });
 
   it("rejects a whole-symbol rebus cell as UNSOLVABLE_CELL (D12 first-character rule)", () => {
@@ -489,13 +495,13 @@ describe("puz translator: shared domain checks apply identically (PROTOCOL.md se
 });
 
 describe("puz translator: clue-count vs grid word runs", () => {
-  it("rejects a clue count that does not match the grid's word runs as VALIDATION", () => {
+  it("rejects a clue count that does not match the grid's word runs as CLUES_MISMATCH", () => {
     // The 3x3 has four word runs (2 across + 2 down). A file that self-consistently declares only
     // three clues (the header count folds into CIB, so it stays checksum-valid) reaches the
     // run-mismatch check and rejects there.
     expectReject(
       buildPuz(base3x3({ clues: CLUES_3x3.slice(0, 3) })),
-      "VALIDATION",
+      "CLUES_MISMATCH",
     );
   });
 });
@@ -515,12 +521,12 @@ describe("puz translator: GEXT circles (DESIGN.md section 7)", () => {
     expect(r.features.circles).toBe(false);
   });
 
-  it("rejects a GEXT grid whose size does not match the puzzle as VALIDATION", () => {
+  it("rejects a GEXT grid whose size does not match the puzzle as FILE_DAMAGED", () => {
     const extras = [{ name: "GEXT", data: gext(8, [0]) }]; // 8 bytes for a 9-cell grid
-    expectReject(buildPuz(base3x3({ extras })), "VALIDATION");
+    expectReject(buildPuz(base3x3({ extras })), "FILE_DAMAGED");
   });
 
-  it("rejects a GEXT section with a wrong stored checksum as VALIDATION (corrupt section)", () => {
+  it("rejects a GEXT section with a wrong stored checksum as FILE_DAMAGED (corrupt section)", () => {
     // Build a valid file, then corrupt the GEXT data checksum in place.
     const extras = [{ name: "GEXT", data: gext(9, [0]) }];
     const bytes = Buffer.from(buildBytes(base3x3({ extras })));
@@ -529,7 +535,7 @@ describe("puz translator: GEXT circles (DESIGN.md section 7)", () => {
     const gextAt = bytes.indexOf(Buffer.from("GEXT", "latin1"));
     expect(gextAt).toBeGreaterThan(0);
     bytes[gextAt + 6] = bytes[gextAt + 6]! ^ 0xff; // flip the stored section checksum
-    expectReject(bytes.toString("base64"), "VALIDATION");
+    expectReject(bytes.toString("base64"), "FILE_DAMAGED");
   });
 });
 
@@ -563,7 +569,7 @@ describe("puz translator: GRBS/RTBL rebus is ACCEPTED as multi-character cells (
     expect(message).not.toContain("MARKERWORD");
   });
 
-  it("rejects a GRBS reference to an RTBL key the table does not define as VALIDATION", () => {
+  it("rejects a GRBS reference to an RTBL key the table does not define as FILE_DAMAGED", () => {
     // GRBS marks cell 0 as rebus key 5 (stored 6) but RTBL only defines key 0.
     const grbs = Buffer.alloc(9, 0);
     grbs[0] = 6; // key 5 + 1
@@ -572,24 +578,24 @@ describe("puz translator: GRBS/RTBL rebus is ACCEPTED as multi-character cells (
       { name: "GRBS", data: grbs },
       { name: "RTBL", data: rtbl },
     ];
-    expectReject(buildPuz(base3x3({ extras })), "VALIDATION");
+    expectReject(buildPuz(base3x3({ extras })), "FILE_DAMAGED");
   });
 
-  it("rejects a GRBS grid with no RTBL table as VALIDATION", () => {
+  it("rejects a GRBS grid with no RTBL table as FILE_DAMAGED", () => {
     const grbs = Buffer.alloc(9, 0);
     grbs[0] = 1;
     const extras = [{ name: "GRBS", data: grbs }];
-    expectReject(buildPuz(base3x3({ extras })), "VALIDATION");
+    expectReject(buildPuz(base3x3({ extras })), "FILE_DAMAGED");
   });
 
-  it("rejects a malformed RTBL entry (no colon) as VALIDATION", () => {
+  it("rejects a malformed RTBL entry (no colon) as FILE_DAMAGED", () => {
     const grbs = Buffer.alloc(9, 0);
     grbs[0] = 1;
     const extras = [
       { name: "GRBS", data: grbs },
       { name: "RTBL", data: Buffer.from(" 0 CAT;", "latin1") }, // missing colon
     ];
-    expectReject(buildPuz(base3x3({ extras })), "VALIDATION");
+    expectReject(buildPuz(base3x3({ extras })), "FILE_DAMAGED");
   });
 });
 

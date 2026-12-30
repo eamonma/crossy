@@ -30,12 +30,19 @@
 // from clue-runs.ts), and metadata reading. Entity decoding lives in the leaf entities.ts so both
 // this boundary and clue-runs.ts can share it without a dependency cycle.
 import { asciiUppercase } from "@crossy/protocol";
-import type { ServerPuzzle, Solution, Clue } from "@crossy/protocol";
+import type {
+  Clue,
+  LeftOut,
+  OtherKind,
+  ServerPuzzle,
+  Solution,
+} from "@crossy/protocol";
 import { decodeEntities } from "./entities";
 import { parseClueRuns } from "./clue-runs";
 import type { ClueRun } from "./clue-runs";
 import { printedUsDay } from "./printed";
 import type { Printed } from "./printed";
+import { wordsOf } from "./prose";
 
 /**
  * A clue as ingestion builds it: the protocol `Clue` plus the additive `runs` from the clue-markup
@@ -91,7 +98,8 @@ const CLUE_PREFIX = /^\s*(\d+)[.:]?\s*/;
  * table. `VALIDATION` covers a malformed document; the rest are the named domain rejections
  * (DESIGN.md section 7, PROTOCOL.md section 12, SP5). `SOLUTION_MISSING` joins with the
  * multi-format registry (PROTOCOL.md section 12, D11): a well-formed document with no complete
- * solution grid, which only translators for formats that can omit solutions (guardian) emit.
+ * solution grid, which only translators for formats that can omit solutions emit. The last six are a
+ * puzzle file's (PROTOCOL.md section 12, "Puzzle files").
  */
 export type IngestErrorCode =
   | "VALIDATION"
@@ -101,7 +109,21 @@ export type IngestErrorCode =
   | "REBUS_TOO_LONG"
   | "UNSOLVABLE_CELL"
   | "AMBIGUOUS_SOLUTION"
-  | "SOLUTION_MISSING";
+  | "SOLUTION_MISSING"
+  | "FILE_TOO_BIG"
+  | "FILE_DAMAGED"
+  | "PUZZLE_LOCKED"
+  | "NOT_A_CROSSWORD"
+  | "BARRED_GRID"
+  | "CLUES_MISMATCH";
+
+/** What a refusal says beside its code. Never anything of the answers (INV-6). */
+export interface RefusalFacts {
+  /** The whole clues there are in a file cut short among them. */
+  readonly clues?: number;
+  /** What the file holds in place of a crossword. */
+  readonly kind?: OtherKind;
+}
 
 /** Detected feature flags, stored with the puzzle (DESIGN.md section 7, section 9 `features`). */
 export interface PuzzleFeatures {
@@ -135,16 +157,25 @@ export type IngestResult =
       readonly author: string | null;
       /** Its date, number, publisher and editor, as far as the document says them (printed.ts). */
       readonly printed: Printed;
+      /** What the document had that the puzzle does not. Absent reads as nothing. */
+      readonly leftOut?: readonly LeftOut[];
     }
   | {
       readonly ok: false;
       readonly code: IngestErrorCode;
       readonly message: string;
+      readonly facts?: RefusalFacts;
     };
 
 /** Build one named rejection. Shared by every translator in the registry (DESIGN.md 7). */
-export function reject(code: IngestErrorCode, message: string): IngestResult {
-  return { ok: false, code, message };
+export function reject(
+  code: IngestErrorCode,
+  message: string,
+  facts?: RefusalFacts,
+): IngestResult {
+  return facts === undefined
+    ? { ok: false, code, message }
+    : { ok: false, code, message, facts };
 }
 
 /** Shared body guard: a plain JSON object (dispatch.ts keys envelope detection on it). */
@@ -156,6 +187,9 @@ export function isObject(x: unknown): x is Record<string, unknown> {
 export function isPositiveInt(x: unknown): x is number {
   return typeof x === "number" && Number.isInteger(x) && x > 0;
 }
+
+/** An optional string of a document: anything else reads as not there. */
+export const asText = (x: unknown): string => (typeof x === "string" ? x : "");
 
 function isStringArray(x: unknown): x is string[] {
   return Array.isArray(x) && x.every((v) => typeof v === "string");
@@ -335,6 +369,15 @@ export function checkDimensions(
     );
   }
   return null;
+}
+
+/**
+ * Whether what stands where a file's answers belong is a filler: an X in every square, which is how a file
+ * is sent round without its answers. A square or three of X could be a puzzle.
+ */
+export function holdsNoAnswers(solution: readonly (string | null)[]): boolean {
+  const playable = solution.filter((s) => s !== null);
+  return playable.length > 3 && playable.every((s) => s === "X");
 }
 
 /**
@@ -522,6 +565,7 @@ export function translateXwordInfo(body: unknown): IngestResult {
       buildRunClue(run.number, parsed[idx]!.raw, run.cells),
     );
 
+  const words = wordsOf(asText(body["notepad"]), asText(body["copyright"]));
   const shade = body["shadecircles"] === true;
   const shadedCircles = shade ? circleIndices : [];
   const circles = shade ? [] : circleIndices;
@@ -536,6 +580,7 @@ export function translateXwordInfo(body: unknown): IngestResult {
       across: buildClues(acrossParsed, runs.across),
       down: buildClues(downParsed, runs.down),
     },
+    ...words.fields,
     solution,
   };
 
@@ -556,5 +601,13 @@ export function translateXwordInfo(body: unknown): IngestResult {
     editor: readMetadata(body["editor"]),
   };
 
-  return { ok: true, puzzle, features, title, author, printed };
+  return {
+    ok: true,
+    puzzle,
+    features,
+    title,
+    author,
+    printed,
+    ...(words.cut && { leftOut: ["words"] }),
+  };
 }

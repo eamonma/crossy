@@ -14,15 +14,21 @@
 // values that are normalized or compared; here neither happens). An unknown name is
 // UNKNOWN_FORMAT, whose message names the format and never echoes the document (INV-6
 // discipline: rejection messages carry no document content on any path).
-import type { ServerPuzzle } from "@crossy/protocol";
+import type { LeftOut, ServerPuzzle } from "@crossy/protocol";
 import { isObject, translateXwordInfo } from "./ingest";
-import type { IngestErrorCode, IngestResult, PuzzleFeatures } from "./ingest";
+import type {
+  IngestErrorCode,
+  IngestResult,
+  PuzzleFeatures,
+  RefusalFacts,
+} from "./ingest";
 import { translateGuardian } from "./guardian";
 import { translateAmuseLabs } from "./amuselabs";
 import { translateNyt } from "./nyt";
 import { translateCellsWords } from "./cells-words";
-import type { Printed } from "./printed";
+import { translateIpuz } from "./ipuz";
 import { translatePuz } from "./puz";
+import type { Printed } from "./printed";
 
 /** A registered translator: one raw outlet document in, one IngestResult out (DESIGN.md 7). */
 type Translator = (document: unknown) => IngestResult;
@@ -39,6 +45,7 @@ const REGISTRY: ReadonlyMap<string, Translator> = new Map<string, Translator>([
   ["nyt", translateNyt],
   ["cells-words", translateCellsWords],
   ["puz", translatePuz],
+  ["ipuz", translateIpuz],
 ]);
 
 /** The legacy bare body is exactly `format: "xwordinfo"` (PROTOCOL.md section 12). */
@@ -66,11 +73,13 @@ export type DispatchResult =
       readonly title: string | null;
       readonly author: string | null;
       readonly printed: Printed;
+      readonly leftOut: readonly LeftOut[];
     }
   | {
       readonly ok: false;
       readonly code: DispatchErrorCode;
       readonly message: string;
+      readonly facts?: RefusalFacts;
     };
 
 /** Tag a translator's result with the format that produced it. */
@@ -84,6 +93,7 @@ function tagged(format: string, result: IngestResult): DispatchResult {
     title: result.title,
     author: result.author,
     printed: result.printed,
+    leftOut: result.leftOut ?? [],
   };
 }
 
