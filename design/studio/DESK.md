@@ -36,17 +36,30 @@ owner saves it.
 **The website** makes one with `createDesk` and reads its parts as stores. It adds its own commands to
 the same registry, and its layouts to the same Undo.
 
-**An app** calls four functions. Everything crosses as JSON text.
+**An app** loads one file, `pnpm --filter @crossy/studio-desk bundle`, which leaves two programs behind.
+It is built from source and never committed. It needs JavaScript, with `Intl`, and nothing else.
 
-- `open(json)`: a document, its undo steps, where the cursor was.
-- `press(json)`: anything a maker does, as `{ "do": "type", "letters": "A" }` or
-  `{ "do": "command", "id": "fill.accept" }`. The answer says whether anything changed and what was said.
-- `read(json)`: what to draw, in parts. A part the app has already is left out.
-- `hear(json)`: what came back from outside: the filler, a definition, a timer that ran out.
+`Studio.desk(outside)` holds the open puzzle and answers at once. Everything crosses as JSON text.
 
-The desk calls one function of the app's, `send(json)`: a message for the filler, a word to look up, a
-timer to set, a panel to show, or that there is something new to read. The filler is a second program in
-the same file. The app carries its messages and reads none of them.
+- `open(json)`: a document, its undo steps, where the cursor was, and what the app was asked to keep.
+- `press(json)`: anything a maker does, as `{ "do": "key", "key": "A" }` or
+  `{ "do": "command", "id": "fill.accept" }`. The answer says whether anything changed, and what was
+  refused.
+- `read(json)`: what to draw, in parts: the puzzle, the maker's place, the entry in hand, what is said,
+  autofill, words that fit, clues, review. The app names the parts it shows and the versions it has, and
+  a part that has not changed is left out. Ask for `clues` and `review` only while they are on screen:
+  they cost more than the rest together.
+- `hear(what, text)`: what came back from outside.
+- `document()` and `history()`: what to save.
+
+`outside` is five functions of the app's: `tell(what, text)`, `now()`, `elapsed()`, `newId()` and
+`newSeed()`. What it is told is a message for the filler, a timer to set, a word to look up, something to
+keep on the device, a panel to show, that the puzzle is to be saved, or that there is something new to
+read. `Told` and `Heard` in `src/host/desk.ts` list them.
+
+`Studio.filler(outside)` holds the word list and searches in short turns, so it runs away from the
+screen. The app carries messages between the two and reads none of them. They are the website's own
+messages to its worker.
 
 ## What is said
 

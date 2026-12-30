@@ -17,6 +17,8 @@ import type {
   SessionState,
 } from "./contracts";
 import { createDesk } from "./desk";
+import { themeEntriesOf } from "./autofill/request";
+import { createHand, handActions } from "./hand";
 import { createOwnWords } from "./kept/ownWords";
 import { createSearchedPuzzles } from "./kept/searched";
 import {
@@ -141,7 +143,11 @@ const fill = {
     Promise.resolve(survey(lexicon, request)),
 };
 
-function setUp(of: StudioDocument, at: Partial<SessionState>, editable = true) {
+function setUp(
+  of: StudioDocument,
+  at: Partial<SessionState>,
+  { editable = true, lifted = false } = {},
+) {
   const store = fakeStudio(of, { now: () => 0 });
   // One step to take back and one to put back.
   for (const title of ["One", "Two"])
@@ -161,6 +167,8 @@ function setUp(of: StudioDocument, at: Partial<SessionState>, editable = true) {
     newSeed: () => 1,
   });
   const { studio, autofill } = desk;
+  const hand = createHand(studio, newIds());
+  if (lifted) hand.lift(themeEntriesOf(of)[0] ?? "");
   const context: DeskContext = {
     studio,
     services: { autofill, ownWords, newId: newIds() },
@@ -172,6 +180,7 @@ function setUp(of: StudioDocument, at: Partial<SessionState>, editable = true) {
     JSON.stringify(store.session.read()),
     autofill.run.read(),
     ownWords.read(),
+    hand.read(),
     shown.length,
     cluesShown(studio).view.read(),
     entryAsk(studio).wanted.read(),
@@ -183,6 +192,7 @@ function setUp(of: StudioDocument, at: Partial<SessionState>, editable = true) {
     actions: [
       ...puzzleActions(desk.timeline),
       ...gridActions({ touch: () => true }),
+      ...handActions(hand),
     ],
     open: desk.open,
     refused: () => desk.says.read().find(({ kind }) => kind === "refusal"),
@@ -200,8 +210,9 @@ async function tryOne(
   id: string,
   of: StudioDocument,
   at: Partial<SessionState>,
+  lifted: boolean,
 ) {
-  const it = setUp(of, at);
+  const it = setUp(of, at, { lifted });
   const close = it.open();
   await settled();
   const action: DeskAction = it.actions.find((a) => a.id === id)!;
@@ -225,19 +236,27 @@ const ids = setUp(drawn(["..", ".."]), {}).actions.map(({ id }) => id);
 describe("every command", () => {
   it("that is on changes something, and one that is off says why", async () => {
     await fc.assert(
-      fc.asyncProperty(document, session, async (of, at) => {
-        for (const id of ids) {
-          const one = await tryOne(id, of, at);
-          if (one === null || one.chosen) continue;
-          const { did, changed, refused } = one;
-          if (!did) {
-            expect(refused?.text, `${id} says why`).toBeTruthy();
-            expect(changed, `${id} is off`).toBe(false);
-          } else if (!changed)
-            // On is a promise. Only a lock may keep it, and that is said, with a way on.
-            expect(refused?.way, `${id} is on and does nothing`).toBeDefined();
-        }
-      }),
+      fc.asyncProperty(
+        document,
+        session,
+        fc.boolean(),
+        async (of, at, lifted) => {
+          for (const id of ids) {
+            const one = await tryOne(id, of, at, lifted);
+            if (one === null || one.chosen) continue;
+            const { did, changed, refused } = one;
+            if (!did) {
+              expect(refused?.text, `${id} says why`).toBeTruthy();
+              expect(changed, `${id} is off`).toBe(false);
+            } else if (!changed)
+              // On is a promise. Only a lock may keep it, and that is said, with a way on.
+              expect(
+                refused?.way,
+                `${id} is on and does nothing`,
+              ).toBeDefined();
+          }
+        },
+      ),
       RUNS,
     );
   });
@@ -250,7 +269,7 @@ describe("every command", () => {
     });
     for (const [of, at] of samples)
       for (const id of ids)
-        if (!ran.has(id) && (await tryOne(id, of, at))?.did === true)
+        if (!ran.has(id) && (await tryOne(id, of, at, true))?.did === true)
           ran.add(id);
     // A search under way, one that ended, and an answer in two parts have tests of their own.
     expect(ids.filter((id) => !ran.has(id))).toEqual([
@@ -263,7 +282,7 @@ describe("every command", () => {
   it("changes nothing in a puzzle that is open elsewhere", async () => {
     await fc.assert(
       fc.asyncProperty(document, session, async (of, at) => {
-        const it = setUp(of, at, false);
+        const it = setUp(of, at, { editable: false, lifted: true });
         const close = it.open();
         await settled();
         const was = it.studio.read().document;
@@ -286,7 +305,7 @@ describe("every key that writes", () => {
         fc.constantFrom("A", "B", "Z", "1", ".", " "),
         fc.boolean(),
         (of, at, key, editable) => {
-          const it = setUp(of, at, editable);
+          const it = setUp(of, at, { editable });
           const was = it.studio.read().document;
           const input = boardInput(it.studio);
           const changed = it.changes(() =>

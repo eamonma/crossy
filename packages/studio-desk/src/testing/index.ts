@@ -4,4 +4,5 @@ export * from "./clock";
 export * from "./drawing";
 export * from "./fill";
 export * from "./openPuzzle";
+export * from "./scenario";
 export * from "./studio";

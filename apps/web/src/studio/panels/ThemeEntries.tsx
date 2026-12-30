@@ -13,6 +13,7 @@ import { InlineError } from "../../ui/settings/layout";
 import {
   goToEntry,
   nameOf,
+  newThemeEntry,
   noGridYet,
   otherWords,
   placesFor,
@@ -50,7 +51,7 @@ export function ThemeEntries(props: PanelProps) {
         {theme.length === 0 && (
           <p className="m-0 text-ui text-text-muted">{text.intro}</p>
         )}
-        <AddEntry {...props} known={theme} />
+        <AddEntry {...props} />
         {!(form === "desktop" && fillBeside) && (
           <FillRun studio={studio} autofill={services.autofill} only="build" />
         )}
@@ -101,22 +102,16 @@ function Stars({
   );
 }
 
-function AddEntry({
-  studio,
-  known,
-}: PanelProps & { known: readonly string[] }) {
+function AddEntry({ studio }: PanelProps) {
   const editable = useStudio(studio, (s) => s.editable);
   const [written, setWritten] = useState("");
   const [error, setError] = useState<string | null>(null);
   const label = useId();
   const add = (e: FormEvent): void => {
     e.preventDefault();
-    const answer = plain(written).trim();
-    const letters = lettersOf(answer);
-    if (letters.length < 3) return setError(text.tooShort);
-    if (known.includes(letters))
-      return setError(text.already({ answer: letters }));
-    studio.run({ type: "addThemeEntry", answer });
+    const entry = newThemeEntry(studio.read().document, written);
+    if ("wrong" in entry) return setError(entry.wrong);
+    studio.run({ type: "addThemeEntry", answer: entry.answer });
     setWritten("");
     setError(null);
   };

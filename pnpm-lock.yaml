@@ -728,9 +728,15 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.2
+      esbuild:
+        specifier: ^0.28.1
+        version: 0.28.1
       fast-check:
         specifier: ^3.23.0
         version: 3.23.2
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.0
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
@@ -1459,6 +1465,7 @@ packages:
 
   '@fontsource/saira-extra-condensed@5.3.1':
     resolution: {integrity: sha512-nm7tB5yCpHmZWGFEUWURfbeF1uW/cG8pIthktA3qxAzvqOYbSRWP3c3y/A7WZH+PnPItcdUQPW3QlaGYcp/zCg==}
+    deprecated: This family will no longer receive updates. Use @fontsource-variable/saira instead. https://fontsource.org/fonts/saira-extra-condensed
 
   '@fontsource/schibsted-grotesk@5.2.8':
     resolution: {integrity: sha512-CyyDW5aS89oKGFAVndOsJTQ5pqzKuPnSKWjrdJdMT5TD/eA2JyWapUBhvy6X/lqqrB/GNk74PIff7coPifeVyg==}

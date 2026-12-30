@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useSource } from "../../grid/source";
 import {
   entryIn,
+  fitWords,
   nameOf,
   namer,
   noteOf,
@@ -65,7 +66,8 @@ export function FillWords({
   const view = useStudio(studio, (s) => s.view);
   const editable = useStudio(studio, (s) => s.editable);
   const survey = useSurvey(autofill);
-  const { question, list, status, behind } = useSource(autofill.words);
+  const found = useSource(autofill.words);
+  const { question, list, status, behind } = found;
   const [filter, setFilter] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [bad, setBad] = useState(false);
@@ -129,14 +131,12 @@ export function FillWords({
   };
 
   if (survey === null) return null;
-  const blocked =
-    survey.fillable === "no" &&
-    survey.stuck !== null &&
-    !samePlace(survey.stuck, entry)
-      ? survey.stuck
-      : null;
-  const looking = status === "looking" && words.length === 0;
-  const matching = facts?.wordsThatFit ?? 0;
+  const says = fitWords(entry, survey, found, view);
+  // What was typed is no pattern, so nothing was asked.
+  const none =
+    like === null
+      ? text.fill.filterNone({ letters: filter.toUpperCase() })
+      : says.none;
   const rows = (some: readonly Candidate[]) =>
     some.map((candidate) => (
       <WordRow
@@ -150,22 +150,11 @@ export function FillWords({
       aria-label={text.fill.wordsLabel({ entry: nameOf(entry) })}
       className="flex flex-col gap-2 text-ui"
     >
-      {!others && total !== null && (
+      {says.heading !== null && (
         <div>
-          <h3 className="m-0 text-ui font-medium">
-            {total === 0
-              ? text.fill.noneFit
-              : text.fill.count({ count: total })}
-          </h3>
-          {blocked !== null ? (
-            <p className="m-0 text-text-muted">
-              {text.fill.blocked({ entry: namer(view)(blocked) })}
-            </p>
-          ) : (
-            total === 0 &&
-            matching > 0 && (
-              <p className="m-0 text-text-muted">{text.fill.noneWork}</p>
-            )
+          <h3 className="m-0 text-ui font-medium">{says.heading}</h3>
+          {says.why !== null && (
+            <p className="m-0 text-text-muted">{says.why}</p>
           )}
         </div>
       )}
@@ -198,20 +187,12 @@ export function FillWords({
           }}
         />
       )}
-      {looking && (
-        <p className="m-0 text-text-muted" role="status">
-          {text.fill.looking}
-        </p>
-      )}
       <ul data-words aria-busy={behind || undefined}>
         {rows(good)}
       </ul>
-      {status === "done" && good.length === 0 && (
+      {none !== null && (
         <p className="m-0 text-text-muted" role="status">
-          {rest.length > 1
-            ? text.fill.noneOfFirst({ count: rest.length })
-            : filter !== "" &&
-              text.fill.filterNone({ letters: like ?? filter.toUpperCase() })}
+          {none}
         </p>
       )}
       <div className="flex flex-wrap gap-3">

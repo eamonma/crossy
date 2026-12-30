@@ -71,10 +71,10 @@ export function createHand(studio: StudioStore, newId: () => string): Hand {
     const inHand = held.read();
     if (inHand === null) return;
     const { letters, from, to } = inHand;
-    const isHeld = (record = now.document.answers[letters]): boolean =>
-      record?.themeEntry === true || record?.revealer === true;
     const there = from === undefined || entryAt(view, letters, from);
-    held.set(isHeld() && there ? hold(now, letters, to, from) : null);
+    held.set(
+      isThemeEntry(now, letters) && there ? hold(now, letters, to, from) : null,
+    );
   });
   return {
     read: held.read,
@@ -82,6 +82,7 @@ export function createHand(studio: StudioStore, newId: () => string): Hand {
     lift: (letters) =>
       studio.press(() => {
         const state = studio.read();
+        if (!isThemeEntry(state, letters)) return;
         const { cols, rows } = state.view.slices.shape;
         const there = state.view.entries.find((e) => e.letters === letters);
         if (letters.length > Math.max(cols, rows))
@@ -140,6 +141,10 @@ export function createHand(studio: StudioStore, newId: () => string): Hand {
   };
 }
 
+function isThemeEntry({ document }: StudioState, letters: Letters): boolean {
+  const record = document.answers[letters];
+  return record?.themeEntry === true || record?.revealer === true;
+}
 const placeOf = ({ dir, row, col }: Place): Place => ({ dir, row, col });
 const entryAt = (
   { entries }: PuzzleView,

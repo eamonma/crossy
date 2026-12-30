@@ -2,3 +2,4 @@
 // desk's `createFillClient` asks, and what crosses between them is plain data.
 export * from "./fill/host";
 export type * from "./fill/messages";
+export * from "./host/fillerProgram";

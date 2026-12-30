@@ -38,6 +38,8 @@ export type Chosen = Readonly<Record<Letters, string>>;
 
 export interface ClueWriting {
   readonly chosen: Source<Chosen>;
+  /** The clue in the field of the entry the cursor is in. */
+  current(): Clue | null;
   /** Go to an entry. */
   select(index: number): void;
   /** The field's text changed. The first letters start the clue. `step`: an undo step of its own. */
@@ -171,6 +173,7 @@ export function createClueWriting(
 
   const actions: ClueWriting = {
     chosen,
+    current: () => here()?.clue ?? null,
     select(index) {
       const to = studio.read().view.entries[index];
       if (to === undefined) return;
