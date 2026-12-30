@@ -27,27 +27,3 @@ struct NoticePaper: ViewModifier {
         }
     }
 }
-
-/// A room's one short caption: a passed vote's "Checking…" and "{n} to fix" above the clue. Every tap goes through to the board.
-@available(iOS 17.0, macOS 14.0, *)
-struct NoticeCapsule: View {
-    let text: String
-    let ground: GridGround
-
-    var body: some View {
-        Text(verbatim: text)
-            .font(.subheadline.weight(.semibold))
-            .monospacedDigit()
-            .multilineTextAlignment(.center)
-            .foregroundStyle(Color(rgb: ground.tokens.ink))
-            // A long sentence takes another line, however little height is offered.
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 10)
-            .frame(minHeight: 40)
-            .modifier(NoticePaper(ground: ground, cornerRadius: 20))
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: text))
-    }
-}

@@ -123,19 +123,14 @@ final class EndgameReactionsTests: XCTestCase {
     // During play a still press is the hold for 2x (ENDGAME-SURFACE.md section 2.6), so the fan
     // never opens under it. Paused or finished, a press opens the fan at the square.
     func test_press_opensTheFanAtRestOnly_neverDuringPlay() {
-        XCTAssertFalse(EndgameReactionPress.opens(playing: true, wordOpen: false, enabled: true))
-        XCTAssertTrue(EndgameReactionPress.opens(playing: false, wordOpen: false, enabled: true))
+        XCTAssertFalse(EndgameReactionPress.opens(playing: true, wordOpen: false))
+        XCTAssertTrue(EndgameReactionPress.opens(playing: false, wordOpen: false))
     }
 
     // Story has the page while a word is open: its own touches and its replay's hold.
     func test_press_opensNothing_whileAWordIsOpen() {
-        XCTAssertFalse(EndgameReactionPress.opens(playing: false, wordOpen: true, enabled: true))
-        XCTAssertFalse(EndgameReactionPress.opens(playing: true, wordOpen: true, enabled: true))
-    }
-
-    // The key yields to the check vote card; a press does too.
-    func test_press_opensNothing_whileTheKeyTakesNoTouch() {
-        XCTAssertFalse(EndgameReactionPress.opens(playing: false, wordOpen: false, enabled: false))
+        XCTAssertFalse(EndgameReactionPress.opens(playing: false, wordOpen: true))
+        XCTAssertFalse(EndgameReactionPress.opens(playing: true, wordOpen: true))
     }
 
     func test_press_waitsLongerThanATap() {

@@ -282,8 +282,8 @@ final class DemoRoom {
 
         if let index = arguments.firstIndex(of: "-demoFanScript") {
             // The fan's motion on a timer (evidence only; simctl cannot hold a
-            // finger): open, slide, fire, stand, idle out, cancel, or yield to the
-            // vote card mid-hold. A child task, so it composes with -voteOpen.
+            // finger): open, slide, fire, stand, idle out, cancel, or hold while a
+            // vote waits for it. A child task, so it composes with -voteOpen.
             let mode = arguments.indices.contains(index + 1) ? arguments[index + 1] : "full"
             Task { await fanScript(mode: mode) }
         }

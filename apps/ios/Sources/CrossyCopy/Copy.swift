@@ -401,6 +401,40 @@ public enum Copy {
             /// Note: What the person who asked sees while the others decide.
             public static var waiting: String { CopyTable.string("check.vote.waiting", "Check") }
 
+            /// Waiting for {name}
+            /// Note: In the question's place once the reader has answered, while one person still has to. name is that person's whole name, however long.
+            public static func waitingOne(name: String) -> String {
+                CopyTable.format("check.vote.waitingOne", "Check", name)
+            }
+
+            /// Waiting for {first} and {second}
+            /// Note: The same, for two people. first and second are their whole names.
+            public static func waitingTwo(first: String, second: String) -> String {
+                CopyTable.format("check.vote.waitingTwo", "Check", first, second)
+            }
+
+            /// Waiting for {count} people
+            /// Note: The same, for three people or more. count is how many still have to answer.
+            public static func waitingMany(count: Int) -> String {
+                CopyTable.format("check.vote.waitingMany", "Check", count)
+            }
+
+            /// Your answer is in
+            /// Note: In the question's place for a moment, when somebody who has answered tries to move their face to the other key. An answer cannot be changed. Also spoken.
+            public static var given: String { CopyTable.string("check.vote.given", "Check") }
+
+            /// Your answer didn't go through. Answer again.
+            /// Note: In the question's place when the server did not take the reader's answer. Their face is back between the two keys. Also spoken.
+            public static var notSent: String { CopyTable.string("check.vote.notSent", "Check") }
+
+            /// Show the keyboard
+            /// Note: Spoken label of the button that puts the letters back in place of the two keys. Its picture is a keyboard.
+            public static var letters: String { CopyTable.string("check.vote.letters", "Check") }
+
+            /// Shows the two answers.
+            /// Note: VoiceOver hint of the small pair of keys at the end of the clue bar, for somebody who has the letters while the room decides. Its label is the question. Third person, with a full stop.
+            public static var pairHint: String { CopyTable.string("check.vote.pairHint", "Check") }
+
             /// Check puzzle
             /// Note: Button that votes to check the puzzle now. A small button; keep it short.
             public static var checkIt: String { CopyTable.string("check.vote.checkIt", "Check") }
@@ -419,20 +453,20 @@ public enum Copy {
                 CopyTable.format("check.vote.toFix", "Check", count)
             }
 
-            /// {reason, select, rejected {The room keeps solving} expired {The vote lapsed} other {Vote ended, the grid changed}}
-            /// Note: Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way.
-            public static func closed(reason: String) -> String {
+            /// {reason, select, rejected {Not yet} expired {Not enough answers} other {A square changed}}
+            /// Note: In the clue bar when the room did not check the puzzle, until the reader does something in the room. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. It says what happened, and never who answered how.
+            public static func ended(reason: String) -> String {
                 switch reason {
-                case "rejected": return CopyTable.string("check.vote.closed#rejected", "Check")
-                case "expired": return CopyTable.string("check.vote.closed#expired", "Check")
-                default: return CopyTable.string("check.vote.closed#other", "Check")
+                case "rejected": return CopyTable.string("check.vote.ended#rejected", "Check")
+                case "expired": return CopyTable.string("check.vote.ended#expired", "Check")
+                default: return CopyTable.string("check.vote.ended#other", "Check")
                 }
             }
 
-            /// {approvals} of {needed}
-            /// Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took.
-            public static func tally(approvals: Int, needed: Int) -> String {
-                CopyTable.format("check.vote.tally", "Check", approvals, needed)
+            /// {approvals} of {needed} said check
+            /// Note: After check.vote.ended, only for the person who asked. approvals is how many answered Check puzzle; needed is how many it took.
+            public static func saidCheck(approvals: Int, needed: Int) -> String {
+                CopyTable.format("check.vote.saidCheck", "Check", approvals, needed)
             }
 
             public enum announce {
@@ -459,6 +493,10 @@ public enum Copy {
                 /// A teammate wants to check the puzzle.
                 /// Note: Announced to someone who cannot vote when the asker left the room or has no name.
                 public static var observerUnknown: String { CopyTable.string("check.vote.announce.observerUnknown", "Check") }
+
+                /// Ten seconds left to answer
+                /// Note: Announced to somebody who has not answered yet. On the screen their face has begun to fall to Keep solving, which is what saying nothing comes to.
+                public static var tenSeconds: String { CopyTable.string("check.vote.announce.tenSeconds", "Check") }
 
                 /// {count, plural, one {# to fix.} other {# to fix.}}
                 /// Note: Announced once the check marked the wrong squares. count is how many squares are wrong.

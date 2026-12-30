@@ -9,7 +9,7 @@
 // slot (SolveLayout.pictureInPictureRestLine), given how far above a keyboard iOS rests it
 // (SystemPictureInPicture).
 // Every motion the deck has (the rise on the settle beat, the pop and the edge swipe, the
-// clue list rolling over it, the vote scrim, the endgame handover) is still one SwiftUI
+// clue list rolling over it, the turn into a vote's two keys, the endgame handover) is still one SwiftUI
 // hierarchy's, because nothing was moved into the keyboard's window.
 //
 // This file is the pure half: what the room wants of the system (`resolve`) and what the
@@ -24,8 +24,6 @@ public struct DeckClaimRoom: Equatable, Sendable {
     public var opening: Bool
     public var status: RoomStatus
     public var spectating: Bool
-    /// The check vote's blocking card stands over the room.
-    public var voteCardStanding: Bool
     /// A system sheet of the room's own stands (the facts sheet).
     public var sheetPresented: Bool
     /// VoiceOver is running. It finds what is under a finger by asking each window in
@@ -33,19 +31,17 @@ public struct DeckClaimRoom: Equatable, Sendable {
     public var voiceOverRunning: Bool
 
     public init(
-        opening: Bool, status: RoomStatus, spectating: Bool, voteCardStanding: Bool,
-        sheetPresented: Bool, voiceOverRunning: Bool = false
+        opening: Bool, status: RoomStatus, spectating: Bool, sheetPresented: Bool, voiceOverRunning: Bool = false
     ) {
         self.opening = opening
         self.status = status
         self.spectating = spectating
-        self.voteCardStanding = voteCardStanding
         self.sheetPresented = sheetPresented
         self.voiceOverRunning = voiceOverRunning
     }
 
-    /// The letter rows are drawn: a settled, ongoing room with a seat. Covered (the vote
-    /// card, the clue list) is still standing.
+    /// The letter rows are drawn: a settled, ongoing room with a seat. Covered by the
+    /// clue list, or turned into a vote's two keys, is still standing.
     public var deckStands: Bool {
         !opening && status == .ongoing && !spectating
     }
@@ -53,7 +49,7 @@ public struct DeckClaimRoom: Equatable, Sendable {
     /// A hardware keyboard reaches the board: seated, the board up, nothing modal on top
     /// (design/solve/ACCESSIBILITY.md A8).
     public var takesKeys: Bool {
-        !opening && !spectating && !voteCardStanding && !sheetPresented
+        !opening && !spectating && !sheetPresented
     }
 }
 
@@ -81,8 +77,8 @@ public enum DeckClaim: Equatable, Sendable {
 
     /// What a room wants. A system sheet takes everything, since a keyboard left up under
     /// a sheet lifts it; otherwise the frame follows the deck and the keys follow their
-    /// own gate, so the vote card keeps the frame (the deck is still there, and a floating
-    /// window must not jump) while no key reaches the board. Under VoiceOver the room
+    /// own gate. A check vote's two keys stand in the same frame, so a floating window does not
+    /// jump, and a hardware keyboard goes on typing. Under VoiceOver the room
     /// publishes no frame at all: it is the room it was before the claim, so nothing
     /// stands between a finger exploring the screen and the keys.
     public static func resolve(_ room: DeckClaimRoom, height: CGFloat) -> DeckClaim {
