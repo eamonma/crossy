@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import crossy.ui.RosterAvatars
 import crossy.ui.crews.CrewPageNotifications
@@ -28,7 +29,6 @@ import crossy.ui.crews.CrewsShelf
 import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.LocalCrewsWaiting
 import crossy.ui.crews.NextGame
-import crossy.ui.crews.UNDO_LEAVING_MS
 import crossy.ui.rememberReduceMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +66,7 @@ internal fun rememberCrewsModel(session: AppSession, screen: CrewsScreen): Crews
     val scope = rememberCoroutineScope()
     val still = rememberUpdatedState(rememberReduceMotion())
     val reader = rememberUpdatedState(LocalAccessibilityManager.current)
+    val view = rememberUpdatedState(LocalView.current)
     fun forReader(millis: Long): Long =
         reader.value?.calculateRecommendedTimeoutMillis(millis, containsText = true, containsControls = true) ?: millis
     val crews = remember(session) {
@@ -74,8 +75,8 @@ internal fun rememberCrewsModel(session: AppSession, screen: CrewsScreen): Crews
             scope = scope,
             shelf = PrefsCrewsShelf(context.getSharedPreferences("crossy.crews", Context.MODE_PRIVATE)),
             lessMotion = { still.value },
-            messageFor = ::forReader,
-            undoLeavingFor = { forReader(UNDO_LEAVING_MS) },
+            stands = ::forReader,
+            announce = { @Suppress("DEPRECATION") view.value.announceForAccessibility(it) },
             farewells = farewells,
         )
     }

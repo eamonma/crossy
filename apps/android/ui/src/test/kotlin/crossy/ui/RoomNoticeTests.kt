@@ -8,12 +8,13 @@ package crossy.ui
 
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -71,44 +72,61 @@ class RoomNoticeTests {
         assertNull(RoomNotice.afterCopy(sdkInt = 36))
     }
 
-    // Posting shows the line at once, and it leaves on its own when its time is up.
+    // Posting says the line at once, in the room's clue bar, and it leaves on its own when its time is up.
     @Test
     fun aPostedLineStandsForItsTimeThenClears_ID5() = runTest {
-        val model = RoomNoticeModel(backgroundScope)
-        assertNull(model.current.value)
+        val model = RoomNoticeModel(Places(backgroundScope), "g")
+        val bar = Place.Room("g")
         model.post(RoomNotice.END_GAME_FAILED)
-        assertEquals(RoomNotice.END_GAME_FAILED, model.current.value?.notice)
+        assertEquals(RoomNotice.END_GAME_FAILED.text, model.places.said[bar]?.text)
+        assertEquals(true, model.places.said[bar]?.isFailure)
         advanceTimeBy(RoomNotice.END_GAME_FAILED.durationMs - 1)
         runCurrent()
-        assertEquals(RoomNotice.END_GAME_FAILED, model.current.value?.notice)
+        assertEquals(RoomNotice.END_GAME_FAILED.text, model.places.said[bar]?.text)
         advanceTimeBy(2)
         runCurrent()
-        assertNull(model.current.value)
+        assertTrue(model.places.said.isEmpty())
     }
 
-    // A newer notice replaces the standing one, and the older one's clock never takes the newer line
+    // A newer line takes the place of the standing one, and the older one's clock never takes the newer line
     // down early.
     @Test
     fun aNewerNoticeReplacesTheOldAndKeepsItsOwnClock_ID5() = runTest {
-        val model = RoomNoticeModel(backgroundScope)
+        val model = RoomNoticeModel(Places(backgroundScope), "g")
         model.post(RoomNotice.LINK_COPIED)
         advanceTimeBy(1_000)
         model.post(RoomNotice.SHARE_CARD_FAILED)
         advanceTimeBy(RoomNotice.LINK_COPIED.durationMs)
         runCurrent()
-        assertEquals(RoomNotice.SHARE_CARD_FAILED, model.current.value?.notice)
+        assertEquals(RoomNotice.SHARE_CARD_FAILED.text, model.places.said[Place.Room("g")]?.text)
         advanceTimeBy(RoomNotice.SHARE_CARD_FAILED.durationMs)
         runCurrent()
-        assertNull(model.current.value)
+        assertTrue(model.places.said.isEmpty())
     }
 
-    // The same notice twice is two posts: a second Copy link is confirmed and read out again.
+    // The same line twice is read out twice: a second Copy link is confirmed again.
     @Test
     fun theSameNoticeTwiceIsTwoPosts_ID5() = runTest {
-        val model = RoomNoticeModel(backgroundScope)
-        model.post(RoomNotice.LINK_COPIED)
-        val first = model.current.value
-        model.post(RoomNotice.LINK_COPIED)
-        assertNotEquals(first, model.current.value)
+        val spoken = ArrayList<String>()
+        val model = RoomNoticeModel(Places(backgroundScope) { spoken += it }, "g")
+        repeat(2) { model.post(RoomNotice.LINK_COPIED) }
+        assertEquals(2, spoken.size)
+    }
+
+    // Join in is still there to say why it did nothing.
+    @Test
+    fun aJoinInThatFailedIsSaidOnTheButton_andNotInTheBar() = runTest {
+        val model = RoomNoticeModel(Places(backgroundScope), "g")
+        model.post(RoomNotice.joinInFailed(ArrivalFailure.offline))
+        assertEquals(setOf(Place.JoinIn("g")), model.places.said.keys)
+    }
+
+    // What a room said is there for whoever comes back in time.
+    @Test
+    fun anotherRoomSaysNothingOfThisOne() = runTest {
+        val places = Places(backgroundScope)
+        RoomNoticeModel(places, "g").post(RoomNotice.LINK_COPIED)
+        assertNull(places.heading("h"))
+        assertEquals(RoomNotice.LINK_COPIED.text, places.heading("g")?.second?.text)
     }
 }

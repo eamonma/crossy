@@ -10,6 +10,7 @@ import crossy.protocol.Role
 import crossy.protocol.RoomCrew
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import crossy.ui.inplace.Place
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -158,7 +159,7 @@ class FinishPuzzleTests {
         assertFalse(model.isMoving)
         assertEquals(PuzzleOffer.Added(RoomCrew(sun.brief, canRemovePuzzle = true)), model.puzzleOffer(room))
         assertNull(model.puzzleSaid)
-        assertNull(crews.message, "the row says it")
+        assertNull(crews.said(), "the row says it")
         // The crew has the puzzle now, so the next one is offered to that crew.
         assertEquals(Copy.crews.finish.againWith(crew = "Sunday crew"), model.said(model.offer(room)!!, room).title)
         assertFalse(model.asksOfPuzzle(room))
@@ -177,7 +178,7 @@ class FinishPuzzleTests {
         assertEquals(NextGame("duo", null), model.next(model.offer(room)!!, room))
         runCurrent()
         assertEquals(1, server.calls("add").size)
-        assertNull(crews.message)
+        assertNull(crews.said())
     }
 
     @Test
@@ -270,19 +271,20 @@ class FinishPuzzleTests {
     // MARK: The other ways in
 
     @Test
-    fun `exactly a crew choosing the next puzzle adds this one, and says so over the tabs with Undo`() = runTest {
+    fun `exactly a crew choosing the next puzzle adds this one, and says so in the heading with Undo`() = runTest {
         val model = open(duo)
         val room = room("maya", "theo")
         added(duo)
         assertEquals(NextGame("duo", null), model.next(model.offer(room)!!, room))
         runCurrent()
         assertEquals(listOf("add duo "), server.calls("add"))
-        val message = crews.message!!
-        assertEquals(words.joined(puzzle = puzzle, crew = "Duo"), message.text)
-        assertTrue(message.hasUndo)
-        crews.undo(message)
+        assertEquals(words.joined(puzzle = puzzle, crew = "Duo"), crews.said())
+        assertEquals(true, crews.places.said[Place.Heading]?.hasUndo)
+        crews.places.press(Place.Heading)
+        runCurrent()
         assertEquals(listOf("takeOut g duo"), server.calls("takeOut"))
-        assertEquals(CrewMessage(Copy.crews.said.puzzleRemoved(puzzle = puzzle)), crews.message)
+        assertEquals(Copy.crews.said.puzzleRemoved(puzzle = puzzle), crews.said())
+        assertEquals(false, crews.places.said[Place.Heading]?.hasUndo)
     }
 
     @Test
@@ -292,11 +294,12 @@ class FinishPuzzleTests {
         server.made = offline
         model.next(model.offer(room)!!, room)
         runCurrent()
-        assertEquals(CrewMessage(words.failed(puzzle = puzzle, crew = "Duo")), crews.message)
+        assertEquals(words.failed(puzzle = puzzle, crew = "Duo"), crews.said())
+        assertEquals(false, crews.places.said[Place.Heading]?.hasUndo)
     }
 
     @Test
-    fun `whoever has gone on before the answer is told over the tabs, and nothing is sent twice`() = runTest {
+    fun `whoever has gone on before the answer is told in the heading, and nothing is sent twice`() = runTest {
         val model = open(duo)
         val room = room("maya", "theo")
         added(duo)
@@ -306,8 +309,8 @@ class FinishPuzzleTests {
         model.next(model.offer(room)!!, room)
         advanceTimeBy(100)
         assertEquals(1, server.calls("add").size)
-        assertEquals(words.joined(puzzle = puzzle, crew = "Duo"), crews.message?.text)
-        assertEquals(true, crews.message?.hasUndo)
+        assertEquals(words.joined(puzzle = puzzle, crew = "Duo"), crews.said())
+        assertEquals(true, crews.places.said[Place.Heading]?.hasUndo)
     }
 
     @Test
@@ -332,11 +335,12 @@ class FinishPuzzleTests {
         val made = Sample.crew("new", null, listOf(Sample.maya, Sample.person("wes", "Wes", asked = true)))
         added(made)
         MakeCrewModel(room("maya", "wes"), crews).make()
-        assertEquals(words.joinedUnnamed(puzzle = puzzle, crew = "Wes"), crews.message?.text)
-        assertEquals(true, crews.message?.hasUndo)
+        assertEquals(words.joinedUnnamed(puzzle = puzzle, crew = "Wes"), crews.said())
+        assertEquals(true, crews.places.said[Place.Heading]?.hasUndo)
         added(made, PuzzleIn.Nowhere)
         MakeCrewModel(room("maya", "wes"), crews).make()
-        assertEquals(CrewMessage(words.failedUnnamed(puzzle = puzzle, crew = "Wes")), crews.message)
+        assertEquals(words.failedUnnamed(puzzle = puzzle, crew = "Wes"), crews.said())
+        assertEquals(false, crews.places.said[Place.Heading]?.hasUndo)
     }
 
     @Test
@@ -344,7 +348,8 @@ class FinishPuzzleTests {
         open(sun)
         added(Sample.crew("new", "Two of us", listOf(Sample.maya, Sample.theo)), has(sun))
         MakeCrewModel(room("maya", "theo", crew = RoomCrew(sun.brief, canRemovePuzzle = true)), crews).make()
-        assertEquals(CrewMessage(words.joined(puzzle = puzzle, crew = "Sunday crew")), crews.message)
+        assertEquals(words.joined(puzzle = puzzle, crew = "Sunday crew"), crews.said())
+        assertEquals(false, crews.places.said[Place.Heading]?.hasUndo)
     }
 
     // MARK: Who was there

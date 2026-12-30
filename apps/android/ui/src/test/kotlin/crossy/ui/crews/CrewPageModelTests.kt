@@ -12,6 +12,7 @@ import crossy.protocol.CrewSolve
 import crossy.protocol.CrewStone
 import crossy.protocol.CrewTiles
 import crossy.ui.copy.Copy
+import crossy.ui.inplace.Place
 import java.time.Instant
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -30,8 +31,8 @@ class CrewPageModelTests {
 
     private lateinit var asked: CrewsModel
 
-    /** The page has no line of its own: what it says is the crews' one line. */
-    private val said: String? get() = asked.message?.text
+    /** What the page says in its heading, where nothing that was pressed is left to say it. */
+    private val said: String? get() = asked.said()
 
     private fun TestScope.crews(you: String): CrewsModel =
         CrewsModel(server, backgroundScope).also {
@@ -78,7 +79,9 @@ class CrewPageModelTests {
         assertEquals(emptyList<String>(), server.calls("takeOut"))
         assertFalse(model.confirm(question))
         assertEquals(listOf("takeOut g1 sun"), server.calls("takeOut"))
-        assertEquals(Copy.crews.said.puzzleRemoved(puzzle = "Loose Change"), said)
+        // In its own row, which keeps its place on the page.
+        assertEquals(Copy.crews.said.puzzleRemoved(puzzle = "Loose Change"), asked.said(Place.Puzzle("g1")))
+        assertTrue(asked.places.isKept(Place.Puzzle("g1")))
         // The first page never had it, so only the press can have taken it off the list.
         assertEquals(listOf(new), model.games?.games)
     }
@@ -103,7 +106,7 @@ class CrewPageModelTests {
         server.takenOut = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.FORBIDDEN))
         model.ask(looseChange)
         model.confirm(model.question!!)
-        assertEquals(Copy.crews.error.removePuzzle(puzzle = "Loose Change"), said)
+        assertEquals(Copy.crews.error.removePuzzle(puzzle = "Loose Change"), asked.said(Place.Puzzle("g1")))
         assertEquals(listOf("g1"), model.games?.games?.map { it.face.gameId })
     }
 
@@ -201,7 +204,7 @@ class CrewPageModelTests {
         server.changed = offline
         model.setInvitations(on = false)
         assertTrue(model.invitationsAreOn)
-        assertEquals(Copy.common.errors.network, said)
+        assertEquals(Copy.common.errors.network, asked.said(Place.Invitations("sun")))
     }
 
     @Test
@@ -273,7 +276,12 @@ class CrewPageModelTests {
         val model = open(Sample.crew())
         server.started = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.GAME_ENDED, how = "closed"))
         assertNull(model.enter(Sample.on(startedBy = "theo")))
-        assertEquals(Copy.crews.error.puzzleClosed, said)
+        assertEquals(Copy.crews.error.puzzleClosed, said, "it is not on the page any more, so the heading says it")
+        assertNull(asked.said(Place.Puzzle("g")))
+        // One that is still there says it itself.
+        val on = open(Sample.crew(on = listOf(Sample.on(startedBy = "theo"))))
+        assertNull(on.enter(Sample.on(startedBy = "theo")))
+        assertEquals(Copy.crews.error.puzzleClosed, asked.said(Place.Puzzle("g")))
     }
 
     @Test
@@ -288,7 +296,7 @@ class CrewPageModelTests {
         assertEquals(CrewDestination.Room("g"), model.enter(Sample.making()))
         server.making = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.SLOP_OVER, how = "neverMade"))
         assertNull(model.enter(Sample.making()))
-        assertEquals(Copy.crews.error.neverMade, said)
+        assertEquals(Copy.crews.error.neverMade, asked.said(Place.Making("w")))
     }
 
     @Test

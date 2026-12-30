@@ -38,12 +38,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.ui.ShareRowItem
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
+import crossy.ui.inplace.PlaceButton
 import crossy.ui.readerWithin
 import crossy.ui.toColor
 
@@ -110,9 +112,10 @@ private fun InviteRow(row: CrewInviteRow, model: CrewInviteModel) {
     }
     val undoes: @Composable () -> Unit = {
         if (isHeld || row.stands == CrewInviteRow.Stands.SENDING) {
-            CrewOtherButton(Copy.crews.said.undo, Modifier.focusRequester(undo), isWide = false, enabled = isHeld) {
+            // In the row's own words and size.
+            PlaceButton(Copy.crews.said.undo, TextStyle(fontSize = 17.sp, lineHeight = 22.sp), Modifier.focusRequester(undo), enabled = isHeld) {
                 // The second of two quick taps on the row is not Undo.
-                if (SystemClock.uptimeMillis() - pressedAt < doubleTap) return@CrewOtherButton
+                if (SystemClock.uptimeMillis() - pressedAt < doubleTap) return@PlaceButton
                 isFollowed = hasFocus
                 model.undo()
             }
@@ -122,7 +125,7 @@ private fun InviteRow(row: CrewInviteRow, model: CrewInviteModel) {
         Column(holds) {
             words(Modifier.fillMaxWidth())
             // Under the words, which start past the picture.
-            Box(Modifier.padding(start = 60.dp, bottom = 8.dp)) { undoes() }
+            Box(Modifier.padding(start = 46.dp, bottom = 8.dp)) { undoes() }
         }
     } else {
         Row(holds, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

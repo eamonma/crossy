@@ -57,10 +57,12 @@ import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
 import crossy.ui.CrossyTheme
 import crossy.ui.GridGround
+import crossy.ui.RoomNoticeModel
 import crossy.ui.ShareSheet
 import crossy.ui.ShareSheetLink
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import crossy.ui.inplace.Place
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -114,7 +116,7 @@ class CrewInviteRowsTests {
         server.room = CrewsAnswer.Got(CrewRoom(room, isOver = false))
         crews = CrewsModel(server, scope)
         val people = listOf("maya", "theo").map { RoomPerson(it, if (it == host) Role.HOST else Role.SOLVER) }
-        model = CrewInviteModel(crews, CrewPuzzle("g", "Tuesday Mini"), room, scope, { people }, { false }, {})
+        model = CrewInviteModel(crews, CrewPuzzle("g", "Tuesday Mini"), room, scope, { people }, { false }, RoomNoticeModel(crews.places, "g"))
         scenario = ActivityScenario.launch(ComponentActivity::class.java)
         scenario!!.onActivity { activity ->
             crews.account("maya", listOf("crews"))
@@ -283,14 +285,16 @@ class CrewInviteRowsTests {
     // MARK: In the room
 
     private var isInRoom by mutableStateOf(true)
-    private val said = ArrayList<String>()
+
+    /** What the room says in its clue bar. */
+    private val said: List<String> get() = listOfNotNull(crews.said(Place.Room("g")))
 
     /** The room with its share sheet closed, one press on its way. */
     private fun press(store: GameStore) {
         server.invited = CrewsAnswer.Got(PuzzleIn.InCrew(RoomCrew(sun.brief, canRemovePuzzle = true)))
         show {
             val finish = remember { CrewFinishRoom(crews, "g", "Tuesday Mini", CrewRoom(isOver = false), onNext = {}, onCrew = {}) }
-            if (isInRoom) model = rememberCrewInvite(finish, store, PUZZLE, isOut = { false }) { said += it }!!
+            if (isInRoom) model = rememberCrewInvite(finish, store, PUZZLE, isOut = { false }, remember { RoomNoticeModel(crews.places, "g") })!!
         }
         scenario!!.onActivity { model.invite(sun.brief) }
         compose.waitForIdle()
@@ -327,7 +331,7 @@ class CrewInviteRowsTests {
         isInRoom = false
         compose.waitForIdle()
         assertEquals(listOf("invite g sun"), server.calls("invite"))
-        assertEquals(words.invited(crew = "Sunday crew"), crews.message?.text)
+        assertEquals(words.invited(crew = "Sunday crew"), crews.said())
         assertEquals(emptyList<String>(), said)
     }
 
@@ -349,7 +353,7 @@ class CrewInviteRowsTests {
         val store = store(sync = false)
         show {
             val finish = remember { CrewFinishRoom(crews, "g", "Tuesday Mini", CrewRoom(isOver = false), onNext = {}, onCrew = {}) }
-            CrewInviteRows(rememberCrewInvite(finish, store, PUZZLE, isOut = { false }) {}!!)
+            CrewInviteRows(rememberCrewInvite(finish, store, PUZZLE, isOut = { false }, remember { RoomNoticeModel(crews.places, "g") })!!)
         }
         compose.onNodeWithText(words.action(crew = "Sunday crew")).assertDoesNotExist()
     }

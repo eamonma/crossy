@@ -16,6 +16,8 @@ import crossy.ui.ArrivalFailure
 import crossy.ui.RosterMember
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewWords
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -58,8 +60,9 @@ class AskHomeModel(
     /** Into a room, on a clue. */
     var onOpen: (String, ClueName) -> Unit = { _, _ -> }
 
-    /** One line over the page, for a press that came to nothing. */
-    var say: (String) -> Unit = {}
+    /** Where what a press came to is said: on the note itself. Somebody who pressed a notification pressed nothing on
+     *  the page, and is told in its heading. */
+    val places: Places get() = dismissals.places
 
     /** The rooms something waits in, each time they are read: a notification of any other is out of date. */
     var onRead: (Set<String>) -> Unit = {}
@@ -110,7 +113,6 @@ class AskHomeModel(
     fun stand(isHome: Boolean) {
         if (isHome == this.isHome) return
         this.isHome = isHome
-        if (!isHome) dismissals.send()
         look()
     }
 
@@ -172,8 +174,9 @@ class AskHomeModel(
 
     // MARK: Dismissing (A26)
 
-    /** Done with everything that waits in a room, answered or not. */
-    fun dismiss(room: AskedRoom) = dismissals.dismiss(room.asks, room.face.gameId)
+    /** Done with everything that waits in a room, answered or not. Several notes have an Undo each, wherever the person
+     *  goes meanwhile. */
+    fun dismiss(room: AskedRoom) = dismissals.dismiss(room.asks, room.face.gameId, Place.Note(room.face.gameId), leavesRoom = true)
 
     /** What was read is drawn, unless that would move the page under a finger. */
     private fun settle() {
@@ -195,11 +198,13 @@ class AskHomeModel(
 
     /** A card's line, on its newest clue. */
     suspend fun press(room: AskedRoom) {
-        open(room.face.gameId, room.asks.firstOrNull()?.clue ?: return)
+        open(room.face.gameId, room.asks.firstOrNull()?.clue ?: return, Place.Note(room.face.gameId))
     }
 
-    /** Pressing a notification, or a card. The same for somebody with a seat and somebody without one. */
-    suspend fun open(gameId: String, clue: ClueName) {
+    /** Pressing a notification. The same for somebody with a seat and somebody without one. */
+    suspend fun open(gameId: String, clue: ClueName) = open(gameId, clue, Place.Heading)
+
+    private suspend fun open(gameId: String, clue: ClueName, pressed: Place) {
         if (gameId in busy) return
         busy = busy + gameId
         val failure = try {
@@ -207,17 +212,17 @@ class AskHomeModel(
         } finally {
             busy = busy - gameId
         }
-        if (failure == null) onOpen(gameId, clue) else say(AskWords.whyNotIn(failure))
+        if (failure == null) onOpen(gameId, clue) else places.post(AskWords.whyNotIn(failure), pressed, isFailure = true)
         read()
     }
 
     // MARK: Mute (A21)
 
     suspend fun mute(muted: Boolean, gameId: String) {
-        if (!port.mute(muted, gameId)) return say(Copy.common.errors.network)
+        if (!port.mute(muted, gameId)) return places.post(Copy.common.errors.network, Place.Note(gameId), isFailure = true)
         wasMuted(muted, gameId)
         onMuted(gameId, muted)
-        if (muted) say(Copy.asking.mute.muted)
+        if (muted) places.post(Copy.asking.mute.muted, Place.Note(gameId))
     }
 
     /** Muted in the room itself, or from its notification. */

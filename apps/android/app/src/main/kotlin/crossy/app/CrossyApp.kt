@@ -122,7 +122,6 @@ import crossy.ui.ScreensCall
 import crossy.ui.ScreensModel
 import crossy.ui.ScreensPort
 import crossy.protocol.ScreenSeatView
-import crossy.ui.HeldInviteBar
 import crossy.ui.KickedExit
 import crossy.ui.LegalPage
 import crossy.ui.ReactionSetEditorModel
@@ -134,6 +133,9 @@ import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
 import crossy.ui.RosterAvatars
+import crossy.ui.inplace.HeldInviteSays
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
 import crossy.ui.rememberSolveHapticPlayer
 import crossy.ui.roomName
 import crossy.ui.RoomShelfCounts
@@ -161,7 +163,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import crossy.ui.asks.LocalAskDismissals
 import crossy.ui.crews.CrewBanner
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewDestination
@@ -169,7 +170,6 @@ import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.CrewRoom
 import crossy.ui.crews.CrewLinkSheet
 import crossy.ui.crews.CrewLinkSignIn
-import crossy.ui.crews.CrewSaidBars
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.LocalCrewAvatars
@@ -275,7 +275,7 @@ internal sealed interface Screen {
     data class SlopWait(val roomId: String, val from: Screen = Shell) : Screen
 }
 
-/** How long the bar for a held invite stands, before the reader's own accessibility timeout lengthens it. */
+/** How long the message that an invite waits stands, before the reader's own accessibility timeout lengthens it. */
 private const val INVITE_SAID_MS = 10_000L
 
 /** Slop's pages and a crew's floor are painted to the edges, and read the insets of the system bars themselves. */
@@ -360,7 +360,6 @@ fun CrossyApp(
     var tab by remember { mutableStateOf(ShellTab.ROOMS) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val reader = LocalAccessibilityManager.current
     // The caller's personal reaction set (Wave 8.5; D25), held at the shell root so it survives across
     // screens: seeded from GET /me at arrival (null = the default five), updated when Settings saves,
     // and threaded to the room's send fan. Held here rather than in the room so a Settings edit is
@@ -395,7 +394,7 @@ fun CrossyApp(
     val plan = rememberPlanModel(session)
     val slop = rememberSlopModel(session, plan)
     val account = remember(crews, plan, slop) { AccountModels(crews, plan, slop) }
-    val asks = rememberAsksInApp(session, phone.notifications, isHome = standsOn == CrewsScreen.Home, isSignedIn = me != null)
+    val asks = rememberAsksInApp(session, phone.notifications, crews.places, isHome = standsOn == CrewsScreen.Home, isSignedIn = me != null)
     // Who is signed in, and so whose crews these are, or nobody.
     fun signedInAs(next: MeResponse?) {
         me = next
@@ -450,12 +449,11 @@ fun CrossyApp(
     // The invite (iOS honorPendingInvite): held until signed-in AND arrived (the Shell is the
     // arrived home), then it opens the Join flow prefilled so the code is one tap from joining.
     // Gating on the Shell keeps it from disrupting an active room, a create flow, or the
-    // sign-in/onboarding gates; it waits and honors the moment home is reached. Meanwhile a bar says it
-    // waits, and leads there.
-    var saidInvite by remember { mutableStateOf<PendingInvite?>(null) }
+    // sign-in/onboarding gates; it waits and honors the moment home is reached. Meanwhile the page they are
+    // on says it waits (Place.HeldInvite), and leads there.
     LaunchedEffect(pendingLinks) {
         snapshotFlow { pendingLinks.invite?.let { it to InvitePlace.of(it.code, screen) } }.collectLatest { held ->
-            saidInvite = null
+            crews.places.withdraw(Place.HeldInvite)
             val (invite, place) = held ?: return@collectLatest
             when (place) {
                 InvitePlace.OPENS -> {
@@ -463,11 +461,7 @@ fun CrossyApp(
                     joinPrefill = invite.code
                 }
                 InvitePlace.HERE -> pendingLinks.consumeInvite(invite)
-                InvitePlace.SAID -> {
-                    saidInvite = invite
-                    delay(reader?.calculateRecommendedTimeoutMillis(INVITE_SAID_MS, containsText = true, containsControls = true) ?: INVITE_SAID_MS)
-                    saidInvite = null
-                }
+                InvitePlace.SAID -> crews.places.lead(Copy.join.held, Copy.join.title, Place.HeldInvite, INVITE_SAID_MS) { screen = Screen.Shell }
                 InvitePlace.WAITS -> Unit
             }
         }
@@ -539,7 +533,7 @@ fun CrossyApp(
                 .onSuccess { openRoom(it, known, from = from, arrival = arrival, askedAbout = askedAbout) }
                 .onFailure {
                     from.floor?.comeBack()
-                    if (it !is CancellationException) crews.say(it.arrivalFailure().sentence)
+                    if (it !is CancellationException) crews.say(it.arrivalFailure().sentence, isFailure = true)
                 }
         }
     }
@@ -599,7 +593,6 @@ fun CrossyApp(
                 joinPrefill = null
                 openGame(gameId, arrival = null, askedAbout = clue)
             },
-            say = { crews.say(it) },
         )
     }
 
@@ -813,7 +806,7 @@ fun CrossyApp(
                         },
                     )
 
-                    is Screen.Room -> CompositionLocalProvider(LocalAskDismissals provides asks.dismissals) { RoomHost(
+                    is Screen.Room -> RoomHost(
                         session = session,
                         factory = factory,
                         puzzle = s.puzzle,
@@ -841,19 +834,15 @@ fun CrossyApp(
                         isGuest = me?.isAnonymous == true,
                         askedAbout = s.askedAbout,
                         onExit = { screen = s.from },
-                        onHeldInvite = if (saidInvite == null) null else ({ screen = Screen.Shell }),
-                    ) }
+                        places = crews.places,
+                    )
                 }
             }
         }
-        // Under a page's bar, clear of the keys. A room draws its own.
-        AnimatedVisibility(
-            visible = saidInvite != null && screen !is Screen.Room,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp),
-        ) { HeldInviteBar(onJoin = { screen = Screen.Shell }) }
-        AskUndoOverPages(asks.dismissals, isRoom = screen is Screen.Room)
+        // Under the bar of a page that has no heading of its own.
+        if (screen is Screen.Settings || screen == Screen.Create || screen is Screen.SlopAsk || screen is Screen.SlopWait) {
+            HeldInviteSays(crews.places, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp))
+        }
         notificationAsk?.let { reason ->
             fun answered() {
                 notificationAsk = null
@@ -975,7 +964,7 @@ private fun SignedInShell(
 }
 
 /** The shell's own parts round a tab's page: the tab bar with how many invitations wait, the banner over
- *  it, what a press on an invitation came to, and the plan's card over the page where [planStands]. Internal
+ *  it, and the plan's card over the page where [planStands]. Internal
  *  so the crews lab stands in the real one. */
 @Composable
 internal fun ShellFrame(
@@ -1013,9 +1002,6 @@ internal fun ShellFrame(
                     }
                 }
             }
-        },
-        snackbarHost = {
-            CrewSaidBars(crews)
         },
     ) { inner ->
         // A quiet crossfade between tabs (chrome, not choreography): the tab bar holds still while the
@@ -1451,6 +1437,7 @@ private fun PuzzlesHost(
 
     PuzzlesScreen(
         puzzles = puzzles,
+        places = crews.model.places,
         ground = ground,
         isLoading = loading,
         isRefreshing = refreshing,
@@ -1864,7 +1851,9 @@ private fun RoomHost(
     isGuest: Boolean,
     askedAbout: ClueName?,
     onExit: () -> Unit,
-    onHeldInvite: (() -> Unit)?,
+    /** Where what a press came to is said. The app's, so that what this room said is there when the person comes back to it
+     *  within its time. */
+    places: Places,
 ) {
     val scope = rememberCoroutineScope()
     // The person's typing-advance prefs (personal-settings slice 1): the same persisted store Settings
@@ -1908,9 +1897,9 @@ private fun RoomHost(
     // room bar counts it down while reconnecting; a stale value after the socket returns live is never
     // rendered (the chip gates on sync), so no clear step is needed (DESIGN.md §8).
     var reconnectRetryAt by remember(puzzle) { mutableStateOf<Long?>(null) }
-    // The room's notice (RoomNotice): what End game, remove and the share card say when they fail after
+    // What the room says of itself (RoomNotice): what End game, remove and the share card say when they fail after
     // their sheet or button is gone, and the Copy link confirmation below Android 13. RoomScreen shows it.
-    val notices = remember(puzzle) { RoomNoticeModel(scope) }
+    val notices = remember(puzzle, places) { RoomNoticeModel(places, gameId.orEmpty()) }
     // Making the crew for this game put the last puzzle in it, and New game has gone.
     val lastPuzzle = remember(gameId) { crewFinish?.crews?.takeRoomLine() }
     LaunchedEffect(notices, lastPuzzle) {
@@ -1927,7 +1916,7 @@ private fun RoomHost(
             .distinctUntilChanged()
     }.collectAsState(initial = null)
     // Inviting a crew while the puzzle is being solved (PROTOCOL.md §12d), from the share sheet.
-    val crewInvite = rememberCrewInvite(crewFinish, store, puzzle, isOut = { kicked || refused != null }) { notices.post(RoomNotice.ofCrews(it)) }
+    val crewInvite = rememberCrewInvite(crewFinish, store, puzzle, isOut = { kicked || refused != null }, notices)
     // The room's crew as it is now, for the finish and for a change of colour.
     val crewNow = if (crewInvite == null) crew else crewInvite.crew?.brief
     // The room's TVs and Show on a TV (PROTOCOL.md §12b): the share sheet lists them with
@@ -2069,7 +2058,6 @@ private fun RoomHost(
             supportsRoomCheck = wsUrl != null,
             endgame = endgame,
             notices = notices,
-            onHeldInvite = onHeldInvite,
             // The host's end-game (POST /games/{id}/abandon, PROTOCOL.md §12; mirrors RealRoom.endGame):
             // the server settles the terminal state and the `gameAbandoned` event reaches the store over
             // the live socket, so the room freezes through the same path a peer's abandon would.

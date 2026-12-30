@@ -19,6 +19,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -102,6 +103,13 @@ import crossy.store.endgame.Reveal
 import crossy.store.endgame.RoomOpening
 import crossy.store.endgame.endgameData
 import crossy.store.endgame.picksOnly
+import crossy.ui.asks.width
+import crossy.ui.inplace.ClueBarSays
+import crossy.ui.inplace.ClueBarState
+import crossy.ui.inplace.Place
+import crossy.ui.inplace.Places
+import crossy.ui.inplace.RoomSays
+import crossy.ui.inplace.Says
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -137,8 +145,6 @@ import crossy.ui.asks.AskMenuView
 import crossy.ui.asks.AskPeople
 import crossy.ui.asks.AskRoomModel
 import crossy.ui.asks.AskTile
-import crossy.ui.asks.LocalAskDismissals
-import crossy.ui.asks.CalledLine
 import crossy.ui.asks.isFilledIn
 import crossy.ui.asks.label
 import crossy.ui.asks.named
@@ -234,13 +240,10 @@ fun RoomScreen(
     // The endgame's two reads (design/post-game/ENDGAME.md; Wave 18.6). With none (the demo room,
     // previews) a finished room stands at rest.
     endgame: EndgameHost = EndgameHost.NONE,
-    // The room's notice (RoomNotice): the line a host action that failed after its sheet closed says,
-    // and the Copy link confirmation, posted by the composition root, and the call's own lines, posted
-    // here. Shown under the room bar in the status capsule and read out by TalkBack. Null (previews)
-    // leaves only the room's own.
+    // What the room says of itself (RoomNotice): the line a host action that failed after its sheet closed
+    // says, and the Copy link confirmation, posted by the composition root, and the call's own lines,
+    // posted here. In the clue bar. Null (previews) leaves only the room's own.
     notices: RoomNoticeModel? = null,
-    // An invite to another room waits, and is being said to: the way to it (HeldInviteBar).
-    onHeldInvite: (() -> Unit)? = null,
     gameId: String? = null,
     // The flare's clock in seconds (design/solve/FLARE.md): the call's hold and rest, the marks' five
     // seconds, the duck and the way back all read it. The monotonic clock on a device; a test or a
@@ -420,22 +423,17 @@ fun RoomScreen(
     // are CheckVoteBenchModel's; only the posting lives here.
     val hostView = LocalView.current
     fun announceVote(line: String?) { line?.let { hostView.announceForAccessibility(it) } }
-    // The room's notice (RoomNotice): each post is read out through the same polite announcer, once,
-    // and the capsule under the bar holds its line until the model takes it down. The last line stays
-    // in hand so the capsule's fade-out still reads it.
+    // What the room has to say, each read out once as it is posted (inplace/Places.kt), and who has the clue bar's
+    // words.
     val noticeScope = rememberCoroutineScope()
-    val roomNotices = remember(puzzle, notices) { notices ?: RoomNoticeModel(noticeScope) }
-    val notice = roomNotices.current.collectAsStateWithLifecycle().value
-    var noticeLine by remember(puzzle) { mutableStateOf("") }
-    var lastNotice by remember(puzzle) { mutableStateOf<RoomNotice?>(null) }
-    LaunchedEffect(notice) {
-        notice?.let {
-            noticeLine = it.notice.text
-            lastNotice = it.notice
-            announceVote(it.notice.text)
-        }
+    val roomNotices = remember(puzzle, notices) { notices ?: RoomNoticeModel(Places(noticeScope, announce = ::announceVote), gameId.orEmpty()) }
+    val clueBar = remember(puzzle) { ClueBarState() }
+    // The person went on with the puzzle, and has the clue.
+    fun goOnFromMessage() {
+        val (place, said) = roomNotices.places.heading(roomNotices.gameId) ?: return
+        if (clueBar.goOn(said)) roomNotices.places.finish(place)
     }
-    // The room bar's height in px, so the notice sits just under it (RoomBar opens the column).
+    // The room bar's height in px, so what lies under it sits just there (RoomBar opens the column).
     var roomBarHeight by remember { mutableIntStateOf(0) }
     // A disconnect/resync heals the vote wholesale via snapshot with no puzzleChecked event, so a
     // pending reveal armed at a passing close would strand and replay full vote chrome on a LATER solo
@@ -964,6 +962,7 @@ fun RoomScreen(
     // both take): the rebus entry, pencil, and every cursor rule through InputActions. False hands the
     // key back.
     fun performKey(action: HardwareKeyAction): Boolean {
+        goOnFromMessage()
         asks?.act()
         val step = SolveKeys.perform(action, env(), keyMode()) { values[it] }
         applyStep(step)
@@ -979,6 +978,7 @@ fun RoomScreen(
     // switches the axis exactly as a tap on the current square does, and pencil toggles the mode (D33).
     // A clue step and the direction bar are moves, so an open rebus entry writes first (R13).
     fun onVerb(verb: VerbKey) {
+        goOnFromMessage()
         stepping.close()
         asks?.act()
         when (verb) {
@@ -1315,9 +1315,6 @@ fun RoomScreen(
         if (ongoing) asks?.book?.marks(askClues, filled, members).orEmpty() else emptyMap()
     }
 
-    val dismissals = LocalAskDismissals.current
-    val barEnds = with(LocalDensity.current) { roomBarHeight.toDp() }
-    if (dismissals != null && roomBarHeight > 0) SideEffect { dismissals.under = barEnds }
     // The line goes with its ask (A25).
     if (asks != null) LaunchedEffect(asks, askMarks) { asks.keepLine(askMarks) }
 
@@ -1898,13 +1895,14 @@ fun RoomScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                 }
+                val askedSmall = asks?.line?.takeIf { ongoing && !it.isWhole && shownFlare == null && pickedMember == null && !clueBar.isSaying }
                 if (!bare) ClueSlot(
                     layout = solveLayout,
                     clue = activeClue,
                     ground = ground,
                     maxClueNumber = maxClueNumber,
                     modifier = Modifier.layoutFrame(solveLayout.clueSlot).graphicsLayer { alpha = arrival.value }
-                        .then(if (pickedMember != null) Modifier.clearAndSetSemantics {} else Modifier),
+                        .then(if (pickedMember != null || clueBar.isSaying) Modifier.clearAndSetSemantics {} else Modifier),
                     // The clue keeps its slot while a rebus entry composes (R8); Rebus is an action on it (R27).
                     accessibilityActions = rebusActions + askActions,
                     acrossRows = ClueBrowser.marked(acrossRows, askMarks),
@@ -1921,9 +1919,13 @@ fun RoomScreen(
                     },
                     onDismissAsk = { row -> askClues.at(row.firstCell, row.isAcross)?.let { asks?.dismiss(it.named) } },
                     // It keeps its end of the bar while the list is up, so that the clue's words stay where they are.
-                    asked = asks?.line?.takeIf { ongoing && !it.isWhole && shownFlare == null && pickedMember == null }?.let { line ->
-                        line.showing?.let { AskTile(it, line.more, asks::openLine) }
+                    asked = askedSmall?.let { line ->
+                        line.showing?.let { AskTile(it, line.more, asks!!::openLine) }
                     },
+                    isSaying = clueBar.isSaying,
+                    small = clueBar.tile,
+                    places = roomNotices.places,
+                    gameId = roomNotices.gameId,
                 )
                 // A menu asked for by name opens from the clue slot.
                 Box(Modifier.layoutFrame(solveLayout.clueSlot)) {
@@ -1944,6 +1946,17 @@ fun RoomScreen(
                         joinIn = if (isSelf && person.isSpectator) onJoinIn else null,
                     )
                 }
+                // What the room has to say, in the bar. Whoever is pressed round the board has the words before it.
+                LaunchedEffect(pickedMember != null) { if (pickedMember != null) goOnFromMessage() }
+                val isAside = pickedMember != null && clueBar.isSmall
+                if (!bare) ClueBarSays(
+                    roomNotices.places, roomNotices.gameId, clueBar, solveLayout.slotType, ground, avatars,
+                    end = askedSmall?.showing?.let { AskTile(it, askedSmall.more) {}.width(solveLayout.slotType) + AskTile.GAP } ?: 0.dp,
+                    onAsk = { person, called -> asks?.let { relayScope.launch { it.ask(person, called.clue.named) } } },
+                    modifier = Modifier.layoutFrame(solveLayout.clueSlot).then(if (isAside) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier)
+                        // Read right after the clue.
+                        .semantics { isTraversalGroup = true; traversalIndex = 1f },
+                )
                 // The instrument: the letter rows (or what stands in their frame) and the verb row, one
                 // object that rises together. A terminal status or a seat change crossfades the letter
                 // rows' frame while the reaction key stands.
@@ -1980,7 +1993,7 @@ fun RoomScreen(
                                 // The spectator edge (iOS watchingZone): the Watching line and Join in stand in
                                 // the letter rows' frame.
                                 DeckState.WATCHING -> Box(Modifier.layoutFrame(solveLayout.letterDeck), contentAlignment = Alignment.Center) {
-                                    WatchingZone(ground, onJoinIn)
+                                    WatchingZone(ground, roomNotices, onJoinIn)
                                 }
                                 // A host-ended room's one quiet line where the letters stood.
                                 DeckState.ENDED -> Box(Modifier.layoutFrame(solveLayout.letterDeck), contentAlignment = Alignment.Center) {
@@ -2057,36 +2070,11 @@ fun RoomScreen(
               modifier = Modifier.matchParentSize(),
           )
       }
-      // The room's notice (RoomNotice; twin of iOS RoomNoticeLayer): the status capsule just under the
-      // room bar, where the action that failed came from, fading in and out. It takes no touch, so the
-      // board beneath stays live; TalkBack hears the line through the announcer above. A held invite
-      // stands over it, since the invite has a button and must not move under a finger.
-      Column(
-          modifier = Modifier
-              .align(Alignment.TopCenter)
-              .padding(top = with(LocalDensity.current) { roomBarHeight.toDp() }),
-          horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-          AnimatedVisibility(visible = onHeldInvite != null, enter = fadeIn(), exit = fadeOut()) {
-              HeldInviteBar(onJoin = { onHeldInvite?.invoke() })
-          }
-          AnimatedVisibility(
-              visible = notice != null,
-              enter = fadeIn(),
-              exit = fadeOut(),
-              modifier = Modifier.padding(top = 8.dp).padding(horizontal = 24.dp),
-          ) {
-              val called = (notice?.notice ?: lastNotice)?.called
-              if (called == null) {
-                  CheckVoteStatusCapsule(text = notice?.notice?.text ?: noticeLine, ground = ground)
-              } else {
-                  CalledLine(noticeLine, called, ground, avatars, onHeld = roomNotices::hold, onAsk = { person ->
-                      roomNotices.dismiss()
-                      asks?.let { relayScope.launch { it.ask(person, called.clue.named) } }
-                  })
-              }
-          }
-      }
+      // A finished room, and one nobody has said is not, have no clue bar: what the room has to say is on paper under the
+      // room's own bar.
+      if (finished || bare) RoomSays(
+          roomNotices, Modifier.align(Alignment.TopCenter).padding(top = with(LocalDensity.current) { roomBarHeight.toDp() }),
+      )
       // After the back chevron and the count beside it, so the way out of the room never leaves.
       val waiting = LocalCrewsWaiting.current
       val lineStart = FLARE_LINE_START.dp + if (waiting == 0) 0.dp else with(LocalDensity.current) { 10.sp.toDp() * "$waiting".length }
@@ -2206,7 +2194,7 @@ private const val FLARE_LINE_START: Float = 12f + 28f + 6f
  *  (changeRole spectator -> solver, the only server-supported transition, PROTOCOL.md §12); the words
  *  are plain (ID-5). Sits where the deck would, so the room's shape holds when the seat changes. */
 @Composable
-private fun WatchingZone(ground: GridGround, onJoinIn: () -> Unit) {
+private fun WatchingZone(ground: GridGround, notices: RoomNoticeModel, onJoinIn: () -> Unit) {
     val tokens = ground.tokens
     Column(
         modifier = Modifier
@@ -2223,7 +2211,7 @@ private fun WatchingZone(ground: GridGround, onJoinIn: () -> Unit) {
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
         )
-        Surface(
+        Says(notices.places, Place.JoinIn(notices.gameId), Modifier.fillMaxWidth()) { Surface(
             color = tokens.cell.toColor(),
             contentColor = tokens.ink.toColor(),
             shape = RoundedCornerShape(23.dp),
@@ -2239,7 +2227,7 @@ private fun WatchingZone(ground: GridGround, onJoinIn: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
             )
-        }
+        } }
     }
 }
 
