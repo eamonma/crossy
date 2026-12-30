@@ -31,6 +31,17 @@ describe("what differs between a version and the puzzle", () => {
     expect(differences(BASE, now)).toEqual(none);
   });
 
+  it("a black square that was a suggestion and is not now", () => {
+    const then = run(drawn(["...", "...", "..."]), {
+      type: "suggest",
+      squares: [],
+      values: [],
+      blocks: [4],
+    });
+    const now = run(then, { type: "accept", squares: [4] });
+    expect([...differences(then, now).squares]).toEqual([4]);
+  });
+
   it("the squares: letters, black squares and marks, where the version has them", () => {
     const now = run(
       BASE,

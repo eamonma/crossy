@@ -33,7 +33,10 @@ export interface SquareChange {
 
 export class BuildStory {
   size = 0;
+  /** Those it was to find places for. */
   themeEntries: readonly string[] = [];
+  /** Black squares that were there before it. */
+  fixedBlack: readonly number[] = [];
   readonly arrangements: Arrangement[] = [];
   /** The arrangement whose grid was filled. */
   chosen: Arrangement | null = null;
@@ -53,6 +56,7 @@ export class BuildStory {
       this.player = new BuildTracePlayer(chunk.open);
       this.size = chunk.open.size;
       this.themeEntries = chunk.open.themeEntries;
+      this.fixedBlack = this.black();
       this.lastAdded = new Int32Array(this.size ** 2).fill(-1);
       // With no theme entries to place, the first try is under way already.
       if (this.themeEntries.length === 0) this.begin({ chunk: 0, at: 0 });

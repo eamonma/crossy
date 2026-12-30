@@ -24,17 +24,29 @@ const { fill } = Copy.studioWords;
 
 type Working = Extract<RunState, { status: "working" }>;
 
+/** Every theme entry was in the grid already, so none is being placed. */
+export function placesNone({ trace }: Pick<EndedRun, "trace">): boolean {
+  const open = trace.chunks[0]?.open;
+  return (
+    open !== undefined &&
+    "themeEntries" in open &&
+    open.themeEntries.length === 0
+  );
+}
+
 /** What a run is doing, and how far it is. Told by the run, not by the step the maker is in. */
-export function workingWords({ kind, progress }: Working): {
+export function workingWords(run: Working): {
   readonly label: string;
   readonly more: string;
 } {
-  const { filled, entries, arrangements } = progress;
-  if (kind === "build")
-    return {
-      label: bar.placing,
-      more: arrangements > 0 ? bar.tried({ count: arrangements }) : "",
-    };
+  const { filled, entries, arrangements } = run.progress;
+  if (run.kind === "build")
+    return placesNone(run)
+      ? { label: Copy.studioFill.build.progress, more: "" }
+      : {
+          label: bar.placing,
+          more: arrangements > 0 ? bar.tried({ count: arrangements }) : "",
+        };
   const { label, count } = Copy.studioFill.progress;
   return { label, more: entries > 0 ? count({ filled, entries }) : "" };
 }

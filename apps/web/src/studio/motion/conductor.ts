@@ -9,6 +9,7 @@ import type {
   RunState,
   StudioStore,
 } from "../contracts";
+import { suggestedIn } from "@crossy/studio-desk";
 import { FirstSearch } from "./firstSearch";
 import type { Stage } from "./firstSearch";
 import { Following } from "./following";
@@ -116,13 +117,13 @@ export function createConductor(deps: ConductorDeps): Conductor {
   };
 
   const ownLetters = (run: Working): ReadonlyMap<number, string> => {
-    const { letters, suggested } = studio.read().view.slices;
-    const area = run.squares === null ? null : new Set(run.squares);
-    return new Map(
-      [...letters].filter(
-        ([q]) => !suggested.has(q) || (area !== null && !area.has(q)),
-      ),
-    );
+    const state = studio.read();
+    const { letters, suggested } = state.view.slices;
+    const free =
+      run.kind === "build"
+        ? suggested
+        : suggestedIn(state, run.squares ?? undefined);
+    return new Map([...letters].filter(([q]) => !free.has(q)));
   };
 
   const first = (run: Working): Showing => {
@@ -151,7 +152,7 @@ export function createConductor(deps: ConductorDeps): Conductor {
     const { shape } = studio.read().view.slices;
     const drawing =
       run.kind === "build"
-        ? new FirstSearch(shape, "build", run.trace)
+        ? new FirstSearch(shape, "build", run.trace, own)
         : new Following(shape, run.trace, own, heat);
     return {
       show: "live",
@@ -201,11 +202,12 @@ export function createConductor(deps: ConductorDeps): Conductor {
     const run = session.run.read();
     if (run.status !== "ended" || !run.replayable || !run.placed || run.stale)
       return;
-    const { shape } = studio.read().view.slices;
+    const { shape, themeSquares } = studio.read().view.slices;
     const played = new Replay(
       new Run(shape, run.trace, {
-        // A grid that was made has none of the maker's own letters under it.
-        ...(run.kind === "fill" && { own, area: run.squares }),
+        own,
+        area: run.squares,
+        theme: [...themeSquares].filter((q) => own.has(q)),
       }),
       { ask: session.explainStep, still: deps.still() },
     );

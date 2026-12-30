@@ -58,7 +58,11 @@ export class StepLog {
         build.arrangements[i - 1] ?? null,
         build.arrangements[i]!,
       );
-    if (i < ways + found) return i === ways ? words.works : words.blackSquares;
+    if (i < ways + found) {
+      if (build.themeEntries.length === 0)
+        return i === ways ? words.patternWorks : words.squaresGoIn;
+      return i === ways ? words.works : words.blackSquares;
+    }
     return sayStep(this.fill, this.told[i - ways - found]!) ?? "";
   }
 

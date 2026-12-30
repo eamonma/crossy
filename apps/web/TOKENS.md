@@ -228,6 +228,10 @@ board:
     # entry is green because the board's warm step is the cursor's alone.
     cell-theme: ["#d6efdd", "#2f4b43"] # a square of a theme entry
     cell-shaded: [sand-4, "#434a55"] # a square the maker shaded
+    # A black square that is a suggestion, drawn smaller than its square. By day it is the gray of a
+    # suggested letter. By night that gray is a light in a dark room, so it is the void of any other
+    # black square and its size alone says it.
+    block-suggested: [letter-pencil, cell-block]
     cell-area: ["#e6defe", "#4a4279"] # a selected area
     cell-error: red-4 # an entry that must be fixed
     area-edge: ["#6e56cf", "#a897f8"]

@@ -30,8 +30,10 @@ export interface AutofillSession {
   /** Fill the grid, or some squares of it. Suggestions there may be replaced; letters the maker put
    * in or accepted are not. Ends the run before it. */
   start(options?: { readonly squares?: readonly number[] }): void;
-  /** Make a whole grid: place the theme entries, choose the black squares, fill the rest. It
-   * replaces everything in the grid. Does nothing when `cannotBuild` gives a reason. */
+  /** Make a whole grid round the letters the maker put in or accepted, which stay as they are: place
+   * the theme entries that are not in the grid yet, choose the black squares, fill the rest.
+   * Suggestions are replaced, and so are black squares that end no theme entry. Does nothing when
+   * `cannotBuild` gives a reason. */
   build(): void;
   /** Why a grid can't be made as things stand, or null when it can. */
   cannotBuild(): CannotBuild | null;
@@ -195,5 +197,7 @@ export type CannotBuild =
   | "notSquare"
   /** Voids or bars are in the grid. */
   | "shape"
+  /** A square the maker filled has more than one letter, or a number. */
+  | "letters"
   /** A theme entry has under three letters, a digit, or more letters than the grid is wide. */
   | "themeEntries";

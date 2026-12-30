@@ -22,6 +22,7 @@ import {
   noGridYet,
   squaresAround,
   squaresToClear,
+  suggestionsIn,
   themeEntriesOf,
 } from "@crossy/studio-desk";
 import { usePreferences, useSession, useStudio } from "../contracts";
@@ -249,7 +250,8 @@ function Foot({
   const view = useStudio(studio, (s) => s.view);
   const editable = useStudio(studio, (s) => s.editable);
   const survey = useSurvey(autofill);
-  const { openSquares, filledSquares, suggestedSquares } = view.numbers;
+  const { openSquares, filledSquares } = view.numbers;
+  const suggestions = suggestionsIn(view.slices);
   const ready = editable && survey !== null && !busy;
   const hardest = survey === null ? null : hardestEntry(survey, view);
   const around =
@@ -284,15 +286,14 @@ function Foot({
       can: hardest !== null,
       run: () => hardest !== null && goToEntry(studio, hardest),
     },
-    accept: suggestedSquares > 0 && {
+    accept: suggestions.length > 0 && {
       name: text.fill.acceptAll,
       can: editable,
-      run: () =>
-        studio.run({ type: "accept", squares: [...view.slices.suggested] }),
+      run: () => studio.run({ type: "accept", squares: suggestions }),
     },
   };
   // Nothing left for autofill to do.
-  if (full && suggestedSquares === 0) return null;
+  if (full && suggestions.length === 0) return null;
   if (form === "phone") {
     // One row, so the words have the room. What does not fit in it is a tap further.
     const first = full ? act.accept : act.fill;

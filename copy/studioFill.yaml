@@ -132,6 +132,43 @@ messages:
     text: "These theme entries fit with {symmetry}."
     args: { symmetry: string }
     note: A symmetry that Build a grid found places for the theme entries in, after the puzzle's own did not work. symmetry is one of studioFill.symmetryName.
+  studioFill.build.around.standsWithSymmetry:
+    text: "No grid with {symmetry} can keep what you put in this grid."
+    args: { symmetry: string }
+    note: Build a grid never changes letters and black squares the person put in or accepted, and every grid around those was tried. symmetry is one of studioFill.symmetryName, never none. studioFill.build.around.clearSome or studioFill.build.around.fitWith follows it.
+  studioFill.build.around.stands:
+    text: No grid can keep what you put in this grid.
+    note: The same for a puzzle with no symmetry. studioFill.build.around.clearSome follows it.
+  studioFill.build.around.clearSome:
+    text: Clear some letters or remove a black square, then build again.
+    note: What to do when what is in the grid leaves no grid. A theme entry that is cleared stays in the list and gets a new place.
+  studioFill.build.around.blackSquaresWithSymmetry:
+    text: "No grid with {symmetry} can keep the black squares you added."
+    args: { symmetry: string }
+    note: Every grid around the person's black squares was tried, with no letters at all. symmetry is one of studioFill.symmetryName, never none. studioFill.build.around.removeBlackSquare or studioFill.build.around.fitWith follows it.
+  studioFill.build.around.blackSquares:
+    text: No grid can keep the black squares you added.
+    note: The same for a puzzle with no symmetry. studioFill.build.around.removeBlackSquare follows it.
+  studioFill.build.around.removeBlackSquare:
+    text: Remove a black square, then build again.
+    note: What to do when the person's black squares leave no grid.
+  studioFill.build.around.entriesWithSymmetry:
+    text: "No grid with {symmetry} can keep what you put in this grid and hold every theme entry."
+    args: { symmetry: string }
+    note: Some theme entries still need a place, and every grid around what is there was tried. symmetry is one of studioFill.symmetryName, never none. studioFill.build.around.removeEntry or studioFill.build.around.fitWith follows it.
+  studioFill.build.around.entries:
+    text: No grid can keep what you put in this grid and hold every theme entry.
+    note: The same for a puzzle with no symmetry. studioFill.build.around.removeEntry follows it.
+  studioFill.build.around.removeEntry:
+    text: Remove a theme entry or clear some letters, then build again.
+    note: What to do when the theme entries and what is in the grid leave no grid together.
+  studioFill.build.around.fitWith:
+    text: "What you put in this grid fits with {symmetry}."
+    args: { symmetry: string }
+    note: A symmetry in which Build a grid found black squares around what is in the grid, after the puzzle's own did not work. symmetry is one of studioFill.symmetryName.
+  studioFill.build.around.ranOutOfTime:
+    text: No grid was found in time that keeps what you put in this grid. Try again, or clear some letters or black squares.
+    note: The time limit passed before a grid was found around what the person put in or accepted, which does not mean that there is none.
 
   studioFill.symmetryName.rotational:
     text: half-turn symmetry

@@ -12,7 +12,6 @@ import { AccessGrid } from "../../grid/AccessGrid";
 import { GridHost } from "../../grid/GridHost";
 import {
   Bars,
-  Blocks,
   Circles,
   Corners,
   CursorSquare,
@@ -47,6 +46,7 @@ import {
   squareNames,
 } from "@crossy/studio-desk";
 import type { StudioIntent } from "@crossy/studio-desk";
+import { BlackSquares } from "./BlackSquares";
 import { studioClaims } from "./claims";
 import { studioGlyphs } from "./glyphs";
 import { Aimed, Losing, Ring, SymmetryPreview } from "./layers";
@@ -266,7 +266,13 @@ export function StudioBoard({
             <Named layer="aimed">
               <Aimed ask={ask} entries={entries} />
             </Named>
-            <Blocks pattern={pattern} />
+            <Named layer="blackSquares">
+              <BlackSquares
+                pattern={pattern}
+                suggested={slices.suggestedBlocks}
+                still={still}
+              />
+            </Named>
             <SymmetryPreview
               slices={slices}
               tool={asked === null ? tool : "select"}

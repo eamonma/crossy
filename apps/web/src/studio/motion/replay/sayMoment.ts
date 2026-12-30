@@ -15,7 +15,9 @@ const GAVE_UP: Record<number, string> = {
 export function sayMoment(run: Run, moment: Moment): string {
   if (moment.at < 0)
     return moment.part === "build"
-      ? replay.emptyGrid
+      ? run.build!.open.pattern === undefined
+        ? replay.emptyGrid
+        : replay.startsWith
       : replay.toFill({
           count: [...run.wanted].filter(
             (slot) => moment.after.counts[slot] !== 1,
@@ -28,16 +30,20 @@ export function sayMoment(run: Run, moment: Moment): string {
 
 /** While steps go by too fast to read: how much has been tried. */
 export const sayFast = ({ part, after }: Moment): string =>
-  part === "build"
-    ? replay.waysTried({ count: after.arrangements })
-    : replay.wordsTried({ count: after.tried });
+  part === "fill"
+    ? replay.wordsTried({ count: after.tried })
+    : after.places.length > 0
+      ? replay.waysTried({ count: after.arrangements })
+      : replay.patternsTried({ count: after.patterns });
 
 function sayBuild(run: Run, at: number): string {
   const { code, entry, added, reason } = run.build!.stepAt(at);
   const word = run.build!.open.themeEntries[entry] ?? "";
   switch (code) {
     case BuildCode.Restart:
-      return build.startsAgain;
+      return run.build!.open.pattern === undefined
+        ? build.startsAgain
+        : build.startsAgainWith;
     case BuildCode.Place:
       return build.goesIn({ word });
     case BuildCode.TakeBack:

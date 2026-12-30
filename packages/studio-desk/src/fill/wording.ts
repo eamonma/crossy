@@ -96,10 +96,42 @@ export function fixText(
   })}`;
 }
 
+/** No grid was found, and there was something in the grid that had to stay. */
+function aroundText({
+  blockedBy,
+  ending,
+  fitsWith,
+  symmetry,
+}: BuildResult): string {
+  const { build, symmetryName } = copy;
+  const { around } = build;
+  const other =
+    fitsWith && around.fitWith({ symmetry: symmetryName[fitsWith] });
+  if (ending === "ranOutOfTime")
+    return other === undefined
+      ? around.ranOutOfTime
+      : `${build.notFoundWithSymmetry({ symmetry: symmetryName[symmetry] })} ${other}`;
+  const [named, plain, next] =
+    blockedBy === "blackSquares"
+      ? [
+          around.blackSquaresWithSymmetry,
+          around.blackSquares,
+          around.removeBlackSquare,
+        ]
+      : blockedBy === "fixedSquares"
+        ? [around.standsWithSymmetry, around.stands, around.clearSome]
+        : [around.entriesWithSymmetry, around.entries, around.removeEntry];
+  const says =
+    symmetry === "none" ? plain : named({ symmetry: symmetryName[symmetry] });
+  return `${says} ${other ?? next}`;
+}
+
 /** How building around theme entries ended. A symmetry that will not hold them is named, and one
  * that will when the filler found one. */
 export function buildText(result: BuildResult, toAccept: boolean): string {
-  const { fitsWith } = result;
+  const { ending, fitsWith, fixed } = result;
+  if (fixed && (ending === "cannotBeFilled" || ending === "ranOutOfTime"))
+    return aroundText(result);
   const symmetry = copy.symmetryName[result.symmetry];
   const other =
     fitsWith === undefined

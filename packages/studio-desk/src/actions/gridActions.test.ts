@@ -326,6 +326,14 @@ describe("a selected area", () => {
     expect(b.grid()).toEqual(["....", "....", "DON."]);
   });
 
+  it("builds a grid over suggestions, and says how many letters go", () => {
+    const b = bench(["CAT", "...", "..."], area(0));
+    expect(b.says("autofill.build")).toBeNull();
+    suggest(b.studio, [3, 4], "XY");
+    expect(b.loses("autofill.build")).toEqual([3, 4]);
+    expect(b.says("autofill.build")).toBe("Removes 2 letters");
+  });
+
   it("names only two of the entries it takes letters from", () => {
     const b = bench(["ABC", "DEF", "GHI"], area(0, 1, 2));
     expect(b.says("fill.clearArea")).toBe(
@@ -462,6 +470,33 @@ describe("autofill", () => {
     b.studio.undo();
     b.run("fill.acceptAll");
     expect(b.studio.read().view.slices.suggested.size).toBe(0);
+  });
+
+  it("takes gray black squares along: all of them, an area's, or one", () => {
+    const b = bench(["....", "....", "...."], area(0, 1, 2, 3));
+    b.studio.run({ type: "suggest", squares: [], values: [], blocks: [3, 11] });
+    suggest(b.studio, [0, 1], "AB");
+    const gray = () => [...b.studio.read().view.slices.suggestedBlocks];
+    expect(gray()).toEqual([3, 11]);
+    b.run("fill.clearAll");
+    expect(b.grid()).toEqual(["....", "....", "...."]);
+    b.studio.undo();
+
+    expect(b.loses("fill.clearAreaSuggestions")).toEqual([0, 1, 3]);
+    b.run("fill.clearAreaSuggestions");
+    expect(b.grid()).toEqual(["....", "....", "...#"]);
+    b.studio.undo();
+    b.run("fill.acceptArea");
+    expect(gray()).toEqual([11]);
+    expect(b.studio.read().view.slices.suggested.size).toBe(0);
+    expect(b.offered("fill.acceptArea")).toBe(false);
+
+    b.studio.session.set({ cursor: 11, area: null });
+    b.run("blackSquares.accept");
+    expect(gray()).toEqual([]);
+    expect(b.offered("blackSquares.accept")).toBe(false);
+    b.run("blackSquares.remove");
+    expect(b.grid()).toEqual(["AB.#", "....", "...."]);
   });
 });
 

@@ -472,8 +472,7 @@ A command the document cannot take, or that changes nothing, gives the same docu
   was (INV-S16). A black square goes in with its partners or not at all, and one that is free comes out
   with its partners, so it never leaves the pattern lopsided. With no list of black squares, as from an
   autofill, no black square changes. Every other command is the maker's own act and may change what is
-  theirs. The website's Build a new grid still clears the whole grid with those first, as its warning
-  says.
+  theirs.
 - `removeThemeEntry` takes the record out when nothing else was written about the answer and the
   grid does not spell it. Otherwise only the mark goes.
 - A final clue emptied to be typed again stays final. It counts as a missing clue until it has
@@ -488,7 +487,8 @@ squares in the way give way, since the maker does this by hand. Where the entry 
 why and which squares are the reason, and gives no command.
 
 **What left the grid.** `leftTheGrid(before, after)` names the theme entries that were in the grid before
-a change and are not after it, whatever the change was. No tool reports for itself.
+a change and are not after it, whatever the change was. No tool reports for itself. On the website
+`editor/departures.ts` asks it once for each act of the maker's and says the answer with Undo.
 
 `diff(before, after)` gives the changes at these addresses:
 
@@ -1117,7 +1117,8 @@ interface FillPort {
   ): AsyncIterable<FillProgress | FillResult>;
   /** Changes that would let a stuck grid be filled, each tried first. */
   suggestFixes(req: FixesRequest): AsyncIterable<SuggestedFix>;
-  /** A whole grid around theme entries: their places, the black squares and every other word. */
+  /** A whole grid around the squares that are fixed and the theme entries still to place: their
+   * places, the black squares and every other word. */
   buildAround(
     req: BuildAroundRequest,
   ): AsyncIterable<BuildProgress | BuildResult>;
@@ -1152,6 +1153,28 @@ A search that ends with a full grid can be drawn before the puzzle has it. Its l
 and go in by themselves before an edit, another run, or the page closing, so they are never lost
 and never replace what the maker typed. Changing the grid while a search runs ends the search,
 since its answer would be for a grid that has gone.
+
+**A build keeps what is the maker's.** The request has the grid in the rows autofill takes: a letter or
+"#" in it is fixed, and "." may become either. Every state of the search starts from the fixed squares
+(`Board` in `packages/fill/src/pattern.ts`), so none is ever changed. The filler does not know whose they
+are or that some are theme entries: `themeEntries` is only the words it is to find places for, and
+`places` answers for those. Black squares that symmetry needs opposite fixed ones are added, and the
+limit on black squares is never under what the fixed ones need. A fixed word may be one the word list
+lacks once a "#" or the edge is at both its ends, which is for the caller to see to. `open` lists free squares that may have any letter but may not be
+black.
+
+What is fixed is what stands (3.1): `buildRequest` sends `standingGrid` with the gray black squares free.
+It adds two things. A theme entry typed where nothing closes it yet has its ends written in, or the
+filler would take it for the start of a longer word. Circled and shaded squares are `open`, since a black
+square would wipe the mark. A theme entry that does not stand whole is one to find a place for. One that
+stands twice stays twice, and then there is no grid, since no word may be in one twice.
+
+The result goes in as one `suggest`: black squares, letters, and the theme entries it found places for,
+since the Studio chose those places. A second build is therefore free to choose others, until the maker
+accepts one. An autofill after a build leaves suggested theme entries alone, as it could not put one back.
+
+When there is no grid, `blockedBy` names what is proved to leave none: the fixed black squares alone, or
+all the fixed squares together, with no theme entry to place. It is left out when neither is proved.
 
 **A grid is built in every symmetry the Studio has.** The filler works out a black square's partners
 for itself, since it knows no document types, and a test holds its rule to `partnersOf`. Each symmetry

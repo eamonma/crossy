@@ -25,6 +25,7 @@ import type {
 } from "../contracts";
 import {
   endedWords,
+  placesNone,
   suggestedByRun,
   wayOn,
   workingWords,
@@ -101,8 +102,12 @@ export function AutofillBar({
         </Button>
       </>
     );
-  } else if (mode === "arriving" && showing.show === "first") {
-    const label = arriving(showing);
+  } else if (
+    mode === "arriving" &&
+    showing.show === "first" &&
+    run.status !== "idle"
+  ) {
+    const label = arriving(showing, run);
     spoken = label;
     body = (
       <>
@@ -241,12 +246,17 @@ function modeOf(
   return over || elsewhere ? "none" : "ended";
 }
 
-function arriving({ stage }: Extract<Showing, { show: "first" }>): string {
+function arriving(
+  { stage }: Extract<Showing, { show: "first" }>,
+  run: Pick<EndedRun, "trace">,
+): string {
   switch (stage) {
     case "waiting":
     case "trying":
     case "placing":
-      return words.bar.placing;
+      return placesNone(run)
+        ? Copy.studioFill.build.progress
+        : words.bar.placing;
     case "blackSquares":
       return words.bar.blackSquares;
     default:

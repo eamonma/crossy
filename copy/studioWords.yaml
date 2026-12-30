@@ -588,10 +588,6 @@ messages:
     text: "{answer} can't end here. The black square after {answer} would need a matching one inside the entry."
     args: { answer: string }
     note: "Why a theme entry held over the grid can't be placed while symmetry is on."
-  studioWords.theme.leftGrid:
-    text: "{count, plural, one {{answers} is no longer in the grid.} other {{answers} are no longer in the grid.}}"
-    args: { answers: string, count: number }
-    note: "After a change to the grid that took a theme entry out of it, beside an Undo button. answers is the theme entry, or several joined with common.list. count is how many."
   studioWords.theme.build:
     text: "Build a grid"
     note: "Button. Places the theme entries, chooses the black squares and fills the rest."
@@ -599,13 +595,16 @@ messages:
     text: "Build another grid"
     note: "The same button when a grid is there already."
   studioWords.theme.buildReplaces:
-    text: "Replaces the whole grid."
-    note: "Under Build another grid."
+    text: "Keeps your letters and black squares. Replaces suggestions."
+    note: "Under Build another grid. A suggestion is a letter or a black square that autofill put in and nobody has accepted. By night a suggested black square is not gray, so do not call it that."
   studioWords.theme.cannot.notSquare:
     text: "Building works only when the grid is as wide as it is tall."
     note: "Why Build a grid is off."
   studioWords.theme.cannot.shape:
     text: "Building works only on a grid with no bars and no missing squares."
+    note: "Why Build a grid is off."
+  studioWords.theme.cannot.letters:
+    text: "Building works only when no square has a number or more than one letter."
     note: "Why Build a grid is off."
   studioWords.theme.cannot.themeEntries:
     text: "Building needs every required theme entry to have three letters or more, no digits, and to fit the grid."

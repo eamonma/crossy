@@ -177,6 +177,21 @@ describe("Theme entries", () => {
     expect(panel.button("Build another grid")).toBeDefined();
   });
 
+  test("one that is in the grid stays when a grid is built, and the button says so", async () => {
+    panel = await openPanel(ThemeEntries, {
+      rows: ["CAT", "...", "..."],
+      options: { themeEntries: ["cat"], symmetry: "none" },
+    });
+    expect(panel.text()).toContain("Keeps your letters and black squares.");
+    await panel.until(
+      () => panel.button("Build another grid")?.disabled === false,
+    );
+    await panel.press("Build another grid");
+    await panel.until(() => panel.text().includes("The grid is built"));
+    expect(panel.looks()[0]).toBe("CAT");
+    expect(panel.looks().join("")).not.toContain(".");
+  });
+
   test("when one can't be built, it says why", async () => {
     panel = await openPanel(ThemeEntries, { rows: ["...", "..."] });
     expect(panel.text()).toContain("as wide as it is tall");

@@ -20,7 +20,7 @@ const LOOKS = PALETTES.flatMap((palette) =>
   })),
 );
 
-describe.each(LOOKS)("the Studio's board in $look", ({ scope }) => {
+describe.each(LOOKS)("the Studio's board in $look", ({ look, scope }) => {
   const hex = (name: string): string => {
     const value = scope.get(name) ?? "";
     const ref = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
@@ -84,6 +84,18 @@ describe.each(LOOKS)("the Studio's board in $look", ({ scope }) => {
           ratio(mark, ground),
           `${mark} on ${ground}`,
         ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("a black square that is a suggestion reads as one: off the paper as any black square is, and by day off those too", () => {
+    const SUGGESTED = "--block-suggested";
+    if (look.endsWith("dark")) {
+      // Its size tells it from the rest (BlackSquares.tsx).
+      expect(hex(SUGGESTED)).toBe(hex("--cell-block"));
+      expect(ratio(SUGGESTED, OPEN)).toBeGreaterThanOrEqual(1.6);
+      return;
+    }
+    expect(ratio(SUGGESTED, OPEN)).toBeGreaterThanOrEqual(3);
+    expect(ratio(SUGGESTED, "--cell-block")).toBeGreaterThanOrEqual(2);
   });
 
   it("a low count is type: 4.5:1 on the open square and in the cursor's entry", () => {

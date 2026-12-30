@@ -654,6 +654,10 @@ messages:
   studio.said.restored:
     text: Panels restored.
     note: Spoken after a maximized panel goes back.
+  studio.said.leftGrid:
+    text: "{count, plural, one {{entries} is no longer in the grid.} other {{entries} are no longer in the grid.}}"
+    args: { count: number, entries: string }
+    note: A short message beside an Undo button, after a change by hand took one or more theme entries out of the grid. entries is their letters in capitals, such as EARLYBIRD or EARLYBIRD and NIGHTOWLS. They stay in the list of theme entries.
   studio.said.reset:
     text: Layout reset.
     note: A short message after Reset layout, beside an Undo button.

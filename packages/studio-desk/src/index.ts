@@ -5,6 +5,7 @@ export * from "./actions/puzzleActions";
 export * from "./actions/refusal";
 export * from "./actions/registry";
 export * from "./actions/says";
+export * from "./actions/suggestions";
 export * from "./actions/survey";
 export * from "./actions/timeline";
 export * from "./actions/where";

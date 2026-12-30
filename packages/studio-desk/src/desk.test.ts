@@ -218,6 +218,39 @@ describe("what left the grid", () => {
   });
 });
 
+describe("a theme entry that left the grid", () => {
+  const two = (rows: string[]) => {
+    const it = setUp(rows);
+    for (const answer of ["cat", "dog"])
+      it.studio.run({ type: "addThemeEntry", answer });
+    return it;
+  };
+
+  it("is said with Undo for that step alone, and not once another is made", () => {
+    const it = two(["CAT", "...", "DOG"]);
+    type(it, 1, "U");
+    expect(it.said()).toEqual(["news: CAT is no longer in the grid."]);
+    type(it, 2, "B");
+    // An Undo here would take the B, which is not what it says.
+    expect(it.said()).toEqual([]);
+    it.studio.undo();
+    it.studio.undo();
+    expect(it.grid()).toEqual(["CAT", "...", "DOG"]);
+  });
+
+  it("is said with the others that went with it", () => {
+    const it = two(["CAT", "...", "DOG"]);
+    it.studio.run({ type: "addBlock", squares: [0, 6], alone: true });
+    expect(it.said()).toEqual(["news: CAT and DOG are no longer in the grid."]);
+  });
+
+  it("is not said when only the mark is taken off", () => {
+    const it = two(["CAT", "...", "DOG"]);
+    it.studio.run({ type: "removeThemeEntry", letters: "CAT" });
+    expect(it.said()).toEqual([]);
+  });
+});
+
 describe("a change that a lock keeps out", () => {
   it("is refused with a way on, and the refusal goes at the next press", () => {
     const it = setUp(["CAT"]);

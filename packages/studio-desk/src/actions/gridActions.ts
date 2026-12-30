@@ -15,6 +15,7 @@ import { goToEntry, isThere } from "../names";
 import { clearing } from "./clearing";
 import type { Clearing } from "./clearing";
 import { takesFrom } from "./says";
+import { suggestionsIn, takeOut } from "./suggestions";
 import { autofillIs, hardest } from "./survey";
 import { whereIs } from "./where";
 import type { Where } from "./where";
@@ -104,6 +105,12 @@ export function gridActions({
   ): Clearing => {
     const where = whereIs(context);
     return clearing(where.view, of(where));
+  };
+
+  /** The suggestions in the selected area, black squares among them. */
+  const suggestionsOf = (context: DeskContext): readonly number[] => {
+    const { view, area } = whereIs(context);
+    return suggestionsIn(view.slices, area ?? []);
   };
 
   /** A command that puts black squares in, and takes the letters there with it. */
@@ -266,16 +273,17 @@ export function gridActions({
         const { autofill: session } = context.services;
         const reason = session.cannotBuild();
         if (reason === "themeEntries") return words.not.themeTooLong;
+        if (reason === "letters") return words.not.oneLetter;
         if (reason !== null) return words.not.lettersOnly;
         return autofillIs(context).waiting ?? true;
       }),
       preview: ({ studio }) => {
-        const { letters } = studio.read().view.slices;
-        return letters.size === 0
+        const { suggested } = studio.read().view.slices;
+        return suggested.size === 0
           ? null
-          : words.removesLetters({ count: letters.size });
+          : words.removesLetters({ count: suggested.size });
       },
-      loses: ({ studio }) => [...studio.read().view.slices.letters.keys()],
+      loses: ({ studio }) => suggestionsIn(studio.read().view.slices),
       run: ({ services }) => services.autofill.build(),
     },
 
@@ -422,13 +430,28 @@ export function gridActions({
       target: "area",
       applies(context) {
         const { losing, suggested } = cleared(context, areaSquares);
+        const all = suggestionsOf(context);
         return (
           onArea(context) &&
-          suggested.length > 0 &&
-          suggested.length < losing.length
+          all.length > 0 &&
+          (all.length > suggested.length || suggested.length < losing.length)
         );
       },
-      ...clear(areaSquares, ({ suggested }) => suggested),
+      enabled: editable(),
+      loses: suggestionsOf,
+      run: (context) => run(context, takeOut(suggestionsOf(context))),
+    },
+    {
+      id: "fill.acceptArea",
+      title: words.acceptArea,
+      short: words.short.acceptSuggestions,
+      group: "fill",
+      target: "area",
+      applies: (context) =>
+        onArea(context) && suggestionsOf(context).length > 0,
+      enabled: editable(),
+      run: (context) =>
+        run(context, { type: "accept", squares: suggestionsOf(context) }),
     },
     ...(["accept", "clear"] as const).map((type): DeskAction => ({
       id: type === "accept" ? "fill.acceptAll" : "fill.clearAll",
@@ -436,18 +459,16 @@ export function gridActions({
       group: "fill",
       target: "grid",
       enabled: editable((_, { view }) =>
-        view.slices.suggested.size > 0 ? true : words.not.suggestions,
+        suggestionsIn(view.slices).length > 0 ? true : words.not.suggestions,
       ),
       ...(type === "clear" && {
-        loses: ({ studio }: DeskContext) => [
-          ...studio.read().view.slices.suggested,
-        ],
+        loses: ({ studio }: DeskContext) =>
+          suggestionsIn(studio.read().view.slices),
       }),
-      run: (context) =>
-        run(context, {
-          type,
-          squares: [...context.studio.read().view.slices.suggested],
-        }),
+      run(context) {
+        const squares = suggestionsIn(context.studio.read().view.slices);
+        run(context, type === "accept" ? { type, squares } : takeOut(squares));
+      },
     })),
 
     // ---- black squares
@@ -462,6 +483,19 @@ export function gridActions({
         return area === null && (is === "empty" || is === "letter");
       },
       ...addBlack(({ square }) => [square]),
+    },
+    {
+      id: "blackSquares.accept",
+      title: words.acceptBlack,
+      group: "blackSquares",
+      target: "square",
+      applies: (context) => {
+        const { area, square, view } = whereIs(context);
+        return area === null && view.slices.suggestedBlocks.has(square);
+      },
+      enabled: editable(),
+      run: (context) =>
+        run(context, { type: "accept", squares: [whereIs(context).square] }),
     },
     {
       id: "blackSquares.remove",

@@ -19,7 +19,7 @@ import { AREA_BAR, menuName, pick } from "./menus";
 /** The first commands of the grid's menu for each thing, in its order. */
 const LETTER = ["fill.accept", "fill.clearEntry", "locks.entry"];
 const EMPTY = ["autofill.around", "fill.why", "fill.clearEntry"];
-const BLACK = ["blackSquares.remove"];
+const BLACK = ["blackSquares.accept", "blackSquares.remove"];
 const GRID = ["blackSquares.symmetry"];
 
 export function Toolbar({

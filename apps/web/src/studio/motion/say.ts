@@ -52,6 +52,11 @@ export function sayArrangement(
   was: Arrangement | null,
   now: Arrangement,
 ): string {
+  // With no theme entry to place, all that changes is the black squares.
+  if (story.themeEntries.length === 0)
+    return [was && WHY_PATTERN[was.why], words.build.squaresGoIn]
+      .filter(Boolean)
+      .join(" ");
   if (was === null) return words.build.start;
   const moved = now.places.flatMap(({ square, dir }, i) => {
     const before = was.places[i]!;
@@ -65,6 +70,10 @@ export function sayArrangement(
         : "";
   return [WHY[was.why], change].filter(Boolean).join(" ");
 }
+const WHY_PATTERN: Record<number, string> = {
+  [GaveUp.CannotBeFilled]: words.build.cannotBeFilled,
+  [GaveUp.OutOfTime]: words.build.patternTooLong,
+};
 const WHY: Record<number, string> = {
   [GaveUp.CannotBeFilled]: words.build.cannotBeFilled,
   [GaveUp.OutOfTime]: words.build.tooLong,

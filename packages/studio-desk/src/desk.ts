@@ -111,8 +111,8 @@ export function createDesk({ store, also = [], ...deps }: DeskDeps): Desk {
     const left = leftTheGrid(base, view);
     if (left.length === 0) return;
     says.news({
-      text: Copy.studioWords.theme.leftGrid({
-        answers: joinList(left),
+      text: Copy.studio.said.leftGrid({
+        entries: joinList(left),
         count: left.length,
       }),
       undo: true,
