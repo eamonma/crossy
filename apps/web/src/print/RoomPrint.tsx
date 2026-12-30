@@ -1,0 +1,104 @@
+// Printing from a room. The page is put in the document when the browser says that it is about to print,
+// by the Print button or by the browser's own command alike, so what prints is the puzzle's pages and
+// never the screen: every clue, whatever the screen shows, and no letter anybody typed (INV-6). The
+// button goes by the options (PrintOptions.tsx); the browser's command prints the everyday page.
+//
+// A browser says what paper it has only to a stylesheet, once it is printing, so the pages for A4 and for
+// Letter are both there and print.css shows one of them.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
+import type { Puzzle } from "../domain/types";
+import { layOut, loadFaces } from "./layOut";
+import { PAPERS } from "./plan";
+import type { Plan } from "./plan";
+import { PrintedPages } from "./PrintedPages";
+import type { PageWords } from "./PrintedPages";
+import { EVERYDAY } from "./styles";
+import type { PageStyle } from "./styles";
+
+export const BOTH = [PAPERS.a4, PAPERS.letter];
+
+/** What the page is of, for somebody who may be offered Print and for whoever uses the browser's own. */
+export interface Printable {
+  readonly puzzle: Puzzle;
+  readonly words: PageWords;
+}
+
+/** The pages for both papers, laid out the first time they are asked for. */
+export function usePlans({ puzzle, words }: Printable): () => readonly Plan[] {
+  const { title, byline, copyright, link } = words;
+  return useMemo(() => {
+    let plans: readonly Plan[] | null = null;
+    return () =>
+      (plans ??= layOut(puzzle, { title, byline, copyright, link }, BOTH));
+  }, [puzzle, title, byline, copyright, link]);
+}
+
+/** The style the next print is in, when it is the button's. */
+let asked: PageStyle | null = null;
+/** Open the browser's print window for the room on the screen, in this style. */
+export function printIn(style: PageStyle): void {
+  asked = style;
+  let over = false;
+  const ended = (): void => {
+    over = true;
+    window.removeEventListener("afterprint", ended);
+    if (returned) asked = null;
+  };
+  // Some browsers say that printing is over each time the window draws the page again, so the style holds
+  // until both the print is over and this call is.
+  let returned = false;
+  window.addEventListener("afterprint", ended);
+  window.print();
+  returned = true;
+  if (over) asked = null;
+}
+
+export function RoomPrint({ puzzle, words }: Printable) {
+  const plansOf = usePlans({ puzzle, words });
+  const [printing, setPrinting] = useState<PageStyle | null>(null);
+  const latest = useRef(plansOf);
+  latest.current = plansOf;
+  useEffect(() => {
+    void loadFaces();
+    const root = document.documentElement;
+    const begin = (): void => {
+      latest.current();
+      flushSync(() => setPrinting(asked ?? EVERYDAY));
+      root.dataset["printing"] = "";
+    };
+    const end = (): void => {
+      delete root.dataset["printing"];
+      setPrinting(null);
+    };
+    window.addEventListener("beforeprint", begin);
+    window.addEventListener("afterprint", end);
+    return () => {
+      window.removeEventListener("beforeprint", begin);
+      window.removeEventListener("afterprint", end);
+      end();
+    };
+  }, []);
+  if (printing === null) return null;
+  return createPortal(
+    <div className="print-root" aria-hidden>
+      {/* The page's own margins are in the layout. The paper is left to whoever has the printer. */}
+      <style>{"@page { size: portrait; margin: 0 }"}</style>
+      {plansOf().map((plan) => (
+        <div
+          key={plan.paper.name}
+          className="print-paper"
+          data-paper={plan.paper.name}
+        >
+          <PrintedPages
+            puzzle={puzzle}
+            plan={plan}
+            words={words}
+            ink={printing.ink}
+          />
+        </div>
+      ))}
+    </div>,
+    document.body,
+  );
+}

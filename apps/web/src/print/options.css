@@ -1,0 +1,166 @@
+/* The print options (PrintOptions.tsx): the pages take the room there is, and the choice and the button
+ * keep to the foot, in reach of a thumb. */
+.po {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+[data-slot="sheet-content"]:has(> .po)[data-side="bottom"] {
+  height: calc(100dvh - 2.5rem);
+  border-radius: var(--radius-6) var(--radius-6) 0 0;
+  overflow: hidden;
+}
+[data-slot="sheet-content"]:has(> .po)[data-side="right"] {
+  width: 30rem;
+  max-width: none;
+}
+.po [data-slot="sheet-title"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding-right: 2.5rem;
+  font-size: var(--text-lead);
+  overflow-wrap: anywhere;
+}
+/* The desk the pages lie on. */
+.po-preview {
+  display: flex;
+  flex: 1 1 0%;
+  min-height: 9rem;
+  padding: var(--spacing-5);
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  background: var(--color-sand-4);
+}
+.po-preview:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.po-preview > div {
+  flex: none;
+  margin: auto;
+}
+.po-pages {
+  display: flex;
+  width: max-content;
+  transform-origin: 0 0;
+}
+[dir="rtl"] .po-pages {
+  transform-origin: 100% 0;
+}
+.po-pages > .pp-sheet {
+  box-shadow:
+    0 0 0 0.3mm rgb(0 0 0 / 8%),
+    0 2mm 8mm rgb(0 0 0 / 14%);
+}
+.po-styles {
+  flex: none;
+  margin: 0;
+  padding: var(--spacing-4) var(--spacing-4) 0;
+  border: 0;
+}
+.po-styles > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--spacing-2);
+  padding: 0;
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: 600;
+}
+.po-styles > div {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: var(--spacing-2);
+}
+.po-style {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-height: 3.5rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-4);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* The radio button is the card: unseen, and as big as what is pressed. */
+.po-style > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.po-style:has(:checked) {
+  border-color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-text);
+}
+.po-style:has(:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .po-style:not(:has(:checked)):hover {
+    background: var(--color-fill-quiet);
+  }
+}
+.po-style > span {
+  min-width: 0;
+}
+.po-style-name,
+.po-style-says {
+  display: block;
+}
+.po-style-name {
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+.po-style-says {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1rem;
+}
+/* Paper is white and ink is ink, by night too. */
+.po-swatch {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.po-swatch-paper {
+  fill: #fff;
+  stroke: #55524c;
+  stroke-width: 1;
+}
+.po-swatch-ink {
+  fill: #17161a;
+}
+.po-swatch-line {
+  stroke: #55524c;
+  stroke-width: 0.6;
+}
+.po-foot {
+  display: grid;
+  flex: none;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4)
+    calc(var(--spacing-4) + env(safe-area-inset-bottom));
+}
+.po-foot > p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  text-wrap: pretty;
+}
+.po-foot > button {
+  height: 2.75rem;
+  font-size: var(--text-body);
+}

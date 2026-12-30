@@ -6175,6 +6175,111 @@ export const plan = {
   close: "Close",
 } as const;
 
+export const print = {
+  /**
+   * Print puzzle
+   * Note: Row in the menu under a room's name, and in the command menu. It opens the print options. What prints is the blank puzzle, with nobody's letters.
+   */
+  show: "Print puzzle",
+  /**
+   * paper page pdf printer blank
+   * Note: Words somebody might type in the command menu to find Print puzzle. Never shown.
+   */
+  keywords: "paper page pdf printer blank",
+  /**
+   * Print {title}
+   * Note: Heading of the print options. title is the puzzle's name, as in "Print Second Breakfast".
+   */
+  title: (args: { title: string }): string => "Print " + args.title,
+  /**
+   * {count, plural, one {Preview of the printed page} other {Preview of the # printed pages}}
+   * Note: Spoken label of the picture of the pages, which is the pages themselves drawn small. count is how many there are.
+   */
+  preview: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return "Preview of the printed page";
+      default:
+        return "Preview of the " + integer.format(args.count) + " printed pages";
+    }
+  },
+  style: {
+    /**
+     * Page style
+     * Note: Heading over the styles of page to choose from.
+     */
+    label: "Page style",
+    everyday: {
+      /**
+       * Everyday
+       * Note: A style of printed page, the usual one, with solid black squares.
+       */
+      name: "Everyday",
+      /**
+       * Solid black squares
+       * Note: Under Everyday, what the page looks like.
+       */
+      says: "Solid black squares",
+    },
+    littleInk: {
+      /**
+       * Little ink
+       * Note: A style of printed page that uses less ink. Each black square is a small tile in the middle of its square.
+       */
+      name: "Little ink",
+      /**
+       * Small tiles save ink
+       * Note: Under Little ink, what the page looks like and what for.
+       */
+      says: "Small tiles save ink",
+    },
+  },
+  /**
+   * Fits A4 and Letter paper. No letters are printed.
+   * Note: Quiet line over the Print button. The paper is chosen in the browser's print window, which the button opens. Letters are the ones people have typed in the room.
+   */
+  paper: "Fits A4 and Letter paper. No letters are printed.",
+  /**
+   * {count, plural, one {Print # sheet} other {Print # sheets}}
+   * Note: The button that opens the browser's print window. count is how many sheets of paper the puzzle takes, on A4 and on Letter alike.
+   */
+  go: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return "Print " + integer.format(args.count) + " sheet";
+      default:
+        return "Print " + integer.format(args.count) + " sheets";
+    }
+  },
+  /**
+   * Print puzzle
+   * Note: The same button when the puzzle takes one more sheet on one kind of paper than on the other, so no number is true of both.
+   */
+  goAny: "Print puzzle",
+  page: {
+    /**
+     * Solved by
+     * Note: On the printed page beside the grid, over a line to write names on.
+     */
+    solvedBy: "Solved by",
+    /**
+     * Date
+     * Note: On the printed page, over a line to write the day on.
+     */
+    date: "Date",
+    /**
+     * Time
+     * Note: On the printed page, over a line to write how long the solve took.
+     */
+    time: "Time",
+    /**
+     * Open the room in Crossy
+     * Note: On the printed page under a square code. A phone's camera on the code opens the room the page was printed from.
+     */
+    code: "Open the room in Crossy",
+  },
+} as const;
+
 export const puzzles = {
   /**
    * Start a fresh game from a puzzle you've uploaded.
@@ -9605,6 +9710,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, asking, check, command, common, completion, create, crews, endgame, join, keyboard, party, personality, plan, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
+export const Copy = { analysis, arrival, asking, check, command, common, completion, create, crews, endgame, join, keyboard, party, personality, plan, print, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

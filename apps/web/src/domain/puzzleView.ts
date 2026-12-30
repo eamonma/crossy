@@ -23,6 +23,7 @@ export interface ViewPuzzle {
     readonly across: readonly ViewClue[];
     readonly down: readonly ViewClue[];
   };
+  readonly copyright?: string;
 }
 
 /** Attach the payload's prose to the clues the geometry gives. A clue the payload lacks is left as
@@ -57,5 +58,6 @@ export function puzzleOfView(view: ViewPuzzle): Puzzle {
     wrong: new Set(),
     acrossClues: withText(acrossClues, view.clues?.across),
     downClues: withText(downClues, view.clues?.down),
+    ...(view.copyright !== undefined && { copyright: view.copyright }),
   };
 }

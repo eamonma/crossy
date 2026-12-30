@@ -30,6 +30,10 @@ import { authedFetch } from "./net/authedFetch";
 import type { Bearer } from "./net/authedFetch";
 import { mintShare, mintShareLink } from "./net/shareLink";
 import { puzzleOfView } from "./domain/puzzleView";
+import { PrintOptions } from "./print/PrintOptions";
+import { pageByline } from "./print/PrintedPages";
+import type { PageWords } from "./print/PrintedPages";
+import { RoomPrint } from "./print/RoomPrint";
 import type { ViewPuzzle } from "./domain/puzzleView";
 import { peopleSaid, readEnding, standing } from "./domain/ending";
 import type { Member } from "./domain/ending";
@@ -150,8 +154,8 @@ import {
   settingsHref,
   togglePartyHref,
 } from "./nav";
-import { initialOf } from "@crossy/protocol";
-import type { ErrorCode, RoomCrew } from "@crossy/protocol";
+import { initialOf, offersPrint } from "@crossy/protocol";
+import type { ErrorCode, PuzzleFrom, RoomCrew } from "@crossy/protocol";
 import type { Arrival } from "./slop/arrival";
 import { useCrewsDesk } from "./crews/desk";
 import {
@@ -214,6 +218,8 @@ interface GameView {
   crew?: RoomCrew | null;
   /** Who asked Slop for the puzzle, for one Slop made (section 12e). */
   slop?: unknown;
+  /** Where the puzzle came from, by which Print is offered (section 12). Absent from an older server. */
+  puzzleFrom?: PuzzleFrom | null;
 }
 
 /** Decode a claim off the token payload without a dependency, for both the identity session and
@@ -259,6 +265,8 @@ export interface Ready {
    * untitled document): the share card's masthead, with the room name as fallback. */
   puzzleTitle: string | null;
   puzzleAuthor: string | null;
+  /** Where the puzzle came from, or absent where the server does not say. */
+  puzzleFrom?: PuzzleFrom | null;
   crew: RoomCrew | null;
   /** The server did not say whether the game is over, so nobody knows before the welcome. */
   unsaid?: boolean;
@@ -537,6 +545,7 @@ export function LiveApp({
           members: view.members,
           puzzleTitle: view.puzzleTitle ?? null,
           puzzleAuthor: view.puzzleAuthor ?? null,
+          puzzleFrom: view.puzzleFrom ?? null,
           crew: view.crew ?? null,
           wasOver: ending !== null && ending !== "ongoing",
           unsaid: ending === null,
@@ -1545,6 +1554,21 @@ export function LiveGame({
   const title = roomTitle(name, puzzle.cols, puzzle.rows);
   const shareUrl = buildShareUrl({ code });
 
+  const [printOpen, setPrintOpen] = useState(false);
+  const printed = useMemo(
+    (): PageWords => ({
+      title: ready.puzzleTitle ?? title,
+      byline: pageByline(ready.puzzleAuthor, ready.puzzleFrom ?? null),
+      copyright: puzzle.copyright ?? null,
+      // Only a puzzle made here is passed on with its page, and only while the room can be joined to solve.
+      link:
+        ready.puzzleFrom?.kind === "crossy" && store.status === "ongoing"
+          ? shareUrl
+          : null,
+    }),
+    [ready, title, puzzle, store.status, shareUrl],
+  );
+
   const boardCompleted = store.status === "completed";
   // The mosaic is the Analysis tab's board treatment; the Clues tab shows the plain solved board so
   // reviewing a clue highlights its answer on the grid. The mosaic stays mounted whenever completed
@@ -2067,6 +2091,9 @@ export function LiveGame({
             set: (patch) => store.setScreenOptions(patch),
           }}
           onEnterParty={() => navigate(togglePartyHref(gameId, params, true))}
+          onPrint={
+            offersPrint(ready.puzzleFrom) ? () => setPrintOpen(true) : undefined
+          }
           // A solved room's Share… sends the solve's share link, the same mint the analysis
           // panel's "Copy share link" rides; the invite link's preview would read "You're invited".
           solvedShareLink={boardCompleted ? onCopyShareLink : undefined}
@@ -2503,6 +2530,18 @@ export function LiveGame({
           />
         </ClueAsksProvider>
       )}
+      <RoomPrint puzzle={puzzle} words={printed} />
+      <PrintOptions
+        puzzle={puzzle}
+        words={printed}
+        open={printOpen}
+        onOpenChange={setPrintOpen}
+        returnTo={() =>
+          frameRef.current?.querySelector<HTMLElement>(
+            "[data-part=room-name]",
+          ) ?? null
+        }
+      />
       {/* The menu of a held clue, over the lists, the band or the phone's sheet. */}
       {asks.menu}
     </div>
