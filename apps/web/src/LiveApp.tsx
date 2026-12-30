@@ -2099,6 +2099,8 @@ export function LiveGame({
           solvedShareLink={boardCompleted ? onCopyShareLink : undefined}
           onBack={goHome}
           author={ready.puzzleAuthor}
+          note={puzzle.note}
+          copyright={puzzle.copyright}
           elapsedSeconds={elapsed}
           goTo={goTo}
           onSettings={() => navigate(settingsHref(params))}
@@ -2229,6 +2231,7 @@ export function LiveGame({
                 <CheckVoteSurface view={voteView} />
                 <ActiveClueHeader
                   clue={activeClue}
+                  note={puzzle.note}
                   completed={boardCompleted}
                   // Hide the ClueStrip for the surface's WHOLE life, not just the open phase, so the bar swap
                   // is one-for-one across open -> resolution -> withdrawal and the board never lurches.
@@ -2471,6 +2474,8 @@ export function LiveGame({
                 solvingNow={solvingNow}
                 analysisTab={analysisTab}
                 onJump={jumpToClue}
+                note={puzzle.note}
+                copyright={puzzle.copyright}
               />
 
               {/* The on-screen keyboard leaves on a terminal status, where every key would be dead under
@@ -2527,6 +2532,8 @@ export function LiveGame({
             referenced={referenced}
             analysisTab={analysisTabSheet}
             onJump={jumpToClue}
+            note={puzzle.note}
+            copyright={puzzle.copyright}
           />
         </ClueAsksProvider>
       )}

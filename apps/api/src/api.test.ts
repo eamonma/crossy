@@ -14,6 +14,7 @@
  */
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
@@ -1386,7 +1387,7 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
   it("rejects an unknown format as UNKNOWN_FORMAT 400, naming the format, never the document (INV-6)", async () => {
     const token = await auth.mintUpgraded();
     const res = await postJson("/puzzles", token, {
-      format: "puz",
+      format: "nonesuch",
       document: { grid: [MARKER], answer: MARKER },
     });
     await expectRejectionNoLeak(res, 400, "UNKNOWN_FORMAT", MARKER);
@@ -1680,6 +1681,88 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
       kind: "upload",
       format: "cells-words",
     });
+  });
+
+  // Files from the vectors (vectors/puzzle-files/), whose expectations files.vectors.test.ts runs.
+  const vectorFile = (format: "puz" | "ipuz", name: string): string => {
+    const found = (
+      JSON.parse(
+        readFileSync(
+          new URL(
+            `../../../vectors/puzzle-files/${format}.json`,
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      ) as { name: string; file?: string; document?: unknown }[]
+    ).find((one) => one.name.startsWith(name))!;
+    return found.file ?? JSON.stringify(found.document);
+  };
+
+  for (const [format, name, note] of [
+    ["puz", "the notepad is the note", /^Read the circles last\.\n\nThank you/],
+    [
+      "ipuz",
+      "the intro and the notes",
+      /^Read the circles last\.\nThen rest\./,
+    ],
+  ] as const)
+    it(`stores a ${format} file with its answers, and a room is sent the note and the copyright line and no answer (INV-6)`, async () => {
+      const token = await auth.mintUpgraded();
+      const res = await postJson("/puzzles", token, {
+        format,
+        document: vectorFile(format, name),
+      });
+      expect(res.status).toBe(201);
+      const { puzzleId } = (await res.json()) as { puzzleId: string };
+      expect(await storedSource(puzzleId)).toEqual({ kind: "upload", format });
+      const { rows } = await adminPool.query(
+        "select data from puzzles where puzzle_id = $1",
+        [puzzleId],
+      );
+      expect(rows[0].data.solution).toEqual([..."CATU", null, ..."ADOG"]);
+      const { gameId } = await createGame(token, puzzleId);
+      const view = (await (await get(`/games/${gameId}`, token)).json()) as {
+        puzzle: { note: string; copyright: string };
+      };
+      expect(hasKeyDeep(view, "solution")).toBe(false);
+      expect(view.puzzle.note).toMatch(note);
+      expect(view.puzzle.copyright).toBe("\u00a9 2026 Ada Vale");
+    });
+
+  it("a puzzle added again from a file with a note takes the note; a game already started does not", async () => {
+    const token = await auth.mintUpgraded();
+    const add = async (name: string) => {
+      const res = await postJson("/puzzles", token, {
+        format: "puz",
+        document: vectorFile("puz", name),
+      });
+      return (await res.json()) as { puzzleId: string; duplicate?: boolean };
+    };
+    const { puzzleId } = await add("a plain file");
+    const noteIn = async (gameId: string): Promise<unknown> =>
+      (
+        (await (await get(`/games/${gameId}`, token)).json()) as {
+          puzzle: { note?: string };
+        }
+      ).puzzle.note;
+    const before = await createGame(token, puzzleId);
+    expect(await add("the notepad is the note")).toMatchObject({
+      puzzleId,
+      duplicate: true,
+    });
+    const after = await createGame(token, puzzleId);
+    expect(await noteIn(before.gameId)).toBeUndefined();
+    expect(await noteIn(after.gameId)).toMatch(/^Read the circles last\./);
+  });
+
+  it("rejects a puz file that has changed since it was made as FILE_DAMAGED, no leak (INV-6)", async () => {
+    const token = await auth.mintUpgraded();
+    const res = await postJson("/puzzles", token, {
+      format: "puz",
+      document: vectorFile("puz", "one letter changed"),
+    });
+    await expectRejectionNoLeak(res, 400, "FILE_DAMAGED");
   });
 });
 

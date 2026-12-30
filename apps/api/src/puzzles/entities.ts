@@ -180,7 +180,8 @@ export function decodeEntities(text: string): string {
       if (code >= 0xd800 && code <= 0xdfff) return match; // lone surrogate
       return String.fromCodePoint(code);
     }
-    const named = NAMED_ENTITIES[token];
-    return named === undefined ? match : named;
+    return Object.hasOwn(NAMED_ENTITIES, token)
+      ? NAMED_ENTITIES[token]!
+      : match;
   });
 }

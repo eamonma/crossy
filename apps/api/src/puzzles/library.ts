@@ -136,6 +136,22 @@ export async function addToLibrary(
             isNull(puzzles.editor),
           ),
         );
+    // The same for the maker's note and the copyright line, which are in `data`: both are one document's.
+    // A game has a copy of its own, and is not changed.
+    const { note, copyright } = puzzle;
+    if (note !== undefined || copyright !== undefined)
+      await db
+        .update(puzzles)
+        .set({
+          data: sql`${puzzles.data} || ${JSON.stringify({ note, copyright })}::jsonb`,
+        })
+        .where(
+          and(
+            own(ownerId, puzzleId),
+            isNull(puzzles.madeBy),
+            sql`not jsonb_exists_any(${puzzles.data}, array['note', 'copyright'])`,
+          ),
+        );
   } else if (source.kind === "slop")
     // Slop made what they have already. It is theirs as it is, and there to be played.
     await db

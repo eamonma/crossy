@@ -1,0 +1,1843 @@
+[
+  {
+    "name": "a plain file",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "solution": ["C", "A", "T", "U", null, "A", "D", "O", "G"]
+    }
+  },
+  {
+    "name": "the file wrapped in a call, as its first version allowed, with a byte order mark",
+    "text": "﻿ipuz({\"version\": \"http://ipuz.org/v2\", \"kind\": [\"http://ipuz.org/crossword#1\"], \"dimensions\": {\"width\": 3, \"height\": 3}, \"title\": \"Small Hours\", \"author\": \"Ada Vale\", \"puzzle\": [[1, 0, 2], [0, \"#\", 0], [3, 0, 0]], \"solution\": [[\"C\", \"A\", \"T\"], [\"U\", \"#\", \"A\"], [\"D\", \"O\", \"G\"]], \"clues\": {\"Across\": [[1, \"Feline\"], [3, \"Canine\"]], \"Down\": [[1, \"Chewed morsel\"], [2, \"Label\"]]}});",
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "the intro and the notes are the note, tags taken off, and the copyright line is kept",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      },
+      "copyright": "&copy; 2026 Ada Vale",
+      "intro": "Read the <b>circles</b> last.<br>Then <i>rest</i>.",
+      "notes": "For T.J."
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        },
+        "note": "Read the circles last.\nThen rest.\n\nFor T.J.",
+        "copyright": "© 2026 Ada Vale"
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "the file's own marks for a black square and an empty one",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, "-", 2],
+        ["-", "X", "-"],
+        [3, "-", "-"]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "X", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      },
+      "block": "X",
+      "empty": "-"
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "circles and one shade",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [
+          {
+            "cell": 1,
+            "style": {
+              "shapebg": "circle"
+            }
+          },
+          {
+            "cell": 0,
+            "style": {
+              "color": "DDDDDD"
+            }
+          },
+          2
+        ],
+        [0, "#", 0],
+        [
+          3,
+          0,
+          {
+            "cell": 0,
+            "style": {
+              "shapebg": "circle",
+              "color": "DDDDDD"
+            }
+          }
+        ]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [0, 8],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        },
+        "shadedCircles": [1, 8]
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "a style by its name in the file",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [
+          {
+            "cell": 1,
+            "style": "ring"
+          },
+          {
+            "style": "tint"
+          },
+          2
+        ],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      },
+      "styles": {
+        "ring": {
+          "shapebg": "circle"
+        },
+        "tint": {
+          "highlight": true
+        }
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [0],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        },
+        "shadedCircles": [1]
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "white is no shade",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [
+          {
+            "cell": 1,
+            "style": {
+              "color": "FFFFFF"
+            }
+          },
+          0,
+          2
+        ],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "two colours are one shade, and that is said",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [
+          {
+            "cell": 1,
+            "style": {
+              "color": "FF0000"
+            }
+          },
+          {
+            "style": {
+              "color": "00FF00"
+            }
+          },
+          2
+        ],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        },
+        "shadedCircles": [0, 1]
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": ["shades"]
+    }
+  },
+  {
+    "name": "a rebus square",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["can", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "solution": ["CAN", "A", "T", "U", null, "A", "D", "O", "G"]
+    }
+  },
+  {
+    "name": "a solution square given as an object",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        [
+          {
+            "value": "C"
+          },
+          "A",
+          "T"
+        ],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "solution": ["C", "A", "T", "U", null, "A", "D", "O", "G"]
+    }
+  },
+  {
+    "name": "a square with an answer for each direction is ambiguous",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        [
+          {
+            "Across": "C",
+            "Down": "D"
+          },
+          "A",
+          "T"
+        ],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "AMBIGUOUS_SOLUTION"
+    }
+  },
+  {
+    "name": "two clues for one answer are ambiguous",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [1, "Pet"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "AMBIGUOUS_SOLUTION"
+    }
+  },
+  {
+    "name": "everything Crossy does not keep is said, in the table's order",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [
+          {
+            "cell": 1,
+            "style": {
+              "mark": {
+                "TL": "a"
+              }
+            }
+          },
+          0,
+          2
+        ],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          {
+            "number": 1,
+            "clue": "Feline",
+            "image": "cat.png",
+            "audio": "meow.mp3"
+          },
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      },
+      "difficulty": "Hard",
+      "explanation": "The circles spell a pet.",
+      "zones": [
+        {
+          "rect": [1, 1, 2, 2]
+        }
+      ],
+      "saved": [
+        ["C", 0, 0],
+        [0, "#", 0],
+        [0, 0, 0]
+      ]
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [
+        "letters",
+        "areas",
+        "marks",
+        "pictures",
+        "sounds",
+        "explanations",
+        "difficulty"
+      ]
+    }
+  },
+  {
+    "name": "squares that are not in the grid are black squares",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, null, 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", null, "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": ["gaps"]
+    }
+  },
+  {
+    "name": "the file's own numbers find the clues, and the grid's numbers are shown",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [7, 0, 8],
+        [0, "#", 0],
+        [9, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [9, "Canine"],
+          [7, "Feline"]
+        ],
+        "Down": [
+          ["8", "Label"],
+          {
+            "number": "7",
+            "clue": "Chewed morsel"
+          }
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": ["numbers"]
+    }
+  },
+  {
+    "name": "clues that name their squares and have no number",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across:Horizontal": [
+          {
+            "clue": "Canine",
+            "cells": [
+              [1, 3],
+              [2, 3],
+              [3, 3]
+            ]
+          },
+          {
+            "clue": "Feline",
+            "cells": [
+              [1, 1],
+              [2, 1],
+              [3, 1]
+            ]
+          }
+        ],
+        "Down:Vertical": ["Chewed morsel", "Label"]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "lengths go with the clues where the file shows them",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          {
+            "number": 1,
+            "clue": "Feline",
+            "enumeration": "3"
+          },
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      },
+      "showenumerations": true
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline (3)",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": []
+    }
+  },
+  {
+    "name": "the date is month first, as the format has it",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      },
+      "date": "12/30/2026",
+      "publisher": "Vale Press",
+      "editor": "Bo Finch"
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "printed": {
+        "date": "2026-12-30",
+        "number": null,
+        "publisher": "Vale Press",
+        "editor": "Bo Finch"
+      }
+    }
+  },
+  {
+    "name": "no answers",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "SOLUTION_MISSING"
+    }
+  },
+  {
+    "name": "one square without its answer",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", null, "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "SOLUTION_MISSING"
+    }
+  },
+  {
+    "name": "only a check of the answers and not the answers",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      },
+      "checksum": ["salt", "0123456789abcdef0123456789abcdef01234567"]
+    },
+    "expect": {
+      "error": "SOLUTION_MISSING"
+    }
+  },
+  {
+    "name": "another kind of puzzle: sudoku",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/sudoku#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "NOT_A_CROSSWORD",
+      "kind": "sudoku"
+    }
+  },
+  {
+    "name": "another kind of puzzle: wordsearch",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/wordsearch#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "NOT_A_CROSSWORD",
+      "kind": "wordsearch"
+    }
+  },
+  {
+    "name": "another kind of puzzle: acrostic",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/acrostic#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "NOT_A_CROSSWORD",
+      "kind": "acrostic"
+    }
+  },
+  {
+    "name": "another kind of puzzle: arrowword",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword/arrowword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "NOT_A_CROSSWORD",
+      "kind": "arrowword"
+    }
+  },
+  {
+    "name": "another kind of puzzle: other",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/block#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "NOT_A_CROSSWORD",
+      "kind": "other"
+    }
+  },
+  {
+    "name": "clues in a direction Crossy does not play",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ],
+        "Diagonal": [[1, "Fast"]]
+      }
+    },
+    "expect": {
+      "error": "NOT_A_CROSSWORD",
+      "kind": "other"
+    }
+  },
+  {
+    "name": "diagramless",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword/diagramless#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "DIAGRAMLESS"
+    }
+  },
+  {
+    "name": "bars between squares",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [
+          1,
+          {
+            "cell": 0,
+            "style": {
+              "barred": "L"
+            }
+          },
+          2
+        ],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "BARRED_GRID"
+    }
+  },
+  {
+    "name": "one clue too few",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [[1, "Feline"]],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "CLUES_MISMATCH"
+    }
+  },
+  {
+    "name": "over 25 squares tall",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 26
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "OVERSIZE_GRID"
+    }
+  },
+  {
+    "name": "a grid that is not the size it says",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 4
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "error": "FILE_DAMAGED"
+    }
+  },
+  {
+    "name": "cut short",
+    "text": "{\"version\": \"http://ipuz.org/v2\", \"kind\": [\"http://ipuz.org/crossword#1\"], \"dimensions\": {\"width\": 3, \"height\": 3}, \"title\": \"Small Hours\", \"author\": \"Ada Vale\", \"puzzle\": [[1, 0, 2], [0, \"#\", 0], [3,",
+    "expect": {
+      "error": "FILE_DAMAGED"
+    }
+  },
+  {
+    "name": "JSON of something else",
+    "document": {
+      "hello": "world"
+    },
+    "expect": {
+      "error": "VALIDATION"
+    }
+  }
+]

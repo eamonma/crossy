@@ -55,6 +55,8 @@ export interface Puzzle {
   wrong: ReadonlySet<number>;
   acrossClues: readonly Clue[];
   downClues: readonly Clue[];
+  /** The maker's words to whoever solves the puzzle. They may give an answer away. */
+  note?: string;
   /** The copyright line, where the puzzle came with one. */
   copyright?: string;
 }

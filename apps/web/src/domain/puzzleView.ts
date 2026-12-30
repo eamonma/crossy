@@ -23,6 +23,7 @@ export interface ViewPuzzle {
     readonly across: readonly ViewClue[];
     readonly down: readonly ViewClue[];
   };
+  readonly note?: string;
   readonly copyright?: string;
 }
 
@@ -58,6 +59,7 @@ export function puzzleOfView(view: ViewPuzzle): Puzzle {
     wrong: new Set(),
     acrossClues: withText(acrossClues, view.clues?.across),
     downClues: withText(downClues, view.clues?.down),
+    ...(view.note !== undefined && { note: view.note }),
     ...(view.copyright !== undefined && { copyright: view.copyright }),
   };
 }

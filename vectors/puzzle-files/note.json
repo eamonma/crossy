@@ -1,0 +1,42 @@
+[
+  {
+    "name": "plain words",
+    "raw": "Read the circles last.",
+    "note": "Read the circles last."
+  },
+  {
+    "name": "nothing but space is no note",
+    "raw": " \r\n\t ",
+    "note": null
+  },
+  {
+    "name": "line breaks of all three kinds",
+    "raw": "a\r\nb\rc\nd",
+    "note": "a\nb\nc\nd"
+  },
+  {
+    "name": "at most one empty line in a row",
+    "raw": "a\n\n\n\n b ",
+    "note": "a\n\nb"
+  },
+  {
+    "name": "entities",
+    "raw": "T.J. &amp; Co. say &quot;hi&quot; &#8212; caf&eacute;",
+    "note": "T.J. & Co. say \"hi\" — café"
+  },
+  {
+    "name": "tags are taken off, and the ones that end a line do",
+    "raw": "<p>One <i>two</i></p><p>Three<br/>four</p>",
+    "note": "One two\nThree\nfour"
+  },
+  {
+    "name": "an entity never becomes a tag",
+    "raw": "&lt;br&gt; is a tag",
+    "note": "<br> is a tag"
+  },
+  {
+    "name": "a less-than sign is a less-than sign",
+    "raw": "3 < 4 and 5 > 4",
+    "note": "3 < 4 and 5 > 4"
+  }
+]
