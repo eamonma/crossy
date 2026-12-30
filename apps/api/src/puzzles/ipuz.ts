@@ -14,12 +14,8 @@ import {
   LEFT_OUT,
   PUZZLE_FILE_MAX_BYTES,
 } from "@crossy/protocol";
-import type {
-  LeftOut,
-  OtherKind,
-  ServerPuzzle,
-  Solution,
-} from "@crossy/protocol";
+import type { LeftOut, OtherKind, ServerPuzzle } from "@crossy/protocol";
+import { Answers } from "./answers";
 import {
   asText,
   buildRunClue,
@@ -247,15 +243,33 @@ function dealClues(
   );
 }
 
-/** One square's answer, or null when the file has none there. */
-function answerAt(raw: unknown, empty: string, block: string): string | null {
+/**
+ * One square's answers, none when the file has none there. A list is "multiple values, all apply in all
+ * directions" (the format's own words): the square is right with each. A value for each direction is
+ * another thing. Neither is right for the square, and Crossy has one letter there for both words.
+ */
+function answersAt(raw: unknown, empty: string, block: string): string[] {
   const value = isObject(raw) && "value" in raw ? raw["value"] : raw;
-  // One answer for each direction, or a choice of them.
-  if (
-    Array.isArray(value) ||
-    (isObject(value) && ("Across" in value || "Down" in value))
-  )
-    return refuse("AMBIGUOUS_SOLUTION", "a square has more than one answer");
+  // A file's lists go no deeper than one.
+  const values = Array.isArray(value) ? (value as unknown[]) : [value];
+  return values.flatMap((one) => {
+    if (isObject(one) && ("Across" in one || "Down" in one)) {
+      const across = labelOf(one["Across"]).trim();
+      if (across === "" || across !== labelOf(one["Down"]).trim())
+        refuse("AMBIGUOUS_SOLUTION", "a square has more than one answer");
+      return [across];
+    }
+    const answer = answerAt(
+      isObject(one) && "value" in one ? one["value"] : one,
+      empty,
+      block,
+    );
+    return answer === null ? [] : [answer];
+  });
+}
+
+/** One value as an answer, or null when it is the file's way to say that there is none. */
+function answerAt(value: unknown, empty: string, block: string): string | null {
   const answer = labelOf(value).trim();
   // Zero is the format's own mark for an empty square, and also a digit somebody can type.
   return answer === "" ||
@@ -286,7 +300,7 @@ function printedDay(raw: unknown): string | null {
  *  6. FILE_DAMAGED        `puzzle` is a grid of that size
  *  7. BARRED_GRID         a square has a bar
  *  8. SOLUTION_MISSING    there is a `solution` of that size with an answer in every square
- *     (AMBIGUOUS_SOLUTION where a square has more than one)
+ *     (AMBIGUOUS_SOLUTION where it has one for each direction)
  *  9. DEGENERATE_GRID, REBUS_TOO_LONG, UNSOLVABLE_CELL   the shared per-cell checks
  * 10. CLUES_MISMATCH      each word has one clue and each clue a word (NOT_A_CROSSWORD for a third
  *     direction, AMBIGUOUS_SOLUTION for two clues of one word); else ACCEPT
@@ -363,16 +377,18 @@ function translate(file: Json): IngestResult {
   if (shades.size > 1) left.add("shades");
 
   const isBlock = new Set(blocks);
-  const answers = readGrid(file["solution"], rows, cols);
-  if (answers === null)
+  const solved = readGrid(file["solution"], rows, cols);
+  if (solved === null)
     return refuse("SOLUTION_MISSING", "the ipuz file has no solution");
-  const solution = answers.map((raw, i): Solution | null => {
-    if (isBlock.has(i)) return null;
-    const answer =
-      answerAt(raw, empty, block) ??
+  const answers = new Answers();
+  solved.forEach((raw, i) => {
+    if (isBlock.has(i)) return answers.block();
+    const written = answersAt(raw, empty, block);
+    if (written.length === 0)
       refuse("SOLUTION_MISSING", "the ipuz file has no complete solution");
-    return asciiUppercase(answer) as Solution;
+    answers.square(written);
   });
+  const { solution } = answers;
   if (holdsNoAnswers(solution))
     return refuse("SOLUTION_MISSING", "the ipuz file has no complete solution");
   const domain = checkSolutionGrid(solution);
@@ -429,6 +445,7 @@ function translate(file: Json): IngestResult {
     clues: { across, down },
     ...words.fields,
     solution,
+    ...answers.either,
   };
   const features: PuzzleFeatures = {
     rebus: solution.some((s) => s !== null && s.length > 1),

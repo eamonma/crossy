@@ -1,0 +1,205 @@
+[
+  {
+    "name": "either way earns the square",
+    "intent": "Both answers are right, so whoever wrote one of them first has the square.",
+    "given": {
+      "solution": [[0, "A"]],
+      "either": [
+        {
+          "cells": [0],
+          "ways": [["A"], ["U"]]
+        }
+      ],
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "O"
+        },
+        {
+          "seq": 2,
+          "cell": 0,
+          "userId": "u2",
+          "value": "U"
+        }
+      ]
+    },
+    "then": {
+      "owners": {
+        "0": "u2"
+      }
+    }
+  },
+  {
+    "name": "a right answer changed for another right one keeps its owner",
+    "intent": "First ever right, as everywhere: u1's A is right, and u2's U takes nothing from it.",
+    "given": {
+      "solution": [[0, "A"]],
+      "either": [
+        {
+          "cells": [0],
+          "ways": [["A"], ["U"]]
+        }
+      ],
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A"
+        },
+        {
+          "seq": 2,
+          "cell": 0,
+          "userId": "u2",
+          "value": "U"
+        }
+      ]
+    },
+    "then": {
+      "owners": {
+        "0": "u1"
+      }
+    }
+  },
+  {
+    "name": "the first whole answer of any way takes the square from an earlier first letter",
+    "intent": "C is only the first letter of COLD. HOT is whole, though it is the other way.",
+    "given": {
+      "solution": [[0, "HOT"]],
+      "either": [
+        {
+          "cells": [0],
+          "ways": [["HOT"], ["COLD"]]
+        }
+      ],
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "C"
+        },
+        {
+          "seq": 2,
+          "cell": 0,
+          "userId": "u2",
+          "value": "HOT"
+        }
+      ]
+    },
+    "then": {
+      "owners": {
+        "0": "u2"
+      }
+    }
+  },
+  {
+    "name": "a letter that is all of one way is a whole answer",
+    "intent": "H is a way of its own here, so it is no first letter of HOT.",
+    "given": {
+      "solution": [[0, "HOT"]],
+      "either": [
+        {
+          "cells": [0],
+          "ways": [["HOT"], ["H"]]
+        }
+      ],
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "H"
+        },
+        {
+          "seq": 2,
+          "cell": 0,
+          "userId": "u2",
+          "value": "HOT"
+        }
+      ]
+    },
+    "then": {
+      "owners": {
+        "0": "u1"
+      }
+    }
+  },
+  {
+    "name": "tied squares are earned one by one",
+    "intent": "A square of a group is earned by a value that is right in some way there, whatever the rest of the group holds then or at the end.",
+    "given": {
+      "solution": [
+        [0, "H"],
+        [1, "E"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1],
+          "ways": [
+            ["H", "E"],
+            ["T", "A"]
+          ]
+        }
+      ],
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "H"
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "A"
+        },
+        {
+          "seq": 3,
+          "cell": 0,
+          "userId": "u2",
+          "value": "T"
+        }
+      ]
+    },
+    "then": {
+      "owners": {
+        "0": "u1",
+        "1": "u2"
+      }
+    }
+  },
+  {
+    "name": "a way's value on another square of its group earns nothing",
+    "intent": "Each value belongs to one square.",
+    "given": {
+      "solution": [
+        [0, "H"],
+        [1, "E"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1],
+          "ways": [
+            ["H", "E"],
+            ["T", "A"]
+          ]
+        }
+      ],
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A"
+        }
+      ]
+    },
+    "then": {
+      "owners": {}
+    }
+  }
+]

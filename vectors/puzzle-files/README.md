@@ -33,7 +33,9 @@ lists, and an array matches in length and order.
 
 - What is accepted: `puzzle`, the `ClientPuzzle`, whole: a field it does not list is absent; `title` and
   `author`; `leftOut`, where `[]` means that the answer carries no such field. Where the case is about
-  them, also `solution`, for the server alone, and `printed` (DESIGN.md D44).
+  them, also `solution`, for the server alone, and `printed` (DESIGN.md D44). `either`, for the server alone
+  too, is the squares that are right in more than one way (PROTOCOL.md section 10); a case without it says
+  that there are none.
 - What is refused: `error`, the code, with the facts the code carries (`clues`, `kind`) and no others.
 
 `note.json` has the note as the file has it in `raw` and as a client is sent it in `note`, where null

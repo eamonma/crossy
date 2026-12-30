@@ -6,13 +6,20 @@
 // server-side for the comparator, never on any outbound frame (INV-6).
 
 import type { BoardState, Cell, CheckVote, Grid } from "@crossy/engine";
-import type { Clues, PuzzleWords, Stats } from "@crossy/protocol";
+import type {
+  Clues,
+  EitherStrings,
+  PuzzleWords,
+  SolutionMap,
+  Stats,
+} from "@crossy/protocol";
 import { serverPuzzleToSolution } from "@crossy/protocol";
 import type { RecordedCounts } from "./reactions/recorder";
 import type { PersistedCheckVote } from "./writer";
 
-/** The engine's comparator input: cell index to its full solution string. */
-export type EngineSolution = ReadonlyMap<number, string>;
+/** The engine's comparator input: cell index to its full solution string, and the squares that are right in
+ * other ways as well. */
+export type EngineSolution = SolutionMap;
 
 /** One cell as stored in `game_state.board` (PROTOCOL.md §4 shape). */
 export interface RawCell {
@@ -29,6 +36,8 @@ export interface PuzzleSnapshot {
   readonly blocks: readonly number[];
   /** Per-cell full solution; `null` at a black square or unsolved cell. Server-only (INV-6). */
   readonly solution: readonly (string | null)[];
+  /** The squares that are right in other ways as well (PROTOCOL.md §10). Server-only (INV-6). */
+  readonly either?: readonly EitherStrings[];
   /**
    * The clues, of which the session reads only each clue's number, as the puzzle's words for the
    * playback step (PROTOCOL.md §9a). Every stored snapshot is a whole puzzle and has them; a

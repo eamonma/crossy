@@ -136,22 +136,26 @@ export async function addToLibrary(
             isNull(puzzles.editor),
           ),
         );
-    // The same for the maker's note and the copyright line, which are in `data`: both are one document's.
-    // A game has a copy of its own, and is not changed.
-    const { note, copyright } = puzzle;
-    if (note !== undefined || copyright !== undefined)
-      await db
-        .update(puzzles)
-        .set({
-          data: sql`${puzzles.data} || ${JSON.stringify({ note, copyright })}::jsonb`,
-        })
-        .where(
-          and(
-            own(ownerId, puzzleId),
-            isNull(puzzles.madeBy),
-            sql`not jsonb_exists_any(${puzzles.data}, array['note', 'copyright'])`,
-          ),
-        );
+    // The same for what is in `data` and not in the digest, each set taken whole or not at all: the maker's
+    // note and the copyright line are one document's, and so are the other ways its squares are right
+    // (PROTOCOL.md section 10). A game has a copy of its own, and is not changed.
+    const { note, copyright, either } = puzzle;
+    for (const found of [{ note, copyright }, { either }])
+      if (Object.values(found).some((value) => value !== undefined))
+        await db
+          .update(puzzles)
+          .set({
+            data: sql`${puzzles.data} || ${JSON.stringify(found)}::jsonb`,
+          })
+          .where(
+            and(
+              own(ownerId, puzzleId),
+              isNull(puzzles.madeBy),
+              ...Object.keys(found).map(
+                (field) => sql`not jsonb_exists(${puzzles.data}, ${field})`,
+              ),
+            ),
+          );
   } else if (source.kind === "slop")
     // Slop made what they have already. It is theirs as it is, and there to be played.
     await db

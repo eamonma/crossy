@@ -1,0 +1,388 @@
+[
+  {
+    "name": "a square's first way is right",
+    "intent": "A list of answers on one square is a group of one. INV-6: nothing in the outcome says that the square had two.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "solution": [
+        [0, "C"],
+        [1, "A"],
+        [2, "T"]
+      ],
+      "either": [
+        {
+          "cells": [1],
+          "ways": [["A"], ["U"]]
+        }
+      ],
+      "board": ["C", "A", "T"]
+    },
+    "then": {
+      "wrongCells": []
+    }
+  },
+  {
+    "name": "a square's second way is right as well",
+    "intent": "The value in `solution` is one of the ways and no better than the rest.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "solution": [
+        [0, "C"],
+        [1, "A"],
+        [2, "T"]
+      ],
+      "either": [
+        {
+          "cells": [1],
+          "ways": [["A"], ["U"]]
+        }
+      ],
+      "board": ["C", "U", "T"]
+    },
+    "then": {
+      "wrongCells": []
+    }
+  },
+  {
+    "name": "a value of no way is wrong",
+    "intent": "Check marks the square as it marks any other.",
+    "given": {
+      "cols": 3,
+      "rows": 1,
+      "solution": [
+        [0, "C"],
+        [1, "A"],
+        [2, "T"]
+      ],
+      "either": [
+        {
+          "cells": [1],
+          "ways": [["A"], ["U"]]
+        }
+      ],
+      "board": ["C", "O", "T"]
+    },
+    "then": {
+      "wrongCells": [1]
+    }
+  },
+  {
+    "name": "a whole word and its first letter are right for whichever way has them",
+    "intent": "First-letter acceptance (D12) holds for every way: C is the first letter of COLD.",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "solution": [
+        [0, "HOT"],
+        [1, "S"]
+      ],
+      "either": [
+        {
+          "cells": [0],
+          "ways": [["HOT"], ["COLD"]]
+        }
+      ],
+      "board": ["C", "S"]
+    },
+    "then": {
+      "wrongCells": []
+    }
+  },
+  {
+    "name": "a value that begins a way and is neither all of it nor its first letter is wrong",
+    "intent": "CO is not COLD and not C.",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "solution": [
+        [0, "HOT"],
+        [1, "S"]
+      ],
+      "either": [
+        {
+          "cells": [0],
+          "ways": [["HOT"], ["COLD"]]
+        }
+      ],
+      "board": ["CO", "S"]
+    },
+    "then": {
+      "wrongCells": [0]
+    }
+  },
+  {
+    "name": "tied squares, all of one way",
+    "intent": "A group is right when one way is right in every one of its squares.",
+    "given": {
+      "cols": 4,
+      "rows": 1,
+      "solution": [
+        [0, "H"],
+        [1, "E"],
+        [2, "A"],
+        [3, "D"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1, 2, 3],
+          "ways": [
+            ["H", "E", "A", "D"],
+            ["T", "A", "I", "L"]
+          ]
+        }
+      ],
+      "board": ["T", "A", "I", "L"]
+    },
+    "then": {
+      "wrongCells": []
+    }
+  },
+  {
+    "name": "tied squares, mixed: the fewer are marked",
+    "intent": "Three of TAIL and one of HEAD: one change makes TAIL right, three make HEAD right.",
+    "given": {
+      "cols": 4,
+      "rows": 1,
+      "solution": [
+        [0, "H"],
+        [1, "E"],
+        [2, "A"],
+        [3, "D"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1, 2, 3],
+          "ways": [
+            ["H", "E", "A", "D"],
+            ["T", "A", "I", "L"]
+          ]
+        }
+      ],
+      "board": ["H", "A", "I", "L"]
+    },
+    "then": {
+      "wrongCells": [0]
+    }
+  },
+  {
+    "name": "tied squares, half and half: the way that is listed first keeps its squares",
+    "intent": "Two of each. The first way is the one `solution` holds.",
+    "given": {
+      "cols": 4,
+      "rows": 1,
+      "solution": [
+        [0, "H"],
+        [1, "E"],
+        [2, "A"],
+        [3, "D"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1, 2, 3],
+          "ways": [
+            ["H", "E", "A", "D"],
+            ["T", "A", "I", "L"]
+          ]
+        }
+      ],
+      "board": ["H", "E", "I", "L"]
+    },
+    "then": {
+      "wrongCells": [2, 3]
+    }
+  },
+  {
+    "name": "a tie between two later ways goes to the earlier of them",
+    "intent": "The order of the list decides, not the first way alone.",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "solution": [
+        [0, "A"],
+        [1, "B"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1],
+          "ways": [
+            ["A", "B"],
+            ["C", "D"],
+            ["E", "F"]
+          ]
+        }
+      ],
+      "board": ["E", "D"]
+    },
+    "then": {
+      "wrongCells": [0]
+    }
+  },
+  {
+    "name": "a value of no way is marked beside the way the rest are in",
+    "intent": "Q is in neither way. T, A and L are TAIL's.",
+    "given": {
+      "cols": 4,
+      "rows": 1,
+      "solution": [
+        [0, "H"],
+        [1, "E"],
+        [2, "A"],
+        [3, "D"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1, 2, 3],
+          "ways": [
+            ["H", "E", "A", "D"],
+            ["T", "A", "I", "L"]
+          ]
+        }
+      ],
+      "board": ["T", "A", "Q", "L"]
+    },
+    "then": {
+      "wrongCells": [2]
+    }
+  },
+  {
+    "name": "a letter two ways share is never marked",
+    "intent": "The I of SPIN and of SKID is right either way, in a board that is otherwise half and half.",
+    "given": {
+      "cols": 4,
+      "rows": 1,
+      "solution": [
+        [0, "S"],
+        [1, "P"],
+        [2, "I"],
+        [3, "N"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1, 2, 3],
+          "ways": [
+            ["S", "P", "I", "N"],
+            ["S", "K", "I", "D"]
+          ]
+        }
+      ],
+      "board": ["S", "P", "I", "D"]
+    },
+    "then": {
+      "wrongCells": [3]
+    }
+  },
+  {
+    "name": "a first letter that begins two ways does not choose between them",
+    "intent": "S is the first letter of STAR and of SUN, so the other square alone says which way the room is in.",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "solution": [
+        [0, "STAR"],
+        [1, "N"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1],
+          "ways": [
+            ["STAR", "N"],
+            ["SUN", "X"]
+          ]
+        }
+      ],
+      "board": ["S", "X"]
+    },
+    "then": {
+      "wrongCells": []
+    }
+  },
+  {
+    "name": "a letter that is all of one way still stands for the word it begins in another",
+    "intent": "S is all of the first way's square and the first letter of the second's. Whoever typed S for STAR is not told that S is another answer.",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "solution": [
+        [0, "S"],
+        [1, "N"]
+      ],
+      "either": [
+        {
+          "cells": [0, 1],
+          "ways": [
+            ["S", "N"],
+            ["STAR", "X"]
+          ]
+        }
+      ],
+      "board": ["S", "X"]
+    },
+    "then": {
+      "wrongCells": []
+    }
+  },
+  {
+    "name": "a group and plain squares are marked together, ascending",
+    "intent": "Each is judged for itself and the marks are one list.",
+    "given": {
+      "cols": 5,
+      "rows": 1,
+      "solution": [
+        [0, "C"],
+        [1, "A"],
+        [2, "B"],
+        [3, "L"],
+        [4, "E"]
+      ],
+      "either": [
+        {
+          "cells": [1, 3],
+          "ways": [
+            ["A", "L"],
+            ["U", "Q"]
+          ]
+        }
+      ],
+      "board": ["C", "U", "Z", "L", "Y"]
+    },
+    "then": {
+      "wrongCells": [1, 2, 4]
+    }
+  },
+  {
+    "name": "two groups are settled apart",
+    "intent": "One group stands in its second way and the other in its first.",
+    "given": {
+      "cols": 4,
+      "rows": 1,
+      "solution": [
+        [0, "A"],
+        [1, "B"],
+        [2, "C"],
+        [3, "D"]
+      ],
+      "either": [
+        {
+          "cells": [0, 3],
+          "ways": [
+            ["A", "D"],
+            ["W", "Z"]
+          ]
+        },
+        {
+          "cells": [1, 2],
+          "ways": [
+            ["B", "C"],
+            ["X", "Y"]
+          ]
+        }
+      ],
+      "board": ["W", "B", "C", "Z"]
+    },
+    "then": {
+      "wrongCells": []
+    }
+  }
+]
