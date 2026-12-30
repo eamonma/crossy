@@ -3,6 +3,7 @@
 import {
   BuildCode,
   BuildTracePlayer,
+  fixedBlack,
   type BuildTraceChunk,
   type BuildTraceOpen,
 } from "./buildTrace";
@@ -92,11 +93,11 @@ export class BuildHistory {
   }
 
   private fresh(): BuildState {
-    const { size, themeEntries } = this.open;
+    const black = fixedBlack(this.open);
     return {
-      places: themeEntries.map(() => null),
-      black: new Uint8Array(size * size),
-      blacks: 0,
+      places: this.open.themeEntries.map(() => null),
+      black,
+      blacks: black.reduce((a, b) => a + b, 0),
       arrangements: 0,
       patterns: 0,
       gaveUp: [0, 0, 0, 0, 0],
@@ -113,8 +114,8 @@ export class BuildHistory {
     switch (code) {
       case BuildCode.Restart:
         state.places.fill(null);
-        state.black.fill(0);
-        state.blacks = 0;
+        state.black.set(fixedBlack(this.open));
+        state.blacks = state.black.reduce((a, b) => a + b, 0);
         return;
       case BuildCode.Place:
         state.places[entry] = this.placed[step]!;

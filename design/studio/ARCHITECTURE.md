@@ -1076,7 +1076,8 @@ interface FillPort {
   ): AsyncIterable<FillProgress | FillResult>;
   /** Changes that would let a stuck grid be filled, each tried first. */
   suggestFixes(req: FixesRequest): AsyncIterable<SuggestedFix>;
-  /** A whole grid around theme entries: their places, the black squares and every other word. */
+  /** A whole grid around the squares that are fixed and the theme entries still to place: their
+   * places, the black squares and every other word. */
   buildAround(
     req: BuildAroundRequest,
   ): AsyncIterable<BuildProgress | BuildResult>;
@@ -1111,6 +1112,30 @@ A search that ends with a full grid can be drawn before the puzzle has it. Its l
 and go in by themselves before an edit, another run, or the page closing, so they are never lost
 and never replace what the maker typed. Changing the grid while a search runs ends the search,
 since its answer would be for a grid that has gone.
+
+**A build keeps what is the maker's.** The request has the grid in the rows autofill takes: a letter or
+"#" in it is fixed, and "." may become either. Every state of the search starts from the fixed squares
+(`Board` in `packages/fill/src/pattern.ts`), so none is ever changed. The filler does not know whose they
+are or that some are theme entries: `themeEntries` is only the words it is to find places for, and
+`places` answers for those. Black squares that symmetry needs opposite fixed ones are added, and the
+limit on black squares is never under what the fixed ones need. A fixed word may be one the word list
+lacks once a "#" or the edge is at both its ends, which is for the caller to see to. `open` lists free squares that may have any letter but may not be
+black.
+
+What is fixed is decided in one place, `buildRequest` (`apps/web/src/studio/autofill/request.ts`):
+
+- Every letter that is not a suggestion, whole word or not. Locks need no rule of their own.
+- The black squares that end a theme entry, and their partners. A theme entry typed where nothing ends
+  it yet is closed too. The document can't tell a black square the maker drew from one an earlier build
+  put in, so every other one may be moved. `blackSquaresThatStay` is the one function to change when it
+  can.
+
+A theme entry with a letter that is only suggested, or that is only partly there, is still to be placed.
+One that is there twice stays twice, and then there is no grid, since no word may be in one twice.
+Putting the result in (`placeGrid`) has no unlock and no clear in it: it can only change free squares.
+
+When there is no grid, `blockedBy` names what is proved to leave none: the fixed black squares alone, or
+all the fixed squares together, with no theme entry to place. It is left out when neither is proved.
 
 **A grid is built in every symmetry the Studio has.** The filler works out a black square's partners
 for itself, since it knows no document types, and a test holds its rule to `partnersOf`. Each symmetry

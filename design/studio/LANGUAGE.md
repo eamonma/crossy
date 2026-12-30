@@ -95,6 +95,9 @@ symmetry across the other diagonal, or no symmetry. The choices themselves are s
 Left and right. When Build a grid finds none, say which symmetry it had and name one that works, if
 one was found: "No grid of this size with quarter-turn symmetry can hold these theme entries. These
 theme entries fit with left-right symmetry." Do not say rotational, mirror, bilateral or vertical.
+When letters in the grid had to stay, say so, and leave clearing them to the maker: "No grid with
+half-turn symmetry was found that keeps the letters in this grid. Clear a theme entry or other letters,
+then build again."
 
 Leave these to help pages, or do not use them: cheater square, dupe, unch, themer, crosswordese,
 light, themeless, viable. Say "black square", "repeated word", "unchecked square", "theme entry".

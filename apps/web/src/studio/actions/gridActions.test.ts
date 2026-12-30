@@ -332,6 +332,14 @@ describe("a selected area", () => {
     expect(b.grid()).toEqual(["....", "....", "DON."]);
   });
 
+  it("builds a grid over suggestions, and says how many letters go", () => {
+    const b = bench(["CAT", "...", "..."], area(0));
+    expect(b.says("autofill.build")).toBeNull();
+    suggest(b.studio, [3, 4], "XY");
+    expect(b.loses("autofill.build")).toEqual([3, 4]);
+    expect(b.says("autofill.build")).toBe("Removes 2 letters");
+  });
+
   it("names only two of the entries it takes letters from", () => {
     const b = bench(["ABC", "DEF", "GHI"], area(0, 1, 2));
     expect(b.says("fill.clearArea")).toBe(

@@ -615,17 +615,67 @@ describe("a build", () => {
     ms: 5,
   };
 
-  test("replaces the grid in one step, and the theme entries are the maker's own", async () => {
-    const it = setUp(["Q#.", "...", "..."], themed);
-    it.studio.run({ type: "lock", squares: [0] });
+  test("fills every free square in one step, and the theme entries are the maker's own", async () => {
+    const it = setUp([".#.", "...", "..I"], themed);
     it.session.build();
-    expect(it.builds[0]).toMatchObject({ size: 3, themeEntries: ["ABC"] });
+    expect(it.builds[0]).toMatchObject({
+      size: 3,
+      pattern: ["...", "...", "..I"],
+      themeEntries: ["ABC"],
+    });
     await it.line().say(built);
     expect(it.grid()).toEqual(["ABC", "D#F", "GHI"]);
     const { slices } = it.studio.read().view;
-    expect([...slices.suggested]).toEqual([3, 5, 6, 7, 8]);
+    expect([...slices.suggested]).toEqual([3, 5, 6, 7]);
     it.studio.undo();
-    expect(it.grid()).toEqual(["Q#.", "...", "..."]);
+    expect(it.grid()).toEqual([".#.", "...", "..I"]);
+  });
+
+  test("leaves what the maker put in as it was: locks, and what is on record of it", async () => {
+    const it = setUp(["ABC", "...", "..I"], themed);
+    it.studio.run({ type: "lock", squares: [0, 1, 2] });
+    const { squares } = it.studio.read().document.grid;
+    it.session.build();
+    expect(it.builds[0]).toMatchObject({
+      pattern: ["ABC", "...", "..I"],
+      themeEntries: [],
+    });
+    await it.line().say({ ...built, places: [] });
+    expect(it.grid()).toEqual(["ABC", "D#F", "GHI"]);
+    const after = it.studio.read();
+    for (const q of [0, 1, 2, 8])
+      expect(after.document.grid.squares[q]).toBe(squares[q]);
+    expect(after.view.slices.lockedEntries).toHaveLength(1);
+    // What the run put in is what was not there.
+    expect([...it.ended().letters.keys()]).toEqual([3, 5, 6, 7]);
+  });
+
+  test("a second one keeps the theme entries, and replaces what nobody has accepted", async () => {
+    const it = setUp(["...", "...", "..."], themed);
+    it.session.build();
+    await it.line().say(built);
+    it.session.build();
+    expect(it.builds[1]).toMatchObject({
+      pattern: ["ABC", "...", "..."],
+      themeEntries: [],
+    });
+    await it
+      .line()
+      .say({ ...built, pattern: ["ABC", "XYZ", "#UV"], places: [] });
+    expect(it.grid()).toEqual(["ABC", "XYZ", "#UV"]);
+  });
+
+  test("that finds no grid changes nothing", async () => {
+    const it = setUp(["ABC", ".#.", "..I"], themed);
+    const { document } = it.studio.read();
+    it.session.build();
+    await it.line().say({
+      ...built,
+      ending: "cannotBeFilled",
+      pattern: null,
+      places: null,
+    });
+    expect(it.studio.read().document).toBe(document);
   });
 
   test.each([

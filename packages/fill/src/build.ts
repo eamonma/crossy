@@ -1,5 +1,6 @@
-// A whole grid around the maker's theme entries: where they go, where the black squares go, and
-// every other word.
+// A whole grid around theme entries, and around whatever squares of it are fixed: where the entries go,
+// where the black squares go, and every other word. A fixed square is a letter or a black square that is
+// never changed. Every pass starts from those.
 //
 // Three passes. A short random one that forbids open areas, quick when the entries leave room. Then
 // every arrangement and every pattern in turn, which finds a grid or proves there is none within
@@ -152,7 +153,8 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
   private readonly board: Board;
   private readonly lex: Lexicon;
   private readonly checks: WordChecks;
-  private readonly theme: ReadonlySet<string>;
+  /** Theme entries and fixed words: they may be any letters. */
+  private readonly given: ReadonlySet<string>;
   private readonly rand: () => number;
   private readonly recorder: BuildRecorder | null;
   private readonly work: Generator<void, BuildResult["ending"]>;
@@ -165,6 +167,9 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
   private leftUnsettled = false;
   /** A half turn or none. These go as they always went, so a seed still gives the grid it gave. */
   private readonly usual: boolean;
+  /** The fixed squares leave no pattern without an open area. */
+  private openArea = false;
+  private blockedBy: BuildResult["blockedBy"];
   private elsewhereLooked = false;
   private fitsWith: Symmetry | null = null;
 
@@ -172,10 +177,21 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     lex: Lexicon,
     private readonly req: BuildAroundRequest,
     private readonly clock: Clock,
-    /** Stop at the first complete pattern, without filling it. */
-    private readonly patternOnly = false,
+    /** A look on behalf of another build, at whether there is a complete pattern or a filled grid. It
+     * looks no further itself. */
+    private readonly lookingFor: "pattern" | "grid" | null = null,
   ) {
-    const { size, themeEntries } = req;
+    const { size, themeEntries, pattern, open = [], rebus = [] } = req;
+    if (
+      pattern &&
+      (pattern.length !== size ||
+        pattern.some((row) => row.length !== size || !/^[A-Z.#]*$/.test(row)))
+    )
+      throw new Error("The grid is as large as asked, of A to Z, # and dots.");
+    if (rebus.length)
+      throw new Error("A grid is built with one letter in a square.");
+    if (!open.every((q) => q >= 0 && q < size * size))
+      throw new Error("No such square to keep open.");
     if (!themeEntries.every(isWord))
       throw new Error("Theme entries are letters, A to Z.");
     this.usual = req.symmetry === "rotational" || req.symmetry === "none";
@@ -184,12 +200,21 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
       req.symmetry,
       req.maxBlackSquares ??
         Math.floor(size * size * (size > BIGGEST_SMALL ? 0.2 : 0.3)),
+      pattern,
+      open,
     );
-    this.lex = lex.withWords(themeEntries, req.minScore);
+    const given = [...themeEntries, ...this.board.words.map((w) => w.word)];
+    this.lex = lex.withWords(given, req.minScore);
     this.checks = new WordChecks(this.board, this.lex);
-    this.theme = new Set(themeEntries);
+    this.given = new Set(given);
     this.rand = mulberry(req.seed);
-    this.recorder = req.trace ? new BuildRecorder(size, themeEntries) : null;
+    this.recorder = req.trace
+      ? new BuildRecorder(
+          size,
+          themeEntries,
+          this.board.fixed ? pattern : undefined,
+        )
+      : null;
     this.work = this.build();
   }
 
@@ -202,8 +227,46 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
 
   private *build(): Generator<void, BuildResult["ending"]> {
     const ending = yield* this.passes();
-    if (ending === "cannotBeFilled" || (ending !== "filled" && !this.patterns))
-      yield* this.lookElsewhere();
+    if (ending === "filled" || this.lookingFor) return ending;
+    if (ending !== "cannotBeFilled" && this.patterns) return ending;
+    if (this.board.fixed) yield* this.lookAtFixed(ending);
+    yield* this.lookElsewhere();
+    // Squares that have no grid by themselves have none with theme entries added.
+    return this.blockedBy ? "cannotBeFilled" : ending;
+  }
+
+  /** Whether the fixed squares can be proved to have no grid, whatever theme entries are left to place:
+   * first the black squares alone, then all of them. */
+  private *lookAtFixed(ending: BuildResult["ending"]): Generator<void, void> {
+    const { board, req } = this;
+    const bare = { themeEntries: [], maxBlackSquares: board.maxBlack };
+    if (board.blacks.length) {
+      const pattern = req.pattern!.map((row) => row.replace(/[A-Z]/g, "."));
+      const alone = yield* this.look({ ...bare, pattern, open: [] });
+      if (alone === "cannotBeFilled") this.blockedBy = "blackSquares";
+    }
+    if (this.blockedBy) return;
+    const together = req.themeEntries.length ? yield* this.look(bare) : ending;
+    if (together === "cannotBeFilled") this.blockedBy = "fixedSquares";
+  }
+
+  /** The same grid with something else asked for, for a moment. */
+  private *look(
+    change: Partial<BuildAroundRequest>,
+  ): Generator<void, BuildResult["ending"]> {
+    const there = new BuildJob(
+      this.lex,
+      { ...this.req, ...change, trace: false, budgetMs: ELSEWHERE_MS },
+      this.clock,
+      // A pattern is more than was found here, or a filled grid is.
+      this.patterns ? "grid" : "pattern",
+    );
+    let ending: BuildResult["ending"] = "stopped";
+    while (!there.done) {
+      for (const said of there.step(ELSEWHERE_SLICE_MS))
+        if (said.type === "result") ({ ending } = said);
+      yield;
+    }
     return ending;
   }
 
@@ -215,24 +278,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     // With no symmetry every grid was allowed already.
     for (const symmetry of req.symmetry === "none" ? [] : others) {
       if (symmetry === req.symmetry) continue;
-      const there = new BuildJob(
-        this.lex,
-        {
-          ...req,
-          symmetry,
-          otherSymmetries: [],
-          trace: false,
-          budgetMs: ELSEWHERE_MS,
-        },
-        this.clock,
-        // A pattern is more than was found here, or a filled grid is.
-        !this.patterns,
-      );
-      while (!there.done) {
-        there.step(ELSEWHERE_SLICE_MS);
-        yield;
-      }
-      if (!there.found) continue;
+      if ((yield* this.look({ symmetry })) !== "filled") continue;
       this.fitsWith = symmetry;
       return true;
     }
@@ -254,6 +300,13 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
   private *passes(): Generator<void, BuildResult["ending"]> {
     const from = this.time();
     const deadline = from + this.req.budgetMs;
+    const { first, fixed, lines } = this.board;
+    if (!first) return "cannotBeFilled";
+    if (fixed) {
+      if (!this.fits(new Arrangement(this.board), first, lines.keys()))
+        return "cannotBeFilled";
+      this.openArea = !this.board.narrowEnough(first, NO_OPEN_AREAS[0]!);
+    }
     if (this.board.n > BIGGEST_SMALL) {
       // Entries that can't be placed at all are found out at once.
       const proof = yield* this.every(
@@ -290,6 +343,18 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     return "ranOutOfTime";
   }
 
+  /** Some words still fit this state, in the lines that changed. */
+  private fits(
+    { letter }: Arrangement,
+    s: Int8Array,
+    changed: Iterable<number>,
+  ): boolean {
+    return (
+      this.checks.lettersOk(s, letter, changed) &&
+      this.checks.closedOk(s, letter)
+    );
+  }
+
   /** Random arrangements, a few patterns round each, until `until`. */
   private *random(
     until: number,
@@ -309,8 +374,9 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
       while (left() > 0) {
         if (yield* this.hardlyFits()) return false;
         const arrangement = new Arrangement(board);
-        const { placed, letter } = arrangement;
-        const widest = modes[this.restarts % modes.length];
+        const { placed } = arrangement;
+        const allowed = this.openArea ? MIXED : modes;
+        const widest = allowed[this.restarts % allowed.length];
         const weights = pace.weights[this.restarts % pace.weights.length]!;
         if (this.restarts++ >= fruitless && !this.patterns) return false;
         this.recorder?.restart();
@@ -325,8 +391,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
           enough: () => arrangementsLeft <= 0,
           check: (s, changed) =>
             (usual || !widest || board.narrowEnough(s, widest)) &&
-            this.checks.lettersOk(s, letter, changed) &&
-            this.checks.closedOk(s, letter),
+            this.fits(arrangement, s, changed),
           ...(kept && { kept }),
           arranged: function* (this: BuildJob, state: Int8Array) {
             if (left() <= 0) throw new OutOfTime();
@@ -368,7 +433,15 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
               });
               if (made.found) return true;
               this.setAside(made.exhausted, placed, state);
-              if (made.exhausted) break;
+              if (!made.exhausted) continue;
+              // With nothing to place, that was every pattern of the kind.
+              if (
+                board.fixed &&
+                !req.themeEntries.length &&
+                !this.leftUnsettled
+              )
+                this.openArea = true;
+              break;
             }
             return false;
           }.bind(this),
@@ -395,7 +468,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     let lost = 0;
     let finished = true;
     const arrangement = new Arrangement(board);
-    const { placed, letter } = arrangement;
+    const { placed } = arrangement;
     const kept = this.watch(placed);
     this.recorder?.restart();
     try {
@@ -403,12 +476,11 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
         nodes: Infinity,
         jitter: 0,
         weights: SMALL_WEIGHTS,
-        firstAcross: !["leftRight", "upDown"].includes(req.symmetry),
+        firstAcross:
+          !board.fixed && !["leftRight", "upDown"].includes(req.symmetry),
         expired: () => this.time() > Infinity,
         pause: this.pause,
-        check: (s, changed) =>
-          this.checks.lettersOk(s, letter, changed) &&
-          this.checks.closedOk(s, letter),
+        check: (s, changed) => this.fits(arrangement, s, changed),
         ...(kept && { kept }),
         arranged: function* (this: BuildJob, state: Int8Array) {
           this.arrangements++;
@@ -492,7 +564,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
       minScore: req.minScore,
       excluded: req.excluded,
       crude: req.crude ?? false,
-      standing: this.theme,
+      standing: this.given,
     });
     const gaveUp = (reason: number, slot: number | undefined) => {
       const s = slot === undefined ? null : grid.slots[slot]!;
@@ -503,7 +575,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
       gaveUp(GaveUp.CannotBeFilled, bad.slot);
       return "none";
     }
-    if (this.patternOnly) {
+    if (this.lookingFor === "pattern") {
       this.found = { rows, placed: [...placed] };
       return "filled";
     }
@@ -589,6 +661,8 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
         places,
         symmetry: this.req.symmetry,
         ...(this.fitsWith && { fitsWith: this.fitsWith }),
+        ...(this.board.fixed && { fixed: this.board.fixed }),
+        ...(this.blockedBy && { blockedBy: this.blockedBy }),
         ...this.counts,
       },
     ];

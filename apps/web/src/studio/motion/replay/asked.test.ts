@@ -46,7 +46,8 @@ async function filled(rows: string[], theme: string[] = [], area?: number[]) {
   );
   const replay = new Replay(
     new Run(shape, run.trace, {
-      ...(theme.length === 0 && { own, area: run.squares }),
+      own,
+      area: run.squares,
     }),
     { ask: session.explainStep, still: true },
   );
@@ -69,6 +70,8 @@ describe("why, asked of the filler that ran", () => {
     ],
     ["an area", ["...", "...", "..."], [], [0, 1, 2]],
     ["a grid it made", ["...", "...", "..."], ["CAT"], undefined],
+    ["one it made round a word", ["TEB", "...", "..."], ["TEB"], undefined],
+    ["one it made round letters", ["...", ".R.", "..."], ["CAT"], undefined],
   ])(
     "%s: every step is told, and agrees with the record",
     async (_, rows, theme, area) => {
@@ -93,6 +96,27 @@ describe("why, asked of the filler that ran", () => {
       close();
     },
   );
+
+  it("shows what was in the grid from before the first step to the last", async () => {
+    const { replay, studio, close } = await filled(
+      ["TEB", "...", "..."],
+      ["TEB"],
+    );
+    const { state, run } = replay;
+    expect(state.read().sentence).toBe(
+      "Autofill starts with the letters and black squares that stay.",
+    );
+    const said: string[] = [];
+    while (!state.read().over) {
+      expect([...run.own].map(([, letter]) => letter).join("")).toBe("TEB");
+      replay.hop(1);
+      said.push(state.read().sentence);
+    }
+    expect(said).not.toContain("TEB goes in.");
+    expect(said).not.toContain("TEB comes out.");
+    expect(studio.read().view.entries[0]!.letters).toBe("TEB");
+    close();
+  });
 
   it("says nothing of a run that is not the last one", async () => {
     const { session, close } = await filled(["...", "...", "..."]);
