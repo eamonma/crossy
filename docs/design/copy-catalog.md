@@ -632,7 +632,7 @@ together.
   spoken, the clue bar and list, the iOS clue slot's VoiceOver value, the board's spoken labels,
   the deck's word keys and rebus entry. Its `banned` list holds the solver's words: square, not
   cell; never slot; direction, not axis.
-- `copy/check.yaml`, 35 keys: the Check puzzle control, the solo confirmation, and the vote with
+- `copy/check.yaml`, 46 keys: the Check puzzle control, the solo confirmation, and the vote with
   every beat it announces. Its `banned` list holds U1's verbs-not-votes rule (`approve`,
   `reject`).
 - `copy/party.yaml`, 7 keys, web only: the projector view a room's Share panel opens. It is one
@@ -706,7 +706,7 @@ the wording stays few and plain rather than polished.
 - `copy/titles.yaml`, 33 keys: the sixteen titles, each a label and a detail line (the marathoner
   has two). Its own file because the labels answer to a vector (below) and ship to the server.
 - `copy/share.yaml`, 16 keys: the Share card button and its states, web's share link, and the
-  words painted on the card.
+  words on and under a shared picture.
 
 `room.you` and `solve.clueList.title` widened from web to all three platforms: the legend and the
 titles name the person You, and the Clues tab is the clue list.
@@ -742,17 +742,10 @@ translation of a frozen English source; the vector pins English only. The platfo
 (web `titlesReadout.test.ts`, API `titleLabels.test.ts`) stay as they are and keep reading the vector. The details are the catalog's
 alone; the vector never held them.
 
-**The share card reads data, not the catalog.** `packages/share-card` imports nothing
-(`share-card-is-standalone`), so it cannot import `@crossy/copy/server`, and should not: the same
-builder runs in the browser and on the server. Its words arrive in its input, as the title copy
-and the date already do: web fills them from `@crossy/copy/web`, the API from
-`@crossy/copy/server`, the first keys that table holds. That is why `analysis` and `share` ship to
-the server, and the names of `personality`, which the credits say: the card's headline numbers are labelled by `analysis.stats.*`, the same keys as the
-panel's, and `{count} sittings` is one key on the panel, under the card's time and in the link
-preview's summary. Keys only the panel shows say `platforms: [web, ios, android]`. The card
-cannot measure text, so each note gives the room its line has, from `BUDGETS` in
-`packages/share-card/src/card.ts`; the card capitalizes its labels itself, so they are written in
-sentence case.
+**The words on the share card.** The server draws the solve's record in its sleeve (`apps/api/src/share/record`). It
+measures its words and has no labels: on it are names, the title, the names of `personality`, the day and
+`share.time`. What a link says under it is `share.kinds`: a plural for each personality, whose one form is that
+personality's name word for word. No app draws a card of its own.
 
 **Durations.** Post-game has no duration in words. Every time (the active time, the ice breaker's
 silence, the long hauler's span, the replay's playhead, the sealed clock) renders as clock digits,
@@ -994,8 +987,8 @@ on a new Settings literal, each with a known gap:
   `ui/checkVote/*.tsx` and the rest). Misses prose a function returns, so a second scan in the
   same test keeps prose literals out of the room's string-returning helpers (`roomLines.ts`,
   `roomActions.ts`, `voteView.ts` and their neighbours). Post-game adoption added the panel's
-  components to the first and `analysisReadout.ts`, `titlesReadout.ts`, `sittingsReadout.ts` and
-  `shareCardData.ts` to the second; the card's month names wait in `share/shareDate.ts`.
+  components to the first and `analysisReadout.ts`, `titlesReadout.ts` and
+  `sittingsReadout.ts` to the second.
 - Android: `SettingsCopyRatchetTests`, a source scan of the Settings files for literals in
   text slots. Misses a literal routed through a variable or a helper outside its list, and
   files outside its list. Runs locally only (§7).
@@ -1053,8 +1046,7 @@ pill is now a plain button that speaks the time, and the weather dot is its own 
 holding only the connection word (`room.connection.status`).
 
 **The completion moment and post-game, adopted** (share card words #410, web #411, iOS #412,
-Android #413), from the cataloging PR's change list (#409). `packages/share-card` takes its words
-as input, filled from `@crossy/copy/web` and `@crossy/copy/server`. Each platform keeps one title
+Android #413), from the cataloging PR's change list (#409). Each platform keeps one title
 map, exhaustive over the ladder (web `titleWords`, iOS and Android `TitleLadder`), and words the
 solo or together select from one count. The ratchets took in the post-game, with every
 left-for-later allowlist emptied:
@@ -1062,8 +1054,7 @@ left-for-later allowlist emptied:
 - Web: the copy selectors cover the panel's components (`PanelTabs.tsx`, `AnalysisPanel.tsx`,
   `MomentumRibbon.tsx`, `CompletedMosaic.tsx`, `ContributionMosaic.tsx`, `CopyButton.tsx`,
   `share/ShareCardButton.tsx`), and the helper scan takes `analysisReadout.ts`,
-  `titlesReadout.ts`, `sittingsReadout.ts` and `shareCardData.ts`. The card's month names wait in
-  `share/shareDate.ts`.
+  `titlesReadout.ts` and `sittingsReadout.ts`.
 - iOS: `CopyRatchetTests` scans the post-game files and holds `PostGameCopyMaps` to the strict
   scan; `RoomTerminal.completedNotice` is gone.
 - Android: `PostGameCopyRatchetTests` holds the post-game sources with both scans, and

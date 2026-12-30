@@ -27,6 +27,27 @@
 /* What the person who asked sees while the others decide. */
 "check.vote.waiting" = "Waiting for the room";
 
+/* In the question's place once the reader has answered, while one person still has to. name is that person's whole name, however long. */
+"check.vote.waitingOne" = "Waiting for %1$@";
+
+/* The same, for two people. first and second are their whole names. */
+"check.vote.waitingTwo" = "Waiting for %1$@ and %2$@";
+
+/* The same, for three people or more. count is how many still have to answer. */
+"check.vote.waitingMany" = "Waiting for %1$lld people";
+
+/* In the question's place for a moment, when somebody who has answered tries to move their face to the other key. An answer cannot be changed. Also spoken. */
+"check.vote.given" = "Your answer is in";
+
+/* In the question's place when the server did not take the reader's answer. Their face is back between the two keys. Also spoken. */
+"check.vote.notSent" = "Your answer didn't go through. Answer again.";
+
+/* Spoken label of the button that puts the letters back in place of the two keys. Its picture is a keyboard. */
+"check.vote.letters" = "Show the keyboard";
+
+/* VoiceOver hint of the small pair of keys at the end of the clue bar, for somebody who has the letters while the room decides. Its label is the question. Third person, with a full stop. */
+"check.vote.pairHint" = "Shows the two answers.";
+
 /* Button that votes to check the puzzle now. A small button; keep it short. */
 "check.vote.checkIt" = "Check puzzle";
 
@@ -36,13 +57,13 @@
 /* Shown and announced when the room agreed to check, for the breath before wrong squares are marked. A small pill; keep it short. */
 "check.vote.checking" = "Checking…";
 
-/* Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way. */
-"check.vote.closed#rejected" = "The room keeps solving";
-"check.vote.closed#expired" = "The vote lapsed";
-"check.vote.closed#other" = "Vote ended, the grid changed";
+/* In the clue bar when the room did not check the puzzle, until the reader does something in the room. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. It says what happened, and never who answered how. */
+"check.vote.ended#rejected" = "Not yet";
+"check.vote.ended#expired" = "Not enough answers";
+"check.vote.ended#other" = "A square changed";
 
-/* Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took. */
-"check.vote.tally" = "%1$lld of %2$lld";
+/* After check.vote.ended, only for the person who asked. approvals is how many answered Check puzzle; needed is how many it took. */
+"check.vote.saidCheck" = "%1$lld of %2$lld said check";
 
 /* Announced to the person who asked, when the vote opens. */
 "check.vote.announce.proposed" = "Check proposed. Waiting for the room.";
@@ -58,6 +79,9 @@
 
 /* Announced to someone who cannot vote when the asker left the room or has no name. */
 "check.vote.announce.observerUnknown" = "A teammate wants to check the puzzle.";
+
+/* Announced to somebody who has not answered yet. On the screen their face has begun to fall to Keep solving, which is what saying nothing comes to. */
+"check.vote.announce.tenSeconds" = "Ten seconds left to answer";
 
 /* Announced when a vote ends without a check. reason is rejected, expired, or anything else when a change to the grid ended it. */
 "check.vote.announce.closed#rejected" = "The room keeps solving.";

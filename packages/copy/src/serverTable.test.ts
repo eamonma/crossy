@@ -1,6 +1,6 @@
 // The server table's proof (docs/design/copy-catalog.md §6, "Web, extension and servers"): the
-// first surfaces that ship to the server are the share card's words, the headline numbers it
-// shares with the analysis panel, and the title labels; then the pages and the alert the servers
+// first surfaces that ship to the server are the words on and under a shared picture and the title
+// labels; then the pages and the alert the servers
 // render for a person (§8). The server reads exactly those and nothing only a client shows, which
 // `pnpm typecheck` enforces through the expect-error lines.
 import { describe, expect, it } from "vitest";
@@ -8,20 +8,42 @@ import { Copy as Server } from "../generated/server";
 import { Copy as Web } from "../generated/web";
 
 describe("@crossy/copy/server", () => {
-  it("carries the share card's words, the stats it shares with the panel, and the title labels", () => {
-    expect(Server.share.card.time).toBe("Active time");
-    expect(Server.analysis.stats.sittings({ count: 3 })).toBe("3 sittings");
+  it("carries what a shared picture says and the title labels", () => {
+    expect(Server.share.card.untitled({ cols: 15, rows: 15 })).toBe(
+      "15 × 15 crossword",
+    );
     expect(Server.common.someone).toBe("Someone");
-    expect(Server.share.card.solvedBy).toBe("Solved by");
-    expect(
-      Server.share.card.byline({ author: "Ana", cols: 15, rows: 15 }),
-    ).toBe("by Ana · 15×15");
-    expect(Server.share.card.solvers({ count: 1 })).toBe("1 solver");
-    expect(Server.share.card.squares({ count: 1225 })).toBe("1,225 squares");
     expect(Server.titles.oneHitWonder.label).toBe("The one-hit wonder");
     expect(Server.titles.saboteur.detail({ count: 1 })).toBe(
       "Typed over 1 square we had right",
     );
+  });
+
+  it("says how long a puzzle took as a crew's own record does", () => {
+    const { brief, hoursMinutes } = Web.crews.time;
+    const { time } = Server.share;
+    expect(time.underMinute).toBe(brief.underMinute);
+    expect(time.minutes({ count: 41 })).toBe(brief.minutes({ count: 41 }));
+    expect(time.hours({ count: 2 })).toBe(brief.hours({ count: 2 }));
+    const both = { hours: "1 hr", minutes: "20 min" };
+    expect(time.hoursMinutes(both)).toBe(hoursMinutes(both));
+  });
+
+  it("counts people who were the same thing with the ceremony's own number words", () => {
+    for (let n = 2; n <= 9; n += 1)
+      expect(Server.share.kinds.numeral({ digit: `d${n}` })).toBe(
+        Web.endgame.numeral({ digit: `d${n}` }),
+      );
+  });
+
+  it("calls one person of a kind what every screen calls them", () => {
+    for (const [kind, { name }] of Object.entries(Server.personality))
+      expect(
+        Server.share.kinds[kind as keyof typeof Server.personality]({
+          count: 1,
+          amount: "",
+        }),
+      ).toBe(name);
   });
 
   it("says an invitation on a lock screen as the card on home says it", () => {
@@ -58,8 +80,8 @@ describe("@crossy/copy/server", () => {
   });
 
   it("leaves out what only a client shows", () => {
-    // @ts-expect-error the panel's loading line is not the server's
-    expect(Server.analysis.loading).toBeUndefined();
+    // @ts-expect-error nothing of the panel is the server's
+    expect(Server.analysis).toBeUndefined();
     // @ts-expect-error the Share card button is the clients'
     expect(Server.share.card.action).toBeUndefined();
     // @ts-expect-error the completed room's chrome never reaches the server
@@ -100,9 +122,8 @@ describe("@crossy/copy/server", () => {
     expect(Web.join.link).toBeUndefined();
   });
 
-  it("keeps the link preview's summary parts off web, which never draws that variant", () => {
-    // @ts-expect-error share.card.solvers is server only
-    expect(Web.share.card.solvers).toBeUndefined();
-    expect(Web.share.card.solvedBy).toBe(Server.share.card.solvedBy);
+  it("keeps what a link says under its picture off web", () => {
+    // @ts-expect-error what everyone was like, in a sentence, is the link preview's
+    expect(Web.share.kinds).toBeUndefined();
   });
 });

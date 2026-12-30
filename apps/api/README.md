@@ -154,9 +154,10 @@ Supabase adapter in production with no branching. Alternatives considered: raw `
 (heavier, callback-shaped, and its testing story wants a live server or `supertest`). Revisit
 if the API grows needs Hono does not cover.
 
-One amendment since: the server-side card render added `@resvg/resvg-js` (a native
-rasterizer) and the workspace `@crossy/share-card`, so the runtime dependency surface is
-no longer Hono alone.
+Two amendments since. The pictures of a shared solve added `@resvg/resvg-js`, a native
+rasterizer, which draws the mark and the names that the record's own letters cannot say. And
+they are drawn in a thread of their own (`src/share/record/painter.ts`), which starts with none
+of its parent's loaders, so `tsx` is a dependency here and not only a tool.
 
 ## Invite codes
 

@@ -141,7 +141,7 @@ States, each honest and distinct:
   (root DESIGN.md section 5); the verb row's keys do the same. Tap the clue slot or pull
   it up for the clue browser.
   A hold on the Check control proposes a majority vote (`checkPuzzle`); the room
-  votes on a native centered card, and a passing vote marks the wrong cells until
+  answers on two keys where the letters were, and a passing vote marks the wrong cells until
   each is edited (`design/check-vote/UX.md`). Rebus entry composes in a lens
   beside its square (`design/solve/REBUS.md`). Conflicts are the
   300 ms flash, nothing silent (D02).
@@ -461,8 +461,8 @@ drawn, recorded so the doc matches reality; each keeps its own home:
   (PR #287), sittings and active time (PR #285). The endgame replaced it on iOS in
   ROADMAP 18.5.6; the analysis bundle on the wire keeps every field, and the room
   still reads its first-correct owners for the bloom.
-- **The check vote.** A hold on Check proposes a room-majority vote, presented as a
-  native centered card (`CheckVoteCard`, `HoldToProposeButton`; PRs #319, #330);
+- **The check vote.** A hold on Check proposes a room-majority vote, answered
+  by moving your own face to one of two keys (`Vote/`, `HoldToProposeButton`);
   `design/check-vote/UX.md` owns the contract.
 - **The completion share card.** "Share card" mints the share link, fetches the
   server-rendered card PNG, and presents the system sheet (`ShareCard`; PR #311). It

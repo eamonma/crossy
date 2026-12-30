@@ -1,6 +1,4 @@
-// Hex color arithmetic, pure TS (this package imports nothing). The card's one color
-// operation is the linear mix: an owner's roster hex pulled most of the way toward the
-// card face so the mosaic reads as a wash, not a paint bucket (SHARE.md layout contract).
+// Hex color arithmetic, pure TS (this package imports nothing).
 
 /** `#RRGGBB` -> [r, g, b], or null when the string is not a six-digit hex color.
  * ASCII hex digits only (INV-1: no locale-aware parsing anywhere values are read). */

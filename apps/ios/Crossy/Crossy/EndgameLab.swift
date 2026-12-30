@@ -114,7 +114,7 @@ struct EndgameLab: View {
                         reduceMotionOverride: state == .reduced ? true : nil,
                         command: command,
                         reactions: EndgameReactionKey(
-                            fan: $fan, isEnabled: true, cursor: 0, send: { _, _ in }),
+                            fan: $fan, cursor: 0, send: { _, _ in }),
                         owners: owners, personalities: fixture.personalities,
                         me: fixture.members.first?.userId, finishedAt: Date())
                     .id("\(roomKey)-\(state.rawValue)")

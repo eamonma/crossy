@@ -401,6 +401,40 @@ public enum Copy {
             /// Note: What the person who asked sees while the others decide.
             public static var waiting: String { CopyTable.string("check.vote.waiting", "Check") }
 
+            /// Waiting for {name}
+            /// Note: In the question's place once the reader has answered, while one person still has to. name is that person's whole name, however long.
+            public static func waitingOne(name: String) -> String {
+                CopyTable.format("check.vote.waitingOne", "Check", name)
+            }
+
+            /// Waiting for {first} and {second}
+            /// Note: The same, for two people. first and second are their whole names.
+            public static func waitingTwo(first: String, second: String) -> String {
+                CopyTable.format("check.vote.waitingTwo", "Check", first, second)
+            }
+
+            /// Waiting for {count} people
+            /// Note: The same, for three people or more. count is how many still have to answer.
+            public static func waitingMany(count: Int) -> String {
+                CopyTable.format("check.vote.waitingMany", "Check", count)
+            }
+
+            /// Your answer is in
+            /// Note: In the question's place for a moment, when somebody who has answered tries to move their face to the other key. An answer cannot be changed. Also spoken.
+            public static var given: String { CopyTable.string("check.vote.given", "Check") }
+
+            /// Your answer didn't go through. Answer again.
+            /// Note: In the question's place when the server did not take the reader's answer. Their face is back between the two keys. Also spoken.
+            public static var notSent: String { CopyTable.string("check.vote.notSent", "Check") }
+
+            /// Show the keyboard
+            /// Note: Spoken label of the button that puts the letters back in place of the two keys. Its picture is a keyboard.
+            public static var letters: String { CopyTable.string("check.vote.letters", "Check") }
+
+            /// Shows the two answers.
+            /// Note: VoiceOver hint of the small pair of keys at the end of the clue bar, for somebody who has the letters while the room decides. Its label is the question. Third person, with a full stop.
+            public static var pairHint: String { CopyTable.string("check.vote.pairHint", "Check") }
+
             /// Check puzzle
             /// Note: Button that votes to check the puzzle now. A small button; keep it short.
             public static var checkIt: String { CopyTable.string("check.vote.checkIt", "Check") }
@@ -419,20 +453,20 @@ public enum Copy {
                 CopyTable.format("check.vote.toFix", "Check", count)
             }
 
-            /// {reason, select, rejected {The room keeps solving} expired {The vote lapsed} other {Vote ended, the grid changed}}
-            /// Note: Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way.
-            public static func closed(reason: String) -> String {
+            /// {reason, select, rejected {Not yet} expired {Not enough answers} other {A square changed}}
+            /// Note: In the clue bar when the room did not check the puzzle, until the reader does something in the room. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. It says what happened, and never who answered how.
+            public static func ended(reason: String) -> String {
                 switch reason {
-                case "rejected": return CopyTable.string("check.vote.closed#rejected", "Check")
-                case "expired": return CopyTable.string("check.vote.closed#expired", "Check")
-                default: return CopyTable.string("check.vote.closed#other", "Check")
+                case "rejected": return CopyTable.string("check.vote.ended#rejected", "Check")
+                case "expired": return CopyTable.string("check.vote.ended#expired", "Check")
+                default: return CopyTable.string("check.vote.ended#other", "Check")
                 }
             }
 
-            /// {approvals} of {needed}
-            /// Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took.
-            public static func tally(approvals: Int, needed: Int) -> String {
-                CopyTable.format("check.vote.tally", "Check", approvals, needed)
+            /// {approvals} of {needed} said check
+            /// Note: After check.vote.ended, only for the person who asked. approvals is how many answered Check puzzle; needed is how many it took.
+            public static func saidCheck(approvals: Int, needed: Int) -> String {
+                CopyTable.format("check.vote.saidCheck", "Check", approvals, needed)
             }
 
             public enum announce {
@@ -459,6 +493,10 @@ public enum Copy {
                 /// A teammate wants to check the puzzle.
                 /// Note: Announced to someone who cannot vote when the asker left the room or has no name.
                 public static var observerUnknown: String { CopyTable.string("check.vote.announce.observerUnknown", "Check") }
+
+                /// Ten seconds left to answer
+                /// Note: Announced to somebody who has not answered yet. On the screen their face has begun to fall to Keep solving, which is what saying nothing comes to.
+                public static var tenSeconds: String { CopyTable.string("check.vote.announce.tenSeconds", "Check") }
 
                 /// {count, plural, one {# to fix.} other {# to fix.}}
                 /// Note: Announced once the check marked the wrong squares. count is how many squares are wrong.
@@ -997,6 +1035,176 @@ public enum Copy {
             /// Hide the list
             /// Note: The same button while the list is shown.
             public static var hideList: String { CopyTable.string("crews.laid.hideList", "Crews") }
+        }
+
+        public enum hockey {
+            /// Air hockey
+            /// Note: Row in a crew's menu, once the reader has found the game. The crew's solved puzzles open with a rink over them. Goes on with a match that was stopped less than a day ago.
+            public static var name: String { CopyTable.string("crews.hockey.name", "Crews") }
+
+            /// Turn off air hockey
+            /// Note: Row under Air hockey. After a press nothing of the game is left on this phone but the row to turn air hockey on again.
+            public static var turnOff: String { CopyTable.string("crews.hockey.turnOff", "Crews") }
+
+            /// Turn on air hockey
+            /// Note: The only row about the game once the reader has turned air hockey off.
+            public static var turnOn: String { CopyTable.string("crews.hockey.turnOn", "Crews") }
+
+            /// Played by dragging a mallet by sight. VoiceOver can start a match and leave, but not play.
+            /// Note: Under Air hockey in the menu while VoiceOver is on, and what is spoken of the rink itself. The row is there before the game has been found, as finding the game takes sight.
+            public static var spoken: String { CopyTable.string("crews.hockey.spoken", "Crews") }
+
+            /// Leave
+            /// Note: Button over the rink. The rink goes down, the match is over and the puzzles are as they were.
+            public static var leave: String { CopyTable.string("crews.hockey.leave", "Crews") }
+
+            /// Leave air hockey
+            /// Note: Spoken label of Leave.
+            public static var leaveSpoken: String { CopyTable.string("crews.hockey.leaveSpoken", "Crews") }
+
+            /// You {mine}, {animal} {theirs}
+            /// Note: Spoken at each goal, as "You 3, Hare 2". animal is one of crews.hockey.animals or crews.hockey.nobody.
+            public static func score(mine: Int, animal: String, theirs: Int) -> String {
+                CopyTable.format("crews.hockey.score", "Crews", mine, animal, theirs)
+            }
+
+            /// Far mallet
+            /// Note: In place of an animal's name beside a score, for a crew that has earned no animal. The mallet plays by itself.
+            public static var nobody: String { CopyTable.string("crews.hockey.nobody", "Crews") }
+
+            /// Choose another animal
+            /// Note: Spoken label of the far mallet between two goals. A press opens a menu of the crew's animals under the four headings below, and choosing one starts a new match.
+            public static var choose: String { CopyTable.string("crews.hockey.choose", "Crews") }
+
+            /// Steady
+            /// Note: Heading in that menu over the animals that play a little of everything.
+            public static var steady: String { CopyTable.string("crews.hockey.steady", "Crews") }
+
+            /// Guards the goal
+            /// Note: Heading over the animals that stay close to the goal and hit softly.
+            public static var keeper: String { CopyTable.string("crews.hockey.keeper", "Crews") }
+
+            /// Hits hard
+            /// Note: Heading over the animals that go for everything, and are out of place after a shot.
+            public static var attacker: String { CopyTable.string("crews.hockey.attacker", "Crews") }
+
+            /// Plays off the walls
+            /// Note: Heading over the animals that send the glass off one wall and then the other.
+            public static var banker: String { CopyTable.string("crews.hockey.banker", "Crews") }
+
+            public enum animals {
+                /// Bee
+                /// Note: An animal at the far end of the rink, beside its score and in the menu. One name each, the figure of a title.
+                public static var bee: String { CopyTable.string("crews.hockey.animals.bee", "Crews") }
+
+                /// Butterfly
+                /// Note: As crews.hockey.animals.bee.
+                public static var butterfly: String { CopyTable.string("crews.hockey.animals.butterfly", "Crews") }
+
+                /// Camel
+                /// Note: As crews.hockey.animals.bee.
+                public static var camel: String { CopyTable.string("crews.hockey.animals.camel", "Crews") }
+
+                /// Cat
+                /// Note: As crews.hockey.animals.bee.
+                public static var cat: String { CopyTable.string("crews.hockey.animals.cat", "Crews") }
+
+                /// Caterpillar
+                /// Note: As crews.hockey.animals.bee.
+                public static var caterpillar: String { CopyTable.string("crews.hockey.animals.caterpillar", "Crews") }
+
+                /// Chicks
+                /// Note: As crews.hockey.animals.bee.
+                public static var chicks: String { CopyTable.string("crews.hockey.animals.chicks", "Crews") }
+
+                /// Crab
+                /// Note: As crews.hockey.animals.bee.
+                public static var crab: String { CopyTable.string("crews.hockey.animals.crab", "Crews") }
+
+                /// Dachshund
+                /// Note: As crews.hockey.animals.bee.
+                public static var dachshund: String { CopyTable.string("crews.hockey.animals.dachshund", "Crews") }
+
+                /// Goose
+                /// Note: As crews.hockey.animals.bee.
+                public static var goose: String { CopyTable.string("crews.hockey.animals.goose", "Crews") }
+
+                /// Hare
+                /// Note: As crews.hockey.animals.bee.
+                public static var hare: String { CopyTable.string("crews.hockey.animals.hare", "Crews") }
+
+                /// Hen
+                /// Note: As crews.hockey.animals.bee.
+                public static var hen: String { CopyTable.string("crews.hockey.animals.hen", "Crews") }
+
+                /// Horse
+                /// Note: As crews.hockey.animals.bee.
+                public static var horse: String { CopyTable.string("crews.hockey.animals.horse", "Crews") }
+
+                /// Hound
+                /// Note: As crews.hockey.animals.bee.
+                public static var hound: String { CopyTable.string("crews.hockey.animals.hound", "Crews") }
+
+                /// Ladybird
+                /// Note: As crews.hockey.animals.bee.
+                public static var ladybird: String { CopyTable.string("crews.hockey.animals.ladybird", "Crews") }
+
+                /// Octopus
+                /// Note: As crews.hockey.animals.bee.
+                public static var octopus: String { CopyTable.string("crews.hockey.animals.octopus", "Crews") }
+
+                /// Owl
+                /// Note: As crews.hockey.animals.bee.
+                public static var owl: String { CopyTable.string("crews.hockey.animals.owl", "Crews") }
+
+                /// Parrot
+                /// Note: As crews.hockey.animals.bee.
+                public static var parrot: String { CopyTable.string("crews.hockey.animals.parrot", "Crews") }
+
+                /// Peacock
+                /// Note: As crews.hockey.animals.bee.
+                public static var peacock: String { CopyTable.string("crews.hockey.animals.peacock", "Crews") }
+
+                /// Pelican
+                /// Note: As crews.hockey.animals.bee.
+                public static var pelican: String { CopyTable.string("crews.hockey.animals.pelican", "Crews") }
+
+                /// Penguin
+                /// Note: As crews.hockey.animals.bee.
+                public static var penguin: String { CopyTable.string("crews.hockey.animals.penguin", "Crews") }
+
+                /// Pig
+                /// Note: As crews.hockey.animals.bee.
+                public static var pig: String { CopyTable.string("crews.hockey.animals.pig", "Crews") }
+
+                /// Ram
+                /// Note: As crews.hockey.animals.bee.
+                public static var ram: String { CopyTable.string("crews.hockey.animals.ram", "Crews") }
+
+                /// Roadrunner
+                /// Note: As crews.hockey.animals.bee.
+                public static var roadrunner: String { CopyTable.string("crews.hockey.animals.roadrunner", "Crews") }
+
+                /// Snail
+                /// Note: As crews.hockey.animals.bee.
+                public static var snail: String { CopyTable.string("crews.hockey.animals.snail", "Crews") }
+
+                /// Squirrel
+                /// Note: As crews.hockey.animals.bee.
+                public static var squirrel: String { CopyTable.string("crews.hockey.animals.squirrel", "Crews") }
+
+                /// Tortoise
+                /// Note: As crews.hockey.animals.bee.
+                public static var tortoise: String { CopyTable.string("crews.hockey.animals.tortoise", "Crews") }
+
+                /// Whale
+                /// Note: As crews.hockey.animals.bee.
+                public static var whale: String { CopyTable.string("crews.hockey.animals.whale", "Crews") }
+
+                /// Zebra
+                /// Note: As crews.hockey.animals.bee.
+                public static var zebra: String { CopyTable.string("crews.hockey.animals.zebra", "Crews") }
+            }
         }
 
         public enum time {

@@ -62,7 +62,7 @@ test that the copy is the file, as the Squares icons are held (`packages/icons`)
 into Swift and Kotlin function by function. It has three steps:
 
 1. **Lay it out** (`plan.ts`): what is said and where it stands. The rules are in the vectors' README.
-2. **Bake it** (`bake.ts`): two pictures, `points` to the puzzle's longer side, four bytes to a point, the first row at
+2. **Bake it** (`bake.ts`, on the clay of `bed.ts`): two pictures, `points` to the puzzle's longer side, four bytes to a point, the first row at
    the top.
    - _Shape_: facing right and facing up, `(b - 128) / baked.facing`; how high it stands, `b / high.times - high.under`
      thousandths; how open it lies to the sky, `b / open.times`.
@@ -74,6 +74,10 @@ into Swift and Kotlin function by function. It has three steps:
    - The brass is not in the pictures. The pin's place and radius come with them, and the shader makes metal there.
 3. **Light it** (`apps/web/src/crews/floor/back/shader.ts`): one pass while the puzzle is in the hand and its back shows,
    into a picture that is then laid on the crystal's foot ("How large it is").
+
+A shared solve is drawn from the same three on the server (`design/post-game/SHARE.md`): the record lies on the clay
+and not in it, half under a slab with the finished board on it, and `light.ts` is the shader step for step on a
+processor. Its test holds it to within 4 of 255 of the web's own pictures. No phone needs either.
 
 Keep the pictures linear in every sense: no colour space on the textures, no premultiplied alpha, no mipmaps. In Metal
 that is `rgba8Unorm`, in OpenGL ES `GL_RGBA8`, both filtered linearly.

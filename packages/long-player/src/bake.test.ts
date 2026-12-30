@@ -1,7 +1,7 @@
 // What a baked back holds, by looking at it: the picture itself is vectors/long-player/baked.json's.
 import { describe, expect, it } from "vitest";
 import { bake } from "./bake";
-import type { Baked } from "./bake";
+import type { Baked } from "./bed";
 import { NUMBERS } from "./numbers";
 import { planOf } from "./plan";
 import type { BackFacts } from "./plan";

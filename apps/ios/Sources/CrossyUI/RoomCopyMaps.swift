@@ -37,7 +37,7 @@ public enum CopyConnection: String, CaseIterable, Sendable {
     }
 }
 
-/// The `reason` select of check.vote.closed, check.vote.announce.closed and
+/// The `reason` select of check.vote.ended, check.vote.announce.closed and
 /// .closedTally: the calm line a non-passing close shows. A pass reveals through the mark
 /// wash and a terminal close is silent (PROTOCOL.md §10), so neither has a code.
 public enum CopyCloseReason: String, CaseIterable, Sendable {

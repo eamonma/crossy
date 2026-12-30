@@ -1,126 +1,64 @@
-// The share card's server-side data assembly (design/post-game/SHARE.md wave S2): everything
-// between the analysis bundle and @crossy/share-card's pure builder, computed on the server so the
-// OpenGraph card can render without a browser. It is the server twin of apps/web/src/share/
-// shareCardData.ts; apps never import apps (DESIGN.md layering), so the two are deliberate twins
-// that assemble the SAME ShareCardData shape from the SAME analysis bundle for the SAME builder.
+// What a shared solve is made from, read once: everything on the pictures (record/) and on the page behind the link
+// (shell.ts). design/post-game/SHARE.md.
 //
-// It reuses the API's existing analysis computation path verbatim (`gameAnalysis`, the Archive read
-// model) rather than forking it: owners, the replay sequence, the active-time stats. It adds only display metadata: the puzzle title/author off the
-// joined puzzles row (named columns, never the solution-bearing `data`), the members' display names
-// off the users mirror, and each member's wire color through the shared identity roster so the card
-// wears the exact hex the clients paint.
+// It reads the API's own analysis and picks and forks neither: who owns each square, the order they went in, the active
+// time, and what each person was like in the words every screen says (personalityNames.ts, PERSONALITIES.md). The name
+// alone, with no counted line: everyone is set one under another, where two counts would read as a ranking.
 //
-// INV-6, by construction: the only puzzle facts that enter are the block silhouette and grid dims,
-// projected out of `puzzle_snapshot` in SQL (`-> 'blocks'`, `->> 'rows'`/`'cols'`) exactly as the
-// game view does, so the solution-bearing jsonb never enters the process. Everything else is
-// owners, counts, names, and title/author display strings. Nothing letter-shaped is accepted, so
-// none can render (SHARE.md "No letters, ever").
-//
-// Words: the card's own words (its labels, byline, summary) are the server copy table's, passed in
-// as `words` (cardWords.ts), as are a departed or nameless solver's name and the untitled fallback; the card
-// package holds no wording (docs/design/copy-catalog.md §8). Each credit is a person's colour, their
-// name and what they were like ("a wanderer", design/post-game/PERSONALITIES.md): the personality the
-// picks row keeps, so the card says what every screen says, in the same words. The name alone, with no
-// counted line: a card sets everyone one under another, where two counts would read as a ranking.
-// The older titles of the analysis bundle are not read here: the card once printed them, and one
-// person must not be two things (PERSONALITIES.md). The solo rule counts the writers (fewer than two
-// -> the fill-order ramp, no credits), matching the web.
+// INV-6: of the puzzle only the black squares and the grid's size are read, taken out of `puzzle_snapshot` in SQL as the
+// game view does, so the jsonb with the solution never enters the process. Everything else is who, in what order, how
+// long, and names. `SharedSolve` has no field a letter could be in.
 import { eq, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { Copy } from "@crossy/copy/server";
-import { assignRoomColors } from "@crossy/protocol";
-import type { OgCardData, ShareCardSolver } from "@crossy/share-card";
+import { assignRoomSlots } from "@crossy/protocol";
 import type { Db } from "../db/client";
 import { gameAnalysis } from "../archive/analysis";
 import { gamePicks } from "../archive/picks";
-import { CARD_WORDS } from "./cardWords";
-import { identityColor } from "./identityRoster";
 import { personalityNameOf } from "./personalityNames";
+import type { SharedPerson, SharedSolve } from "./record/solve";
 
-/** A solver the membership no longer knows (a departed member who still owns squares): the neutral
- * treatment, one fixed hex per ground, byte-identical to the web assembly's DEPARTED, named by the
- * catalog's common.someone. A member whose mirror row holds no display name (scrubbed, or
- * never set) takes the same word, as the wire does (PROTOCOL.md §12). The member keeps their wire
- * color; only the name is the stand-in. */
-const DEPARTED = {
-  name: Copy.common.someone,
-  light: "#8C8880",
-  dark: "#75717B",
-} as const;
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
-/** "Jul 17, 2026" in UTC with fixed English month names: a display string, never compared, so INV-1
- * casing is untouched, and stable regardless of the server's locale or zone. */
-export function formatShareDate(d: Date): string {
-  return `${MONTHS[d.getUTCMonth()]!} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+/** "17 Jul 2026", in UTC and with English months: whoever opens a link is nobody this server knows, and a day in this
+ * order is read the same everywhere. */
+export function sayDay(d: Date): string {
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]!} ${d.getUTCFullYear()}`;
+}
+/** "1 hr 20 min", as the label of a crew's record has it. */
+export function sayTime(seconds: number): string {
+  const { underMinute, minutes, hours, hoursMinutes } = Copy.share.time;
+  const all = Math.round(seconds / 60);
+  if (all < 1) return underMinute;
+  const rest = minutes({ count: all % 60 });
+  if (all < 60) return rest;
+  const whole = hours({ count: Math.floor(all / 60) });
+  return all % 60 === 0 ? whole : hoursMinutes({ hours: whole, minutes: rest });
 }
 
-/** The fill-order map for the solo mosaic: the replay sequence (ascending by (at, seq)) mapped to
- * [0, 1] by rank. Byte-identical to the web assembly's fillOrderOf. */
-function fillOrderOf(
-  sequence: readonly { cell: number; atSeconds: number }[],
-): Record<number, number> {
-  const out: Record<number, number> = {};
-  const n = sequence.length;
-  sequence.forEach((entry, i) => {
-    out[entry.cell] = n > 1 ? i / (n - 1) : 0;
-  });
-  return out;
-}
-
-/** Everything the public share surface renders from: the card's data for the builder, plus the
- * bundle's replay sequence verbatim (cells + active seconds, ascending; INV-6 letter-free by shape)
- * for the shell's replay loop, and the solo verdict so the shell paints the same mosaic the card
- * paints (owners wash, or the fill-order gold ramp). */
 export interface ShareAssembly {
-  readonly card: OgCardData;
-  readonly sequence: readonly { cell: number; atSeconds: number }[];
-  readonly solo: boolean;
+  readonly solve: SharedSolve;
+  /** What each of `solve.people` was like, as the key the room keeps. Null where nothing says. */
+  readonly kinds: readonly (string | null)[];
 }
 
 /**
- * Assemble the completion share surface's data for a game, on read. Returns null when the game does
- * not exist or is not completed (the same gate the analysis endpoint applies), so the public routes
- * surface a soft 404 rather than compute anything. A completed game is immutable (INV-4), so this is
- * stable: the same inputs yield the same card and the same replay, which is why both are safely
- * cached.
- *
- * The unfurl always rasterizes the og variant (1200x630, light ground; SHARE.md S2) from `card`;
- * `fillOrderByCell` is still populated for a solo solve (the og variant ignores it, but it keeps the
- * shape faithful to the portrait/solo consumers). `sequence` feeds the shell's replay loop (wave
- * 13.3), the same rows the analysis endpoint serves.
+ * A completed game as it is shared, or null for one that does not exist or is not completed: the analysis endpoint's own
+ * gate. What it says of the game never changes (INV-4). A name in it does, when its person changes it.
  */
 export async function assembleShareCard(
   db: Db,
   gameId: string,
 ): Promise<ShareAssembly | null> {
-  // Completion gate + geometry + masthead in one read. Geometry is projected out of the snapshot in
-  // SQL so the solution-bearing jsonb never enters the process (INV-6), the game view's pattern.
-  // The puzzle title/author come from the joined puzzles row (named columns, never `data`).
-  const rows = await db
+  const [row] = await db
     .select({
       completedAt: schema.gameState.completedAt,
       name: schema.games.name,
       crewSlots: schema.games.crewSlots,
-      puzzleRows: sql<number>`(${schema.games.puzzleSnapshot} ->> 'rows')::int`,
-      puzzleCols: sql<number>`(${schema.games.puzzleSnapshot} ->> 'cols')::int`,
-      puzzleBlocks: sql<number[]>`${schema.games.puzzleSnapshot} -> 'blocks'`,
-      puzzleTitle: schema.puzzles.title,
-      puzzleAuthor: schema.puzzles.author,
+      rows: sql<number>`(${schema.games.puzzleSnapshot} ->> 'rows')::int`,
+      cols: sql<number>`(${schema.games.puzzleSnapshot} ->> 'cols')::int`,
+      blocks: sql<number[] | null>`${schema.games.puzzleSnapshot} -> 'blocks'`,
+      title: schema.puzzles.title,
     })
     .from(schema.games)
     .innerJoin(
@@ -133,12 +71,8 @@ export async function assembleShareCard(
     )
     .where(eq(schema.games.gameId, gameId))
     .limit(1);
-  const row = rows[0];
   if (row === undefined || row.completedAt === null) return null;
 
-  // The room roster: display names and join order, the inputs to both the name lookup and the
-  // room-aware wire-color assignment (assignRoomColors, the exact call the session's emitters make,
-  // so the card's colors match the live roster and the client card).
   const members = await db
     .select({
       userId: schema.memberships.userId,
@@ -149,109 +83,79 @@ export async function assembleShareCard(
     .from(schema.memberships)
     .innerJoin(schema.users, eq(schema.users.userId, schema.memberships.userId))
     .where(eq(schema.memberships.gameId, gameId));
-
   const [bundle, picks] = await Promise.all([
     gameAnalysis(db, gameId),
     gamePicks(db, gameId),
   ]);
   if (bundle === null) return null;
-  const personalities = picks?.personalities ?? [];
 
-  const wireColors = assignRoomColors(
-    members.map((m) => ({
-      userId: m.userId,
-      joinedAt: m.joinedAt.toISOString(),
-      // The colour the room kept for them, as the session reads it (D40).
-      slot: m.slot,
+  // The colours the room kept (D40), and a crew's own given first (D37), as the session gives them.
+  const slots = assignRoomSlots(
+    members.map(({ userId, joinedAt, slot }) => ({
+      ...{ userId, slot },
+      joinedAt: joinedAt.toISOString(),
     })),
-    // A crew's own colours, given first as the session gives them (D37).
     row.crewSlots ?? {},
   );
-  const nameById = new Map(members.map((m) => [m.userId, m.name]));
-
-  // Card order: everyone with a personality in wire order, which is by first square and never by a
-  // number (SHARE.md "Credits keep wire order"), then any other owner in room (join) order, then any
-  // the roster no longer knows (ascending id, deterministic). The web assembly's order exactly
-  // (shareCardData.ts), so both cards seat one room the same way.
-  const ownerIds = new Set(Object.values(bundle.owners));
-  const memberOrder = [...members].sort(
-    (a, b) =>
-      a.joinedAt.getTime() - b.joinedAt.getTime() ||
-      (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0),
+  // Everyone with a personality as they are sent, which is by first square and never by a number, then anyone else who
+  // owns a square in the order they came in, then whoever has left the room since.
+  const kindOf = new Map(
+    (picks?.personalities ?? []).map(({ userId, name }) => [userId, name.key]),
   );
-  const ids: string[] = [];
-  const seen = new Set<string>();
-  const push = (id: string): void => {
-    if (!seen.has(id)) {
-      seen.add(id);
-      ids.push(id);
-    }
-  };
-  for (const p of personalities) push(p.userId);
-  for (const m of memberOrder) if (ownerIds.has(m.userId)) push(m.userId);
-  for (const id of [...ownerIds].filter((x) => !seen.has(x)).sort()) push(id);
+  const owners = new Set(Object.values(bundle.owners));
+  const nameOf = new Map(
+    [...members]
+      .sort(
+        (a, b) =>
+          a.joinedAt.getTime() - b.joinedAt.getTime() ||
+          (a.userId < b.userId ? -1 : 1),
+      )
+      .map(({ userId, name }) => [userId, name]),
+  );
+  const ids = [
+    ...new Set([
+      ...kindOf.keys(),
+      ...[...nameOf.keys()].filter((id) => owners.has(id)),
+      ...[...owners].sort(),
+    ]),
+  ];
+  const place = new Map(ids.map((id, i) => [id, i]));
 
-  // A key this build does not know credits the solver with their name alone (the PROTOCOL.md §12 rule).
-  const labelById = new Map<string, string>();
-  for (const p of personalities) {
-    const label = personalityNameOf(p.name.key);
-    if (label !== null) labelById.set(p.userId, label);
-  }
-
-  const solvers: ShareCardSolver[] = ids.map((id) => {
-    const wire = wireColors.get(id);
-    const label = labelById.get(id);
-    return {
-      // Absent (departed) and null (nameless) both take the stand-in.
-      name: nameById.get(id) ?? DEPARTED.name,
-      colorLight:
-        wire !== undefined ? identityColor(wire, false) : DEPARTED.light,
-      colorDark: wire !== undefined ? identityColor(wire, true) : DEPARTED.dark,
-      ...(label !== undefined && { title: { label } }),
-    };
-  });
-
-  const indexOf = new Map(ids.map((id, i) => [id, i]));
-  const ownersByCell: Record<number, number> = {};
-  for (const [cell, userId] of Object.entries(bundle.owners)) {
-    const idx = indexOf.get(userId);
-    if (idx !== undefined) ownersByCell[Number(cell)] = idx;
-  }
-
-  // The solo rule (SHARE.md): with fewer than two writers the mosaic repaints by fill order from the
-  // replay sequence.
-  const solverCount = ownerIds.size;
-  const solo = solverCount < 2;
-
-  const card: OgCardData = {
-    rows: row.puzzleRows,
-    cols: row.puzzleCols,
-    blocks: row.puzzleBlocks ?? [],
-    ownersByCell,
-    ...(solo && { fillOrderByCell: fillOrderOf(bundle.sequence) }),
-    solvers,
-    stats: {
-      // The bundle's duration is active seconds by contract (PROTOCOL §12, D29).
-      activeSeconds: bundle.momentum.durationSeconds,
-      sittingCount: bundle.sittings.count,
-      solverCount,
-      squareCount: Object.keys(bundle.owners).length,
+  const { rows, cols } = row;
+  const black = new Set(row.blocks ?? []);
+  const cells = Array.from({ length: rows * cols }, (_, cell) => cell);
+  const order = bundle.sequence.map(({ cell }) => cell);
+  const untitled = Copy.share.card.untitled({ rows, cols });
+  return {
+    solve: {
+      title: row.title ?? row.name ?? untitled,
+      facts: [
+        sayDay(row.completedAt),
+        // A game with no log has no time, and the day stands alone.
+        ...(order.length > 0 ? [sayTime(bundle.momentum.durationSeconds)] : []),
+      ],
+      ...{ rows, cols, order },
+      mask: Array.from({ length: rows }, (_, r) =>
+        cells
+          .slice(r * cols, (r + 1) * cols)
+          .map((cell) => (black.has(cell) ? "#" : "."))
+          .join(""),
+      ),
+      people: ids.map((id): SharedPerson => {
+        const kind = kindOf.get(id);
+        return {
+          // Nameless, and gone from the room, are both said the same way.
+          name: nameOf.get(id) ?? Copy.common.someone,
+          slot: slots.get(id) ?? null,
+          // A kind this build does not know credits them with their name alone (PROTOCOL.md section 12).
+          persona: kind === undefined ? null : personalityNameOf(kind),
+        };
+      }),
+      squares: cells.map(
+        (cell) => place.get(bundle.owners[cell] ?? "") ?? null,
+      ),
+      instead: { name: Copy.common.someone, title: untitled },
     },
-    puzzle: {
-      // Title falls back to the room name, then the catalog's untitled line; author is only ever the
-      // real byline.
-      title:
-        row.puzzleTitle ??
-        row.name ??
-        Copy.share.card.untitled({
-          cols: row.puzzleCols,
-          rows: row.puzzleRows,
-        }),
-      author: row.puzzleAuthor,
-    },
-    solvedOn: formatShareDate(row.completedAt),
-    words: CARD_WORDS,
+    kinds: ids.map((id) => kindOf.get(id) ?? null),
   };
-
-  return { card, sequence: bundle.sequence, solo };
 }

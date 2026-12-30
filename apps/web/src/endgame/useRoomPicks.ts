@@ -1,7 +1,7 @@
 // A finished room's titles and what everyone was like, read once from the picks route with a member's
 // bearer once the room is solved: for a page that draws no endgame of its own. A member's party projector
-// (`?party=1`) plays them big as a paired TV does but has no screening to carry them, and a browser
-// that opted out of the endgame still makes the share card. None of either until the answer lands.
+// (`?party=1`) plays them big as a paired TV does but has no screening to carry them. None of either until
+// the answer lands.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { GameStore } from "../store/gameStore";
 import type { EndgameSource } from "./useEndgameData";

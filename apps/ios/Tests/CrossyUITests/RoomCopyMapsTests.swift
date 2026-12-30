@@ -72,9 +72,9 @@ final class RoomCopyMapsTests: XCTestCase {
             }
         }
         XCTAssertEqual(Set(mapped), Set(CopyCloseReason.allCases))
-        let other = Copy.check.vote.closed(reason: unknown)
-        XCTAssertNotEqual(Copy.check.vote.closed(reason: CopyCloseReason.rejected.rawValue), other)
-        XCTAssertNotEqual(Copy.check.vote.closed(reason: CopyCloseReason.expired.rawValue), other)
+        let other = Copy.check.vote.ended(reason: unknown)
+        XCTAssertNotEqual(Copy.check.vote.ended(reason: CopyCloseReason.rejected.rawValue), other)
+        XCTAssertNotEqual(Copy.check.vote.ended(reason: CopyCloseReason.expired.rawValue), other)
         XCTAssertNotEqual(
             Copy.check.vote.announce.closedTally(
                 reason: CopyCloseReason.rejected.rawValue, approvals: 1, needed: 2),

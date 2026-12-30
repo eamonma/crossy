@@ -83,8 +83,8 @@ repo's, never anything else on those ports.
   (code, reason, clean flag; Track D). `connect.ts` wires it into live mode;
   `authedFetch.ts` is the bearer-authenticated REST client the account surfaces call;
   `shareLink.ts` mints the completion share link over the same seam.
-- `src/share/` - the completion share card: the letter-free card data, the export and
-  share channel, and the button that mints the link.
+- `src/share/` - the Share card button: it mints the link, fetches the server's picture of
+  the solve and sends it the first way the browser has.
 - `src/ui/checkVote/` - the check-vote ceremony (PROTOCOL section 10): the
   hold-to-propose button, ballot chips, and board overlay over the store's vote state.
 - `src/around/` - stepping back from the board to everyone round it, and your colour (PROTOCOL.md section

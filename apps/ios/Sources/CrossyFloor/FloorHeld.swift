@@ -307,6 +307,8 @@ extension FloorWorld {
         if isHome { land() }
         return true
     }
+    /// At once, with nothing seen of the way.
+    mutating func putDown() { land() }
     /// It lies where it lay, and the crystal stands on it.
     private mutating func land() {
         guard let was = held else { return }

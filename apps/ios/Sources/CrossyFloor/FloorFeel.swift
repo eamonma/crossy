@@ -45,6 +45,15 @@ public enum FloorFeel {
         case .stuck: [Tap(intensity: 0.45, sharpness: 0.2)]
         case .night: [Tap(intensity: 0.32, sharpness: 0.8)]
         case .button(let isDown): [isDown ? Tap(intensity: 0.5, sharpness: 0.55) : Tap(intensity: 0.25, sharpness: 0.7)]
+        // The hardest thing to feel in play is one's own hit. The other's is felt less, and a wall is duller.
+        case .puck(let force, let isMine):
+            [Tap(intensity: (0.34 + 0.62 * force) * (isMine ? 1 : 0.55), sharpness: 0.55)]
+        case .rink(let force, _): [Tap(intensity: 0.12 + 0.36 * force, sharpness: 0.22)]
+        case .post(let force): [Tap(intensity: 0.4 + 0.4 * force, sharpness: 1)]
+        case .goal:
+            [
+                Tap(intensity: 0.8, sharpness: 0.35), Tap(after: 0.13, intensity: 0.62, sharpness: 0.3),
+            ]
         // Heard, where there is sound, and not felt.
         case .plays, .foot, .still: []
         }

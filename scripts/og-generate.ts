@@ -2,7 +2,7 @@
 //
 // Emits every static 1200x630 OpenGraph preview (`og.png`, `og-ios.png`, `og-invite.jpg`) and
 // the 180x180 `apple-touch-icon.png` in `apps/web/public/` from one template (`brandOgCardSvg` in
-// `@crossy/share-card`, sharing `OG_FRAME` with the dynamic completion share card), one set of
+// `@crossy/share-card`), one set of
 // Harfang Pro wordmark outlines (`@crossy/share-card`), and the committed OFL TTF faces
 // (`apps/api/src/share/fonts/`), rasterized hermetically via `@resvg/resvg-js` (`loadSystemFonts:
 // false`). No Georgia stand-in, no live Harfang font, no macOS `qlmanage` workaround.
