@@ -224,5 +224,29 @@
       },
       { "wait": true, "then": { "says": [] } }
     ]
+  },
+  {
+    "name": "How autofill ended, once put away, does not come back when its words are accepted",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "cursor": 0,
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      { "press": { "do": "command", "id": "autofill.grid" } },
+      { "wait": true, "then": { "says": [{ "kind": "news" }] } },
+      { "press": { "do": "dismiss", "key": "2" }, "then": { "says": [] } },
+      {
+        "press": { "do": "command", "id": "fill.acceptAll" },
+        "then": { "says": [], "puzzle": { "suggested": [] } }
+      }
+    ]
   }
 ]

@@ -27,6 +27,9 @@ export interface News extends Message {
 export interface Standing extends Message {
   /** It is news of something that is not one step, such as how autofill ended. It can be put away. */
   readonly news?: true;
+  /** What it is about, when its words can change and it is still the same news: put away once, it stays
+   * away. Left out, other words are something else said. */
+  readonly of?: unknown;
 }
 
 export interface Says extends Source<readonly Saying[]> {
@@ -78,21 +81,25 @@ export function createSays(
   });
   moves.subscribe(forget);
 
-  /** What is so for now keeps its key while it reads the same, so nobody hears it twice. */
-  const keys = new Map<Source<Standing | null>, [text: string, key: string]>();
-  const keyOf = (source: Source<Standing | null>, text: string): string => {
+  /** What is so for now keeps its key while it is about the same, so nobody hears it twice. */
+  const keys = new Map<Source<Standing | null>, [of: unknown, key: string]>();
+  const keyOf = (
+    source: Source<Standing | null>,
+    { text, of = text }: Standing,
+  ): string => {
     const known = keys.get(source);
-    if (known?.[0] === text) return known[1];
+    if (known !== undefined && known[0] === of) return known[1];
     const key = nextKey();
-    keys.set(source, [text, key]);
+    keys.set(source, [of, key]);
     return key;
   };
   const standingNow = (): Saying[] =>
     [...standing].flatMap((source): Saying[] => {
       const now = source.read();
       if (now === null) return [];
-      const { news = false, ...message } = now;
-      const key = keyOf(source, now.text);
+      const { news = false, text, way } = now;
+      const message = { text, ...(way !== undefined && { way }) };
+      const key = keyOf(source, now);
       return away.has(key)
         ? []
         : [{ ...message, kind: news ? "news" : "now", key }];
