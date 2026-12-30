@@ -26,12 +26,13 @@ const MENUS: Readonly<
     SELECT,
   ],
   black: [
-    ["blackSquares.remove", "blackSquares.removeOnly"],
+    ["blackSquares.accept", "blackSquares.remove", "blackSquares.removeOnly"],
     ["blackSquares.symmetry", "tool.blackSquares", "tool.select"],
     ["select.squares"],
   ],
   outside: [["select.squares"]],
   area: [
+    ["fill.acceptArea"],
     ["fill.clearArea", "fill.clearAreaKeep", "fill.clearAreaSuggestions"],
     ["autofill.area", "locks.area"],
     ["blackSquares.addArea", "blackSquares.removeArea", ...MARKS],
@@ -52,6 +53,7 @@ const IDLE: ReadonlySet<true | string> = new Set([
 
 /** The commands on the bar beside an area. */
 export const AREA_BAR: readonly string[] = [
+  "fill.acceptArea",
   "fill.clearArea",
   "fill.clearAreaKeep",
   "fill.clearAreaSuggestions",

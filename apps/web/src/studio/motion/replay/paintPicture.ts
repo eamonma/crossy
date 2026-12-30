@@ -2,6 +2,7 @@
 import { rebusFace } from "../../../grid/parts/rebusFace";
 import { PLACE } from "../../../grid/corners";
 import { colOf, rowOf, UNIT, xOf, yOf } from "../../../grid/units";
+import { LOOSE } from "../../board/BlackSquares";
 import { fitCanvas, readPaints } from "../paint";
 import type { Paints, Painter } from "../paint";
 import { easeOut } from "./pictureView";
@@ -119,6 +120,9 @@ export function paintPicture(
     for (let q = 0; q < view.letter.length; q++) {
       const ink = now.ink[q]!;
       if (ink < 0.02 || view.letter[q] === 0) continue;
+      // Gray, as it is in the grid, but for a word that is being looked at.
+      const looked = Math.max(now.hand[q]!, now.between[q]!, now.dead[q]!);
+      g.fillStyle = looked > 0.3 ? paints.ink : paints.suggestion;
       g.globalAlpha = ink;
       g.fillText(
         String.fromCharCode(view.letter[q]!),
@@ -187,11 +191,12 @@ export function paintPicture(
       wash(paints.dead, now.dead, 1);
       wash(paints.dead, view.spark, 0.95);
       if (whole) {
-        g.fillStyle = paints.block;
         for (let q = 0; q < now.black.length; q++) {
           const dark = now.black[q]!;
           if (dark < 0.01) continue;
-          const side = UNIT * (0.82 + 0.18 * dark);
+          const own = run.fixedBlack.has(q);
+          const side = UNIT * (0.82 + 0.18 * dark) * (own ? 1 : LOOSE);
+          g.fillStyle = own ? paints.block : paints.loose;
           const edge = (UNIT - side) / 2;
           g.globalAlpha = dark;
           g.fillRect(xOf(shape, q) + edge, yOf(shape, q) + edge, side, side);

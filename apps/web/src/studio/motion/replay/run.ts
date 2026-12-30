@@ -72,6 +72,11 @@ export class Run {
     this.fill = fill[0]?.open === undefined ? null : new TraceHistory(fill);
     this.own = own;
     this.theme = theme;
+    this.fixedBlack = new Set(
+      [...(this.build?.open.pattern ?? []).join("")].flatMap((c, q) =>
+        c === "#" ? [q] : [],
+      ),
+    );
     this.lead = this.build?.steps ?? 0;
     this.steps = this.lead + (this.fill?.steps ?? 0);
     const slots = this.fill?.open.slots ?? [];
@@ -90,6 +95,8 @@ export class Run {
   }
   readonly own: ReadonlyMap<number, string>;
   readonly theme: readonly number[];
+  /** Black squares that a build was told to keep. */
+  readonly fixedBlack: ReadonlySet<number>;
 
   isBuild(step: number): boolean {
     return this.build !== null && step < this.lead;

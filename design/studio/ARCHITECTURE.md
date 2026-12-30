@@ -487,7 +487,8 @@ squares in the way give way, since the maker does this by hand. Where the entry 
 why and which squares are the reason, and gives no command.
 
 **What left the grid.** `leftTheGrid(before, after)` names the theme entries that were in the grid before
-a change and are not after it, whatever the change was. No tool reports for itself.
+a change and are not after it, whatever the change was. No tool reports for itself. On the website
+`editor/departures.ts` asks it once for each act of the maker's and says the answer with Undo.
 
 `diff(before, after)` gives the changes at these addresses:
 

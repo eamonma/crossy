@@ -126,33 +126,36 @@ describe("a build round letters that are in the grid, that found none", () => {
       false,
     );
 
-  test("says that the letters are in the way when they are, and never that they went anywhere", () => {
+  test("says that what is there is in the way when it is, and what to do", () => {
     expect(say({ blockedBy: "fixedSquares" })).toBe(
-      "No grid with half-turn symmetry was found that keeps the letters in this grid. Clear a theme entry or other letters, then build again.",
+      "No grid with half-turn symmetry can keep what you put in this grid. Clear some letters or remove a black square, then build again.",
     );
     expect(say({ blockedBy: "fixedSquares", fitsWith: "none" })).toBe(
-      "No grid with half-turn symmetry was found that keeps the letters in this grid. The letters fit in a grid with no symmetry.",
+      "No grid with half-turn symmetry can keep what you put in this grid. What you put in this grid fits with no symmetry.",
     );
     expect(say({ blockedBy: "fixedSquares", symmetry: "none" })).toBe(
-      "No grid was found that keeps the letters in this grid. Clear a theme entry or other letters, then build again.",
+      "No grid can keep what you put in this grid. Clear some letters or remove a black square, then build again.",
     );
   });
 
   test("names the black squares when they are enough", () => {
     expect(say({ blockedBy: "blackSquares" })).toBe(
-      "No grid with half-turn symmetry can keep the black squares in this grid. Remove a black square or clear a theme entry, then build again.",
+      "No grid with half-turn symmetry can keep the black squares you added. Remove a black square, then build again.",
     );
   });
 
-  test("does not blame the letters alone when theme entries have still to go in", () => {
+  test("does not blame them alone when theme entries have still to go in", () => {
     expect(say({})).toBe(
-      "No grid with half-turn symmetry was found that holds every theme entry and keeps the letters in this grid. Remove a theme entry or clear some letters, then build again.",
+      "No grid with half-turn symmetry can keep what you put in this grid and hold every theme entry. Remove a theme entry or clear some letters, then build again.",
     );
   });
 
-  test("says that time ran out", () => {
+  test("says can't only of a search that finished", () => {
     expect(say({ ending: "ranOutOfTime" })).toBe(
-      "No grid that keeps the letters in this grid was found in time. Try again, or clear some letters.",
+      "No grid was found in time that keeps what you put in this grid. Try again, or clear some letters or black squares.",
+    );
+    expect(say({ ending: "ranOutOfTime", fitsWith: "leftRight" })).toBe(
+      "No grid with half-turn symmetry was found. What you put in this grid fits with left-right symmetry.",
     );
   });
 });

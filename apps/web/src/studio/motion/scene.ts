@@ -191,6 +191,10 @@ export class Scene {
     this.blackTo.fill(0);
     this.setBlack(this.standing);
   }
+  /** A black square that was there all along, and is no suggestion of this run's. */
+  stands(square: number): boolean {
+    return this.standing.has(square);
+  }
   /** Black squares that were there all along. */
   setBlack(squares: Iterable<number>): void {
     for (const q of squares) {

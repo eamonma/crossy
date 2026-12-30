@@ -546,8 +546,8 @@ messages:
     text: "Build another grid"
     note: "The same button when a grid is there already."
   studioWords.theme.buildReplaces:
-    text: "Keeps your letters and theme entries. Replaces suggestions and black squares."
-    note: "Under Build another grid. The black squares at the ends of theme entries stay."
+    text: "Keeps your letters and black squares. Replaces suggestions."
+    note: "Under Build another grid. A suggestion is a letter or a black square that autofill put in and nobody has accepted. By night a suggested black square is not gray, so do not call it that."
   studioWords.theme.cannot.notSquare:
     text: "Building works only when the grid is as wide as it is tall."
     note: "Why Build a grid is off."

@@ -89,6 +89,9 @@ messages:
   studioControls.addBlack:
     text: "Add black square"
     note: "Command. Its matching square turns black too when symmetry is on."
+  studioControls.acceptBlack:
+    text: "Accept black square"
+    note: "Command, on a gray black square: autofill put it in. It becomes the maker's, and its matching square is then kept too."
   studioControls.removeBlack:
     text: "Remove black square"
     note: "Command. Its matching square is removed too when symmetry is on."
@@ -120,7 +123,10 @@ messages:
     note: "Command. It takes out the area's letters except those a filled entry reaching outside the area uses."
   studioControls.clearAreaSuggestions:
     text: "Clear suggestions in selection"
-    note: "Command. It takes out only the letters autofill put in."
+    note: "Command. It takes out only the letters and black squares autofill put in."
+  studioControls.acceptArea:
+    text: "Accept suggestions in selection"
+    note: "Command. The letters and black squares autofill put in the area become the maker's."
   studioControls.autofillArea:
     text: "Autofill selection"
     note: "Command. Autofill fills the area and leaves the rest of the grid alone."
@@ -157,6 +163,9 @@ messages:
   studioControls.short.clearSuggestions:
     text: "Clear suggestions"
     note: "Clear suggestions in selection, on the bar beside the area."
+  studioControls.short.acceptSuggestions:
+    text: "Accept"
+    note: "Accept suggestions in selection, on the bar beside the area."
   studioControls.short.autofill:
     text: "Autofill"
     note: "Autofill selection, on the bar beside the area."
@@ -188,10 +197,10 @@ messages:
     note: "Command. Autofill places the theme entries, chooses the black squares and fills the rest."
   studioControls.acceptAll:
     text: "Accept all suggestions"
-    note: "Command. Every letter autofill put in becomes the maker's."
+    note: "Command. Every letter and black square autofill put in becomes the maker's."
   studioControls.clearAll:
     text: "Clear all suggestions"
-    note: "Command. It takes out every letter autofill put in that was not accepted."
+    note: "Command. It takes out every letter and black square autofill put in that was not accepted."
   studioControls.symmetryOff:
     text: "Turn symmetry off"
     note: "Command. Black squares then go in one at a time."

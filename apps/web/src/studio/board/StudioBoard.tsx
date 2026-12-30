@@ -12,7 +12,6 @@ import { AccessGrid } from "../../grid/AccessGrid";
 import { GridHost } from "../../grid/GridHost";
 import {
   Bars,
-  Blocks,
   Circles,
   Corners,
   CursorSquare,
@@ -37,6 +36,7 @@ import { useNavPrefs } from "../../ui/useNavPrefs";
 import { useSession, useStudio } from "../contracts";
 import type { EntryView, SessionState, StudioBoardProps } from "../contracts";
 import { entryAimed, entryAsk } from "./asking";
+import { BlackSquares } from "./BlackSquares";
 import { studioClaims } from "./claims";
 import { copied, pasted } from "./clipboard";
 import { studioGlyphs } from "./glyphs";
@@ -260,7 +260,13 @@ export function StudioBoard({
             <Named layer="aimed">
               <Aimed ask={ask} entries={entries} />
             </Named>
-            <Blocks pattern={pattern} />
+            <Named layer="blackSquares">
+              <BlackSquares
+                pattern={pattern}
+                suggested={slices.suggestedBlocks}
+                still={still}
+              />
+            </Named>
             <SymmetryPreview
               slices={slices}
               tool={asked === null ? tool : "select"}

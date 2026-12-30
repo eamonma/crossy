@@ -4,6 +4,7 @@
 import { rebusFace } from "../../grid/parts/rebusFace";
 import { PLACE } from "../../grid/corners";
 import { UNIT, xOf, yOf } from "../../grid/units";
+import { LOOSE } from "../board/BlackSquares";
 import type { Shape } from "../../grid/units";
 import type { Scene, Tile } from "./scene";
 
@@ -14,6 +15,7 @@ const SOFT = 9;
 export interface Paints {
   readonly paper: string;
   readonly block: string;
+  readonly loose: string;
   readonly theme: string;
   readonly rule: string;
   readonly frame: string;
@@ -32,6 +34,7 @@ export interface Paints {
 const NAMES = {
   paper: "--cell-default",
   block: "--cell-block",
+  loose: "--block-suggested",
   theme: "--cell-theme",
   rule: "--stroke",
   frame: "--board-frame",
@@ -218,13 +221,14 @@ export function createPainter(
       }
 
       if (whole) {
-        g.fillStyle = paints.block;
         for (let q = 0; q < n; q++) {
           const dark = scene.black[q]!;
           if (dark < 0.01) continue;
+          const own = scene.stands(q);
           const over = scene.drop[q]! ** 3 * 0.3;
-          const side = UNIT * (1 + over);
+          const side = UNIT * ((own ? 1 : LOOSE) + over);
           g.globalAlpha = dark;
+          g.fillStyle = own ? paints.block : paints.loose;
           g.fillRect(
             xOf(shape, q) - (side - UNIT) / 2,
             yOf(shape, q) - (side - UNIT) / 2,

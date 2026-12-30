@@ -227,6 +227,7 @@
   --circle: var(--color-sand-8);
   --cell-theme: #d6efdd;
   --cell-shaded: var(--color-sand-4);
+  --block-suggested: var(--letter-pencil);
   --cell-area: #e6defe;
   --cell-error: var(--color-red-4);
   --area-edge: #6e56cf;
@@ -336,6 +337,7 @@
   --circle: var(--color-sand-9);
   --cell-theme: #2f4b43;
   --cell-shaded: #434a55;
+  --block-suggested: var(--cell-block);
   --cell-area: #4a4279;
   --area-edge: #a897f8;
   --letter-preview: #7f858f;

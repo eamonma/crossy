@@ -44,9 +44,13 @@ export function squareNames(
   return Array.from({ length: shape.cols * shape.rows }, (_, square) => {
     if (pattern.voids?.has(square) === true) return words.square.outside;
     if (pattern.blocks.has(square))
-      return marks.changed?.has(square) === true
-        ? `${words.square.blackSquare}, ${words.square.changed}`
-        : words.square.blackSquare;
+      return [
+        words.square.blackSquare,
+        slices.suggestedBlocks.has(square) && words.square.suggested,
+        marks.changed?.has(square) && words.square.changed,
+      ]
+        .filter(Boolean)
+        .join(", ");
     return said(square).filter(Boolean).join(", ");
   });
 }
