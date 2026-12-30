@@ -102,7 +102,7 @@ export function madeRequest(
   };
 }
 
-/** A built grid. It is only put where the maker has nothing: neither `fill` nor `acceptAutofill`
+/** A built grid. It is only put where the maker has nothing: neither `fill` nor `suggest`
  * changes a letter that is there and is the same, and no black square of it is on one. */
 export function placeGrid(
   { view }: Pick<StudioState, "view">,
