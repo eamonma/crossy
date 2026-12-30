@@ -133,7 +133,8 @@ public struct CrewPageScreen: View {
             if !crew.making.isEmpty { making(crew) }
             if crew.on.count > 1 { inProgress(crew) }
             solved(crew)
-            if model.hasSwitch { switchSection(crew) }
+            // Not before the puzzles over it are there, which would push it down.
+            if model.hasSwitch, model.load != .loading { switchSection(crew) }
         }
         #if os(iOS)
             .listStyle(.insetGrouped)

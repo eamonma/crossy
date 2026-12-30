@@ -21,6 +21,14 @@
             coder.outputFormatting = [.prettyPrinted, .sortedKeys]
             return (try? coder.encode(numbers)).map { String(decoding: $0, as: UTF8.self) } ?? ""
         }
+        /// The way to it, under the frame times.
+        struct Way: View {
+            let action: () -> Void
+            var body: some View {
+                Button(action: action) { Text(verbatim: "Month numbers").frame(minHeight: 44) }
+                    .buttonStyle(.borderedProminent).padding(.horizontal, 12)
+            }
+        }
         private typealias Path = WritableKeyPath<FloorRings.Numbers, Float>
 
         var body: some View {

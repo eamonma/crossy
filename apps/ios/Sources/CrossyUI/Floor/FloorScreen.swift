@@ -109,8 +109,7 @@
                     if showsTimes {
                         VStack(alignment: .leading, spacing: 0) {
                             FloorReadout(times: times ?? .init(), drawnAt: drawnAt)
-                            Button { isTuning = true } label: { Text(verbatim: "Month numbers").frame(minHeight: 44) }
-                                .buttonStyle(.borderedProminent).padding(.horizontal, 12)
+                            RingsPanel.Way { isTuning = true }
                         }
                     }
                 }
