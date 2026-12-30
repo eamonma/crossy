@@ -117,6 +117,9 @@ export function createStudioStore(
         }),
       );
     },
+    // Whoever works on it says what is said (../desk.ts).
+    press: (run) => run(),
+    refuse: () => {},
     undo: () => move(stepBack, true),
     redo: () => move(stepForward, false),
     history: () => history,

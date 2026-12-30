@@ -1,6 +1,7 @@
 // The open puzzle. One store per open puzzle, outside React, so a letter wakes only the panels
 // that read letters. Read it in a component with `useStudio` and `useSession` (./hooks).
 import type { Direction } from "@crossy/engine";
+import type { Message } from "../says";
 import type { StudioDocument } from "./document";
 import type { Command, PuzzleView } from "./views";
 
@@ -38,6 +39,10 @@ export interface StudioStore {
   run(command: Command, options?: RunOptions): void;
   undo(): void;
   redo(): void;
+  /** Everything done in it is one press: what is said of it stays until the next one. */
+  press<T>(run: () => T): T;
+  /** Say why a press did nothing. */
+  refuse(message: Message): void;
   readonly session: SessionStore;
 }
 

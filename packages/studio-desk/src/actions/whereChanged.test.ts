@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import { boardInput } from "../board";
 import { openPuzzle } from "../testing/openPuzzle";
 import type { Command, SessionState } from "../contracts";
-import type { OwnedStudioStore } from "../store/studioStore";
 import { whereChanged } from "./whereChanged";
 
 /** Do something, move away, take it back, and say where the cursor goes. */
 function undoing(command: Command, then: Partial<SessionState> = {}) {
-  const studio = openPuzzle(["CAT", "...", "..."]) as OwnedStudioStore;
+  const studio = openPuzzle(["CAT", "...", "..."]);
   studio.run(command);
   studio.session.set({ cursor: 8, ...then });
   const step = studio.history().undo.at(-1)!;
@@ -36,6 +35,24 @@ describe("where Undo takes the cursor", () => {
     ).toBeNull();
   });
 
+  it("never to a black square: beside it, when that is all that changed", () => {
+    const studio = openPuzzle(["C#T", "...", "..#"]);
+    const back = (command: Command, cursor: number) => {
+      studio.run(command);
+      studio.session.set({ cursor });
+      const step = studio.history().undo.at(-1)!;
+      studio.undo();
+      const { view } = studio.read();
+      return whereChanged(step.changes, view, studio.session.read())?.cursor;
+    };
+    expect(back({ type: "removeBlock", squares: [1] }, 1)).toBe(2);
+    expect(back({ type: "removeBlock", squares: [1] }, 6)).toBe(2);
+    // The last square of all: the one before it.
+    expect(back({ type: "removeBlock", squares: [8] }, 8)).toBe(7);
+    // A letter that came back with it is a better place.
+    expect(back({ type: "addBlock", squares: [2, 3] }, 0)).toBe(2);
+  });
+
   it("to the entry whose clue changed", () => {
     expect(
       undoing({
@@ -52,7 +69,7 @@ describe("where Undo takes the cursor", () => {
   });
 
   it("typing and taking it back ends where it began", () => {
-    const studio = openPuzzle(["..."]) as OwnedStudioStore;
+    const studio = openPuzzle(["..."]);
     const input = boardInput(studio);
     const plain = {
       shiftKey: false,

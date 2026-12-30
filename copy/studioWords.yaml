@@ -539,6 +539,10 @@ messages:
     text: "{count, plural, one {No empty entry has # letter. Move a black square to make one.} other {No empty entry has # letters. Move a black square to make one.}}"
     args: { count: number }
     note: "There is nowhere for a theme entry. count is its length."
+  studioWords.theme.leftGrid:
+    text: "{count, plural, one {{answers} is no longer in the grid.} other {{answers} are no longer in the grid.}}"
+    args: { answers: string, count: number }
+    note: "After a change to the grid that took a theme entry out of it, beside an Undo button. answers is the theme entry, or several joined with common.list. count is how many."
   studioWords.theme.build:
     text: "Build a grid"
     note: "Button. Places the theme entries, chooses the black squares and fills the rest."

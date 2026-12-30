@@ -14,7 +14,7 @@ import type { RebusEntry } from "@crossy/typing";
 import { rebusKeyEffect } from "@crossy/typing";
 import type { GridSlices, SessionState } from "../contracts";
 import type { StudioIntent } from "./intents";
-import { locksInTheWay } from "./locks";
+import { lockedSquares, locksInTheWay } from "./locks";
 
 export interface KeyContext {
   readonly slices: GridSlices;
@@ -28,6 +28,7 @@ export interface KeyContext {
   readonly repeat: boolean;
 }
 type Intents = readonly StudioIntent[];
+const READ_ONLY: Intents = [{ type: "refuse", why: "readOnly" }];
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -62,6 +63,12 @@ export const writes = (mutations: readonly Mutation[]): StudioIntent[] =>
         ? { type: "fill", squares: [m.cell], values: [m.value] }
         : { type: "clear", squares: [m.cell] },
   }));
+
+/** A lock stops this change: the letter there is another one, or it was to go. */
+const isKept = ({ slices }: KeyContext, change: Mutation): boolean =>
+  lockedSquares(slices).has(change.cell) &&
+  (change.type === "clearCell" ||
+    slices.letters.get(change.cell) !== change.value);
 
 const isBlack = ({ slices, session }: KeyContext) =>
   slices.pattern.blocks.has(session.cursor);
@@ -147,7 +154,7 @@ const clear = (key: string) => ({
     const { area, cursor } = ctx.session;
     // With Shift it is a command: clear, and keep what crossing entries use.
     if (e.shiftKey) return null;
-    if (!ctx.editable) return [];
+    if (!ctx.editable) return READ_ONLY;
     if (area !== null)
       return [
         { type: "run", command: { type: "clear", squares: area.squares } },
@@ -245,7 +252,7 @@ export const studioKeys: KeyMap<KeyContext, StudioIntent> = [
     key: ".",
     run(ctx) {
       const { cursor, direction, area } = ctx.session;
-      if (!ctx.editable) return [];
+      if (!ctx.editable) return READ_ONLY;
       const { blocks, voids } = ctx.slices.pattern;
       if (area !== null) {
         const inside = area.squares.filter((s) => voids?.has(s) !== true);
@@ -292,11 +299,18 @@ export const studioKeys: KeyMap<KeyContext, StudioIntent> = [
       !e.altKey &&
       !(e.shiftKey && (e.key === "Backspace" || e.key === "Delete")),
     run(ctx, e) {
-      const effect = keyEffect(solvingEnv(ctx), e.key, e.shiftKey);
+      const env = solvingEnv(ctx);
+      const effect = keyEffect(env, e.key, e.shiftKey);
       if (effect === null) return null;
-      if (isBlack(ctx)) return [];
+      // Frozen, a key that would write gives back the very same place.
+      if (!ctx.editable && effect.selection === env.selection) return READ_ONLY;
+      if (isBlack(ctx)) return [{ type: "refuse", why: "black" }];
       const { cell: to, direction } = effect.selection;
-      return [...writes(effect.mutations), { type: "move", to, direction }];
+      const change = writes(effect.mutations);
+      // A lock keeps it out: ask all the same, for the reason, and stay on that letter.
+      const kept = effect.mutations.find((one) => isKept(ctx, one));
+      if (kept !== undefined && kept.cell === ctx.session.cursor) return change;
+      return [...change, { type: "move", to, direction }];
     },
   },
 ];

@@ -29,6 +29,8 @@ export type StudioIntent =
       /** A finger was held. */
       touch?: true;
     }
+  /** Nothing can be typed here, and why. */
+  | { type: "refuse"; why: "black" | "readOnly" }
   // The document's: one command, one undo step.
   | { type: "run"; command: GridCommand }
   | { type: "undo" | "redo" };

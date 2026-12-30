@@ -1,6 +1,7 @@
 // The open puzzle's input: its keys, and what each intent does to the store. It lives
 // beside the store and not in the board's component, because the board is not the only thing that
 // types: on a phone the letter keys are a panel of their own, and a toolbar can start a rebus.
+import { Copy } from "@crossy/copy/studio";
 import { areaOf } from "@crossy/engine";
 import type { Direction, Structure } from "@crossy/engine";
 import { runKeys } from "@crossy/typing";
@@ -31,6 +32,8 @@ export interface BoardInput {
   ): readonly StudioIntent[] | null;
   /** Do it. Opening a menu is the board's to do, so that intent is not for here. */
   send(intent: StudioIntent): void;
+  /** Do all that one key or one gesture asks for: one press. */
+  press(intents: readonly StudioIntent[]): void;
   readonly rebus: Source<OpenRebus | null>;
   /** Black squares being drawn, before the pointer lifts. */
   readonly stroke: Source<Stroke | null>;
@@ -152,10 +155,26 @@ function createBoardInput(studio: StudioStore): BoardInput {
       case "redo":
         rebus.set(null);
         return studio[intent.type]();
+      case "refuse":
+        return refuse(intent.why);
       case "openMenu":
         return leaveRebus();
     }
   };
+
+  function refuse(why: "black" | "readOnly"): void {
+    if (why === "readOnly")
+      return studio.refuse({ text: Copy.studio.actions.readOnly });
+    const { refused, removeBlack } = Copy.studioControls;
+    const squares = [session.read().cursor];
+    studio.refuse({
+      text: refused.black,
+      way: {
+        label: removeBlack,
+        run: () => studio.run({ type: "removeBlock", squares }),
+      },
+    });
+  }
 
   const read: BoardInput["read"] = (e, prefs = DEFAULT_NAVIGATION_PREFS) =>
     runKeys(
@@ -174,6 +193,7 @@ function createBoardInput(studio: StudioStore): BoardInput {
   return {
     read,
     send,
+    press: (intents) => studio.press(() => intents.forEach(send)),
     rebus,
     stroke,
     pressRebus(prefs) {

@@ -1,14 +1,23 @@
-// The commands the frame itself owns: undo and redo, the way a click works, and the layouts.
+// The commands of the frame: undo and redo and the way a click works, which are the desk's, and the
+// layouts.
 // Panels and tools add theirs through the same registry.
 import { Copy } from "@crossy/copy/studio";
-import type { StudioAction } from "../contracts";
+import type { KeyBinding, StudioAction } from "../contracts";
 import type { LayoutStore } from "../layout/layoutStore";
 import { PRESETS, STEPS, keyOfStep } from "../layout/presets";
 import { PANELS } from "../panels";
 import { words as controls } from "./words";
+import { puzzleActions } from "@crossy/studio-desk";
 import type { Timeline } from "@crossy/studio-desk";
 
 const words = Copy.studio.actions;
+const KEYS: Readonly<Record<string, readonly KeyBinding[]>> = {
+  "history.undo": [{ key: "z", mod: true }],
+  "history.redo": [
+    { key: "z", mod: true, shift: true },
+    { key: "y", mod: true },
+  ],
+};
 
 export function frameActions({
   timeline,
@@ -32,45 +41,10 @@ export function frameActions({
   shortcuts: () => void;
 }): StudioAction[] {
   return [
-    {
-      id: "history.undo",
-      title: words.undo,
-      group: "history",
-      target: "grid",
-      keys: [{ key: "z", mod: true }],
-      enabled: () => timeline.canUndo() || words.nothingToUndo,
-      run: () => timeline.undo(),
-    },
-    {
-      id: "history.redo",
-      title: words.redo,
-      group: "history",
-      target: "grid",
-      keys: [
-        { key: "z", mod: true, shift: true },
-        { key: "y", mod: true },
-      ],
-      enabled: () => timeline.canRedo() || words.nothingToRedo,
-      run: () => timeline.redo(),
-    },
-    {
-      id: "tool.select",
-      title: words.typeLetters,
-      group: "blackSquares",
-      target: "grid",
-      enabled: () => true,
-      checked: ({ studio }) => studio.session.read().tool === "select",
-      run: ({ studio }) => studio.session.set({ tool: "select" }),
-    },
-    {
-      id: "tool.blackSquares",
-      title: words.addBlackSquares,
-      group: "blackSquares",
-      target: "grid",
-      enabled: ({ studio }) => studio.read().editable || words.readOnly,
-      checked: ({ studio }) => studio.session.read().tool === "blackSquares",
-      run: ({ studio }) => studio.session.set({ tool: "blackSquares" }),
-    },
+    ...puzzleActions(timeline).map((action) => ({
+      ...action,
+      ...(KEYS[action.id] !== undefined && { keys: KEYS[action.id]! }),
+    })),
     ...PRESETS.map(({ id, name }): StudioAction => ({
       id: `layout.use.${id}`,
       title: words.useLayout({ name }),

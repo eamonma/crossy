@@ -2927,6 +2927,11 @@ export const studioControls = {
      */
     letter: "That square is locked.",
     /**
+     * That square is black.
+     * Note: A short message after typing a letter on a black square, beside a Remove black square button.
+     */
+    black: "That square is black.",
+    /**
      * Those letters are locked.
      * Note: A short message when clearing did nothing because every letter is locked, beside an Unlock button.
      */
@@ -5922,6 +5927,18 @@ export const studioWords = {
           return "No empty entry has " + integer.format(args.count) + " letter. Move a black square to make one.";
         default:
           return "No empty entry has " + integer.format(args.count) + " letters. Move a black square to make one.";
+      }
+    },
+    /**
+     * {count, plural, one {{answers} is no longer in the grid.} other {{answers} are no longer in the grid.}}
+     * Note: After a change to the grid that took a theme entry out of it, beside an Undo button. answers is the theme entry, or several joined with common.list. count is how many.
+     */
+    leftGrid: (args: { answers: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.answers + " is no longer in the grid.";
+        default:
+          return args.answers + " are no longer in the grid.";
       }
     },
     /**

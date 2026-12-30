@@ -328,6 +328,9 @@ messages:
   studioControls.refused.letter:
     text: "That square is locked."
     note: "A short message after typing in a locked square, or when a black square did not go in one, beside an Unlock button."
+  studioControls.refused.black:
+    text: "That square is black."
+    note: "A short message after typing a letter on a black square, beside a Remove black square button."
   studioControls.refused.cleared:
     text: "Those letters are locked."
     note: "A short message when clearing did nothing because every letter is locked, beside an Unlock button."

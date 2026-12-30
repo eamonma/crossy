@@ -12,7 +12,6 @@ import {
 import type { ReactNode } from "react";
 import { Cross2Icon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
-import { Copy as Shared } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { useSource } from "../../grid/source";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
@@ -20,16 +19,15 @@ import { useStudio } from "../contracts";
 import type {
   AutofillSession,
   EndedRun,
-  Place,
   RunState,
   StudioStore,
   TraceLog,
 } from "../contracts";
 import {
-  buildText,
-  endingText,
-  errorText,
-  filledText,
+  endedWords,
+  suggestedByRun,
+  wayOn,
+  workingWords,
 } from "@crossy/studio-desk";
 import type { Conductor, Showing } from "./conductor";
 import { Told } from "./replay/Beside";
@@ -63,7 +61,10 @@ export function AutofillBar({
   const still = useReducedMotion();
   const suggested = useStudio(studio, (s) => s.view.slices.suggested);
   // As they were when the letters went in: accepting one does not change how many were filled.
-  const filled = useMemo(() => suggestedIn(run, studio), [run, studio]);
+  const filled = useMemo(
+    () => suggestedByRun(run, studio.read().view),
+    [run, studio],
+  );
   const [closed, setClosed] = useState<RunState | null>(null);
   const steps = useSource(conductor.steps);
   const elsewhere = useSource(conductor.saidElsewhere);
@@ -82,7 +83,7 @@ export function AutofillBar({
   let body: ReactNode = null;
   if (replaying) body = null;
   else if (mode === "working" && run.status === "working") {
-    const [label, count] = working(run);
+    const { label, more: count } = workingWords(run);
     spoken = label;
     body = (
       <>
@@ -112,7 +113,7 @@ export function AutofillBar({
       </>
     );
   } else if (mode === "ended" && run.status === "ended") {
-    spoken = endedText(run, studio, {
+    spoken = endedWords(run, studio.read().view, {
       count: filled.length,
       toAccept: filled.some((q) => suggested.has(q)),
     });
@@ -191,7 +192,7 @@ export function AutofillBar({
 
 /** What to do about a run that did not fill the grid. */
 function WayOn({
-  run: { ending, kind },
+  run,
   session,
   onShowFill,
 }: {
@@ -199,17 +200,17 @@ function WayOn({
   session: AutofillSession;
   onShowFill: (() => void) | undefined;
 }) {
-  if (ending === "filled") return null;
+  const { ending, kind } = run;
   if (ending === "cannotBeFilled")
     return kind === "build" || onShowFill === undefined ? null : (
       <Button variant="secondary" size="lg" onClick={onShowFill}>
         {words.bar.fixes}
       </Button>
     );
-  const { more, again } = Copy.studioWords.fill;
-  return (
+  const on = wayOn(run);
+  return on === null ? null : (
     <Button variant="secondary" size="lg" onClick={session.resume}>
-      {ending !== "failed" && kind === "fill" ? more : again}
+      {on}
     </Button>
   );
 }
@@ -240,21 +241,6 @@ function modeOf(
   return over || elsewhere ? "none" : "ended";
 }
 
-function working(
-  run: Extract<RunState, { status: "working" }>,
-): [string, string] {
-  const { filled, entries, arrangements } = run.progress;
-  if (run.kind === "build")
-    return [
-      words.bar.placing,
-      arrangements > 0 ? words.bar.tried({ count: arrangements }) : "",
-    ];
-  return [
-    Copy.studioFill.progress.label,
-    entries > 0 ? Copy.studioFill.progress.count({ filled, entries }) : "",
-  ];
-}
-
 function arriving({ stage }: Extract<Showing, { show: "first" }>): string {
   switch (stage) {
     case "waiting":
@@ -266,37 +252,6 @@ function arriving({ stage }: Extract<Showing, { show: "first" }>): string {
     default:
       return words.bar.letters;
   }
-}
-
-/** Which letters a run put in as suggestions. The theme entries in a grid it made are the maker's,
- * not its own. */
-const suggestedIn = (run: RunState, studio: StudioStore): number[] =>
-  run.status === "ended" && run.placed
-    ? [...run.letters.keys()].filter((q) =>
-        studio.read().view.slices.suggested.has(q),
-      )
-    : [];
-
-function endedText(
-  run: EndedRun,
-  studio: StudioStore,
-  { count, toAccept }: { count: number; toAccept: boolean },
-): string {
-  if (run.error !== null) return errorText(run.error);
-  if (run.ending === "filled" && count > 0)
-    return filledText(Copy.studioFill.ending.filled({ count }), toAccept);
-  if (run.result === null) return "";
-  if ("pattern" in run.result) return buildText(run.result, toAccept);
-  return endingText(run.result, (place) => nameOf(studio, place), toAccept);
-}
-
-function nameOf(studio: StudioStore, { dir, row, col }: Place): string {
-  const { entries, slices } = studio.read().view;
-  const square = row * slices.shape.cols + col;
-  const entry = entries.find((e) => e.dir === dir && e.squares[0] === square);
-  return entry === undefined
-    ? ""
-    : Shared.solve.clueName({ number: entry.number, direction: dir });
 }
 
 function Said({ label, more = "" }: { label: string; more?: string }) {

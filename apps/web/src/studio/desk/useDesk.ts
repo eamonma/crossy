@@ -1,15 +1,8 @@
-// The open puzzle's autofill session, for as long as its page is up.
+// The open puzzle's desk (@crossy/studio-desk), for as long as its page is up.
 import { useLayoutEffect, useState } from "react";
+import { createDesk, createSearchedPuzzles } from "@crossy/studio-desk";
+import type { Clock, Desk, DeskDeps } from "@crossy/studio-desk";
 import type { DeviceServices } from "../contracts";
-import {
-  createAutofillSession,
-  createSearchedPuzzles,
-} from "@crossy/studio-desk";
-import type {
-  AutofillDeps,
-  Clock,
-  OwnedAutofillSession,
-} from "@crossy/studio-desk";
 
 /** The page's own time. */
 export const pageClock = (now: () => number): Clock => ({
@@ -21,8 +14,8 @@ export const pageClock = (now: () => number): Clock => ({
   },
 });
 
-export function useAutofill(
-  studio: AutofillDeps["studio"],
+export function useDesk(
+  store: DeskDeps["store"],
   device: {
     readonly services: Pick<
       DeviceServices,
@@ -31,10 +24,12 @@ export function useAutofill(
     readonly storage: Storage | null;
     readonly now: () => number;
   },
-): OwnedAutofillSession {
-  const [session] = useState(() =>
-    createAutofillSession({
-      studio,
+  also: DeskDeps["also"] = [],
+): Desk {
+  const [desk] = useState(() =>
+    createDesk({
+      store,
+      also,
       fill: device.services.fill,
       preferences: device.services.preferences,
       ownWords: device.services.ownWords,
@@ -46,17 +41,18 @@ export function useAutofill(
   // A layout effect, so letters that are waiting go in before the puzzle closes and is saved. The
   // window hears that the page is going before anything that then writes the puzzle down.
   useLayoutEffect(() => {
-    const close = session.open();
+    const { placeNow } = desk.autofill;
+    const close = desk.open();
     const hidden = (): void => {
-      if (document.visibilityState === "hidden") session.placeNow();
+      if (document.visibilityState === "hidden") placeNow();
     };
     window.addEventListener("visibilitychange", hidden, true);
-    window.addEventListener("pagehide", session.placeNow, true);
+    window.addEventListener("pagehide", placeNow, true);
     return () => {
       window.removeEventListener("visibilitychange", hidden, true);
-      window.removeEventListener("pagehide", session.placeNow, true);
+      window.removeEventListener("pagehide", placeNow, true);
       close();
     };
-  }, [session]);
-  return session;
+  }, [desk]);
+  return desk;
 }

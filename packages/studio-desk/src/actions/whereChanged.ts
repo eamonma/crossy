@@ -18,8 +18,12 @@ export function whereChanged(
     else if (part === "ans" && a !== undefined) answers.add(a);
   }
   if (squares.size > 0) {
-    if (squares.has(cursor)) return null;
-    const all = [...squares].sort((a, b) => a - b);
+    const { blocks } = slices.pattern;
+    if (squares.has(cursor) && !blocks.has(cursor)) return null;
+    const changed = [...squares].sort((a, b) => a - b);
+    const open = changed.filter((square) => !blocks.has(square));
+    // Where only black squares changed, the next open square shows them.
+    const all = open.length > 0 ? open : [besideOf(slices, changed[0]!)];
     const holding = entries.filter((entry) =>
       all.every((square) => entry.squares.includes(square)),
     );
@@ -36,4 +40,15 @@ export function whereChanged(
   if (entry === undefined || spelling.some((e) => e.squares.includes(cursor)))
     return null;
   return { cursor: entry.squares[0]!, direction: entry.dir, area: null };
+}
+
+/** The open square nearest after this one, or before it when there is none after. */
+function besideOf(
+  { pattern: { cols, rows, blocks, voids } }: PuzzleView["slices"],
+  square: number,
+): number {
+  const isOpen = (s: number): boolean => !blocks.has(s) && !voids?.has(s);
+  for (let s = square + 1; s < cols * rows; s += 1) if (isOpen(s)) return s;
+  for (let s = square - 1; s >= 0; s -= 1) if (isOpen(s)) return s;
+  return square;
 }

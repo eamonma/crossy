@@ -91,6 +91,8 @@ export interface OwnedAutofillSession extends AutofillSession {
   open(): () => void;
   /** Put letters that are waiting in the grid: the page may be about to go. */
   placeNow(): void;
+  /** Let go of a search that is going, ahead of a change to the puzzle: nothing it finds goes in. */
+  halt(): void;
 }
 
 const NO_LETTERS: ReadonlyMap<number, string> = new Map();
@@ -384,12 +386,12 @@ export function createAutofillSession({
   }
 
   /** Let go of a run that is still going. Letters that were waiting go in. */
-  function leaveRun(): void {
+  function leaveRun(more: Partial<EndedRun> = {}): void {
     current?.place?.();
     const state = run.read();
     if (state.status !== "working") return;
     fill.cancel(current!.id);
-    end(state, "stopped");
+    end(state, "stopped", more);
   }
 
   type Said = FillProgress | FillResult | BuildProgress | BuildResult;
@@ -714,6 +716,7 @@ export function createAutofillSession({
       };
     },
     placeNow: () => current?.place?.(),
+    halt: () => leaveRun({ gridChanged: true }),
     open() {
       const mine = ++opened;
       last = studio.read();

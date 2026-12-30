@@ -164,7 +164,7 @@ export function StudioBoard({
     e.preventDefault();
     // The page's shortcuts hear only the keys the grid did not take.
     e.stopPropagation();
-    intents.forEach(perform);
+    studio.press(() => intents.forEach(perform));
   };
 
   const onCopy = (e: ClipboardEvent) => {

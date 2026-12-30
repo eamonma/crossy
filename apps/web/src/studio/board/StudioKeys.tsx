@@ -16,8 +16,8 @@ export function StudioKeys({ studio }: { studio: StudioStore }) {
     <Keyboard
       disabled={!editable}
       onKey={(key) =>
-        input
-          .read(
+        input.press(
+          input.read(
             {
               key,
               shiftKey: false,
@@ -26,8 +26,8 @@ export function StudioKeys({ studio }: { studio: StudioStore }) {
               altKey: false,
             },
             prefs,
-          )
-          ?.forEach(input.send)
+          ) ?? [],
+        )
       }
       rebus={{
         open: rebus !== null,

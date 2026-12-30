@@ -13,7 +13,6 @@ import { createSource, useSource } from "../../grid/source";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
-import type { Step } from "@crossy/studio";
 import { usePreferences, useSession, useStudio } from "../contracts";
 import type {
   ActionContext,
@@ -28,22 +27,16 @@ import type {
 } from "../contracts";
 import type { StudioDevice } from "../device";
 import { createLayoutStore } from "../layout/layoutStore";
-import { useNotices } from "../Notice";
-import type { NoticeMessage } from "../Notice";
-import { useAutofill } from "../autofill";
+import { useDesk } from "../desk/useDesk";
 import { AutofillBoard, motionActions } from "../motion";
 import { actionForKey } from "../actions/keys";
 import {
   boardInput,
   boardMarks,
   createActionRegistry,
-  createTimeline,
-  entryAsk,
   firstStep,
   readClues,
-  refusal,
   stepsLeft,
-  whereChanged,
   whereIs,
   writeClue,
 } from "@crossy/studio-desk";
@@ -56,7 +49,6 @@ import { Banners } from "./Banners";
 import { gridActions } from "../actions/gridActions";
 import { frameActions } from "../actions/frameActions";
 import { fetchTheRest, laterDialog } from "../later";
-import { entryName, words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
 import { withVersions } from "../versions/WithVersions";
 import { SLOTS } from "./slots";
@@ -101,35 +93,6 @@ const isField = (target: EventTarget | null): boolean =>
 function showCluesFor(layout: string, studio: StudioStore): void {
   if (layout === "review") readClues(studio, "all");
   else if (layout === "clues") writeClue(studio);
-}
-
-/** What is said while a press in the grid names an entry for the clue being written, and once it has
- * named one that was not the only one it could have meant. */
-function useAsking(
-  studio: StudioStore,
-  notify: (message: NoticeMessage) => void,
-): NoticeMessage | null {
-  const ask = entryAsk(studio);
-  const by = useSource(ask.now, (asked) => asked?.by ?? null);
-  const named = useSource(ask.named);
-  const words = Copy.studioClues.naming;
-  useEffect(() => {
-    if (named === null) return;
-    notify({
-      text: words.added({ entry: entryName(named.entry) }),
-      action: {
-        label: words.instead({ entry: entryName(named.or) }),
-        run: named.swap,
-      },
-    });
-  }, [named, notify, words]);
-  return useMemo(() => {
-    if (by === null) return null;
-    return {
-      text: words.ask({ entry: entryName(by) }),
-      action: { label: words.cancel, run: ask.end },
-    };
-  }, [by, ask, words]);
 }
 
 const NOWHERE: FrameSlots = {};
@@ -178,8 +141,6 @@ export function Editor({
   );
   const main = useRef<HTMLDivElement>(null);
   const typing = useTyping(main, phone);
-  const notices = useNotices();
-  const { say: notify } = notices;
   const [dialog, setDialog] = useState<
     "layouts" | "settings" | "autofill" | "shortcuts" | null
   >(null);
@@ -219,62 +180,22 @@ export function Editor({
     setSavedList(true);
   }, [layouts]);
 
-  /** Take a step back or forward, and the cursor to what it changed. */
-  const followed = (step: Step | undefined, take: () => void): void => {
-    take();
-    if (step === undefined) return;
-    const to = whereChanged(
-      step.changes,
-      store.read().view,
-      store.session.read(),
-    );
-    if (to !== null) store.session.set(to);
-  };
-  const [timeline] = useState(() =>
-    createTimeline([
-      {
-        undoAt: () =>
-          store.read().editable
-            ? (store.history().undo.at(-1)?.at ?? null)
-            : null,
-        redoAt: () =>
-          store.read().editable
-            ? (store.history().redo.at(-1)?.at ?? null)
-            : null,
-        undo: () => followed(store.history().undo.at(-1), store.undo),
-        redo: () => followed(store.history().redo.at(-1), store.redo),
-      },
+  const desk = useDesk(
+    store,
+    device,
+    // One Undo for the puzzle and the layout.
+    [
       {
         undoAt: () => layouts.read().undoAt,
         redoAt: () => layouts.read().redoAt,
         undo: layouts.undo,
         redo: layouts.redo,
+        step: () => layouts.read().layout,
+        subscribe: layouts.subscribe,
       },
-    ]),
+    ],
   );
-  // Whoever asks the store to undo takes back the last thing that happened, layout included.
-  const studio = useMemo<StudioStore>(
-    () => ({
-      read: store.read,
-      subscribe: store.subscribe,
-      run(command, options) {
-        const before = store.read();
-        store.run(command, options);
-        if (!before.editable) return;
-        // Whoever asked, a lock that kept it out is said.
-        const refused = refusal(before, store.read(), command);
-        if (refused === null) return;
-        const { text, unlock } = refused;
-        const label = controlWords.refused.unlock;
-        const run = (): void => store.run({ type: "unlock", squares: unlock });
-        notify({ text, action: { label, run } });
-      },
-      session: store.session,
-      undo: timeline.undo,
-      redo: timeline.redo,
-    }),
-    [store, timeline, notify],
-  );
+  const { studio, timeline, says, autofill } = desk;
   const canUndo = useStudio(store, () => timeline.canUndo());
   const canRedo = useStudio(store, () => timeline.canRedo());
 
@@ -305,10 +226,10 @@ export function Editor({
       reset() {
         if (!layouts.read().changed) return;
         layouts.reset();
-        notify({ text: Copy.studio.said.reset, undo: timeline.undo });
+        says.news({ text: Copy.studio.said.reset, undo: true });
       },
     }),
-    [layouts, timeline, studio, notify],
+    [layouts, studio, says],
   );
   useEffect(() => {
     // A phone has no steps.
@@ -323,7 +244,6 @@ export function Editor({
     follow();
     return layouts.subscribe(follow);
   }, [phone, layouts, studio]);
-  const autofill = useAutofill(store, device);
   const services = useMemo<StudioServices>(
     () => ({
       ...device.services,
@@ -380,13 +300,11 @@ export function Editor({
       const action = actionForKey(registry.list(), e, mac, context);
       if (action === undefined) return;
       e.preventDefault();
-      const can = action.enabled(context);
-      if (can === true) action.run(context);
-      else notify({ text: can });
+      desk.do(action, context);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [registry, context, mac, notify]);
+  }, [registry, context, mac, desk]);
 
   // ---- leaving with something unsaved
   useEffect(() => {
@@ -423,9 +341,9 @@ export function Editor({
       if (main.current?.querySelector(LISTED) !== null)
         setSaid(`${notReady}. ${toDoFirst({ count })}`);
       else
-        notify({
+        says.news({
           text: Copy.studio.editor.publishLeft,
-          action: {
+          way: {
             label: Copy.studio.actions.showPanel({
               panel: panelTitle("problems"),
             }),
@@ -455,7 +373,6 @@ export function Editor({
     }),
     [studio, autofill, services, reviewing, controls, losing],
   );
-  const asking = useAsking(studio, notify);
   const giveGrid = useCallback(() => focusGrid(document), []);
   const openCommands = (from: HTMLElement | null): void =>
     menu.openMenu(from ?? document.querySelector<HTMLElement>(GRID));
@@ -567,8 +484,7 @@ export function Editor({
         onPhoneTab={setPhoneTab}
         typing={typing}
         say={setSaid}
-        notices={notices}
-        standing={asking}
+        says={says}
         board={boardProps}
         over={(front) =>
           hasArea && (
@@ -585,9 +501,9 @@ export function Editor({
           )
         }
         onClosed={(panel) =>
-          notify({
+          says.news({
             text: Copy.studio.said.closed({ panel: panelTitle(panel) }),
-            undo: timeline.undo,
+            undo: true,
           })
         }
       />

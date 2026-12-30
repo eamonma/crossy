@@ -2,6 +2,7 @@
 import { apply } from "@crossy/studio";
 import { drawing, drawn } from "./drawing";
 import { fakeStudio } from "./studio";
+import type { OwnedStudioStore } from "../store/studioStore";
 import type { SessionState, StudioStore, Symmetry } from "../contracts";
 
 export function openPuzzle(
@@ -11,7 +12,7 @@ export function openPuzzle(
     symmetry = "none",
     editable = true,
   }: { symmetry?: Symmetry; editable?: boolean } = {},
-): StudioStore {
+): OwnedStudioStore {
   const document = apply(drawn(rows), {
     type: "setRule",
     rules: { symmetry },
