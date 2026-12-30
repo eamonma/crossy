@@ -27,6 +27,7 @@ let package = Package(
         .library(name: "CrossyEngine", targets: ["CrossyEngine"]),
         .library(name: "CrossyStudio", targets: ["CrossyStudio"]),
         .library(name: "CrossyStudioAccount", targets: ["CrossyStudioAccount"]),
+        .library(name: "CrossyStudioDesk", targets: ["CrossyStudioDesk"]),
         .library(name: "CrossyProtocol", targets: ["CrossyProtocol"]),
         .library(name: "CrossyStore", targets: ["CrossyStore"]),
         .library(name: "CrossyAPI", targets: ["CrossyAPI"]),
@@ -51,6 +52,10 @@ let package = Package(
         // sections 4.3 and 5): what is kept on the phone, what is sent and when, whose each puzzle is, and
         // publishing one. The twin of apps/web/src/studio/account. Its ports are what CrossyAPI fills.
         .target(name: "CrossyStudioAccount", dependencies: ["CrossyStudio"]),
+        // adapter: the open puzzle being worked on, as packages/studio-desk decides it (design/studio/DESK.md).
+        // It runs that program in JavaScriptCore, and the filler in a web view of its own, and gives a
+        // screen typed values. The program is built from source and handed in: nothing here finds it.
+        .target(name: "CrossyStudioDesk"),
         // domain edge: Codable twins of every wire and REST payload (PROTOCOL.md §2–12)
         .target(name: "CrossyProtocol"),
         // application: GameStore, overlay, reconciliation, connection state machine (AD-1)
@@ -125,6 +130,9 @@ let package = Package(
         .testTarget(name: "CrossyStudioTests", dependencies: ["CrossyStudio", "CrossyEngine"]),
         .testTarget(
             name: "CrossyStudioAccountTests", dependencies: ["CrossyStudioAccount", "CrossyStudio"]),
+        // The vectors/studio/desk player. It builds the program from this checkout, so it needs node and
+        // `pnpm install`, and tests the desk as it is here and no older file.
+        .testTarget(name: "CrossyStudioDeskTests", dependencies: ["CrossyStudioDesk"]),
         // The follow.json reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyPartyTests", dependencies: ["CrossyParty", "CrossyProtocol"]),
         // The vectors/crews reader, by path as above.
