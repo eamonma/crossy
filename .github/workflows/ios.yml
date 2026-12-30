@@ -8,7 +8,8 @@ name: iOS vectors
 #
 # macOS only, not the Ubuntu job: Swift does run on Linux (the runner is developed there),
 # but the port's real platform is Apple (M5 iOS), and macos-latest ships Swift with Xcode
-# so `swift test` needs zero toolchain setup. Adding Swift to the Ubuntu job would couple
+# so `swift test` needs one thing beside it: node, for the Studio's program, which
+# CrossyStudioDeskTests build from packages/studio-desk and play its scenarios on. Adding Swift to the Ubuntu job would couple
 # the JS pipeline to a Swift toolchain install on every push, including JS-only ones, for no
 # parity gain the vectors do not already give. If macOS minutes ever bite, mirror this on
 # ubuntu with swift-actions/setup-swift; nothing here depends on staying single-platform.
@@ -19,11 +20,25 @@ on:
     paths:
       - "apps/ios/**"
       - "vectors/**"
+      # The program CrossyStudioDesk runs is built from these.
+      - "packages/studio-desk/**"
+      - "packages/studio/**"
+      - "packages/fill/**"
+      - "packages/clues/**"
+      - "packages/typing/**"
+      - "packages/definitions/**"
       - ".github/workflows/ios.yml"
   pull_request:
     paths:
       - "apps/ios/**"
       - "vectors/**"
+      # The program CrossyStudioDesk runs is built from these.
+      - "packages/studio-desk/**"
+      - "packages/studio/**"
+      - "packages/fill/**"
+      - "packages/clues/**"
+      - "packages/typing/**"
+      - "packages/definitions/**"
       - ".github/workflows/ios.yml"
 
 concurrency:
@@ -43,6 +58,13 @@ jobs:
         working-directory: apps/ios
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
       # SPM's build artifacts (.build) keyed on the manifest plus every Swift source file;
       # a source-only change still gets full incremental compilation from the prior build's
       # object files instead of a from-scratch build. No external SPM dependencies exist

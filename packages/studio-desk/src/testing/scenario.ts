@@ -28,6 +28,8 @@ export interface Step {
   readonly press?: Press;
   /** Press the button with this label beside what is said. */
   readonly way?: string;
+  /** What a maker has written so far of a new theme entry, for `then` to read about. */
+  readonly written?: string;
   /** Let the filler answer, and the timers run, until there is nothing more to come. */
   readonly wait?: true;
   readonly then?: Readonly<Record<string, unknown>>;
@@ -139,6 +141,7 @@ export async function playScenario(
     const { commands } = step.then as { commands?: Record<string, unknown> };
     const now = read({
       ...(commands !== undefined && { commands: Object.keys(commands) }),
+      ...(step.written !== undefined && { written: step.written }),
     });
     check(
       {

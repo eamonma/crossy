@@ -115,5 +115,72 @@
         }
       }
     ]
+  },
+  {
+    "name": "Next goes to the next entry with letters and no clue, and round to the start",
+    "given": {
+      "grid": ["CAT", "O.E", "WET"],
+      "cursor": 0,
+      "answers": {
+        "WET": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [{ "t": "Rainy" }],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "script": [
+      {
+        "press": { "do": "nextClue" },
+        "then": {
+          "pressed": { "changed": true, "refused": null },
+          "place": { "cursor": 0, "direction": "down" }
+        }
+      },
+      {
+        "press": { "do": "nextClue" },
+        "then": { "place": { "cursor": 2, "direction": "down" } }
+      },
+      {
+        "press": { "do": "nextClue" },
+        "then": { "place": { "cursor": 0, "direction": "across" } }
+      }
+    ]
+  },
+  {
+    "name": "With no other clue to write, Next stays and says how far the clues are",
+    "given": {
+      "grid": ["CAT", "...", "..."],
+      "cursor": 0,
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [{ "t": "Pet" }],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "script": [
+      {
+        "press": { "do": "nextClue" },
+        "then": {
+          "pressed": {
+            "changed": false,
+            "refused": "Every filled entry has a clue"
+          },
+          "place": { "cursor": 0, "direction": "across" }
+        }
+      }
+    ]
   }
 ]

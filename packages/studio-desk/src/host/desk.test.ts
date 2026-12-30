@@ -101,6 +101,11 @@ describe("what an app reads", () => {
         }
         const all = it.read();
         for (const part of ALL) expect(known[part], part).toEqual(all[part]);
+        // What is remembered from one letter to the next is what a desk that remembers nothing finds.
+        const { document } = it.desk;
+        const fresh = setUp(["."]);
+        fresh.desk.open(write({ id: "p", document: JSON.parse(document()) }));
+        expect(all["puzzle"]).toEqual(fresh.read()["puzzle"]);
       }),
       { numRuns: 300 },
     );

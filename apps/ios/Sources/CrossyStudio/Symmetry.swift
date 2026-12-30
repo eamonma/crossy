@@ -23,3 +23,8 @@ func partnersOf(rows: Int, cols: Int, _ symmetry: Symmetry, _ square: Int) -> [I
     }
     return Set(partners).subtracting([square]).sorted()
 }
+
+/// The same, for a screen that shows where a black square would also go before one is put in.
+public func matching(_ square: Int, rows: Int, cols: Int, _ symmetry: Symmetry) -> [Int] {
+    partnersOf(rows: rows, cols: cols, symmetry, square)
+}

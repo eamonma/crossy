@@ -36,7 +36,7 @@ owner saves it.
 **The website** makes one with `createDesk` and reads its parts as stores. It adds its own commands to
 the same registry, and its layouts to the same Undo.
 
-**An app** loads one file, `pnpm --filter @crossy/studio-desk bundle`, which leaves two programs behind.
+**An app** loads one file, `pnpm --filter @crossy/studio-desk bundle`, which leaves three programs behind.
 It is built from source and never committed. It needs JavaScript, with `Intl`, and nothing else.
 
 `Studio.desk(outside)` holds the open puzzle and answers at once. Everything crosses as JSON text.
@@ -60,6 +60,9 @@ read. `Told` and `Heard` in `src/host/desk.ts` list them.
 `Studio.filler(outside)` holds the word list and searches in short turns, so it runs away from the
 screen. The app carries messages between the two and reads none of them. They are the website's own
 messages to its worker.
+
+`Studio.definitions(outside)` looks up what a word means in the files of `packages/definitions`, which the
+app reads for it. It belongs beside the filler: a file is large, and a puzzle asks for dozens.
 
 ## What is said
 

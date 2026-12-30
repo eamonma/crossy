@@ -21,6 +21,13 @@ import { runSays, troubleSays } from "../autofill/says";
 import { entryAsk } from "../board/asking";
 import { boardInput } from "../board/input";
 import { cluedLetters, clueChecks } from "../clues/checks";
+import {
+  cluesHeading,
+  countStates,
+  groupEntries,
+  nextWithoutClue,
+  statesOf,
+} from "../clues/order";
 import { createPrintedLines } from "../clues/printedLines";
 import { createClueWriting } from "../clues/writing";
 import type {
@@ -50,11 +57,13 @@ import { createStoryTeller } from "./story";
 import {
   cluesView,
   fixesView,
+  handView,
   puzzleView,
   reviewView,
   surveyView,
   withoutOf,
   wordsView,
+  writtenView,
 } from "./view";
 
 /** What the app is told, and what the text beside it holds. */
@@ -80,7 +89,8 @@ export type Heard =
   /** The filler stopped by itself. The text says how. */
   | "fillerStopped"
   | "time"
-  /** {"letters": "TEMPO", "definition": {...}}, null for a word nobody knows. */
+  /** {"letters": "TEMPO", "definition": {...}}, null for a word nobody knows. With no "definition"
+   * they cannot be had, and the desk asks again when it needs one. */
   | "definition"
   /** The puzzle as another device left it: {"document": {...}, "history": ...}. */
   | "document"
@@ -131,6 +141,8 @@ export type Press =
     }
   | { readonly do: "entry"; readonly entry: number }
   | { readonly do: "nextEntry"; readonly by: 1 | -1 }
+  /** The next entry with letters and no clue. */
+  | { readonly do: "nextClue" }
   | { readonly do: "way" | "dismiss"; readonly key: string }
   | { readonly do: "lift"; readonly letters: string }
   | { readonly do: "hold"; readonly row: number; readonly col: number }
@@ -183,6 +195,8 @@ export interface Ask {
   readonly commands?: readonly string[] | "all";
   /** What the search did, from this step on. */
   readonly story?: number;
+  /** What has been written so far as a new theme entry, before it is added. */
+  readonly written?: string;
 }
 
 export interface DeskProgram {
@@ -324,11 +338,13 @@ function openPuzzle(
       tell("keep", write({ key, value }));
     },
   };
-  const asked = new Map<string, (definition: Definition | null) => void>();
+  const asked = new Map<string, (answer: Definition | null | Error) => void>();
   const definitions = {
     lookup: (letters: string) =>
-      new Promise<Definition | null>((known) => {
-        asked.set(letters, known);
+      new Promise<Definition | null>((known, failed) => {
+        asked.set(letters, (answer) =>
+          answer instanceof Error ? failed(answer) : known(answer),
+        );
         tell("define", letters);
       }),
     coverage: () => Promise.resolve({ complete: true, words: 0 }),
@@ -532,6 +548,19 @@ function openPuzzle(
         if (next !== undefined) goToEntry(studio, next);
         return;
       }
+      case "nextClue": {
+        writing.leave();
+        const { document, view } = studio.read();
+        const states = statesOf(view.entries, document.answers, () => 0);
+        const next = nextWithoutClue(
+          groupEntries(view.entries, states, "number"),
+          states,
+          view.entries.indexOf(currentEntry()!),
+        );
+        return next === null
+          ? studio.refuse({ text: cluesHeading(countStates(states)) })
+          : writing.select(next);
+      }
       case "way":
         return; // what it was beside has gone
       case "dismiss":
@@ -673,7 +702,10 @@ function openPuzzle(
     },
     hand: {
       of: () => [hand.read()],
-      make: hand.read,
+      make() {
+        const inHand = hand.read();
+        return inHand && handView(inHand, studio.read().view);
+      },
     },
     says: {
       of: () => [says.read()],
@@ -701,6 +733,8 @@ function openPuzzle(
                   status: run.status,
                   kind: run.kind,
                   progress: run.progress,
+                  /** The squares it may fill, when it was asked for some of them. */
+                  squares: run.squares,
                   ending: run.status === "ended" ? run.ending : null,
                   /** The letters are in, or never will be. */
                   placed: run.status === "ended" && run.placed,
@@ -865,7 +899,7 @@ function openPuzzle(
         refused: refused?.text ?? null,
       };
     },
-    read({ parts: some, have = {}, commands, story: from }) {
+    read({ parts: some, have = {}, commands, story: from, written }) {
       told = false;
       const wanted = some ?? (Object.keys(parts) as Part[]);
       const versions = Object.fromEntries(
@@ -883,13 +917,16 @@ function openPuzzle(
             .list()
             .filter(
               (action) =>
-                action.applies?.(context) !== false &&
-                (commands === "all" || commands.includes(action.id)),
+                (commands === "all" || commands.includes(action.id)) &&
+                action.applies?.(context) !== false,
             )
             .map(row),
         }),
         ...(from !== undefined && {
           story: story.tell(autofill.run.read(), from),
+        }),
+        ...(written !== undefined && {
+          written: writtenView(written, studio.read()),
         }),
       };
     },
@@ -904,9 +941,11 @@ function openPuzzle(
         case "definition": {
           const { letters, definition } = JSON.parse(text) as {
             letters: string;
-            definition: Definition | null;
+            definition?: Definition | null;
           };
-          asked.get(letters)?.(definition);
+          asked.get(letters)?.(
+            definition === undefined ? new Error("no definitions") : definition,
+          );
           asked.delete(letters);
           return;
         }

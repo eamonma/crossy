@@ -9,7 +9,7 @@ import XCTest
 final class DocumentTests: XCTestCase {
     func test_thisReaderKnowsEveryFileOfTheFamily() throws {
         let files = try FileManager.default.contentsOfDirectory(atPath: StudioVectors.folder.path)
-        // The desk's scenarios are for whatever runs the desk.
+        // The desk's scenarios are CrossyStudioDeskTests' to play.
         XCTAssertEqual(
             files.filter { $0 != "desk" }.sorted(),
             [

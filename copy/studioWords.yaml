@@ -542,6 +542,10 @@ messages:
     text: "{count, plural, one {No empty entry has # letter. Move a black square to make one.} other {No empty entry has # letters. Move a black square to make one.}}"
     args: { count: number }
     note: "There is nowhere for a theme entry. count is its length."
+  studioWords.theme.fitsAt:
+    text: "Fits at {entries}."
+    args: { entries: string }
+    note: "Under the field for a new theme entry, as a word is typed. entries is up to three entries of its length, such as 17 Across and 52 Across."
   studioWords.theme.tooLongFor:
     text: "{answer} is too long for this grid."
     args: { answer: string }
