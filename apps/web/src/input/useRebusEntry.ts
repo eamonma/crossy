@@ -4,10 +4,10 @@
 // and remembers on this device that the person has written one, so the first-time line (R25)
 // leaves for good.
 import { useCallback, useEffect, useState } from "react";
-import type { InputEnv, Mutation, Selection } from "./actions";
-import { openRebus, rebusKeep } from "./rebus";
-import type { RebusEntry } from "./rebus";
-import { rebusKeyEffect, rebusLeave } from "./rebusKeys";
+import type { InputEnv, Mutation, Selection } from "@crossy/typing";
+import { openRebus, rebusKeep } from "@crossy/typing";
+import type { RebusEntry } from "@crossy/typing";
+import { rebusKeyEffect, rebusLeave } from "@crossy/typing";
 
 /** Set once the person has written a rebus square on this device (R25). */
 export const REBUS_LEARNED_KEY = "crossy.rebus.learned";

@@ -5,10 +5,10 @@
 import { HIDE_KEY, isHideKey } from "../solveLayout/SolveFrame";
 import { describe, expect, it } from "vitest";
 import type { Grid } from "@crossy/engine";
-import { keyEffect } from "../input/actions";
-import { openRebus } from "../input/rebus";
-import { rebusKeyEffect } from "../input/rebusKeys";
-import type { InputEnv } from "../input/actions";
+import { keyEffect } from "@crossy/typing";
+import { openRebus } from "@crossy/typing";
+import { rebusKeyEffect } from "@crossy/typing";
+import type { InputEnv } from "@crossy/typing";
 import { REACTION_KEYS_IDLE, reactionKeyDown } from "../reactions/reactionKeys";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import { endgameKeyAction } from "../endgame/endgameKeyMap";

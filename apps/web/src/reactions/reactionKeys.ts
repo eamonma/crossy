@@ -1,4 +1,4 @@
-// The reaction keyboard map as a pure transform (Wave 7.3), the sibling of input/actions.ts: key
+// The reaction keyboard map as a pure transform (Wave 7.3), the sibling of keyEffect of @crossy/typing: key
 // state plus a key event in, next state plus a fire and a consumed flag out. Keeping it pure means
 // the leader/HUD/direct-key rules are vector-style unit tests, not a React harness; the hook
 // (useReactions) only maps the result onto model.send and the idle timer. The rules the spec and

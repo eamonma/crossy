@@ -15,6 +15,15 @@ module.exports = {
       to: { pathNot: "^packages/engine/src" },
     },
     {
+      name: "typing-is-pure",
+      comment:
+        "packages/typing is what a key does to a grid, for solving and the Studio alike: the engine's " +
+        "navigation and nothing else. No page, no document, no storage.",
+      severity: "error",
+      from: { path: "^packages/typing/src", pathNot: "\\.test\\.ts$" },
+      to: { pathNot: "^(packages/(typing|engine)/src|@crossy/engine$)" },
+    },
+    {
       name: "protocol-is-standalone",
       comment:
         "packages/protocol may use npm deps (schema tooling) but never workspace code: " +

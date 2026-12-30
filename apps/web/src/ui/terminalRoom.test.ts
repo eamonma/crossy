@@ -1,6 +1,6 @@
 // What a terminal room (completed or abandoned) renders in place of the live solve chrome: the
 // phone's clue-bar entry and the on-screen keyboard. The store already refuses mutations once the
-// room is terminal (input/actions.ts `frozen`); these pin the rendered truth.
+// room is terminal (keyEffect of @crossy/typing `frozen`); these pin the rendered truth.
 import { describe, expect, it } from "vitest";
 import { keyboardRetired, sheetEntryTab } from "./terminalRoom";
 

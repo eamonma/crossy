@@ -2,8 +2,8 @@
 // cursor. Whoever asks keeps the keyboard, and hands on the keys that choose an entry in the grid, so
 // they are the grid's own keys. Beside the store, like the grid's input: what asks is in a panel.
 import type { Direction } from "@crossy/engine";
-import { runKeys } from "../../grid/keys";
-import type { KeyInput } from "../../grid/keys";
+import { runKeys } from "@crossy/typing";
+import type { KeyInput } from "@crossy/typing";
 import { createSource } from "../../grid/source";
 import type { MutableSource, Source } from "../../grid/source";
 import { DEFAULT_NAV_PREFS } from "../../input/prefs";

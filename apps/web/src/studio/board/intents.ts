@@ -3,7 +3,7 @@
 // command.
 import type { Direction } from "@crossy/engine";
 import type { GridCommand } from "../contracts";
-import type { RebusEntry } from "../../input/rebus";
+import type { RebusEntry } from "@crossy/typing";
 
 export type StudioIntent =
   // The session's: never saved, never undone.

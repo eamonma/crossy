@@ -4,10 +4,9 @@
 // it, Backspace trims it, Enter and Escape write it and step on as a typed letter would, and the
 // moves (arrows, Tab) write it and then move. Nothing about an entry reaches the wire until
 // it is written, and an entry that changed nothing writes nothing.
-import { typingAdvance } from "@crossy/engine";
+import { DEFAULT_NAVIGATION_PREFS, typingAdvance } from "@crossy/engine";
 import { keyEffect } from "./actions";
 import type { InputEnv, Mutation, Selection } from "./actions";
-import { DEFAULT_NAV_PREFS } from "./prefs";
 import { openRebus, rebusBackspace, rebusLetter, rebusWrite } from "./rebus";
 import type { RebusEntry } from "./rebus";
 
@@ -96,7 +95,7 @@ export function rebusKeyEffect(
       entry.cell,
       filledAfter,
       hadLetter,
-      env.prefs ?? DEFAULT_NAV_PREFS,
+      env.prefs ?? DEFAULT_NAVIGATION_PREFS,
     );
     return {
       entry: null,

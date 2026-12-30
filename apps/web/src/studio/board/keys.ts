@@ -1,17 +1,17 @@
 // The Studio grid's key map (design/studio/GRID.md section 9). Ordered: the first binding that answers
 // wins, so Escape closes what is open before it starts a rebus. Every cursor move goes through the
-// engine's navigation, and letters, Tab, Space and Backspace are solving's own map (input/actions.ts)
+// engine's navigation, and letters, Tab, Space and Backspace are solving's own map (keyEffect of @crossy/typing)
 // under the same preferences, so the two cannot drift. This map adds what solving has no word for.
 import { getNextCell } from "@crossy/engine";
 import type { Direction, Grid, Toward } from "@crossy/engine";
-import type { KeyInput, KeyMap } from "../../grid/keys";
+import type { KeyInput, KeyMap } from "@crossy/typing";
 import { colOf, rowOf } from "../../grid/units";
-import { keyEffect } from "../../input/actions";
-import type { InputEnv, Mutation } from "../../input/actions";
+import { keyEffect } from "@crossy/typing";
+import type { InputEnv, Mutation } from "@crossy/typing";
 import type { NavPrefs } from "../../input/prefs";
-import { openRebus } from "../../input/rebus";
-import type { RebusEntry } from "../../input/rebus";
-import { rebusKeyEffect } from "../../input/rebusKeys";
+import { openRebus } from "@crossy/typing";
+import type { RebusEntry } from "@crossy/typing";
+import { rebusKeyEffect } from "@crossy/typing";
 import type { GridSlices, SessionState } from "../contracts";
 import type { StudioIntent } from "./intents";
 import { locksInTheWay } from "./locks";

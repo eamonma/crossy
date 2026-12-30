@@ -3,15 +3,15 @@
 // types: on a phone the letter keys are a panel of their own, and a toolbar can start a rebus.
 import { areaOf } from "@crossy/engine";
 import type { Direction, Structure } from "@crossy/engine";
-import { runKeys } from "../../grid/keys";
-import type { KeyInput } from "../../grid/keys";
+import { runKeys } from "@crossy/typing";
+import type { KeyInput } from "@crossy/typing";
 import { createSource } from "../../grid/source";
 import type { Source } from "../../grid/source";
 import { DEFAULT_NAV_PREFS } from "../../input/prefs";
 import type { NavPrefs } from "../../input/prefs";
-import { rebusKeep } from "../../input/rebus";
-import type { RebusEntry } from "../../input/rebus";
-import { rebusLeave } from "../../input/rebusKeys";
+import { rebusKeep } from "@crossy/typing";
+import type { RebusEntry } from "@crossy/typing";
+import { rebusLeave } from "@crossy/typing";
 import type { SessionState, StudioStore } from "../contracts";
 import type { Stroke, StudioIntent } from "./intents";
 import { studioKeys, writes } from "./keys";

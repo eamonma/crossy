@@ -4,6 +4,7 @@
 // ops, so the input layer cannot drift from the navigation vectors (the throwaway
 // playground module this replaces is deleted).
 import {
+  DEFAULT_NAVIGATION_PREFS,
   backspaceTarget,
   getNextCell,
   spaceTarget,
@@ -11,8 +12,7 @@ import {
   typingAdvance,
   wordBounds,
 } from "@crossy/engine";
-import type { Direction, Grid, Toward } from "@crossy/engine";
-import { DEFAULT_NAV_PREFS, type NavPrefs } from "./prefs";
+import type { Direction, Grid, NavigationPrefs, Toward } from "@crossy/engine";
 
 export interface Selection {
   readonly cell: number;
@@ -45,9 +45,9 @@ export interface InputEnv {
   /** True after completed or abandoned: navigation stays live, mutation freezes
    * locally and never reaches the wire (ROADMAP 2.1d terminal-state rule). */
   readonly frozen: boolean;
-  /** Personal navigation prefs, per browser (useNavPrefs). Absent means DEFAULT_NAV_PREFS,
+  /** Personal navigation prefs, per browser (useNavPrefs). Absent means DEFAULT_NAVIGATION_PREFS,
    * the fine-pointer web defaults. The engine takes them as data; the stored values live in the app. */
-  readonly prefs?: NavPrefs;
+  readonly prefs?: NavigationPrefs;
   /** Pencil mode (D33): letters write as guesses. Local to the room, off when it opens. */
   readonly pencil?: boolean;
 }
@@ -94,7 +94,7 @@ export function keyEffect(
         cell,
         shiftKey ? "backward" : "forward",
         filled,
-        env.prefs ?? DEFAULT_NAV_PREFS,
+        env.prefs ?? DEFAULT_NAVIGATION_PREFS,
       );
       return {
         selection: { cell: target.cell, direction: target.direction },
@@ -112,7 +112,7 @@ export function keyEffect(
         direction,
         cell,
         filled,
-        env.prefs ?? DEFAULT_NAV_PREFS,
+        env.prefs ?? DEFAULT_NAVIGATION_PREFS,
       );
       return {
         selection: { cell: target.cell, direction: target.direction },
@@ -132,7 +132,7 @@ export function keyEffect(
         grid,
         direction,
         cell,
-        env.prefs ?? DEFAULT_NAV_PREFS,
+        env.prefs ?? DEFAULT_NAVIGATION_PREFS,
       );
       if (target.clear && env.frozen) return refused(env);
       return {
@@ -165,7 +165,7 @@ export function keyEffect(
         cell,
         filledAfter,
         hadLetter,
-        env.prefs ?? DEFAULT_NAV_PREFS,
+        env.prefs ?? DEFAULT_NAVIGATION_PREFS,
       );
       return {
         selection: { cell: next.cell, direction: next.direction },

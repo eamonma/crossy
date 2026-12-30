@@ -7,10 +7,10 @@
 //  10 11 12  # 14
 //  15 16 17 18 19
 import { describe, expect, it } from "vitest";
+import { DEFAULT_NAVIGATION_PREFS } from "@crossy/engine";
 import type { Grid } from "@crossy/engine";
 import { cellClick, clueClick, initialSelection, keyEffect } from "./actions";
 import type { InputEnv } from "./actions";
-import { DEFAULT_NAV_PREFS } from "./prefs";
 
 const grid: Grid = { cols: 5, rows: 4, blocks: new Set([2, 6, 13]) };
 
@@ -183,7 +183,7 @@ describe("Tab and Shift+Tab go through tabTarget (keyboard map; next-word.json, 
   it("Tab with Skip finished clues off takes the adjacent full clue (skip-finished-clues.json)", () => {
     const filled = new Set([3, 4]);
     const selection = { cell: 1, direction: "across" } as const;
-    const off = { ...DEFAULT_NAV_PREFS, skipFinishedClues: false };
+    const off = { ...DEFAULT_NAVIGATION_PREFS, skipFinishedClues: false };
     expect(
       keyEffect(env({ filled, selection, prefs: off }), "Tab", false)
         ?.selection,
@@ -195,7 +195,10 @@ describe("Tab and Shift+Tab go through tabTarget (keyboard map; next-word.json, 
 });
 
 describe("Backspace and Delete are aliased through backspaceTarget (keyboard map; backspace-step-back.json, backspace-previous-word.json)", () => {
-  const BACK_ON = { ...DEFAULT_NAV_PREFS, backspaceIntoPreviousWord: true };
+  const BACK_ON = {
+    ...DEFAULT_NAVIGATION_PREFS,
+    backspaceIntoPreviousWord: true,
+  };
 
   it("clears a non-empty current cell in place and stays", () => {
     const out = keyEffect(
@@ -344,7 +347,7 @@ describe("Space clears and advances one cell, clamping at the word end (Decision
 
 describe("Space with the switch-direction pref toggles the axis in place and writes nothing (owner ruling 2026-12-15; space-switch-direction.json)", () => {
   const switching = {
-    ...DEFAULT_NAV_PREFS,
+    ...DEFAULT_NAVIGATION_PREFS,
     space: "switch-direction" as const,
   };
 
