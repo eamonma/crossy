@@ -3,7 +3,8 @@
 // packages/studio/src/changes.ts.
 //
 //   schemaVersion  type  grid/rows  grid/cols  grid/{field}
-//   sq/{row}/{col}/kind
+//   sq/{row}/{col}/kind            a suggested black square is one value, whole: two devices never settle
+//                                  that it is black on one and whose it is on the other
 //   sq/{row}/{col}/letter          fill, suggested, run, locked and given: one value, because half of it
 //                                  from one device and half from another means nothing
 //   sq/{row}/{col}/{field}         a mark, a bar, or a field this version does not know
@@ -151,6 +152,7 @@ private let letterFields: Set<String> = ["fill", "suggested", "run", "locked", "
 
 extension Square {
     fileprivate var values: JSONObject {
+        if kind == .block, suggested { return JSONObject([("kind", .object(json))]) }
         let letter = json.fields.filter { letterFields.contains($0.key) }
         var values = JSONObject()
         if !letter.isEmpty { values["letter"] = .object(letter.map { ($0, $1) }) }
@@ -161,6 +163,10 @@ extension Square {
     }
 
     fileprivate init(values: JSONObject) {
+        if let block = values["kind"]?.object {
+            self.init(json: block)
+            return
+        }
         var json = values.without("letter")
         for (field, value) in values.object("letter").fields { json[field] = value }
         self.init(json: json)

@@ -201,7 +201,7 @@ describe("an open puzzle", () => {
   it("makes no copy of what was saved all the same, nor of what cannot be read", async () => {
     const here = tab();
     const id = await here.repository.create(drawn(["CAT"]));
-    for (const document of [drawn(["CAT"]), { schemaVersion: 99 }]) {
+    for (const document of [drawn(["CAT"]), { schemaVersion: 1 }]) {
       kept.set(
         `crossy-studio-unsaved:${id}`,
         JSON.stringify({ after: [0], document }),
@@ -213,6 +213,20 @@ describe("an open puzzle", () => {
       puzzle.close();
     }
     expect(await here.repository.list()).toHaveLength(1);
+  });
+
+  it("INV-S9: leaves what a newer Crossy left behind for a page that can read it", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["CAT"]));
+    kept.set(
+      `crossy-studio-unsaved:${id}`,
+      JSON.stringify({ after: [0], document: { schemaVersion: 99 } }),
+    );
+    const puzzle = await here.open(id);
+    await editable(puzzle);
+    expect(kept.size).toBe(1);
+    expect(puzzle.notice.read().copyId).toBeNull();
+    puzzle.close();
   });
 
   it("INV-S6: goes on keeping what a page left behind while there is no room for a copy", async () => {
@@ -396,7 +410,7 @@ describe("an open puzzle", () => {
     const here = tab();
     const id = await here.repository.create({
       ...drawn(["..."]),
-      schemaVersion: 2 as 1,
+      schemaVersion: 3 as 2,
     });
     await expect(here.open(id)).rejects.toThrow("madeByNewer");
   });

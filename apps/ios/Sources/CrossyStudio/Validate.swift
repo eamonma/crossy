@@ -36,7 +36,8 @@ private struct Checks {
     }
 
     mutating func check(_ document: JSONObject) {
-        hold(document["schemaVersion"] == .number(1), "D10", "schemaVersion")
+        let schema = document["schemaVersion"]
+        hold(schema == .number(1) || schema == .number(2), "D10", "schemaVersion")
         hold(document["type"] == .string("crossword"), "D10", "type")
         hold(optional(document["notes"]) { isText($0, StudioLimits.notes) }, "D10", "notes")
         if let rules = document["rules"]?.object {
@@ -73,7 +74,8 @@ private struct Checks {
                 continue
             }
             guard kind == "open" else {
-                hold(square.count == 1, "D2", at)
+                let gray = kind == "block" && square.isTrue("suggested")
+                hold(square.count == (gray ? 2 : 1), "D2", at)
                 continue
             }
             hold(isSoundLetter(square), "D3", at)

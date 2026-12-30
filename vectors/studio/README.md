@@ -38,7 +38,9 @@ Numbering has its own family, `vectors/v1/numbering`, which every board shares.
 
 - In `grid`, `.` is an empty square, `#` a black square, `_` a square that is not part of the
   grid, and anything else is that letter.
-- `squares` adds fields to a square, by index, row by row from 0. A rebus is written here.
+- `squares` adds fields to a square, by index, row by row from 0. A rebus is written here, and so is a
+  black square that is a suggestion: `{ "suggested": true }`.
+- A drawing has the newest schema version that is read.
 - `rules`, `meta` and `autofill` replace single fields. Left out: the `custom` preset with no
   symmetry, entries of 2 or more, unchecked squares allowed, no connection rule, no word limit, no
   counts; an empty title and byline; no word lists, a minimum score of 50, nothing excluded, no

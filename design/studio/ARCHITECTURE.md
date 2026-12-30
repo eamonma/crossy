@@ -176,7 +176,7 @@ type Dir = "across" | "down";
 type Place = { dir: Dir; row: number; col: number }; // an entry's first square
 
 interface StudioDocument {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2; // 2 is read, and not written yet (4.5)
   type: "crossword"; // later: "acrostic" and others are other document types
   rules: Rules;
   grid: { rows: number; cols: number; squares: Square[] }; // row-major, like the rest of Crossy
@@ -187,7 +187,10 @@ interface StudioDocument {
 }
 
 type Square =
-  | { kind: "block" }
+  | {
+      kind: "block";
+      suggested?: true; // the Studio put it there and the maker has not accepted it
+    }
   | { kind: "void" } // not part of the grid: makes a grid that is not a rectangle
   | {
       kind: "open";
@@ -455,7 +458,7 @@ A command the document cannot take, or that changes nothing, gives the same docu
 
 ```
 grid/rows  grid/cols  grid/{field}
-sq/{row}/{col}/kind
+sq/{row}/{col}/kind          a suggested black square whole: that it is black and whose it is are one value
 sq/{row}/{col}/letter        fill, suggested, run, locked, given: one value
 sq/{row}/{col}/{circle|shade|barRight|barBelow}
 ans/{LETTERS}/{field}        answer, final, themeEntry, ...
@@ -612,6 +615,10 @@ A version is a pointer to a snapshot. Kinds:
   vectors. A document is upgraded when read and written back in the new shape at the next save.
   Snapshots are never rewritten; they upgrade each time they are opened. There are no bulk data
   migrations. SQL never reads inside the document; list queries use the columns beside it.
+- **Read first, write later.** The website, the API and Slop deploy from one merge in no sure order,
+  and Slop's puzzle is refused for good by an API that cannot read it. So a new schema takes two
+  releases. In the first everything opens it, keeps it as it is and saves it again, and still makes
+  puzzles of the old one. In the second everything writes it, once the first is live everywhere.
 - **New to old.** A client that meets a schema newer than it knows does not open the puzzle for
   editing and asks for a reload. The server refuses a save whose schema is older than the stored
   one (`SCHEMA_TOO_OLD`) or newer than it knows (`SCHEMA_UNKNOWN`). The API deploys before the
@@ -621,7 +628,8 @@ A version is a pointer to a snapshot. Kinds:
   version. A change an older client could damage by not understanding it, such as a new square
   kind, takes a new version. The server keeps an unknown field too: refusing the save would strand
   the maker's work, and publishing reads a fixed list of fields, so nothing unknown gets out.
-- A device's own stored copy is upgraded the same way when newer code loads it.
+- A device's own stored copy is upgraded the same way when newer code loads it. What a page of a newer
+  version left unsaved is kept for the next page that can read it.
 
 ## 5. Publishing and the boundary to solving
 
@@ -882,7 +890,7 @@ tried to break it (section 13).
 **INV-S12 and Slop.** In the Studio a person accepts. A puzzle Slop makes (`design/slop/ARCHITECTURE.md`) is accepted by Slop's own checks before `compile` sees it, and `puzzles.made_by` says so for good.
 
 The document checks behind INV-S4 (`validate`), run by the server on every save: grid size and length (D1);
-a block or void carries only its kind (D2); a fill is 1 to 10 letters of the alphabet, and
+a void carries only its kind, and a block that and whether it is a suggestion (D2); a fill is 1 to 10 letters of the alphabet, and
 suggested, locked and given need a fill (D3); a run names an existing autofill run (D4); a bar
 has an open square on both sides (D5); an answer key is valid letters and its written form spells
 it (D6); clue ids are unique, a final clue exists and is accepted, a maker's clue is accepted

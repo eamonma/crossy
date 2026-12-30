@@ -159,7 +159,9 @@ export async function openPuzzle(
     let ours: StudioDocument;
     try {
       ours = migrate(left.document);
-    } catch {
+    } catch (error) {
+      // A newer Crossy left it, and this page will be that one once it is loaded again (INV-S9).
+      if (error instanceof SchemaTooNew) return;
       return unsaved.forget(id); // It cannot be read; the saved copy stands.
     }
     // This tab has just read the puzzle, so nothing is on its way and there is one revision.

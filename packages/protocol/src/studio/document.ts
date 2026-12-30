@@ -15,7 +15,9 @@ export interface Place {
 }
 
 export interface StudioDocument {
-  schemaVersion: 1;
+  /** 2 is what a suggested black square needs. This Crossy reads it, and makes puzzles of 1 until every
+   * part of Crossy that reads one does too (ARCHITECTURE.md, section 4.5). */
+  schemaVersion: 1 | 2;
   /** Other kinds of puzzle would be other types, with documents of their own. */
   type: "crossword";
   rules: Rules;
@@ -30,7 +32,13 @@ export interface StudioDocument {
   notes?: string;
 }
 
-export type Square = { kind: "block" } | { kind: "void" } | OpenSquare;
+export type Square = Block | { kind: "void" } | OpenSquare;
+/** A black square. */
+export interface Block {
+  kind: "block";
+  /** The Studio put it there and the maker has not accepted it. */
+  suggested?: true;
+}
 export interface OpenSquare {
   kind: "open";
   fill?: Fill;

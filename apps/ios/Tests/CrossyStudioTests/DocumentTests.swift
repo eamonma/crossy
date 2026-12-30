@@ -80,7 +80,7 @@ final class DocumentTests: XCTestCase {
 
     func test_documentVectors_INVS4() throws {
         try StudioVectors.each(
-            "document.json", count: 41, keys: ["name", "given", "edit", "then"]
+            "document.json", count: 45, keys: ["name", "given", "edit", "then"]
         ) { c in
             var document = draw(c.given)
             for edit in c.json.list("edit").compactMap(\.object) {
@@ -130,10 +130,21 @@ final class DocumentTests: XCTestCase {
     // MARK: - Opening
 
     func test_aNewerDocumentIsNotOpened_andIsNotCalledDamaged_INVS9() throws {
-        let newer = try XCTUnwrap(JSONValue(#"{"schemaVersion":2}"#))
+        let newer = try XCTUnwrap(JSONValue(#"{"schemaVersion":3}"#))
         XCTAssertThrowsError(try StudioDocument.open(newer)) {
             XCTAssertEqual($0 as? CannotOpen, .schemaTooNew)
         }
+    }
+
+    func test_aDocumentOfSchema1Or2IsOpenedAsItIs_INVS9() throws {
+        let gray = draw(#"{"grid": ["A#B"], "squares": {"1": {"suggested": true}}}"#)
+        XCTAssertTrue(try open(gray).grid.squares[1].suggested)
+        assertJSON(try open(gray).json, gray, "schema 2")
+        var old = try XCTUnwrap(draw(#"{"grid": ["A#B"]}"#).object)
+        old["schemaVersion"] = .number(1)
+        assertJSON(try open(.object(old)).json, .object(old), "schema 1")
+        let made = StudioDocument.create(NewPuzzle(rows: 3, cols: 3, preset: .mini))
+        XCTAssertEqual(made.other["schemaVersion"], .number(1))
     }
 
     func test_aDamagedDocumentSaysWhere() throws {
