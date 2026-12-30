@@ -1565,7 +1565,7 @@ export const create = {
     },
     /**
      * Added without {things}.
-     * Note: Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures in clues and the difficulty rating."
+     * Note: Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures and the difficulty rating."
      */
     without: (args: { things: string }): string => "Added without " + args.things + ".",
     /**
@@ -1835,10 +1835,10 @@ export const create = {
      */
     numbers: "the maker’s own numbering",
     /**
-     * the pictures in clues
-     * Note: In "Added without …".
+     * the pictures
+     * Note: In "Added without …". Pictures in the clues, or the picture on the board.
      */
-    pictures: "the pictures in clues",
+    pictures: "the pictures",
     /**
      * the sounds in clues
      * Note: In "Added without …".
@@ -9531,11 +9531,21 @@ export const solve = {
      */
     name: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " by " + integer.format(args.rows) + " crossword grid",
     /**
+     * There is a picture on the board. Its maker did not describe it.
+     * Note: Spoken after the board's name, never visible, when the puzzle has a picture on its board and no words for it. Where the maker wrote some, those are spoken in place of this.
+     */
+    picture: "There is a picture on the board. Its maker did not describe it.",
+    /**
      * Crossword grid
      * Note: Spoken label of the area around the board that takes typing from a computer keyboard.
      */
     focus: "Crossword grid",
   },
+  /**
+   * Plain grid
+   * Note: Name of a switch in the panel your own square opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone.
+   */
+  plainGrid: "Plain grid",
   keys: {
     /**
      * Delete

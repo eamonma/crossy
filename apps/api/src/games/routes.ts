@@ -34,6 +34,7 @@ import type { AppDeps, ApiEnv } from "../context";
 import type { Db } from "../db/client";
 import { fail } from "../http/errors";
 import { publicOrigin } from "../http/origin";
+import { respondPicture } from "../pictures/reading";
 import { parseBefore, parseLimit } from "../http/pagination";
 import { createRateLimiter, rateLimit } from "../http/rate-limit";
 import type { RateLimiter } from "../http/rate-limit";
@@ -913,6 +914,26 @@ export function gameRoutes(
       return fail(c, "NOT_PARTICIPANT", "not a member of this game");
     }
     return c.json(view);
+  });
+
+  // GET /games/{id}/pictures/{hash}: a picture of the game's puzzle, for its members (PROTOCOL.md section
+  // 12, "A picture on the board"). A screen seat reads it through its own gate.
+  app.get("/:id/pictures/:hash", async (c) => {
+    const gameId = c.req.param("id");
+    if (!UUID.test(gameId)) return fail(c, "GAME_NOT_FOUND", "no such game");
+    const [member] = await deps.db
+      .select({ userId: schema.memberships.userId })
+      .from(schema.memberships)
+      .where(
+        and(
+          eq(schema.memberships.gameId, gameId),
+          eq(schema.memberships.userId, c.get("identity").userId),
+        ),
+      )
+      .limit(1);
+    if (member === undefined)
+      return fail(c, "NOT_PARTICIPANT", "not a member of this game");
+    return respondPicture(c, deps, gameId, c.req.param("hash"));
   });
 
   // GET /games/{id}/analysis: the post-game analysis bundle (design/post-game/ANALYSIS.md, the

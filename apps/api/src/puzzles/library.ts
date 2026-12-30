@@ -138,9 +138,9 @@ export async function addToLibrary(
         );
     // The same for what is in `data` and not in the digest, each set taken whole or not at all: the maker's
     // note and the copyright line are one document's, and so are the other ways its squares are right
-    // (PROTOCOL.md section 10). A game has a copy of its own, and is not changed.
-    const { note, copyright, either } = puzzle;
-    for (const found of [{ note, copyright }, { either }])
+    // (PROTOCOL.md section 10), the pictures on its board and what it ends with (section 12). A game has a copy of its own, and is not changed.
+    const { note, copyright, either, art, ending } = puzzle;
+    for (const found of [{ note, copyright }, { either }, { art }, { ending }])
       if (Object.values(found).some((value) => value !== undefined))
         await db
           .update(puzzles)

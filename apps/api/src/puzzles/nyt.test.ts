@@ -504,3 +504,48 @@ describe("nyt translator: a square with several right answers (PROTOCOL.md secti
       });
   });
 });
+
+describe("nyt translator: pictures on the board (PROTOCOL.md section 12)", () => {
+  /** A drawing of a board of this size, in the units of the publisher's own. */
+  const drawing = (size: string) => `<svg viewBox="${size}"><g/></svg>`;
+  const pictures = (patch: Record<string, unknown>) =>
+    accept(withGrid(patch)).pictures;
+
+  it("reads which pictures there are, and lays each over the whole drawing, its line included", () => {
+    // Three squares of 100 and a line of 3 round them.
+    const line = 0.03;
+    const frame = { x: -line, y: -line, w: 3 + 2 * line, h: 3 + 2 * line };
+    const board = drawing("0 0 306 306");
+    expect(pictures({ board, overlays: { beforeStart: 1 } })).toEqual([
+      { place: "board", frame, alt: null },
+    ]);
+    // What is shown at the end covers the letters, for it has letters of its own.
+    expect(pictures({ board, overlays: { afterSolve: 1 } })).toEqual([
+      { place: "ending", frame, alt: null, over: true },
+    ]);
+    expect(
+      pictures({ board, overlays: { beforeStart: 1, afterSolve: 2 } }),
+    ).toHaveLength(2);
+  });
+
+  it("takes a square of 23 where the drawing does not say, or says what no board is", () => {
+    const line = 3 / 23;
+    for (const board of [
+      undefined,
+      7,
+      "ABC",
+      drawing("0 0 6 6"),
+      drawing("0 0 306 9999"),
+      drawing("0 0 1e9 1e9"),
+      drawing("-5 0 306 306"),
+    ])
+      expect(
+        pictures({ board, overlays: { beforeStart: 1 } })?.[0]?.frame,
+      ).toEqual({ x: -line, y: -line, w: 3 + 2 * line, h: 3 + 2 * line });
+  });
+
+  it("has none where the document names none", () => {
+    for (const overlays of [undefined, null, {}, [], "x", { beforeStart: 0 }])
+      expect(pictures({ overlays })).toEqual([]);
+  });
+});

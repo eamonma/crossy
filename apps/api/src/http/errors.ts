@@ -62,6 +62,7 @@ export type ApiErrorCode =
   | "FORBIDDEN" // 403: a member, but not permitted this action (host-only, or self-kick)
   | "GAME_NOT_FOUND" // 404: unknown gameId
   | "PUZZLE_NOT_FOUND" // 404: unknown puzzleId
+  | "PICTURE_NOT_FOUND" // 404: one answer for every picture that is not there to be read (PROTOCOL.md §12)
   | "VALIDATION" // 400: malformed or missing request body
   | "INTERNAL" // 500: a server fault, e.g. a required downstream call failed (PROTOCOL.md §11)
   | "DIAGRAMLESS" // 422: a diagramless puzzle, unsupported in v4 (DESIGN.md §7, D13)
@@ -99,6 +100,7 @@ const STATUS: Record<ApiErrorCode, ContentfulStatusCode> = {
   FORBIDDEN: 403,
   GAME_NOT_FOUND: 404,
   PUZZLE_NOT_FOUND: 404,
+  PICTURE_NOT_FOUND: 404,
   VALIDATION: 400,
   INTERNAL: 500,
   DIAGRAMLESS: 422,

@@ -1,6 +1,7 @@
 // The game view's puzzle (ClientPuzzle, INV-6) as the web's boards draw it, for a member's room and
 // the party TV alike: numbering from the grid's own geometry, which is authoritative and matches
 // ingestion, and each clue's prose from the payload.
+import type { ArtLayer } from "@crossy/protocol";
 import { computeLayout } from "./layout";
 import type { Clue, ClueRun, Puzzle } from "./types";
 
@@ -25,6 +26,7 @@ export interface ViewPuzzle {
   };
   readonly note?: string;
   readonly copyright?: string;
+  readonly art?: readonly ArtLayer[];
 }
 
 /** Attach the payload's prose to the clues the geometry gives. A clue the payload lacks is left as
@@ -61,5 +63,6 @@ export function puzzleOfView(view: ViewPuzzle): Puzzle {
     downClues: withText(downClues, view.clues?.down),
     ...(view.note !== undefined && { note: view.note }),
     ...(view.copyright !== undefined && { copyright: view.copyright }),
+    ...(view.art !== undefined && { art: view.art }),
   };
 }

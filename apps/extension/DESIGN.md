@@ -317,6 +317,16 @@ buffer can fill with ads before the puzzle loads. The response allows any
 origin, so this needs no host permission. An empty 200, how the service answers
 a date with no puzzle, is `unavailable`.
 
+**A puzzle's pictures (`nyt`).** The document names its pictures, by address, and
+they sit on other hosts. The popup and the worker read them in the person's own
+session and send them beside the document, each with which one it is
+(`pictures.ts`, PROTOCOL.md section 12); a content script could not, since not
+every host lets a page read from it. The hosts are known only from the puzzle, so
+none is in the manifest or in `PUZZLE_SITE_ORIGINS`: the popup's click asks for them
+in its one request, with the API. Refusing them adds the puzzle without its
+pictures. The pill has no gesture to ask with, so it sends what it can read, which
+is everything once the popup was allowed the host.
+
 **Several frames, one answer.** The `cells-words` script runs in every matching
 frame, since the game sits in a same-host iframe, and the browser gives the
 popup the first reply. So a frame that saw no request stays silent. If every

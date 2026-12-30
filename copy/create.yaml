@@ -150,7 +150,7 @@ messages:
     text: "Added without {things}."
     args: { things: string }
     platforms: [web]
-    note: Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures in clues and the difficulty rating."
+    note: Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures and the difficulty rating."
   create.add.closeFiles:
     text: Close the list of files
     platforms: [web]
@@ -382,9 +382,9 @@ messages:
     platforms: [web]
     note: 'In "Added without …". Crossy numbers the grid the usual way.'
   create.left.pictures:
-    text: the pictures in clues
+    text: the pictures
     platforms: [web]
-    note: 'In "Added without …".'
+    note: 'In "Added without …". Pictures in the clues, or the picture on the board.'
   create.left.sounds:
     text: the sounds in clues
     platforms: [web]

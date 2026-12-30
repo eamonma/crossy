@@ -623,6 +623,21 @@
     opacity 250ms cubic-bezier(0.45, 0, 0.55, 1);
 }
 
+/* On a square a maker's picture shows through, what is written stands on a rim of the square's own colour,
+ * so the faint ones, a number and a pencilled letter, have the contrast they have on a plain square
+ * (art/veil.ts). */
+.board [data-over-art] :is(.cell-letter, text.cell-mark) {
+  paint-order: stroke;
+  stroke: var(--cell-default);
+  stroke-linejoin: round;
+}
+.board [data-over-art] .cell-letter {
+  stroke-width: 4;
+}
+.board [data-over-art] text.cell-mark {
+  stroke-width: 2.5;
+}
+
 /*
  * Calling the room (design/solve/FLARE.md). No pulse, ring or flash anywhere: salience is the
  * board stepping back and the two marks.

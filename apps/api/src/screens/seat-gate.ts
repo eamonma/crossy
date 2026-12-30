@@ -1,9 +1,10 @@
 // The seat credential, `Authorization: Seat <token>` (PROTOCOL.md section 12b "What a seat reads
 // over REST"). One app-wide middleware owns every request that carries it, so no seat request ever
 // reaches a member route or the identity provider's verifier, and the API never maps a seat to a
-// user. It serves exactly four routes, each for the seat's own game only:
+// user. It serves exactly five routes, each for the seat's own game only:
 //
 //   GET    /games/{id}             the game view; `inviteCode` in the lobby only, else null
+//   GET    /games/{id}/pictures/{hash}  a picture of its puzzle, as a member reads it
 //   GET    /games/{id}/picks       a completed game only
 //   GET    /games/{id}/keystrokes  a completed game only, then only with the play-log entitlement
 //   DELETE /screens/self           the TV disconnects itself
@@ -21,6 +22,7 @@ import { notifyMembership } from "../identity/notify";
 import { gameKeystrokes, respondKeystrokes } from "../archive/keystrokes";
 import { gamePicks } from "../archive/picks";
 import { loadGameView } from "../games/routes";
+import { respondPicture } from "../pictures/reading";
 import { sha256Hex } from "./secrets";
 import {
   clockOf,
@@ -38,11 +40,16 @@ const SEAT_REQUESTS_PER_MINUTE = 120;
 const SEAT_AUTH_FAILURES_PER_WINDOW = 20;
 const SEAT_AUTH_FAILURE_WINDOW_MS = 10 * 60 * 1000;
 
-/** The four routes a seat credential reaches. */
+/** The routes a seat credential reaches. */
 type SeatRoute =
   | {
       readonly kind: "view" | "picks" | "keystrokes";
       readonly gameId: string;
+    }
+  | {
+      readonly kind: "picture";
+      readonly gameId: string;
+      readonly hash: string;
     }
   | { readonly kind: "self" };
 
@@ -51,6 +58,9 @@ function seatRouteOf(method: string, path: string): SeatRoute | null {
     return path === "/screens/self" ? { kind: "self" } : null;
   }
   if (method !== "GET") return null;
+  const picture = /^\/games\/([^/]+)\/pictures\/([^/]+)$/.exec(path);
+  if (picture !== null)
+    return { kind: "picture", gameId: picture[1]!, hash: picture[2]! };
   const match = /^\/games\/([^/]+)(?:\/(picks|keystrokes))?$/.exec(path);
   if (match === null) return null;
   const kind = (match[2] ?? "view") as "view" | "picks" | "keystrokes";
@@ -166,6 +176,9 @@ export function seatCredentialGate(deps: AppDeps): MiddlewareHandler<ApiEnv> {
         inviteCode: standing.lobby ? view.inviteCode : null,
       });
     }
+
+    if (route.kind === "picture")
+      return respondPicture(c, deps, gameId, route.hash);
 
     // The picks and the play log exist only for a completed game, checked before the
     // entitlement, so an uncompleted game's play log is never one entitlement bug away.

@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   date,
   foreignKey,
   index,
@@ -1493,6 +1494,26 @@ export const androidDevices = pgTable(
       sql`octet_length(${t.installationId}) BETWEEN 1 AND 512`,
     ),
   ],
+);
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+});
+
+/**
+ * `puzzle_pictures` (writer: API). The pictures that puzzles have, each once under the hash of its bytes
+ * (DESIGN.md D51; PROTOCOL.md section 12, "A picture on the board"). A puzzle and every room's copy of it hold
+ * the hash alone. A row is never changed, since its name is its contents. An ending's picture is an answer, so
+ * no role but the API's reads one (INV-6).
+ */
+export const puzzlePictures = pgTable(
+  "puzzle_pictures",
+  {
+    // SHA-256, in lowercase hex.
+    hash: text("hash").primaryKey(),
+    bytes: bytea("bytes").notNull(),
+  },
+  (t) => [check("puzzle_pictures_hash", sql`${t.hash} ~ '^[0-9a-f]{64}$'`)],
 );
 
 /**

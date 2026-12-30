@@ -9,6 +9,8 @@
 // §7). The load-bearing normative fact here is the solution split; the exhaustive puzzle schema
 // (image clues, cross-references, per-cell numbering) is ingestion's to pin when it lands.
 
+import type { ArtLayer, EndingLayer } from "./art";
+
 /**
  * A branded per-cell solution string. The brand carries no runtime data; it exists only so the
  * type system can tell a solution apart from any other string and forbid it from client types.
@@ -67,6 +69,8 @@ export interface PuzzleBase {
   readonly note?: string;
   /** The copyright line as the document has it. Absent when it has none (PROTOCOL.md §12). */
   readonly copyright?: string;
+  /** The pictures on the board, the first drawn lowest. Absent when there are none (PROTOCOL.md §12). */
+  readonly art?: readonly ArtLayer[];
 }
 
 /**
@@ -84,6 +88,8 @@ export interface ServerPuzzle extends PuzzleBase {
   /** The squares that are right in other ways as well (PROTOCOL.md §10, "Either"). Absent when there are
    * none. Nobody who solves the puzzle is told that there are any (INV-6). */
   readonly either?: readonly EitherAnswers[];
+  /** What is drawn once the puzzle is solved. Nobody is told that there is any before then (INV-6). */
+  readonly ending?: { readonly art: readonly EndingLayer[] };
 }
 
 /**
@@ -101,12 +107,12 @@ export interface EitherAnswers {
  * not this function, is what INV-6 rests on. Resilient to added `PuzzleBase` fields.
  */
 export function toClientPuzzle(puzzle: ServerPuzzle): ClientPuzzle {
-  const { solution, either, ...client } = puzzle;
+  const { solution, either, ending, ...client } = puzzle;
   // A field of the server's that is not named above would leave with the rest, since an object may have
   // more than its type says. Then this does not compile.
   type Left = Exclude<keyof typeof client, keyof PuzzleBase>;
   const none: [Left] extends [never] ? true : Left = true;
-  void [solution, either, none];
+  void [solution, either, ending, none];
   return client;
 }
 
