@@ -1,7 +1,7 @@
 // `/devices` (PROTOCOL.md section 12d, "Notifications"): which phones an account's notifications go to. A
 // token is in a body and never in an address, and nothing here logs one.
 import { Hono } from "hono";
-import { readDevice, readForgetDevice } from "@crossy/protocol";
+import { isPhone, readDevice, readForgetDevice } from "@crossy/protocol";
 import { authMiddleware } from "../auth/middleware";
 import type { ApiEnv, AppDeps } from "../context";
 import { fail } from "../http/errors";
@@ -39,7 +39,8 @@ export function deviceRoutes(deps: AppDeps): Hono<ApiEnv> {
     rateLimit(limiter(30, 60 * MINUTE_MS), byUser),
     async (c) => {
       const device = readDevice(await readBody(c));
-      if (device === null)
+      // A browser is kept nowhere yet.
+      if (device === null || !isPhone(device))
         return fail(
           c,
           "VALIDATION",

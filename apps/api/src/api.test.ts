@@ -4384,6 +4384,16 @@ describe("Live Activity token registry (PROTOCOL.md Live Activity push; DESIGN.m
       { platform: "android" },
       { token: "a b", platform: "android" },
       { token: "fJq3", platform: "palm" },
+      // A browser, which has nothing to show a room in.
+      {
+        token: "https://web.push.apple.com/fJq3",
+        platform: "web",
+        keys: {
+          p256dh:
+            "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          auth: "BTBZMqHH6r4Tts7J_aSIgg",
+        },
+      },
       { token: "fJq3" },
     ])
       expect((await postJson(path, host, body)).status).toBe(400);

@@ -46,7 +46,13 @@ import { chairOrder, longestIn, tableSeats } from "./table";
 import type { ChairFacts, Seat } from "./table";
 import { layStones, nextStone } from "./stones";
 import type { Stone, StoneSize } from "./stones";
-import { nextPlace, paintingFor, paintingOf, standingOn } from "./tiles";
+import {
+  inOrderSolved,
+  nextPlace,
+  paintingFor,
+  paintingOf,
+  standingOn,
+} from "./tiles";
 import type { CrewPainting, TilePlace } from "./tiles";
 
 const folder = resolve(
@@ -87,6 +93,7 @@ it("reads every file of vectors/crews", () => {
     "names.json",
     "nearest.json",
     "notification.json",
+    "numbers.json",
     "offered.json",
     "painting.json",
     "placement.json",
@@ -329,6 +336,17 @@ each(
 );
 
 each(
+  "crews/numbers.json",
+  read<{
+    numbers: Case<{ gameId: string; completedAt: string }[], string[]>[];
+  }>("numbers.json").numbers,
+  6,
+  ({ given, then }) => {
+    expect(inOrderSolved(given).map((one) => one.gameId)).toEqual(then);
+  },
+);
+
+each(
   "crews/standing.json",
   read<{
     standing: Case<
@@ -375,9 +393,9 @@ interface Body<T> {
 const devices = read<{ register: Body<Device>[]; forget: Body<string>[] }>(
   "devices.json",
 );
-each("crews/devices.json: register", devices.register, 21, (c) => {
+each("crews/devices.json: register", devices.register, 79, (c) => {
   expect(readDevice(c.input)).toStrictEqual(c.then);
 });
-each("crews/devices.json: forget", devices.forget, 8, (c) => {
+each("crews/devices.json: forget", devices.forget, 12, (c) => {
   expect(readForgetDevice(c.input)).toBe(c.then);
 });

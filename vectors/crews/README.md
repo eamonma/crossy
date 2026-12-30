@@ -25,10 +25,11 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 | `table.json`        | the order of chairs, where each is drawn, and who has been in longest                                                              | the API (`order`, `longestIn`), web, iOS, Android (`seats`)                |
 | `places.json`       | where a crew's solved puzzles lie, one beside another round the table                                                              | the API                                                                    |
 | `stones.json`       | where they lie as stones of their own size: a puzzle's squares are all one size, and a mini is a small stone                       | the API                                                                    |
+| `numbers.json`      | the order a crew's solved puzzles are counted in, which is the order they were solved in                                           | the API                                                                    |
 | `painting.json`     | a solved puzzle as colours: who placed each square, in what order, and no letter                                                   | the API                                                                    |
 | `standing.json`     | which laid puzzle each animal stands on, now and with the table turned back                                                        | web, iOS, Android                                                          |
 | `notification.json` | an invitation as a phone's notification: what is sent (`made`, `madeAndroid`), what a phone takes from one (`read`, `readAndroid`) | the session (`made`, `madeAndroid`), iOS (`read`), Android (`readAndroid`) |
-| `devices.json`      | which phone the bodies of `POST /devices` and `POST /devices/forget` name                                                          | the API, and the session for `register`; Android sends one                 |
+| `devices.json`      | which device the bodies of `POST /devices` and `POST /devices/forget` name                                                         | the API, and the session for `register`; Android sends one                 |
 
 `packages/protocol/src/crews/` implements all of them but `read` and `readAndroid`, which are the phones',
 and its tests run every case of the rest (`devices.json` is `packages/protocol/src/device.ts`'s). Swift and Kotlin
@@ -355,6 +356,12 @@ letters. `cx = 2x + cols - 1` and `cy = 2y + rows - 1` are twice the stone's mid
 **`run`.** `given.sizes` are `[cols, rows]` in the order they are laid, and `then` is `[x, y]` for each. The
 first few of a run are where they are whatever comes after them.
 
+## `numbers.json`
+
+The order a crew's laid puzzles are counted in, from 1. `given` is each with its `gameId` and `completedAt`, in
+the order they were laid, which must not matter; `then` is their ids, `number` 1 first. The earliest
+`completedAt` first, and at the same instant by id in ASCII byte order.
+
 ## `painting.json`
 
 A solved puzzle as colours (INV-6: numbers for people, and no letter). `given.squares` is how many squares
@@ -372,7 +379,7 @@ wore in that room; `given.crew` who has a chair in the crew now.
 ## `standing.json`
 
 The animals among a crew's laid puzzles. `given.leads` is each puzzle's `lead.kind`, or null, in the order
-laid, so the first is `number` 1; `given.shown` is how many of them are shown, all of them unless the table
+of `numbers.json`, so the first is `number` 1; `given.shown` is how many of them are shown, all of them unless the table
 is turned back. `then` is a `number` for each kind that has an animal there.
 
 There is one of each kind, on the last shown puzzle whose lead is that kind. A kind no shown puzzle leads
@@ -400,9 +407,11 @@ time to live.
 
 ## `devices.json`
 
-**`register`.** `input` is the body of `POST /devices`. `then` is the phone as the server keeps it, or null
-for a body that is `400 VALIDATION`. With no `platform` key it is an iPhone, whose body is as it was
-before there was another kind.
+**`register`.** `input` is the body of `POST /devices`. `then` is the phone or browser as the server keeps it,
+or null for a body that is `400 VALIDATION`. With no `platform` key it is an iPhone, whose body is as it was
+before there was another kind. With `web` it is a browser, whose `token` is an address the server will call:
+the cases are each way past the four makers' hosts that has been thought of. A server that has browsers off
+refuses every one of those.
 
-**`forget`.** `input` is the body of `POST /devices/forget`, `then` its token or null. A token of either
-kind is taken, since the body does not say which.
+**`forget`.** `input` is the body of `POST /devices/forget`, `then` its token or null. A token of any kind is
+taken, since the body does not say which: a phone's, or a browser's address, which may be longer.

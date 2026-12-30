@@ -28,7 +28,7 @@ import type {
   RoomCrew,
   ServerPuzzle,
 } from "@crossy/protocol";
-import type { Device, Role } from "@crossy/protocol";
+import type { Phone, Role } from "@crossy/protocol";
 import type { AppDeps, ApiEnv } from "../context";
 import type { Db } from "../db/client";
 import { fail } from "../http/errors";
@@ -102,13 +102,18 @@ interface GameAccess {
  * The phone that is to follow a room (PROTOCOL.md section 12a), or what is wrong with the body. An Android
  * phone has the shape of `POST /devices`. An iPhone's token is ActivityKit's, one for each activity.
  */
-function readRoomPhone(body: unknown): Device | string {
+function readRoomPhone(body: unknown): Phone | string {
   const { token, environment, platform } = (body ?? {}) as Record<
     string,
     unknown
   >;
-  if (platform !== undefined)
-    return readDevice(body) ?? "token is required, with platform android";
+  if (platform !== undefined) {
+    const device = readDevice(body);
+    // A browser follows no room: it has nothing to show one in.
+    return device !== null && isAndroid(device)
+      ? device
+      : "token is required, with platform android";
+  }
   if (typeof token !== "string" || token.length === 0)
     return "token is required";
   if (environment !== "sandbox" && environment !== "production")

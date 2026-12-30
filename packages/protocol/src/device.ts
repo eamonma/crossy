@@ -1,7 +1,8 @@
-// A phone that is sent an account's notifications (PROTOCOL.md section 12d, "Notifications"): the bodies
-// of `POST /devices` and `POST /devices/forget`, and the facts about it the API and the session share.
+// A phone or a browser that is sent an account's notifications (PROTOCOL.md section 12d, "Notifications"): the
+// bodies of `POST /devices` and `POST /devices/forget`, and the facts about it the API and the session share.
 // Pinned by vectors/crews/devices.json.
 import { Unreadable, attempt, check, fields } from "./reading";
+import { isBrowserKey, isBrowserSecret, isWebAddress } from "./web-push";
 
 /** What Apple gave the app for this phone, as lowercase hex. It goes into the address of a request to
  * Apple, so nothing else is taken for one. */
@@ -16,6 +17,8 @@ export type ApnsHost = "sandbox" | "production";
 
 export interface AppleDevice {
   readonly token: string;
+  /** Never there: an iPhone's body says nothing of what it is, since it was the only kind once. */
+  readonly platform?: undefined;
   readonly environment: ApnsHost;
 }
 
@@ -24,14 +27,29 @@ export interface AndroidDevice {
   readonly platform: "android";
 }
 
-/** An iPhone's says nothing of what it is: it was the only kind once. */
-export type Device = AppleDevice | AndroidDevice;
+/** A browser, by what it gives a page that its person has allowed (a `PushSubscription`). */
+export interface WebDevice {
+  /** The address at its maker, which the session calls. */
+  readonly token: string;
+  readonly platform: "web";
+  readonly keys: { readonly p256dh: string; readonly auth: string };
+}
+
+export type Phone = AppleDevice | AndroidDevice;
+
+/** Told apart by the value of `platform`. That it is there says nothing: a browser has one too. */
+export type Device = Phone | WebDevice;
 
 export const isAndroid = (device: Device): device is AndroidDevice =>
-  "platform" in device;
+  device.platform === "android";
+export const isWeb = (device: Device): device is WebDevice =>
+  device.platform === "web";
+export const isPhone = (device: Device): device is Phone => !isWeb(device);
 
 /** The phones an account keeps, the newest registered, of either kind. */
 export const DEVICES_MAX = 10;
+/** The browsers an account keeps, counted by themselves so that they never push out a phone. */
+export const BROWSERS_MAX = 10;
 
 const matching =
   (pattern: RegExp) =>
@@ -42,7 +60,7 @@ const isAndroidToken = matching(ANDROID_TOKEN);
 const isHost = (v: unknown): v is ApnsHost =>
   v === "sandbox" || v === "production";
 
-/** `POST /devices`, and each phone the API names to the session. */
+/** `POST /devices`, and each device the API names to the session. Null for a kind it does not know. */
 export function readDevice(value: unknown): Device | null {
   return attempt(() => {
     const o = fields(value);
@@ -51,13 +69,28 @@ export function readDevice(value: unknown): Device | null {
         token: check(o.token, isAppleToken),
         environment: check(o.environment, isHost),
       };
-    if (o.platform !== "android") throw new Unreadable();
-    return { token: check(o.token, isAndroidToken), platform: "android" };
+    if (o.platform === "android")
+      return { token: check(o.token, isAndroidToken), platform: "android" };
+    if (o.platform !== "web") throw new Unreadable();
+    const keys = fields(o.keys);
+    return {
+      token: check(o.token, isWebAddress),
+      platform: "web",
+      keys: {
+        p256dh: check(keys.p256dh, isBrowserKey),
+        auth: check(keys.auth, isBrowserSecret),
+      },
+    };
   });
 }
 
 /** The token of `POST /devices/forget`. The body does not say whose it is, and an Android phone's may be
- * anything an iPhone's may. */
+ * anything an iPhone's may. A browser's is its address, which may be longer. */
 export function readForgetDevice(value: unknown): string | null {
-  return attempt(() => check(fields(value).token, isAndroidToken));
+  return attempt(() =>
+    check(
+      fields(value).token,
+      (v): v is string => isAndroidToken(v) || isWebAddress(v),
+    ),
+  );
 }

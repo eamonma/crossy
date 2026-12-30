@@ -4,6 +4,8 @@
 // INV-6: it says what a card on home says, and has no field for a letter, a clue or a room's invite code.
 import { at } from "./order";
 import type { InvitationKind } from "./state";
+import { webNotification } from "../web-push";
+import type { WebNotificationSent } from "../web-push";
 
 /** The two buttons under it, Join and Not now, which each app names for itself. */
 export const INVITATION_CATEGORY = "INVITATION";
@@ -124,4 +126,23 @@ export function crewNotificationForAndroid(
       ...(body === null ? {} : { body }),
     },
   };
+}
+
+/** The same in a browser, pinned by vectors/web-push. `site` is the website's own address. */
+export function crewNotificationForWeb(
+  invitation: InvitationToSend,
+  site: string,
+): WebNotificationSent {
+  const { invitationId, title, body } = invitation;
+  return webNotification(site, {
+    id: invitationId,
+    title,
+    body,
+    sounds: true,
+    expiresAt: expiresAt(invitation),
+    data: {
+      about: "invitation",
+      ...crewNotification(invitation).payload.invitation,
+    },
+  });
 }

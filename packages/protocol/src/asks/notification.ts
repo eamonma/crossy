@@ -4,6 +4,8 @@
 // INV-6: it says who asked and shows the clue. It has no field for a letter, a pattern of a word or a
 // room's invite code.
 import { at } from "../crews/order";
+import { webNotification } from "../web-push";
+import type { WebNotificationSent } from "../web-push";
 import type { ClueRef } from "./wire";
 
 /** Its button mutes the room. An app from before it does not know the category and shows no button. */
@@ -113,4 +115,20 @@ export function askNotificationForAndroid(ask: AskToSend): AskForAndroid {
       ...(body === null ? {} : { body }),
     },
   };
+}
+
+/** The same in a browser, pinned by vectors/web-push. `site` is the website's own address. */
+export function askNotificationForWeb(
+  ask: AskToSend,
+  site: string,
+): WebNotificationSent {
+  const { gameId, clue, askedAt, title, body, sounds } = ask;
+  return webNotification(site, {
+    id: gameId,
+    title,
+    body,
+    sounds,
+    expiresAt: expiresAt(ask),
+    data: { about: "ask", gameId, clue, at: askedAt },
+  });
 }

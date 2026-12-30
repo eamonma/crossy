@@ -492,9 +492,16 @@ too, as colours and an order and never a letter.
 **A place is stored, and so are the colours.** `crew_tiles` gets a row the first time anyone in the crew
 asks after a puzzle is solved. The place could not be worked out again: a room from before the crew can
 join its puzzles late, and by date it would push every later one along. One that is taken out leaves its place
-empty until something is laid there, and leaves a gap in the stored numbers that is closed as they are sent. The colours could be, from the
+empty until something is laid there. The colours could be, from the
 room's log, but a log is read once and a page is read often. The logs are read before the crew is locked;
 the places are chosen under the lock, so two people who ask at once lay each puzzle once.
+
+**They lie in the order they were laid and are counted in the order they were solved.** The number an app reads
+is worked out for each answer, by the day solved (`vectors/crews/numbers.json`), and the stored `number` only says
+what was laid after what. It used to be the stored one, and then an old puzzle added to the crew was the newest on
+the floor: the glass began there, and the rim took it away first. Every app takes the highest number for the last
+one solved, so the server's count is the whole of the rule. A puzzle from before the others has them counted one
+higher when it joins, as one taken out has them counted one lower, and an app draws the floor anew for either.
 
 **Each is a stone as large as it is.** The first floor gave every puzzle one square of a grid, so a mini
 swam in a white border and the whole had an edge that was ruled. Now one square of a crossword is one unit
