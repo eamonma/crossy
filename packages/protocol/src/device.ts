@@ -1,5 +1,5 @@
-// A phone or a browser that is sent an account's notifications (PROTOCOL.md section 12d, "Notifications"): the bodies
-// of `POST /devices` and `POST /devices/forget`, and the facts about it the API and the session share.
+// A phone or a browser that is sent an account's notifications (PROTOCOL.md section 12d, "Notifications"): the
+// bodies of `POST /devices` and `POST /devices/forget`, and the facts about it the API and the session share.
 // Pinned by vectors/crews/devices.json.
 import { Unreadable, attempt, check, fields } from "./reading";
 import { isBrowserKey, isBrowserSecret, isWebAddress } from "./web-push";
