@@ -8,14 +8,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useSource } from "../../grid/source";
-import { otherWords, spellIn } from "../autofill";
+import {
+  WORD_LIST,
+  nameOf,
+  otherWords,
+  spellIn,
+  tagOf,
+} from "@crossy/studio-desk";
 import { usePreferences, useStudio } from "../contracts";
 import type { EntryView, FoundWords, PanelProps } from "../contracts";
-import { WORD_LIST } from "../fill/lists";
 import { AutofillOptionsButton } from "./AutofillOptions";
 import { WordListState } from "./FillRun";
 import { useOwnWords } from "./useOwnWords";
-import { nameOf, tagOf, useSelected } from "./useSelected";
+import { useSelected } from "./useSelected";
 import "./panels.css";
 
 const text = Copy.studioWords.wordList;

@@ -25,12 +25,20 @@ function fileFor(letters: string, first: string, cuts: Index["cuts"]): string {
   return `${first}-${1 + starts.filter((start) => start <= letters).length}`;
 }
 
+/** As much of a `Response` as is read here, so that this can be used where there is no page. */
+interface Answer {
+  readonly ok: boolean;
+  readonly status: number;
+  json(): Promise<unknown>;
+}
+type Load = (url: string) => Promise<Answer>;
+
 export function createStaticDefinitionSource({
   base = DEFINITION_FILES,
-  load = (url) => globalThis.fetch(url),
+  load = (url) => (globalThis as unknown as { fetch: Load }).fetch(url),
 }: {
   base?: string;
-  load?: (url: string) => Promise<Response>;
+  load?: Load;
 } = {}): DefinitionSource {
   const files = new Map<string, Promise<unknown>>();
 
@@ -39,7 +47,7 @@ export function createStaticDefinitionSource({
     if (known !== undefined) return known;
     const loading = load(`${base}/${path}`).then((response) => {
       if (!response.ok) throw new Error(`definitions: ${response.status}`);
-      return response.json() as Promise<unknown>;
+      return response.json();
     });
     files.set(path, loading);
     loading.catch(() => files.delete(path)); // the next ask tries again

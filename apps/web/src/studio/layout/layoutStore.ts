@@ -10,7 +10,7 @@ import type {
   PanelId,
   StepId,
 } from "../contracts";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 import {
   addPanel,
   bringToFront,

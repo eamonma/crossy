@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { decodeWordList, explainStep, WORD_LISTS } from "@crossy/fill";
-import type { StepAnswer, StepRequest } from "../contracts/fill";
+import type { StepAnswer, StepRequest } from "@crossy/studio-desk";
 
 let lexicon: ReturnType<typeof decodeWordList>["lexicon"] | null = null;
 

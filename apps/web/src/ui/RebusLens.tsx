@@ -11,8 +11,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import type { Direction } from "@crossy/engine";
 import { Copy } from "@crossy/copy/web";
-import type { RebusEntry } from "../input/rebus";
-import { REBUS_CAP } from "../input/rebus";
+import type { RebusEntry } from "@crossy/typing";
+import { REBUS_CAP } from "@crossy/typing";
 import { lensPlacement } from "./lensPlacement";
 
 /** The entry's type, against the board's square: big enough to read at a glance, never shouting. */

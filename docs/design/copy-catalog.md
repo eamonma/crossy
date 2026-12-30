@@ -280,9 +280,10 @@ crossword maker: `studio`, and any whose name is `studio` and a capital (`studio
 one object, which a bundler keeps whole, so in the web's table the Studio's words would reach
 everyone who only solves. The name decides, so a new Studio surface cannot land in the wrong table
 by omission (`isStudioSurface`, `packages/copy/src/generate.ts`). Its `Copy` reads the same way,
-its text takes the web's overrides and typography, and Studio code imports both tables where it
-shares a word (`solve.clueName`). dependency-cruiser fails an import of it from outside
-`apps/web/src/studio`.
+its text takes the web's overrides and typography. An entry's name (`solve.clueName`, `solve.clueTag`)
+and the ways to join a list are in both tables, because the Studio's rules also run in an app without
+the web's. dependency-cruiser fails an import of the table from outside `apps/web/src/studio` and
+`packages/studio-desk`.
 
 **Web typography.** The web's two tables and the web pages' heads set every apostrophe in the catalog's
 own words as the typographic one (’, U+2019), as a printed page would (`emit/typography.ts`). The

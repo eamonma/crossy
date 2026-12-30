@@ -3,8 +3,8 @@
 import type { Gesture, Wants } from "../../grid/gestures";
 import type { Tool as GridTool } from "../../grid/GridHost";
 import type { Hit } from "../../grid/units";
-import type { GridSlices, SessionState, Tool } from "../contracts";
-import type { StudioIntent, Stroke } from "./intents";
+import type { GridSlices, SessionState, StudioStore, Tool } from "../contracts";
+import type { Stroke, StudioIntent } from "@crossy/studio-desk";
 
 /** The menu has a key of its own, so a still mouse button does not open it. */
 const WANTS: Wants = {
@@ -25,7 +25,21 @@ export interface ToolContext {
 }
 export type StudioTools = Readonly<Record<Tool, GridTool<StudioIntent>>>;
 
-export function studioTools(read: () => ToolContext): StudioTools {
+const tools = new WeakMap<StudioStore, StudioTools>();
+/** The tools of an open puzzle: a stroke begun in one is remembered there. */
+export function boardTools(studio: StudioStore): StudioTools {
+  let made = tools.get(studio);
+  if (made === undefined) {
+    made = studioTools(() => ({
+      slices: studio.read().view.slices,
+      session: studio.session.read(),
+    }));
+    tools.set(studio, made);
+  }
+  return made;
+}
+
+function studioTools(read: () => ToolContext): StudioTools {
   /** The menu for the selected area when the pointer is in it, and for the one square when not. A
    * finger was held where there is no point to open it at. */
   const menu = (

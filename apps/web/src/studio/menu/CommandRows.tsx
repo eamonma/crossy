@@ -6,7 +6,7 @@ import { Copy } from "@crossy/copy/studio";
 import { useCommands } from "../../commands/CommandMenuProvider";
 import type { Command } from "../../commands/types";
 import { isMacPlatform } from "../../shortcuts/chords";
-import { GROUP_ORDER } from "../actions/registry";
+import { GROUP_ORDER } from "@crossy/studio-desk";
 import { keyHint, rowOf, useActionsNow } from "../actions/rows";
 import type { ActionContext, StudioAction } from "../contracts";
 

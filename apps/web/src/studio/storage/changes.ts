@@ -1,6 +1,6 @@
 // What one tab tells the others. Every tab of the Studio listens on one channel; a browser without
 // channels hears only itself.
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 
 export type TabMessage =
   /** A puzzle was created, saved, deleted or restored. */

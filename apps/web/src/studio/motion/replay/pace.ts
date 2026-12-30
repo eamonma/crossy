@@ -1,7 +1,7 @@
 // How long a replay stays on each step. Something new is held long enough to read, less the next
 // time, and after that steps of its kind go by fast. A long stretch with nothing new has one length
 // however many steps are in it.
-import { BuildCode, GaveUp, TraceCode } from "../../fill/players";
+import { BuildCode, GaveUp, TraceCode } from "@crossy/studio-desk";
 import type { Run } from "./run";
 
 /** The first time, the next, and so on, in milliseconds. */

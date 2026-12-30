@@ -1,32 +1,15 @@
-// What the panels share: the selected entry, its name, and how to go to another.
+// What the panels share: the selected entry, and the last survey.
 import { useSource } from "../../grid/source";
 import { useMemo, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
-import { Copy as Shared } from "@crossy/copy/web";
-import { entryAt, entryIn } from "../autofill";
+import { entryAt } from "@crossy/studio-desk";
 import { useSession, useStudio } from "../contracts";
 import type {
   AutofillSession,
   EntryView,
-  Place,
-  PuzzleView,
   StudioStore,
   Survey,
 } from "../contracts";
-
-/** "51 Down". */
-export const nameOf = (entry: Pick<EntryView, "number" | "dir">): string =>
-  Shared.solve.clueName({ number: entry.number, direction: entry.dir });
-/** "51D". */
-export const tagOf = (entry: Pick<EntryView, "number" | "dir">): string =>
-  Shared.solve.clueTag({ number: entry.number, direction: entry.dir });
-/** Names a place by the number it has now. */
-export const namer =
-  (view: Pick<PuzzleView, "entries">, name: typeof nameOf = nameOf) =>
-  (place: Place): string => {
-    const entry = entryIn(view, place);
-    return entry === undefined ? "" : name(entry);
-  };
 
 export function useSelected(studio: StudioStore): EntryView | undefined {
   const view = useStudio(studio, (s) => s.view);
@@ -36,17 +19,6 @@ export function useSelected(studio: StudioStore): EntryView | undefined {
     () => entryAt(view, cursor, direction),
     [view, cursor, direction],
   );
-}
-
-/** Select an entry, at its first empty square. */
-export function goToEntry(studio: StudioStore, entry: EntryView): void {
-  const { letters } = studio.read().view.slices;
-  const empty = entry.squares.find((square) => !letters.has(square));
-  studio.session.set({
-    cursor: empty ?? entry.squares[0]!,
-    direction: entry.dir,
-    area: null,
-  });
 }
 
 /** The last survey, for the grid as it is or as it was a moment ago; null before the first. */

@@ -1147,7 +1147,7 @@ interface FillRequest {
 A void is written "#". List it in `locked` when asking for fixes, so that none offers to remove it.
 
 **One session for each open puzzle.** Screens do not call the port. The session
-(`apps/web/src/studio/contracts/autofill.ts`) asks every question for one puzzle: it surveys the
+(`packages/studio-desk/src/contracts/autofill.ts`) asks every question for one puzzle: it surveys the
 grid as it changes, runs one search at a time, and puts the result in the puzzle as one undo step.
 A search that ends with a full grid can be drawn before the puzzle has it. Its letters then wait,
 and go in by themselves before an edit, another run, or the page closing, so they are never lost
@@ -1222,8 +1222,10 @@ filler, and only there, an entry's place is called a slot.
 | `packages/fill`                | search: survey, candidates, autofill, fixes, building around theme entries                         | the algorithm, the word index                                 | nothing; the clock and the seed are passed in                                                 |
 | `packages/clues`               | what can be said of a clue without judging it: warnings, how an answer is written, references      | how each warning is found                                     | `studio`, `protocol`, `definitions`                                                           |
 | `packages/definitions`         | what words mean: reading a definition, and the one file that holds them all                        | how the file is cut, packed and served                        | `studio`, `protocol`                                                                          |
+| `packages/typing`              | what a key does to a grid, for solving and the Studio                                              | nothing; it is the engine's navigation, keyed                 | `engine`                                                                                      |
+| `packages/studio-desk`         | an open puzzle being worked on, with no screen ([DESK.md](DESK.md))                                | how a press becomes a change, and what is said of it          | the packages above, and the Studio's words                                                    |
 | `apps/api/src/studio`          | routes, the one repository, publishing                                                             | SQL, the tables                                               | `packages/studio`, `protocol`, `db`, and the API's `puzzles` module for its checks and digest |
-| `apps/web/src/studio`          | the Studio's screens, its store, device storage, sync, the fill worker                             | IndexedDB, the save loop                                      | the packages above and shared grid pieces                                                     |
+| `apps/web/src/studio`          | the Studio's screens, device storage, sync, the fill worker                                        | IndexedDB, the save loop                                      | the packages above and shared grid pieces                                                     |
 
 Inside `packages/studio`: `derive` imports nothing but `protocol` and `engine`; `commands`
 imports `derive`; `merge` imports `changes` and `derive`; `publish` imports `derive`; nothing

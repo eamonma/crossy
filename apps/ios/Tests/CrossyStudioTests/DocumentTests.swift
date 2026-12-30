@@ -9,8 +9,9 @@ import XCTest
 final class DocumentTests: XCTestCase {
     func test_thisReaderKnowsEveryFileOfTheFamily() throws {
         let files = try FileManager.default.contentsOfDirectory(atPath: StudioVectors.folder.path)
+        // The desk's scenarios are for whatever runs the desk.
         XCTAssertEqual(
-            files.sorted(),
+            files.filter { $0 != "desk" }.sorted(),
             [
                 "README.md", "check.json", "commands.json", "create.json", "derive.json",
                 "document.json", "left.json", "merge.json", "migrate.json", "place.json",

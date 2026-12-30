@@ -1,0 +1,119 @@
+[
+  {
+    "name": "Every entry has a clue only when each of them has",
+    "given": {
+      "grid": ["CAT", "O.E", "..."],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [{ "t": "Pet" }],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "script": [
+      {
+        "then": {
+          "clues": {
+            "heading": "Every filled entry has a clue",
+            "counts": { "notFilled": 5 }
+          },
+          "puzzle": { "left": { "clues": 5 } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "An entry's name goes in where the caret is",
+    "given": {
+      "grid": ["CAT", "ORE", "WET"],
+      "cursor": 0,
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [{ "t": "Chaser of , in a way" }],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "script": [
+      {
+        "press": { "do": "nameEntry", "caret": 10 },
+        "then": {
+          "says": [
+            {
+              "kind": "now",
+              "text": "Choose an entry to add its name to the clue for 1 Across.",
+              "way": "Cancel"
+            }
+          ]
+        }
+      },
+      {
+        "press": { "do": "square", "square": 3 },
+        "then": {
+          "place": { "cursor": 0, "asking": null },
+          "clues": {
+            "field": { "text": "Chaser of 4-Across, in a way", "caret": 18 }
+          }
+        }
+      },
+      {
+        "press": { "do": "command", "id": "history.undo" },
+        "then": { "clues": { "field": { "text": "Chaser of , in a way" } } }
+      }
+    ]
+  },
+  {
+    "name": "Two entries share the square: one is named, and the other is a press away",
+    "given": {
+      "grid": ["CAT", "ORE", "WET"],
+      "cursor": 0,
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [{ "t": "See too" }],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "script": [
+      { "press": { "do": "nameEntry", "caret": 3 } },
+      {
+        "press": { "do": "square", "square": 4 },
+        "then": {
+          "clues": { "field": { "text": "See 4-Across too" } },
+          "says": [
+            {
+              "kind": "news",
+              "text": "Added 4 Across to the clue.",
+              "way": "Use 2 Down instead"
+            }
+          ]
+        }
+      },
+      {
+        "way": "Use 2 Down instead",
+        "then": {
+          "clues": { "field": { "text": "See 2-Down too" } },
+          "says": []
+        }
+      }
+    ]
+  }
+]

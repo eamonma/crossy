@@ -40,13 +40,20 @@ export type TsTable = (typeof TS_TABLES)[number];
 export const isStudioSurface = (name: string): boolean =>
   /^studio(?![a-z])/.test(name);
 
+/** What the Studio's table has from solving's surfaces: an entry's name, and how names are listed. The
+ * Studio's rules also run without the web's table, in one file an app loads. */
+const LENT_TO_THE_STUDIO = /^(common\.list\.|solve\.clue(Name|Tag)$)/;
+
 /** One TypeScript table's source. */
 export function emitTable(catalog: Catalog, table: TsTable): string {
   if (table !== "web" && table !== "studio")
     return emitTypeScript(catalog, table);
-  const surfaces = catalog.surfaces.filter(
-    (s) => isStudioSurface(s.name) === (table === "studio"),
-  );
+  const surfaces = catalog.surfaces.flatMap((s) => {
+    if (isStudioSurface(s.name) === (table === "studio")) return [s];
+    if (table === "web") return [];
+    const messages = s.messages.filter((m) => LENT_TO_THE_STUDIO.test(m.key));
+    return messages.length > 0 ? [{ ...s, messages }] : [];
+  });
   return emitTypeScript({ ...catalog, surfaces }, "web", table);
 }
 

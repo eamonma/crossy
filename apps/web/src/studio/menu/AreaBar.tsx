@@ -7,11 +7,9 @@ import { Cross2Icon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import { useSource } from "../../grid/source";
 import type { MutableSource, Source } from "../../grid/source";
-import { clearing } from "../actions/clearing";
+import { clearing, takesFrom, whereIs } from "@crossy/studio-desk";
 import { rowOf, useActionsNow } from "../actions/rows";
 import type { Rect } from "../layout/solve";
-import { takesFrom } from "../actions/says";
-import { whereIs } from "../actions/where";
 import { words } from "../actions/words";
 import type {
   ActionContext,

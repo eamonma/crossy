@@ -3,7 +3,7 @@
 // device. A guest has no account to keep them in. The API decides again on every call.
 import type { DeletingAccounts, Identity } from "../../identity";
 import type { MakerSession, Moment, SessionSource } from "../contracts";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 
 const keyOf = (account: string): string => `crossy-studio-feature:${account}`;
 

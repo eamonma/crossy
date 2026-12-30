@@ -1,0 +1,8 @@
+// What ships, with JavaScript's own library and nothing else: a timer, a clock or a page is an error.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "files": ["src/index.ts", "src/filler.ts"]
+}

@@ -1,16 +1,20 @@
 // A replay asked through everything a maker has: the session, the port's messages and the filler,
 // for a fill of an area, a grid with theme entries, and a grid that autofill made.
 import { describe, expect, it } from "vitest";
-import { createAutofillSession, createSearchedPuzzles } from "../../autofill";
+import {
+  TraceCode,
+  createAutofillSession,
+  createSearchedPuzzles,
+} from "@crossy/studio-desk";
 import {
   drawn,
   fakePreferences,
   fakeServices,
   fakeStudio,
+  testClock,
 } from "../../contracts/fakes";
 import type { EndedRun } from "../../contracts";
 import { smallFill } from "../../fill/hostWorker.test-util";
-import { TraceCode } from "../../fill/players";
 import { Replay } from "./replay";
 import { Run } from "./run";
 
@@ -28,7 +32,7 @@ async function filled(rows: string[], theme: string[] = [], area?: number[]) {
     searched: createSearchedPuzzles(null),
     preferences: fakePreferences(),
     ownWords: fakeServices().ownWords,
-    now: Date.now,
+    clock: testClock(Date.now),
     newSeed: () => 1,
   });
   const close = session.open();

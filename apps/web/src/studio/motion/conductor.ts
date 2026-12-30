@@ -9,7 +9,7 @@ import type {
   RunState,
   StudioStore,
 } from "../contracts";
-import { suggestedIn } from "../autofill/request";
+import { suggestedIn } from "@crossy/studio-desk";
 import { FirstSearch } from "./firstSearch";
 import type { Stage } from "./firstSearch";
 import { Following } from "./following";

@@ -1,6 +1,6 @@
 // The kept copies of a puzzle (ARCHITECTURE.md, section 4.4), in the Studio's words.
 import type { Hurdle, NoAnswer } from "./account";
-import type { StudioDocument, VersionKind } from "./document";
+import type { StudioDocument, VersionKind } from "@crossy/protocol/studio";
 import type { NotThere } from "./publishing";
 
 export interface Version {

@@ -5,8 +5,8 @@
 import { createSource } from "../../../grid/source";
 import type { MutableSource, Source } from "../../../grid/source";
 import type { StepAnswer, StepQuestion } from "../../contracts";
-import { TraceCode } from "../../fill/players";
-import type { SlotHistory } from "../../fill/players";
+import { TraceCode } from "@crossy/studio-desk";
+import type { SlotHistory } from "@crossy/studio-desk";
 import { paceOf, READABLE_MS } from "./pace";
 import type { Pace } from "./pace";
 import { paintPicture } from "./paintPicture";

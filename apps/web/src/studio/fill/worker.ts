@@ -1,7 +1,7 @@
 // The autofill worker: host.ts, on a thread of its own.
-import { createHost } from "./host";
+import { createHost } from "@crossy/studio-desk/filler";
 import { loadWordList } from "./loadWordList";
-import type { FromWorker, ToWorker } from "./messages";
+import type { FromWorker, ToWorker } from "@crossy/studio-desk/filler";
 
 // The page's types are in force here, so a worker's own `postMessage` is spelt out.
 const scope = globalThis as unknown as {

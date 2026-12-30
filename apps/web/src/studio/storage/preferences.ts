@@ -1,7 +1,7 @@
 // What a person chose for the Studio, kept on this device (INV-S13).
 import { AUTOFILL_ANIMATIONS, DEFAULT_PREFERENCES } from "../contracts";
 import type { PreferenceStore, StudioPreferences } from "../contracts";
-import { createListeners } from "../store/listeners";
+import { createListeners } from "@crossy/studio-desk";
 
 export const PREFERENCES_KEY = "crossy-studio-preferences";
 

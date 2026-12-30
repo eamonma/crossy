@@ -17,7 +17,7 @@ import {
   SHELL_CHORDS,
   isMacPlatform,
 } from "../../shortcuts/chords";
-import { GROUP_ORDER, titleOf } from "../actions/registry";
+import { GROUP_ORDER, titleOf } from "@crossy/studio-desk";
 import { capsOf } from "../actions/rows";
 import { words } from "../actions/words";
 import type { ActionContext, KeyBinding, StudioAction } from "../contracts";
@@ -28,7 +28,7 @@ const key = (...names: string[]): KeyBinding[] =>
   names.map((name) => ({ key: name }));
 const ARROWS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
-/** What the grid's own key map does (board/keys.ts). */
+/** What the grid's own key map does (`studioKeys` of @crossy/studio-desk). */
 const IN_GRID: readonly (readonly [string, readonly KeyBinding[]])[] = [
   [say.type, key(LETTERS, DIGITS)],
   [say.move, key(...ARROWS)],

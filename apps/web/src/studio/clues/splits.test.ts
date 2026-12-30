@@ -11,8 +11,8 @@ import {
 } from "@crossy/clues";
 import { describe, expect, it } from "vitest";
 import { parseClueRefs } from "../../ui/clueRefs";
-import { drawn, fakeStudio } from "../contracts/fakes";
-import { writeSee } from "./splits";
+import { drawn, fakeStudio, newIds } from "../contracts/fakes";
+import { writeSee } from "@crossy/studio-desk";
 
 // 1A STAR, 5A TOES, 6A ODDS, 7A ARMS, and 1D to 4D.
 const ROWS = ["STAR", "TOES", "ODDS", "ARMS"];
@@ -69,7 +69,7 @@ describe("See 1-Across", () => {
   it("is written for every other part in one step, as a solver's board reads it", () => {
     const { studio, entry, parts, says } = open();
     const clue = parts("With 5- and 7-Across, a long answer");
-    writeSee(studio, entry("STAR"), clue);
+    writeSee(studio, entry("STAR"), clue, newIds());
     expect(says("TOES")).toBe("See 1-Across");
     expect(says("ARMS")).toBe("See 1-Across");
     expect(says("ODDS")).toBeUndefined();
@@ -91,7 +91,7 @@ describe("See 1-Across", () => {
       clued: [entry("TOES")],
     });
     studio.run({ type: "clear", squares: [15] });
-    writeSee(studio, entry("STAR"), clue);
+    writeSee(studio, entry("STAR"), clue, newIds());
     expect(says("TOES")).toBe("Digits");
     expect(studio.read().document.answers["ARMS"]).toBeUndefined();
   });

@@ -1,6 +1,6 @@
 // What a step did, in one sentence, with the state it happened in at hand (copy/studioMotion.yaml).
 import { Copy } from "@crossy/copy/studio";
-import { BuildCode, GaveUp, TraceCode } from "../../fill/players";
+import { BuildCode, GaveUp, TraceCode } from "@crossy/studio-desk";
 import type { Moment, Run } from "./run";
 
 const { step: steps, build, replay } = Copy.studioMotion;

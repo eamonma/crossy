@@ -9,9 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSource } from "../../grid/source";
 import { fakeServices } from "../contracts/fakes";
 import type { StudioStore } from "../contracts";
-import { NO_MARKS } from "./marks";
+import { NO_MARKS } from "@crossy/studio-desk";
 import type { BoardMarks } from "../contracts";
-import { looks, openPuzzle } from "./openPuzzle.test-util";
+import { looks, openPuzzle } from "@crossy/studio-desk/testing";
 import { StudioBoard } from "./StudioBoard";
 
 (

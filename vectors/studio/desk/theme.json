@@ -1,0 +1,220 @@
+[
+  {
+    "name": "Holding a theme entry over another says that the other would leave, before it is put down and after",
+    "given": {
+      "grid": [".....", ".....", ".....", ".....", "....."],
+      "rules": { "symmetry": "rotational" },
+      "theme": ["cat", "maple"]
+    },
+    "script": [
+      { "press": { "do": "lift", "letters": "MAPLE" } },
+      { "press": { "do": "hold", "row": 4, "col": 0 } },
+      {
+        "press": { "do": "command", "id": "hand.place" },
+        "then": {
+          "grid": [".....", ".....", ".....", ".....", "MAPLE"],
+          "hand": null
+        }
+      },
+      { "press": { "do": "lift", "letters": "CAT" } },
+      {
+        "press": { "do": "hold", "row": 0, "col": 0 },
+        "then": {
+          "hand": {
+            "says": "MAPLE would leave the grid. Changes 1 letter. Adds 2 black squares."
+          }
+        }
+      },
+      {
+        "press": { "do": "command", "id": "hand.place" },
+        "then": {
+          "grid": ["CAT#.", ".....", ".....", ".....", "M#PLE"],
+          "says": [
+            {
+              "kind": "news",
+              "text": "MAPLE is no longer in the grid.",
+              "way": "Undo"
+            }
+          ]
+        }
+      },
+      {
+        "way": "Undo",
+        "then": {
+          "grid": [".....", ".....", ".....", ".....", "MAPLE"],
+          "says": []
+        }
+      }
+    ]
+  },
+  {
+    "name": "Moving a theme entry in a filled grid says all that it costs",
+    "given": {
+      "grid": ["CAT", "ORE", "WET"],
+      "theme": ["cat", "cow"]
+    },
+    "script": [
+      {
+        "press": { "do": "lift", "letters": "CAT" },
+        "then": {
+          "hand": { "to": { "dir": "across", "row": 0, "col": 0 }, "says": "" }
+        }
+      },
+      {
+        "press": { "do": "hold", "row": 1, "col": 0 },
+        "then": {
+          "grid": ["CAT", "ORE", "WET"],
+          "hand": {
+            "effect": {
+              "can": true,
+              "clears": [3, 4, 5],
+              "changes": 3,
+              "adds": [],
+              "removes": [],
+              "leaves": ["COW"]
+            },
+            "says": "COW would leave the grid. Changes 3 letters. Changes 3 other entries."
+          }
+        }
+      },
+      {
+        "press": { "do": "command", "id": "hand.cancel" },
+        "then": {
+          "grid": ["CAT", "ORE", "WET"],
+          "hand": null,
+          "puzzle": { "left": { "theme": 0 } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "What is said never takes the place of the buttons of the entry in hand",
+    "given": {
+      "grid": ["CAT##", ".....", ".....", ".....", "....."],
+      "theme": ["cat", "dog"]
+    },
+    "script": [
+      {
+        "press": { "do": "draw", "adding": true, "squares": [1] },
+        "then": {
+          "says": [
+            {
+              "kind": "news",
+              "text": "CAT is no longer in the grid.",
+              "way": "Undo"
+            }
+          ]
+        }
+      },
+      {
+        "press": { "do": "lift", "letters": "DOG" },
+        "then": {
+          "says": [
+            {
+              "kind": "news",
+              "text": "CAT is no longer in the grid.",
+              "way": "Undo"
+            }
+          ],
+          "hand": { "letters": "DOG" },
+          "commands": {
+            "hand.cancel": { "short": "Cancel", "reason": null },
+            "hand.turn": { "short": "Turn", "reason": null },
+            "hand.place": { "short": "Place", "reason": null }
+          }
+        }
+      },
+      {
+        "press": { "do": "command", "id": "hand.cancel" },
+        "then": { "hand": null, "commands": { "hand.place": null } }
+      }
+    ]
+  },
+  {
+    "name": "A theme entry too long for the grid stays in the list, and says so",
+    "given": { "grid": ["....", "....", "....", "...."], "theme": ["carton"] },
+    "script": [
+      {
+        "press": { "do": "lift", "letters": "CARTON" },
+        "then": {
+          "pressed": {
+            "changed": false,
+            "refused": "CARTON is too long for this grid."
+          },
+          "hand": null,
+          "puzzle": {
+            "themeEntries": [
+              { "letters": "CARTON", "tooLong": true, "entry": null }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "A theme entry of the grid's length cannot be turned past the edge",
+    "given": { "grid": [".....", ".....", "....."], "theme": ["maple"] },
+    "script": [
+      { "press": { "do": "lift", "letters": "MAPLE" } },
+      {
+        "press": { "do": "command", "id": "hand.turn" },
+        "then": {
+          "pressed": {
+            "changed": false,
+            "refused": "MAPLE is too long for this grid."
+          },
+          "hand": { "to": { "dir": "across" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Taking out the black square that ends a theme entry says what became of the entry, and nothing of a black square",
+    "given": { "grid": ["CAT#.", ".....", "....."], "theme": ["cat"] },
+    "script": [
+      {
+        "press": { "do": "draw", "adding": false, "squares": [3] },
+        "then": {
+          "grid": ["CAT..", ".....", "....."],
+          "says": [
+            {
+              "kind": "news",
+              "text": "CAT is no longer in the grid.",
+              "way": "Undo"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "The Undo beside a theme entry that left takes back that step, and is gone once another is made",
+    "given": { "grid": ["CAT", "...", "..."], "theme": ["cat"], "cursor": 1 },
+    "script": [
+      {
+        "press": { "do": "key", "key": "U" },
+        "then": {
+          "grid": ["CUT", "...", "..."],
+          "says": [{ "text": "CAT is no longer in the grid.", "way": "Undo" }]
+        }
+      },
+      {
+        "press": { "do": "key", "key": "B" },
+        "then": { "grid": ["CUB", "...", "..."], "says": [] }
+      },
+      {
+        "press": { "do": "command", "id": "history.undo" },
+        "then": { "grid": ["CUT", "...", "..."], "says": [] }
+      },
+      {
+        "press": { "do": "command", "id": "history.undo" },
+        "then": {
+          "grid": ["CAT", "...", "..."],
+          "puzzle": { "left": { "theme": 0 } }
+        }
+      },
+      { "press": { "do": "key", "key": "U" } },
+      { "way": "Undo", "then": { "grid": ["CAT", "...", "..."], "says": [] } }
+    ]
+  }
+]

@@ -17,7 +17,7 @@ import { createStaticDefinitionSource } from "../../definitions";
 import { createClueBook } from "../clueBook";
 import { ClueEditor, CluesPanel } from "../ClueEditor";
 import { linkReferences } from "@crossy/clues";
-import { entryAtCursor } from "../useClueDesk";
+import { entryAtCursor } from "@crossy/studio-desk";
 import { CLUES, REVEALER, ROWS, SAVED, THEME, TITLE } from "./sample";
 import "../../../styles.css";
 
@@ -80,6 +80,7 @@ function samplePuzzle(): StudioStore {
 const studio = samplePuzzle();
 const services = {
   definitions: createStaticDefinitionSource(),
+  newId: () => crypto.randomUUID(),
   preferences: fakePreferences({ showDefinitions: !params.has("ask") }),
 };
 const memory = new Map<string, string>();

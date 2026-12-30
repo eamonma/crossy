@@ -122,6 +122,30 @@ messages:
     );
   });
 
+  it("lends the Studio an entry's name and the ways to join a list", async () => {
+    const message = (key: string): string =>
+      `  ${key}:\n    text: ${key.split(".").at(-1)}\n    note: A word.\n`;
+    const source = (surface: string, keys: string[]) => ({
+      path: `copy/${surface}.yaml`,
+      source: `surface: ${surface}\nplatforms: [web]\nmessages:\n${keys.map(message).join("")}`,
+    });
+    const { catalog, diagnostics } = parseCatalog([
+      source("common", ["common.list.two", "common.close"]),
+      source("solve", ["solve.clueName", "solve.nextClue"]),
+      source("studio", ["studio.title"]),
+    ]);
+    expect(diagnostics).toEqual([]);
+    const out = generate(catalog);
+    const { Copy: studio } = await load(out.get(PATHS.ts("studio"))!);
+    expect(studio).toEqual({
+      common: { list: { two: "two" } },
+      solve: { clueName: "clueName" },
+      studio: { title: "title" },
+    });
+    const { Copy: web } = await load(out.get(PATHS.ts("web"))!);
+    expect(web).toMatchObject({ solve: { clueName: "clueName" } });
+  });
+
   it("reads plain, placeholder, plural, select and override text", async () => {
     const { Copy } = (await load(
       generate(fixture()).get(PATHS.ts("web"))!,

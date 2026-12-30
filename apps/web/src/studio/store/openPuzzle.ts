@@ -19,10 +19,9 @@ import type { TabChannel } from "../storage/changes";
 import { createEditLock } from "../storage/editLock";
 import type { Locks } from "../storage/editLock";
 import type { UnsavedStore } from "../storage/unsaved";
-import { createListeners } from "./listeners";
+import { createListeners, createStudioStore } from "@crossy/studio-desk";
+import type { OwnedStudioStore } from "@crossy/studio-desk";
 import { createSaveLoop } from "./saveLoop";
-import { createStudioStore } from "./studioStore";
-import type { OwnedStudioStore } from "./studioStore";
 
 /** What the page says about where the puzzle is being edited. */
 export interface PuzzleNotice {

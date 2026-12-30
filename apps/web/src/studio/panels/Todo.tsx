@@ -2,20 +2,19 @@
 import { useMemo } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { CapsLabel } from "../../ui/primitives";
-import { samePlace } from "../autofill";
-import { useStudio } from "../contracts";
-import type { EntryView, PanelProps } from "../contracts";
-import { useFindings } from "./findings";
-import { todoOf } from "./todoOf";
-import type { TodoGroup, TodoRow } from "./todoOf";
 import {
   goToEntry,
   nameOf,
+  samePlace,
   tagOf,
-  useSelected,
-  useSurvey,
-} from "./useSelected";
-import { writeClue } from "../clues/view";
+  todoOf,
+  writeClue,
+} from "@crossy/studio-desk";
+import type { TodoGroup, TodoRow } from "@crossy/studio-desk";
+import { useStudio } from "../contracts";
+import type { EntryView, PanelProps } from "../contracts";
+import { useFindings } from "./useFindings";
+import { useSelected, useSurvey } from "./useSelected";
 import { goToPanel } from "./goToPanel";
 import "./panels.css";
 

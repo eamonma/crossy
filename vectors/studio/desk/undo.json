@@ -1,0 +1,162 @@
+[
+  {
+    "name": "Undo while autofill works ends the search and takes back the last letter, and nothing arrives after",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "cursor": 0,
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      { "press": { "do": "key", "key": "C" } },
+      {
+        "press": { "do": "command", "id": "autofill.grid" },
+        "then": { "autofill": { "run": { "status": "working" } } }
+      },
+      {
+        "press": { "do": "command", "id": "history.undo" },
+        "then": { "grid": ["...", "...", "..."], "place": { "cursor": 0 } }
+      },
+      {
+        "wait": true,
+        "then": {
+          "grid": ["...", "...", "..."],
+          "autofill": { "run": { "status": "ended" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Undo while autofill works ends the search, whatever the step before the search was about",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      { "press": { "do": "addTheme", "answer": "wet" } },
+      { "press": { "do": "command", "id": "autofill.grid" } },
+      { "press": { "do": "command", "id": "history.undo" } },
+      {
+        "wait": true,
+        "then": {
+          "grid": ["...", "...", "..."],
+          "puzzle": { "themeEntries": [] },
+          "autofill": { "run": { "status": "ended" } }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Letters that are still being drawn are one step, which Undo takes back whole",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "cursor": 0,
+      "draws": true,
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      { "press": { "do": "key", "key": "C" } },
+      { "press": { "do": "command", "id": "autofill.grid" } },
+      {
+        "wait": true,
+        "then": {
+          "grid": ["C..", "...", "..."],
+          "autofill": { "run": { "ending": "filled", "placed": false } }
+        }
+      },
+      {
+        "press": { "do": "command", "id": "history.undo" },
+        "then": { "grid": ["C..", "...", "..."] }
+      },
+      { "press": { "do": "placed" }, "then": { "grid": ["C..", "...", "..."] } }
+    ]
+  },
+  {
+    "name": "The Undo beside news takes back what the news is about, and no later act",
+    "given": { "grid": ["CAT", "...", "..."], "cursor": 3 },
+    "script": [
+      {
+        "press": { "do": "excludeWord", "word": "COW" },
+        "then": {
+          "says": [
+            {
+              "kind": "news",
+              "text": "COW is excluded from this puzzle.",
+              "way": "Undo"
+            }
+          ]
+        }
+      },
+      { "press": { "do": "key", "key": "O" }, "then": { "says": [] } },
+      { "press": { "do": "excludeWord", "word": "COW" } },
+      { "press": { "do": "excludeWord", "word": "COD" } },
+      {
+        "way": "Undo",
+        "then": {
+          "grid": ["CAT", "O..", "..."],
+          "puzzle": { "excluded": ["COW"] },
+          "says": []
+        }
+      }
+    ]
+  },
+  {
+    "name": "Undo leaves the cursor on a square that can hold a letter",
+    "given": { "grid": ["CA#", "...", "..."], "cursor": 2 },
+    "script": [
+      {
+        "press": { "do": "command", "id": "blackSquares.remove" },
+        "then": { "grid": ["CA.", "...", "..."], "place": { "cursor": 2 } }
+      },
+      {
+        "press": { "do": "command", "id": "history.undo" },
+        "then": { "grid": ["CA#", "...", "..."], "place": { "cursor": 3 } }
+      }
+    ]
+  },
+  {
+    "name": "A grid that has just been built has the cursor in its first entry",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "cursor": 4,
+      "words": {
+        "CAT": 60,
+        "ORE": 60,
+        "WET": 60,
+        "COW": 60,
+        "ARE": 60,
+        "TET": 60
+      }
+    },
+    "script": [
+      { "press": { "do": "command", "id": "autofill.build" } },
+      {
+        "wait": true,
+        "then": {
+          "autofill": { "run": { "kind": "build", "ending": "filled" } },
+          "place": { "cursor": 0, "entry": 0 }
+        }
+      }
+    ]
+  }
+]

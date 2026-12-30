@@ -1,8 +1,9 @@
 // Autofill for the Studio: one worker, shared by every panel.
 import listUrl from "@crossy/fill/words/cwl-2024-01-07.words?url";
-import { createFillClient, type FillClient, type WorkerLike } from "./client";
+import { createFillClient } from "@crossy/studio-desk";
+import type { FillClient, WorkerLike } from "@crossy/studio-desk";
 
-export type { FillClient, FillStatus } from "./client";
+export type { FillClient, FillStatus } from "@crossy/studio-desk";
 
 /** Nothing is fetched until `ready` or the first question. */
 export function openFill(): FillClient {
