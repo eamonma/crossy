@@ -271,6 +271,15 @@ struct CrewTableShape {
             }
         return top + chair * out
     }
+
+    /// How far out from its chair's middle a name this wide stands, in points, so that it is beside the top and never on it.
+    /// A smaller table brings its chairs in, and a name keeps its size. `edge` is where the name begins, down from the middle.
+    func clear(_ name: CGFloat, x: CGFloat, edge: CGFloat, size: CGFloat) -> CGFloat {
+        let radius = top * size
+        // At the head and the foot it is past the top already.
+        guard abs(edge) < radius else { return 0 }
+        return max(0, (radius * radius - edge * edge).squareRoot() + 4 + name / 2 - abs(x))
+    }
 }
 
 /// The picture. It is decoration unless `label` names it: the words beside it say the rest.
@@ -364,8 +373,7 @@ struct CrewTable<Middle: View, Items: View>: View {
         let isBelow = y >= -0.06
         let edge = (y + (isBelow ? 1 : -1) * shape.chair * 0.62) * size
         let height: CGFloat = 56
-        // A note and a long name are wider than the chair, and beside the table would run onto the top.
-        let clear = sin(turn) * (one.chair.isLongNamed ? 18 : one.chair.note == nil ? 0 : 13)
+        let x = sin(turn) * far * size
         return VStack(spacing: 0) {
             // Two lines before it is cut.
             Text(verbatim: one.chair.name).font(.footnote.weight(.semibold))
@@ -376,8 +384,13 @@ struct CrewTable<Middle: View, Items: View>: View {
             }
         }
         .multilineTextAlignment(.center)
+        // By the width it comes to: a short name stays under its chair.
+        .alignmentGuide(HorizontalAlignment.center) { name in
+            let clear = shape.clear(name.width, x: x, edge: edge, size: size)
+            return name.width / 2 - (x < 0 ? -clear : clear)
+        }
         .frame(width: 92, height: height, alignment: isBelow ? .top : .bottom)
-        .offset(x: sin(turn) * far * size + clear, y: edge + (isBelow ? height / 2 : -height / 2))
+        .offset(x: x, y: edge + (isBelow ? height / 2 : -height / 2))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
