@@ -187,6 +187,8 @@ public final class CrewsModel {
     /// The invitations a screen reader has heard of, or found on Rooms.
     @ObservationIgnored private var announced: Set<String> = []
     @ObservationIgnored private let shelf: CrewsShelfStore
+    /// Air hockey on this phone, for whoever is signed in.
+    public let hockey: CrewHockey
     @ObservationIgnored private var timing = InvitationTiming()
     @ObservationIgnored private var list: Invitations?
     @ObservationIgnored private var screen: CrewsScreen = .elsewhere("", covered: true)
@@ -217,10 +219,12 @@ public final class CrewsModel {
         stayAwake: @escaping () -> () -> Void = { {} },
         sleep: (@MainActor (Duration) async throws -> Void)? = nil,
         announce: @escaping @MainActor (_ text: String, _ isUrgent: Bool) -> Void = { _, _ in },
-        shelf: CrewsShelfStore = CrewsShelfStore()
+        shelf: CrewsShelfStore = CrewsShelfStore(),
+        hockey: CrewHockey? = nil
     ) {
         places = Places(stands: stands, sleep: sleep, announce: { announce($0, true) })
         self.shelf = shelf
+        self.hockey = hockey ?? CrewHockey()
         self.port = port
         self.now = now
         self.lessMotion = lessMotion
@@ -294,6 +298,7 @@ public final class CrewsModel {
         hidesCard = shelf.hidesCard(for: userId)
         answeredNotifications = shelf.answeredNotifications(for: userId)
         blanks = on ? shelf.count(for: userId) : nil
+        hockey.belongs(to: userId)
         if !on { shelf.remember(nil, for: userId) }
         feed(.features(features))
         if !on { (list, placement, home) = (nil, nil, nil) }
@@ -323,6 +328,7 @@ public final class CrewsModel {
         announced = []
         unmade.forget()
         floors = [:]
+        hockey.belongs(to: "")
         leavings.forget()
         places.forget()
         reading += 1
@@ -501,8 +507,9 @@ public final class CrewsModel {
     /// `delete` answers why the account is still there, or nil.
     public func whileDeleting<Failure>(_ delete: () async -> Failure?) async -> Failure? {
         leavings.isSilent = true
+        let account = you
         let failure = await delete()
-        if failure != nil { leavings.isSilent = false }
+        if failure != nil { leavings.isSilent = false } else { hockey.forget(account) }
         return failure
     }
 

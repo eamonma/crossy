@@ -39,12 +39,20 @@
             @AppStorage("debug.floor.light") private var light = Light.night
             @AppStorage("debug.floor.times") private var showsTimes = false
             @AppStorage("debug.floor.calm") private var isCalm = false
+            /// The lab's own, so that nothing of a person's is touched.
+            @State private var hockey: CrewHockey = {
+                let hockey = CrewHockey()
+                hockey.belongs(to: "lab")
+                return hockey
+            }()
             @State private var laid: FloorLaid?
             @State private var tiles: [Int: CrewTile] = [:]
             /// The puzzle whose room would be open.
             @State private var opened: Opened?
             @Environment(\.gridGround) private var ground
             @Environment(\.colorScheme) private var scheme
+
+            @State private var visit = 0
 
             public init() {}
 
@@ -56,9 +64,10 @@
                     chairs: FloorChair.of(FloorFixture.people, you: FloorFixture.you),
                     ground: GridGround(theme: ground.theme, dark: isDark), name: "The lab's crew",
                     onOpen: { opened = Opened(id: CrewWords.puzzle($0.face)) }, showsTimes: $showsTimes, isCalmed: isCalm,
-                    isCovered: opened != nil
+                    hockey: FloorHockeyWay(keeps: hockey, crewId: "lab"), isCovered: opened != nil
                 )
-                .overlay(alignment: .top) { bar }
+                .overlay(alignment: .top) { if !hockey.isPlaying { bar } }
+                .id(visit)
                 .preferredColorScheme(light == .phone ? nil : isDark ? .dark : .light)
                 .task(id: count) {
                     let count = count
@@ -102,6 +111,14 @@
                         }
                         Toggle(isOn: $showsTimes) { Text(verbatim: "Frame times") }
                         Toggle(isOn: $isCalm) { Text(verbatim: "Reduce Motion") }
+                        // As on a phone that has never had any.
+                        Button {
+                            hockey.forget("lab")
+                            hockey.belongs(to: "lab")
+                            visit += 1
+                        } label: {
+                            Text(verbatim: "Forget the mallets")
+                        }
                     } label: {
                         Text(verbatim: "\(count)").font(.title3.weight(.semibold).monospacedDigit())
                             .frame(minWidth: 48, minHeight: 48).contentShape(Rectangle())

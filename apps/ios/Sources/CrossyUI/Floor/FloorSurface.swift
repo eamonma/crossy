@@ -2,6 +2,7 @@
 // moves. What moves, and how, is FloorWorld's.
 
 #if os(iOS)
+    import CrossyCopy
     import CrossyFloor
     import Metal
     import QuartzCore
@@ -45,6 +46,13 @@
         /// Points drawn for each of the screen's. Where a frame takes too long there are fewer, and never fewer
         /// frames.
         private var density: CGFloat = 3
+        /// Air hockey at this crew's table. Nil, and there is none.
+        var hockey: FloorHockeyWay?
+        /// The table in front of the reader has been told of it, and whoever came for the rink has had it.
+        private var isRinkSet = false
+        private var hasAsked = false
+        /// It was up when the crew's puzzles changed under it, and comes up again over the new ones.
+        private var isRinkOwed = false
         /// Called when a debug build's read-out is asked for: three fingers, tapped.
         var onThree: () -> Void = {}
 
@@ -57,6 +65,9 @@
             metal.framebufferOnly = true
             metal.isOpaque = true
             sight.hasSound = speaker.sounds.isOn
+            // A call, or the phone is locked: a match waits for a hand.
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(stopHockey), name: UIApplication.willResignActiveNotification, object: nil)
             begin()
         }
 
@@ -83,6 +94,7 @@
                 self.wake()
                 // The finish comes after: the light the crystal gathers, and its shoulder drawn finer.
                 await renderer.kit.finished()
+                self.setHockey()
                 self.wake()
             }
         }
@@ -206,8 +218,12 @@
                 world.setSound(speaker.sounds.isOn)
                 // Another puzzle may lie where that one did.
                 if self.world != nil { sight.looking = nil }
+                keepHockey()
+                if let rink = self.world?.hockey, !rink.isLeaving { isRinkOwed = true }
                 self.world = world
+                isRinkSet = false
                 grips.removeAll()
+                rinkGrips.removeAll()
                 backed = nil
                 fit()
                 let isNew = !isCalm && !UserDefaults.standard.bool(forKey: Self.hintedKey)
@@ -216,8 +232,10 @@
                 start.set(.puzzles, true)
             }
             world!.paint(laid.puzzles.map { $0 != nil })
+            world!.chairs = chairs.map(\.turn)
             world!.stand(laid.standing(shown: world!.shown))
             world!.canOpen = laid.puzzles.map { $0?.opens ?? false }
+            setHockey()
             wake()
             fetchAnimals(laid)
         }
@@ -245,11 +263,16 @@
             let scale = min(density, traitCollection.displayScale)
             metal.contentsScale = scale
             metal.drawableSize = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
+            // The score is over the rink, where the page's own bar was.
+            world?.hockeyRoom = (Float(safeTop) + 46, max(6, Float(window?.safeAreaInsets.bottom ?? 0)))
             world?.frame = FloorFrame(
                 size: SIMD2(Float(bounds.width), Float(bounds.height)), top: Float(insets.top), left: Float(insets.left),
                 bottom: Float(insets.bottom), right: Float(insets.right))
             wake()
         }
+
+        /// How much of the screen's top is not a page's to use, whatever bar that page has.
+        var safeTop: CGFloat { window?.safeAreaInsets.top ?? 0 }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -262,6 +285,7 @@
             } else {
                 link?.invalidate()
                 link = nil
+                hockey?.keeps.isPlaying = false
                 hand.quiet()
                 speaker.close()
                 letEverythingGo()
@@ -299,7 +323,9 @@
             SlopTilt.shared.step(apart ?? due)
             tipped = SlopTilt.shared.value
             world!.tip = tipped
+            world!.doors.elapse(to: CACurrentMediaTime())
             let moves = world!.step(Float(min(0.05, max(0.001, apart ?? due))))
+            openRink()
             feel()
             tell()
             let stepped = CACurrentMediaTime() - began
@@ -326,6 +352,7 @@
                 start.rests()
                 link.isPaused = true
                 hand.quiet()
+                wakeLater()
             }
         }
 
@@ -335,12 +362,15 @@
             let time = CACurrentMediaTime()
             for (index, one) in told.enumerated() {
                 if one == .night, !ticks.takes(at: time) { continue }
+                // Wall after wall is felt as a run and not as a buzz.
+                if case .rink = one, !ticks.takes(at: time) { continue }
                 // A few in a frame are all a hand can tell apart.
                 if index < 3 { hand.feel(one) }
                 speaker.hear(one, note: note(for: one, now), at: time)
             }
             if told.contains(.still), let laid { world!.stand(laid.standing(shown: now.shown)) }
-            let isMoving = simd_length(now.crystal.speed) > 0
+            // In play the glass is in nobody's hand.
+            let isMoving = simd_length(now.crystal.speed) > 0 && now.hockey == nil
             let speed = now.crystal.isOnTable || now.crystal.high > 0.08 ? 0 : simd_length(now.crystal.speed) * now.camera.scale
             hand.drag(speed: isMoving ? speed : 0, isOnGlaze: now.plan.slab(at: now.crystal.at) != nil)
         }
@@ -362,6 +392,7 @@
         /// What there is to be said now.
         private func tell() {
             guard let now = world else { return }
+            if tellHockey(now) { return }
             if let opened = world!.takeOpened() { onOpen(opened) }
             let held = now.held.flatMap { $0.isReleased ? nil : $0 }
             sight.set(\.held, held?.slab)
@@ -492,7 +523,10 @@
             wake()
         }
         private func letEverythingGo() {
+            keepHockey()
             grips.removeAll()
+            rinkGrips.removeAll()
+            world?.holdHockey(false)
             pinch = nil
             world?.letGo(speed: .zero)
             world?.letGoPinch()
@@ -520,7 +554,8 @@
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(100))
                     guard let self, let link = self.link else { return }
-                    guard link.isPaused else { continue }
+                    // The light over a rink is the same however the phone is held.
+                    guard link.isPaused, self.world?.hockey?.isUp != true else { continue }
                     SlopTilt.shared.step(0.1)
                     if simd_distance(SlopTilt.shared.value, self.tipped) > 0.06 { self.wake() }
                 }
@@ -531,7 +566,7 @@
 
         private struct Grip {
             /// What it has hold of. `spent` is for one that has done what it came for.
-            enum On { case crystal, rim, bell, floor, hand, off, falling, spent }
+            enum On { case crystal, rim, mallet, bell, floor, hand, off, falling, spent }
             let touch: UITouch
             let from: CGPoint
             let since: TimeInterval
@@ -561,6 +596,8 @@
             guard world != nil else { return }
             hand.wake()
             speaker.wake()
+            world!.doors.elapse(to: CACurrentMediaTime())
+            if world!.hockey != nil { return rinkBegan(touches) }
             for touch in touches {
                 let at = touch.location(in: self)
                 // Another finger beside one that has the crystal does nothing.
@@ -582,6 +619,14 @@
             if world!.takesBell(at: at) {
                 grip.on = .bell
                 world!.pressBell(true)
+                return
+            }
+            // A mallet is there to be taken, whatever plays. The glass is taken first where it stands on that.
+            if world!.takesMallet(at: at), world!.fence != nil || !world!.takesCrystal(at: at) {
+                grip.on = .mallet
+                world!.pressMallet(true)
+                hand.feel(.gives)
+                takeSoon(grip.touch)
                 return
             }
             lookedAt = sight.looking
@@ -632,6 +677,7 @@
                 case .crystal: world!.letGo(speed: .zero)
                 case .rim: world!.turnForward()
                 case .bell: world!.pressBell(false)
+                case .mallet: world!.pressMallet(false)
                 case .hand: world!.letGoHand(speed: .zero, wasTap: false)
                 default: break
                 }
@@ -645,6 +691,8 @@
 
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
             guard world != nil else { return }
+            world!.doors.elapse(to: CACurrentMediaTime())
+            if world!.hockey != nil { return rinkMoved(touches) }
             for touch in touches {
                 guard let index = grips.firstIndex(where: { $0.touch === touch }) else { continue }
                 let (was, at) = (grips[index].at, touch.location(in: self))
@@ -665,6 +713,9 @@
                 switch grips[index].on {
                 case .crystal: world!.drag(to: placed(at) + grips[index].off)
                 case .hand: world!.turnHand(by: point(at) - point(from))
+                case .mallet:
+                    takeMallet(finger: point(at), by: touch)
+                    return wake()
                 case .floor where world!.isNear && grips.count == 1:
                     world!.look(scale: world!.camera.scale, holding: placed(was), under: point(at))
                 default: break
@@ -689,6 +740,8 @@
 
         private func end(_ touches: Set<UITouch>, isCancelled: Bool) {
             guard world != nil else { return }
+            world!.doors.elapse(to: CACurrentMediaTime())
+            if world!.hockey != nil { return rinkEnded(touches) }
             for touch in touches {
                 guard let index = grips.firstIndex(where: { $0.touch === touch }) else { continue }
                 let grip = grips.remove(at: index)
@@ -711,6 +764,7 @@
             case .crystal:
                 let isHome = world!.crystal.isOnTable
                 world!.letGo(speed: speed)
+                if world!.hockey != nil { return }
                 if isHome {
                     // It never left: the table under it is up, or was and goes down again.
                     if wasRaised { world!.raiseTable(false) }
@@ -720,6 +774,9 @@
             case .rim:
                 world!.letGoTable(at: point(grip.at), speed: grip.hasMoved ? speed : .zero)
                 if isTap { world!.raiseTable(!world!.isRaised) }
+            case .mallet:
+                world!.pressMallet(false)
+                if !isCancelled { takeMallet(finger: nil) }
             case .bell:
                 // It rings when it comes up, however long it was down, unless the finger has left it.
                 guard world!.takesBell(at: point(grip.at)), !isCancelled else { return world!.pressBell(false) }
@@ -733,6 +790,191 @@
             case .spent: break
             }
         }
+
+        // MARK: - Air hockey
+
+        private struct RinkGrip {
+            enum On { case mallet, glass, spent }
+            let touch: UITouch
+            var on: On
+        }
+        private var rinkGrips: [RinkGrip] = []
+        private var wakes: Task<Void, Never>?
+        /// Over the far mallet while somebody else may be chosen for it.
+        private var chooser: UIButton?
+
+        /// Whether there is any, for whoever this is on this phone. There is none before the ice can be drawn.
+        private func setHockey() {
+            guard world != nil, let hockey, renderer?.kit.hasIce == true else { return }
+            guard !isRinkSet else { return }
+            isRinkSet = true
+            world!.doors.seed = UInt32.random(in: 1...UInt32.max)
+            world!.open(hockey: hockey.keeps.isOn, isOut: hockey.keeps.hasFound)
+            if hockey.keeps.isOn, isRinkOwed || (hockey.isAsked && !hasAsked) {
+                (hasAsked, isRinkOwed) = (true, false)
+                rinkWaits = CACurrentMediaTime() + 2
+                later(2.1) { $0.wake() }
+            }
+            wake()
+        }
+        /// The rink comes up without a mallet being taken, for whoever came for that: once the animals stand, one of
+        /// which is to play, and before that when they take too long.
+        private func openRink() {
+            guard let until = rinkWaits, let world else { return }
+            guard CACurrentMediaTime() > until || world.isHerdUp else { return }
+            rinkWaits = nil
+            if world.hockey == nil { takeMallet(finger: nil) }
+        }
+        private var rinkWaits: Double?
+        @objc private func stopHockey() {
+            rinkGrips.removeAll()
+            world?.holdHockey(false)
+            world?.stopHockey()
+            keepHockey()
+        }
+        /// The app may be closed from here on without another word.
+        private func keepHockey() {
+            guard let hockey, let stopped = world?.stoppedHockey else { return }
+            hockey.keeps.keep(stopped, in: hockey.crewId)
+        }
+        func leaveHockey() {
+            rinkGrips.removeAll()
+            world?.leaveHockey()
+            if let hockey { hockey.keeps.keep(nil, in: hockey.crewId) }
+            wake()
+        }
+        /// It is taken. A finger that is still down has it from here on.
+        private func takeMallet(finger: SIMD2<Float>?, by touch: UITouch? = nil) {
+            grips.removeAll()
+            pinch = nil
+            world!.takeMallet(finger: finger, again: hockey.flatMap { $0.keeps.stopped(in: $0.crewId) })
+            rinkGrips = touch.map { [RinkGrip(touch: $0, on: .mallet)] } ?? []
+            world!.holdHockey(touch != nil)
+            wake()
+        }
+        /// Kept down on a mallet, a finger has taken it too.
+        private func takeSoon(_ touch: UITouch) {
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(320))
+                guard let self, let grip = self.grips.first(where: { $0.touch === touch }), grip.on == .mallet else { return }
+                self.takeMallet(finger: self.point(grip.at), by: touch)
+            }
+        }
+        /// Something stands that is to go down by itself. Nothing is drawn until then.
+        private func wakeLater() {
+            wakes?.cancel()
+            wakes = nil
+            guard let at = world?.wakesAt else { return }
+            wakes = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(max(0, at - CACurrentMediaTime()) + 0.01))
+                if let self, !Task.isCancelled { self.wake() }
+            }
+        }
+        /// What there is to be said of it. False when it is not on.
+        private func tellHockey(_ now: FloorWorld) -> Bool {
+            if now.doors.isOut, let hockey, !hockey.keeps.hasFound { hockey.keeps.find() }
+            place(now.farMallet)
+            guard let rink = now.hockey, !rink.isLeaving else {
+                sight.set(\.hockey, nil)
+                if hockey?.keeps.isPlaying == true { hockey?.keeps.isPlaying = false }
+                return false
+            }
+            if sight.hockey == nil {
+                sight.looking = nil
+                hockey?.keeps.isPlaying = true
+            }
+            let hasWon = rink.match.winner.map { $0 == .near }
+            if hasWon != nil, sight.hockey?.hasWon == nil, sight.hockey != nil, let hockey {
+                hockey.keeps.ended(rink.match.score, against: rink.kind, in: hockey.crewId)
+                hockey.keeps.keep(nil, in: hockey.crewId)
+            }
+            sight.set(\.hockey, .init(kind: rink.kind, score: rink.match.score, hasWon: hasWon))
+            return true
+        }
+
+        private func makeChooser() -> UIButton {
+            let button = UIButton(type: .custom)
+            button.showsMenuAsPrimaryAction = true
+            button.accessibilityLabel = Copy.crews.hockey.choose
+            button.menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] in $0(self?.players() ?? []) }])
+            addSubview(button)
+            return button
+        }
+        private func place(_ mallet: (at: SIMD2<Float>, radius: Float)?) {
+            guard let mallet, rinkGrips.isEmpty else {
+                chooser?.isHidden = true
+                return
+            }
+            let chooser = chooser ?? makeChooser()
+            self.chooser = chooser
+            let half = max(24, CGFloat(mallet.radius) + 4)
+            let frame = CGRect(x: CGFloat(mallet.at.x) - half, y: CGFloat(mallet.at.y) - half, width: 2 * half, height: 2 * half)
+            chooser.isHidden = false
+            if chooser.frame != frame { chooser.frame = frame }
+        }
+        /// Everyone the crew has, by the way each plays.
+        private func players() -> [UIMenuElement] {
+            guard let world else { return [] }
+            return FloorHockeyWords.players(world.hockeyPlayers).map { way in
+                UIMenu(title: way.name, options: .displayInline, children: way.animals.map { animal in
+                    UIAction(title: animal.name, state: animal.kind == world.hockey?.kind ? .on : .off) { [weak self] _ in
+                        guard let self, self.world?.seatHockey(animal.kind) == true else { return }
+                        // The match before it is over.
+                        if let hockey = self.hockey { hockey.keeps.keep(nil, in: hockey.crewId) }
+                        self.wake()
+                    }
+                })
+            }
+        }
+
+        private func rinkBegan(_ touches: Set<UITouch>) {
+            for touch in touches {
+                let at = point(touch.preciseLocation(in: self))
+                var grip = RinkGrip(touch: touch, on: .spent)
+                if world!.takesGlass(at: at) {
+                    grip.on = .glass
+                } else if !rinkGrips.contains(where: { $0.on != .spent }) {
+                    grip.on = .mallet
+                }
+                rinkGrips.append(grip)
+                move(grip, to: at, isFirst: true)
+            }
+            world!.holdHockey(true)
+            wake()
+        }
+        private func rinkMoved(_ touches: Set<UITouch>) {
+            for touch in touches {
+                let at = point(touch.preciseLocation(in: self))
+                if let grip = rinkGrips.first(where: { $0.touch === touch }) {
+                    move(grip, to: at, isFirst: false)
+                } else if !rinkGrips.contains(where: { $0.on == .mallet }), world!.hockey?.isUp == true {
+                    // It was down already when the wall came up.
+                    let grip = RinkGrip(touch: touch, on: .mallet)
+                    rinkGrips.append(grip)
+                    move(grip, to: at, isFirst: true)
+                    world!.holdHockey(true)
+                }
+            }
+            wake()
+        }
+        private func move(_ grip: RinkGrip, to at: SIMD2<Float>, isFirst: Bool) {
+            switch grip.on {
+            case .mallet: world!.pointHockey(at, isFirst: isFirst)
+            case .glass: if !isFirst { world!.dragGlass(to: at) }
+            case .spent: break
+            }
+        }
+        private func rinkEnded(_ touches: Set<UITouch>) {
+            for touch in touches {
+                guard let index = rinkGrips.firstIndex(where: { $0.touch === touch }) else { continue }
+                guard rinkGrips.remove(at: index).on == .glass else { continue }
+                world!.letGoGlass()
+                if world!.hockey?.isLeaving == true { leaveHockey() }
+            }
+            if rinkGrips.isEmpty { world!.holdHockey(false) }
+            wake()
+        }
+
         /// Near to, an animal says what it stands for first, and a second press is for its puzzle.
         private func presses(_ p: SIMD2<Float>) {
             if world!.camera.scale > 46, let index = world!.animal(at: p) {
@@ -777,6 +1019,9 @@
         }
         /// On the screen with the floor nowhere on it.
         func takeIfFree() { if window != nil, floor.window == nil { take() } }
+
+        /// How much of the screen's top is not a page's to use, whatever bar that page has.
+        var safeTop: CGFloat { window?.safeAreaInsets.top ?? 0 }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()

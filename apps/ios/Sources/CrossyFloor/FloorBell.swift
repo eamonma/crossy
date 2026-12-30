@@ -86,7 +86,7 @@ extension FloorWorld {
         spring(&now.down, &now.downSpeed, to: down, hz: now.isPressed ? 14 : 7, damp: isCalm || now.isPressed ? 1 : 0.5, dt)
         var isBusy = abs(now.down - down) + abs(now.downSpeed) * 0.02 > 0.004
         if !isBusy { (now.down, now.downSpeed) = (down, 0) }
-        let here: Float = isNear ? 0 : 1
+        let here: Float = isNear || hockey != nil ? 0 : 1
         if now.here != here {
             isBusy = true
             now.here = isCalm || abs(now.here - here) < 0.01 ? here : ease(now.here, to: here, rate: 14, dt)

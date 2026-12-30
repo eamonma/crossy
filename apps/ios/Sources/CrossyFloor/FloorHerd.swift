@@ -81,7 +81,7 @@ extension FloorWorld {
         let animal = herd[index]
         let top = SIMD3(
             crystal.at.x, crystal.at.y + crystalSize * 0.12, crystal.high + crystalSize * FloorShapes.crystalHigh * 0.97)
-        let floor = SIMD3(animal.at, 0)
+        let floor = SIMD3(animal.at, standsOnMallet(index) ?? bearerStands(index) ?? 0)
         return floor + (top - floor) * animal.up + SIMD3(0, 0, animal.high)
     }
 
@@ -89,7 +89,9 @@ extension FloorWorld {
 
     /// The crystal, going at so many points a second, has come on some of them.
     mutating func meetHerd(points: Float) {
-        for index in herd.indices where index != rider && herd[index].here > 0.5 && herd[index].up < 0.3 {
+        // Whoever carries the mallets is let by.
+        let carries = mallets?.coming == nil ? nil : mallets?.bearer
+        for index in herd.indices where index != rider && herd[index].here > 0.5 && herd[index].up < 0.3 && herd[index].kind != carries {
             let way = herd[index].at - crystal.at
             let far = simd_length(way)
             guard far < room, far > 0.001 else { continue }
