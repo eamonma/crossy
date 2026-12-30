@@ -375,9 +375,9 @@ interface Body<T> {
 const devices = read<{ register: Body<Device>[]; forget: Body<string>[] }>(
   "devices.json",
 );
-each("crews/devices.json: register", devices.register, 21, (c) => {
+each("crews/devices.json: register", devices.register, 79, (c) => {
   expect(readDevice(c.input)).toStrictEqual(c.then);
 });
-each("crews/devices.json: forget", devices.forget, 8, (c) => {
+each("crews/devices.json: forget", devices.forget, 12, (c) => {
   expect(readForgetDevice(c.input)).toBe(c.then);
 });
