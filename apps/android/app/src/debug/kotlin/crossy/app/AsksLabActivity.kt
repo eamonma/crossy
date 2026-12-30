@@ -163,13 +163,6 @@ class AsksLabActivity : ComponentActivity() {
         }
     }
 
-    /** The fixture's clues have no words. */
-    private fun ClientPuzzle.worded(): ClientPuzzle {
-        val words = listOf("Sharp turn", "It may be drawn at the end of a long, hard-fought game", "Cat's cry", "Tea, in Tours", "Not at home", "Long story")
-        fun List<Clue>.worded() = mapIndexed { i, clue -> clue.copy(text = words[i % words.size]) }
-        return copy(clues = Clues(clues.across.worded(), clues.down.worded()))
-    }
-
     private fun homeAsks(): List<AskedRoom> {
         val one = ask(ClueName(36, Direction.DOWN), "maya", "Sharp turn")
         val two = ask(ClueName(6, Direction.ACROSS), "theo", "It may be drawn at the end of a long, hard-fought game")
@@ -178,6 +171,13 @@ class AsksLabActivity : ComponentActivity() {
         )
         return listOf(room("out", "Tuesday Mini", false, one), room("lab-0", "", true, two), room("lab-1", "", true, one, two), room("lab-4", "", true, one))
     }
+}
+
+/** The fixture's clues have no words. */
+internal fun ClientPuzzle.worded(): ClientPuzzle {
+    val words = listOf("Sharp turn", "It may be drawn at the end of a long, hard-fought game", "Cat's cry", "Tea, in Tours", "Not at home", "Long story")
+    fun List<Clue>.worded() = mapIndexed { i, clue -> clue.copy(text = words[i % words.size]) }
+    return copy(clues = Clues(clues.across.worded(), clues.down.worded()))
 }
 
 private class LabRoomAsks(private val waits: List<ClueAsk>) : AskPort {

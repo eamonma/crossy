@@ -76,10 +76,6 @@ messages:
 
   # The vote: someone asks the room to check
 
-  check.vote.title:
-    text: Check vote
-    platforms: [android]
-    note: Spoken name of the card that asks the room whether to check the puzzle.
   check.vote.proposal:
     text: "{name} wants to check the puzzle"
     args: { name: string }
@@ -93,34 +89,38 @@ messages:
   check.vote.waitingOne:
     text: "Waiting for {name}"
     args: { name: string }
-    platforms: [ios]
+    platforms: [ios, android]
     note: In the question's place once the reader has answered, while one person still has to. name is that person's whole name, however long.
   check.vote.waitingTwo:
     text: "Waiting for {first} and {second}"
     args: { first: string, second: string }
-    platforms: [ios]
+    platforms: [ios, android]
     note: The same, for two people. first and second are their whole names.
   check.vote.waitingMany:
     text: "Waiting for {count} people"
     args: { count: number }
-    platforms: [ios]
+    platforms: [ios, android]
     note: The same, for three people or more. count is how many still have to answer.
   check.vote.given:
     text: Your answer is in
-    platforms: [ios]
+    platforms: [ios, android]
     note: In the question's place for a moment, when somebody who has answered tries to move their face to the other key. An answer cannot be changed. Also spoken.
   check.vote.notSent:
     text: "Your answer didn't go through. Answer again."
-    platforms: [ios]
+    platforms: [ios, android]
     note: In the question's place when the server did not take the reader's answer. Their face is back between the two keys. Also spoken.
   check.vote.letters:
     text: Show the keyboard
-    platforms: [ios]
+    platforms: [ios, android]
     note: Spoken label of the button that puts the letters back in place of the two keys. Its picture is a keyboard.
   check.vote.pairHint:
     text: Shows the two answers.
-    platforms: [ios]
+    platforms: [ios, android]
     note: VoiceOver hint of the small pair of keys at the end of the clue bar, for somebody who has the letters while the room decides. Its label is the question. Third person, with a full stop.
+    overrides:
+      android:
+        text: Show the two answers
+        why: TalkBack reads this action after "Double-tap to", so it is a verb phrase. VoiceOver reads a hint on its own, so it describes.
   check.vote.checkIt:
     text: Check puzzle
     note: Button that votes to check the puzzle now. A small button; keep it short.
@@ -138,7 +138,7 @@ messages:
     platforms: [web]
     note: Tooltip on the +N face that stands for the people whose faces do not fit. count is how many.
 
-  # Who has voted, spoken on Android. Each clause takes a list of names (common.list); the clauses
+  # Who is on which side, spoken on Android once it is to be seen. Each clause takes a list of names (common.list); the clauses
   # join with common.list.series.
 
   check.vote.voters.checkIt:
@@ -170,22 +170,22 @@ messages:
   check.vote.closed:
     text: "{reason, select, rejected {The room keeps solving} expired {The vote lapsed} other {Vote ended, the grid changed}}"
     args: { reason: string }
-    platforms: [web, android]
+    platforms: [web]
     note: Shown for a moment when a vote ends without a check. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. Calm and collective; it never names who voted which way.
   check.vote.ended:
     text: "{reason, select, rejected {Not yet} expired {Not enough answers} other {A square changed}}"
     args: { reason: string }
-    platforms: [ios]
+    platforms: [ios, android]
     note: In the clue bar when the room did not check the puzzle, until the reader does something in the room. reason is rejected when the room chose to keep solving, expired when time ran out, anything else when a change to the grid ended it. It says what happened, and never who answered how.
   check.vote.saidCheck:
     text: "{approvals} of {needed} said check"
     args: { approvals: number, needed: number }
-    platforms: [ios]
+    platforms: [ios, android]
     note: After check.vote.ended, only for the person who asked. approvals is how many answered Check puzzle; needed is how many it took.
   check.vote.tally:
     text: "{approvals} of {needed}"
     args: { approvals: number, needed: number }
-    platforms: [web, android]
+    platforms: [web]
     note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took.
 
   # What screen readers announce
@@ -198,7 +198,7 @@ messages:
     text: "{name} wants to check the puzzle. Actions available."
     args: { name: string }
     platforms: [ios, android]
-    note: Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user the card holds the two buttons.
+    note: Announced to someone who can vote, when the vote opens. name is the asker's name. Actions available tells a screen reader user that the two answers can be given.
   check.vote.announce.electorUnknown:
     text: A teammate wants to check the puzzle. Actions available.
     platforms: [ios, android]
@@ -214,7 +214,7 @@ messages:
     note: Announced to someone who cannot vote when the asker left the room or has no name.
   check.vote.announce.tenSeconds:
     text: Ten seconds left to answer
-    platforms: [ios]
+    platforms: [ios, android]
     note: Announced to somebody who has not answered yet. On the screen their face has begun to fall to Keep solving, which is what saying nothing comes to.
   check.vote.announce.toFix:
     text: "{count, plural, one {# to fix.} other {# to fix.}}"
@@ -230,4 +230,4 @@ messages:
     text: "{reason, select, rejected {The room keeps solving. {approvals} of {needed}.} gridBroken {Vote ended, the grid changed. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}"
     args: { reason: string, approvals: number, needed: number }
     platforms: [ios, android]
-    note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took.
+    note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (no app gives the count then any more), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took.

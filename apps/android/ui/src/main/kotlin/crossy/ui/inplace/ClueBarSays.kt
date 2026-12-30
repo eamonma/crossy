@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -77,11 +78,21 @@ import kotlin.math.abs
 @Stable
 internal class ClueBarState {
     /** A message has the words. */
-    var isSaying by mutableStateOf(false)
+    var hasMessage by mutableStateOf(false)
         private set
 
-    /** How much of the bar's end a small message takes. */
+    /** What a check vote came to has them (vote/VoteLayer.kt). */
+    private var hasResult by mutableStateOf(false)
+    val isSaying: Boolean get() = hasMessage || hasResult
+
+    /** How much of the bar's end a small message takes, and the vote's small pair of keys, which is outermost. */
     var tile by mutableStateOf(0.dp)
+        private set
+    var pair by mutableStateOf(0.dp)
+        private set
+
+    /** Everything the person has done in the room, counted. What a vote came to stands until the next. */
+    var acts by mutableIntStateOf(0)
         private set
 
     /** The message stands small, because the person went on with the puzzle. */
@@ -121,8 +132,20 @@ internal class ClueBarState {
         tell(said)
     }
 
+    fun act() {
+        acts++
+    }
+
+    fun sayResult(says: Boolean) {
+        hasResult = says
+    }
+
+    fun standPair(width: Dp) {
+        pair = width
+    }
+
     private fun tell(said: PlaceMessage?) {
-        isSaying = said != null && !isSmall && !isLeaving
+        hasMessage = said != null && !isSmall && !isLeaving
         tile = if (said != null && isSmall) SMALL + 6.dp else 0.dp
     }
 

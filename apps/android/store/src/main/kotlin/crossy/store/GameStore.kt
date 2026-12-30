@@ -146,13 +146,27 @@ data class VoteView(
 
     /** A solo electorate of one auto-passes at open; the vote chrome must never render for it (D32). */
     val isSolo: Boolean get() = electorate.size <= 1
+
+    companion object {
+        /** A vote as it opens: `approvals` is the proposer alone, since the proposal is their approval, and the wire
+         * carries neither list. The room's own `onVoteOpened` runs before the render is published, so it reads this. */
+        fun opened(event: CheckVoteOpenedMessage) = VoteView(
+            voteSeq = event.seq,
+            by = event.by,
+            electorate = event.electorate,
+            approvals = listOf(event.by),
+            rejections = emptyList(),
+            needed = event.needed,
+            expiresAt = event.expiresAt,
+        )
+    }
 }
 
 /**
  * A vote's close, surfaced once for the view's resolution beat (PROTOCOL.md §6, §10; D32). Fired only
  * under the §7 seq gate, so it marks the actual moment a vote resolved, never snapshot healing.
  * `outcome` is `passed` / `failed` / `cancelled`; `reason` is the §10 cause (REJECTED, EXPIRED,
- * GRID_BROKEN, TERMINAL), null when passed. The Bench reads it to choose the one recess line.
+ * GRID_BROKEN, TERMINAL), null when passed. The room reads it to choose the one line.
  */
 data class VoteClosed(val voteSeq: Int, val outcome: String, val reason: String?)
 
@@ -257,10 +271,10 @@ data class RenderModel(
             .map { it.userId }
 
     /** A lone connected host/solver: no room to interpose, so the client keeps the confirm flow and
-     * renders the auto-pass triple as an instant check, no Bench (D32). */
+     * renders the auto-pass triple as an instant check, and asks nothing (D32). */
     val isSoloRoom: Boolean get() = connectedVoters.size <= 1
 
-    /** The Bench shows only for a real multi-elector vote in flight; never solo, not for a frame. */
+    /** The vote shows only for a real multi-elector vote in flight; never solo, not for a frame. */
     val showVoteBench: Boolean get() = checkVote != null && !checkVote.isSolo
     /**
      * The composite the user sees for one cell (INV-10): sequenced state painted with the overlay,
@@ -432,10 +446,10 @@ class GameStore(
      * composition root. */
     var onPuzzleChecked: ((PuzzleCheckedMessage) -> Unit)? = null
 
-    /** A check vote opened (PROTOCOL.md §6, §10; D32): the Bench rises and the ring ignites. Fired
+    /** A check vote opened (PROTOCOL.md §6, §10; D32): the room is asked. Fired
      * only under the §7 seq gate (a truly applied open), never on snapshot healing (a reconnecting
-     * client rebuilds the Bench from `checkVote` without replaying the ceremony). Set by the
-     * composition root for the open haptic and the ring pulse. */
+     * client has the vote from `checkVote` without replaying the ceremony). Set by the
+     * composition root for the open haptic. */
     var onVoteOpened: ((CheckVoteOpenedMessage) -> Unit)? = null
 
     /** A ballot settled on the open vote (PROTOCOL.md §6, §10; D32; U9): the light tick, one per
@@ -446,8 +460,12 @@ class GameStore(
 
     /** A check vote closed (PROTOCOL.md §6, §10; D32): the resolution beat. Fired only under the §7
      * seq gate, so it marks the moment a vote resolved, never history arriving in a snapshot. The
-     * Bench reads the outcome/reason for its one recess line and the pass/fail haptic. */
+     * room reads the outcome/reason for its one line and the pass/fail haptic. */
     var onVoteClosed: ((VoteClosed) -> Unit)? = null
+
+    /** The server refused a command of this person's and the connection goes on (PROTOCOL.md §11), the quiet vote codes
+     * included: whoever sent it knows it by its `commandId`. Set by the composition root. */
+    var onRefused: ((ErrorMessage) -> Unit)? = null
 
     private var outboxWake: SendChannel<Unit>? = null
 
@@ -605,12 +623,13 @@ class GameStore(
      * open vote (nothing to name a `voteSeq` for). No overlay entry (INV-10): a ballot writes no
      * cell. The `voteSeq` names the current open vote; the sent command is tracked as the pending
      * intent so its checkVoteCast echo, or a NO_VOTE_OPEN / NOT_ELECTOR / ALREADY_VOTED rejection,
-     * clears the in-flight ballot affordance quietly (no toast, §11 D32).
+     * clears the in-flight ballot affordance quietly (no toast, §11 D32). [voteSeq], where the caller
+     * gives it, is the vote the ballot was meant for: one that has given way to another takes none.
      */
-    fun castCheckVote(approve: Boolean, commandId: String? = null) {
+    fun castCheckVote(approve: Boolean, commandId: String? = null, voteSeq: Int? = null) {
         if (sync == SyncState.CONNECTING || sync == SyncState.RECONNECTING) return
         if (status != GameStatus.ONGOING) return
-        val vote = checkVote ?: return
+        val vote = checkVote?.takeIf { voteSeq == null || it.voteSeq == voteSeq } ?: return
         val id = commandId ?: newCommandId()
         pendingVoteCommandId = id
         emit(ClientMessage.CastCheckVote(CastCheckVoteMessage(id, vote.voteSeq, approve)))
@@ -794,6 +813,7 @@ class GameStore(
                     // RATE_LIMITED and INTERNAL release the vote controls too.
                     clearPendingVote(error.commandId)
                 }
+                if (!error.fatal) onRefused?.invoke(error)
             }
             is ServerMessage.PlayerConnected -> {
                 val notice = message.message
@@ -858,15 +878,7 @@ class GameStore(
                 // approval), the wire carries no approvals/rejections. The proposer's own echo
                 // clears its pending intent. The open beat fires only on a truly applied open.
                 applySequenced(event.seq) {
-                    checkVote = VoteView(
-                        voteSeq = event.seq,
-                        by = event.by,
-                        electorate = event.electorate,
-                        approvals = listOf(event.by),
-                        rejections = emptyList(),
-                        needed = event.needed,
-                        expiresAt = event.expiresAt,
-                    )
+                    checkVote = VoteView.opened(event)
                     clearPendingVote(event.commandId)
                     onVoteOpened?.invoke(event)
                 }
@@ -896,7 +908,7 @@ class GameStore(
                 // Sequenced close (PROTOCOL.md §6, §10; D32): clear the vote and surface the
                 // resolution beat once (only under the §7 gate, never on snapshot healing). A passing
                 // close is immediately followed by one puzzleChecked at the next seq, which applies
-                // the marks; the Bench's reveal reads that. Failed/cancelled change no marks or count.
+                // the marks; the room's reveal reads that. Failed/cancelled change no marks or count.
                 applySequenced(event.seq) {
                     checkVote = null
                     onVoteClosed?.invoke(VoteClosed(event.voteSeq, event.outcome, event.reason))

@@ -58,4 +58,32 @@ class ClueBarStateTests {
         bar.take(one, 0f)
         assertTrue(bar.isSaying)
     }
+
+    // MARK: A check vote (vote/VoteLayer.kt)
+
+    /** What a vote came to has the words when no message has, and one that comes after it passes over it. */
+    @Test
+    fun aMessagePassesOverWhatAVoteCameTo_whichIsThereAfterIt() {
+        bar.sayResult(true)
+        assertTrue(bar.isSaying)
+        assertFalse(bar.hasMessage)
+        bar.stand(said())
+        assertTrue(bar.hasMessage)
+        bar.stand(null)
+        assertTrue(bar.isSaying)
+        assertFalse(bar.hasMessage)
+        bar.sayResult(false)
+        assertFalse(bar.isSaying)
+    }
+
+    @Test
+    fun theSmallPairKeepsItsEnd_besideASmallUndo() {
+        val one = said(undo = true)
+        bar.standPair(70.dp)
+        bar.stand(one)
+        bar.goOn(one)
+        assertEquals(70.dp, bar.pair)
+        assertTrue(bar.tile > 48.dp)
+        assertFalse(bar.isSaying)
+    }
 }
