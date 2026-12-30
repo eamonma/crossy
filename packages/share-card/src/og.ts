@@ -1,13 +1,12 @@
 // Unified 1200x630 OpenGraph preview template.
 //
-// Every Crossy link preview — the static brand cards (home, iOS, invite) and the dynamic
-// completion share card (`ogCard` in card.ts) — shares one 1200x630 Studio ground grid:
+// The brand's own link previews (home, iOS, invite) share one 1200x630 Studio ground grid. The preview of a solved
+// puzzle is the server's drawing and has its own (apps/api/src/share/record):
 //
 //   canvas      1200 x 630  (1.905:1 standard OpenGraph)
 //   margin      60px        survives X 2:1 (15px top/bottom trim), Slack/iMessage 16:9
 //                           (40px left/right trim), Discord and iMessage rounded corners
-//   left stage  510 x 510   x=60..570, y=60..570 — holds either a 3D Crosstopher plate
-//                           (brand previews) or the solved crossword mosaic (share card)
+//   left stage  510 x 510   x=60..570, y=60..570, holds a 3D Crosstopher plate
 //   gutter      56px        x=570..626
 //   right col   x=626..1140 Harfang Pro outlined wordmark (never a live font) + Newsreader /
 //                           Schibsted Grotesk copy kept inside the 4:3 safe width (x<=1020)
@@ -19,7 +18,12 @@
 import { BRAND, wordmarkSvgAt } from "./brand";
 import { mixHex } from "./color";
 import { escapeXml } from "./text";
-import type { RenderedCard } from "./types";
+
+export interface RenderedCard {
+  readonly svg: string;
+  readonly width: number;
+  readonly height: number;
+}
 
 /** The shared 1200x630 OpenGraph stage geometry used by every preview card. */
 export const OG_FRAME = {

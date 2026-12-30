@@ -5,7 +5,7 @@
 // whatever stands between. Colours are lit squared, near enough to how light adds, and rooted at the end.
 
 enum FloorShaders {
-    static let source = floor + FloorBackShader.source
+    static let source = floor + FloorBackShader.source + FloorHockeyShader.source
     private static let floor = """
     #include <metal_stdlib>
     using namespace metal;
@@ -27,6 +27,12 @@ enum FloorShaders {
         float4 shows;                    // how much of it there is, and its layer; the front's picture over the back's in
                                          // size, and 1 while the front shows; and whether the back does
         float4 ground, far, shade, paper, block, clay, notch, seat;
+        float4 rink;                     // air hockey: half its sides, the round of its corners, and how much ice there is
+        float4 goal;                     // half a gap, how high the wall is, how deep a goal, and how much all has faded
+        float4 score;                    // the light in the goal just scored in: less than nothing for the near one
+        float4 mark;                     // how far aside the glass's shade falls (x), how low the wall is drawn (y), how much quieter the puzzles are under the ice (z),
+                                         // and how even the light over the rink is (w)
+        float4 fence;                    // the middle of the rink as it is drawn, and how much larger than its own size
     };
     struct Corner { packed_float3 place; packed_float3 way; float part; };
 
@@ -172,7 +178,11 @@ enum FloorShaders {
     }
     static float3 around(constant Page& page, float3 r) {
         float3 c = mix(page.earth.xyz * 0.7, page.sky.xyz * 1.25, smoothstep(0.1, 0.9, 0.5 + 0.5 * r.z));
-        return c + page.sky.xyz * 1.6
+        // Under one lamp there is only that above, and the room round about is dark: it is that which clear glass shows at
+        // its rim, where it bends the most.
+        float even = page.mark.w;
+        c *= mix(1.0, 0.04 + 0.96 * smoothstep(0.25, 0.9, r.z), even);
+        return c + page.sky.xyz * mix(1.6, 0.5, even)
             * smoothstep(0.62, 0.92, dot(r, normalize(page.sun.xyz + float3(-0.2, 0, 0.85))));
     }
     static float3 lit(constant Page& page, texture2d<float> caustic, float3 p, float3 n, float3 a, float gloss) {
@@ -182,7 +192,8 @@ enum FloorShaders {
         float3 c = a * (mix(page.earth.xyz, page.sky.xyz, 0.5 + 0.5 * n.z) + sun * max(0.0, (nl + 0.12) / 1.12));
         float f = 0.035 + 0.55 * pow(1 - saturate(dot(n, v)), 5.0);
         float rs = max(dot(r, page.sun.xyz), 0.0);
-        c += gloss * (around(page, r) * f + sun * (pow(rs, 420.0) * 1.5 + pow(rs, 34.0) * 0.055));
+        // A large soft lamp has no glint of its own on the glaze.
+        c += gloss * (around(page, r) * f + sun * (pow(rs, 420.0) * 1.5 + pow(rs, 34.0) * 0.055) * (1 - page.mark.w));
         float3 l = page.lamp.xyz - p; float d = length(l); l /= d;
         float away = d / page.lamp.w, k = 1 / (1 + 5.5 * away * away) * smoothstep(2.1, 0.5, away);
         float ln = max(dot(n, l), 0.0), rl = max(dot(r, l), 0.0);
@@ -321,6 +332,8 @@ enum FloorShaders {
             // From far off a board is one glazed stone, and its black squares are under the glaze.
             float full = pow(wake, 0.8);
             dark *= mix(1.0, 0.66, smoothstep(0.22, 0.5, pw));
+            // Under the ice the glass has to be the darkest thing, and black squares are most of what there is to see.
+            dark *= 1 - page.mark.z * mix(0.62, 0.35 + 0.25 * page.mark.w, page.sun.w);
             face = mix(face, mix(page.paper.xyz * mix(0.86, 0.74, page.sun.w), page.block.xyz, full), dark * mix(0.3, 1.0, full));
             c = mix(page.paper.xyz, face, inside);
             shine = tint * (1 - dark) * inside * wake;
@@ -473,6 +486,8 @@ enum FloorShaders {
     fragment float4 solid_f(SolidOut in [[stage_in]], bool isFront [[front_facing]], constant Page& page [[buffer(0)]],
                             device const SolidRow* rows [[buffer(2)]], texture2d<float> caustic [[texture(0)]]) {
         SolidRow row = rows[in.k];
+        // A wall that comes up out of the ground is not seen through that.
+        if (row.inner.w < -0.5 && in.place.z < page.mark.y) discard_fragment();
         float3 n = normalize(in.way) * (isFront ? 1 : -1), c = row.colour.xyz;
         float w = max(fwidth(in.on.x), fwidth(in.on.y));
         bool isSeat = in.part > 0.5 && in.part < 1.5;
@@ -511,7 +526,8 @@ enum FloorShaders {
             if (in.part < 0.5 && in.on.z > 0.49 && in.on.z < 0.52) shade = 1 - 0.5 * smoothstep(0.95, 0.7, length(in.on.xy));
             c *= sqrt(shade);
         }
-        return float4(seen(dimmed(page, lit(page, caustic, in.place, n, c * c, row.colour.w > 2.5 ? 0.8 : 1))), 1);
+        float3 e = lit(page, caustic, in.place, n, c * c, row.colour.w > 2.5 ? 0.8 : 1);
+        return float4(seen(dimmed(page, e)), 1);
     }
 
     // MARK: The animals
@@ -636,7 +652,8 @@ enum FloorShaders {
             }
         }
         // Turned back and back again, it has seen the whole room, and is not dark.
-        return c + left * (page.sky.xyz + page.sunColour.xyz * 0.35);
+        // It has seen the dark of it too, where the light is all from above.
+        return c + left * (page.sky.xyz + page.sunColour.xyz * 0.35) * mix(1.0, 0.05, page.mark.w);
     }
     /// What the outside of it takes of the room and the sun.
     static float3 shone(constant Page& page, float3 c, float3 eye, float3 v, float3 n) {
@@ -669,6 +686,11 @@ enum FloorShaders {
             for (int i = 0; i < 3; i++) c[i] = through(page, scene, board, p, n, v, bends[i])[i];
         }
         c = shone(page, c, eye, v, n);
+        if (page.mark.w > 0 && !isFoot) {
+            // The lamp itself, large and soft, on the top of it; and the light that went in there comes out at its edge.
+            float3 lamp = page.sky.xyz + page.sunColour.xyz; float3 r = reflect(eye, turned(page.turn, n));
+            c += lamp * page.mark.w * (smoothstep(0.90, 0.985, dot(r, page.sun.xyz)) * 0.09 + (part > 1.5 ? mix(0.55, 1.5, page.sun.w) : 0.0));
+        }
         if (isFoot) {
             // It is ground to a narrow slope all round.
             float far = length(spot.xy); float3 side = turned(page.turn, float3(spot.xy / max(far, 0.01), 0));

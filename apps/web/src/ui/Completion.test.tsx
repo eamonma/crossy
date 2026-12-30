@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CompletionOverlay } from "./Completion";
 import type { StackMember } from "./primitives";
-import type { AnalysisResponse } from "./completionAttribution";
 
 const members: StackMember[] = [
   {
@@ -20,14 +19,6 @@ const members: StackMember[] = [
     role: "solver",
   },
 ];
-
-const bundle: AnalysisResponse = {
-  owners: { 0: "u-1" },
-  momentum: { durationSeconds: 90, samples: [] },
-  moments: { firstToFall: null, lastSquare: null, turningPoint: null },
-  sequence: [],
-  titles: [],
-};
 
 function overlay(share: boolean, copyShareLink = false): string {
   return renderToStaticMarkup(
@@ -46,16 +37,9 @@ function overlay(share: boolean, copyShareLink = false): string {
       share={
         share
           ? {
-              bundle,
-              members: [{ userId: "u-1", name: "Ada", color: "#3e63dd" }],
-              cols: 2,
-              rows: 2,
-              blocks: [],
-              personalities: [],
-              puzzleTitle: null,
-              puzzleAuthor: null,
-              roomName: "Friday night",
               gameId: "g-1",
+              cardUrl: () =>
+                Promise.resolve("https://crossy.ing/s/abc/card.png?v=2"),
             }
           : undefined
       }

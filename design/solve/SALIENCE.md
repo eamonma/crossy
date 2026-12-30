@@ -164,7 +164,7 @@ call's timing does not change by a frame, and with nothing linked a call looks e
 
 **Y19 The others.**
 
-- _A check vote_ changes nothing here: its card or strip is not part of the board. If it passes, the
+- _A check vote_ changes nothing here: its card, keys or strip are not part of the board. If it passes, the
   reveal and the marks arrive at full strength over a board that is still back.
 - _A rebus entry_ does not change the clue, so the board keeps the state it had. The ring, the
   letters and the lens are at full strength.

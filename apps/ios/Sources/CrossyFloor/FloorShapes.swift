@@ -165,6 +165,104 @@ public enum FloorShapes {
         ) { _, _ in 0 }
     }
 
+    /// How high a mallet is, in its radii, and the one an animal stands on, which has no knob.
+    public static let malletHigh: (knob: Float, stand: Float) = (0.74, 0.31)
+    /// A mallet for air hockey, its radius one: a low round foot, a band all round the top of that, and a knob to hold it
+    /// by. The number is 1 on the band, which has its person's colour.
+    public static func mallet(hasKnob: Bool = true) -> [FloorCorner] {
+        let h = malletHigh.knob
+        let low: [SIMD2<Float>] =
+            [SIMD2(0, 0), SIMD2(0.95, 0), SIMD2(0.95, 0), SIMD2(1, 0.05), SIMD2(1, 0.05), SIMD2(1, 0.24)]
+            + arc(SIMD2(0.93, 0.24), 0.07, from: 0, to: .pi / 2, steps: 5)
+            + [SIMD2(0.93, 0.31), SIMD2(0.74, 0.31), SIMD2(0.74, 0.31)]
+        let stand: [SIMD2<Float>] = [SIMD2(0.7, 0.29), SIMD2(0.62, 0.285), SIMD2(0, 0.285)]
+        let knob: [SIMD2<Float>] =
+            [SIMD2(0.6, 0.25), SIMD2(0.5, 0.25), SIMD2(0.44, 0.3)] + [SIMD2(0.42, h - 0.16)] + arc(SIMD2(0.28, h - 0.14), 0.14, from: 0.05, to: .pi / 2, steps: 6) + [SIMD2(0, h)]
+        return thrown(low + (hasKnob ? knob : stand), around: 72) { high, far in high > 0.305 && high < 0.315 && far > 0.7 ? 1 : 0 }
+    }
+    /// A brass pin at each side of a goal, its radius one. The number is 2, which is brass.
+    public static func post() -> [FloorCorner] {
+        let h: Float = 2.7
+        return thrown(
+            [SIMD2(0, 0), SIMD2(1, 0), SIMD2(1, 0), SIMD2(1, h - 0.7)] + arc(SIMD2(0.3, h - 0.7), 0.7, from: 0, to: .pi / 2, steps: 8)
+                + [SIMD2(0, h)], around: 40
+        ) { _, _ in 2 }
+    }
+
+    /// The low wall round a rink of these half sides, in places: thrown clay with a rolled top, with a gap at each end; or,
+    /// with `gaps`, the two pieces that fill those. It stands on the ground, which is as far under the ice as a slab is
+    /// thick. The number is how far round it is (HockeyFence), which each point's height is told by.
+    public static func rink(
+        half: SIMD2<Float>, corner: Float, mouth: Float, high: Float, thick: Float, gaps: Bool = false
+    ) -> [FloorCorner] {
+        let low = -Self.thick - 0.01
+        let roll = thick * 0.42
+        // Across it, from the ice over the top to the ground outside.
+        let across: [(SIMD2<Float>, SIMD2<Float>)] =
+            [(SIMD2(0, low), SIMD2(-1, 0)), (SIMD2(0, high - roll), SIMD2(-1, 0))]
+            + (1...6).map { k in
+                let a = Float(k) / 6 * .pi / 2
+                return (SIMD2(roll * (1 - cos(a)), high - roll * (1 - sin(a))), SIMD2(-cos(a), sin(a)))
+            }
+            + (0...6).map { k in
+                let a = Float(k) / 6 * .pi / 2
+                return (SIMD2(thick - roll * (1 - sin(a)), high - roll * (1 - cos(a))), SIMD2(sin(a), cos(a)))
+            } + [(SIMD2(thick, low), SIMD2(1, 0))]
+        // Along it, a point of its inside and the way out from there. A gap's wall ends behind a post.
+        let ends = mouth / 2 + 0.055
+        func straight(_ a: SIMD2<Float>, _ b: SIMD2<Float>, _ way: SIMD2<Float>, _ n: Int) -> [(SIMD2<Float>, SIMD2<Float>)] {
+            (0...n).map { (a + (b - a) * Float($0) / Float(n), way) }
+        }
+        func round(_ middle: SIMD2<Float>, from: Float) -> [(SIMD2<Float>, SIMD2<Float>)] {
+            (0...20).map { k in
+                let a = from - Float(k) / 20 * .pi / 2
+                let way = SIMD2(cos(a), sin(a))
+                return (middle + way * corner, way)
+            }
+        }
+        var lines: [[(SIMD2<Float>, SIMD2<Float>)]] = []
+        if gaps {
+            for y: Float in [1, -1] { lines.append(straight(SIMD2(-ends * y, half.y * y), SIMD2(ends * y, half.y * y), SIMD2(0, y), 16)) }
+        } else {
+            let c = half - corner
+            let right =
+                straight(SIMD2(ends, half.y), SIMD2(c.x, half.y), SIMD2(0, 1), 8) + round(c, from: .pi / 2)
+                + straight(SIMD2(half.x, c.y), SIMD2(half.x, -c.y), SIMD2(1, 0), 30) + round(SIMD2(c.x, -c.y), from: 0)
+                + straight(SIMD2(c.x, -half.y), SIMD2(ends, -half.y), SIMD2(0, -1), 8)
+            lines = [right, right.map { (SIMD2(-$0.0.x, $0.0.y), SIMD2(-$0.1.x, $0.1.y)) }]
+        }
+        var out: [FloorCorner] = []
+        /// Its corners the way round that has it seen from outside, on either side of the rink.
+        func face(_ three: [FloorCorner]) {
+            let way = simd_cross(three[1].place - three[0].place, three[2].place - three[0].place)
+            out += simd_dot(way, three[0].way + three[1].way + three[2].way) < 0 ? [three[0], three[2], three[1]] : three
+        }
+        for along in lines {
+            func at(_ i: Int, _ j: Int) -> FloorCorner {
+                let ((on, way), (off, facing)) = (along[i], across[j])
+                let (p, n) = (on + way * off.x, way * facing.x)
+                return FloorCorner(
+                    place: SIMD3(p.x, p.y, off.y), way: SIMD3(n.x, n.y, facing.y),
+                    part: HockeyFence.around(SIMD2(on.x, -on.y), half: half))
+            }
+            for i in along.indices.dropLast() {
+                for j in across.indices.dropLast() {
+                    face([at(i, j), at(i, j + 1), at(i + 1, j + 1)])
+                    face([at(i, j), at(i + 1, j + 1), at(i + 1, j)])
+                }
+            }
+            guard !gaps else { continue }
+            // Its ends, each beside a post.
+            for i in [0, along.count - 1] {
+                let way = SIMD3<Float>(along[i].0.x > 0 ? -1 : 1, 0, 0)
+                for j in 1..<across.count - 1 {
+                    face([0, j, j + 1].map { FloorCorner(place: at(i, $0).place, way: way, part: at(i, 0).part) })
+                }
+            }
+        }
+        return out
+    }
+
     /// The crystal, its shoulder a little rounded. The number is 1 on its foot and 2 on its shoulder.
     public static func crystal() -> [FloorCorner] {
         let ball = crystalBall

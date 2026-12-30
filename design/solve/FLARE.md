@@ -127,7 +127,7 @@ sender with no known name shows as `common.someone`. A sender who disconnects wh
 flare shows does not clear it.
 
 **F16 Nothing queues.** A flare that arrives while the board is not on screen (a sheet, the clue
-list, a blocking vote card over the board) shows nothing and is not kept for later. A flare is
+list, on Android a blocking vote card over the board) shows nothing and is not kept for later. A flare is
 never in a snapshot, so a screen that connects or reconnects mid-flare never sees it. Both are
 accepted.
 

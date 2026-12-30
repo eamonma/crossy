@@ -14,7 +14,7 @@ import type { StackMember } from "./primitives";
 import { celebrationPalette, completionCells } from "./completionStats";
 import { ShareCardButton } from "../share/ShareCardButton";
 import { CopyButton } from "./CopyButton";
-import type { ShareCardInput } from "../share/shareCardData";
+import type { ShareCardInput } from "../share/sendCard";
 
 /** How long the drift lasts, spawn stagger included. Long enough to feel like weather,
  * short enough that the card is the thing you are left with. */
@@ -175,7 +175,7 @@ export function CompletionOverlay({
   members: readonly StackMember[];
   selfId: string | null;
   shareUrl: string | null;
-  /** The mosaic share card's input, present only once the analysis bundle is ready
+  /** The share card's input, present only once the analysis bundle is ready
    * (useGameAnalysis "ready"); absent hides the Share card action entirely. */
   share?: ShareCardInput | undefined;
   /** Mint (or return) the public share link and resolve to its URL to copy (POST
