@@ -61,9 +61,9 @@ The web draws it twice:
 - header: `AsleepMark` in `apps/web/src/ui/primitives.tsx`, inside `Logo`,
   switching on the app theme. `generate.py` fails if its numbers or fills drift.
 
-The post-game share image (the completion card, `packages/share-card/src/brand.ts`)
-draws the asleep lockup too, copied from `asleep/lockup-*.svg`, light and dark by the
-card's ground; `generate.py` fails if its numbers or fills drift.
+The picture of a solved puzzle has the asleep lockup on its record's label
+(`apps/api/src/share/record/draw.ts`), from `packages/share-card/src/brand.ts`, copied from
+`asleep/lockup-*.svg`; `generate.py` fails if its numbers or fills drift.
 
 The browser extension draws the asleep lockup in its popup and options pages
 (`apps/extension/public/*.html`) and the bare mark in the button it adds to a

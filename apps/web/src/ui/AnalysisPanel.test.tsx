@@ -299,20 +299,8 @@ describe("the Time stat's sittings context (D29: count is context at 2+, never a
 
 describe("the header's Share card action (SHARE.md wave S1: only against a ready bundle)", () => {
   const share = {
-    bundle,
-    members: members.map((m) => ({
-      userId: m.userId,
-      name: m.name,
-      color: m.color,
-    })),
-    cols: 2,
-    rows: 2,
-    blocks: [],
-    personalities: [],
-    puzzleTitle: null,
-    puzzleAuthor: null,
-    roomName: null,
     gameId: "g-1",
+    cardUrl: () => Promise.resolve("https://crossy.ing/s/abc/card.png?v=2"),
   };
 
   it("renders the Share card button in the header when the caller wires share", () => {

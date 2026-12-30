@@ -39,7 +39,7 @@ import { MomentumRibbon } from "./MomentumRibbon";
 import { useTheme } from "./useTheme";
 import { Button } from "@/components/ui/button";
 import { ShareCardButton } from "../share/ShareCardButton";
-import type { ShareCardInput } from "../share/shareCardData";
+import type { ShareCardInput } from "../share/sendCard";
 import { CopyButton } from "./CopyButton";
 
 /** The replay transport wired into the panel: the shared clock's current head, whether it is
@@ -132,7 +132,7 @@ export function AnalysisPanel({
   /** The legend's isolation wiring, shared across every copy of the panel. Absent (a caller with
    * no mosaic to drive) leaves the legend as plain rows. */
   isolation?: IsolationControl | undefined;
-  /** The mosaic share card's input. The panel only ever renders with a ready bundle, so a caller
+  /** The share card's input. The panel only ever renders with a ready bundle, so a caller
    * that wants the header's Share card action passes this alongside; absent hides it. */
   share?: ShareCardInput | undefined;
   /** Mint (or return) the public share link and resolve to its URL to copy (POST /games/{id}/share).

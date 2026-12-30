@@ -61,6 +61,7 @@ import { gameAnalysis } from "../archive/analysis";
 import { gameKeystrokes, respondKeystrokes } from "../archive/keystrokes";
 import { gamePicks } from "../archive/picks";
 import type { PicksView } from "../archive/picks";
+import { cardUrlOf } from "../share/drawing";
 import { mintShareToken } from "../share/token";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1181,7 +1182,7 @@ export function gameRoutes(
         ? `https://${deps.inviteHost}`
         : new URL(c.req.url).origin;
     const shareUrl = `${origin}/s/${token}`;
-    return c.json({ shareUrl, token });
+    return c.json({ shareUrl, token, cardUrl: cardUrlOf(shareUrl) });
   });
 
   // POST /games/{id}/role: self-upgrade spectator to solver (PROTOCOL.md §12, DESIGN.md §8).
