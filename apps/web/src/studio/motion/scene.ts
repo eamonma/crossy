@@ -71,6 +71,8 @@ export class Scene {
   private readonly crossTo: Float32Array;
   private later: { at: number; run: () => void }[] = [];
   private readonly blackTo: Float32Array;
+  /** Black squares that were there all along. Nothing that is tried changes them. */
+  private readonly standing = new Set<number>();
   private readonly wanted: Uint8Array;
   private waiting: Waiting[] = [];
 
@@ -177,6 +179,7 @@ export class Scene {
   /** `strength`: less than one for a black square only being tried. */
   blacken(squares: readonly number[], strength: number, falls: boolean): void {
     for (const q of squares) {
+      if (this.standing.has(q)) continue;
       this.blackTo[q] = strength;
       if (falls) this.drop[q] = 1;
     }
@@ -186,10 +189,14 @@ export class Scene {
   }
   clearBlack(): void {
     this.blackTo.fill(0);
+    this.setBlack(this.standing);
   }
   /** Black squares that were there all along. */
   setBlack(squares: Iterable<number>): void {
-    for (const q of squares) this.black[q] = this.blackTo[q] = 1;
+    for (const q of squares) {
+      this.black[q] = this.blackTo[q] = 1;
+      this.standing.add(q);
+    }
   }
 
   /** The theme entries, held above the grid, a line each, before any has a place. */

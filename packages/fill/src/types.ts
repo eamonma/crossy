@@ -152,7 +152,10 @@ export interface BuildRequest {
   requestId: string;
   /** Squares a side. */
   size: number;
-  /** Letters of the entries that must be in the grid. */
+  /** The grid as it stands, a string a row: a letter or "#" is fixed, and "." may become either. Left
+   * out: nothing is fixed. The two squares that end a fixed word are fixed only when they are "#". */
+  pattern?: readonly string[];
+  /** Letters of the entries that must be in the grid and are not in `pattern` yet. */
   themeEntries: readonly string[];
   symmetry: Symmetry;
   /** Symmetries to look at when this one won't hold the theme entries, the first choice first. Left
@@ -165,7 +168,7 @@ export interface BuildRequest {
   crude?: boolean;
   ownWords: number;
   /** The most black squares allowed. By default three squares in ten, or two in ten when the grid is
-   * more than 11 a side. */
+   * more than 11 a side. The fixed squares may have more: then as many as they need. */
   maxBlackSquares?: number;
 }
 
@@ -188,8 +191,8 @@ export interface BuildResult extends BuildCounts {
   requestId: string;
   /** The one asked for. */
   symmetry: Symmetry;
-  /** "cannotBeFilled": every arrangement and pattern with this symmetry and within the black square
-   * limit was tried. */
+  /** "cannotBeFilled": every arrangement and pattern with this symmetry, round the fixed squares and
+   * within the black square limit, was tried. */
   ending: "filled" | "cannotBeFilled" | "ranOutOfTime" | "stopped";
   /** The finished grid's rows, when filled. */
   pattern: readonly string[] | null;
@@ -198,6 +201,11 @@ export interface BuildResult extends BuildCounts {
   /** When there is no grid, and the theme entries were the trouble: another symmetry of those asked
    * about, in which they have places and a complete pattern round them. */
   fitsWith?: Symmetry;
+  /** How many squares were fixed. Left out: none. */
+  fixed?: number;
+  /** When there is no grid: fixed squares that are known to have none in this symmetry, with no theme
+   * entry to place. The black squares by themselves, or all of the fixed squares together. */
+  blockedBy?: "blackSquares" | "fixedSquares";
   ms: number;
   trace?: BuildTraceChunk;
 }

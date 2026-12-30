@@ -85,10 +85,14 @@ function resting(run: Run, state: TraceState): Picture {
     letters,
     heat,
     black: made?.end.black ?? new Uint8Array(squares),
-    theme:
-      made?.end.places.flatMap((place, i) =>
-        place === null ? [] : made.squaresOf(i, place),
-      ) ?? [],
+    theme: made
+      ? [
+          ...run.theme,
+          ...made.end.places.flatMap((place, i) =>
+            place === null ? [] : made.squaresOf(i, place),
+          ),
+        ]
+      : [],
     numbered: true,
     hand: [],
     written: false,
@@ -218,7 +222,7 @@ function pictureOfBuild(
   const build = run.build!;
   const squares = run.shape.cols * run.shape.rows;
   const letters = new Uint8Array(squares);
-  const theme: number[] = [];
+  const theme: number[] = [...run.theme];
   after.places.forEach((place, i) => {
     if (place === null) return;
     build.squaresOf(i, place).forEach((q, k) => {
