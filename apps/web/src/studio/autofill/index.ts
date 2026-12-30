@@ -2,6 +2,7 @@
 export { createAutofillSession } from "./session";
 export type { AutofillDeps, OwnedAutofillSession } from "./session";
 export { createSearchedPuzzles } from "./searched";
+export { suggestedIn } from "./request";
 export { useAutofill } from "./useAutofill";
 export {
   entryAt,

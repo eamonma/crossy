@@ -50,6 +50,7 @@ import { entryName, words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
 import { readClues, writeClue } from "../clues/view";
 import { boardMarks } from "./boardMarks";
+import { watchDepartures } from "./departures";
 import { withVersions } from "../versions/WithVersions";
 import { SLOTS } from "./slots";
 import { firstStep, stepsLeft } from "./steps";
@@ -173,6 +174,12 @@ export function Editor({
   const typing = useTyping(main, phone);
   const notices = useNotices();
   const { say: notify } = notices;
+  const [departures] = useState(() =>
+    watchDepartures(store, {
+      undo: () => followed(store.history().undo.at(-1), store.undo),
+      say: notify,
+    }),
+  );
   const [dialog, setDialog] = useState<
     "layouts" | "settings" | "autofill" | "shortcuts" | null
   >(null);
@@ -254,6 +261,7 @@ export function Editor({
         const before = store.read();
         store.run(command, options);
         if (!before.editable) return;
+        departures(before.view);
         // Whoever asked, a lock that kept it out is said.
         const refused = refusal(before, store.read(), command);
         if (refused === null) return;
@@ -266,7 +274,7 @@ export function Editor({
       undo: timeline.undo,
       redo: timeline.redo,
     }),
-    [store, timeline, notify],
+    [store, timeline, notify, departures],
   );
   const canUndo = useStudio(store, () => timeline.canUndo());
   const canRedo = useStudio(store, () => timeline.canRedo());

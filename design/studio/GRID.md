@@ -290,7 +290,7 @@ Four levels. Each imports only the ones above it in this list.
     <Tint squares={squares} paint="var(--cell-area)" />
     <Tint squares={marks.errors} paint="var(--cell-error)" />
     <CursorSquare square={cursor} paint="var(--cell-current)" />
-    <Blocks pattern={pattern} />
+    <BlackSquares pattern={pattern} suggested={slices.suggestedBlocks} />
     <SymmetryPreview slices={slices} tool={tool} stroke={input.stroke} />
     <Rules pattern={pattern} />
     <Bars pattern={pattern} />
@@ -737,6 +737,12 @@ one canvas costs less than hundreds of nodes. It lies over the SVG in the grid's
 screen reader. When it is done the same letters are in the document and it fades from over them.
 The board does not render while it plays. On a 21 by 21 with the processor slowed four times it
 holds 57 to 60 frames a second in headless Chromium.
+
+Squares that were there before stand still throughout. A black square that the search tries is drawn as
+the board draws a suggested one (`board/BlackSquares.tsx`), and so are its letters once they are in, so
+little changes when the drawing fades. A replay does the same, but a word being looked at is in ink. The
+list of puzzles, copied text and a published puzzle leave the standing out: they say what is in the grid,
+not whose it is.
 
 It draws only what is in the filler's trace. While a search runs it shows arrangements the search
 has been through, one at a time, and says how many there were; when it ends, the black squares that

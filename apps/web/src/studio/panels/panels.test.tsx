@@ -182,7 +182,7 @@ describe("Theme entries", () => {
       rows: ["CAT", "...", "..."],
       options: { themeEntries: ["cat"], symmetry: "none" },
     });
-    expect(panel.text()).toContain("Keeps your letters and theme entries.");
+    expect(panel.text()).toContain("Keeps your letters and black squares.");
     await panel.until(
       () => panel.button("Build another grid")?.disabled === false,
     );

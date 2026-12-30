@@ -74,11 +74,11 @@ export function gridRequest(
 /** An autofill: what the maker put in stands, and suggestions are free, all of them or those among some
  * squares. */
 export const autofillRequest = (
-  document: StudioDocument,
+  { document, view }: Pick<StudioState, "document" | "view">,
   among: readonly number[] | undefined,
   rules: WordRules,
 ): Asked => ({
-  ...standingGrid(document, among && { among }),
+  ...standingGrid(document, { among: [...suggestedIn({ view }, among)] }),
   ...wordsOf(document.autofill, rules),
 });
 
@@ -97,15 +97,18 @@ export const listsOf = ({
 }: StudioDocument["autofill"]): FillRequest["wordLists"] =>
   wordLists.length > 0 ? wordLists : DEFAULT_LISTS;
 
-/** Suggested squares, all of them or those among some: letters autofill may replace. */
+/** Suggested squares, all of them or those among some: letters autofill may replace. Not those of a theme
+ * entry that a build found a place for, since an autofill would lose it and has no way to put it back. */
 export function suggestedIn(
   { view }: Pick<StudioState, "view">,
   squares?: readonly number[],
 ): ReadonlySet<number> {
-  const { suggested } = view.slices;
-  return squares === undefined
-    ? suggested
-    : new Set(squares.filter((square) => suggested.has(square)));
+  const { suggested, themeSquares } = view.slices;
+  return new Set(
+    (squares ?? [...suggested]).filter(
+      (square) => suggested.has(square) && !themeSquares.has(square),
+    ),
+  );
 }
 
 export const themeEntriesOf = ({ answers }: StudioDocument): string[] =>
@@ -128,8 +131,8 @@ export function cannotBuild(document: StudioDocument): CannotBuild | null {
       (square.kind === "open" && !square.barRight && !square.barBelow),
   );
   if (!plain) return "shape";
-  const letters = [...ownLetters(document).values()];
-  if (!letters.every((value) => /^[A-Z]$/.test(value))) return "letters";
+  const { pattern, rebus } = standingGrid(document, { blocks: true });
+  if (rebus.length > 0 || /[0-9]/.test(pattern.join(""))) return "letters";
   const fits = requiredThemeEntries(document).every(
     (letters) => /^[A-Z]{3,}$/.test(letters) && letters.length <= cols,
   );
@@ -147,81 +150,61 @@ const OFFERED: readonly Symmetry[] = [
   "none",
 ];
 
-/** By square: the letters that stay whatever autofill does. Suggestions are the ones that need not. */
-export const ownLetters = ({
-  grid,
-}: StudioDocument): ReadonlyMap<number, string> =>
-  new Map(
-    grid.squares.flatMap((square, i) =>
-      square.kind === "open" && square.fill !== undefined && !square.suggested
-        ? [[i, fromFill(square.fill)] as const]
-        : [],
-    ),
-  );
-
-interface Written {
-  readonly letters: string;
-  /** The square before it and the one after it, where the grid has them. */
-  readonly ends: readonly number[];
-}
-
-/** Theme entries that are in the grid: their letters in a row, with none beside them. A black square
- * may not have closed them yet, and then the grid that is built does. */
-function themeEntriesInGrid(document: StudioDocument): Written[] {
+/**
+ * Theme entries that stand in a grid: their letters in a row, with none beside them. One that was typed
+ * where nothing closes it yet would only be the start of some longer word to the filler, so its ends
+ * are written in too, with their partners. Like any black square a build puts in they are suggestions,
+ * and the word holds them.
+ */
+function closed(
+  document: StudioDocument,
+  pattern: readonly string[],
+): { squares: string[]; standing: ReadonlySet<string> } {
   const { rows, cols } = document.grid;
-  const own = ownLetters(document);
+  const squares = [...pattern.join("")];
   const theme = new Set(themeEntriesOf(document));
-  const out: Written[] = [];
-  const look = (length: number, at: (i: number) => number): void => {
-    for (let from = 0; from < length; from += 1) {
-      let to = from;
-      let letters = "";
-      for (; to < length && own.has(at(to)); to += 1)
-        letters += own.get(at(to))!;
-      if (theme.has(letters))
-        out.push({
-          letters,
-          ends: [from - 1, to].filter((i) => i >= 0 && i < length).map(at),
-        });
-      from = to;
+  const standing = new Set<string>();
+  const ends: number[] = [];
+  const look = (line: readonly number[]): void => {
+    const text = line.map((q) => (squares[q] === "#" ? "." : squares[q]));
+    for (const { 0: word, index } of text.join("").matchAll(/[^.]+/g)) {
+      if (!theme.has(word)) continue;
+      standing.add(word);
+      for (const q of [line[index - 1], line[index + word.length]])
+        if (q !== undefined) ends.push(q);
     }
   };
-  for (let r = 0; r < rows; r += 1) look(cols, (c) => r * cols + c);
-  for (let c = 0; c < cols; c += 1) look(rows, (r) => r * cols + c);
-  return out;
+  const across = squares.map((_, q) => q);
+  for (let r = 0; r < rows; r += 1)
+    look(across.slice(r * cols, (r + 1) * cols));
+  for (let c = 0; c < cols; c += 1) look(across.filter((q) => q % cols === c));
+  for (const end of ends)
+    for (const q of [
+      end,
+      ...partnersOf(document.grid, document.rules.symmetry, end),
+    ])
+      if (squares[q] === ".") squares[q] = "#";
+  return { squares, standing };
 }
 
-/**
- * The black squares that stay when a grid is built: those that end a theme entry, and their partners.
- * The document can't tell a black square the maker drew from one autofill put in, so every other one
- * may be moved. Once it can, this is the one place to say which stay.
- */
-const blackSquaresThatStay = (
-  { grid, rules }: StudioDocument,
-  inGrid: readonly Written[],
-): ReadonlySet<number> =>
-  new Set(
-    inGrid
-      .flatMap(({ ends }) => ends)
-      .flatMap((q) => [q, ...partnersOf(grid, rules.symmetry, q)]),
-  );
-
+/** A whole grid: what stands in this one stays, and everything else is free. A black square would wipe
+ * the circle or the shade off a square, so those stay open. */
 export function buildRequest(
   document: StudioDocument,
   words: WordRules = EVERY_WORD,
 ): Omit<BuildAroundRequest, "requestId" | "budgetMs" | "seed"> {
   const { autofill, grid, rules } = document;
-  const own = ownLetters(document);
-  const inGrid = themeEntriesInGrid(document);
-  const black = blackSquaresThatStay(document, inGrid);
-  const drawn = grid.squares.map(
-    (_, q) => own.get(q) ?? (black.has(q) ? "#" : "."),
-  );
+  const stands = standingGrid(document, { blocks: true });
+  const { squares, standing } = closed(document, stands.pattern);
   return {
     size: grid.rows,
-    pattern: rowsOf(drawn, grid.cols),
+    ...stands,
+    pattern: rowsOf(squares, grid.cols),
+    open: grid.squares.flatMap((square, q) =>
+      square.kind === "open" && (square.circle || square.shade) ? [q] : [],
+    ),
     themeEntries: requiredThemeEntries(document).filter(
-      (letters) => !inGrid.some((entry) => entry.letters === letters),
+      (letters) => !standing.has(letters),
     ),
     symmetry: rules.symmetry,
     otherSymmetries: OFFERED.filter((s) => s !== rules.symmetry),

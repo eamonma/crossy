@@ -615,8 +615,8 @@ describe("a build", () => {
     ms: 5,
   };
 
-  test("fills every free square in one step, and the theme entries are the maker's own", async () => {
-    const it = setUp([".#.", "...", "..I"], themed);
+  test("puts everything in as suggestions in one step, the theme entries it placed too", async () => {
+    const it = setUp(["...", "...", "..I"], themed);
     it.session.build();
     expect(it.builds[0]).toMatchObject({
       size: 3,
@@ -626,9 +626,10 @@ describe("a build", () => {
     await it.line().say(built);
     expect(it.grid()).toEqual(["ABC", "D#F", "GHI"]);
     const { slices } = it.studio.read().view;
-    expect([...slices.suggested]).toEqual([3, 5, 6, 7]);
+    expect([...slices.suggested]).toEqual([0, 1, 2, 3, 5, 6, 7]);
+    expect([...slices.suggestedBlocks]).toEqual([4]);
     it.studio.undo();
-    expect(it.grid()).toEqual([".#.", "...", "..I"]);
+    expect(it.grid()).toEqual(["...", "...", "..I"]);
   });
 
   test("leaves what the maker put in as it was: locks, and what is on record of it", async () => {
@@ -650,12 +651,19 @@ describe("a build", () => {
     expect([...it.ended().letters.keys()]).toEqual([3, 5, 6, 7]);
   });
 
-  test("a second one keeps the theme entries, and replaces what nobody has accepted", async () => {
+  test("a second one starts from what the maker has accepted since", async () => {
     const it = setUp(["...", "...", "..."], themed);
     it.session.build();
     await it.line().say(built);
     it.session.build();
     expect(it.builds[1]).toMatchObject({
+      pattern: ["...", "...", "..."],
+      themeEntries: ["ABC"],
+    });
+    it.session.stop();
+    it.studio.run({ type: "accept", squares: [0, 1, 2] });
+    it.session.build();
+    expect(it.builds[2]).toMatchObject({
       pattern: ["ABC", "...", "..."],
       themeEntries: [],
     });
@@ -663,6 +671,16 @@ describe("a build", () => {
       .line()
       .say({ ...built, pattern: ["ABC", "XYZ", "#UV"], places: [] });
     expect(it.grid()).toEqual(["ABC", "XYZ", "#UV"]);
+  });
+
+  test("leaves its theme entries where they are for an autofill after it", async () => {
+    const it = setUp(["...", "...", "..."], themed);
+    it.session.build();
+    await it.line().say(built);
+    it.session.start();
+    expect(it.fills[0]!.pattern).toEqual(["ABC", ".#.", "..."]);
+    await it.line().say(result({ squares: letters(["...", "X.Y", "ZUV"]) }));
+    expect(it.grid()).toEqual(["ABC", "X#Y", "ZUV"]);
   });
 
   test("that finds no grid changes nothing", async () => {

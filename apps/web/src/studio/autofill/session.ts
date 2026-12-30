@@ -515,7 +515,7 @@ export function createAutofillSession({
     const id = newId("run");
     const seed = newSeed();
     const asked: FillRequest = {
-      ...autofillRequest(state.document, squares, rules()),
+      ...autofillRequest(state, squares, rules()),
       requestId: id,
     };
     const mine = begin("fill", id, seed, asked, squares);

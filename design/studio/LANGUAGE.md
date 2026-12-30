@@ -95,9 +95,9 @@ symmetry across the other diagonal, or no symmetry. The choices themselves are s
 Left and right. When Build a grid finds none, say which symmetry it had and name one that works, if
 one was found: "No grid of this size with quarter-turn symmetry can hold these theme entries. These
 theme entries fit with left-right symmetry." Do not say rotational, mirror, bilateral or vertical.
-When letters in the grid had to stay, say so, and leave clearing them to the maker: "No grid with
-half-turn symmetry was found that keeps the letters in this grid. Clear a theme entry or other letters,
-then build again."
+When something in the grid had to stay, say so, and leave clearing it to the maker: "No grid with
+half-turn symmetry can keep what you put in this grid. Clear some letters or remove a black square, then
+build again."
 
 Leave these to help pages, or do not use them: cheater square, dupe, unch, themer, crosswordese,
 light, themeless, viable. Say "black square", "repeated word", "unchecked square", "theme entry".
@@ -142,6 +142,10 @@ all". Keys are in Keyboard shortcuts and beside their commands, so no line in th
 **Gray is the Studio's. Black is yours.** It holds for letters and for black squares alike. The Studio
 fills empty squares and changes gray ones, and only you change what is yours. A gray black square that
 closes a word of yours is shown as yours for as long as the word stands.
+
+A suggested black square is drawn smaller than its square, like a tile nobody has pressed home, and grows
+into it when it becomes yours. By day it is gray as well. By night a gray square would be the brightest
+thing in the grid, so there its size alone says it, and on screen we say **suggestion**, not gray.
 
 In code a black square like that is held. The word is for the code: on screen say what closes what, as
 in "This black square closes 17 Across".

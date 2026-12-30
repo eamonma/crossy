@@ -26,9 +26,9 @@ export interface Differences {
   readonly size: boolean;
 }
 
-/** A square as it is drawn. */
-function face(square: Square | undefined): string {
-  if (square?.kind !== "open") return square?.kind ?? "none";
+/** A square as it is drawn. `gray`: a black square that is a suggestion. */
+function face(square: Square | undefined, gray: boolean): string {
+  if (square?.kind !== "open") return gray ? "gray" : (square?.kind ?? "none");
   return JSON.stringify([
     square.fill === undefined ? null : fromFill(square.fill),
     square.suggested === true,
@@ -45,17 +45,16 @@ export function differences(
   puzzle: StudioDocument,
 ): Differences {
   const [then, now] = [version.grid, puzzle.grid];
+  const [viewThen, viewNow] = [derive(version), derive(puzzle)];
   const squares = new Set<number>();
   then.squares.forEach((square, i) => {
     const [row, col] = [Math.floor(i / then.cols), i % then.cols];
-    const other =
-      row < now.rows && col < now.cols
-        ? now.squares[row * now.cols + col]
-        : undefined;
-    if (face(square) !== face(other)) squares.add(i);
+    const at = row < now.rows && col < now.cols ? row * now.cols + col : -1;
+    const was = face(square, viewThen.slices.suggestedBlocks.has(i));
+    const is = face(now.squares[at], viewNow.slices.suggestedBlocks.has(at));
+    if (was !== is) squares.add(i);
   });
 
-  const [viewThen, viewNow] = [derive(version), derive(puzzle)];
   const clueOf = (
     document: StudioDocument,
     { slices }: typeof viewThen,

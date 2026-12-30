@@ -95,38 +95,34 @@ export function fixText(
   })}`;
 }
 
-/** No grid was found, and the grid had letters or black squares that had to stay. */
-function aroundText(result: BuildResult): string {
-  const { build } = copy;
-  const { blockedBy, ending, fitsWith } = result;
-  const symmetry =
-    result.symmetry === "none" ? null : copy.symmetryName[result.symmetry];
-  if (ending === "ranOutOfTime" && fitsWith === undefined)
-    return build.around.ranOutOfTime;
+/** No grid was found, and there was something in the grid that had to stay. */
+function aroundText({
+  blockedBy,
+  ending,
+  fitsWith,
+  symmetry,
+}: BuildResult): string {
+  const { build, symmetryName } = copy;
+  const { around } = build;
+  const other =
+    fitsWith && around.fitWith({ symmetry: symmetryName[fitsWith] });
+  if (ending === "ranOutOfTime")
+    return other === undefined
+      ? around.ranOutOfTime
+      : `${build.notFoundWithSymmetry({ symmetry: symmetryName[symmetry] })} ${other}`;
   const [named, plain, next] =
     blockedBy === "blackSquares"
       ? [
-          build.around.blackSquaresWithSymmetry,
-          build.around.blackSquares,
-          build.around.changeBlackSquares,
+          around.blackSquaresWithSymmetry,
+          around.blackSquares,
+          around.removeBlackSquare,
         ]
       : blockedBy === "fixedSquares"
-        ? [
-            build.around.lettersWithSymmetry,
-            build.around.letters,
-            build.around.clearLetters,
-          ]
-        : [
-            build.around.entriesWithSymmetry,
-            build.around.entries,
-            build.around.changeEntries,
-          ];
-  return [
-    symmetry === null ? plain : named({ symmetry }),
-    fitsWith === undefined
-      ? next
-      : build.around.fitWith({ symmetry: copy.symmetryName[fitsWith] }),
-  ].join(" ");
+        ? [around.standsWithSymmetry, around.stands, around.clearSome]
+        : [around.entriesWithSymmetry, around.entries, around.removeEntry];
+  const says =
+    symmetry === "none" ? plain : named({ symmetry: symmetryName[symmetry] });
+  return `${says} ${other ?? next}`;
 }
 
 /** How building around theme entries ended. A symmetry that will not hold them is named, and one

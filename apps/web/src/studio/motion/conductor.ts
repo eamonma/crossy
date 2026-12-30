@@ -9,6 +9,7 @@ import type {
   RunState,
   StudioStore,
 } from "../contracts";
+import { suggestedIn } from "../autofill/request";
 import { FirstSearch } from "./firstSearch";
 import type { Stage } from "./firstSearch";
 import { Following } from "./following";
@@ -116,13 +117,13 @@ export function createConductor(deps: ConductorDeps): Conductor {
   };
 
   const ownLetters = (run: Working): ReadonlyMap<number, string> => {
-    const { letters, suggested } = studio.read().view.slices;
-    const area = run.squares === null ? null : new Set(run.squares);
-    return new Map(
-      [...letters].filter(
-        ([q]) => !suggested.has(q) || (area !== null && !area.has(q)),
-      ),
-    );
+    const state = studio.read();
+    const { letters, suggested } = state.view.slices;
+    const free =
+      run.kind === "build"
+        ? suggested
+        : suggestedIn(state, run.squares ?? undefined);
+    return new Map([...letters].filter(([q]) => !free.has(q)));
   };
 
   const first = (run: Working): Showing => {

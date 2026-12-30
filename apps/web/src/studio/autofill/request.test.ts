@@ -71,10 +71,28 @@ describe("what stays when a grid is built", () => {
     ]);
   });
 
-  it("is not a black square that ends no theme entry: nobody can tell who put it there", () => {
-    expect(
-      asked(["CAT#.", ".....", "#....", ".....", "....#"], ["cat"]).pattern,
-    ).toEqual(["CAT#.", ".....", ".....", ".....", "....."]);
+  it("is every black square of the maker's, and no other", () => {
+    const document = apply(
+      drawn(["CAT..", ".....", "#....", ".....", "....."], {
+        themeEntries: ["cat"],
+      }),
+      { type: "suggest", squares: [], values: [], blocks: [3, 9, 12] },
+    );
+    // The one after CAT closes a word of the maker's.
+    expect(buildRequest(document).pattern).toEqual([
+      "CAT#.",
+      ".....",
+      "#....",
+      ".....",
+      ".....",
+    ]);
+  });
+
+  it("is a square with a circle or a shade, which has to stay open", () => {
+    let document = drawn([".....", ".....", ".....", ".....", "....."]);
+    document = apply(document, { type: "setCircle", squares: [6], on: true });
+    document = apply(document, { type: "setShade", squares: [7], shade: "a" });
+    expect(buildRequest(document).open).toEqual([6, 7]);
   });
 
   it("closes a theme entry written where nothing ends it yet", () => {
@@ -127,7 +145,7 @@ describe("what stays when a grid is built", () => {
       "CAT",
     );
     expect(buildRequest(document)).toMatchObject({
-      pattern: [".....", ".....", ".....", ".....", "....."],
+      pattern: ["...#.", ".....", ".....", ".....", "....."],
       themeEntries: ["CAT"],
     });
   });

@@ -47,7 +47,7 @@ export function placeFill(
 export interface BuiltGrid {
   blocks: ReadonlySet<number>;
   letters: FilledSquares;
-  /** Squares of theme entries it found places for: the maker's own letters, not suggestions. */
+  /** Squares of theme entries it found places for. */
   theme: ReadonlySet<number>;
 }
 
@@ -102,31 +102,21 @@ export function madeRequest(
   };
 }
 
-/** A built grid. It is only put where the maker has nothing: neither `fill` nor `suggest`
- * changes a letter that is there and is the same, and no black square of it is on one. */
-export function placeGrid(
+/** A built grid, all of it as suggestions: the Studio chose the places of the theme entries too. It
+ * comes in with the last one's suggestions out first, and can change nothing else (`suggest`). */
+export const placeGrid = (
   { view }: Pick<StudioState, "view">,
-  { blocks, letters, theme }: BuiltGrid,
+  { blocks, letters }: BuiltGrid,
   run: AutofillRun,
-): Command[] {
-  const { pattern } = view.slices;
-  return [
-    {
-      type: "removeBlock",
-      squares: [...pattern.blocks].filter((square) => !blocks.has(square)),
-    },
-    {
-      type: "addBlock",
-      squares: [...blocks].filter((square) => !pattern.blocks.has(square)),
-    },
-    { type: "fill", ...split(letters.filter(([square]) => theme.has(square))) },
-    {
-      type: "suggest",
-      ...split(letters.filter(([square]) => !theme.has(square))),
-      run,
-    },
-  ];
-}
+): Command[] => [
+  {
+    type: "suggest",
+    ...split(letters),
+    blocks: [...blocks],
+    replacing: [...view.slices.suggested, ...view.slices.suggestedBlocks],
+    run,
+  },
+];
 
 export function fixCommand(fix: Fix): Command {
   switch (fix.change) {

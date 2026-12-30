@@ -502,6 +502,33 @@ describe("autofill", () => {
     b.run("fill.acceptAll");
     expect(b.studio.read().view.slices.suggested.size).toBe(0);
   });
+
+  it("takes gray black squares along: all of them, an area's, or one", () => {
+    const b = bench(["....", "....", "...."], area(0, 1, 2, 3));
+    b.studio.run({ type: "suggest", squares: [], values: [], blocks: [3, 11] });
+    suggest(b.studio, [0, 1], "AB");
+    const gray = () => [...b.studio.read().view.slices.suggestedBlocks];
+    expect(gray()).toEqual([3, 11]);
+    b.run("fill.clearAll");
+    expect(b.grid()).toEqual(["....", "....", "...."]);
+    b.studio.undo();
+
+    expect(b.loses("fill.clearAreaSuggestions")).toEqual([0, 1, 3]);
+    b.run("fill.clearAreaSuggestions");
+    expect(b.grid()).toEqual(["....", "....", "...#"]);
+    b.studio.undo();
+    b.run("fill.acceptArea");
+    expect(gray()).toEqual([11]);
+    expect(b.studio.read().view.slices.suggested.size).toBe(0);
+    expect(b.offered("fill.acceptArea")).toBe(false);
+
+    b.studio.session.set({ cursor: 11, area: null });
+    b.run("blackSquares.accept");
+    expect(gray()).toEqual([]);
+    expect(b.offered("blackSquares.accept")).toBe(false);
+    b.run("blackSquares.remove");
+    expect(b.grid()).toEqual(["AB.#", "....", "...."]);
+  });
 });
 
 describe("on a phone", () => {
