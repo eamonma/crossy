@@ -47,14 +47,26 @@ export interface MePayload {
   /** The slot of the colour they chose last, which their next game starts with if it is free; null until
    * they choose one (PROTOCOL.md §12g). A choice is made in a room, so this is only read here. */
   readonly colour: number | null;
+  /** Whether a phone of theirs is sent notifications (§12d): then the website does not offer to. */
+  readonly phoneNotified: boolean;
 }
 
 /**
- * The features that already have something for an account, whatever its flags say. Somebody asked into
- * a crew by a person with the flag has to be able to see it (ANALYTICS.md, "Feature flags"). `app.ts`
- * composes it, so this module knows none of the modules behind it. Guests are never asked about.
+ * What other modules know of an account. `app.ts` composes it, so this module knows none of the modules
+ * behind it. Guests are never asked about.
  */
-export type ReachedBy = (userId: string) => Promise<readonly Feature[]>;
+export interface KnownElsewhere {
+  /**
+   * The features that already have something for it, whatever its flags say. Somebody asked into a crew by a
+   * person with the flag has to be able to see it (ANALYTICS.md, "Feature flags").
+   */
+  readonly reachedBy: (userId: string) => Promise<readonly Feature[]>;
+  readonly phoneNotified: (userId: string) => Promise<boolean>;
+}
+const NOTHING_KNOWN: KnownElsewhere = {
+  reachedBy: () => Promise.resolve([]),
+  phoneNotified: () => Promise.resolve(false),
+};
 
 /** SELECT the caller's display identity from `users` and shape the `/me` payload. The row
  * always exists: authMiddleware ran jitUpsertUser first, so there is no not-found here. The
@@ -62,10 +74,11 @@ export type ReachedBy = (userId: string) => Promise<readonly Feature[]>;
 async function readMe(
   deps: AppDeps,
   identity: Identity,
-  reachedBy: ReachedBy,
+  elsewhere: KnownElsewhere,
 ): Promise<MePayload> {
   const { userId } = identity;
-  const [rows, flagged, reached] = await Promise.all([
+  const known = identity.isAnonymous ? NOTHING_KNOWN : elsewhere;
+  const [rows, flagged, reached, phoneNotified] = await Promise.all([
     deps.db
       .select({
         displayName: schema.users.displayName,
@@ -77,9 +90,8 @@ async function readMe(
       .from(schema.users)
       .where(eq(schema.users.userId, userId)),
     featuresOf(deps, identity),
-    identity.isAnonymous
-      ? Promise.resolve<readonly Feature[]>([])
-      : reachedBy(userId),
+    known.reachedBy(userId),
+    known.phoneNotified(userId),
   ]);
   const row = rows[0];
   const displayName = row?.displayName ?? null;
@@ -95,6 +107,7 @@ async function readMe(
       (feature) => flagged.includes(feature) || reached.includes(feature),
     ),
     colour: row?.chosenSlot ?? null,
+    phoneNotified,
   };
 }
 
@@ -108,7 +121,7 @@ const PROFILE_WRITE_WINDOW_MS = 10 * 60_000;
 /** Build the `/me` identity routes: `GET /me` (self read) and `PATCH /me` (name write). */
 export function meRoutes(
   deps: AppDeps,
-  reachedBy: ReachedBy = () => Promise.resolve([]),
+  elsewhere: KnownElsewhere = NOTHING_KNOWN,
 ): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
   app.use("*", authMiddleware(deps));
@@ -116,7 +129,7 @@ export function meRoutes(
   // GET /me: self display identity. Errors: UNAUTHORIZED only (the row always exists).
   app.get("/", async (c) => {
     const identity = c.get("identity");
-    return c.json(await readMe(deps, identity, reachedBy));
+    return c.json(await readMe(deps, identity, elsewhere));
   });
 
   // Keyed on the authenticated user (set by authMiddleware above), the same keying idiom the
@@ -187,7 +200,7 @@ export function meRoutes(
       .set(update)
       .where(eq(schema.users.userId, identity.userId));
 
-    return c.json(await readMe(deps, identity, reachedBy));
+    return c.json(await readMe(deps, identity, elsewhere));
   });
 
   return app;

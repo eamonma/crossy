@@ -126,10 +126,6 @@
     </plurals>
     <!-- Under that count when the picture has been taken back. title is the last puzzle solved by then. -->
     <string name="crews_laid_newest">%1$s was the newest.</string>
-    <!-- Button on a crew's page. The list has the same puzzles as the picture beside it. -->
-    <string name="crews_laid_list">Show a list of solved puzzles</string>
-    <!-- The same button while the list is shown. -->
-    <string name="crews_laid_hide_list">Hide the list</string>
     <!-- Row in a crew's menu, once the reader has found the game. The crew's solved puzzles open with a rink over them. Goes on with a match that was stopped less than a day ago. -->
     <string name="crews_hockey_name">Air hockey</string>
     <!-- Row under Air hockey. After a press nothing of the game is left on this phone but the row to turn air hockey on again. -->

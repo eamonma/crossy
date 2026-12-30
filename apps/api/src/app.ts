@@ -23,7 +23,7 @@ import { hasCrews } from "./crews/repository";
 import { createCrewStarts } from "./crews/starting";
 import { forgetAsksOf } from "./asks/repository";
 import { askRoutes } from "./asks/routes";
-import { forgetDevicesOf } from "./devices/repository";
+import { forgetDevicesOf, hasPhone } from "./devices/repository";
 import { deviceRoutes } from "./devices/routes";
 import { forgetPlan } from "./plans/repository";
 import { usageRoutes } from "./plans/routes";
@@ -143,7 +143,7 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   const { crews, invitations } = crewsRoutes(deps, crewStarts);
   app.route("/crews", crews);
   app.route("/invitations", invitations);
-  // The phones that are sent an account's notifications (section 12d, "Notifications").
+  // The phones and browsers that are sent an account's notifications (section 12d, "Notifications").
   app.route("/devices", deviceRoutes(deps));
   // Slop (PROTOCOL.md section 12e): asking for a puzzle, waiting for it together, and its one secret link.
   app.route("/slop", slopRoutes(deps, crewStarts));
@@ -168,9 +168,11 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   // Crews are named there for anyone a crew has something to say to, whatever their flag says.
   app.route(
     "/me",
-    meRoutes(deps, async (userId) =>
-      (await hasCrews(deps.db, userId)) ? ["crews"] : [],
-    ),
+    meRoutes(deps, {
+      reachedBy: async (userId) =>
+        (await hasCrews(deps.db, userId)) ? ["crews"] : [],
+      phoneNotified: (userId) => hasPhone(deps.db, userId),
+    }),
   );
   return app;
 }

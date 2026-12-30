@@ -88,6 +88,8 @@ class CrewVectorTests {
                 "quiet.json", "removing.json", "state.json",
                 // The API's alone: a solved puzzle as colours, and where each one lies.
                 "painting.json", "places.json", "stones.json",
+                // The API's alone: the order a crew's solved puzzles are counted in.
+                "numbers.json",
                 // The session's, and :protocol's (CrewNotificationTests).
                 "notification.json", "devices.json",
                 // The API's alone: who may take a puzzle out of a crew.

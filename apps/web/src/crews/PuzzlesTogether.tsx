@@ -1,5 +1,5 @@
 // What a crew has solved, newest first: the puzzle's pattern over a bar of its people's colours, how
-// long it took and who was there. INV-6: a pattern and never a letter, since some of these were solved
+// long it took and who was there. The row of the latest has its heading (latest/Strip.tsx). INV-6: a pattern and never a letter, since some of these were solved
 // without the reader, who may still want to solve them. Only a room the reader has a seat in opens.
 import { useState } from "react";
 import type { CSSProperties } from "react";
@@ -52,10 +52,7 @@ export function PuzzlesTogether({
     if (why !== null) setRefused(sayWhyNot(why));
   }
   return (
-    <section aria-labelledby="crew-together">
-      <h2 id="crew-together" className="text-body font-semibold">
-        {C.title}
-      </h2>
+    <>
       <ul className="crew-rows">
         {games.games.map((game) => (
           <li key={game.gameId} className="crew-solved">
@@ -103,7 +100,7 @@ export function PuzzlesTogether({
           {C.more}
         </Button>
       )}
-    </section>
+    </>
   );
 }
 

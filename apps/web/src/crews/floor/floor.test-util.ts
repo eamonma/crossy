@@ -46,12 +46,33 @@ export function tile(over: Partial<CrewTile> = {}): CrewTile {
   };
 }
 
-/** `count` puzzles of one crew, all on one page, the last laid first. */
+/** `count` puzzles of one crew, all on one page, the last solved first. */
 export function laid(count: number, crewId = "c1"): CrewTiles {
   return laidAs(
     Array.from({ length: count }, () => PATTERN),
     crewId,
   );
+}
+/** The same crew once an old puzzle was added to it: laid last, and counted as `number`. */
+export function withOld(count: number, number: number): CrewTiles {
+  const all = laid(count + 1);
+  const counted = <T extends { readonly number: number }>(one: T): T => ({
+    ...one,
+    number:
+      one.number === count + 1
+        ? number
+        : one.number + (one.number >= number ? 1 : 0),
+  });
+  return {
+    ...all,
+    stones: all.stones!.map(counted).sort((a, b) => a.number - b.number),
+    tiles: all.tiles
+      .map((one) =>
+        one.number === count + 1 ? { ...one, gameId: "old" } : one,
+      )
+      .map(counted)
+      .sort((a, b) => b.number - a.number),
+  };
 }
 /** A puzzle to each of these patterns, in the order they were solved. */
 export function laidAs(
