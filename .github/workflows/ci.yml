@@ -53,6 +53,13 @@ jobs:
       # exports, the web favicon and the apps' copies regenerate in memory and must match
       # what is committed. Pure stdlib Python, which the runner ships.
       - run: python3 docs/design/logo/generate.py --check
+      # The iPhone app carries a committed build of the browser extension, so that Xcode needs no node. It
+      # must be the build of this commit's source.
+      - name: The iPhone app's copy of the extension is up to date
+        run: |
+          bash apps/ios/scripts/sync-safari-extension.sh
+          git add --intent-to-add apps/ios/Crossy/SafariResources
+          git diff --exit-code --stat -- apps/ios/Crossy/SafariResources
 
   # Advisory only (not in the ruleset's required checks): warns when a normative
   # doc's `verified` watermark falls behind the code, meaning a dream is due
