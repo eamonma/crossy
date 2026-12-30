@@ -223,34 +223,45 @@ describe("baked.json", () => {
   }>("baked.json");
   expect(file.baked.length).toBe(3);
   const { facing, high, open } = NUMBERS.baked;
-  it.each(file.baked.map((c) => [c.name, c] as const))("%s", (_, c) => {
-    const { dark, ...back } = c.given;
-    const { wide, tall, shape, coat } = bake(planOf(back, own), dark);
-    for (const { x, y, ...wanted } of c.then.points) {
-      const i = Math.floor((x * NUMBERS.points) / 1000);
-      const j = Math.floor((y * NUMBERS.points) / 1000);
-      expect(i < wide && j < tall).toBe(true);
-      const at = (j * wide + i) * 4;
-      const got: Seen = {
-        high: shape[at + 2]! / high.times - high.under,
-        open: shape[at + 3]! / open.times,
-        facing: [0, 1].map((k) => (shape[at + k]! - 128) / facing),
-        colour: [...coat.slice(at, at + 3)],
-        sheen: coat[at + 3]! / 255,
-      };
-      for (const key of ["high", "open", "facing", "colour", "sheen"] as const)
-        [wanted[key]]
-          .flat()
-          .forEach((value, k) =>
-            near(
-              [got[key]].flat()[k]!,
-              value,
-              file.within[key],
-              `${key} at ${x}, ${y}`,
-            ),
-          );
-    }
-  });
+  it.each(file.baked.map((c) => [c.name, c] as const))(
+    "%s",
+    (_, c) => {
+      const { dark, ...back } = c.given;
+      const { wide, tall, shape, coat } = bake(planOf(back, own), dark);
+      for (const { x, y, ...wanted } of c.then.points) {
+        const i = Math.floor((x * NUMBERS.points) / 1000);
+        const j = Math.floor((y * NUMBERS.points) / 1000);
+        expect(i < wide && j < tall).toBe(true);
+        const at = (j * wide + i) * 4;
+        const got: Seen = {
+          high: shape[at + 2]! / high.times - high.under,
+          open: shape[at + 3]! / open.times,
+          facing: [0, 1].map((k) => (shape[at + k]! - 128) / facing),
+          colour: [...coat.slice(at, at + 3)],
+          sheen: coat[at + 3]! / 255,
+        };
+        for (const key of [
+          "high",
+          "open",
+          "facing",
+          "colour",
+          "sheen",
+        ] as const)
+          [wanted[key]]
+            .flat()
+            .forEach((value, k) =>
+              near(
+                [got[key]].flat()[k]!,
+                value,
+                file.within[key],
+                `${key} at ${x}, ${y}`,
+              ),
+            );
+      }
+      // Two whole pictures are baked here, point by point, which takes seconds on a busy machine.
+    },
+    30_000,
+  );
 });
 
 describe("held.json", () => {

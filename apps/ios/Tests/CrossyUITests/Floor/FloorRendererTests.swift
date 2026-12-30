@@ -291,6 +291,28 @@
             }
         }
 
+        func test_withLessMotion_theFloorFadesOutWhole_beforeTheRinkIsThere() async throws {
+            for isDark in [false, true] {
+                var (renderer, world) = try await floor(40, isDark: isDark)
+                world.isCalm = true
+                /// How unlike each other its places are.
+                func spread() throws -> Float {
+                    let drawn = try draw(renderer, world, scale: 1)
+                    let all = stride(from: Float(20), to: 940, by: 23).flatMap { y in
+                        stride(from: Float(20), to: 430, by: 23).map { drawn.light(SIMD2($0, y)) }
+                    }
+                    return all.max()! - all.min()!
+                }
+                XCTAssertGreaterThan(try spread(), 0.3)
+                world.playHockey()
+                for _ in 0..<30 { world.step(1 / 120) }
+                XCTAssertGreaterThan(try XCTUnwrap(world.hockey?.veil), 0.98)
+                XCTAssertLessThan(try spread(), 0.03, "nothing is seen of what changes")
+                for _ in 0..<60 { world.step(1 / 120) }
+                XCTAssertGreaterThan(try spread(), 0.3)
+            }
+        }
+
         func test_anAnimalIsWhitePorcelainWhereItStands() async throws {
             let (renderer, world) = try await floor(25, isDark: false, animals: true)
             let (with, without) = (try draw(renderer, world), try draw(renderer, { var w = world; w.stand([]); for _ in 0..<240 { w.step(1 / 120) }; return w }()))

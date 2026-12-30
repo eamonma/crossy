@@ -36,8 +36,8 @@ enum ArrivalRoute: Hashable {
     case fixtureRoom
     /// A crew's page, over Rooms. A room of the crew's is pushed over the page.
     case crew(String)
-    /// A crew's solved puzzles round its table, over the crew's page. A room is pushed over them.
-    case crewFloor(String)
+    /// A crew's solved puzzles round its table, over the crew's page, or air hockey on them. A room is pushed over them.
+    case crewFloor(String, playsHockey: Bool)
     /// Asking Slop for a puzzle (PROTOCOL.md section 12e).
     case slopAsk
     /// Waiting for one. The same page is the room of the game the puzzle becomes, so that its board stays.
@@ -644,8 +644,8 @@ struct ArrivalRootView: View {
                         // one: the old room stays on screen and the new one is never opened.
                         if case .crew(let crewId) = route {
                             crewPage(crewId).id(route)
-                        } else if case .crewFloor(let crewId) = route {
-                            crewFloor(crewId).id(route)
+                        } else if case .crewFloor(let crewId, let playsHockey) = route {
+                            crewFloor(crewId, playsHockey: playsHockey).id(route)
                         } else {
                             destination(route, pop: { popRoom() })
                                 .id(route)
@@ -874,8 +874,8 @@ struct ArrivalRootView: View {
         case .crew(let crewId):
             // Only Rooms pushes one, from its own closure.
             crewPage(crewId)
-        case .crewFloor(let crewId):
-            crewFloor(crewId)
+        case .crewFloor(let crewId, let playsHockey):
+            crewFloor(crewId, playsHockey: playsHockey)
         case .slopAsk:
             SlopAskScreen(
                 slop: model.slop, plan: model.plan, crews: model.crews, crewId: nextGame?.crewId, onRoom: openSlopRoom,
@@ -985,7 +985,7 @@ struct ArrivalRootView: View {
         case .fixtureRoom: return .room("fixture")
         case .crew(let crewId): return .elsewhere("crew \(crewId)", covered: isCovered)
         // It has no banner, so nothing that shows there has been seen.
-        case .crewFloor(let crewId): return .elsewhere("floor \(crewId)", covered: true)
+        case .crewFloor(let crewId, _): return .elsewhere("floor \(crewId)", covered: true)
         case .slopAsk: return .elsewhere(CrewsScreen.slop, covered: isCovered)
         case .slopWait: return openGame.map(CrewsScreen.room) ?? .elsewhere(CrewsScreen.slop, covered: isCovered)
         case nil:
@@ -1102,15 +1102,16 @@ struct ArrivalRootView: View {
             onRoom: { openCrewRoom($0) }, onSolved: { openCrewRoom($0, solvedAt: $1) },
             onWait: openCrewWait(_:), onStart: startPuzzle(for:),
             onShare: shareCrewLink(_:), onHome: { path.removeAll() },
-            onFloor: { path.append(.crewFloor($0)) }, onNotificationSettings: settings, onTurnOnNotifications: turnOn
+            onFloor: { path.append(.crewFloor($0, playsHockey: $1)) }, onNotificationSettings: settings, onTurnOnNotifications: turnOn
         )
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
     }
 
-    private func crewFloor(_ crewId: String) -> some View {
-        CrewFloorScreen(crewId: crewId, crews: model.crews, onSolved: { openCrewRoom($0, solvedAt: $1) })
+    private func crewFloor(_ crewId: String, playsHockey: Bool) -> some View {
+        CrewFloorScreen(
+            crewId: crewId, crews: model.crews, playsHockey: playsHockey, onSolved: { openCrewRoom($0, solvedAt: $1) })
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .background(FloorPopHold())

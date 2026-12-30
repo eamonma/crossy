@@ -24,10 +24,16 @@ final class FloorBackTests: XCTestCase {
     func test_itBakesOneAtATime_andThenOnlyTheLastThatWasAskedFor() async {
         let oven = Oven()
         var out: [String] = []
+        /// Until so many are out: how many turns that takes is up to the machine.
+        func come(_ count: Int) async {
+            let end = ContinuousClock.now + .seconds(30)
+            while out.count < count, ContinuousClock.now < end { await Task.yield() }
+        }
         let baker = FloorBaker<String>(bake: { await oven.bake($0) }, out: { out.append($0.gameId + $1) })
         for id in ["a", "b", "c", "c"] { baker.want(Self.key(id)) }
         await oven.open("a")
         await oven.open("c")
+        await come(2)
         XCTAssertEqual(out, ["a!", "c!"])
         let asked = await oven.asked
         XCTAssertEqual(asked, ["a", "c"])
@@ -36,6 +42,8 @@ final class FloorBackTests: XCTestCase {
         baker.want(Self.key("e"))
         baker.want(Self.key("d"))
         await oven.open("d")
+        await come(3)
+        // Whatever else had been put in would come now.
         for _ in 0..<50 { await Task.yield() }
         XCTAssertEqual(out, ["a!", "c!", "d!"])
     }
@@ -50,7 +58,6 @@ final class FloorBackTests: XCTestCase {
         func open(_ id: String) async {
             while waits[id] == nil { await Task.yield() }
             waits.removeValue(forKey: id)?.resume(returning: "!")
-            for _ in 0..<50 { await Task.yield() }
         }
     }
 
