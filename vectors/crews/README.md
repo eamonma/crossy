@@ -29,7 +29,7 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 | `painting.json`     | a solved puzzle as colours: who placed each square, in what order, and no letter                                                   | the API                                                                    |
 | `standing.json`     | which laid puzzle each animal stands on, now and with the table turned back                                                        | web, iOS, Android                                                          |
 | `notification.json` | an invitation as a phone's notification: what is sent (`made`, `madeAndroid`), what a phone takes from one (`read`, `readAndroid`) | the session (`made`, `madeAndroid`), iOS (`read`), Android (`readAndroid`) |
-| `devices.json`      | which phone the bodies of `POST /devices` and `POST /devices/forget` name                                                          | the API, and the session for `register`; Android sends one                 |
+| `devices.json`      | which device the bodies of `POST /devices` and `POST /devices/forget` name                                                         | the API, and the session for `register`; Android sends one                 |
 
 `packages/protocol/src/crews/` implements all of them but `read` and `readAndroid`, which are the phones',
 and its tests run every case of the rest (`devices.json` is `packages/protocol/src/device.ts`'s). Swift and Kotlin
@@ -407,9 +407,11 @@ time to live.
 
 ## `devices.json`
 
-**`register`.** `input` is the body of `POST /devices`. `then` is the phone as the server keeps it, or null
-for a body that is `400 VALIDATION`. With no `platform` key it is an iPhone, whose body is as it was
-before there was another kind.
+**`register`.** `input` is the body of `POST /devices`. `then` is the phone or browser as the server keeps it,
+or null for a body that is `400 VALIDATION`. With no `platform` key it is an iPhone, whose body is as it was
+before there was another kind. With `web` it is a browser, whose `token` is an address the server will call:
+the cases are each way past the four makers' hosts that has been thought of. A server that has browsers off
+refuses every one of those.
 
-**`forget`.** `input` is the body of `POST /devices/forget`, `then` its token or null. A token of either
-kind is taken, since the body does not say which.
+**`forget`.** `input` is the body of `POST /devices/forget`, `then` its token or null. A token of any kind is
+taken, since the body does not say which: a phone's, or a browser's address, which may be longer.

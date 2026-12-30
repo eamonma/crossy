@@ -4,7 +4,7 @@
 import { and, desc, eq, inArray, lte } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { DEVICES_MAX, isAndroid } from "@crossy/protocol";
-import type { ApnsHost, Device } from "@crossy/protocol";
+import type { ApnsHost, Phone } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 
 const {
@@ -17,7 +17,7 @@ const {
 async function allDevicesOf(
   db: Db | DbTx,
   userId: string,
-): Promise<readonly Device[]> {
+): Promise<readonly Phone[]> {
   const apple = await db
     .select({
       token: iphones.token,
@@ -32,7 +32,7 @@ async function allDevicesOf(
     .from(androids)
     .where(eq(androids.userId, userId))
     .orderBy(desc(androids.registeredAt));
-  const all: { at: Date; device: Device }[] = [
+  const all: { at: Date; device: Phone }[] = [
     ...apple.map(({ at, token, environment }) => ({
       at,
       // The column's CHECK holds it to the two.
@@ -52,7 +52,7 @@ async function allDevicesOf(
 export async function devicesOf(
   db: Db | DbTx,
   userId: string,
-): Promise<readonly Device[]> {
+): Promise<readonly Phone[]> {
   return (await allDevicesOf(db, userId)).slice(0, DEVICES_MAX);
 }
 
@@ -64,7 +64,7 @@ export async function devicesOf(
 export async function registerDevice(
   db: Db,
   userId: string,
-  device: Device,
+  device: Phone,
   now: Date,
 ): Promise<void> {
   const { token } = device;
@@ -93,7 +93,7 @@ export async function registerDevice(
   });
 }
 
-async function forget(tx: DbTx, devices: readonly Device[]): Promise<void> {
+async function forget(tx: DbTx, devices: readonly Phone[]): Promise<void> {
   const tokens = (android: boolean) =>
     devices.filter((one) => isAndroid(one) === android).map((d) => d.token);
   const [apple, google] = [tokens(false), tokens(true)];

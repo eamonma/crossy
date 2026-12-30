@@ -147,8 +147,9 @@ const INTERNAL_PUSH_PATH = "/internal/push/invitation";
 
 /** Cap on the internal request body; the largest, fifty game ids, is about 2 KB. */
 const MAX_INTERNAL_BODY_BYTES = 4096;
-/** The two that are larger: ten phones, and two lines of up to a few kilobytes each. */
-const MAX_PUSH_BODY_BYTES = 16_384;
+/** The two that are larger: ten phones, ten browsers whose addresses can have two kilobytes each, and two lines
+ * of up to a few. */
+const MAX_PUSH_BODY_BYTES = 65_536;
 
 /**
  * Liveness window (PROTOCOL.md §9): 45 s with no inbound frame of any type marks a connection
