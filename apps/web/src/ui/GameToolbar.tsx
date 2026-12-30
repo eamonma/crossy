@@ -49,6 +49,7 @@ import type { GameStatus, ScreenOptions } from "@crossy/protocol";
 import type { SyncState } from "../store/gameStore";
 import { CapsLabel, cx } from "./primitives";
 import type { StackMember } from "./primitives";
+import { CopyrightLine, MakersNote } from "./MakersNote";
 import { abandonGame, isHost, kickMember, partitionRoster } from "./roomAdmin";
 import { removeTitle } from "./roomLines";
 import { checkedCountLabel, emptyCellsHint } from "./roomActions";
@@ -640,6 +641,8 @@ function RecordLine({
 export function RoomPanel({
   title,
   author,
+  note,
+  copyright,
   status,
   checkCount,
   timer,
@@ -653,6 +656,8 @@ export function RoomPanel({
 }: {
   title: string;
   author: string | null;
+  note?: string | undefined;
+  copyright?: string | undefined;
   status: GameStatus;
   checkCount: number;
   timer: string | null;
@@ -699,6 +704,7 @@ export function RoomPanel({
             {Copy.room.facts.byline({ author })}
           </p>
         )}
+        <CopyrightLine line={copyright} />
         {timer !== null && (
           <RecordLine
             status={status}
@@ -707,6 +713,8 @@ export function RoomPanel({
             company={company}
           />
         )}
+        {/* The clues can be put out of sight, and the note is still here. */}
+        <MakersNote note={note} />
       </div>
       {(invite || onEnterParty !== undefined || mute !== null) && (
         <>
@@ -1330,6 +1338,8 @@ export function GameToolbar({
   shareUrl,
   inviteCode = null,
   author = null,
+  note,
+  copyright,
   elapsedSeconds = null,
   admin = null,
   roomActions = null,
@@ -1357,6 +1367,9 @@ export function GameToolbar({
   inviteCode?: string | null;
   /** The puzzle's author, for the room's facts; null where the puzzle names none. */
   author?: string | null;
+  /** The maker's note and the copyright line, for the room's facts. */
+  note?: string | undefined;
+  copyright?: string | undefined;
   /** The shared clock in seconds, for the phase slot's first minute. */
   elapsedSeconds?: number | null;
   /** REST wiring for the host controls (end game, remove). Absent on surfaces with no live
@@ -1502,6 +1515,8 @@ export function GameToolbar({
             <RoomPanel
               title={title}
               author={author}
+              note={note}
+              copyright={copyright}
               status={status}
               checkCount={roomActions?.checkCount ?? 0}
               timer={timer}

@@ -23,7 +23,10 @@ import {
 } from "./company";
 import type { Company, Mine, WithWhom } from "./company";
 import type { Item } from "./library";
-import { rejectionSentence } from "./refusals";
+import { bodyOfText, packFile, withoutSentence } from "./files";
+import { isNews } from "./FileNews";
+import type { FileLine, Outcome } from "./FileNews";
+import { fileRejection, textRejection } from "./refusals";
 import { useLibrary } from "./useLibrary";
 
 /** What the address of the page chose. */
@@ -63,9 +66,15 @@ export function useNewGame({
   const [chosenWhom, setChosenWhom] = useState<WithWhom | null>(null);
   const [name, setName] = useState("");
   const [starting, setStarting] = useState(false);
-  const [adding, setAdding] = useState(false);
+  /** The file being added, or null. */
+  const [adding, setAdding] = useState<{
+    readonly number: number;
+    readonly count: number;
+  } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Why the pasted text was not a puzzle. */
   const [refused, setRefused] = useState<string | null>(null);
+  const [news, setNews] = useState<Outcome | null>(null);
 
   const find = (id: string | null | undefined): Item | null =>
     items.find((item) => item.puzzle.puzzleId === id) ?? null;
@@ -138,53 +147,88 @@ export function useNewGame({
   const settle = (): void => {
     setProblem(null);
     setRefused(null);
+    setNews(null);
   };
 
-  /** Add one puzzle, as the text of its file. */
-  async function post(text: string): Promise<string | null> {
+  /** Add one puzzle, by the body the server takes. */
+  async function post(
+    body: string,
+    why: (code: string, facts: Record<string, unknown>) => string,
+  ): Promise<
+    | { readonly puzzleId: string; readonly without: string | null }
+    | { readonly why: string }
+  > {
     try {
       const answer = await authedFetch(bearer, `${apiBase}/puzzles`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: text,
+        body,
       });
-      const body = (await answer.json().catch(() => ({}))) as {
+      const said = (await answer.json().catch(() => ({}))) as {
         puzzleId?: string;
         error?: string;
+        leftOut?: unknown;
       };
-      if (!answer.ok || body.puzzleId === undefined)
-        return rejectionSentence(body.error ?? "");
+      if (!answer.ok || said.puzzleId === undefined)
+        return { why: why(said.error ?? "", said) };
       // One they have already is answered the same way, and is chosen the same way.
-      await library.bring(body.puzzleId);
-      setChosenId(body.puzzleId);
-      return null;
+      return {
+        puzzleId: said.puzzleId,
+        without: withoutSentence(said.leftOut),
+      };
     } catch {
-      return Copy.common.errors.network;
+      return { why: Copy.common.errors.network };
     }
   }
   const busy = useRef(false);
+  /** Whether anything was added. The first puzzle added goes on the board. */
   async function add(
     what: { readonly text: string } | readonly File[],
   ): Promise<boolean> {
     if (busy.current) return false;
     busy.current = true;
-    setAdding(true);
     settle();
-    let why: string | null = null;
-    if ("text" in what) why = await post(what.text);
-    else
-      for (const file of what) {
-        const said = await file
-          .text()
-          .then(post, () => Copy.create.error.fileRead);
-        if (said === null) continue;
-        why = Copy.create.error.inFile({ file: file.name, why: said });
-        break;
+    const isText = "text" in what;
+    const files = isText ? [] : what;
+    const count = isText ? 1 : files.length;
+    const added: string[] = [];
+    const refusals: FileLine[] = [];
+    const without: FileLine[] = [];
+    for (let i = 0; i < count; i += 1) {
+      setAdding({ number: i + 1, count });
+      const file = files[i];
+      const packed = isText
+        ? { body: bodyOfText(what.text) }
+        : await packFile(file!);
+      const answer =
+        "why" in packed
+          ? packed
+          : await post(packed.body, isText ? textRejection : fileRejection);
+      const name = file?.name ?? "";
+      if ("why" in answer) refusals.push({ file: name, says: answer.why });
+      else {
+        if (!added.includes(answer.puzzleId)) added.push(answer.puzzleId);
+        if (answer.without !== null)
+          without.push({ file: name, says: answer.without });
       }
+    }
+    const [first] = added;
+    if (first !== undefined) {
+      // The puzzles are the account's now. A list that does not come can be asked for again.
+      await library.bring(added).catch(library.retry);
+      setChosenId(first);
+    }
     busy.current = false;
-    setAdding(false);
-    setRefused(why);
-    return why === null;
+    setAdding(null);
+    if (isText) setRefused(refusals[0]?.says ?? null);
+    const outcome: Outcome = {
+      given: count,
+      added: count - refusals.length,
+      refused: isText ? [] : refusals,
+      without,
+    };
+    setNews(isNews(outcome) ? outcome : null);
+    return first !== undefined;
   }
 
   async function start(): Promise<void> {
@@ -275,9 +319,22 @@ export function useNewGame({
     name,
     setName,
     add,
-    adding,
+    adding: adding !== null,
+    /** What stands over Start game while puzzles are being added. */
+    addingSays:
+      adding === null
+        ? null
+        : adding.count > 1
+          ? Copy.create.add.addingMany(adding)
+          : Copy.create.add.adding,
     refused,
-    forgetRefused: (): void => setRefused(null),
+    forgetRefused: (): void => {
+      setRefused(null);
+      setNews(null);
+    },
+    /** What became of dropped or chosen files, where there is something to say. */
+    news,
+    forgetNews: (): void => setNews(null),
     start,
     starting,
     /** What stands over Start game. */

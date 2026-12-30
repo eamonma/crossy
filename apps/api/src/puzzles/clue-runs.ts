@@ -82,9 +82,10 @@ const TAG_STYLE: Readonly<Record<string, ClueStyle>> = {
  * what keeps angle-bracket prose intact (law 8): `3 < 4` has a space after `<`, so it is not a
  * tag; the inner class forbids `<`/`>`, so a stray `>` never lets a match span two runs of text.
  * This is the same grammar the strip-only seam used, reused so both directions agree on what a
- * tag is.
+ * tag is. The lookahead ends the name where the name ends: without it a `<` before a long run of
+ * letters and no `>` takes time in the square of its length.
  */
-const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^<>]*)>/g;
+const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)(?![a-zA-Z0-9])([^<>]*)>/g;
 
 /** A run of Unicode whitespace on the projection, collapsed to one ASCII space (law 6, law 10). */
 const WHITESPACE_RUN = /\s+/;
