@@ -114,7 +114,13 @@ export async function addToLibrary(
     .limit(1);
   const { puzzleId } = existing!;
   if (source.kind === "upload") {
-    // An upload found again is left as it is. A Studio row becomes the maker's upload.
+    // An upload found again is left as it is, but it was added now: somebody who has just added a puzzle
+    // looks for it at the top of the list.
+    await db
+      .update(puzzles)
+      .set({ createdAt: sql`now()` })
+      .where(own(ownerId, puzzleId));
+    // A Studio row becomes the maker's upload.
     await db
       .update(puzzles)
       .set({ source, retiredAt: null })
