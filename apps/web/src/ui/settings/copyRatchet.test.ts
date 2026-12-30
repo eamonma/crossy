@@ -202,8 +202,7 @@ describe("the Settings copy ratchet", () => {
     });
 
   // The room's and the post-game's string-returning helpers, which the JSX selectors above never
-  // see: no prose literal at all, so every line they return reads the catalog. The share card's
-  // date (English month names, left for later) sits apart in share/shareDate.ts.
+  // see: no prose literal at all, so every line they return reads the catalog.
   const roomHelpers = [
     "ui/terminalRoom.ts",
     "ui/roster.ts",
@@ -215,7 +214,6 @@ describe("the Settings copy ratchet", () => {
     "ui/analysisReadout.ts",
     "ui/titlesReadout.ts",
     "ui/sittingsReadout.ts",
-    "share/shareCardData.ts",
   ];
 
   it("finds a prose literal in a helper", async () => {

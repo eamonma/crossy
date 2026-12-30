@@ -1,7 +1,7 @@
 // The pages the API renders for a person (docs/design/copy-catalog.md §8, "Pages the servers
 // render"): the share link's page and its states, both invite link pages, and the plain-text bodies
 // a browser shows on those routes. Driven through the real composed app; the three helpers that
-// would touch the database (the share assembly, the PNG raster, the invite code lookup) are stubbed,
+// would touch the database (the share assembly, the pictures, the invite code lookup) are stubbed,
 // so this suite needs no Postgres. routes.test.ts and api.test.ts keep the database-backed paths.
 //
 // Two proofs. With the real server table, each page carries the catalog's words where they belong
@@ -49,10 +49,6 @@ vi.mock("./share/cardData", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   assembleShareCard: async () => stub.assembly,
 }));
-vi.mock("./share/render", async (orig) => ({
-  ...(await orig<Record<string, unknown>>()),
-  renderShareCardPng: () => new Uint8Array([137, 80, 78, 71]),
-}));
 vi.mock("./games/lookup", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   findGameByInviteCode: async (_db: unknown, raw: string) =>
@@ -62,7 +58,6 @@ vi.mock("./games/lookup", async (orig) => ({
 }));
 
 const { buildApp } = await import("./app");
-const { CARD_WORDS } = await import("./share/cardWords");
 
 const CODE = "ABCD2345";
 const TOKEN = "a".repeat(43);
@@ -91,37 +86,19 @@ function tokenDb(): never {
 }
 
 function assembly(title: string, solverCount: number): ShareAssembly {
-  const solo = solverCount === 1;
+  const persona = solverCount === 1 ? null : Copy.personality.metronome.name;
   return {
-    card: {
-      rows: 2,
-      cols: 2,
-      blocks: [],
-      ownersByCell: solo
-        ? { 0: 0, 1: 0, 2: 0, 3: 0 }
-        : { 0: 0, 1: 1, 2: 0, 3: 1 },
-      solvers: Array.from({ length: solverCount }, (_, i) => ({
-        name: `Solver ${i}`,
-        colorLight: "#aa0000",
-        colorDark: "#bb0000",
+    solve: {
+      ...{ title, facts: ["17 Jul 2026", "2 min"] },
+      ...{ rows: 2, cols: 2, mask: ["..", ".."] },
+      people: Array.from({ length: solverCount }, (_, slot) => ({
+        ...{ name: `Solver ${slot}`, slot, persona },
       })),
-      stats: {
-        activeSeconds: 125,
-        sittingCount: 1,
-        solverCount,
-        squareCount: 4,
-      },
-      puzzle: { title, author: "Ana" },
-      solvedOn: "Jul 17, 2026",
-      words: CARD_WORDS,
+      squares: [0, solverCount - 1, 0, solverCount - 1],
+      order: [0, 1, 2, 3],
+      instead: { name: "Someone", title: "2 × 2 crossword" },
     },
-    sequence: [
-      { cell: 0, atSeconds: 0 },
-      { cell: 1, atSeconds: 5 },
-      { cell: 2, atSeconds: 9 },
-      { cell: 3, atSeconds: 20 },
-    ],
-    solo,
+    kinds: Array(solverCount).fill(persona && "metronome.name"),
   };
 }
 
@@ -132,6 +109,9 @@ async function makeApp() {
     sessionWsBase: "wss://session.crossy.test",
     inviteHost: INVITE_HOST,
     webOrigin: "https://crossy.party",
+    painter: {
+      paint: () => Promise.resolve(new Uint8Array([137, 80, 78, 71])),
+    },
   });
 }
 
@@ -166,7 +146,7 @@ async function renderAll(): Promise<Map<string, Response>> {
 }
 
 describe("the public pages read the server copy table", () => {
-  it("the share page: site name, description by company, tab title, spoken replay, link", async () => {
+  it("the share page: site name, description by what everyone was like, tab title, spoken picture, link", async () => {
     const app = await makeApp();
     stub.assembly = assembly("Tuesday Mini", 2);
     const together = await (await app.request(`${API}/s/${TOKEN}`)).text();
@@ -174,18 +154,17 @@ describe("the public pages read the server copy table", () => {
       `<meta property="og:site_name" content="${Copy.common.appName}">`,
     );
     expect(together).toContain(
-      `<meta property="og:description" content="${Copy.share.page.description({ company: "together" })}">`,
+      '<meta property="og:description" content="Two metronomes solved this on Crossy.">',
     );
     expect(together).toContain(
       `<title>${Copy.share.page.tabTitle({ title: "Tuesday Mini" })}</title>`,
     );
+    const alt = Copy.share.page.imageAlt({ title: "Tuesday Mini" });
     expect(together).toContain(
-      `aria-label="${Copy.share.page.replay({ title: "Tuesday Mini" })}"`,
+      `<meta property="og:image:alt" content="${alt}">`,
     );
+    expect(together).toContain(`alt="${alt}">\n</picture>`);
     expect(together).toContain(`>${Copy.share.page.openApp}</a>`);
-    expect(together).toContain(
-      '<meta property="og:image:alt" content="Tuesday Mini, solved on Crossy: the finished grid, each square in the color of whoever filled it. No letters.">',
-    );
 
     stub.assembly = assembly("Tuesday Mini", 1);
     const solo = await (await app.request(`${API}/s/${TOKEN}`)).text();
@@ -289,7 +268,7 @@ describe("the public pages read the server copy table", () => {
     stub.assembly = assembly(hostile, 2);
     const html = await (await app.request(`${API}/s/${TOKEN}`)).text();
     expect(html).not.toContain("<script>");
-    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<img src=x");
     expect(html.match(/<\/title>/g)).toHaveLength(1);
     const safeHtml = escapeHtml(hostile);
     const safeXml = escapeXml(hostile);
@@ -297,15 +276,15 @@ describe("the public pages read the server copy table", () => {
       `<title>${Copy.share.page.tabTitle({ title: safeHtml })}</title>`,
     );
     expect(html).toContain(`<meta property="og:title" content="${safeHtml}">`);
-    expect(html).toContain(`<h1>${safeXml}</h1>`);
+    expect(html).toContain(`<h1 dir="auto">${safeXml}</h1>`);
     expect(html).toContain(
-      `aria-label="${Copy.share.page.replay({ title: safeXml })}"`,
+      `alt="${Copy.share.page.imageAlt({ title: safeHtml })}"`,
     );
   });
 });
 
 /** Fields of a page a person reads: text nodes, the tab title, the text-bearing link-preview tags
- * and spoken labels. Styles, scripts and the board's SVG (no text nodes, INV-6) are left out, as are
+ * and spoken labels. Styles and scripts are left out, as are
  * the inline <a> and <strong> tags, so a sentence with a link or a bold code reads as one piece. */
 const TEXT_META = new Set([
   "description",
@@ -320,15 +299,15 @@ const TEXT_META = new Set([
 function readable(html: string): string[] {
   const body = html
     .replace(/<style[\s\S]*?<\/style>/g, "")
-    .replace(/<script[\s\S]*?<\/script>/g, "")
-    .replace(/<svg[\s\S]*?<\/svg>/g, "");
+    .replace(/<script[\s\S]*?<\/script>/g, "");
   const out: string[] = [];
   for (const m of body.matchAll(
     /<meta (?:property|name)="([^"]+)" content="([^"]*)">/g,
   )) {
     if (TEXT_META.has(m[1]!)) out.push(m[2]!);
   }
-  for (const m of body.matchAll(/aria-label="([^"]*)"/g)) out.push(m[1]!);
+  for (const m of body.matchAll(/ (?:aria-label|alt)="([^"]*)"/g))
+    out.push(m[1]!);
   const text = body
     .replace(/<\/?(?:a|strong)\b[^>]*>/g, "")
     .replace(/<[^>]+>/g, "\n");
@@ -347,8 +326,9 @@ describe("nothing on the public pages is worded in code (a pseudo table brackets
         const fields = type.startsWith("text/plain") ? [body] : readable(body);
         expect(fields.length, name).toBeGreaterThan(0);
         for (const field of fields) {
-          // The puzzle's title is data, shown alone as the preview's title and the heading.
-          if (field === "Tuesday Mini") continue;
+          // Data, each alone: the puzzle's title, the day and the time as they were read, and names.
+          if (/^(Tuesday Mini|17 Jul 2026 · 2 min|Solver \d)$/.test(field))
+            continue;
           expect(field, name).toMatch(/^⟦[\s\S]*⟧$/);
         }
       }

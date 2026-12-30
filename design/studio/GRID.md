@@ -1067,9 +1067,8 @@ step, which is optional.
 | 8    | Optional: the solve board becomes a list of layers                                                                           | The only step that restructures it. Gated as below                          |
 
 Boards that do not move: the titles (canvas clay; they share the pure tables and the type
-ladder only), the share card (it imports nothing by rule; its copy stays pinned by
-`boardChrome.test.ts`, and the pin widens to the shared placements), the thumbnails and the
-teaching diagrams.
+ladder only), a shared picture's board (the server's, a glaze with no lines of its own), the thumbnails
+and the teaching diagrams.
 
 **The gate on step 8.** All of: the Studio's board has run on the same layers for a release;
 a recorded set of solve-room screenshots (light and dark, 15 by 15 and 21 by 21, a rebus,

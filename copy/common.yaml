@@ -99,17 +99,17 @@ messages:
   common.list.two:
     text: "{first} and {second}"
     args: { first: string, second: string }
-    platforms: [web, ios, android]
+    platforms: [web, ios, android, server]
     note: A list of exactly two names, like "Ana and Ben".
   common.list.series:
     text: "{first}, {rest}"
     args: { first: string, rest: string }
-    platforms: [web, ios, android]
+    platforms: [web, ios, android, server]
     note: Joins an item to the rest of a list read in a row, like "Ana, Ben" in "Ana, Ben, and Cleo", or the letters of a spoken word, like "P, 5 blank, T". rest may itself be a joined list.
   common.list.last:
     text: "{rest}, and {last}"
     args: { rest: string, last: string }
-    platforms: [web, ios, android]
+    platforms: [web, ios, android, server]
     note: Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined.
 
   # How long ago something happened: a person's rooms and uploads on the web, a crew's puzzles on both. Each is a phrase set

@@ -1,9 +1,7 @@
 # Analysis: the panel that reads a solved game back (design/post-game/ANALYSIS.md). Its states,
 # the solve's headline numbers, the legend of who solved which squares, the momentum ribbon and,
 # on web, the replay that plays the solve back on the board.
-# The headline numbers and the stand-in for a departed solver are also painted on the share card,
-# which the server renders, so this surface ships to the server; every key only the panel shows
-# says platforms: [web, ios].
+# The headline numbers are also on the share card that web draws. The server's picture has none of them.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true; a name is an arg
@@ -13,7 +11,7 @@
 # the titles are copy/titles.yaml; the share card's button is copy/share.yaml.
 # The endgame is pinned for a rethink (design/post-game/RETHINK.md): keep these few and plain.
 surface: analysis
-platforms: [web, ios, server]
+platforms: [web, ios]
 banned:
   fastest: People are never scored against each other (ANALYSIS.md, the one law).
   slowest: People are never scored against each other (ANALYSIS.md, the one law).
@@ -39,7 +37,7 @@ messages:
     platforms: [web, ios]
     note: Shown in the panel when the analysis could not be loaded after a few tries. Nothing the person can do helps; there is no retry.
 
-  # The headline numbers. On the share card too (web and the server render it), where they show in
+  # The headline numbers. On the share card too (web draws it), where they show in
   # capitals in one of three equal cells, about 15 characters wide.
 
   analysis.stats.time:
