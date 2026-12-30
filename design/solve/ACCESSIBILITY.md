@@ -82,7 +82,7 @@ are judged on device with the setting applied.
 | Verb keys, REBUS, backspace            | Fixed, with the Large Content Viewer.                                                                                                                         |
 | Toolbar (time pill, share, roster)     | Fixed, as system bars are, with the Large Content Viewer.                                                                                                     |
 | Board letters and clue numbers         | Scale with the cell, never with text size. Zoom (cells up to 72 pt, letters 48) is the board's answer; 17.7's close zoom stop is the low-vision path (below). |
-| Check vote card                        | Already scales; gains a cap at AX3 so its buttons never leave the card.                                                                                       |
+| Check vote                             | The question is as large as its room lets it be and is never cut; the two answers go from 17 to 21 pt at the accessibility sizes.                             |
 
 ### The sizes
 
@@ -244,8 +244,10 @@ letter rows, verb row (the slot sorts ahead of the board).
   demand.
 - **Reactions** speak at low priority, coalesced: one line per 3 s. The fan: activating
   React opens it and moves focus to the first emoji; the escape gesture closes it.
-- **The vote card** keeps its modal trait and its pinned announcements (U10); focus moves
-  to the card when it opens.
+- **A check vote** keeps its pinned announcements (U10) and moves no focus and no key: a small
+  pair at the end of the clue bar has the question as its label and both answers as actions,
+  and pressing it shows the two keys. "Ten seconds left to answer" says what a falling face
+  shows.
 - **Completion** speaks at high priority and moves focus to the slot, now the Analysis
   door.
 - **Priorities.** Announcements use the speech priority attribute: your own word at
@@ -257,7 +259,7 @@ direction key's stable name with its axis as the value and Voice Control's input
 the list rows read as "6 Across, clue" and the list headers as headings. Every spoken
 string lives in `ClueSpeech`, pinned verbatim by `ClueSpeechTests` and built from
 whole-sentence templates for localization. The board, your typing, friends, reactions,
-the vote card's focus and completion wait for a5 and a8.
+completion wait for a5 and a8.
 
 What the evidence covers. Unit tests pin every string and the pattern rules. On the
 demo room, an in-app walk of the UIKit accessibility tree (the elements VoiceOver
@@ -344,7 +346,8 @@ names for everyone else, no praise, no exclamation marks. The words live in
 - **Targets.** Each key's hit area grows by half the gap on every side, so the deck tiles
   with no dead zones, as the system keyboard does: 35.7x50 (375), 37.2x57 (390), 42.2x61
   (440). Clue list rows get a 44 pt minimum. The visuals do not change.
-- **Check vote card.** Caps at AX3 so its buttons stay on the card.
+- **Check vote.** The question is as large as its room lets it be and is never cut; the two
+  answers go to 21 pt.
 
 ## What ships, in order
 

@@ -13,12 +13,12 @@ import XCTest
 final class DeckClaimTests: XCTestCase {
     private func room(
         opening: Bool = false, status: RoomStatus = .ongoing, spectating: Bool = false,
-        voteCardStanding: Bool = false, sheetPresented: Bool = false,
+        sheetPresented: Bool = false,
         voiceOverRunning: Bool = false
     ) -> DeckClaimRoom {
         DeckClaimRoom(
             opening: opening, status: status, spectating: spectating,
-            voteCardStanding: voteCardStanding, sheetPresented: sheetPresented,
+            sheetPresented: sheetPresented,
             voiceOverRunning: voiceOverRunning)
     }
 
@@ -46,15 +46,6 @@ final class DeckClaimTests: XCTestCase {
         XCTAssertEqual(DeckClaim.resolve(room(status: .abandoned), height: 391), .keys)
     }
 
-    // The vote card stands over the deck, which is still on screen under the scrim: the
-    // frame stays claimed so a floating window does not jump, and no key reaches the board.
-    func test_voteCard_keepsTheKeyboardAndStopsTheKeys() {
-        let standing = room(voteCardStanding: true)
-        XCTAssertEqual(DeckClaim.resolve(standing, height: 391), .keyboard(height: 391))
-        XCTAssertFalse(standing.takesKeys)
-        XCTAssertTrue(room().takesKeys)
-    }
-
     // A system sheet owns the screen's input while it stands; a keyboard left up under a
     // sheet would lift it. The claim returns when the sheet leaves.
     func test_sheet_releasesEverything() {
@@ -70,9 +61,6 @@ final class DeckClaimTests: XCTestCase {
         XCTAssertEqual(DeckClaim.resolve(running, height: 391), .keys)
         XCTAssertTrue(running.deckStands)
         XCTAssertTrue(running.takesKeys)
-        XCTAssertEqual(
-            DeckClaim.resolve(room(voteCardStanding: true, voiceOverRunning: true), height: 391),
-            .none)
     }
 
     func test_takesKeys_isTheHardwareKeyboardsOldGate() {
@@ -87,8 +75,6 @@ final class DeckClaimTests: XCTestCase {
         XCTAssertFalse(room(spectating: true).deckStands)
         XCTAssertFalse(room(status: .completed).deckStands)
         XCTAssertFalse(room(status: .abandoned).deckStands)
-        // Covered is not gone.
-        XCTAssertTrue(room(voteCardStanding: true).deckStands)
     }
 
     // MARK: - What the host does

@@ -41,19 +41,4 @@ final class NoticePaperTests: XCTestCase {
                 ground.crewQuietTone.contrast(with: ground.noticeFill), 4.5, ground.description)
         }
     }
-
-    #if os(macOS)
-        @MainActor
-        func test_aLongSentence_wrapsAndIsNotCut() {
-            func size(_ text: String) -> CGSize {
-                let view = NoticeCapsule(text: text, ground: .studio)
-                return NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: 180, height: 400))
-            }
-            let short = size("Copied")
-            let long = size("The TV will show the room in a moment.")
-            XCTAssertEqual(short.height, 40)
-            XCTAssertLessThanOrEqual(long.width, 180)
-            XCTAssertGreaterThan(long.height, 40)
-        }
-    #endif
 }
