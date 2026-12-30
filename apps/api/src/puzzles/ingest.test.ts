@@ -120,9 +120,10 @@ describe("ingestion ACL: charset and INV-1 (ASCII-only casing)", () => {
     expect(r.puzzle.solution).toEqual(["1", "2", "O", "N"]);
   });
 
-  it("accepts a first-char-enterable symbol rebus like A/B (D12; SP5)", () => {
+  it("reads A/B as a square that is right as A and as B (PROTOCOL.md section 10; SP5)", () => {
     const r = accept({ ...base(), grid: ["A/B", "I", "O", "N"] });
-    expect(r.puzzle.solution).toEqual(["A/B", "I", "O", "N"]);
+    expect(r.puzzle.solution).toEqual(["A", "I", "O", "N"]);
+    expect(r.puzzle.either).toEqual([{ cells: [0], ways: [["A"], ["B"]] }]);
   });
 
   it("rejects a non-ASCII solution cell as UNSOLVABLE_CELL, not locale-folded (INV-1)", () => {

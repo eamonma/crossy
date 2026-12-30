@@ -23,6 +23,7 @@ import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { createPairing } from "./pairing";
 import type { PairingLoop, PairingView } from "./pairing";
 import { PairingScreen } from "./PairingScreen";
+import { BoardArtProvider } from "../../art/BoardArt";
 import { PartyTv } from "./PartyTv";
 import { createTvSession } from "./tvSession";
 import type { TvRoom, TvSession } from "./tvSession";
@@ -153,7 +154,12 @@ function TvRoomView({
   });
 
   return (
-    <>
+    <BoardArtProvider
+      puzzle={room.puzzle}
+      read={(hash) =>
+        room.fetch(`${room.apiBase}/games/${room.gameId}/pictures/${hash}`)
+      }
+    >
       <PartyTv
         store={store}
         puzzle={room.puzzle}
@@ -172,6 +178,6 @@ function TvRoomView({
           </button>
         </div>
       )}
-    </>
+    </BoardArtProvider>
   );
 }

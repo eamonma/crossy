@@ -13,7 +13,7 @@
  * No silent skips (repo rule): if Docker is unreachable the suite FAILS loudly.
  */
 import { Buffer } from "node:buffer";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -29,6 +29,7 @@ import { assignRoomColors } from "@crossy/protocol";
 import { createFakeFeatureFlags } from "./analytics/fake-feature-flags";
 import { buildApp } from "./app";
 import { createDb } from "./db/client";
+import { drawGif, drawPng } from "./pictures/drawn";
 import { puzzleDigest } from "./puzzles/digest";
 import {
   STARTER_GAME_NAME,
@@ -1756,6 +1757,76 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
     expect(await noteIn(after.gameId)).toMatch(/^Read the circles last\./);
   });
 
+  it("a puzzle added again is the newest of the library, as whoever adds it expects (D23)", async () => {
+    const token = await auth.mintUpgraded();
+    const add = async (file: string) =>
+      (
+        (await (
+          await postJson("/puzzles", token, {
+            format: "puz",
+            document: vectorFile("puz", file),
+          })
+        ).json()) as { puzzleId: string }
+      ).puzzleId;
+    const listed = async () =>
+      (
+        (await (await get("/puzzles", token)).json()) as {
+          puzzles: { puzzleId: string }[];
+        }
+      ).puzzles.map(({ puzzleId }) => puzzleId);
+    const first = await add("a plain file");
+    const second = await ingestFixture(token);
+    expect((await listed()).slice(0, 2)).toEqual([second, first]);
+    expect(await add("a plain file")).toBe(first);
+    expect((await listed()).slice(0, 2)).toEqual([first, second]);
+  });
+
+  it("a puzzle added again from a document that lists more answers takes them, and nobody is told (INV-6)", async () => {
+    const token = await auth.mintUpgraded();
+    const add = async (moreAnswers?: { valid: string[] }) => {
+      const document = nytDoc();
+      Object.assign(document.body[0]!.cells[0]!, { moreAnswers });
+      const res = await postJson("/puzzles", token, {
+        format: "nyt",
+        document,
+      });
+      const said = await res.text();
+      expect(said).not.toMatch(/either|ways|ZED/);
+      return JSON.parse(said) as { puzzleId: string; duplicate?: boolean };
+    };
+    const eitherIn = async (sql: string, id: string): Promise<unknown> =>
+      (await adminPool.query<{ either: unknown }>(sql, [id])).rows[0]!.either;
+    const stored = (puzzleId: string) =>
+      eitherIn(
+        "select data -> 'either' as either from puzzles where puzzle_id = $1",
+        puzzleId,
+      );
+    const played = (gameId: string) =>
+      eitherIn(
+        "select puzzle_snapshot -> 'either' as either from games where game_id = $1",
+        gameId,
+      );
+    const { puzzleId } = await add();
+    const before = await createGame(token, puzzleId);
+    expect(await stored(puzzleId)).toBeNull();
+    expect(await add({ valid: ["zed"] })).toMatchObject({
+      puzzleId,
+      duplicate: true,
+    });
+    const after = await createGame(token, puzzleId);
+    const taken = [
+      { cells: [0], ways: [[expect.any(String)], ["ZED"]] },
+    ] as unknown;
+    expect(await stored(puzzleId)).toEqual(taken);
+    expect(await played(before.gameId)).toBeNull();
+    expect(await played(after.gameId)).toEqual(taken);
+    const view = await (await get(`/games/${after.gameId}`, token)).text();
+    expect(view).not.toMatch(/either|ways|ZED/);
+    // One that lists others does not write over them.
+    await add({ valid: ["yes"] });
+    expect(await stored(puzzleId)).toEqual(taken);
+  });
+
   it("rejects a puz file that has changed since it was made as FILE_DAMAGED, no leak (INV-6)", async () => {
     const token = await auth.mintUpgraded();
     const res = await postJson("/puzzles", token, {
@@ -1763,6 +1834,157 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
       document: vectorFile("puz", "one letter changed"),
     });
     await expectRejectionNoLeak(res, 400, "FILE_DAMAGED");
+  });
+
+  describe("a puzzle's pictures (PROTOCOL.md §12, 'A picture on the board'; INV-6)", () => {
+    const WALL = drawPng(4, 4);
+    const FILM = drawGif(4, 4);
+    const hashOf = (bytes: Uint8Array) =>
+      createHash("sha256").update(bytes).digest("hex");
+    const [wall, film] = [hashOf(WALL), hashOf(FILM)];
+    const add = async (token: string, places: readonly string[]) => {
+      const document = nytDoc();
+      Object.assign(document.body[0]!, {
+        overlays: { beforeStart: 1, afterSolve: 2 },
+      });
+      const res = await postJson("/puzzles", token, {
+        format: "nyt",
+        document,
+        pictures: [
+          { place: "board", data: WALL.toString("base64") },
+          { place: "ending", data: FILM.toString("base64") },
+        ].filter(({ place }) => places.includes(place)),
+      });
+      return {
+        said: await res.clone().text(),
+        ...((await res.json()) as {
+          puzzleId: string;
+          leftOut?: string[];
+          puzzle: { art?: { picture: string }[] };
+        }),
+      };
+    };
+    const end = (gameId: string, how: "completed" | "abandoned") =>
+      adminPool.query(
+        `insert into game_state (game_id, status, board, last_seq, ${how}_at)
+       values ($1, $2, '[]', 1, now())`,
+        [gameId, how],
+      );
+    const read = (gameId: string, hash: string, token: string) =>
+      get(`/games/${gameId}/pictures/${hash}`, token);
+
+    it("the board's is told to the room and read by its people alone, once and for good", async () => {
+      const token = await auth.mintUpgraded();
+      const { puzzleId, said, puzzle } = await add(token, ["board", "ending"]);
+      expect(puzzle.art).toMatchObject([{ picture: wall, alt: null }]);
+      const { gameId } = await createGame(token, puzzleId);
+      const view = await (await get(`/games/${gameId}`, token)).text();
+      for (const told of [said, view]) {
+        expect(told).toContain(wall);
+        expect(told).not.toMatch(new RegExp(`${film}|ending|leftOut`));
+      }
+
+      const res = await read(gameId, wall, token);
+      expect(res.status).toBe(200);
+      expect(Buffer.from(await res.arrayBuffer())).toEqual(WALL);
+      expect(Object.fromEntries(res.headers)).toMatchObject({
+        "content-type": "image/png",
+        "cache-control": "private, max-age=31536000, immutable",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; sandbox",
+      });
+
+      const stranger = await auth.mintUpgraded();
+      await expectError(await read(gameId, wall, stranger), "NOT_PARTICIPANT");
+      expect(
+        (await app.request(`/games/${gameId}/pictures/${wall}`)).status,
+      ).toBe(401);
+      // Another game's picture is nobody's here, though its reader is in both rooms.
+      const other = await createGame(token, await ingestFixture(token));
+      await expectError(
+        await read(other.gameId, wall, token),
+        "PICTURE_NOT_FOUND",
+      );
+    });
+
+    it("an ending is no picture until its game is solved, and stays none in one that was given up", async () => {
+      const token = await auth.mintUpgraded();
+      const { puzzleId } = await add(token, ["board", "ending"]);
+      const [solved, givenUp] = [
+        await createGame(token, puzzleId),
+        await createGame(token, puzzleId),
+      ];
+      const answer = async (gameId: string, hash: string) => {
+        const res = await read(gameId, hash, token);
+        return {
+          status: res.status,
+          headers: Object.fromEntries(res.headers),
+          body: Buffer.from(await res.arrayBuffer()).toString("latin1"),
+        };
+      };
+      const none = await answer(solved.gameId, "0".repeat(64));
+      expect(none).toMatchObject({
+        status: 404,
+        headers: { "cache-control": "no-store" },
+      });
+      expect(await answer(solved.gameId, film)).toEqual(none);
+      expect(await answer(solved.gameId, "not a hash")).toEqual(none);
+
+      await end(solved.gameId, "completed");
+      await end(givenUp.gameId, "abandoned");
+      expect(await answer(solved.gameId, film)).toMatchObject({
+        status: 200,
+        body: FILM.toString("latin1"),
+      });
+      expect(await answer(givenUp.gameId, film)).toEqual(none);
+      expect((await answer(givenUp.gameId, wall)).status).toBe(200);
+    });
+
+    it("says so when the board's is missing, says nothing of an ending, and takes both when it is added again", async () => {
+      const token = await auth.mintUpgraded();
+      const bare = await add(token, []);
+      expect(bare.leftOut).toEqual(["pictures"]);
+      const { gameId } = await createGame(token, bare.puzzleId);
+      const again = await add(token, ["board", "ending"]);
+      expect(again).toMatchObject({ puzzleId: bare.puzzleId, duplicate: true });
+      expect(again.leftOut).toBeUndefined();
+      const { rows } = await adminPool.query<{ data: Record<string, unknown> }>(
+        "select data from puzzles where puzzle_id = $1",
+        [bare.puzzleId],
+      );
+      expect(rows[0]!.data).toMatchObject({
+        art: [{ picture: wall }],
+        ending: { art: [{ picture: film, over: true }] },
+      });
+      // A game that had begun keeps the board it began with.
+      await expectError(await read(gameId, wall, token), "PICTURE_NOT_FOUND");
+      const onlyWall = await add(await auth.mintUpgraded(), ["board"]);
+      expect(onlyWall.said).not.toMatch(/leftOut|ending/);
+    });
+
+    it("is not served when what is kept under its name is no longer it", async () => {
+      const token = await auth.mintUpgraded();
+      const { puzzleId } = await add(token, ["board"]);
+      const { gameId } = await createGame(token, puzzleId);
+      const put = (bytes: Uint8Array) =>
+        adminPool.query(
+          "update puzzle_pictures set bytes = $2 where hash = $1",
+          [wall, bytes],
+        );
+      await put(drawPng(5, 5));
+      await expectError(await read(gameId, wall, token), "PICTURE_NOT_FOUND");
+      await put(WALL);
+    });
+
+    it("is kept once however many puzzles have it", async () => {
+      await add(await auth.mintUpgraded(), ["board"]);
+      await add(await auth.mintUpgraded(), ["board"]);
+      const { rows } = await adminPool.query<{ n: number }>(
+        "select count(*)::int as n from puzzle_pictures where hash = $1",
+        [wall],
+      );
+      expect(rows[0]!.n).toBe(1);
+    });
   });
 });
 

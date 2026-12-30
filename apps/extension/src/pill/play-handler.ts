@@ -17,6 +17,9 @@ export interface PlayDeps {
   readonly apiBaseUrl: string;
   readonly containsOrigins: (origins: readonly string[]) => Promise<boolean>;
   readonly freshAccessToken: () => Promise<TokenReply>;
+  /** Adds the pictures that can be read without asking for anything (pictures.ts): there is no gesture here
+   * to ask with. The popup asks, and what it was given holds here too. */
+  readonly withPictures: (envelope: Envelope) => Promise<Envelope>;
   readonly postPuzzle: (
     apiBaseUrl: string,
     token: string,
@@ -43,7 +46,7 @@ export async function handlePlayRequest(
     outcome = await deps.postPuzzle(
       deps.apiBaseUrl,
       token.accessToken,
-      envelope,
+      await deps.withPictures(envelope),
     );
   } catch {
     return { ok: false, reason: "network" };

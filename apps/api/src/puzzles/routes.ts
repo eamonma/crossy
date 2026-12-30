@@ -5,12 +5,15 @@
 // runtime strip). A malformed or unacceptable puzzle returns one named rejection code; the code
 // is chosen by the dispatch rules and the ACL's fixed check order, and the response body carries
 // no solution or document content on any path. Full accounts only.
+import { Buffer } from "node:buffer";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import {
   deriveMask,
+  LEFT_OUT,
+  PUZZLE_AND_PICTURES_MAX_BYTES,
   PUZZLE_BODY_MAX_BYTES,
   toClientPuzzle,
 } from "@crossy/protocol";
@@ -19,7 +22,10 @@ import type { AppDeps, ApiEnv } from "../context";
 import { fail } from "../http/errors";
 import { parseBefore, parseLimit } from "../http/pagination";
 import { authMiddleware } from "../auth/middleware";
+import { placePictures, readSent } from "../pictures/placing";
+import { pictureStore } from "../pictures/store";
 import { dispatchIngest } from "./dispatch";
+import { isObject } from "./ingest";
 import { addToLibrary } from "./library";
 
 /**
@@ -68,7 +74,7 @@ export function puzzleRoutes(deps: AppDeps): Hono<ApiEnv> {
   app.use("*", authMiddleware(deps));
 
   const limitBody = bodyLimit({
-    maxSize: PUZZLE_BODY_MAX_BYTES,
+    maxSize: PUZZLE_AND_PICTURES_MAX_BYTES,
     onError: (c) => fail(c, "FILE_TOO_BIG", "the body is over the size cap"),
   });
   app.post("/", limitBody, async (c) => {
@@ -81,12 +87,25 @@ export function puzzleRoutes(deps: AppDeps): Hono<ApiEnv> {
       );
     }
 
+    const tooBig = () =>
+      fail(c, "FILE_TOO_BIG", "the document is over the size cap");
+    const text = await c.req.text();
+    const size = Buffer.byteLength(text);
     let body: unknown;
     try {
-      body = await c.req.json();
+      body = JSON.parse(text);
     } catch {
-      return fail(c, "VALIDATION", "request body must be JSON");
+      return size > PUZZLE_BODY_MAX_BYTES
+        ? tooBig()
+        : fail(c, "VALIDATION", "request body must be JSON");
     }
+    // The pictures have limits of their own, so what they weigh is not the document's.
+    const sent = readSent(isObject(body) ? body["pictures"] : undefined);
+    const weight = [...sent.values()].reduce(
+      (sum, { length }) => sum + length,
+      0,
+    );
+    if (size - weight > PUZZLE_BODY_MAX_BYTES) return tooBig();
 
     const parsed = dispatchIngest(body);
     if (!parsed.ok) {
@@ -95,23 +114,35 @@ export function puzzleRoutes(deps: AppDeps): Hono<ApiEnv> {
       return fail(c, parsed.code, parsed.message, parsed.facts);
     }
 
+    const { puzzle, missing } = await placePictures(
+      pictureStore(deps.db),
+      parsed.puzzle,
+      parsed.pictures,
+      sent,
+    );
+    const leftOut = LEFT_OUT.filter(
+      (one) => parsed.leftOut.includes(one) || (missing && one === "pictures"),
+    );
+
     // Into the caller's library, solutions included, server-side only (library.ts). A re-post of
     // the same content finds the caller's own row and never blocks (DESIGN.md D23, PROTOCOL.md §12).
     // `source.format` records the registry format on every ingest path, legacy included (DESIGN.md
     // §7: a debugging fact, not behavior).
-    const added = await addToLibrary(deps.db, identity.userId, parsed, {
-      kind: "upload",
-      format: parsed.format,
-    });
+    const added = await addToLibrary(
+      deps.db,
+      identity.userId,
+      { ...parsed, puzzle },
+      { kind: "upload", format: parsed.format },
+    );
     if (!added.ok) return fail(c, added.code, added.message);
 
     // A digest match is a whole-object match (D23), so the row found holds this same puzzle, and
     // the one client view, which drops the solution by type (INV-6), serves both outcomes.
     const view: PuzzleView = {
       puzzleId: added.puzzleId,
-      puzzle: toClientPuzzle(parsed.puzzle),
+      puzzle: toClientPuzzle(puzzle),
       ...(!added.added && { duplicate: true }),
-      ...(parsed.leftOut.length > 0 && { leftOut: parsed.leftOut }),
+      ...(leftOut.length > 0 && { leftOut }),
     };
     return c.json(view, added.added ? 201 : 200);
   });

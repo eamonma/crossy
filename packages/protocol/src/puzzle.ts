@@ -9,6 +9,8 @@
 // §7). The load-bearing normative fact here is the solution split; the exhaustive puzzle schema
 // (image clues, cross-references, per-cell numbering) is ingestion's to pin when it lands.
 
+import type { ArtLayer, EndingLayer } from "./art";
+
 /**
  * A branded per-cell solution string. The brand carries no runtime data; it exists only so the
  * type system can tell a solution apart from any other string and forbid it from client types.
@@ -67,6 +69,8 @@ export interface PuzzleBase {
   readonly note?: string;
   /** The copyright line as the document has it. Absent when it has none (PROTOCOL.md §12). */
   readonly copyright?: string;
+  /** The pictures on the board, the first drawn lowest. Absent when there are none (PROTOCOL.md §12). */
+  readonly art?: readonly ArtLayer[];
 }
 
 /**
@@ -81,6 +85,20 @@ export type ClientPuzzle = PuzzleBase;
  */
 export interface ServerPuzzle extends PuzzleBase {
   readonly solution: readonly (Solution | null)[];
+  /** The squares that are right in other ways as well (PROTOCOL.md §10, "Either"). Absent when there are
+   * none. Nobody who solves the puzzle is told that there are any (INV-6). */
+  readonly either?: readonly EitherAnswers[];
+  /** What is drawn once the puzzle is solved. Nobody is told that there is any before then (INV-6). */
+  readonly ending?: { readonly art: readonly EndingLayer[] };
+}
+
+/**
+ * Squares that are right in more than one way, all of them in one way or none. Each way has one value for
+ * each of `cells`, in their order, and the first is the one `solution` holds. No square is in two groups.
+ */
+export interface EitherAnswers {
+  readonly cells: readonly number[];
+  readonly ways: readonly (readonly Solution[])[];
 }
 
 /**
@@ -89,8 +107,12 @@ export interface ServerPuzzle extends PuzzleBase {
  * not this function, is what INV-6 rests on. Resilient to added `PuzzleBase` fields.
  */
 export function toClientPuzzle(puzzle: ServerPuzzle): ClientPuzzle {
-  const { solution, ...client } = puzzle;
-  void solution;
+  const { solution, either, ending, ...client } = puzzle;
+  // A field of the server's that is not named above would leave with the rest, since an object may have
+  // more than its type says. Then this does not compile.
+  type Left = Exclude<keyof typeof client, keyof PuzzleBase>;
+  const none: [Left] extends [never] ? true : Left = true;
+  void [solution, either, ending, none];
   return client;
 }
 
@@ -108,15 +130,32 @@ export function toClientPuzzle(puzzle: ServerPuzzle): ClientPuzzle {
  * this map). It is server-only by usage: the caller must never place it on a `ClientPuzzle` or any
  * outbound payload, because a `value` is solution content (INV-6). Accepting the structural
  * `{ solution }` shape lets a `ServerPuzzle` and any snapshot carrying the same array both call in.
+ *
+ * The groups of squares that are right in other ways as well ride on the map as `either`, as the engine's
+ * `Solution` has them.
  */
 export function serverPuzzleToSolution(puzzle: {
   readonly solution: readonly (string | null)[];
-}): ReadonlyMap<number, string> {
+  readonly either?: readonly EitherStrings[] | undefined;
+}): SolutionMap {
   const solution = new Map<number, string>();
   puzzle.solution.forEach((value, cell) => {
     if (value !== null) solution.set(cell, value);
   });
-  return solution;
+  return puzzle.either === undefined
+    ? solution
+    : Object.assign(solution, { either: puzzle.either });
+}
+
+/** `EitherAnswers` as it is stored, before anything says that its strings are answers. */
+export interface EitherStrings {
+  readonly cells: readonly number[];
+  readonly ways: readonly (readonly string[])[];
+}
+
+/** What `serverPuzzleToSolution` gives, in the shape of the engine's `Solution`. */
+export interface SolutionMap extends ReadonlyMap<number, string> {
+  readonly either?: readonly EitherStrings[];
 }
 
 /**

@@ -158,6 +158,14 @@ messages:
     text: "{cols} by {rows} crossword grid"
     args: { cols: number, rows: number }
     note: Spoken label of the board. cols is its width in squares, rows its height.
+  solve.grid.picture:
+    text: There is a picture on the board. Its maker did not describe it.
+    platforms: [web]
+    note: Spoken after the board's name, never visible, when the puzzle has a picture on its board and no words for it. Where the maker wrote some, those are spoken in place of this.
+  solve.plainGrid:
+    text: Plain grid
+    platforms: [web]
+    note: Name of a switch in the panel your own square opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone.
   solve.grid.focus:
     text: Crossword grid
     platforms: [web]

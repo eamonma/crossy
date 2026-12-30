@@ -66,8 +66,23 @@ export interface CheckVote {
   readonly rejections: readonly string[];
 }
 
-/** Sparse map of cell index to the cell's full solution string (completion only). */
-export type Solution = ReadonlyMap<number, string>;
+/**
+ * Squares that are right in more than one way, all of them in one way or none (PROTOCOL §10). Each way has
+ * one value for each of `cells`, in their order.
+ */
+export interface EitherGroup {
+  readonly cells: readonly number[];
+  readonly ways: readonly (readonly string[])[];
+}
+
+/**
+ * What is right: each playable cell's full solution string, and the groups of cells that are right in other
+ * ways as well. No cell is in two groups, and the first way of a group is the one the map holds. Ask
+ * comparator.ts about it: a reader that compares with the map alone misses the other ways.
+ */
+export interface Solution extends ReadonlyMap<number, string> {
+  readonly either?: readonly EitherGroup[];
+}
 
 export interface PlaceLetter {
   readonly type: "placeLetter";

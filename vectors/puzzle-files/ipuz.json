@@ -753,6 +753,321 @@
     }
   },
   {
+    "name": "a square with several values is right in each of them, and the client is not told",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        [["C", "B", "bat"], "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "solution": ["C", "A", "T", "U", null, "A", "D", "O", "G"],
+      "either": [
+        {
+          "cells": [0],
+          "ways": [["C"], ["B"], ["BAT"]]
+        }
+      ]
+    }
+  },
+  {
+    "name": "several values in a square given as an object",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        [
+          {
+            "value": ["C", "B"]
+          },
+          "A",
+          "T"
+        ],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "solution": ["C", "A", "T", "U", null, "A", "D", "O", "G"],
+      "either": [
+        {
+          "cells": [0],
+          "ways": [["C"], ["B"]]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a slash in a square is two answers",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        ["C/B", "A", "T"],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "solution": ["C", "A", "T", "U", null, "A", "D", "O", "G"],
+      "either": [
+        {
+          "cells": [0],
+          "ways": [["C"], ["B"]]
+        }
+      ]
+    }
+  },
+  {
+    "name": "the same value for each direction is one answer",
+    "document": {
+      "version": "http://ipuz.org/v2",
+      "kind": ["http://ipuz.org/crossword#1"],
+      "dimensions": {
+        "width": 3,
+        "height": 3
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "puzzle": [
+        [1, 0, 2],
+        [0, "#", 0],
+        [3, 0, 0]
+      ],
+      "solution": [
+        [
+          {
+            "Across": "C",
+            "Down": "C"
+          },
+          "A",
+          "T"
+        ],
+        ["U", "#", "A"],
+        ["D", "O", "G"]
+      ],
+      "clues": {
+        "Across": [
+          [1, "Feline"],
+          [3, "Canine"]
+        ],
+        "Down": [
+          [1, "Chewed morsel"],
+          [2, "Label"]
+        ]
+      }
+    },
+    "expect": {
+      "puzzle": {
+        "rows": 3,
+        "cols": 3,
+        "blocks": [4],
+        "circles": [],
+        "clues": {
+          "across": [
+            {
+              "number": 1,
+              "text": "Feline",
+              "cellIndices": [0, 1, 2]
+            },
+            {
+              "number": 3,
+              "text": "Canine",
+              "cellIndices": [6, 7, 8]
+            }
+          ],
+          "down": [
+            {
+              "number": 1,
+              "text": "Chewed morsel",
+              "cellIndices": [0, 3, 6]
+            },
+            {
+              "number": 2,
+              "text": "Label",
+              "cellIndices": [2, 5, 8]
+            }
+          ]
+        }
+      },
+      "title": "Small Hours",
+      "author": "Ada Vale",
+      "leftOut": [],
+      "solution": ["C", "A", "T", "U", null, "A", "D", "O", "G"]
+    }
+  },
+  {
     "name": "a square with an answer for each direction is ambiguous",
     "document": {
       "version": "http://ipuz.org/v2",

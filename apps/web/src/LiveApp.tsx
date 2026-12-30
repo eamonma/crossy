@@ -26,6 +26,8 @@ import { tabTarget } from "@crossy/engine";
 import { Copy } from "@crossy/copy/web";
 import { connectToGame } from "./net/connect";
 import type { GameConnection } from "./net/connect";
+import { BoardArtProvider } from "./art/BoardArt";
+import { drawable } from "./art/pictures";
 import { authedFetch } from "./net/authedFetch";
 import type { Bearer } from "./net/authedFetch";
 import { mintShare, mintShareLink } from "./net/shareLink";
@@ -707,37 +709,47 @@ export function LiveApp({
   }
   // The projector screen shares the whole loader above (auth, self-join, the live store), then
   // renders read-only: no LiveGame, so there is no key handler, cursor relay, or upgrade path.
+  const { ready } = state;
+  const picture = (hash: string) =>
+    authedFetch(
+      bearer,
+      `${ready.apiBase}/games/${ready.gameId}/pictures/${hash}`,
+    );
   if (party) {
     return (
-      <PartyTv
-        store={state.ready.connection.store}
-        puzzle={state.ready.puzzle}
-        gameId={state.ready.gameId}
-        code={state.ready.code}
-        name={state.ready.name}
-        solvedShareLink={solvedShareLink}
-        titles={projector.titles}
-        personalities={projector.personalities}
-        // Leaving party mode drops ?party=1 and lands back on the interactive game, the exit
-        // side of the same toggle the sidebar menu opens.
-        onExit={() =>
-          navigate(togglePartyHref(state.ready.gameId, params, false))
-        }
-      />
+      <BoardArtProvider puzzle={ready.puzzle} read={picture}>
+        <PartyTv
+          store={state.ready.connection.store}
+          puzzle={state.ready.puzzle}
+          gameId={state.ready.gameId}
+          code={state.ready.code}
+          name={state.ready.name}
+          solvedShareLink={solvedShareLink}
+          titles={projector.titles}
+          personalities={projector.personalities}
+          // Leaving party mode drops ?party=1 and lands back on the interactive game, the exit
+          // side of the same toggle the sidebar menu opens.
+          onExit={() =>
+            navigate(togglePartyHref(state.ready.gameId, params, false))
+          }
+        />
+      </BoardArtProvider>
     );
   }
   return (
-    <LiveGame
-      ready={state.ready}
-      identity={identity}
-      turnstileSiteKey={config.turnstileSiteKey}
-      navigate={navigate}
-      inShell={inShell}
-      params={params}
-      arrival={arrival}
-      headed={headed}
-      opens
-    />
+    <BoardArtProvider puzzle={ready.puzzle} read={picture}>
+      <LiveGame
+        ready={ready}
+        identity={identity}
+        turnstileSiteKey={config.turnstileSiteKey}
+        navigate={navigate}
+        inShell={inShell}
+        params={params}
+        arrival={arrival}
+        headed={headed}
+        opens
+      />
+    </BoardArtProvider>
   );
 }
 
@@ -2099,6 +2111,9 @@ export function LiveGame({
           solvedShareLink={boardCompleted ? onCopyShareLink : undefined}
           onBack={goHome}
           author={ready.puzzleAuthor}
+          pictured={
+            store.status !== "completed" && drawable(puzzle.art).length > 0
+          }
           note={puzzle.note}
           copyright={puzzle.copyright}
           elapsedSeconds={elapsed}

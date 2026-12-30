@@ -15,6 +15,7 @@ function deps(overrides: Partial<PlayDeps> = {}): PlayDeps {
     apiBaseUrl: "https://rest.crossy.party",
     containsOrigins: () => Promise.resolve(true),
     freshAccessToken: () => Promise.resolve({ ok: true, accessToken: "at" }),
+    withPictures: (envelope) => Promise.resolve(envelope),
     postPuzzle: () => Promise.resolve({ ok: true, puzzleId: "p_1" }),
     playUrl: playIntentUrl,
     openTab: () => Promise.resolve(),
@@ -65,6 +66,27 @@ describe("handlePlayRequest", () => {
       }),
     );
     expect(seen).toEqual(["http://localhost/*"]);
+  });
+
+  it("sends what the puzzle's pictures could be added to, and reads none before it is signed in", async () => {
+    const pictures = [{ place: "board", data: "AAAA" }] as const;
+    const sent: Envelope[] = [];
+    const withPictures = vi.fn((envelope: Envelope) =>
+      Promise.resolve({ ...envelope, pictures }),
+    );
+    const postPuzzle: PlayDeps["postPuzzle"] = (_base, _token, envelope) => {
+      sent.push(envelope);
+      return Promise.resolve({ ok: true, puzzleId: "p_1" });
+    };
+    const signedOut = () =>
+      Promise.resolve({ ok: false, reason: "signed_out" } as const);
+    await handlePlayRequest(
+      ENVELOPE,
+      deps({ withPictures, postPuzzle, freshAccessToken: signedOut }),
+    );
+    expect(withPictures).not.toHaveBeenCalled();
+    await handlePlayRequest(ENVELOPE, deps({ withPictures, postPuzzle }));
+    expect(sent).toEqual([{ ...ENVELOPE, pictures }]);
   });
 
   it("relays signed_out so the pill defers to the popup", async () => {

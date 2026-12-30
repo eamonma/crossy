@@ -111,7 +111,7 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   }
 
   // The screen seat credential (PROTOCOL.md section 12b): every request carrying
-  // `Authorization: Seat` is answered here, on the four routes a seat may read and `401` on every
+  // `Authorization: Seat` is answered here, on the routes a seat may read and `401` on every
   // other, so a seat token never reaches a member route or the identity provider's verifier.
   // Requests without it pass through untouched.
   app.use("*", seatCredentialGate(deps));

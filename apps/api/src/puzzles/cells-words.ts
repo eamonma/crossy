@@ -23,8 +23,8 @@
 //
 // UNVERIFIED: a multi-letter `answer` is read as a rebus under the shared cap, but no real
 // document with a rebus has been seen, so how the format spells one is an assumption.
-import { asciiUppercase } from "@crossy/protocol";
-import type { ServerPuzzle, Solution } from "@crossy/protocol";
+import type { ServerPuzzle } from "@crossy/protocol";
+import { Answers } from "./answers";
 import {
   buildRunClue,
   checkDimensions,
@@ -148,20 +148,21 @@ export function translateCellsWords(body: unknown): IngestResult {
   //    (ASCII-uppercased, INV-1) solution grid materialize in the same scan.
   const blocks: number[] = [];
   const circles: number[] = [];
-  const solution: (Solution | null)[] = [];
+  const answers = new Answers();
   for (const [i, cell] of cells.entries()) {
     if (cell === null) {
       blocks.push(i);
-      solution.push(null);
+      answers.block();
       continue;
     }
     const answer = cell["answer"];
     if (typeof answer !== "string" || answer === "") {
       return reject("SOLUTION_MISSING", "a playable cell carries no answer");
     }
-    solution.push(asciiUppercase(answer) as Solution);
+    answers.square([answer]);
     if (cell["circle"] === true) circles.push(i);
   }
+  const { solution } = answers;
 
   // 8, 9, 10. The shared per-cell domain checks (degenerate, rebus cap, enterability).
   const domain = checkSolutionGrid(solution);
@@ -207,7 +208,15 @@ export function translateCellsWords(body: unknown): IngestResult {
     return reject("VALIDATION", "the words do not match the grid's word runs");
   }
 
-  const puzzle: ServerPuzzle = { rows, cols, blocks, circles, clues, solution };
+  const puzzle: ServerPuzzle = {
+    rows,
+    cols,
+    blocks,
+    circles,
+    clues,
+    solution,
+    ...answers.either,
+  };
 
   const features: PuzzleFeatures = {
     rebus: solution.some((s) => s !== null && s.length > 1),

@@ -168,6 +168,28 @@ export function requestOriginPermissions(
   return chrome.permissions.request({ origins });
 }
 
+/** The addresses of some pictures' hosts, each host once. */
+export const pictureOrigins = (
+  pictures: readonly { readonly url: string }[],
+): readonly string[] => [
+  ...new Set(pictures.map(({ url }) => new URL(url).origin)),
+];
+
+/**
+ * What a click that adds a puzzle asks for, in its one request: Crossy, and the hosts its pictures are on,
+ * which are known only from the puzzle itself. A person who refuses those still adds it, without pictures.
+ */
+export async function requestIngestPermissions(
+  apiBaseUrl: string,
+  pictures: readonly string[],
+): Promise<boolean> {
+  if (await requestOriginPermissions([apiBaseUrl, ...pictures])) return true;
+  return (
+    pictures.length > 0 &&
+    chrome.permissions.contains({ origins: [originPattern(apiBaseUrl)] })
+  );
+}
+
 /**
  * What a sign-in click must ask for, all in its one request. Email also needs crossy.party, where its
  * page is: Firefox and Safari keep the page's content script out until the person allows the site.

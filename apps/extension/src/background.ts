@@ -46,6 +46,7 @@ import {
 } from "./auth/store";
 import { warnDiagnostic } from "./diagnostic";
 import { buildEnvelope } from "./envelope";
+import { withPictures } from "./pictures";
 import { PILL_ASK, PILL_REPORT, PLAY_REQUEST } from "./pill/messages";
 import type { PlayReply, PlayRequest } from "./pill/messages";
 import { handlePlayRequest } from "./pill/play-handler";
@@ -309,6 +310,7 @@ async function playFromPill(request: PlayRequest): Promise<PlayReply> {
     containsOrigins: (origins) =>
       ext.permissions.contains({ origins: [...origins] }),
     freshAccessToken,
+    withPictures,
     postPuzzle,
     playUrl,
     openTab: async (url) => {

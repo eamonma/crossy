@@ -6,8 +6,8 @@
 // re-correction, by anyone, moves the owner. This is what the cleanup-pass-immunity vector
 // pins against a scheme-2 (last-correct) reading.
 //
-// Correctness is not decided here: this reuses matches from ./comparator, the same predicate
-// the completion driver runs, so ASCII casing (INV-1) and the rebus first-character rule
+// Correctness is not decided here: ./comparator judges each value, by the same predicate the
+// completion driver runs and in any way the square may be right (PROTOCOL §10), so ASCII casing (INV-1) and the rebus first-character rule
 // (matches("STAR", "S") is true) come from one place and never drift. A cleared value (null)
 // is never correct; a cell with no solution entry (a block or absent cell) can never own.
 //
@@ -16,7 +16,7 @@
 // Map<cell, userId>. It carries user ids only, never a solution value, so a cell's expected
 // letter can never leak through this projection; attribution, not answers.
 
-import { isWholeAnswer, matches } from "./comparator";
+import { judge } from "./comparator";
 import type { Solution } from "./types";
 
 /**
@@ -48,6 +48,7 @@ export function placements<E extends WriteEvent>(
   events: readonly E[],
   solution: Solution,
 ): E[] {
+  const { accepts, isWhole } = judge(solution);
   const accepted = new Map<number, E>();
   const whole = new Map<number, E>();
 
@@ -56,15 +57,11 @@ export function placements<E extends WriteEvent>(
   for (const event of ordered) {
     // A clear is never correct.
     if (event.value === null) continue;
-    // No solution entry means a block or absent cell: it can never go correct.
-    const expected = solution.get(event.cell);
-    if (expected === undefined) continue;
-    // Correctness is the shared comparator (INV-1, rebus first-char).
-    if (!matches(expected, event.value)) continue;
+    // Right in some way (INV-1, rebus first-char). A block or absent cell has no way.
+    if (!accepts(event.cell, event.value)) continue;
     if (!accepted.has(event.cell)) accepted.set(event.cell, event);
-    if (!whole.has(event.cell) && isWholeAnswer(expected, event.value)) {
+    if (!whole.has(event.cell) && isWhole(event.cell, event.value))
       whole.set(event.cell, event);
-    }
   }
 
   return [...accepted.values()]

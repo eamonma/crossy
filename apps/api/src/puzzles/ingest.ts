@@ -37,9 +37,11 @@ import type {
   ServerPuzzle,
   Solution,
 } from "@crossy/protocol";
+import { Answers, isEnterable, MAX_REBUS_LENGTH } from "./answers";
 import { decodeEntities } from "./entities";
 import { parseClueRuns } from "./clue-runs";
 import type { ClueRun } from "./clue-runs";
+import type { PlacedPicture } from "../pictures/placing";
 import { printedUsDay } from "./printed";
 import type { Printed } from "./printed";
 import { wordsOf } from "./prose";
@@ -77,8 +79,6 @@ export function buildRunClue(
 
 /** DESIGN.md section 7 / D13: a grid may be at most 25 cells in either dimension. */
 const MAX_DIMENSION = 25;
-/** DESIGN.md section 5, SP5: a solution cell holds at most 10 characters. */
-const MAX_REBUS_LENGTH = 10;
 /**
  * Cap on the stored puzzle title and author. 200 characters is generous for a real crossword
  * title or byline while bounding the column; an over-long value is truncated here, never a
@@ -87,8 +87,6 @@ const MAX_REBUS_LENGTH = 10;
 const MAX_METADATA_LENGTH = 200;
 /** XWord Info marks a black square with a lone `.` in the row-major `grid` array (SP5). */
 const BLOCK_TOKEN = ".";
-/** First-character acceptance charset, tested after ASCII-uppercasing (INV-1, D12). */
-const ENTERABLE_FIRST_CHAR = /[A-Z0-9]/;
 /** A clue is `"<number>. <text>"`; the number is derived from the grid, not trusted (SP5). */
 const CLUE_PREFIX = /^\s*(\d+)[.:]?\s*/;
 
@@ -159,6 +157,8 @@ export type IngestResult =
       readonly printed: Printed;
       /** What the document had that the puzzle does not. Absent reads as nothing. */
       readonly leftOut?: readonly LeftOut[];
+      /** The pictures the document says it has, which travel beside it (pictures/placing.ts). */
+      readonly pictures?: readonly PlacedPicture[];
     }
   | {
       readonly ok: false;
@@ -406,10 +406,7 @@ export function checkSolutionGrid(
     }
   }
   for (const s of solution) {
-    if (
-      s !== null &&
-      !(s.length >= 1 && ENTERABLE_FIRST_CHAR.test(s.charAt(0)))
-    ) {
+    if (s !== null && !isEnterable(s)) {
       return reject(
         "UNSOLVABLE_CELL",
         "a solution cell has no enterable value under the A-Z0-9 first-character rule",
@@ -522,19 +519,20 @@ export function translateXwordInfo(body: unknown): IngestResult {
 
   // Materialize blocks and the normalized (ASCII-uppercased, INV-1) solution grid.
   const blocks: number[] = [];
-  const solution: (Solution | null)[] = [];
+  const answers = new Answers();
   for (const [i, cell] of grid.entries()) {
     if (cell === BLOCK_TOKEN) {
       blocks.push(i);
-      solution.push(null);
+      answers.block();
     } else {
-      solution.push(asciiUppercase(cell) as Solution);
+      answers.square([cell]);
     }
   }
+  const { solution } = answers;
 
   // 9, 10, 11. The shared per-cell domain checks: degenerate grid, then the length cap over the
   //     whole grid, then enterability (first-char acceptance, D12: a whole-symbol cell like `/`
-  //     has no legal input; `A/B` is fine because typing `A` completes it, SP5).
+  //     has no legal input; `A/B` is right as A and as B, answers.ts).
   const domain = checkSolutionGrid(solution);
   if (domain !== null) return domain;
 
@@ -582,6 +580,7 @@ export function translateXwordInfo(body: unknown): IngestResult {
     },
     ...words.fields,
     solution,
+    ...answers.either,
   };
 
   const features: PuzzleFeatures = {

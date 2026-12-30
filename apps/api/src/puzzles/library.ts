@@ -114,7 +114,13 @@ export async function addToLibrary(
     .limit(1);
   const { puzzleId } = existing!;
   if (source.kind === "upload") {
-    // An upload found again is left as it is. A Studio row becomes the maker's upload.
+    // An upload found again is left as it is, but it was added now: somebody who has just added a puzzle
+    // looks for it at the top of the list.
+    await db
+      .update(puzzles)
+      .set({ createdAt: sql`now()` })
+      .where(own(ownerId, puzzleId));
+    // A Studio row becomes the maker's upload.
     await db
       .update(puzzles)
       .set({ source, retiredAt: null })
@@ -136,22 +142,26 @@ export async function addToLibrary(
             isNull(puzzles.editor),
           ),
         );
-    // The same for the maker's note and the copyright line, which are in `data`: both are one document's.
-    // A game has a copy of its own, and is not changed.
-    const { note, copyright } = puzzle;
-    if (note !== undefined || copyright !== undefined)
-      await db
-        .update(puzzles)
-        .set({
-          data: sql`${puzzles.data} || ${JSON.stringify({ note, copyright })}::jsonb`,
-        })
-        .where(
-          and(
-            own(ownerId, puzzleId),
-            isNull(puzzles.madeBy),
-            sql`not jsonb_exists_any(${puzzles.data}, array['note', 'copyright'])`,
-          ),
-        );
+    // The same for what is in `data` and not in the digest, each set taken whole or not at all: the maker's
+    // note and the copyright line are one document's, and so are the other ways its squares are right
+    // (PROTOCOL.md section 10), the pictures on its board and what it ends with (section 12). A game has a copy of its own, and is not changed.
+    const { note, copyright, either, art, ending } = puzzle;
+    for (const found of [{ note, copyright }, { either }, { art }, { ending }])
+      if (Object.values(found).some((value) => value !== undefined))
+        await db
+          .update(puzzles)
+          .set({
+            data: sql`${puzzles.data} || ${JSON.stringify(found)}::jsonb`,
+          })
+          .where(
+            and(
+              own(ownerId, puzzleId),
+              isNull(puzzles.madeBy),
+              ...Object.keys(found).map(
+                (field) => sql`not jsonb_exists(${puzzles.data}, ${field})`,
+              ),
+            ),
+          );
   } else if (source.kind === "slop")
     // Slop made what they have already. It is theirs as it is, and there to be played.
     await db
