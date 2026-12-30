@@ -26,6 +26,7 @@ import {
 } from "./push/emitter";
 import type { ActivityPushEmitter } from "./push/emitter";
 import { fcmFrom } from "./push/fcm";
+import { webPushFrom } from "./push/webpush";
 import { createSessionServer } from "./server";
 
 // The JWK Set shape the auth port expects, named without importing `jose` (a service never
@@ -95,6 +96,9 @@ async function main(): Promise<void> {
   // Firebase, for Android phones. Without its three variables, or with a key that cannot be read, an Android
   // phone is sent nothing and the service runs as it did.
   const fcm = fcmFrom(process.env, (line) => console.log(line));
+  // The makers of browsers, all four by one key pair. Without it, or with one that is not a pair, a browser is
+  // sent nothing.
+  const web = webPushFrom(process.env, (line) => console.log(line));
   // A room on a phone while its person is away (PROTOCOL.md section 12a), for whichever kinds of phone there
   // is a key for; with neither the emitter is inert.
   const pushEmitter: ActivityPushEmitter =
@@ -130,7 +134,11 @@ async function main(): Promise<void> {
     host: process.env["HOST"] ?? "0.0.0.0",
     port: Number(process.env["PORT"] ?? "8081"),
     pushEmitter,
-    phones: { apple: apns ?? undefined, google: fcm ?? undefined },
+    phones: {
+      apple: apns ?? undefined,
+      google: fcm ?? undefined,
+      web: web ?? undefined,
+    },
     analytics,
     ...(internalBearer !== undefined && internalBearer !== ""
       ? { internalBearer }

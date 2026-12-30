@@ -2,8 +2,12 @@
 // are sent is vectors/asks/notification.json's; here is who hears, and when their phones do too. A real
 // actor with recording connections, and fake senders, so nothing leaves the process.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { askNotification, askNotificationForAndroid } from "@crossy/protocol";
-import type { ServerMessage } from "@crossy/protocol";
+import {
+  askNotification,
+  askNotificationForAndroid,
+  askNotificationForWeb,
+} from "@crossy/protocol";
+import type { ServerMessage, WebDevice } from "@crossy/protocol";
 import { GameActor } from "../actor";
 import type { Connection, SeatConnection } from "../actor";
 import { hydrateGame } from "../hydrate";
@@ -12,6 +16,7 @@ import type { AlertRequest, AlertResult } from "./apns";
 import { readAskToTell, tellAsk } from "./ask";
 import type { AskToTell } from "./ask";
 import type { DataMessage } from "./fcm";
+import type { WebRequest } from "./webpush";
 
 const GAME = "b1000000-0000-4000-8000-000000000001";
 const GREG = "a1000000-0000-4000-8000-000000000001";
@@ -20,6 +25,15 @@ const MAYA = "a1000000-0000-4000-8000-000000000003";
 const NOW = Date.parse("2026-12-27T21:00:00.000Z");
 const iphone = { token: "ab".repeat(32), environment: "production" as const };
 const droid = { token: "fJq3:kR2m_Zb-9", platform: "android" as const };
+const browser: WebDevice = {
+  platform: "web",
+  token: "https://web.push.apple.com/SECRETADDRESS",
+  keys: {
+    p256dh:
+      "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+    auth: "BTBZMqHH6r4Tts7J_aSIgg",
+  },
+};
 const ASK: AskToTell = {
   userId: LEON,
   by: GREG,
@@ -32,6 +46,7 @@ const ASK: AskToTell = {
     sounds: true,
   },
   wasFilled: false,
+  again: false,
   devices: [iphone, droid],
 };
 const NOTICE = {
@@ -188,6 +203,21 @@ describe("somebody with the room open", () => {
   });
 });
 
+describe("an ask that is sent again, to a browser that was too new the first time", () => {
+  it("says nothing in the room, where it was told already, and still spares somebody who is at it", async () => {
+    const clock = { now: NOW };
+    const actor = room(clock);
+    const laptop = socket(LEON);
+    actor.addConnection(laptop.connection);
+    const again = { ...ASK, again: true };
+    const send = () => tellAsk(actor, phones().senders, again, () => clock.now);
+    expect(await send()).toEqual(NOBODY);
+    clock.now += 3 * 60_000;
+    expect(await send()).toEqual({ ...NOBODY, sent: 2 });
+    expect(laptop.frames).toEqual([]);
+  });
+});
+
 describe("somebody without the room open", () => {
   it("is sent the vectors' payload on each phone, the room asleep", async () => {
     const { senders, alerts, messages } = phones();
@@ -212,6 +242,52 @@ describe("somebody without the room open", () => {
         ttlS: 3 * 60 * 60,
       },
     ]);
+  });
+
+  it("is sent it in a browser too, which one that makes no sound does not hurry", async () => {
+    const requests: WebRequest[] = [];
+    const web = {
+      site: "https://crossy.party",
+      send: (request: WebRequest) => {
+        requests.push(request);
+        return Promise.resolve({ as: "sent" as const });
+      },
+    };
+    const quiet = { ...ASK.ask, sounds: false };
+    const asked = { ...ASK, ask: quiet, devices: [browser] };
+    const { senders, messages } = phones();
+    expect(await tellAsk(null, { ...senders, web }, asked, () => NOW)).toEqual({
+      ...NOBODY,
+      sent: 1,
+    });
+    expect(messages).toEqual([]);
+    const { message, topic } = askNotificationForWeb(quiet, web.site);
+    expect(requests).toEqual([
+      {
+        device: browser,
+        body: JSON.stringify(message),
+        topic,
+        urgency: "normal",
+        ttlS: 3 * 60 * 60,
+      },
+    ]);
+  });
+
+  it("is sent it on the phone beside a device this session does not know", async () => {
+    const { senders, alerts } = phones();
+    const { gameId, ...words } = ASK.ask;
+    const asked = readAskToTell(gameId, {
+      userId: LEON,
+      by: GREG,
+      ...words,
+      devices: [{ platform: "watch", token: "x" }, iphone],
+    })!;
+    expect(await tellAsk(null, senders, asked, () => NOW)).toEqual({
+      ...NOBODY,
+      sent: 1,
+      failed: 1,
+    });
+    expect(alerts).toHaveLength(1);
   });
 
   it("is sent it while others are in the room, who hear nothing", async () => {
@@ -255,12 +331,16 @@ describe("the API's request, read", () => {
   const { gameId, ...words } = ASK.ask;
   const body = { userId: LEON, by: GREG, ...words, devices: ASK.devices };
 
-  it("is one ask, its words and up to ten phones, or none", () => {
+  it("is one ask, its words and up to ten phones and ten browsers, or none", () => {
     expect(readAskToTell(gameId, body)).toEqual(ASK);
     // `body` is what an API from before a filled clue could be asked about sends.
     expect(readAskToTell(gameId, { ...body, wasFilled: true })).toEqual({
       ...ASK,
       wasFilled: true,
+    });
+    expect(readAskToTell(gameId, { ...body, again: true })).toEqual({
+      ...ASK,
+      again: true,
     });
     expect(readAskToTell(gameId, { ...body, body: null, devices: [] })).toEqual(
       { ...ASK, ask: { ...ASK.ask, body: null }, devices: [] },
@@ -279,8 +359,8 @@ describe("the API's request, read", () => {
       { ...body, sounds: "on" },
       { ...body, wasFilled: "yes" },
       { ...body, devices: undefined },
-      { ...body, devices: [{ token: "../x", environment: "sandbox" }] },
-      { ...body, devices: Array.from({ length: 11 }, () => iphone) },
+      { ...body, again: "yes" },
+      { ...body, devices: Array.from({ length: 21 }, () => iphone) },
     ])
       expect(readAskToTell(gameId, wrong), JSON.stringify(wrong)).toBeNull();
     // It goes into Apple's headers.

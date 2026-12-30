@@ -77,6 +77,10 @@ Supabase project exists (a placeholder is written until then).
 | `INTERNAL_BEARER_TOKEN` | yes    | no             | Same value as api. Constant-time checked; fails closed (503) if unset.                                                                                       |
 | `POSTHOG_TOKEN`         | yes    | no             | PostHog project API key for product analytics (`room_joined`, `solve_completed`, `room_abandoned`). Unset selects a noop; posthog-node is never constructed. |
 | `POSTHOG_HOST`          | no     | no             | PostHog ingestion host; unset defaults to `https://us.i.posthog.com`.                                                                                        |
+| `WEB_PUSH_PUBLIC_KEY`   | no     | no             | The public half of the key pair browsers are sent notifications by, base64url. The website is given the same. One pair for each environment.                 |
+| `WEB_PUSH_PRIVATE_KEY`  | yes    | no             | Its private half, base64url. Losing it ends every browser's subscription. With any of the three unset nothing is sent to browsers.                           |
+| `WEB_PUSH_CONTACT`      | no     | no             | `mailto:` or `https:`, by which a browser's maker can reach us.                                                                                              |
+| `WEB_ORIGIN`            | no     | no             | Where a browser's notification leads. Defaults to `https://crossy.party`, so set it only elsewhere.                                                          |
 
 ### web
 

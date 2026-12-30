@@ -180,6 +180,15 @@ describe("what is refused", () => {
       { token: phone(), environment: "staging" },
       { token: "a b", platform: "android" },
       { token: "fJq3", platform: "palm" },
+      {
+        token: "https://web.push.apple.com/fJq3",
+        platform: "web",
+        keys: {
+          p256dh:
+            "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          auth: "BTBZMqHH6r4Tts7J_aSIgg",
+        },
+      },
     ]) {
       const res = await h.call(maya, "POST", "/devices", body);
       expect(res.status).toBe(400);

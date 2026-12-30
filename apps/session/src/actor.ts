@@ -705,19 +705,20 @@ export class GameActor {
   /**
    * Send one person something that is theirs alone, on every connection they hold (PROTOCOL.md §12h). Never
    * a seat's: a screen is not a person. `told` says whether they hold one, and `atHand` whether any of them
-   * did something in the last two minutes, so that they will see it there.
+   * did something in the last two minutes, so that they will see it there. With no notice nothing is sent, and
+   * it only says so.
    */
   tellPerson(
     userId: string,
-    notice: AskedNotice,
+    notice: AskedNotice | null,
   ): { readonly told: boolean; readonly atHand: boolean } {
     const now = this.now().getTime();
     let told = false;
     let atHand = false;
     for (const connection of this.connections) {
       if (connection.userId !== userId) continue;
-      connection.send(notice);
-      told = true;
+      if (notice !== null) connection.send(notice);
+      told = notice !== null;
       // Every open connection acted when it came in.
       atHand ||= now - this.actedAt.get(connection)! < AT_HAND_MS;
     }
