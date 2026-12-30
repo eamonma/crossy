@@ -1069,13 +1069,25 @@ describe("POST /puzzles dedup (DESIGN.md D23, PROTOCOL.md §12; INV-6)", () => {
       expect((await postJson("/puzzles", anas, later)).status).toBe(200);
     expect(await printedWith(ana)).toEqual([kept]);
 
-    // In no answer: the one to adding it, the library, a room's page or the list of rooms.
+    // In no answer: the one to adding it, the library or the list of rooms.
     const { gameId } = await createGame(anas, puzzleId);
     const answers = [await again.text()];
-    for (const path of ["/puzzles", "/games", `/games/${gameId}`])
+    for (const path of ["/puzzles", "/games"])
       answers.push(await (await get(path, anas)).text());
     expect(answers.join()).toContain(puzzleId);
     expect(answers.join()).not.toMatch(
+      /1976|Synthetic Times|Ed Itor|printed|publisher|editor/i,
+    );
+    // A room's view names the publisher, for the page somebody prints, and nothing else of the four.
+    const { puzzleFrom, ...view } = (await (
+      await get(`/games/${gameId}`, anas)
+    ).json()) as { puzzleFrom: unknown };
+    expect(puzzleFrom).toEqual({
+      kind: "unknown",
+      publisher: "The Synthetic Times",
+      addedByYou: true,
+    });
+    expect(JSON.stringify(view)).not.toMatch(
       /1976|Synthetic Times|Ed Itor|printed|publisher|editor/i,
     );
   });
@@ -2255,6 +2267,37 @@ describe("GET /games/{id} (PROTOCOL.md §12; INV-6)", () => {
     // The fields sit beside `puzzle`, which stays exactly ClientPuzzle (INV-6:
     // structural, so no new field creeps into the solve payload).
     expect(body.puzzle).not.toHaveProperty("author");
+  });
+
+  it("says where the puzzle came from, and only the person who added the puzzle is told that they did", async () => {
+    const token = await auth.mintUpgraded();
+    const { puzzleId } = (await (
+      await postJson("/puzzles", token, {
+        format: "cells-words",
+        document: {
+          width: 2,
+          cells: ["H", "I", "O", "N"].map((answer) => ({ answer })),
+          words: [
+            { clue: "a", direction: "across", indexes: [0, 1] },
+            { clue: "b", direction: "across", indexes: [2, 3] },
+            { clue: "c", direction: "down", indexes: [0, 2] },
+            { clue: "d", direction: "down", indexes: [1, 3] },
+          ],
+        },
+      })
+    ).json()) as { puzzleId: string };
+    const { gameId, inviteCode } = await createGame(token, puzzleId);
+    const other = await auth.mintUpgraded();
+    await postJson(`/games/${gameId}/join`, other, { code: inviteCode });
+    const from = async (reader: string): Promise<unknown> =>
+      (
+        (await (await get(`/games/${gameId}`, reader)).json()) as {
+          puzzleFrom: unknown;
+        }
+      ).puzzleFrom;
+    const said = { kind: "publisher", publisher: null };
+    expect(await from(token)).toEqual({ ...said, addedByYou: true });
+    expect(await from(other)).toEqual({ ...said, addedByYou: false });
   });
 
   it("reads puzzleTitle and puzzleAuthor as null when the document carried none (first-class null)", async () => {

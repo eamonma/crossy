@@ -1,0 +1,251 @@
+/*
+ * A printed puzzle (PrintedPages.tsx), on the screen as the preview and on paper. Ink on white, whatever
+ * palette the room has: the page is paper. Everything has a place in millimetres from plan.ts, and a clue's
+ * own spacing is in its own size, so it is measured once and grows with the type.
+ */
+.pp-sheet {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: #fff;
+  color: #17161a;
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  text-align: start;
+  /* A letter is as wide on the screen, where the clues are measured, as in print. */
+  text-rendering: geometricPrecision;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.pp-sheet :is(h1, h2, p) {
+  margin: 0;
+}
+.pp-placed {
+  position: absolute;
+}
+.pp-header {
+  display: flex;
+  align-items: baseline;
+  gap: 5mm;
+  padding-bottom: 1.6mm;
+  border-bottom: 0.5mm solid #17161a;
+}
+.pp-header h1 {
+  min-width: 0;
+  font-size: 25pt;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  word-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+.pp-header[data-long] h1 {
+  font-size: 17pt;
+  line-height: 1.1;
+}
+.pp-header p {
+  min-width: 0;
+  max-width: 50%;
+  font-size: 10.5pt;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.pp-header h1 + p {
+  flex: 0 1 auto;
+}
+.pp-column {
+  line-height: 1.24;
+}
+.pp-head {
+  padding-bottom: 0.25em;
+  font-family: "Schibsted Grotesk", Arial, sans-serif;
+  font-size: 1.02em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+/* plan.ts counts this space where a list begins under another. */
+.pp-clue + .pp-head {
+  margin-top: calc(0.75em / 1.02);
+}
+.pp-clue {
+  display: grid;
+  grid-template-columns: 1.75em minmax(0, 1fr);
+  column-gap: 0.42em;
+  align-items: baseline;
+  padding-bottom: 0.2em;
+  break-inside: avoid;
+}
+.pp-clue > b {
+  font-family: "Schibsted Grotesk", Arial, sans-serif;
+  font-size: 0.86em;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.pp-clue > span {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.pp-grid {
+  display: block;
+  font-family: "Schibsted Grotesk", Arial, sans-serif;
+  font-weight: 500;
+}
+/* Black squares, numbers and the edge are the ink's; the lines between squares, and rings, are lighter. */
+.pp-ink {
+  fill: currentColor;
+}
+.pp-rim {
+  stroke: currentColor;
+}
+.pp-line {
+  stroke: #55524c;
+}
+/* A shaded square: seen on a grey printer, and light enough to write on. */
+.pp-shade {
+  fill: #dcdad3;
+}
+.pp-paper {
+  fill: #fff;
+}
+.pp-aside {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.pp-write {
+  height: 15mm;
+  flex: none;
+  padding-top: 1.3mm;
+  border-bottom: 0.2mm solid #55524c;
+  font:
+    500 8pt/1 "Schibsted Grotesk",
+    Arial,
+    sans-serif;
+}
+.pp-code {
+  margin-top: auto;
+}
+.pp-code svg {
+  display: block;
+  width: 21mm;
+  height: 21mm;
+}
+.pp-code p {
+  width: 34mm;
+  margin-top: 1.6mm;
+  font:
+    500 8pt/1.25 "Schibsted Grotesk",
+    Arial,
+    sans-serif;
+}
+.pp-aside[data-row] {
+  flex-direction: row;
+  gap: 6mm;
+}
+.pp-aside[data-row] .pp-write {
+  flex: 1;
+}
+.pp-aside[data-row] .pp-code {
+  margin: 0;
+  width: 32mm;
+}
+.pp-aside[data-row] .pp-code p {
+  width: 32mm;
+  margin-top: 1.2mm;
+}
+.pp-copyright {
+  font:
+    400 7pt/1.2 "Schibsted Grotesk",
+    Arial,
+    sans-serif;
+  color: #55524c;
+  overflow-wrap: anywhere;
+}
+
+/* Where the clues are measured: laid out, and never seen, spoken or pressed. */
+.pp-measure {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout;
+}
+.pp-measure > .pp-sheet {
+  overflow: visible;
+}
+
+/* ---- The browser's page ---- */
+
+/* Room for the title over a clue that goes on over the page. */
+.pp-under {
+  display: none;
+}
+
+@media screen {
+  .print-root {
+    display: none;
+  }
+}
+@media print {
+  /* Said while a room is printing (RoomPrint.tsx). Nothing of the room is on the page. */
+  html[data-printing],
+  html[data-printing] body {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    /* An open sheet holds the page behind it still, which would cut every page after the first. */
+    overflow: visible !important;
+    background: #fff;
+  }
+  html[data-printing] body > :not(.print-root) {
+    display: none !important;
+  }
+  .print-root .pp-sheet {
+    /* A sheet narrower than the page is laid at its left, and a wider one is not a reason to shrink it. */
+    max-width: 100%;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .print-root .pp-sheet:last-child {
+    break-after: auto;
+  }
+  /* The one clue that is longer than a sheet goes on over the page. */
+  .print-root .pp-sheet[data-runs] {
+    height: auto !important;
+    break-inside: auto;
+    overflow: visible;
+  }
+  .print-root .pp-sheet[data-runs] .pp-column {
+    position: static;
+    height: auto !important;
+    margin-left: 14mm;
+    padding: 14mm 0;
+    /* Every sheet the clue goes on over keeps its margins. */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .print-root .pp-under {
+    display: block;
+  }
+  .print-root .pp-sheet[data-runs] .pp-clue {
+    break-inside: auto;
+  }
+  /* Which paper the page is on is known here and nowhere else. Anything that does not say that it is as
+   tall and as narrow as A4 gets the pages for Letter, which keep clear of the edges of both. */
+  .print-paper[data-paper="a4"] {
+    display: none;
+  }
+  @media (min-height: 290mm) and (max-width: 212mm) {
+    .print-paper[data-paper="a4"] {
+      display: block;
+    }
+    .print-paper[data-paper="letter"] {
+      display: none;
+    }
+  }
+}

@@ -44,6 +44,7 @@ import {
   SpeakerLoudIcon,
   SpeakerOffIcon,
 } from "@radix-ui/react-icons";
+import { Printer } from "lucide-react";
 import { renderSVG } from "uqr";
 import type { GameStatus, ScreenOptions } from "@crossy/protocol";
 import type { SyncState } from "../store/gameStore";
@@ -651,6 +652,7 @@ export function RoomPanel({
   inviteCode,
   link,
   onEnterParty,
+  onPrint,
   mute = null,
   crews,
 }: {
@@ -666,6 +668,8 @@ export function RoomPanel({
   inviteCode: string | null;
   link: RoomShareLink | undefined;
   onEnterParty?: (() => void) | undefined;
+  /** Opens the print options. Absent where the reader is offered no Print. */
+  onPrint?: (() => void) | undefined;
   mute?: RoomMute | null;
   crews?: CrewsInShare | null | undefined;
 }) {
@@ -716,7 +720,10 @@ export function RoomPanel({
         {/* The clues can be put out of sight, and the note is still here. */}
         <MakersNote note={note} />
       </div>
-      {(invite || onEnterParty !== undefined || mute !== null) && (
+      {(invite ||
+        onEnterParty !== undefined ||
+        onPrint !== undefined ||
+        mute !== null) && (
         <>
           <div className={RULE} />
           <div className="-mx-1 flex flex-col">
@@ -739,6 +746,13 @@ export function RoomPanel({
                 label={Copy.party.name}
                 icon={<DesktopIcon aria-hidden />}
                 onClick={onEnterParty}
+              />
+            )}
+            {onPrint !== undefined && (
+              <MenuRow
+                label={Copy.print.show}
+                icon={<Printer aria-hidden />}
+                onClick={onPrint}
               />
             )}
             {mute !== null && (
@@ -1345,6 +1359,7 @@ export function GameToolbar({
   roomActions = null,
   goTo,
   onEnterParty,
+  onPrint,
   onSettings,
   solvedShareLink,
   pencil = null,
@@ -1382,6 +1397,8 @@ export function GameToolbar({
   goTo?: { targets: ReadonlySet<string>; run: (userId: string) => void };
   /** Enters party mode (the `?party=1` projector). Absent, the row does not render. */
   onEnterParty?: (() => void) | undefined;
+  /** Opens the print options (print/PrintOptions.tsx). Absent where the reader is offered no Print. */
+  onPrint?: (() => void) | undefined;
   /** Opens Settings, from your door. */
   onSettings?: (() => void) | undefined;
   /** Mint (or return) the solve's share link (`POST /games/{id}/share`). Pass it only once the
@@ -1525,6 +1542,14 @@ export function GameToolbar({
               inviteCode={inviteCode}
               link={link}
               onEnterParty={showsOnTv ? undefined : enterParty}
+              onPrint={
+                onPrint === undefined
+                  ? undefined
+                  : () => {
+                      close();
+                      onPrint();
+                    }
+              }
               crews={crews}
               mute={
                 mute === null
@@ -1758,6 +1783,7 @@ export function GameToolbar({
         link={link}
         onShowOnTv={showsOnTv ? showOnTv : undefined}
         onEnterParty={onEnterParty}
+        onPrint={onPrint}
       />
     </header>
   );
@@ -1778,6 +1804,7 @@ function RoomCommands({
   link,
   onShowOnTv,
   onEnterParty,
+  onPrint,
 }: {
   title: string;
   roomActions: RoomActions | null;
@@ -1789,6 +1816,7 @@ function RoomCommands({
   /** Opens the Show on a TV dialog; undefined where the room cannot be shown on a TV. */
   onShowOnTv: (() => void) | undefined;
   onEnterParty?: (() => void) | undefined;
+  onPrint?: (() => void) | undefined;
 }) {
   const endGame = useEndGame(admin);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -1813,6 +1841,7 @@ function RoomCommands({
         share: openSystemShare,
         showOnTv: onShowOnTv,
         party: onEnterParty,
+        print: onPrint,
       },
     }),
   );
