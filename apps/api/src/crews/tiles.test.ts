@@ -1,6 +1,6 @@
 // A crew's solved puzzles laid out (PROTOCOL.md section 12d, "Puzzles laid out"): who may read them, that
-// they hold no letter, that nothing laid ever moves, and that they say what the room's own analysis says.
-// Over a real Postgres.
+// they hold no letter, that
+// they lie by the day they were solved, and that they say what the room's own analysis says. Over a real Postgres.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PICKER_VERSION, TITLES_VERSION } from "@crossy/endgame";
 import { assignRoomSlots, layStones, nextPlace } from "@crossy/protocol";
@@ -61,6 +61,36 @@ const placesOf = ({ tiles }: CrewTiles) =>
 /** The harness's puzzle as a stone. */
 const SIZE = { cols: FACE.cols, rows: FACE.rows };
 const spot = ({ x, y }: { x: number; y: number }) => ({ x, y });
+/** Give a puzzle that is not laid yet a pattern of this size, so that where the others lie depends on it. */
+const sized = (gameId: string, cols: number, rows = cols) =>
+  h.admin.query(
+    `update games set puzzle_snapshot = puzzle_snapshot
+       || jsonb_build_object('rows', $2::int, 'cols', $3::int) where game_id = $1`,
+    [gameId, rows, cols],
+  );
+const add = (who: Person, crewId: string, fromGameId: string) =>
+  h.ok(who, "POST", `/crews/${crewId}/people`, { fromGameId, people: [] });
+/** The whole floor, on one page: by the day solved, and as they would be laid from nothing. */
+function laidByTheDay(crewId: string, { tiles, stones }: CrewTiles): void {
+  expect(stones).toEqual(
+    layStones(
+      crewId,
+      [],
+      stones!.map(({ cols, rows }) => ({ cols, rows })),
+    ).map((stone, i) => ({
+      ...stone,
+      number: i + 1,
+      gameId: tiles.at(-1 - i)!.gameId,
+    })),
+  );
+  expect(tiles.map((t) => t.number)).toEqual(
+    stones!.map((s) => s.number).reverse(),
+  );
+  for (const { number, stone } of tiles)
+    expect(stone).toEqual(spot(stones![number - 1]!));
+  const times = tiles.map((t) => Date.parse(t.completedAt));
+  expect(times).toEqual([...times].sort((a, b) => b - a));
+}
 
 /** A puzzle the crew started, solved by the people in it. */
 async function solved(
@@ -172,40 +202,133 @@ describe("GET /crews/{id}/tiles", () => {
     expect((await h.call(maya!, "GET", path)).status).toBe(404);
   });
 
-  it("nothing laid ever moves, whatever is solved or joins the crew later", async () => {
+  it("an old puzzle that joins takes its place by the day it was solved, and only those solved after it are laid again", async () => {
     const [maya, theo] = await h.people("Maya", "Theo");
-    // Solved before the crew's first puzzle, and not the crew's yet.
+    const { crewId } = await h.crew(maya!, theo!);
+    const [made] = await h.rows(
+      "select game_id from games where crew_id = $1",
+      [crewId],
+    );
+    await sized(made!.game_id as string, 15);
+    await sized(await solved(crewId, [maya!]), 21);
+    // Solved between the crew's puzzles, and not the crew's yet.
+    h.wait(MINUTE);
+    const old = await h.room([maya!, theo!]);
+    await sized(old, 5);
+    h.wait(MINUTE);
+    await sized(await solved(crewId, [theo!]), 15);
+    await sized(await solved(crewId, [theo!, maya!]), 21);
+    const first = await read(maya!, crewId);
+    laidByTheDay(crewId, first);
+    const rows = () =>
+      h.rows(
+        `select game_id, number, x, y, people, squares, placed, xmin::text
+         from crew_tiles where crew_id = $1 order by number`,
+        [crewId],
+      );
+    const were = await rows();
+
+    await add(maya!, crewId, old);
+    const second = await read(theo!, crewId);
+    laidByTheDay(crewId, second);
+    expect(second.stones!.map((s) => s.cols)).toEqual([15, 21, 5, 15, 21]);
+    expect(second.stones![2]!.gameId).toBe(old);
+    expect(second.stones!.slice(0, 2)).toEqual(first.stones!.slice(0, 2));
+    expect(second.stones!.slice(3).map(spot)).not.toEqual(
+      first.stones!.slice(2).map(spot),
+    );
+    // Those before it are not written, and of the others nothing but the number and the stone.
+    const are = await rows();
+    expect(are.slice(0, 2)).toEqual(were.slice(0, 2));
+    expect(are.slice(3)).toEqual(
+      were.slice(2).map((row, i) => ({
+        ...row,
+        number: i + 4,
+        xmin: expect.any(String) as string,
+      })),
+    );
+    // Once: whoever asks next is told the same, and nothing is written.
+    expect((await read(maya!, crewId)).stones).toEqual(second.stones);
+    expect(await rows()).toEqual(are);
+  });
+
+  it("an app from before stones has each puzzle where it was first laid, whatever joins", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
     const old = await h.room([maya!, theo!]);
     h.wait(MINUTE);
     const { crewId } = await h.crew(maya!, theo!);
     await solved(crewId, [maya!]);
-    await solved(crewId, [theo!]);
     const first = await read(maya!, crewId);
-    expect(first.tiles.map((t) => t.number)).toEqual([3, 2, 1]);
-    // In the order they were solved, since nobody looked between.
-    const times = first.tiles.map((t) => Date.parse(t.completedAt));
-    expect(times).toEqual([...times].sort((a, b) => b - a));
+    await add(maya!, crewId, old);
+    const second = await read(maya!, crewId);
+    const at = ({ tiles }: CrewTiles) =>
+      new Map(tiles.map((tile) => [tile.gameId, tile.at]));
+    const now = at(second);
+    expect(now.get(old)).toEqual(
+      nextPlace(crewId, [{ x: 0, y: 1 }, ...first.places]),
+    );
+    now.delete(old);
+    expect(now).toEqual(at(first));
+  });
 
-    await h.ok(maya!, "POST", `/crews/${crewId}/people`, {
-      fromGameId: old,
-      people: [],
-    });
-    await solved(crewId, [maya!, theo!]);
-    const second = await read(theo!, crewId);
-    expect(second.tiles).toHaveLength(5);
-    const lies = (tiles: CrewTiles, gameId: string) =>
-      placesOf(tiles).get(gameId)!.slice(1);
-    for (const gameId of placesOf(first).keys())
-      expect(lies(second, gameId)).toEqual(lies(first, gameId));
-    // The older room is laid after what was there, so it has the fourth place.
-    const sizes = Array.from({ length: 5 }, () => SIZE);
-    const [, , , fourth, fifth] = layStones(crewId, [], sizes);
-    expect(lies(second, old)[1]).toEqual(spot(fourth!));
-    expect(second.tiles[0]!.stone).toEqual(spot(fifth!));
-    expect(await read(maya!, crewId)).toMatchObject({
-      places: second.places,
-      stones: second.stones,
-    });
+  it("puzzles of one size: the old one has another's very place, and each stone says whose it is", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const old = await h.room([maya!, theo!]);
+    h.wait(MINUTE);
+    const { crewId } = await h.crew(maya!, theo!);
+    await solved(crewId, [maya!]);
+    const first = await read(maya!, crewId);
+    await add(maya!, crewId, old);
+    const second = await read(maya!, crewId);
+    expect(second.stones!.slice(0, 2).map(spot)).toEqual(
+      first.stones!.map(spot),
+    );
+    expect(second.stones!.map((s) => s.gameId)).toEqual([
+      old,
+      ...first.stones!.map((s) => s.gameId),
+    ]);
+  });
+
+  it("a floor an older server laid, by the day each joined, is put right the next time anyone asks", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const { crewId } = await h.crew(maya!, theo!);
+    const ids = [(await read(maya!, crewId)).tiles[0]!.gameId];
+    for (const size of [5, 21, 15, 5]) {
+      ids.push(await solved(crewId, [maya!, theo!]));
+      await sized(ids.at(-1)!, size);
+    }
+    const right = await read(maya!, crewId);
+    laidByTheDay(crewId, right);
+    // The third joined last, and what was laid second has been taken out since.
+    const joined = [0, 1, 3, 4, 2];
+    const size = right.stones!.map(({ cols, rows }) => ({ cols, rows }));
+    const were = layStones(
+      crewId,
+      [],
+      joined.map((i) => size[i]!),
+    );
+    const { gameId } = await h.start(maya!, crewId);
+    await h.admin.query(
+      "update crew_tiles set number = -number, stone_x = null, stone_y = null where crew_id = $1",
+      [crewId],
+    );
+    for (const [k, i] of joined.entries())
+      await h.admin.query(
+        "update crew_tiles set number = $2, stone_x = $3, stone_y = $4 where game_id = $1",
+        [ids[i], k === 0 ? 1 : k + 2, were[k]!.x, were[k]!.y],
+      );
+    // Somebody asks twice at once, and another puzzle is solved.
+    await h.solve(gameId);
+    const all = await Promise.all(
+      Array.from({ length: 4 }, (_, i) =>
+        read(i % 2 === 0 ? maya! : theo!, crewId),
+      ),
+    );
+    for (const one of all) {
+      laidByTheDay(crewId, one);
+      expect(one.stones!.slice(0, 5)).toEqual(right.stones);
+      expect(one.stones![5]).toMatchObject({ number: 6, gameId });
+    }
   });
 
   it("an old puzzle added late is counted by the day it was solved, not the day it was added", async () => {
@@ -234,7 +357,7 @@ describe("GET /crews/{id}/tiles", () => {
         people: [],
       });
     expect(await order()).toEqual([last, between, made!.gameId, first]);
-    // Laid in the order added all the same, so a new one never moves an old one.
+    // And laid in it, whenever each joined.
     expect(
       (
         await h.rows(
@@ -242,7 +365,7 @@ describe("GET /crews/{id}/tiles", () => {
           [crewId],
         )
       ).map((row) => row.game_id),
-    ).toEqual([made!.gameId, last, first, between]);
+    ).toEqual([first, made!.gameId, between, last]);
   });
 
   it("a page asked for after an old puzzle was added goes on by the new count, and one more reading has them all", async () => {
@@ -296,11 +419,7 @@ describe("GET /crews/{id}/tiles", () => {
       [15, 15],
     ] as const) {
       const gameId = await solved(crewId, [maya!, theo!]);
-      await h.admin.query(
-        `update games set puzzle_snapshot = puzzle_snapshot
-           || jsonb_build_object('rows', $2::int, 'cols', $3::int) where game_id = $1`,
-        [gameId, rows, cols],
-      );
+      await sized(gameId, cols, rows);
     }
     const before = await read(maya!, crewId);
     await h.admin.query(
@@ -319,7 +438,11 @@ describe("GET /crews/{id}/tiles", () => {
         crewId,
         [],
         before.stones!.map(({ cols, rows }) => ({ cols, rows })),
-      ).map((stone, i) => ({ number: i + 1, ...stone })),
+      ).map((stone, i) => ({
+        number: i + 1,
+        gameId: before.tiles.at(-1 - i)!.gameId,
+        ...stone,
+      })),
     );
     expect(before.stones!.map(({ cols }) => cols)).toEqual([3, 15, 5, 21, 15]);
 
@@ -343,6 +466,7 @@ describe("GET /crews/{id}/tiles", () => {
     for (const t of tiles)
       expect(stones!.find((s) => s.number === t.number)).toEqual({
         number: t.number,
+        gameId: t.gameId,
         ...t.stone,
         cols: t.cols,
         rows: t.rows,

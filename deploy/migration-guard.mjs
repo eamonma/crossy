@@ -256,6 +256,14 @@ export const ALLOWLIST = new Map([
       "The API needs UPDATE to give an invitation that ended with its puzzle's removal to the crew that is " +
       "invited next (PROTOCOL.md section 12d). Added with the migration, for the review of its pull request.",
   ],
+  [
+    "0045_crew_stones_by_day.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's column-level " +
+      "UPDATE grant on crew_tiles, the known false positive of 0034 and those before it. The grant is the " +
+      "whole file: it adds no table and no column, and drops, renames, retypes and backfills nothing. The " +
+      "API needs UPDATE to number a crew's puzzles again when an older one joins or one is taken out " +
+      "(PROTOCOL.md section 12d). Added with the migration, for the review of its pull request.",
+  ],
 ]);
 
 /**

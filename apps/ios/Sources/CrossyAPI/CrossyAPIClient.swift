@@ -155,6 +155,14 @@ public struct CrossyAPIClient: Sendable {
         try await perform(Endpoint(method: "GET", path: ["games", gameId, "picks"])).data
     }
 
+    /// `GET /games/{id}/pictures/{hash}`: the bytes of a picture on the puzzle's board (section 12, "A picture
+    /// on the board"). PictureShelf keeps them, so the system's cache does not.
+    public func gamePicture(gameId: String, hash: String) async throws -> Data {
+        try await perform(
+            Endpoint(method: "GET", path: ["games", gameId, "pictures", hash], isKeptByCaller: true)
+        ).data
+    }
+
     /// `POST /games/{id}/role`: self role change. The only server-supported transition
     /// is spectator to solver; any other target is refused `VALIDATION`, and a guest is
     /// refused `FULL_ACCOUNT_REQUIRED`.
@@ -302,6 +310,9 @@ public struct CrossyAPIClient: Sendable {
         /// The address holds a secret. A `URLError` names the address it failed on, so what is
         /// thrown for this request keeps the error's code and drops the rest.
         var secretAddress = false
+        /// The caller keeps the answer itself and lets go of it at sign-out, which the system's cache
+        /// would outlive.
+        var isKeptByCaller = false
     }
 
     /// One answer, before its status is judged.
@@ -434,7 +445,7 @@ public struct CrossyAPIClient: Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (data, response) = try await answer(to: request, isKeptByCaller: endpoint.isKeptByCaller)
         } catch {
             guard endpoint.secretAddress else {
                 throw CrossyAPIError.transport(underlying: error)
@@ -447,6 +458,17 @@ public struct CrossyAPIClient: Sendable {
             throw CrossyAPIError.invalidResponse(status: nil)
         }
         return Trip(data: data, http: http)
+    }
+
+    /// An answer the caller keeps comes by a session with no cache, made for it: a session's own cache stores
+    /// what the answer's header allows, whatever the request says and whatever a task's delegate would.
+    private func answer(to request: URLRequest, isKeptByCaller: Bool) async throws -> (Data, URLResponse) {
+        guard isKeptByCaller else { return try await session.data(for: request) }
+        let configuration = session.configuration
+        configuration.urlCache = nil
+        let uncached = URLSession(configuration: configuration)
+        defer { uncached.finishTasksAndInvalidate() }
+        return try await uncached.data(for: request)
     }
 
     /// The status split: a 2xx returns its body and status; a non-2xx throws the typed

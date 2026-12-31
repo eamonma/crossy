@@ -284,6 +284,31 @@
     const origins = baseUrls.map(originPattern);
     return chrome.permissions.request({ origins });
   }
+  var pictureOrigins = (pictures) => [
+    ...new Set(pictures.map(({ url }) => new URL(url).origin))
+  ];
+  var REFUSED_KEY = "picturesRefused";
+  async function refusedPictures() {
+    const stored = await chrome.storage.local.get(REFUSED_KEY);
+    const raw = stored[REFUSED_KEY];
+    return Array.isArray(raw) ? raw.filter((one) => typeof one === "string") : [];
+  }
+  async function requestIngestPermissions(apiBaseUrl, pictures) {
+    const allowed = await requestOriginPermissions([apiBaseUrl, ...pictures]);
+    if (pictures.length === 0) return allowed;
+    const goesOn = allowed || await chrome.permissions.contains({
+      origins: [originPattern(apiBaseUrl)]
+    });
+    if (goesOn) {
+      const others = (await refusedPictures()).filter(
+        (one) => !pictures.includes(one)
+      );
+      await chrome.storage.local.set({
+        [REFUSED_KEY]: allowed ? others : [...others, ...pictures]
+      });
+    }
+    return goesOn;
+  }
   function signInOrigins(method, bases2) {
     const servers = [bases2.authBaseUrl, bases2.apiBaseUrl];
     return method === "email" ? [...servers, WEB_ORIGIN] : servers;
@@ -403,6 +428,219 @@
   // src/envelope.ts
   function buildEnvelope(format, document2) {
     return { format, document: document2 };
+  }
+
+  // ../../packages/protocol/src/art.ts
+  var PICTURE_PLACES = ["board", "ending"];
+  var PICTURE_MAX_BYTES = 4 << 20;
+
+  // ../../packages/protocol/src/puzzle-files.ts
+  var PUZZLE_FILE_MAX_BYTES = 1 << 20;
+  var PUZZLE_BODY_MAX_BYTES = 2 << 20;
+  var PUZZLE_AND_PICTURES_MAX_BYTES = PUZZLE_BODY_MAX_BYTES + PICTURE_PLACES.length * 4 * Math.ceil(PICTURE_MAX_BYTES / 3);
+
+  // ../../packages/protocol/src/screen-options.ts
+  var SCREEN_OPTIONS_OFF = Object.freeze({
+    openClues: false,
+    joinCode: false
+  });
+
+  // ../../packages/protocol/src/seat.ts
+  var SCREEN_CODE_TTL_MS = 10 * 60 * 1e3;
+  var SCREEN_COLLECT_GRACE_MS = 2 * 60 * 1e3;
+  var SEAT_TTL_MS = 12 * 60 * 60 * 1e3;
+  var SEAT_IDLE_GRACE_MS = 2 * 60 * 60 * 1e3;
+
+  // ../../packages/protocol/src/live-activity.ts
+  var LIVE_ACTIVITY_MAX_AGE_MS = 12 * 60 * 60 * 1e3;
+
+  // ../../packages/protocol/src/display-name.ts
+  var ALWAYS_DISALLOWED_SCALAR_RANGES = [
+    { from: 0, to: 31 },
+    // C0 controls (newline, tab, ...)
+    { from: 127, to: 159 },
+    // DEL and C1 controls
+    { from: 8234, to: 8238 },
+    // LRE, RLE, PDF, LRO, RLO
+    { from: 8294, to: 8297 }
+    // LRI, RLI, FSI, PDI
+  ];
+  var ZERO_WIDTH_SCALAR_RANGES = [
+    { from: 8203, to: 8205 },
+    // ZWSP, ZWNJ, ZWJ
+    { from: 8288, to: 8288 },
+    // word joiner
+    { from: 65279, to: 65279 }
+    // byte-order mark
+  ];
+  var DISALLOWED_SCALAR_RANGES = [
+    ...ALWAYS_DISALLOWED_SCALAR_RANGES,
+    ...ZERO_WIDTH_SCALAR_RANGES
+  ];
+  var COLLAPSIBLE_WHITESPACE = "\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000";
+  var SPACES = new RegExp(`[${COLLAPSIBLE_WHITESPACE}]+`, "g");
+  var characters = new Intl.Segmenter("en", { granularity: "grapheme" });
+
+  // ../../packages/protocol/src/slop/wire.ts
+  var SLOP_SIZES = [9, 15];
+  var SLOP_LEVELS = ["easy", "medium", "hard"];
+  var SLOP_OPEN_MS = 60 * 60 * 1e3;
+
+  // ../../packages/protocol/src/slop/read.ts
+  var oneOf = (all) => (v) => all.includes(v);
+  var isSize = oneOf(SLOP_SIZES);
+  var isLevel = oneOf(SLOP_LEVELS);
+  var isState = oneOf([
+    "queued",
+    "words",
+    "grid",
+    "clues",
+    "checks",
+    "ready",
+    "stopped",
+    "failed",
+    "refused"
+  ]);
+  var isFrom = oneOf(["you", "room", "crew", "house"]);
+  var isLinkState = oneOf([
+    "waiting",
+    "on",
+    "solved",
+    "closed",
+    "neverMade"
+  ]);
+
+  // ../../packages/protocol/src/crews/state.ts
+  var QUESTION_KEPT_MS = 30 * 24 * 60 * 6e4;
+  var ASK_AGAIN_MS = 30 * 24 * 60 * 6e4;
+
+  // ../../packages/protocol/src/crews/quiet.ts
+  var GONE_BY_MS = 24 * 60 * 6e4;
+
+  // ../../packages/protocol/src/crews/notification.ts
+  var HOUR_MS = 60 * 6e4;
+  var WORTH_MS = {
+    puzzle: 4 * HOUR_MS,
+    wait: 4 * HOUR_MS,
+    crew: 24 * HOUR_MS
+  };
+
+  // ../../packages/protocol/src/slop/words.ts
+  var SPACES2 = new RegExp(`[\\t\\n\\r${COLLAPSIBLE_WHITESPACE}]+`, "g");
+
+  // ../../packages/protocol/src/slop/limits.ts
+  var PUZZLE_USD = 1.5;
+  var MONTH_USD = 100;
+  var AT_ONCE = 2;
+  var SLOP_LIMITS = {
+    /** "In any 24 hours" is counted back from now, so nobody has to say whose midnight it is. */
+    dayMs: 24 * 60 * 6e4,
+    /**
+     * Asks no maker has taken up. A whole puzzle has three minutes with its wait counted, so a longer line
+     * would only be a line of asks that fail.
+     */
+    line: 10,
+    atOnce: AT_ONCE,
+    /**
+     * The most one puzzle may use of the model, and what an ask that is running holds of the two below. The
+     * dearest of twenty test puzzles used 0.44 and the middle ones 0.18 to 0.35. The rest is for a call that
+     * dropped, which counts at the most it could have cost, about 0.37 for the model that writes.
+     */
+    puzzleUsd: PUZZLE_USD,
+    /** Everybody together, in any 24 hours: some 25 puzzles. */
+    dayUsd: 10,
+    /** Everybody together, in a calendar month (UTC), as the provider's bill has it. */
+    monthUsd: MONTH_USD,
+    /**
+     * Where the maker stops by itself, whatever the API let in. Over the month's limit by what a maker has in
+     * its hands, so it cannot cut off a puzzle the API was right to take.
+     */
+    monthStopUsd: MONTH_USD + AT_ONCE * PUZZLE_USD,
+    /**
+     * A million tokens, for a call written down before calls had a price: the dearest on the provider's list
+     * when this was written, with every token read counted as one written to the cache. Too much, on purpose.
+     */
+    unpricedUsd: { in: 12.5, out: 50 }
+  };
+
+  // ../../packages/protocol/src/plans/limits.ts
+  var PLAN_LIMITS = {
+    free: { slopPuzzles: { count: 2, hours: 30 * 24 } },
+    deluxe: { slopPuzzles: { count: 5, hours: 24 } }
+  };
+
+  // ../../packages/protocol/src/plans/count.ts
+  var HOUR_MS2 = 60 * 6e4;
+
+  // ../../packages/protocol/src/device.ts
+  var APPLE_TOKEN = /^[0-9a-f]{32,512}$/;
+  var ANDROID_TOKEN = /^[\x21-\x7e]{1,512}$/;
+  var matching = (pattern) => (v) => typeof v === "string" && pattern.test(v);
+  var isAppleToken = matching(APPLE_TOKEN);
+  var isAndroidToken = matching(ANDROID_TOKEN);
+
+  // ../../packages/protocol/src/asks/phone.ts
+  var ASK_QUIET_MS = 5 * 6e4;
+
+  // ../../packages/protocol/src/asks/notification.ts
+  var ASK_WORTH_MS = 4 * 60 * 6e4;
+
+  // src/nyt/pictures.ts
+  var PLACES = [
+    ["beforeStart", "board"],
+    ["afterSolve", "ending"]
+  ];
+  var at2 = (value, key) => typeof value === "object" && value !== null ? value[key] : void 0;
+  function overlaysOf(document2) {
+    const overlays = at2(at2(at2(document2, "body"), 0), "overlays");
+    return PLACES.flatMap(([name, place]) => {
+      const number = at2(overlays, name);
+      const url = typeof number === "number" ? at2(at2(at2(document2, "assets"), number - 1), "uri") : void 0;
+      return typeof url === "string" ? [{ place, url }] : [];
+    });
+  }
+
+  // src/pictures.ts
+  function namedPictures({
+    format,
+    document: document2
+  }) {
+    const named = format === "nyt" ? overlaysOf(document2) : [];
+    return named.filter(
+      ({ url }) => URL.canParse(url) && new URL(url).protocol === "https:"
+    );
+  }
+  var TIMEOUT_MS = 1e4;
+  function base64(bytes) {
+    let text = "";
+    for (let at3 = 0; at3 < bytes.length; at3 += 32768)
+      text += String.fromCharCode(...bytes.subarray(at3, at3 + 32768));
+    return btoa(text);
+  }
+  async function readPicture({ place, url }, read) {
+    try {
+      const answer = await read(url, {
+        credentials: "include",
+        signal: AbortSignal.timeout(TIMEOUT_MS)
+      });
+      if (!answer.ok) throw new Error(`status ${answer.status}`);
+      const picture = await answer.blob();
+      if (picture.size > PICTURE_MAX_BYTES) throw new Error("size");
+      return {
+        place,
+        data: base64(new Uint8Array(await picture.arrayBuffer()))
+      };
+    } catch (why) {
+      warnDiagnostic("picture", { place, reason: String(why) });
+      return null;
+    }
+  }
+  async function withPictures(envelope, read = (...asked) => fetch(...asked)) {
+    const sent = await Promise.all(
+      namedPictures(envelope).map((named) => readPicture(named, read))
+    );
+    const pictures = sent.filter((one) => one !== null);
+    return pictures.length === 0 ? envelope : { ...envelope, pictures };
   }
 
   // src/messaging.ts
@@ -685,7 +923,11 @@
     alignNoteEl.replaceChildren(warn, swtch);
   }
   async function ingest(extraction) {
-    const granted = await requestOriginPermissions([bases.apiBaseUrl]);
+    const envelope = buildEnvelope(extraction.format, extraction.document);
+    const granted = await requestIngestPermissions(
+      bases.apiBaseUrl,
+      pictureOrigins(namedPictures(envelope))
+    );
     if (!granted) {
       return {
         ok: false,
@@ -711,7 +953,7 @@
       outcome = await postPuzzle(
         bases.apiBaseUrl,
         token.accessToken,
-        buildEnvelope(extraction.format, extraction.document)
+        await withPictures(envelope)
       );
     } catch {
       return {

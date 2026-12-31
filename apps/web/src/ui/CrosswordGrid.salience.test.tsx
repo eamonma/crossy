@@ -291,8 +291,9 @@ describe("Y1: every layer the board paints has a tier", () => {
 
   it("Y1: and every layer the table places on this board is really there", () => {
     const host = full();
-    // Loaded photos and the reaction picker need a browser; their own tests hold their markup.
-    const elsewhere = new Set(["friendPhoto", "reactionPicker"]);
+    // Loaded photos, a maker's picture and the reaction picker need a browser; their own tests hold
+    // their markup.
+    const elsewhere = new Set(["friendPhoto", "picture", "reactionPicker"]);
     for (const [layer, { at }] of layers)
       if (at !== null && !elsewhere.has(layer))
         expect(host.querySelector(at), layer).not.toBeNull();

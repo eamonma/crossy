@@ -99,6 +99,12 @@ and a constant clue slot, so no chrome covers a cell at rest and the feather is 
 The constant-built law above survives in a stronger form: the board's frame is a
 function of screen size and safe area only. A board panned past fit may still draw
 under the transparent toolbar until the zoom model lands (queued).
+Amended 2026-12-30 (the owner on a phone: "zooming in, we used to have the grid appear under
+the clue bar (but this seems to have disappeared"): a zoomed board is drawn under the clue slot
+again, to the deck's top and never under a key. The band still sets where the board rests and
+how far it pans, so nothing at rest is covered and nothing moved. A veil under the slot's glass
+keeps the clue readable, and the board fades into the canvas in the gap above the keys
+(`BoardFoot`; `design/solve/UX.md`, "The board past its window").
 
 **Camera framing frames the word, not the cursor** (PR #199, 2026-07-12). On a clue
 change the camera frames per axis by whether the WHOLE current word fits the
@@ -122,6 +128,26 @@ only through the two legs. `BoardLayer` gives every layer the board paints a tie
 paint call names its layer, so a new mark fails a test until it has one. A call to the room
 (`BoardDuck`) is separate and goes deeper; the deeper wins. The grid takes `makesRoom`, the
 Solving page's Make room for cross-references switch (`board.makeRoom`), on by default. In the clue list, a row your clue names says so (`ClueSpeech.listRow`, Y20).
+
+**A maker's picture on the board** (root DESIGN.md D51; PROTOCOL.md section 12, "A picture on the
+board"; `Sources/CrossyUI/Pictures/`). It lies over the bare squares, black ones included, and under
+everything else the board draws. A square with anything of its own on it, your word or a friend,
+is painted solid over it, and a called word lies on paper, so every coat above keeps the contrast
+it was given. The website's rule keeps a letter readable: a veil of the open squares' own colour,
+only as strong as 4.5:1 needs on the ground in use, and a rim round what is written. The canvas
+draws it through the board's camera, so it cannot lag behind a pan or a pinch.
+
+- It is read, opened and measured once, off the main thread, into no more pixels than the closest
+  zoom shows (72 points to a square). A letter finds the rims of its own row again and nothing else.
+- The bytes stay on the device by hash (`PictureShelf`, 48 MB, the oldest used go first) and are let
+  go of at sign-out. The board is drawn before they come, and stays plain when they do not.
+- Plain grid, on the facts sheet of a room whose puzzle has a picture, takes it off this device.
+  VoiceOver has the maker's words as the board's value either way.
+- One that passes the grid can be seen whole (`BoardLimits`, the same section of `UX.md`). As the
+  board steps back, what passes its edge draws in, since that is where everyone stands.
+- A finished board leaves it out. A moving picture shows its first frame.
+- To try it with no server, a debug build opens four made-up ones with
+  `crossy://debug?boardPictures=1`.
 
 **Board marks: tint by default, outlines on request** (owner ruling 2026-12-05,
 17.3). #366 shipped "cursor by shape" (below) as the only grammar. Seen on a phone,

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** A crew's floor as it is read (PROTOCOL.md section 12d, "Puzzles laid out"): every place at once, and the colours
- *  page by page, with nothing already there moved. The twin of iOS CrewFloorModelTests. */
+ *  page by page. The twin of iOS CrewFloorModelTests. */
 class CrewFloorModelTests {
     private val server = CrewsStandIn()
     private val model = CrewFloorModel("sun", server)
@@ -152,6 +152,52 @@ class CrewFloorModelTests {
         model.look()
         model.fill()
         assertEquals(listOf("g-2", "g-3", "g-4", "g-5"), games())
+    }
+
+    /** A floor of these games' puzzles, all of one size, in the order they were solved. The first page has the last of
+     *  them and any other all that are before it, but for one there is no reading. */
+    private fun serve(vararg games: String, last: Int, unreadable: String? = null) {
+        val stones = games.mapIndexed { i, game -> CrewStone(i + 1, x = -7, y = 12 + i * 4, cols = 3, rows = 3, gameId = game) }
+        val tiles = stones.filter { it.gameId != unreadable }
+            .map { tile(1).copy(number = it.number, stone = CrewTile.Place(it.x, it.y), face = Sample.face(it.gameId!!)) }
+        val first = games.size - last + 1
+        server.tiles[null] = CrewsAnswer.Got(CrewTiles(tiles.filter { it.number >= first }, stones, first))
+        for (before in 2..first) server.tiles[before] = CrewsAnswer.Got(CrewTiles(tiles.filter { it.number < before }, stones, null))
+    }
+
+    /** Puzzles of one size take each other's very places, so only the game tells one from the next. */
+    @Test
+    fun `an old puzzle that joins, in the place of another, leaves none under its number, PROTOCOL 12d`() = runTest {
+        serve("g-1", "g-2", "g-3", "g-4", "g-5", last = 2)
+        model.look()
+        model.fill()
+        serve("g-1", "old", "g-2", "g-3", "g-4", "g-5", last = 2)
+        model.look()
+        assertEquals(listOf("g-1", "g-4", "g-5"), games(), "the first is where it was, and the last two came with the page")
+        model.fill()
+        assertEquals(listOf("g-1", "old", "g-2", "g-3", "g-4", "g-5"), games())
+    }
+
+    @Test
+    fun `a number that did not read is asked for again once another puzzle has its place`() = runTest {
+        serve("g-1", "g-2", "g-3", "g-4", "g-5", last = 2, unreadable = "g-2")
+        model.look()
+        model.fill()
+        assertEquals(listOf("g-1", "g-3", "g-4", "g-5"), games())
+        serve("g-1", "old", "g-3", "g-4", "g-5", last = 2)
+        model.look()
+        model.fill()
+        assertEquals(listOf("g-1", "old", "g-3", "g-4", "g-5"), games())
+    }
+
+    /** The server was replaced while the app was open. */
+    @Test
+    fun `a server that begins to say which puzzle a stone is has nothing read again`() = runTest {
+        server.tiles[null] = page(5, 4, 3, 2, 1, next = null)
+        model.look()
+        serve("g-1", "g-2", "g-3", "g-4", "g-5", last = 1)
+        model.look()
+        assertEquals(listOf("g-1", "g-2", "g-3", "g-4", "g-5"), games())
     }
 
     // What is drawn

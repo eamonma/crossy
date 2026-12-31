@@ -47,37 +47,29 @@ export function tile(over: Partial<CrewTile> = {}): CrewTile {
 }
 
 /** `count` puzzles of one crew, all on one page, the last solved first. */
-export function laid(count: number, crewId = "c1"): CrewTiles {
-  return laidAs(
+export const laid = (count: number, crewId = "c1"): CrewTiles =>
+  laidAs(
     Array.from({ length: count }, () => PATTERN),
     crewId,
   );
-}
-/** The same crew once an old puzzle was added to it: laid last, and counted as `number`. */
+/** These games' puzzles, all of one size, in the order they were solved: one has the place of another that had
+ * as many before it. */
+export const laidOf = (games: readonly string[]): CrewTiles =>
+  laidAs(
+    games.map(() => PATTERN),
+    "c1",
+    games,
+  );
+/** The crew of `laid` once an old puzzle was added to it, which is the one so many were solved before. */
 export function withOld(count: number, number: number): CrewTiles {
-  const all = laid(count + 1);
-  const counted = <T extends { readonly number: number }>(one: T): T => ({
-    ...one,
-    number:
-      one.number === count + 1
-        ? number
-        : one.number + (one.number >= number ? 1 : 0),
-  });
-  return {
-    ...all,
-    stones: all.stones!.map(counted).sort((a, b) => a.number - b.number),
-    tiles: all.tiles
-      .map((one) =>
-        one.number === count + 1 ? { ...one, gameId: "old" } : one,
-      )
-      .map(counted)
-      .sort((a, b) => b.number - a.number),
-  };
+  const games = Array.from({ length: count }, (_, i) => `g${i + 1}`);
+  return laidOf(games.toSpliced(number - 1, 0, "old"));
 }
 /** A puzzle to each of these patterns, in the order they were solved. */
 export function laidAs(
   masks: readonly (readonly string[])[],
   crewId = "c1",
+  games: readonly string[] = masks.map((_, i) => `g${i + 1}`),
 ): CrewTiles {
   const places: TilePlace[] = [];
   while (places.length < masks.length) places.push(nextPlace(crewId, places));
@@ -85,12 +77,12 @@ export function laidAs(
     crewId,
     [],
     masks.map((mask) => ({ cols: mask[0]!.length, rows: mask.length })),
-  ).map((stone, i) => ({ ...stone, number: i + 1 }));
+  ).map((stone, i) => ({ ...stone, number: i + 1, gameId: games[i]! }));
   return {
     tiles: masks
       .map((mask, i) =>
         tile({
-          gameId: `g${i + 1}`,
+          gameId: games[i]!,
           number: i + 1,
           mask,
           at: places[i]!,
