@@ -4,8 +4,8 @@
 // (sonner.css). Several stand as a column, never Sonner's collapsed deck, and each kind of message
 // has one id, so saying it again updates the toast on screen instead of stacking a twin.
 //
-// Mounted once at the app root (App.tsx). In a room at phone width the on-screen keys own the
-// bottom: Keyboard publishes its measured height as --keys-inset (ui/keysInset.ts) and the
+// Mounted once at the app root (App.tsx). In a room played by touch the on-screen keys own the
+// bottom: Keyboard publishes how far up they reach as --keys-inset (ui/keysInset.ts) and the
 // toaster's offset rides above it.
 import { useEffect, useId, useRef } from "react";
 import { CheckIcon, CrossCircledIcon } from "@radix-ui/react-icons";

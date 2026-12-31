@@ -72,6 +72,8 @@ async function wait(
     readonly at: readonly [number, number];
     readonly guest: boolean;
     readonly place?: string;
+    /** Last played by touch, so the room will have keys under its board. */
+    readonly touch?: boolean;
   }[],
 ): Promise<Watcher[]> {
   const post = async (
@@ -101,7 +103,7 @@ async function wait(
   const address = `${harness.webUrl}${new URL(link).pathname}`;
 
   return Promise.all(
-    who.map(async ({ at: [width, height], guest, place }, i) => {
+    who.map(async ({ at: [width, height], guest, place, touch }, i) => {
       const account = guest
         ? { ...(await harness.guest()), guest }
         : await harness.account(`Friend ${i + 1}`);
@@ -119,6 +121,10 @@ async function wait(
           (value) => localStorage.setItem("crossy:solve-layout", value),
           JSON.stringify({ wide: { place }, upright: { place } }),
         );
+      if (touch === true)
+        await page.addInitScript(() =>
+          localStorage.setItem("crossy:last-input", "touch"),
+        );
       await page.goto(look === null ? address : `${address}?look=${look}`);
       await page
         .getByRole("button", { name: "Join the waiting room", exact: true })
@@ -127,7 +133,7 @@ async function wait(
         timeout: 60_000,
       });
       return {
-        name: `${width} by ${height}${guest ? ", a guest" : ""}${place ? `, ${place}` : ""}`,
+        name: `${width} by ${height}${guest ? ", a guest" : ""}${touch ? ", by touch" : ""}${place ? `, ${place}` : ""}`,
         page,
         board: [],
       };
@@ -254,3 +260,18 @@ test("somebody with a layout of their own waits where their room will stand", as
     );
   await land(watchers);
 });
+
+// The keys' room is kept while they wait. A guest watches, and will have no keys.
+for (const look of [null, LOOKS[0]!])
+  test(`${look ?? "no look"}, by touch: the board has not moved when the clues land and the keys come up under it`, async () => {
+    test.setTimeout(240_000);
+    const watchers = await wait(look, 9, [
+      { at: [1180, 820], guest: false, touch: true },
+      { at: [820, 1180], guest: false, touch: true },
+      { at: [1180, 820], guest: true, touch: true },
+    ]);
+    await land(
+      watchers,
+      STILLS === undefined ? undefined : `${STILLS}/${look ?? "none"}-touch`,
+    );
+  });

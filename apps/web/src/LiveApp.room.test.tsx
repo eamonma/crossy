@@ -7,6 +7,7 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
 import { createMockIdentity } from "./identity";
+import { lastInput } from "./input/lastInput";
 import { LiveApp } from "./LiveApp";
 
 (
@@ -63,6 +64,11 @@ const CONFIG = {
   guestsEnabled: true,
 };
 const PARAMS = new URLSearchParams();
+/** The page seats her by the id in her token. */
+const seated = () =>
+  new URLSearchParams({
+    token: ["{}", JSON.stringify({ sub: "u1" }), ""].map(btoa).join("."),
+  });
 
 let root: Root;
 let host: HTMLElement;
@@ -256,9 +262,7 @@ describe("a rebus entry from the room's keyboard", () => {
     );
 
   it("REBUS R12: Escape opens an entry, then writes it and steps on", async () => {
-    // The page seats her by the id in her token.
-    const token = ["{}", JSON.stringify({ sub: "u1" }), ""].map(btoa).join(".");
-    await open("solver", false, new URLSearchParams({ token }));
+    await open("solver", false, seated());
     await act(async () => {
       Socket.all[0]!.readyState = Socket.OPEN;
       Socket.all[0]!.onopen?.();
@@ -273,5 +277,68 @@ describe("a rebus entry from the room's keyboard", () => {
       { cell: 0, value: "HI" },
       { cell: 1, value: "A" },
     ]);
+  });
+});
+
+describe("the keys on a wide screen (design/solve/FRAME.md W8)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    lastInput.forget();
+  });
+  afterEach(() => {
+    localStorage.clear();
+    lastInput.forget();
+  });
+  const wide = () => host.querySelector(".keys[data-wide]");
+  const board = () => host.querySelector("svg.board")!;
+  /** A press as Safari tells it: its click does not say what made it. */
+  const press = (pointerType: string) =>
+    act(async () => {
+      board().dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, pointerType }),
+      );
+      board().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+  it("a touch on the board brings them, though the click does not say it was one", async () => {
+    await open("solver", false, seated());
+    expect(host.querySelector(".keys")).not.toBeNull();
+    expect(wide()).toBeNull();
+    await press("mouse");
+    expect(wide()).toBeNull();
+    await press("touch");
+    expect(wide()).not.toBeNull();
+  });
+
+  it("they wait for the finger to lift, so its click finds the square it was on", async () => {
+    await open("solver", false, seated());
+    expect(host.querySelector(".keys")).not.toBeNull();
+    await act(async () => {
+      board().dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          pointerType: "touch",
+        }),
+      );
+    });
+    expect(wide()).toBeNull();
+  });
+
+  it("a key a script sent does not put them away", async () => {
+    await open("solver", false, seated());
+    expect(host.querySelector(".keys")).not.toBeNull();
+    await press("pen");
+    await act(async () => {
+      const sent = new KeyboardEvent("keydown", { key: "a", bubbles: true });
+      Object.defineProperty(sent, "isTrusted", { value: false });
+      board().dispatchEvent(sent);
+    });
+    expect(wide()).not.toBeNull();
+  });
+
+  it("a spectator has none, whatever they touch with", async () => {
+    await open("spectator", false, seated());
+    await press("touch");
+    expect(host.querySelector(".keys")).toBeNull();
   });
 });

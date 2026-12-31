@@ -140,7 +140,7 @@
 }
 
 /*
- * The phone keys (ui/Keyboard.tsx; their geometry is ui/keyboardLayout.ts). Each row is a grid
+ * The on-screen keys (ui/Keyboard.tsx; their geometry is ui/keyboardLayout.ts). Each row is a grid
  * of half keys with no gap: a key's cell is its hit area, --key-hit tall, and its cap sits inside,
  * inset by half of --key-gap, so the gap shows between caps while a touch in it lands on a key.
  * The keyboard's own padding is the other half, so the outer caps stand a whole gap from the
@@ -170,6 +170,15 @@
 .keys-row {
   display: grid;
   grid-template-columns: repeat(var(--key-columns), minmax(0, 1fr));
+}
+
+/* From 768 points the keys stay a keyboard's width, in the middle under the board: a key as wide as a
+ * hand is slower to type on. Their ground and its rule still run the page. */
+@media (min-width: 48rem) {
+  .keys[data-wide] > .keys-row {
+    max-width: 40rem;
+    margin-inline: auto;
+  }
 }
 
 .key {

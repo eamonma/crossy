@@ -54,6 +54,7 @@ import {
   initialSelection,
   keyEffect,
 } from "@crossy/typing";
+import { lastInput } from "./input/lastInput";
 import { isPlainKey } from "./input/plainKey";
 import type { Mutation, Selection } from "@crossy/typing";
 import { useRebusEntry } from "./input/useRebusEntry";
@@ -136,6 +137,7 @@ import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SolveFrame, blankShape, shapeOf } from "./solveLayout/SolveFrame";
+import { useWideKeys } from "./solveLayout/desk";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
 import {
   keyboardRetired,
@@ -823,6 +825,7 @@ function LoadingGameShell({
   inShell: boolean;
   form: "solving" | "finished" | "board";
 }) {
+  const wideKeys = useWideKeys();
   return (
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
@@ -881,6 +884,16 @@ function LoadingGameShell({
             <div className="er-column max-md:hidden" data-place="story" />
           )}
         </SolveFrame>
+        {/* On a wide touchscreen the keys take their room from the board, so they stand here from the
+            first frame. A phone's board reads their height from the sheet (styles.css). */}
+        {wideKeys && form !== "finished" && (
+          <Keyboard
+            onKey={() => {}}
+            disabled
+            rebus={{ open: false, onPress: () => {} }}
+            wide
+          />
+        )}
       </div>
     </div>
   );
@@ -1044,6 +1057,7 @@ export function LiveGame({
     RECONNECT_OVERLAY_GRACE_MS,
   );
   const isSpectator = role === "spectator";
+  const wideKeys = useWideKeys();
   const pencilShown = pencilOffered({
     status: store.status,
     spectator: isSpectator,
@@ -1370,7 +1384,27 @@ export function LiveGame({
     ],
   );
 
+  // The last input wins (input/lastInput.ts): a finger or a pen on the board brings the keys to a wide
+  // screen, and a letter from a keyboard puts them away. A press counts once it is made, not as it
+  // lands, since the board moves for the keys and its click has to find the square it was on. Not every
+  // browser's click says what made it, so the press is asked first.
+  const pressedBy = useRef("");
+  function onBoardPress(e: React.MouseEvent<HTMLDivElement>): void {
+    const { pointerType } = e.nativeEvent as PointerEvent;
+    lastInput.note({
+      kind: "press",
+      pointer: pointerType || pressedBy.current,
+    });
+    pressedBy.current = "";
+  }
+
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
+    lastInput.note({
+      kind: "key",
+      key: e.key,
+      plain: isPlainKey(e),
+      trusted: e.nativeEvent.isTrusted,
+    });
     asks.touched(e.key);
     // The menu of the clue the cursor is on (design/solve/ASKING.md A5). Before the gate below, since some
     // keyboards make the character with Option or AltGr.
@@ -2356,7 +2390,11 @@ export function LiveGame({
                       tabIndex={0}
                       onKeyDown={onKeyDown}
                       onKeyUp={onKeyUp}
-                      onPointerDownCapture={() => asks.touched()}
+                      onPointerDownCapture={(e) => {
+                        pressedBy.current = e.pointerType;
+                        asks.touched();
+                      }}
+                      onClick={onBoardPress}
                       aria-label={Copy.solve.grid.focus}
                       aria-busy={awaitingFirstSync}
                     >
@@ -2492,21 +2530,23 @@ export function LiveGame({
                 note={puzzle.note}
                 copyright={puzzle.copyright}
               />
-
-              {/* The on-screen keyboard leaves on a terminal status, where every key would be dead under
-            a frozen board; desktop never shows it, so both widths read alike. */}
-              {!isSpectator && !keyboardRetired(store.status) && (
-                <Keyboard
-                  onKey={(key) => {
-                    asks.touched();
-                    handleKey(key, false);
-                  }}
-                  disabled={frozen || awaitingFirstSync}
-                  pencil={pencilToggle}
-                  rebus={{ open: rebus.entry !== null, onPress: rebus.press }}
-                />
-              )}
             </SolveFrame>
+            {/* The on-screen keys stand under the frame, which has what they leave, so a wide screen's
+                board is as large as it may be over them (design/solve/FRAME.md W8). They go on a terminal
+                status, where every key would be dead under a frozen board. */}
+            {!isSpectator && !keyboardRetired(store.status) && (
+              <Keyboard
+                onKey={(key) => {
+                  lastInput.note({ kind: "ours" });
+                  asks.touched();
+                  handleKey(key, false);
+                }}
+                disabled={frozen || awaitingFirstSync}
+                pencil={pencilToggle}
+                rebus={{ open: rebus.entry !== null, onPress: rebus.press }}
+                wide={wideKeys}
+              />
+            )}
           </ClueAsksProvider>
         )}
 

@@ -455,3 +455,29 @@ for (const [label, options] of SIZES) {
     await room.page.context().close();
   });
 }
+
+// On a wide touchscreen the keys take their room from the board (design/solve/FRAME.md W8), and the
+// loading page has to know it before anybody has said who is here. At the finish they go, and the board
+// has their room: that move is theirs, so it is not measured here.
+for (const [width, height] of [
+  [1180, 820],
+  [820, 1180],
+] as const)
+  test(`by touch at ${width} by ${height}, the board holds still from the loading shell to connected, over the keys' own room`, async () => {
+    const room = await openRoom({
+      viewport: { width, height },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const { states, shifts } = await toConnected(room, false);
+    shifts["connecting to connected"] = await shiftsSince(room.page);
+    states["connected"] = await frameOf(room.page);
+    expectStill("by touch", states, shifts, false);
+    const keys = room.page.locator('[aria-label="On-screen keyboard"]');
+    await expect(keys).toBeVisible();
+    const board = states["connected"].board!;
+    expect(board[1]! + board[3]!).toBeLessThanOrEqual(
+      (await keys.boundingBox())!.y,
+    );
+    await room.page.context().close();
+  });

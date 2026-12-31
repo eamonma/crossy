@@ -128,6 +128,32 @@ describe("R1 the rebus key leads the bottom row, where iOS and Android put it", 
   });
 });
 
+describe("on a wide screen (design/solve/FRAME.md W8)", () => {
+  it("a phone's keys are a phone's alone, and the wide ones stand at every width", () => {
+    const phone = renderToStaticMarkup(<Keyboard onKey={() => {}} />);
+    expect(phone).toContain("md:hidden");
+    const wide = renderToStaticMarkup(<Keyboard onKey={() => {}} wide />);
+    expect(wide).not.toContain("md:hidden");
+    expect(wide).toContain("data-wide");
+  });
+
+  it("a press leaves the board its focus there, and a phone's does as it always has", () => {
+    for (const wide of [true, false]) {
+      const host = document.body.appendChild(document.createElement("div"));
+      const root = createRoot(host);
+      act(() => root.render(<Keyboard onKey={() => {}} wide={wide} />));
+      const press = new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => void host.querySelector("button")!.dispatchEvent(press));
+      expect(press.defaultPrevented).toBe(wide);
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+});
+
 describe("a key types on first contact", () => {
   let host: HTMLDivElement;
   let root: Root;

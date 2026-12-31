@@ -100,9 +100,9 @@
     [data-place="band"],
     [data-place="tray"],
     [data-place="across"],
-    [data-place="down"],
-    .keys
-  ) {
+    [data-place="down"]
+  ),
+.solve-frame[data-bare] ~ .keys {
   visibility: hidden;
 }
 

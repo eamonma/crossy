@@ -214,7 +214,10 @@ test("the line beside the board: a drag moves the board's edge with the pointer,
 
 test("the line beside the board drags by touch, and its reach is off the board", async () => {
   const page = await room(1180, 820, { hasTouch: true, isMobile: true });
-  const line = page.getByRole("separator", { name: "Board size" });
+  // By touch the keys stand under the frame (touchKeys.spec.ts), and over them the board is small enough
+  // to have the clues on either side, with a line at each edge. This is the right one.
+  expect(await placeOf(page)).toBe("sides");
+  const line = page.getByRole("separator", { name: "Board size" }).last();
   const box = (await line.boundingBox())!;
   const board = await boardOf(page);
   expect(box.width).toBeGreaterThanOrEqual(44);
