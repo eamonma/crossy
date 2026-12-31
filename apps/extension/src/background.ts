@@ -51,7 +51,12 @@ import { PILL_ASK, PILL_REPORT, PLAY_REQUEST } from "./pill/messages";
 import type { PlayReply, PlayRequest } from "./pill/messages";
 import { handlePlayRequest } from "./pill/play-handler";
 import { relayPill } from "./pill/relay";
-import { AUTH_CALLBACK_URL, loadBases, selectPlayUrl } from "./settings";
+import {
+  AUTH_CALLBACK_URL,
+  loadBases,
+  mayAskForPictures,
+  selectPlayUrl,
+} from "./settings";
 
 // Firefox exposes the promise-based API on `browser`; Chrome promisifies `chrome`
 // itself in MV3. One shim, no polyfill dependency.
@@ -311,6 +316,7 @@ async function playFromPill(request: PlayRequest): Promise<PlayReply> {
       ext.permissions.contains({ origins: [...origins] }),
     freshAccessToken,
     withPictures,
+    mayAskFor: mayAskForPictures,
     postPuzzle,
     playUrl,
     openTab: async (url) => {

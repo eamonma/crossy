@@ -16,6 +16,7 @@ function deps(overrides: Partial<PlayDeps> = {}): PlayDeps {
     containsOrigins: () => Promise.resolve(true),
     freshAccessToken: () => Promise.resolve({ ok: true, accessToken: "at" }),
     withPictures: (envelope) => Promise.resolve(envelope),
+    mayAskFor: () => Promise.resolve(false),
     postPuzzle: () => Promise.resolve({ ok: true, puzzleId: "p_1" }),
     playUrl: playIntentUrl,
     openTab: () => Promise.resolve(),
@@ -87,6 +88,65 @@ describe("handlePlayRequest", () => {
     expect(withPictures).not.toHaveBeenCalled();
     await handlePlayRequest(ENVELOPE, deps({ withPictures, postPuzzle }));
     expect(sent).toEqual([{ ...ENVELOPE, pictures }]);
+  });
+
+  describe("a picture on a host of its own", () => {
+    const named: Envelope = {
+      format: "nyt",
+      document: {
+        body: [{ overlays: { beforeStart: 1, afterSolve: 2 } }],
+        assets: [
+          { uri: "https://page.example/a" },
+          { uri: "https://host.example/b" },
+        ],
+      },
+    };
+    const read = (...places: ("board" | "ending")[]) =>
+      vi.fn((envelope: Envelope) =>
+        Promise.resolve({
+          ...envelope,
+          pictures: places.map((place) => ({ place, data: "AAAA" })),
+        }),
+      );
+    const post = () =>
+      vi.fn<PlayDeps["postPuzzle"]>(() =>
+        Promise.resolve({ ok: true, puzzleId: "p_1" }),
+      );
+
+    it("goes to the popup, which can ask for the host, and adds nothing yet", async () => {
+      const [postPuzzle, mayAskFor] = [
+        post(),
+        vi.fn(() => Promise.resolve(true)),
+      ];
+      const reply = await handlePlayRequest(
+        named,
+        deps({ withPictures: read("board"), postPuzzle, mayAskFor }),
+      );
+      expect(reply).toEqual({ ok: false, reason: "no_permission" });
+      // Only the one that could not be read is asked about.
+      expect(mayAskFor.mock.calls).toEqual([[["https://host.example"]]]);
+      expect(postPuzzle).not.toHaveBeenCalled();
+    });
+
+    it("goes on without the picture where there is nothing to ask for: the host is allowed, or was refused", async () => {
+      const postPuzzle = post();
+      const reply = await handlePlayRequest(
+        named,
+        deps({ withPictures: read("board"), postPuzzle }),
+      );
+      expect(reply).toEqual({ ok: true });
+      expect(postPuzzle).toHaveBeenCalledOnce();
+    });
+
+    it("asks about nothing when every picture was read", async () => {
+      const mayAskFor = vi.fn(() => Promise.resolve(true));
+      const reply = await handlePlayRequest(
+        named,
+        deps({ withPictures: read("board", "ending"), mayAskFor }),
+      );
+      expect(reply).toEqual({ ok: true });
+      expect(mayAskFor).not.toHaveBeenCalled();
+    });
   });
 
   it("relays signed_out so the pill defers to the popup", async () => {

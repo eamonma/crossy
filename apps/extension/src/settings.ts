@@ -175,19 +175,57 @@ export const pictureOrigins = (
   ...new Set(pictures.map(({ url }) => new URL(url).origin)),
 ];
 
+const REFUSED_KEY = "picturesRefused";
+
+/** The hosts whose pictures a person said no to, when a click asked. */
+async function refusedPictures(): Promise<readonly string[]> {
+  const stored = await chrome.storage.local.get(REFUSED_KEY);
+  const raw: unknown = stored[REFUSED_KEY];
+  return Array.isArray(raw)
+    ? raw.filter((one): one is string => typeof one === "string")
+    : [];
+}
+
 /**
  * What a click that adds a puzzle asks for, in its one request: Crossy, and the hosts its pictures are on,
- * which are known only from the puzzle itself. A person who refuses those still adds it, without pictures.
+ * which are known only from the puzzle itself. A person who refuses those still adds it, without pictures, and
+ * the button on the page does not send them back here for the same ones.
  */
 export async function requestIngestPermissions(
   apiBaseUrl: string,
   pictures: readonly string[],
 ): Promise<boolean> {
-  if (await requestOriginPermissions([apiBaseUrl, ...pictures])) return true;
-  return (
-    pictures.length > 0 &&
-    chrome.permissions.contains({ origins: [originPattern(apiBaseUrl)] })
+  const allowed = await requestOriginPermissions([apiBaseUrl, ...pictures]);
+  if (pictures.length === 0) return allowed;
+  const goesOn =
+    allowed ||
+    (await chrome.permissions.contains({
+      origins: [originPattern(apiBaseUrl)],
+    }));
+  if (goesOn) {
+    const others = (await refusedPictures()).filter(
+      (one) => !pictures.includes(one),
+    );
+    await chrome.storage.local.set({
+      [REFUSED_KEY]: allowed ? others : [...others, ...pictures],
+    });
+  }
+  return goesOn;
+}
+
+/** Whether there is a host among these that is not allowed and that nobody has said no to. */
+export async function mayAskForPictures(
+  pictures: readonly string[],
+): Promise<boolean> {
+  const refused = await refusedPictures();
+  const held = await Promise.all(
+    pictures
+      .filter((one) => !refused.includes(one))
+      .map((one) =>
+        chrome.permissions.contains({ origins: [originPattern(one)] }),
+      ),
   );
+  return held.includes(false);
 }
 
 /**

@@ -287,9 +287,27 @@
   var pictureOrigins = (pictures) => [
     ...new Set(pictures.map(({ url }) => new URL(url).origin))
   ];
+  var REFUSED_KEY = "picturesRefused";
+  async function refusedPictures() {
+    const stored = await chrome.storage.local.get(REFUSED_KEY);
+    const raw = stored[REFUSED_KEY];
+    return Array.isArray(raw) ? raw.filter((one) => typeof one === "string") : [];
+  }
   async function requestIngestPermissions(apiBaseUrl, pictures) {
-    if (await requestOriginPermissions([apiBaseUrl, ...pictures])) return true;
-    return pictures.length > 0 && chrome.permissions.contains({ origins: [originPattern(apiBaseUrl)] });
+    const allowed = await requestOriginPermissions([apiBaseUrl, ...pictures]);
+    if (pictures.length === 0) return allowed;
+    const goesOn = allowed || await chrome.permissions.contains({
+      origins: [originPattern(apiBaseUrl)]
+    });
+    if (goesOn) {
+      const others = (await refusedPictures()).filter(
+        (one) => !pictures.includes(one)
+      );
+      await chrome.storage.local.set({
+        [REFUSED_KEY]: allowed ? others : [...others, ...pictures]
+      });
+    }
+    return goesOn;
   }
   function signInOrigins(method, bases2) {
     const servers = [bases2.authBaseUrl, bases2.apiBaseUrl];
