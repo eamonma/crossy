@@ -349,6 +349,7 @@ class CrewsModel(
         owed.clear()
         reading += 1
         floors.clear()
+        lastPage = null
         roomLine = null
         takenOut = emptySet()
         leavings.forget()
@@ -363,6 +364,13 @@ class CrewsModel(
 
     /** A crew's solved puzzles where they lie round its table. */
     fun floor(crewId: String): CrewFloorModel = floors.getOrPut(crewId) { CrewFloorModel(crewId, port) }
+
+    // MARK: - The pages
+
+    private var lastPage: CrewPageModel? = null
+
+    /** A crew's page. The last one is kept, so that somebody who comes back to it from a room or the floor has it as it was. */
+    fun page(crewId: String): CrewPageModel = lastPage?.takeIf { it.isMade && it.crewId == idNow(crewId) } ?: CrewPageModel(crewId, this).also { lastPage = it }
 
     // MARK: - Where the person is
 

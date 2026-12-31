@@ -51,6 +51,15 @@ import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** What somebody goes to a crew's floor for. */
+sealed interface CrewFloorVisit {
+    data object Puzzles : CrewFloorVisit
+
+    /** This one, taken up in the crystal. */
+    data class Puzzle(val gameId: String) : CrewFloorVisit
+    data object Hockey : CrewFloorVisit
+}
+
 /** The crew's puzzles as they are known now, worked out away from the main thread. */
 private suspend fun CrewFloorModel.laid(known: FloorPlan?): FloorLaid? {
     val stones = stones?.takeIf { it.isNotEmpty() } ?: return null
@@ -58,10 +67,9 @@ private suspend fun CrewFloorModel.laid(known: FloorPlan?): FloorLaid? {
     return withContext(Dispatchers.Default) { FloorLaid.of(stones, tiles, known) }
 }
 
-/** [stage] has the floor itself, a puzzle in the hand and all, and outlives this page while a room is over it.
- *  [playsHockey]: air hockey is what they came for. */
+/** [stage] has the floor itself, a puzzle in the hand and all, and outlives this page while a room is over it. */
 @Composable
-fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onSolved: (gameId: String, completedAt: String) -> Unit, onBack: () -> Unit, playsHockey: Boolean = false) {
+fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onSolved: (gameId: String, completedAt: String) -> Unit, onBack: () -> Unit, comesFor: CrewFloorVisit = CrewFloorVisit.Puzzles) {
     val floor = remember(crews, crewId) { crews.floor(crewId) }
     val crew = crews.crew(crewId)
     val people = crew?.people.orEmpty()
@@ -83,7 +91,9 @@ fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onSolv
             stage, laid, laid?.tiles ?: floor.tiles, remember(people, crews.you) { FloorWords(people, crews.you) }, remember(people, crews.you) { FloorChair.of(people, crews.you) },
             currentGround(), name = crew?.let { CrewWords.name(it.brief, crews.you) }.orEmpty(), onBack = onBack, onOpen = { onSolved(it.face.gameId, it.completedAt) },
             showsTimes = showsTimes, onThree = { showsTimes = !showsTimes && stage.isDebug },
-            hockey = remember(crews, crewId, playsHockey) { FloorHockeyWay(crews.hockey, crewId, isAsked = playsHockey) },
+            hockey = remember(crews, crewId, comesFor) { FloorHockeyWay(crews.hockey, crewId, isAsked = comesFor == CrewFloorVisit.Hockey) },
+            // By its place, once its colours are there.
+            takesUp = remember(laid, comesFor) { (comesFor as? CrewFloorVisit.Puzzle)?.let { laid?.placeOf(it.gameId) } },
         )
         // Why a room did not open.
         HeadingWords(crews.places, crews.places.heading(null), modifier = Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 56.dp))

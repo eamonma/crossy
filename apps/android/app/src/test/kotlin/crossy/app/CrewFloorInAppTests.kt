@@ -27,6 +27,15 @@ class CrewFloorInAppTests {
         assertEquals(null, Screen.Crew("sun").floor)
     }
 
+    /** Where they were on it is kept for exactly as long. */
+    @Test
+    fun `a crew's page is come back to from its floor and from the rooms over both`() {
+        val room = Screen.Room(RoomScripts.demoPuzzle, "Loose Change", demo = false, from = floor)
+        for (screen in listOf(floor, room, Screen.Crew("sun"), Screen.SlopWait("w", from = Screen.Crew("sun")))) assertEquals("sun", screen.crewPage)
+        assertEquals(null, Screen.Shell.crewPage)
+        assertEquals(null, room.copy(from = Screen.Shell).crewPage)
+    }
+
     @Test
     fun `it has no banner, so nothing that shows there has been seen`() {
         assertEquals(CrewsScreen.Elsewhere("floor sun", covered = true), crewsScreen(floor, isRoomsTab = true, isCovered = false))

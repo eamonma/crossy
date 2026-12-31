@@ -14,6 +14,7 @@ import crossy.protocol.CrewStone
 import crossy.protocol.CrewTile
 import crossy.store.endgame.Animals
 import java.time.Instant
+import java.time.ZoneId
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.sqrt
@@ -29,10 +30,38 @@ object FloorFixture {
         CrewPerson(id, name, avatarUrl = null, slot = SLOTS[i], joinedAt = "2026-01-04T20:00:00.000Z", asked = false)
     }
     internal val chairs = FloorChair.of(PEOPLE, YOU)
-    private val NAMES = listOf(
-        "Night Bus", "Low Tide", "Tin Roof", "Half Past", "Left Luggage", "Small Hours", "Second Breakfast", "Loose Change",
-        "The Long Way Round", "Slow Burn",
+    private val FIRST = listOf("Night", "Low", "Tin", "Half", "Left", "Small", "Second", "Loose", "Slow", "Paper", "Salt")
+    private val LAST = listOf(
+        "Bus", "Tide", "Roof", "Past", "Luggage", "Hours", "Breakfast", "Change", "Burn", "Lanterns", "Water", "Harbour", "Kitchen", "Weather",
+        "Letters", "Moon", "Umbrella",
     )
+
+    /** Two hundred names, each once or nearly. */
+    private fun title(i: Int): String =
+        if (i % 19 == 7) "The Long Way Round, With Stops" else "${FIRST[i % FIRST.size]} ${LAST[(i + i / 11 * 5) % LAST.size]}"
+
+    /** A crew that has solved this many or more has one puzzle that joined late: laid among the last of them, at the edge, and
+     *  solved long before those. */
+    private const val FEWEST_WITH_ONE_LATE = 40
+
+    /** Which it was of all of them by the day it was solved, from nought, for each in the order they were laid. */
+    internal fun solvedOrder(count: Int): List<Int> {
+        if (count < FEWEST_WITH_ONE_LATE) return List(count) { it }
+        val late = count - 4
+        val was = count / 4
+        return List(count) { if (it == late) was else if (it in was until late) it + 1 else it }
+    }
+
+    /** When each was solved, the first of them first: of an evening, on three nights in five, and the last of them the
+     *  evening before [now]. */
+    private fun evenings(count: Int, now: Instant): List<Instant> {
+        val zone = ZoneId.systemDefault()
+        val today = now.atZone(zone).toLocalDate()
+        return List(count) { i ->
+            today.minusDays(1L + (count - 1 - i) * 17 / 10).atStartOfDay(zone).plusMinutes(20 * 60 + i * 37L % 170).toInstant()
+        }
+    }
+    val NOW: Instant = Instant.ofEpochSecond(1_798_650_000)
 
     /** How the crystal has a puzzle in the hand that is turned so far and tipped so far. */
     internal fun held(turn: Float, tip: Float): Quat = Quat.round(atan2(FloorCamera.UP.z, FloorCamera.UP.y), V3(1f, 0f, 0f)) *
@@ -42,23 +71,26 @@ object FloorFixture {
 
     internal fun laid(count: Int): FloorLaid = puzzles(count).let { all -> FloorLaid.of(all.map { it.stone }, all) }
 
-    /** The same puzzles as the server would send them, solved by these four. */
-    fun answer(count: Int, people: List<CrewPerson> = PEOPLE): Answer {
+    /** The same puzzles as the server would send them, the first solved first, solved by these four. */
+    fun answer(count: Int, people: List<CrewPerson> = PEOPLE, now: Instant = NOW): Answer {
         val puzzles = puzzles(count)
+        val order = solvedOrder(count)
+        val evenings = evenings(count, now)
         val tiles = puzzles.mapIndexed { i, puzzle ->
             val stone = puzzle.stone
             val mask = List(stone.rows) { y -> String(CharArray(stone.cols) { if (puzzle.squares[y * stone.cols + it] == FloorPuzzle.BLACK) '#' else '.' }) }
             CrewTile(
-                number = i + 1, stone = CrewTile.Place(stone.x, stone.y),
-                face = CrewPuzzleFace("lab-$i", NAMES[i * 7 % NAMES.size], stone.rows, stone.cols, mask),
-                solve = CrewSolve((180 + i * 97 % 2400).toDouble(), people.map { it.userId }.filter { (it.length + i) % 5 != 0 }, others = if (i % 4 == 1) 1 else 0),
-                completedAt = Instant.ofEpochSecond(1_798_300_000L - ((count - i) * 86_400 * 1.7).toLong()).toString(), open = i % 6 != 4,
-                people = people.mapIndexed { k, one -> CrewTile.Painter(one.userId, SLOTS[k]) },
+                number = order[i] + 1, stone = CrewTile.Place(stone.x, stone.y),
+                face = CrewPuzzleFace("lab-$i", title(i), stone.rows, stone.cols, mask),
+                solve = CrewSolve((180 + i * 97 % 2400).toDouble(), people.map { it.userId }.filterIndexed { k, _ -> (k + 3 + i) % 5 != 0 }, others = if (i % 4 == 1) 1 else 0),
+                completedAt = evenings[order[i]].toString(), open = i % 6 != 4,
+                people = people.map { CrewTile.Painter(it.userId, it.slot) },
                 squares = puzzle.squares.map { who -> if (who == FloorPuzzle.BLACK) null else SLOTS.indexOf(who) }, order = puzzle.order.toList(),
                 lead = puzzle.lead?.let { CrewTile.Lead(it.kind, if (i % 2 == 0) listOf(i % 4) else emptyList(), it.cell) },
             )
         }
-        return Answer(puzzles.map { CrewStone(it.stone.number, it.stone.x, it.stone.y, it.stone.cols, it.stone.rows) }, tiles.associateBy { it.number })
+        val stones = tiles.map { CrewStone(it.number, it.stone!!.x, it.stone!!.y, it.face.cols, it.face.rows) }.sortedBy { it.number }
+        return Answer(stones, tiles.associateBy { it.number })
     }
 
     internal fun puzzles(count: Int): List<FloorPuzzle> {

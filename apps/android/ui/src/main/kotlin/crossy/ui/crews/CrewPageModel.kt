@@ -98,6 +98,14 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
     /** The crew's solved puzzles where they lie round its table. Null until there is a floor to go to. */
     val floor: CrewFloorModel? get() = if (isMade) crews.floor(crewId).takeIf { it.isThere } else null
 
+    /** The puzzles solved last, for the row. Their colours come with the floor's own answer. */
+    internal val latest: List<CrewLatest>
+        get() {
+            val games = games?.takeIf { isMade } ?: return emptyList()
+            val gone = crews.takenOut
+            return CrewLatest.of(games, crews.floor(crewId).tiles.values.filter { it.face.gameId !in gone })
+        }
+
     /** What the crew had solved when the floor was last looked at: the last solve, and the page's puzzles, which change
      *  when somebody adds an older one or takes one out. A puzzle is laid when somebody asks after it. */
     private data class Solved(val last: String?, val games: List<String>)
@@ -174,10 +182,14 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
 
     suspend fun setInvitations(on: Boolean) {
         switched = on
-        crews.places.again(Place.Invitations(crewId))
-        crews.port.updateMe(crewId, CrewMeRequest.invitations(on)).orSay(Place.Invitations(crewId)) {}
-        changed()
-        switched = null
+        try {
+            crews.places.again(Place.Invitations(crewId))
+            crews.port.updateMe(crewId, CrewMeRequest.invitations(on)).orSay(Place.Invitations(crewId)) {}
+            changed()
+        } finally {
+            // The page may be left before there is an answer, and somebody come back to it (CrewsModel.page).
+            switched = null
+        }
     }
 
     /** Give the crew a name, or take the name off with a blank one. */

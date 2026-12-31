@@ -10,6 +10,7 @@ import crossy.protocol.CrewPage
 import crossy.protocol.CrewPuzzleSolved
 import crossy.protocol.CrewSolve
 import crossy.protocol.CrewStone
+import crossy.protocol.CrewTile
 import crossy.protocol.CrewTiles
 import crossy.ui.copy.Copy
 import crossy.ui.inplace.Place
@@ -149,6 +150,42 @@ class CrewPageModelTests {
         assertNull(open(solvedOnce).floor)
         server.tiles[null] = tiles(listOf(stone))
         assertEquals(listOf(stone), open(solvedOnce).floor?.stones)
+    }
+
+    /** The page's own list has them at once, and the floor's answer the rest and their colours. */
+    @Test
+    fun `the latest are there before the floor is, and one taken out is in them no longer`() = runTest {
+        val model = open(solvedOnce)
+        assertEquals(emptyList<String>(), model.latest.map { it.id })
+        server.page = page(solvedOnce, solved("g2", "2026-12-22T19:41:00.000Z"), next = "2026-12-22T19:41:00.000Z")
+        model.reload()
+        assertEquals(listOf("g2"), model.latest.map { it.id })
+        assertNull(model.floor)
+        val tile = CrewTile(
+            1, CrewTile.Place(12, -7), Sample.face("g1"), CrewSolve(60.0, listOf("maya"), others = 0), "2026-12-01T19:41:00.000Z", open = false,
+            people = listOf(CrewTile.Painter("maya", 0)), squares = List(9) { 0 }, order = (0..8).toList(), lead = null,
+        )
+        server.tiles[null] = CrewsAnswer.Got(CrewTiles(listOf(tile), listOf(stone), null))
+        asked.takeOut("g9", "sun")
+        model.reload()
+        assertEquals(listOf("g2", "g1"), model.latest.map { it.id })
+        assertFalse(model.latest.last().open)
+        asked.takeOut("g1", "sun")
+        assertEquals(listOf("g2"), model.latest.map { it.id })
+    }
+
+    /** Somebody who comes back to a crew's page from a room or the floor finds it as it was. */
+    @Test
+    fun `the page of a crew is one page, for as long as nobody opens another`() = runTest {
+        val crews = crews("maya")
+        val page = crews.page("sun")
+        assertTrue(page === crews.page("sun"))
+        assertFalse(page === crews.page("duo"))
+        assertFalse(page === crews.page("sun"))
+        assertFalse(crews.page(NEW_CREW) === crews.page(NEW_CREW))
+        val last = crews.page("sun")
+        crews.account("priya", listOf("crews"))
+        assertFalse(last === crews.page("sun"), "nor is it anybody else's")
     }
 
     @Test

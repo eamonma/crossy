@@ -108,6 +108,33 @@ class FloorFixtureTests {
         assertTrue(laid.standing().size > 5)
     }
 
+    /** A crew of forty or more has one that joined late: laid at the edge, and counted among the first. */
+    @Test
+    fun `one joined late is counted by its day, and lies with the last`() {
+        for (count in listOf(40, 200)) {
+            val answer = FloorFixture.answer(count)
+            assertEquals((1..count).toList(), answer.stones.map { it.number })
+            val days = (1..count).map { answer.tiles.getValue(it).completedAt }
+            assertEquals(days.sorted(), days, "numbered by the day they were solved")
+            assertEquals(count / 4 + 1, answer.tiles.values.single { it.face.gameId == "lab-${count - 4}" }.number)
+        }
+        assertEquals(listOf("lab-0", "lab-1", "lab-2"), (1..3).map { FloorFixture.answer(3).tiles.getValue(it).face.gameId })
+    }
+
+    /** As the server lists them and lays them: ten a page and fifty, the last solved first. */
+    @Test
+    fun `the lab's crew is read a page at a time`() {
+        val solved = crossy.ui.crews.LabSolved(60, FloorFixture.PEOPLE)
+        val first = solved.games()
+        assertEquals(10, first.games.size)
+        assertEquals(solved.last, first.games.first().completedAt)
+        val next = solved.games(before = first.nextBefore)
+        assertTrue(next.games.first().completedAt < first.games.last().completedAt)
+        assertEquals(50, solved.tiles().tiles.size)
+        assertEquals((10 downTo 1).toList(), solved.tiles(before = solved.tiles().nextBefore).tiles.map { it.number })
+        assertEquals(null, crossy.ui.crews.LabSolved(3, FloorFixture.PEOPLE).games().nextBefore)
+    }
+
     /** While the table turns only the card's words change, and not its size. */
     @Test
     fun `nothing the card says of a turned table is longer than what it is made as large as`() {

@@ -90,10 +90,10 @@ class FloorScreenTests {
             }
         }
     }
-    private fun showFloor(isSpoken: Boolean = true, fontScale: Float = 1f) = show(fontScale) {
+    private fun showFloor(isSpoken: Boolean = true, fontScale: Float = 1f, takesUp: Int? = null, laid: FloorLaid = FloorLaid.of(answer.stones, answer.tiles)) = show(fontScale) {
         FloorScreen(
-            stage, FloorLaid.of(answer.stones, answer.tiles), answer.tiles, words, FloorFixture.chairs, GridGround.STUDIO, name = "Sunday crew",
-            onBack = { backs++ }, onOpen = { opened += it.number }, isSpoken = isSpoken, hockey = FloorHockeyWay(keeps, "sun"),
+            stage, laid, answer.tiles, words, FloorFixture.chairs, GridGround.STUDIO, name = "Sunday crew",
+            onBack = { backs++ }, onOpen = { opened += it.number }, isSpoken = isSpoken, hockey = FloorHockeyWay(keeps, "sun"), takesUp = takesUp,
         )
     }
     private val keeps = CrewHockey().apply {
@@ -214,6 +214,52 @@ class FloorScreenTests {
         assertEquals(2, backs)
     }
 
+    private fun back() {
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    // A puzzle they came for
+
+    @Test
+    fun aPuzzleTheyCameForIsTakenUpOnce_andBackIsTheWayTheyCame() {
+        showFloor(isSpoken = false, takesUp = 4)
+        run(3f)
+        compose.waitForIdle()
+        assertEquals(4, stage.sight.held)
+        back()
+        assertEquals(1, backs)
+        // Put down it is a floor like any other, and nothing takes the puzzle up again.
+        compose.runOnUiThread { stage.putBack() }
+        run(3f)
+        compose.runOnUiThread { stage.wanted = 4 }
+        run(1f)
+        assertNull(stage.sight.held)
+        compose.runOnUiThread { stage.takeUp(4) }
+        run(3f)
+        compose.waitForIdle()
+        back()
+        assertEquals("down on to the floor first", 1, backs)
+        run(3f)
+        compose.waitForIdle()
+        assertNull(stage.sight.held)
+        back()
+        assertEquals(2, backs)
+    }
+
+    @Test
+    fun oneWhoseColoursHaveNotComeIsWaitedFor() {
+        val late = FloorLaid.of(answer.stones, answer.tiles - 5)
+        assertNull(late.placeOf("lab-4"))
+        assertEquals(4, FloorLaid.of(answer.stones, answer.tiles).placeOf("lab-4"))
+        showFloor(isSpoken = false, takesUp = 4, laid = late)
+        run(1f)
+        assertNull(stage.sight.held)
+        compose.runOnUiThread { stage.lay(FloorLaid.of(answer.stones, answer.tiles), FloorFixture.chairs) }
+        run(3f)
+        assertEquals(4, stage.sight.held)
+    }
+
     // Air hockey
 
     @Test
@@ -241,7 +287,6 @@ class FloorScreenTests {
     fun backLeavesTheRink_andNotWhileAHandIsOnTheMallet() {
         showFloor(isSpoken = false)
         playHockey()
-        val back = { scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() } }
         compose.runOnUiThread { stage.fingers.down(0, V2(200f, 780f), 1.0) }
         back()
         assertEquals(false, world.hockey?.isLeaving)

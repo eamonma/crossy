@@ -72,6 +72,22 @@
         <item quantity="one">%1$,d other</item>
         <item quantity="other">%1$,d others</item>
     </plurals>
+    <!-- The same button while the list is shown. -->
+    <string name="crews_page_together_hide">Hide the list</string>
+    <!-- Button under the picture of a crew's solved puzzles. The list has the same puzzles as the picture and the row over it, with how long each took and who was there. crews.page.together.hide puts it away. -->
+    <string name="crews_page_together_list">Show the list</string>
+    <!-- Spoken label of the row of the last sixteen, the last one solved first. -->
+    <string name="crews_page_together_row">Latest solved puzzles</string>
+    <!-- Under a solved puzzle's name. -->
+    <string name="crews_page_together_night_today">Today</string>
+    <!-- The same for one solved this evening, or after midnight. -->
+    <string name="crews_page_together_night_tonight">Tonight</string>
+    <!-- The same for the evening before, up to four in the morning. -->
+    <string name="crews_page_together_night_last">Last night</string>
+    <!-- The same for the day before, until five in the afternoon. -->
+    <string name="crews_page_together_night_yesterday">Yesterday</string>
+    <!-- The same for a day of this month, more than six days ago. weekday is short, as "Tue 22". -->
+    <string name="crews_page_together_night_month">%1$s %2$,d</string>
     <!-- Button under a crew's solved puzzles. It adds ten more to the list. -->
     <string name="crews_page_together_more">Show older puzzles</string>
     <!-- Button that takes a puzzle out of its crew, in the finished room, in the crew's list of solved puzzles, and in Share this room while the puzzle is being solved. It opens a question before anything happens. Only somebody who may do it has the button. -->

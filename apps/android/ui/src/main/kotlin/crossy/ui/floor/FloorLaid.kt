@@ -32,6 +32,9 @@ internal class FloorLaid private constructor(
         FloorWorld.Standing(puzzle.lead!!.kind, i, spot)
     }
 
+    /** Where a game's puzzle is in the plan. Null while its colours have not come. */
+    fun placeOf(gameId: String): Int? = tiles.values.firstOrNull { it.face.gameId == gameId }?.let { it.number - 1 }?.takeIf { puzzles.getOrNull(it) != null }
+
     override fun equals(other: Any?) = other is FloorLaid && other.plan == plan && other.puzzles == puzzles && other.tiles == tiles
     override fun hashCode() = plan.hashCode()
 
@@ -53,7 +56,7 @@ internal class FloorLaid private constructor(
         private fun FloorPlan?.of(stones: List<FloorStone>): FloorPlan = this?.takeIf { it.stones == stones } ?: FloorPlan(stones)
 
         /** Null for a tile that is not the size of its stone. */
-        private fun puzzleOf(tile: CrewTile, stone: FloorStone): FloorPuzzle? {
+        fun puzzleOf(tile: CrewTile, stone: FloorStone = FloorStone(tile.number, 0, 0, tile.face.cols, tile.face.rows)): FloorPuzzle? {
             if (tile.face.cols != stone.cols || tile.face.rows != stone.rows) return null
             val mask = tile.face.mask.joinToString("")
             return FloorPuzzle(

@@ -360,13 +360,35 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         world.stand(laid.standing(world.shown))
         world.canOpen = laid.puzzles.map { it?.opens ?: false }
         rink.open()
+        takeUpWanted()
         wake()
         fetchAnimals()
     }
 
+    /** The puzzle somebody came for, by its place, once its colours are there. It is taken up once: whatever they do with it
+     *  after that is theirs. */
+    internal var wanted: Int? = null
+        set(value) {
+            field = value
+            takeUpWanted()
+        }
+    private var hasHadWanted = false
+
+    /** The puzzle in the hand, or on its way there, is the one they came for, and they have seen no floor without it: back is
+     *  the way they came, and not down on to the floor. */
+    internal var isAsTheyCame = false
+        private set
+    private fun takeUpWanted() {
+        val wanted = wanted ?: return
+        if (hasHadWanted || world == null || laid?.puzzles?.getOrNull(wanted) == null) return
+        hasHadWanted = true
+        takeUp(wanted)
+        isAsTheyCame = true
+    }
+
     /** Nobody with this phone has been here before, or turned the table. Asked once for a floor. */
     private fun isNew(): Boolean {
-        if (isCalm || prefs.getBoolean(HINTED, false)) return false
+        if (isCalm || wanted != null || prefs.getBoolean(HINTED, false)) return false
         prefs.edit().putBoolean(HINTED, true).apply()
         return true
     }
@@ -625,6 +647,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         world.takeOpened()?.let(onOpen)
         val held = world.held?.takeIf { !it.isReleased }
         sight.held = held?.slab
+        if (held == null && world.takes == null) isAsTheyCame = false
         sight.isOver = held?.isOver ?: false
         sight.isPlaying = world.playing?.isStopped == false
         sight.isNear = world.isNear

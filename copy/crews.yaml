@@ -165,15 +165,14 @@ messages:
     note: The same button for a crew that has solved one puzzle or two, which the row shows already.
   crews.page.together.hide:
     text: Hide the list
-    platforms: [web, ios]
     note: The same button while the list is shown.
   crews.page.together.list:
     text: Show the list
-    platforms: [ios]
+    platforms: [ios, android]
     note: Button under the picture of a crew's solved puzzles. The list has the same puzzles as the picture and the row over it, with how long each took and who was there. crews.page.together.hide puts it away.
   crews.page.together.row:
     text: Latest solved puzzles
-    platforms: [ios]
+    platforms: [ios, android]
     note: Spoken label of the row of the last sixteen, the last one solved first.
   crews.page.together.latest:
     text: "Latest solved puzzles. Arrow keys move from one to the next."
@@ -194,24 +193,19 @@ messages:
   # When a puzzle in that row was solved. After a week it is the day, as "22 October", and with its year once that is over.
   crews.page.together.night.today:
     text: Today
-    platforms: [web, ios]
     note: Under a solved puzzle's name.
   crews.page.together.night.tonight:
     text: Tonight
-    platforms: [web, ios]
     note: The same for one solved this evening, or after midnight.
   crews.page.together.night.last:
     text: Last night
-    platforms: [web, ios]
     note: The same for the evening before, up to four in the morning.
   crews.page.together.night.yesterday:
     text: Yesterday
-    platforms: [web, ios]
     note: The same for the day before, until five in the afternoon.
   crews.page.together.night.month:
     text: "{weekday} {day}"
     args: { weekday: string, day: number }
-    platforms: [web, ios]
     note: The same for a day of this month, more than six days ago. weekday is short, as "Tue 22".
   crews.page.together.more:
     text: Show older puzzles

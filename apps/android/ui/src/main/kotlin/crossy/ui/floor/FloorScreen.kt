@@ -135,6 +135,8 @@ internal fun FloorScreen(
     isSpoken: Boolean = rememberIsSpoken(),
     /** Air hockey at this table, where there is any. */
     hockey: FloorHockeyWay? = null,
+    /** The puzzle somebody came for, by its place. It is taken up once. */
+    takesUp: Int? = null,
 ) {
     val sight = stage.sight
     val look = remember(ground) { FloorLook(ground) }
@@ -160,6 +162,7 @@ internal fun FloorScreen(
         stage.onOpen = { index -> tiles[index + 1]?.let(onOpen) }
         stage.onThree = onThree
         stage.dress(look)
+        stage.wanted = takesUp
         if (laid != null) stage.lay(laid, chairs)
     }
     LifecycleResumeEffect(stage) {
@@ -171,7 +174,7 @@ internal fun FloorScreen(
         when {
             // A swipe of the hand that plays is not a way out.
             isRinkUp -> if (!stage.rink.isHeld) stage.rink.leave()
-            sight.held != null -> stage.putBack()
+            sight.held != null && !stage.isAsTheyCame -> stage.putBack()
             else -> onBack()
         }
     }

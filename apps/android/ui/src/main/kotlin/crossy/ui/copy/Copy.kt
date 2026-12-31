@@ -1100,6 +1100,56 @@ object Copy {
                 fun others(count: Int): String = CopyRuntime.plural(R.plurals.crews_page_together_others, count, count)
 
                 /**
+                 * Hide the list
+                 * Note: The same button while the list is shown.
+                 */
+                val hide: String get() = CopyRuntime.string(R.string.crews_page_together_hide)
+
+                /**
+                 * Show the list
+                 * Note: Button under the picture of a crew's solved puzzles. The list has the same puzzles as the picture and the row over it, with how long each took and who was there. crews.page.together.hide puts it away.
+                 */
+                val list: String get() = CopyRuntime.string(R.string.crews_page_together_list)
+
+                /**
+                 * Latest solved puzzles
+                 * Note: Spoken label of the row of the last sixteen, the last one solved first.
+                 */
+                val row: String get() = CopyRuntime.string(R.string.crews_page_together_row)
+
+                object night {
+                    /**
+                     * Today
+                     * Note: Under a solved puzzle's name.
+                     */
+                    val today: String get() = CopyRuntime.string(R.string.crews_page_together_night_today)
+
+                    /**
+                     * Tonight
+                     * Note: The same for one solved this evening, or after midnight.
+                     */
+                    val tonight: String get() = CopyRuntime.string(R.string.crews_page_together_night_tonight)
+
+                    /**
+                     * Last night
+                     * Note: The same for the evening before, up to four in the morning.
+                     */
+                    val last: String get() = CopyRuntime.string(R.string.crews_page_together_night_last)
+
+                    /**
+                     * Yesterday
+                     * Note: The same for the day before, until five in the afternoon.
+                     */
+                    val yesterday: String get() = CopyRuntime.string(R.string.crews_page_together_night_yesterday)
+
+                    /**
+                     * {weekday} {day}
+                     * Note: The same for a day of this month, more than six days ago. weekday is short, as "Tue 22".
+                     */
+                    fun month(weekday: String, day: Int): String = CopyRuntime.string(R.string.crews_page_together_night_month, weekday, day)
+                }
+
+                /**
                  * Show older puzzles
                  * Note: Button under a crew's solved puzzles. It adds ten more to the list.
                  */
