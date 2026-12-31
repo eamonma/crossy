@@ -3,7 +3,7 @@
 # The words are design/studio/LANGUAGE.md's. Entry shape and the house rules the lint enforces:
 # docs/design/copy-catalog.md. After an edit, run `pnpm copy:gen` and commit the outputs.
 surface: studioPublish
-platforms: [web]
+platforms: [web, ios]
 banned:
   edition: Say what you published, or the puzzle you published.
   revision: Say version, or change.
@@ -56,17 +56,26 @@ messages:
   studioPublish.cannot.newer:
     text: "Reload the page, then publish."
     note: "When the page is older than the account's copy. The button beside it is Reload."
+    overrides:
+      ios:
+        text: "Update Crossy, then publish."
+        why: There is no page to reload. The app is updated.
   studioPublish.cannot.refused:
     text: "This puzzle can't be saved to your account, so it can't be published."
     note: "When the account does not take the puzzle."
   studioPublish.cannot.elsewhere:
     text: "This puzzle is open in another tab."
+    platforms: [web]
     note: "The button beside it is Edit here."
 
   # Why a press of Publish came to nothing
   studioPublish.stopped.clash:
     text: "This puzzle was also changed on another device, so it isn't published. Choose the copy you want, then publish."
     note: "Two devices changed the same part as Publish was pressed."
+    overrides:
+      ios:
+        text: "This puzzle was also changed on another device, so it isn't published. The copy here is the one that was kept. Look over the puzzle, then publish."
+        why: The app has no list of versions yet, so there is no other copy to choose.
   studioPublish.stopped.movedOn:
     text: "The puzzle changed before it was published. Look over the changes, then publish."
     note: "Someone typed on, or another device saved, just after Publish was pressed."
@@ -94,12 +103,14 @@ messages:
   studioPublish.published.changedBody:
     text: "New rooms still get the puzzle you published {ago}. Rooms already playing keep the puzzle they started with."
     args: { ago: string }
+    platforms: [web]
     note: "Under that heading. ago is a relative time."
   studioPublish.published.publishChanges:
     text: "Publish the changes"
     note: "The filled button when a published puzzle has changed. The button in the top bar says so too, and leads to Review."
   studioPublish.published.now:
     text: "Published"
+    platforms: [web]
     note: "What the button in the top bar says, and the heading of the panel in Review, while what people solve is the puzzle as it stands. The button leads to Review."
   studioPublish.published.withdrawn:
     text: "Withdrawn {ago}"
@@ -119,9 +130,11 @@ messages:
     note: "While a room starts."
   studioPublish.room.link:
     text: "Link to the room"
+    platforms: [web]
     note: "Label of the field that holds the room's link."
   studioPublish.room.copy:
     text: "Copy link"
+    platforms: [web]
     note: "Button that copies that link."
   studioPublish.room.enter:
     text: "Open the room"
@@ -162,6 +175,7 @@ messages:
     note: "Under that heading."
   studioPublish.delete.withdraw:
     text: "Withdraw the puzzle too, so no new rooms can start"
+    platforms: [web]
     note: "Checkbox under that. Rooms already playing go on."
   studioPublish.delete.confirm:
     text: "Delete puzzle"

@@ -1,0 +1,233 @@
+# The Studio on a phone: what its screens say that the web's do not, or say in other words because a card
+# has two lines. What a press comes to, what a command is called and why it cannot run are the desk's words
+# (studioControls, studioWords, studioFill), and are not here.
+# Use the words constructors use, and no others: design/studio/LANGUAGE.md.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# Read from other surfaces: an entry's name is solve.clueName.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: studioPhone
+platforms: [ios]
+banned:
+  slot: Say entry. A slot is a word inside autofill's code.
+  cell: Say square.
+  board: Say grid.
+messages:
+  # The list of puzzles
+  studioPhone.list.title:
+    text: Your puzzles
+    note: Heading over the puzzles the person is making. The screen's own title is Studio.
+  studioPhone.list.empty:
+    text: No puzzles yet.
+    note: In place of the list. The button over it is New puzzle.
+  studioPhone.withdrawAndDelete:
+    text: Withdraw and delete puzzle
+    note: Button in the question before a published puzzle is deleted. The other button deletes the puzzle and leaves what was published. The web has a checkbox for this.
+  studioPhone.notFound:
+    text: This puzzle can't be found.
+    note: In place of a puzzle that is in no list any more.
+  studioPhone.ok:
+    text: OK
+    note: Closes an alert that asks nothing.
+  studioPhone.notSaved:
+    text: This puzzle isn't saved. Try again.
+    note: On the card, when the phone's storage did not take the last change. The button beside it is Try again.
+  studioPhone.create:
+    text: Create
+    note: Button in the top bar of the New puzzle screen. VoiceOver says Create puzzle.
+  studioPhone.oneOnEachLine:
+    text: One on each line.
+    note: Under the field for a new puzzle's theme entries.
+  studioPhone.justNow:
+    text: just now
+    note: In place of "0 minutes ago", as in "Published just now".
+
+  # The card under the grid
+  studioPhone.noEntry:
+    text: No entry here
+    note: On the card when the selected square is black or in no entry. What to do about that stands under it.
+  studioPhone.arriving:
+    text: Adding the letters…
+    inProgress: true
+    note: On the card for the second or two in which the letters that autofill found arrive in the grid.
+  studioPhone.useFix:
+    text: Use fix
+    note: At the end of a row that describes one change to the grid, such as "Clear LYNX.". The whole row is the button.
+  studioPhone.black.done:
+    text: Done with black squares
+    note: Spoken name of the button Done, which goes back to typing letters.
+  studioPhone.entries:
+    text: "{count, plural, one {# entry} other {# entries}}"
+    args: { count: number }
+    note: How many entries the grid has.
+  studioPhone.black.entriesOf:
+    text: "{count, plural, one {# entry, {max} at most} other {# entries, {max} at most}}"
+    args: { count: number, max: number }
+    note: How many entries the grid has, and the most this kind of puzzle may have. On the card while black squares are being added.
+  studioPhone.area.hint:
+    text: Tap a square, or draw over several, to select up to there.
+    note: On the card once Select squares has been pressed and only the first square is selected.
+  studioPhone.hand.at:
+    text: "Row {row}, column {column}"
+    args: { row: number, column: number }
+    note: Beside a theme entry held over the grid, when putting it down changes nothing else. The place of its first letter.
+  studioPhone.review.fine:
+    text: No errors and no warnings.
+    note: Under Ready to publish.
+  studioPhone.review.warnings:
+    text: "{count, plural, one {You can publish with # warning.} other {You can publish with # warnings.}}"
+    args: { count: number }
+    note: Under Ready to publish. A warning never stops a puzzle being published.
+  studioPhone.review.changed:
+    text: Rooms get the puzzle you published until you publish the changes.
+    note: Under Changed since you published, on the card's second line.
+  studioPhone.review.by:
+    text: By
+    note: Label before the field for the maker's name, where a wider label has no room. VoiceOver says Byline.
+  studioPhone.review.titlePrompt:
+    text: Needed to publish
+    note: Inside the empty title field.
+  studioPhone.review.shareLink:
+    text: Share link
+    note: Button that opens the system's share sheet with the link to the room.
+
+  # The keys, and the bars
+  studioPhone.keys.across:
+    text: Across
+    note: The direction of the entry being filled, on the key that turns to the crossing entry. Also the heading over the across clues.
+  studioPhone.keys.down:
+    text: Down
+    note: The same for down.
+  studioPhone.keys.black:
+    text: Black
+    note: On the key that makes a square black. Shown in capitals by styling, in the space of a word like Rebus.
+  studioPhone.keys.blackOff:
+    text: Makes the selected square black. Press twice to keep on.
+    note: VoiceOver's hint for that key.
+  studioPhone.keys.blackOn:
+    text: On for every square pressed. Press to turn off.
+    note: VoiceOver's hint for that key once it has been kept on.
+  studioPhone.keys.keepOn:
+    text: Keep on for every square pressed
+    note: VoiceOver action on that key.
+  studioPhone.keys.turnOff:
+    text: Turn off
+    note: VoiceOver action on that key once it has been kept on.
+  studioPhone.keys.stop:
+    text: Stop
+    note: The autofill key while autofill works. VoiceOver says Stop autofill.
+  studioPhone.keys.autofillHold:
+    text: Hold for other ways to fill.
+    note: VoiceOver's hint for the autofill key.
+  studioPhone.keys.undoHold:
+    text: Hold for Redo.
+    note: VoiceOver's hint for Undo in the top bar.
+  studioPhone.keys.closeKeyboard:
+    text: Close keyboard
+    note: Spoken name of the button that puts the keyboard away.
+  studioPhone.steps.left:
+    text: "{count} left"
+    args: { count: number }
+    note: Beside the name of the step in the top bar, and under each step's name in the menu that opens there. How many things are left to do in that step.
+  studioPhone.steps.nothingLeft:
+    text: Nothing left
+    note: The same for a step that is done.
+  studioPhone.steps.noTheme:
+    text: No theme entries
+    note: The same for Theme, for a puzzle with no theme entries.
+  studioPhone.noTheme:
+    text: Theme, no theme entries
+    note: Spoken name of that step.
+
+  # Theme entries
+  studioPhone.theme.noneYet:
+    text: None yet
+    note: Beside Theme entries on the card, when there are none.
+  studioPhone.theme.away:
+    text: "{count, plural, one {# not in the grid} other {# not in the grid}}"
+    args: { count: number }
+    note: Beside Theme entries on the card. How many of them are not in the grid.
+  studioPhone.theme.inGrid:
+    text: "{count, plural, one {# in the grid} other {# in the grid}}"
+    args: { count: number }
+    note: Beside Theme entries on the card, when every one of them is.
+  studioPhone.theme.hint:
+    text: Three letters or more. Spaces and capitals are kept for the answer.
+    note: Under the empty field for a new theme entry.
+  studioPhone.theme.add:
+    text: Add theme entry
+    note: Spoken name of the button Add.
+  studioPhone.theme.noTheme:
+    text: A puzzle with no theme goes straight to Fill.
+    note: In place of the list of theme entries. Fill is the next step in the top bar.
+  studioPhone.theme.drag:
+    text: "Drag {answer} to any row or column."
+    args: { answer: string }
+    note: Under the grid while a theme entry is held over it and no entry has its length.
+  studioPhone.theme.orDrag:
+    text: "Or drag {answer} anywhere in the grid."
+    args: { answer: string }
+    note: Under a list of places for the theme entry that is held over the grid.
+  studioPhone.theme.move:
+    text: Move
+    note: On the row of a theme entry that is in the grid. The row lifts the entry off the grid. One that is not in the grid has Place there.
+  studioPhone.theme.moveNamed:
+    text: "Move {answer}"
+    args: { answer: string }
+    note: Spoken name of that row.
+  studioPhone.theme.placeNamed:
+    text: "Place {answer}"
+    args: { answer: string }
+    note: Spoken name of the row of a theme entry that is not in the grid.
+  studioPhone.theme.makeRevealer:
+    text: "Make {answer} the revealer"
+    args: { answer: string }
+    note: In the menu on a theme entry. The revealer is the entry that explains the theme.
+  studioPhone.theme.notRevealer:
+    text: Not the revealer
+    note: The same on the one that is.
+  studioPhone.theme.make:
+    text: "Make {answer} a theme entry"
+    args: { answer: string }
+    note: In the menu on a filled entry.
+  studioPhone.theme.unmake:
+    text: "Remove {answer} from theme entries"
+    args: { answer: string }
+    note: The same on an entry that is one. Its letters stay in the grid.
+
+  # Words that fit, clues, and a rebus
+  studioPhone.words.inGrid:
+    text: in the grid
+    note: Spoken after the word that is in the grid now, at the start of the row of words that fit.
+  studioPhone.words.takeOut:
+    text: "Takes {word} out of the grid"
+    args: { word: string }
+    note: VoiceOver's hint for that word when it was just put in from the row.
+  studioPhone.words.failed:
+    text: The word list didn't load.
+    note: On the card in place of words. The button beside it is Try again.
+  studioPhone.words.excluded:
+    text: Excluded words
+    note: Opens a list of the words this puzzle may not use. A press on one allows it again.
+  studioPhone.clues.useOffer:
+    text: "Use the clue from {answer}: “{clue}”"
+    args: { answer: string, clue: string }
+    note: Button under an entry with no clue whose answer was spelled another way a moment ago. answer is that spelling.
+  studioPhone.rebus.letters:
+    text: Letters
+    note: Inside the empty field.
+  studioPhone.rebus.body:
+    text: Type two or more letters for one square.
+    note: Under the heading Enter rebus.
+  studioPhone.rebus.put:
+    text: Put letters in square
+    note: Button that does.
+
+  # A square, spoken
+  studioPhone.square.place:
+    text: "Row {row}, column {column}"
+    args: { row: number, column: number }
+    note: The first part of a square's spoken name.
+  studioPhone.square.entry:
+    text: "{entry}, letter {index} of {count}"
+    args: { entry: string, index: number, count: number }
+    note: The second part. entry is like 14 Across.

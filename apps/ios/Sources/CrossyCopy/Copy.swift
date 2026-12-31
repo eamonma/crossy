@@ -5311,6 +5311,10 @@ public enum Copy {
             /// Puzzles
             /// Note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
             public static var puzzles: String { CopyTable.string("shell.nav.puzzles", "Shell") }
+
+            /// Studio
+            /// Note: Names the part of Crossy for making crosswords. On web, the label of its sidebar item, and its tooltip. On iPhone, the button beside the title of Puzzles that opens it. Only some accounts have it.
+            public static var studio: String { CopyTable.string("shell.nav.studio", "Shell") }
         }
     }
 
@@ -6121,6 +6125,1240 @@ public enum Copy {
             /// Letters you type while the pencil is on are guesses.
             /// Note: VoiceOver hint on the pencil key.
             public static var hint: String { CopyTable.string("solve.pencil.hint", "Solve") }
+        }
+    }
+
+    public enum studio {
+        /// Studio
+        /// Note: The Studio's name, in its top bar and the browser tab. The Studio is the part of Crossy for making crosswords.
+        public static var title: String { CopyTable.string("studio.title", "Studio") }
+
+        public enum list {
+            /// Studio
+            /// Note: The heading of the Studio's first page, which lists the puzzles the person is making.
+            public static var title: String { CopyTable.string("studio.list.title", "Studio") }
+
+            /// Saved on this phone only.
+            /// Note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
+            public static var kept: String { CopyTable.string("studio.list.kept", "Studio") }
+
+            /// Not in your account
+            /// Note: On a puzzle in the list that was in the person's account and is not any more. It is saved on this device only.
+            public static var goneFromAccount: String { CopyTable.string("studio.list.goneFromAccount", "Studio") }
+
+            /// Your account can't be reached. Check your connection, then try again.
+            /// Note: Shown when deleting, restoring or copying a puzzle that is only in the account fails.
+            public static var unreachable: String { CopyTable.string("studio.list.unreachable", "Studio") }
+
+            /// Your account is full. Delete a puzzle you don't need, then try again.
+            /// Note: A short message when a deleted puzzle can't be restored because the person's account has as many puzzles as it takes.
+            public static var full: String { CopyTable.string("studio.list.full", "Studio") }
+
+            /// New puzzle
+            /// Note: Button on the Studio's first page that opens the page a new puzzle is started on, and that page's heading.
+            public static var new: String { CopyTable.string("studio.list.new", "Studio") }
+
+            /// Untitled
+            /// Note: Shown in place of the title of a puzzle that has none.
+            public static var untitled: String { CopyTable.string("studio.list.untitled", "Studio") }
+
+            /// {cols} × {rows}
+            /// Note: A grid's size, columns by rows, such as 15 × 15.
+            public static func size(cols: Int, rows: Int) -> String {
+                CopyTable.format("studio.list.size", "Studio", cols, rows)
+            }
+
+            /// {percent}% filled
+            /// Note: How much of a grid has letters, beside its size. percent is a whole number from 0 to 100.
+            public static func filled(percent: String) -> String {
+                CopyTable.format("studio.list.filled", "Studio", percent)
+            }
+
+            /// Published
+            /// Note: In place of how much of the grid is filled, on a puzzle that is published.
+            public static var published: String { CopyTable.string("studio.list.published", "Studio") }
+
+            /// Delete
+            /// Note: Row in a puzzle's menu. The puzzle moves to Recently deleted, where it stays for 30 days.
+            public static var delete: String { CopyTable.string("studio.list.delete", "Studio") }
+
+            /// {title} was deleted.
+            /// Note: A short message after deleting a puzzle, beside an Undo button. title is the puzzle's title.
+            public static func deleted(title: String) -> String {
+                CopyTable.format("studio.list.deleted", "Studio", title)
+            }
+
+            /// Couldn't do that. Try again.
+            /// Note: A short message when deleting, duplicating or renaming a puzzle fails.
+            public static var failed: String { CopyTable.string("studio.list.failed", "Studio") }
+        }
+
+        public enum trash {
+            /// Recently deleted
+            /// Note: Heading over the puzzles deleted in the last 30 days.
+            public static var title: String { CopyTable.string("studio.trash.title", "Studio") }
+
+            /// Restore
+            /// Note: Button on a deleted puzzle that puts it back in the list.
+            public static var restore: String { CopyTable.string("studio.trash.restore", "Studio") }
+
+            /// Restore {title}
+            /// Note: Spoken label of the Restore button. title is the puzzle's title.
+            public static func restoreNamed(title: String) -> String {
+                CopyTable.format("studio.trash.restoreNamed", "Studio", title)
+            }
+
+            /// {days, plural, one {# day left} other {# days left}}
+            /// Note: How long a deleted puzzle can still be restored.
+            public static func left(days: Int) -> String {
+                CopyTable.format("studio.trash.left", "Studio", days)
+            }
+        }
+
+        public enum storage {
+            /// This device is out of space, so the puzzle isn't saved. Free some space, then try again.
+            /// Note: Shown when a save fails for want of space.
+            public static var full: String { CopyTable.string("studio.storage.full", "Studio") }
+
+            /// Try again
+            /// Note: Button beside a message that something was not saved or not read.
+            public static var retry: String { CopyTable.string("studio.storage.retry", "Studio") }
+        }
+
+        public enum create {
+            /// New puzzle
+            /// Note: Heading of the box that makes a new puzzle.
+            public static var title: String { CopyTable.string("studio.create.title", "Studio") }
+
+            /// Size
+            /// Note: Label over the choice of grid size.
+            public static var size: String { CopyTable.string("studio.create.size", "Studio") }
+
+            /// Daily
+            /// Note: Name of the 15 by 15 size, the usual daily puzzle.
+            public static var daily: String { CopyTable.string("studio.create.daily", "Studio") }
+
+            /// Sunday
+            /// Note: Name of the 21 by 21 size, the usual Sunday puzzle.
+            public static var sunday: String { CopyTable.string("studio.create.sunday", "Studio") }
+
+            /// Mini
+            /// Note: Name of the 5 by 5 size.
+            public static var mini: String { CopyTable.string("studio.create.mini", "Studio") }
+
+            /// Another size
+            /// Note: Name of the choice that shows two fields, for columns and rows.
+            public static var custom: String { CopyTable.string("studio.create.custom", "Studio") }
+
+            /// Columns
+            /// Note: Label of the field for how many squares wide the grid is.
+            public static var cols: String { CopyTable.string("studio.create.cols", "Studio") }
+
+            /// Rows
+            /// Note: Label of the field for how many squares tall the grid is.
+            public static var rows: String { CopyTable.string("studio.create.rows", "Studio") }
+
+            /// Symmetry
+            /// Note: Label over the choice of symmetry for the black squares.
+            public static var symmetry: String { CopyTable.string("studio.create.symmetry", "Studio") }
+
+            /// Adding a black square also adds its matching squares.
+            /// Note: Under the symmetry choice.
+            public static var symmetryHint: String { CopyTable.string("studio.create.symmetryHint", "Studio") }
+
+            /// Theme entries (optional)
+            /// Note: Label of the field for the entries the puzzle is about.
+            public static var theme: String { CopyTable.string("studio.create.theme", "Studio") }
+
+            /// ice cream root beer
+            /// Note: Examples in the empty theme entries field: two answers as they are written, one on each line, which is how the field is read.
+            public static var themePlaceholder: String { CopyTable.string("studio.create.themePlaceholder", "Studio") }
+
+            /// Create puzzle
+            /// Note: Button that makes the puzzle and opens it.
+            public static var submit: String { CopyTable.string("studio.create.submit", "Studio") }
+
+            /// Cancel
+            /// Note: Button that closes the box without making a puzzle.
+            public static var cancel: String { CopyTable.string("studio.create.cancel", "Studio") }
+        }
+
+        public enum symmetry {
+            /// Half turn
+            /// Note: A choice of symmetry. The black squares look the same when the grid is turned halfway round. The usual choice.
+            public static var rotational: String { CopyTable.string("studio.symmetry.rotational", "Studio") }
+
+            /// Left and right
+            /// Note: A choice of symmetry. The left half mirrors the right.
+            public static var leftRight: String { CopyTable.string("studio.symmetry.leftRight", "Studio") }
+
+            /// Top and bottom
+            /// Note: A choice of symmetry. The top half mirrors the bottom.
+            public static var upDown: String { CopyTable.string("studio.symmetry.upDown", "Studio") }
+
+            /// Quarter turn
+            /// Note: A choice of symmetry. The black squares look the same at every quarter turn. Square grids only.
+            public static var quarterTurn: String { CopyTable.string("studio.symmetry.quarterTurn", "Studio") }
+
+            /// Diagonal
+            /// Note: A choice of symmetry. The black squares mirror across the diagonal from the top left. Square grids only.
+            public static var diagonal: String { CopyTable.string("studio.symmetry.diagonal", "Studio") }
+
+            /// Other diagonal
+            /// Note: A choice of symmetry. The black squares mirror across the diagonal from the top right. Square grids only.
+            public static var antiDiagonal: String { CopyTable.string("studio.symmetry.antiDiagonal", "Studio") }
+
+            /// None
+            /// Note: A choice of symmetry. Black squares go anywhere.
+            public static var none: String { CopyTable.string("studio.symmetry.none", "Studio") }
+        }
+
+        public enum editor {
+            /// Opening the puzzle…
+            /// Note: Spoken while a puzzle opens, and shown in the grid's place once that takes more than a few seconds.
+            public static var loading: String { CopyTable.string("studio.editor.loading", "Studio") }
+        }
+
+        public enum deleted {
+            /// This puzzle was deleted.
+            /// Note: Heading when the address names a puzzle in Recently deleted. The buttons under it are Restore puzzle and Studio.
+            public static var title: String { CopyTable.string("studio.deleted.title", "Studio") }
+        }
+
+        public enum unreachable {
+            /// This puzzle can't be opened right now.
+            /// Note: Heading when the puzzle is not on this device and the person's account, which may have it, can't be reached.
+            public static var title: String { CopyTable.string("studio.unreachable.title", "Studio") }
+
+            /// Your account can't be reached. Check your connection, then try again.
+            /// Note: Under that heading.
+            public static var body: String { CopyTable.string("studio.unreachable.body", "Studio") }
+
+            /// Try again
+            /// Note: Button that opens the puzzle again.
+            public static var action: String { CopyTable.string("studio.unreachable.action", "Studio") }
+        }
+
+        public enum newer {
+            /// This puzzle needs a newer version of Crossy.
+            /// Note: Heading when the puzzle was saved by a newer version of the page than this one.
+            public static var title: String { CopyTable.string("studio.newer.title", "Studio") }
+        }
+
+        public enum damaged {
+            /// This puzzle can't be read.
+            /// Note: Heading when what is saved is damaged and cannot be opened.
+            public static var title: String { CopyTable.string("studio.damaged.title", "Studio") }
+
+            /// The puzzle's saved data is damaged, but is still on this phone.
+            /// Note: Under that heading.
+            public static var body: String { CopyTable.string("studio.damaged.body", "Studio") }
+        }
+
+        public enum kept {
+            /// This puzzle was changed before what you last typed was saved. Your version is saved as a separate puzzle.
+            /// Note: A line over the grid when two tabs saved the same puzzle.
+            public static var body: String { CopyTable.string("studio.kept.body", "Studio") }
+
+            /// Open your version
+            /// Note: Button beside that line.
+            public static var action: String { CopyTable.string("studio.kept.action", "Studio") }
+        }
+
+        public enum gone {
+            /// Restore puzzle
+            /// Note: Button beside that line. It brings the puzzle back with what is on screen. Also the button on the page of a deleted puzzle.
+            public static var action: String { CopyTable.string("studio.gone.action", "Studio") }
+        }
+
+        public enum account {
+            /// Save to your account
+            /// Note: Button and menu item that puts a puzzle that is on this device only in the person's account too.
+            public static var save: String { CopyTable.string("studio.account.save", "Studio") }
+
+            /// This puzzle was also changed on another device. The copy here is the one that was kept.
+            /// Note: A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept.
+            public static var clash: String { CopyTable.string("studio.account.clash", "Studio") }
+
+            /// This puzzle was deleted on another device. Your copy is still here.
+            /// Note: A line over the grid. The button beside it is Restore puzzle.
+            public static var deleted: String { CopyTable.string("studio.account.deleted", "Studio") }
+
+            /// This puzzle is no longer in your account, only on this device.
+            /// Note: A line over the grid. The button beside it is Save to your account.
+            public static var gone: String { CopyTable.string("studio.account.gone", "Studio") }
+
+            /// Sign in again to save to your account. Your changes are saved on this device.
+            /// Note: A line over the grid when the account does not accept the person's sign-in.
+            public static var signIn: String { CopyTable.string("studio.account.signIn", "Studio") }
+
+            /// Update Crossy to keep saving to your account. Your changes are saved on this device.
+            /// Note: A line over the grid when the page is older than the account's copy. The button beside it is Reload.
+            public static var newer: String { CopyTable.string("studio.account.newer", "Studio") }
+
+            /// This puzzle is too large to save to your account, so the only copy is on this device.
+            /// Note: A line over the grid.
+            public static var tooLarge: String { CopyTable.string("studio.account.tooLarge", "Studio") }
+
+            /// Your account is full, so this puzzle is on this device only. Delete a puzzle you don't need, then try again.
+            /// Note: A line over the grid. The button beside it is Try again.
+            public static var tooMany: String { CopyTable.string("studio.account.tooMany", "Studio") }
+
+            /// This puzzle can't be saved to your account, so the only copy is on this device.
+            /// Note: A line over the grid.
+            public static var refused: String { CopyTable.string("studio.account.refused", "Studio") }
+        }
+
+        public enum panels {
+            public enum grid {
+                /// Grid
+                /// Note: The name of a panel.
+                public static var title: String { CopyTable.string("studio.panels.grid.title", "Studio") }
+            }
+
+            public enum themeEntries {
+                /// Theme entries
+                /// Note: The name of a panel.
+                public static var title: String { CopyTable.string("studio.panels.themeEntries.title", "Studio") }
+            }
+        }
+
+        public enum layouts {
+            public enum theme {
+                /// Theme
+                /// Note: The name of a layout: a set of panels for one step of making a puzzle.
+                public static var name: String { CopyTable.string("studio.layouts.theme.name", "Studio") }
+            }
+
+            public enum fill {
+                /// Fill
+                /// Note: The name of a layout: a set of panels for one step of making a puzzle.
+                public static var name: String { CopyTable.string("studio.layouts.fill.name", "Studio") }
+            }
+
+            public enum clues {
+                /// Clues
+                /// Note: The name of a layout: a set of panels for one step of making a puzzle.
+                public static var name: String { CopyTable.string("studio.layouts.clues.name", "Studio") }
+            }
+
+            public enum review {
+                /// Review
+                /// Note: The name of a layout: a set of panels for one step of making a puzzle.
+                public static var name: String { CopyTable.string("studio.layouts.review.name", "Studio") }
+            }
+        }
+
+        public enum layout {
+            /// Steps
+            /// Note: Spoken label of the row of steps in the top bar: Theme, Fill, Clues, Review.
+            public static var steps: String { CopyTable.string("studio.layout.steps", "Studio") }
+
+            /// {name}, {count} left
+            /// Note: Spoken label of a step that has things left to do. name is the step's: Fill. count is how many.
+            public static func left(name: String, count: Int) -> String {
+                CopyTable.format("studio.layout.left", "Studio", name, count)
+            }
+
+            /// {name}, nothing left
+            /// Note: Spoken label of a step with nothing left to do.
+            public static func nothingLeft(name: String) -> String {
+                CopyTable.format("studio.layout.nothingLeft", "Studio", name)
+            }
+        }
+
+        public enum actions {
+            /// Undo
+            /// Note: Command, and the spoken label of a button.
+            public static var undo: String { CopyTable.string("studio.actions.undo", "Studio") }
+
+            /// Redo
+            /// Note: Command, and the spoken label of a button.
+            public static var redo: String { CopyTable.string("studio.actions.redo", "Studio") }
+        }
+
+        public enum stats {
+            /// Black squares
+            /// Note: A count.
+            public static var blackSquares: String { CopyTable.string("studio.stats.blackSquares", "Studio") }
+        }
+    }
+
+    public enum studioClues {
+        public enum state {
+            /// Not filled
+            /// Note: The entry still has empty squares.
+            public static var notFilled: String { CopyTable.string("studioClues.state.notFilled", "StudioClues") }
+        }
+
+        /// No clue yet
+        /// Note: Stands where a clue would, in lists.
+        public static var noClueYet: String { CopyTable.string("studioClues.noClueYet", "StudioClues") }
+
+        public enum entry {
+            /// Select an entry to write its clue.
+            /// Note: Shown on the clue page when the cursor is not on an entry.
+            public static var none: String { CopyTable.string("studioClues.entry.none", "StudioClues") }
+
+            /// Fill {entry}, then write the clue.
+            /// Note: Shown in place of the clue field. entry is like 14 Across.
+            public static func notFilled(entry: String) -> String {
+                CopyTable.format("studioClues.entry.notFilled", "StudioClues", entry)
+            }
+
+            /// Previous entry
+            /// Note: Button that goes to the entry before this one in the clue list.
+            public static var previous: String { CopyTable.string("studioClues.entry.previous", "StudioClues") }
+
+            /// Next entry
+            /// Note: Button that goes to the entry after this one in the clue list.
+            public static var next: String { CopyTable.string("studioClues.entry.next", "StudioClues") }
+
+            /// Next without a clue
+            /// Note: Button that goes to the next entry in the list that needs a clue.
+            public static var nextWithoutClue: String { CopyTable.string("studioClues.entry.nextWithoutClue", "StudioClues") }
+        }
+
+        public enum field {
+            /// Clue for {answer}
+            /// Note: Label of the clue field. answer is the entry's answer in capitals, or as written, like ice cream.
+            public static func label(answer: String) -> String {
+                CopyTable.format("studioClues.field.label", "StudioClues", answer)
+            }
+
+            /// Write a clue
+            /// Note: Shown in the empty clue field.
+            public static var placeholder: String { CopyTable.string("studioClues.field.placeholder", "StudioClues") }
+        }
+
+        public enum naming {
+            /// Add entry name
+            /// Note: Button beside the clue field. The next entry pressed in the grid has its name put in the clue, like 17-Across. Pressed again, the button calls that off.
+            public static var action: String { CopyTable.string("studioClues.naming.action", "StudioClues") }
+        }
+
+        public enum warning {
+            /// Ignore warning
+            /// Note: Button under a warning.
+            public static var ignore: String { CopyTable.string("studioClues.warning.ignore", "StudioClues") }
+        }
+
+        public enum definition {
+            /// Definition
+            /// Note: Heading over what an entry's answer means.
+            public static var title: String { CopyTable.string("studioClues.definition.title", "StudioClues") }
+        }
+
+        public enum sources {
+            /// Definition sources
+            /// Note: Title of the credits for the dictionaries, and the button that opens them.
+            public static var title: String { CopyTable.string("studioClues.sources.title", "StudioClues") }
+
+            /// Open English WordNet Team, 2026, based on Princeton WordNet 3.1. Definitions selected and regrouped by entry.
+            /// Note: Credit under the name Open English WordNet, required by its license.
+            public static var wordnet: String { CopyTable.string("studioClues.sources.wordnet", "StudioClues") }
+
+            /// Wiktionary contributors, extracted by Wiktextract, October 2026. Definitions selected and regrouped by entry, and shared under the same license.
+            /// Note: Credit under the name Wiktionary, required by its license.
+            public static var wiktionary: String { CopyTable.string("studioClues.sources.wiktionary", "StudioClues") }
+
+            /// Short descriptions of names.
+            /// Note: Credit under the name Wikidata.
+            public static var wikidata: String { CopyTable.string("studioClues.sources.wikidata", "StudioClues") }
+
+            /// License: {name}
+            /// Note: Link to a license. name is like CC BY-SA 4.0.
+            public static func license(name: String) -> String {
+                CopyTable.format("studioClues.sources.license", "StudioClues", name)
+            }
+
+            /// Read the full licenses
+            /// Note: Link to a text file with every license in full.
+            public static var full: String { CopyTable.string("studioClues.sources.full", "StudioClues") }
+        }
+    }
+
+    public enum studioControls {
+        /// Allow {word}
+        /// Note: Command, in place of Exclude for a word that is excluded. Autofill may use it again.
+        public static func allow(word: String) -> String {
+            CopyTable.format("studioControls.allow", "StudioControls", word)
+        }
+
+        /// Switch to the crossing entry
+        /// Note: The same command where no entry can be named, as in the list of shortcuts.
+        public static var switchEntry: String { CopyTable.string("studioControls.switchEntry", "StudioControls") }
+
+        /// Enter rebus
+        /// Note: Command. The next letters typed all go in one square.
+        public static var rebus: String { CopyTable.string("studioControls.rebus", "StudioControls") }
+
+        /// Add black square
+        /// Note: Command. Its matching square turns black too when symmetry is on.
+        public static var addBlack: String { CopyTable.string("studioControls.addBlack", "StudioControls") }
+
+        /// Remove black square
+        /// Note: Command. Its matching square is removed too when symmetry is on.
+        public static var removeBlack: String { CopyTable.string("studioControls.removeBlack", "StudioControls") }
+
+        public enum short {
+            /// Autofill
+            /// Note: Autofill selection, on the bar beside the area.
+            public static var autofill: String { CopyTable.string("studioControls.short.autofill", "StudioControls") }
+        }
+
+        /// Stop autofill
+        /// Note: Command, in place of Autofill grid while autofill works. What it found so far stays as suggestions.
+        public static var stopAutofill: String { CopyTable.string("studioControls.stopAutofill", "StudioControls") }
+
+        public enum hand {
+            /// Place
+            /// Note: Place theme entry, on a button beside the entry.
+            public static var placeShort: String { CopyTable.string("studioControls.hand.placeShort", "StudioControls") }
+        }
+
+        public enum menu {
+            /// Black square
+            /// Note: Heading of the menu on a black square.
+            public static var black: String { CopyTable.string("studioControls.menu.black", "StudioControls") }
+
+            /// {count, plural, one {# square selected} other {# squares selected}}
+            /// Note: Heading of the menu on a selected area, and of its bar on a phone.
+            public static func squares(count: Int) -> String {
+                CopyTable.format("studioControls.menu.squares", "StudioControls", count)
+            }
+        }
+
+        public enum bar {
+            /// Done
+            /// Note: Button on that bar on a phone. It lets go of the area.
+            public static var done: String { CopyTable.string("studioControls.bar.done", "StudioControls") }
+        }
+
+        public enum tools {
+            /// More
+            /// Note: Button in the toolbar after the first few commands for the entry or square the cursor is on. It opens the menu a right click on that square opens.
+            public static var more: String { CopyTable.string("studioControls.tools.more", "StudioControls") }
+        }
+
+        public enum setup {
+            /// Title
+            /// Note: Label of the field for the puzzle's title.
+            public static var title: String { CopyTable.string("studioControls.setup.title", "StudioControls") }
+
+            /// Byline
+            /// Note: Label of the field for who made the puzzle.
+            public static var byline: String { CopyTable.string("studioControls.setup.byline", "StudioControls") }
+
+            /// Your name
+            /// Note: Inside the byline field when it is empty.
+            public static var bylinePlaceholder: String { CopyTable.string("studioControls.setup.bylinePlaceholder", "StudioControls") }
+
+            /// Cancel
+            /// Note: Button that closes the box and changes nothing.
+            public static var cancel: String { CopyTable.string("studioControls.setup.cancel", "StudioControls") }
+        }
+    }
+
+    public enum studioGrid {
+        public enum square {
+            /// black square
+            /// Note: Spoken name of a square with no letter.
+            public static var blackSquare: String { CopyTable.string("studioGrid.square.blackSquare", "StudioGrid") }
+
+            /// not part of the grid
+            /// Note: Spoken name of a place inside the grid's rectangle that the grid leaves out.
+            public static var outside: String { CopyTable.string("studioGrid.square.outside", "StudioGrid") }
+
+            /// blank
+            /// Note: Spoken for a square that has no letter yet, where a filled square says its letter.
+            public static var blank: String { CopyTable.string("studioGrid.square.blank", "StudioGrid") }
+
+            /// suggested
+            /// Note: Spoken after a letter, or a black square, that autofill put in and the maker has not accepted.
+            public static var suggested: String { CopyTable.string("studioGrid.square.suggested", "StudioGrid") }
+
+            /// locked
+            /// Note: Spoken for a square whose letter autofill and fixes leave alone.
+            public static var locked: String { CopyTable.string("studioGrid.square.locked", "StudioGrid") }
+
+            /// circled
+            /// Note: Spoken for a square with a circle in it.
+            public static var circled: String { CopyTable.string("studioGrid.square.circled", "StudioGrid") }
+
+            /// shaded
+            /// Note: Spoken for a square with a shaded background.
+            public static var shaded: String { CopyTable.string("studioGrid.square.shaded", "StudioGrid") }
+        }
+    }
+
+    public enum studioPhone {
+        public enum list {
+            /// Your puzzles
+            /// Note: Heading over the puzzles the person is making. The screen's own title is Studio.
+            public static var title: String { CopyTable.string("studioPhone.list.title", "StudioPhone") }
+
+            /// No puzzles yet.
+            /// Note: In place of the list. The button over it is New puzzle.
+            public static var empty: String { CopyTable.string("studioPhone.list.empty", "StudioPhone") }
+        }
+
+        /// Withdraw and delete puzzle
+        /// Note: Button in the question before a published puzzle is deleted. The other button deletes the puzzle and leaves what was published. The web has a checkbox for this.
+        public static var withdrawAndDelete: String { CopyTable.string("studioPhone.withdrawAndDelete", "StudioPhone") }
+
+        /// This puzzle can't be found.
+        /// Note: In place of a puzzle that is in no list any more.
+        public static var notFound: String { CopyTable.string("studioPhone.notFound", "StudioPhone") }
+
+        /// OK
+        /// Note: Closes an alert that asks nothing.
+        public static var ok: String { CopyTable.string("studioPhone.ok", "StudioPhone") }
+
+        /// This puzzle isn't saved. Try again.
+        /// Note: On the card, when the phone's storage did not take the last change. The button beside it is Try again.
+        public static var notSaved: String { CopyTable.string("studioPhone.notSaved", "StudioPhone") }
+
+        /// Create
+        /// Note: Button in the top bar of the New puzzle screen. VoiceOver says Create puzzle.
+        public static var create: String { CopyTable.string("studioPhone.create", "StudioPhone") }
+
+        /// One on each line.
+        /// Note: Under the field for a new puzzle's theme entries.
+        public static var oneOnEachLine: String { CopyTable.string("studioPhone.oneOnEachLine", "StudioPhone") }
+
+        /// just now
+        /// Note: In place of "0 minutes ago", as in "Published just now".
+        public static var justNow: String { CopyTable.string("studioPhone.justNow", "StudioPhone") }
+
+        /// No entry here
+        /// Note: On the card when the selected square is black or in no entry. What to do about that stands under it.
+        public static var noEntry: String { CopyTable.string("studioPhone.noEntry", "StudioPhone") }
+
+        /// Adding the letters…
+        /// Note: On the card for the second or two in which the letters that autofill found arrive in the grid.
+        public static var arriving: String { CopyTable.string("studioPhone.arriving", "StudioPhone") }
+
+        /// Use fix
+        /// Note: At the end of a row that describes one change to the grid, such as "Clear LYNX.". The whole row is the button.
+        public static var useFix: String { CopyTable.string("studioPhone.useFix", "StudioPhone") }
+
+        public enum black {
+            /// Done with black squares
+            /// Note: Spoken name of the button Done, which goes back to typing letters.
+            public static var done: String { CopyTable.string("studioPhone.black.done", "StudioPhone") }
+
+            /// {count, plural, one {# entry, {max} at most} other {# entries, {max} at most}}
+            /// Note: How many entries the grid has, and the most this kind of puzzle may have. On the card while black squares are being added.
+            public static func entriesOf(count: Int, max: Int) -> String {
+                CopyTable.format("studioPhone.black.entriesOf", "StudioPhone", count, max)
+            }
+        }
+
+        /// {count, plural, one {# entry} other {# entries}}
+        /// Note: How many entries the grid has.
+        public static func entries(count: Int) -> String {
+            CopyTable.format("studioPhone.entries", "StudioPhone", count)
+        }
+
+        public enum area {
+            /// Tap a square, or draw over several, to select up to there.
+            /// Note: On the card once Select squares has been pressed and only the first square is selected.
+            public static var hint: String { CopyTable.string("studioPhone.area.hint", "StudioPhone") }
+        }
+
+        public enum hand {
+            /// Row {row}, column {column}
+            /// Note: Beside a theme entry held over the grid, when putting it down changes nothing else. The place of its first letter.
+            public static func at(row: Int, column: Int) -> String {
+                CopyTable.format("studioPhone.hand.at", "StudioPhone", row, column)
+            }
+        }
+
+        public enum review {
+            /// No errors and no warnings.
+            /// Note: Under Ready to publish.
+            public static var fine: String { CopyTable.string("studioPhone.review.fine", "StudioPhone") }
+
+            /// {count, plural, one {You can publish with # warning.} other {You can publish with # warnings.}}
+            /// Note: Under Ready to publish. A warning never stops a puzzle being published.
+            public static func warnings(count: Int) -> String {
+                CopyTable.format("studioPhone.review.warnings", "StudioPhone", count)
+            }
+
+            /// Rooms get the puzzle you published until you publish the changes.
+            /// Note: Under Changed since you published, on the card's second line.
+            public static var changed: String { CopyTable.string("studioPhone.review.changed", "StudioPhone") }
+
+            /// By
+            /// Note: Label before the field for the maker's name, where a wider label has no room. VoiceOver says Byline.
+            public static var by: String { CopyTable.string("studioPhone.review.by", "StudioPhone") }
+
+            /// Needed to publish
+            /// Note: Inside the empty title field.
+            public static var titlePrompt: String { CopyTable.string("studioPhone.review.titlePrompt", "StudioPhone") }
+
+            /// Share link
+            /// Note: Button that opens the system's share sheet with the link to the room.
+            public static var shareLink: String { CopyTable.string("studioPhone.review.shareLink", "StudioPhone") }
+        }
+
+        public enum keys {
+            /// Across
+            /// Note: The direction of the entry being filled, on the key that turns to the crossing entry. Also the heading over the across clues.
+            public static var across: String { CopyTable.string("studioPhone.keys.across", "StudioPhone") }
+
+            /// Down
+            /// Note: The same for down.
+            public static var down: String { CopyTable.string("studioPhone.keys.down", "StudioPhone") }
+
+            /// Black
+            /// Note: On the key that makes a square black. Shown in capitals by styling, in the space of a word like Rebus.
+            public static var black: String { CopyTable.string("studioPhone.keys.black", "StudioPhone") }
+
+            /// Makes the selected square black. Press twice to keep on.
+            /// Note: VoiceOver's hint for that key.
+            public static var blackOff: String { CopyTable.string("studioPhone.keys.blackOff", "StudioPhone") }
+
+            /// On for every square pressed. Press to turn off.
+            /// Note: VoiceOver's hint for that key once it has been kept on.
+            public static var blackOn: String { CopyTable.string("studioPhone.keys.blackOn", "StudioPhone") }
+
+            /// Keep on for every square pressed
+            /// Note: VoiceOver action on that key.
+            public static var keepOn: String { CopyTable.string("studioPhone.keys.keepOn", "StudioPhone") }
+
+            /// Turn off
+            /// Note: VoiceOver action on that key once it has been kept on.
+            public static var turnOff: String { CopyTable.string("studioPhone.keys.turnOff", "StudioPhone") }
+
+            /// Stop
+            /// Note: The autofill key while autofill works. VoiceOver says Stop autofill.
+            public static var stop: String { CopyTable.string("studioPhone.keys.stop", "StudioPhone") }
+
+            /// Hold for other ways to fill.
+            /// Note: VoiceOver's hint for the autofill key.
+            public static var autofillHold: String { CopyTable.string("studioPhone.keys.autofillHold", "StudioPhone") }
+
+            /// Hold for Redo.
+            /// Note: VoiceOver's hint for Undo in the top bar.
+            public static var undoHold: String { CopyTable.string("studioPhone.keys.undoHold", "StudioPhone") }
+
+            /// Close keyboard
+            /// Note: Spoken name of the button that puts the keyboard away.
+            public static var closeKeyboard: String { CopyTable.string("studioPhone.keys.closeKeyboard", "StudioPhone") }
+        }
+
+        public enum steps {
+            /// {count} left
+            /// Note: Beside the name of the step in the top bar, and under each step's name in the menu that opens there. How many things are left to do in that step.
+            public static func left(count: Int) -> String {
+                CopyTable.format("studioPhone.steps.left", "StudioPhone", count)
+            }
+
+            /// Nothing left
+            /// Note: The same for a step that is done.
+            public static var nothingLeft: String { CopyTable.string("studioPhone.steps.nothingLeft", "StudioPhone") }
+
+            /// No theme entries
+            /// Note: The same for Theme, for a puzzle with no theme entries.
+            public static var noTheme: String { CopyTable.string("studioPhone.steps.noTheme", "StudioPhone") }
+        }
+
+        /// Theme, no theme entries
+        /// Note: Spoken name of that step.
+        public static var noTheme: String { CopyTable.string("studioPhone.noTheme", "StudioPhone") }
+
+        public enum theme {
+            /// None yet
+            /// Note: Beside Theme entries on the card, when there are none.
+            public static var noneYet: String { CopyTable.string("studioPhone.theme.noneYet", "StudioPhone") }
+
+            /// {count, plural, one {# not in the grid} other {# not in the grid}}
+            /// Note: Beside Theme entries on the card. How many of them are not in the grid.
+            public static func away(count: Int) -> String {
+                CopyTable.format("studioPhone.theme.away", "StudioPhone", count)
+            }
+
+            /// {count, plural, one {# in the grid} other {# in the grid}}
+            /// Note: Beside Theme entries on the card, when every one of them is.
+            public static func inGrid(count: Int) -> String {
+                CopyTable.format("studioPhone.theme.inGrid", "StudioPhone", count)
+            }
+
+            /// Three letters or more. Spaces and capitals are kept for the answer.
+            /// Note: Under the empty field for a new theme entry.
+            public static var hint: String { CopyTable.string("studioPhone.theme.hint", "StudioPhone") }
+
+            /// Add theme entry
+            /// Note: Spoken name of the button Add.
+            public static var add: String { CopyTable.string("studioPhone.theme.add", "StudioPhone") }
+
+            /// A puzzle with no theme goes straight to Fill.
+            /// Note: In place of the list of theme entries. Fill is the next step in the top bar.
+            public static var noTheme: String { CopyTable.string("studioPhone.theme.noTheme", "StudioPhone") }
+
+            /// Drag {answer} to any row or column.
+            /// Note: Under the grid while a theme entry is held over it and no entry has its length.
+            public static func drag(answer: String) -> String {
+                CopyTable.format("studioPhone.theme.drag", "StudioPhone", answer)
+            }
+
+            /// Or drag {answer} anywhere in the grid.
+            /// Note: Under a list of places for the theme entry that is held over the grid.
+            public static func orDrag(answer: String) -> String {
+                CopyTable.format("studioPhone.theme.orDrag", "StudioPhone", answer)
+            }
+
+            /// Move
+            /// Note: On the row of a theme entry that is in the grid. The row lifts the entry off the grid. One that is not in the grid has Place there.
+            public static var move: String { CopyTable.string("studioPhone.theme.move", "StudioPhone") }
+
+            /// Move {answer}
+            /// Note: Spoken name of that row.
+            public static func moveNamed(answer: String) -> String {
+                CopyTable.format("studioPhone.theme.moveNamed", "StudioPhone", answer)
+            }
+
+            /// Place {answer}
+            /// Note: Spoken name of the row of a theme entry that is not in the grid.
+            public static func placeNamed(answer: String) -> String {
+                CopyTable.format("studioPhone.theme.placeNamed", "StudioPhone", answer)
+            }
+
+            /// Make {answer} the revealer
+            /// Note: In the menu on a theme entry. The revealer is the entry that explains the theme.
+            public static func makeRevealer(answer: String) -> String {
+                CopyTable.format("studioPhone.theme.makeRevealer", "StudioPhone", answer)
+            }
+
+            /// Not the revealer
+            /// Note: The same on the one that is.
+            public static var notRevealer: String { CopyTable.string("studioPhone.theme.notRevealer", "StudioPhone") }
+
+            /// Make {answer} a theme entry
+            /// Note: In the menu on a filled entry.
+            public static func make(answer: String) -> String {
+                CopyTable.format("studioPhone.theme.make", "StudioPhone", answer)
+            }
+
+            /// Remove {answer} from theme entries
+            /// Note: The same on an entry that is one. Its letters stay in the grid.
+            public static func unmake(answer: String) -> String {
+                CopyTable.format("studioPhone.theme.unmake", "StudioPhone", answer)
+            }
+        }
+
+        public enum words {
+            /// in the grid
+            /// Note: Spoken after the word that is in the grid now, at the start of the row of words that fit.
+            public static var inGrid: String { CopyTable.string("studioPhone.words.inGrid", "StudioPhone") }
+
+            /// Takes {word} out of the grid
+            /// Note: VoiceOver's hint for that word when it was just put in from the row.
+            public static func takeOut(word: String) -> String {
+                CopyTable.format("studioPhone.words.takeOut", "StudioPhone", word)
+            }
+
+            /// The word list didn't load.
+            /// Note: On the card in place of words. The button beside it is Try again.
+            public static var failed: String { CopyTable.string("studioPhone.words.failed", "StudioPhone") }
+
+            /// Excluded words
+            /// Note: Opens a list of the words this puzzle may not use. A press on one allows it again.
+            public static var excluded: String { CopyTable.string("studioPhone.words.excluded", "StudioPhone") }
+        }
+
+        public enum clues {
+            /// Use the clue from {answer}: “{clue}”
+            /// Note: Button under an entry with no clue whose answer was spelled another way a moment ago. answer is that spelling.
+            public static func useOffer(answer: String, clue: String) -> String {
+                CopyTable.format("studioPhone.clues.useOffer", "StudioPhone", answer, clue)
+            }
+        }
+
+        public enum rebus {
+            /// Letters
+            /// Note: Inside the empty field.
+            public static var letters: String { CopyTable.string("studioPhone.rebus.letters", "StudioPhone") }
+
+            /// Type two or more letters for one square.
+            /// Note: Under the heading Enter rebus.
+            public static var body: String { CopyTable.string("studioPhone.rebus.body", "StudioPhone") }
+
+            /// Put letters in square
+            /// Note: Button that does.
+            public static var put: String { CopyTable.string("studioPhone.rebus.put", "StudioPhone") }
+        }
+
+        public enum square {
+            /// Row {row}, column {column}
+            /// Note: The first part of a square's spoken name.
+            public static func place(row: Int, column: Int) -> String {
+                CopyTable.format("studioPhone.square.place", "StudioPhone", row, column)
+            }
+
+            /// {entry}, letter {index} of {count}
+            /// Note: The second part. entry is like 14 Across.
+            public static func entry(entry: String, index: Int, count: Int) -> String {
+                CopyTable.format("studioPhone.square.entry", "StudioPhone", entry, index, count)
+            }
+        }
+    }
+
+    public enum studioPublish {
+        public enum publish {
+            /// Publish puzzle
+            /// Note: The one filled button when nothing is left to fix. The button in the top bar says so too until the puzzle is published, and leads to Review. It puts a copy of the puzzle where people can solve it.
+            public static var action: String { CopyTable.string("studioPublish.publish.action", "StudioPublish") }
+
+            /// People solve a copy, so you can keep editing.
+            /// Note: Over that button.
+            public static var ready: String { CopyTable.string("studioPublish.publish.ready", "StudioPublish") }
+
+            /// Saving your changes…
+            /// Note: After Publish puzzle is pressed, while the last changes are saved.
+            public static var saving: String { CopyTable.string("studioPublish.publish.saving", "StudioPublish") }
+
+            /// Publishing…
+            /// Note: While the puzzle is being published.
+            public static var sending: String { CopyTable.string("studioPublish.publish.sending", "StudioPublish") }
+
+            /// You're offline. Publishing finishes by itself when you're back online.
+            /// Note: Under Publishing, when the server can't be reached.
+            public static var offline: String { CopyTable.string("studioPublish.publish.offline", "StudioPublish") }
+
+            /// Sign in again to finish publishing.
+            /// Note: Under Publishing, when the sign-in is no longer accepted.
+            public static var signInToFinish: String { CopyTable.string("studioPublish.publish.signInToFinish", "StudioPublish") }
+        }
+
+        public enum cannot {
+            /// Sign in to publish.
+            /// Note: For someone who is not signed in.
+            public static var signedOut: String { CopyTable.string("studioPublish.cannot.signedOut", "StudioPublish") }
+
+            /// Sign in
+            /// Note: Button beside that line, and beside every line over a puzzle that asks the person to sign in again. After signing in they are back at the puzzle.
+            public static var signIn: String { CopyTable.string("studioPublish.cannot.signIn", "StudioPublish") }
+
+            /// Publishing isn't available for your account yet.
+            /// Note: For an account that can't publish.
+            public static var notAllowed: String { CopyTable.string("studioPublish.cannot.notAllowed", "StudioPublish") }
+
+            /// Save this puzzle to your account to publish.
+            /// Note: For a puzzle on this device only. The button beside it is Save to your account.
+            public static var here: String { CopyTable.string("studioPublish.cannot.here", "StudioPublish") }
+
+            /// This puzzle was deleted on another device.
+            /// Note: The button beside it is Restore puzzle.
+            public static var deleted: String { CopyTable.string("studioPublish.cannot.deleted", "StudioPublish") }
+
+            /// You're offline. Connect to the internet, then publish.
+            /// Note: When the puzzle can't be saved to the account.
+            public static var offline: String { CopyTable.string("studioPublish.cannot.offline", "StudioPublish") }
+
+            /// Sign in again, then publish.
+            /// Note: When the account does not accept the person's sign-in.
+            public static var signInAgain: String { CopyTable.string("studioPublish.cannot.signInAgain", "StudioPublish") }
+
+            /// Update Crossy, then publish.
+            /// Note: When the page is older than the account's copy. The button beside it is Reload.
+            public static var newer: String { CopyTable.string("studioPublish.cannot.newer", "StudioPublish") }
+
+            /// This puzzle can't be saved to your account, so it can't be published.
+            /// Note: When the account does not take the puzzle.
+            public static var refused: String { CopyTable.string("studioPublish.cannot.refused", "StudioPublish") }
+        }
+
+        public enum stopped {
+            /// This puzzle was also changed on another device, so it isn't published. The copy here is the one that was kept. Look over the puzzle, then publish.
+            /// Note: Two devices changed the same part as Publish was pressed.
+            public static var clash: String { CopyTable.string("studioPublish.stopped.clash", "StudioPublish") }
+
+            /// The puzzle changed before it was published. Look over the changes, then publish.
+            /// Note: Someone typed on, or another device saved, just after Publish was pressed.
+            public static var movedOn: String { CopyTable.string("studioPublish.stopped.movedOn", "StudioPublish") }
+
+            /// The copy in your account has errors, so it isn't published. Fix the errors, then publish.
+            /// Note: The server found errors in the saved puzzle.
+            public static var notReady: String { CopyTable.string("studioPublish.stopped.notReady", "StudioPublish") }
+
+            /// You've published many times in the last hour. Try again later.
+            /// Note: After 20 times in an hour.
+            public static var tooOften: String { CopyTable.string("studioPublish.stopped.tooOften", "StudioPublish") }
+
+            /// The room didn't start. Try again.
+            /// Note: After Start a room is pressed.
+            public static var noRoom: String { CopyTable.string("studioPublish.stopped.noRoom", "StudioPublish") }
+        }
+
+        public enum published {
+            /// Published {ago}
+            /// Note: Heading. ago is a relative time such as 2 hours ago.
+            public static func title(ago: String) -> String {
+                CopyTable.format("studioPublish.published.title", "StudioPublish", ago)
+            }
+
+            /// Start a room, then send people the link.
+            /// Note: Under that heading, before there is a room.
+            public static var body: String { CopyTable.string("studioPublish.published.body", "StudioPublish") }
+
+            /// Changed since you published
+            /// Note: Heading, when what people would solve is not what is on screen.
+            public static var changed: String { CopyTable.string("studioPublish.published.changed", "StudioPublish") }
+
+            /// Publish the changes
+            /// Note: The filled button when a published puzzle has changed. The button in the top bar says so too, and leads to Review.
+            public static var publishChanges: String { CopyTable.string("studioPublish.published.publishChanges", "StudioPublish") }
+
+            /// Withdrawn {ago}
+            /// Note: Heading for a puzzle that was published and taken back. ago is a relative time.
+            public static func withdrawn(ago: String) -> String {
+                CopyTable.format("studioPublish.published.withdrawn", "StudioPublish", ago)
+            }
+
+            /// No new rooms can start until you publish the puzzle again.
+            /// Note: Under that heading.
+            public static var withdrawnBody: String { CopyTable.string("studioPublish.published.withdrawnBody", "StudioPublish") }
+        }
+
+        public enum room {
+            /// Start a room
+            /// Note: Button. A room is where people solve the puzzle together.
+            public static var start: String { CopyTable.string("studioPublish.room.start", "StudioPublish") }
+
+            /// Starting a room…
+            /// Note: While a room starts.
+            public static var starting: String { CopyTable.string("studioPublish.room.starting", "StudioPublish") }
+
+            /// Open the room
+            /// Note: Link to the room.
+            public static var enter: String { CopyTable.string("studioPublish.room.enter", "StudioPublish") }
+
+            /// Start another room
+            /// Note: Quiet button beside a room that is open already.
+            public static var another: String { CopyTable.string("studioPublish.room.another", "StudioPublish") }
+        }
+
+        public enum withdraw {
+            /// Withdraw…
+            /// Note: Quiet button on a published puzzle. It opens a question.
+            public static var action: String { CopyTable.string("studioPublish.withdraw.action", "StudioPublish") }
+
+            /// Withdraw this puzzle?
+            /// Note: Heading of that question.
+            public static var title: String { CopyTable.string("studioPublish.withdraw.title", "StudioPublish") }
+
+            /// No new rooms can start. Rooms already playing go on. You can publish the puzzle again.
+            /// Note: Under that heading.
+            public static var body: String { CopyTable.string("studioPublish.withdraw.body", "StudioPublish") }
+
+            /// Withdraw puzzle
+            /// Note: Button that withdraws it.
+            public static var confirm: String { CopyTable.string("studioPublish.withdraw.confirm", "StudioPublish") }
+
+            /// Cancel
+            /// Note: Button that closes the question.
+            public static var cancel: String { CopyTable.string("studioPublish.withdraw.cancel", "StudioPublish") }
+
+            /// Withdrawing…
+            /// Note: While it is withdrawn.
+            public static var working: String { CopyTable.string("studioPublish.withdraw.working", "StudioPublish") }
+        }
+
+        public enum delete {
+            /// Delete “{title}”?
+            /// Note: Heading of the question when a published puzzle is deleted. title is the puzzle's title.
+            public static func title(title: String) -> String {
+                CopyTable.format("studioPublish.delete.title", "StudioPublish", title)
+            }
+
+            /// This puzzle is published. People can go on solving what you published, and start new rooms.
+            /// Note: Under that heading.
+            public static var body: String { CopyTable.string("studioPublish.delete.body", "StudioPublish") }
+
+            /// Delete puzzle
+            /// Note: Button that deletes it.
+            public static var confirm: String { CopyTable.string("studioPublish.delete.confirm", "StudioPublish") }
+
+            /// Cancel
+            /// Note: Button that closes the question.
+            public static var cancel: String { CopyTable.string("studioPublish.delete.cancel", "StudioPublish") }
+
+            /// The puzzle couldn't be withdrawn, so it isn't deleted. Check your connection, then try again.
+            /// Note: Shown in the question when withdrawing fails.
+            public static var failed: String { CopyTable.string("studioPublish.delete.failed", "StudioPublish") }
+        }
+    }
+
+    public enum studioWords {
+        public enum entry {
+            /// {count, plural, one {# letter} other {# letters}}
+            /// Note: How long an entry is, beside its name.
+            public static func length(count: Int) -> String {
+                CopyTable.format("studioWords.entry.length", "StudioWords", count)
+            }
+
+            /// Select a square in an entry.
+            /// Note: Shown when the selected square is black or in no entry.
+            public static var none: String { CopyTable.string("studioWords.entry.none", "StudioWords") }
+        }
+
+        public enum list {
+            /// Try again
+            /// Note: Button after the word list did not load.
+            public static var retry: String { CopyTable.string("studioWords.list.retry", "StudioWords") }
+        }
+
+        public enum fill {
+            /// Find a fix
+            /// Note: Button under why a grid can't be filled. It looks for changes that would help.
+            public static var findFixes: String { CopyTable.string("studioWords.fill.findFixes", "StudioWords") }
+
+            public enum fixes {
+                /// Suggested fixes
+                /// Note: Heading over changes that would let the grid be filled.
+                public static var title: String { CopyTable.string("studioWords.fill.fixes.title", "StudioWords") }
+            }
+
+            /// Words that fit {entry}
+            /// Note: The list's name for a screen reader.
+            public static func wordsLabel(entry: String) -> String {
+                CopyTable.format("studioWords.fill.wordsLabel", "StudioWords", entry)
+            }
+
+            /// Works
+            /// Note: Beside a word: a way to fill the whole grid with it was found.
+            public static var works: String { CopyTable.string("studioWords.fill.works", "StudioWords") }
+
+            /// Score {score}
+            /// Note: A word's score, as it is spoken.
+            public static func score(score: Int) -> String {
+                CopyTable.format("studioWords.fill.score", "StudioWords", score)
+            }
+
+            /// Use {word}
+            /// Note: Button that puts a word in the grid.
+            public static func use(word: String) -> String {
+                CopyTable.format("studioWords.fill.use", "StudioWords", word)
+            }
+
+            /// Exclude {word}
+            /// Note: Button. Autofill won't use the word in this puzzle, and it is no longer suggested.
+            public static func exclude(word: String) -> String {
+                CopyTable.format("studioWords.fill.exclude", "StudioWords", word)
+            }
+
+            /// {count, plural, one {Show # word that doesn't work} other {Show # words that don't work}}
+            /// Note: Button under the list of words.
+            public static func showBad(count: Int) -> String {
+                CopyTable.format("studioWords.fill.showBad", "StudioWords", count)
+            }
+
+            /// Hide words that don't work
+            /// Note: Button under the list of words.
+            public static var hideBad: String { CopyTable.string("studioWords.fill.hideBad", "StudioWords") }
+
+            public enum word {
+                /// Suggested
+                /// Note: Beside an entry whose word autofill put in and nobody has accepted.
+                public static var suggested: String { CopyTable.string("studioWords.fill.word.suggested", "StudioWords") }
+
+                /// Locked
+                /// Note: Under an entry that autofill and fixes leave alone.
+                public static var locked: String { CopyTable.string("studioWords.fill.word.locked", "StudioWords") }
+            }
+
+            /// Minimum score
+            /// Note: Label of a choice of 50, 60 or 80.
+            public static var minScore: String { CopyTable.string("studioWords.fill.minScore", "StudioWords") }
+        }
+
+        public enum todo {
+            /// no words fit
+            /// Note: On an entry's row.
+            public static var noWords: String { CopyTable.string("studioWords.todo.noWords", "StudioWords") }
+        }
+
+        public enum problems {
+            /// Errors
+            /// Note: Heading over what is wrong and stops the puzzle being published. A count stands beside it.
+            public static var errors: String { CopyTable.string("studioWords.problems.errors", "StudioWords") }
+
+            /// To finish
+            /// Note: Heading over what is not done yet and stops the puzzle being published, such as entries with no clue. Nothing in it is wrong. A count stands beside it.
+            public static var toFinish: String { CopyTable.string("studioWords.problems.toFinish", "StudioWords") }
+
+            /// Warnings
+            /// Note: Heading over what can be ignored.
+            public static var warnings: String { CopyTable.string("studioWords.problems.warnings", "StudioWords") }
+
+            /// Ignore
+            /// Note: Button beside a warning.
+            public static var ignore: String { CopyTable.string("studioWords.problems.ignore", "StudioWords") }
+
+            /// {count, plural, one {# ignored warning} other {# ignored warnings}}
+            /// Note: Button that shows the ignored warnings.
+            public static func ignored(count: Int) -> String {
+                CopyTable.format("studioWords.problems.ignored", "StudioWords", count)
+            }
+
+            /// Stop ignoring
+            /// Note: Button beside an ignored warning.
+            public static var unignore: String { CopyTable.string("studioWords.problems.unignore", "StudioWords") }
+        }
+
+        public enum theme {
+            /// Theme entry
+            /// Note: Label of a field.
+            public static var field: String { CopyTable.string("studioWords.theme.field", "StudioWords") }
+
+            /// Word or phrase
+            /// Note: Inside the field when it is empty.
+            public static var placeholder: String { CopyTable.string("studioWords.theme.placeholder", "StudioWords") }
+
+            /// Add
+            /// Note: Button beside the field.
+            public static var add: String { CopyTable.string("studioWords.theme.add", "StudioWords") }
+
+            /// In the grid at {entry}
+            /// Note: On a theme entry's row.
+            public static func inGrid(entry: String) -> String {
+                CopyTable.format("studioWords.theme.inGrid", "StudioWords", entry)
+            }
+
+            /// Not in the grid yet
+            /// Note: On a theme entry's row.
+            public static var notInGrid: String { CopyTable.string("studioWords.theme.notInGrid", "StudioWords") }
+
+            /// Too long for this grid
+            /// Note: On a theme entry's row.
+            public static var tooLong: String { CopyTable.string("studioWords.theme.tooLong", "StudioWords") }
+
+            /// Revealer
+            /// Note: Switch. The revealer is the entry that explains the theme.
+            public static var revealer: String { CopyTable.string("studioWords.theme.revealer", "StudioWords") }
+
+            /// Remove {answer}
+            /// Note: Button. It stops being a theme entry. Its letters stay in the grid.
+            public static func remove(answer: String) -> String {
+                CopyTable.format("studioWords.theme.remove", "StudioWords", answer)
+            }
+
+            /// Remove
+            /// Note: The same button, as it is drawn on the entry's own row.
+            public static var removeShort: String { CopyTable.string("studioWords.theme.removeShort", "StudioWords") }
+
+            /// Place at {entry}
+            /// Note: Button. entry is an entry's name, such as 20 Across.
+            public static func place(entry: String) -> String {
+                CopyTable.format("studioWords.theme.place", "StudioWords", entry)
+            }
+
+            /// Keeps your letters and black squares. Replaces suggestions.
+            /// Note: Under Build another grid. A suggestion is a letter or a black square that autofill put in and nobody has accepted. By night a suggested black square is not gray, so do not call it that.
+            public static var buildReplaces: String { CopyTable.string("studioWords.theme.buildReplaces", "StudioWords") }
         }
     }
 
