@@ -25,14 +25,16 @@ struct SalienceBoard {
     /// is one long word. `friends` are cursors, taken by the people after you in order.
     init(
         size: Int, friends: [GridSelection], stickers: [Int] = [],
-        completed: Bool = false, now: TimeInterval = Date().timeIntervalSinceReferenceDate
+        completed: Bool = false, blocks: Set<Int>? = nil, numbers: [Int: Int]? = nil,
+        now: TimeInterval = Date().timeIntervalSinceReferenceDate
     ) {
-        let blocks = Set(
-            (0..<(size * size)).filter { ($0 / size) % 5 == 4 && ($0 % size) % 5 == 4 })
+        let blocks =
+            blocks
+            ?? Set((0..<(size * size)).filter { ($0 / size) % 5 == 4 && ($0 % size) % 5 == 4 })
         puzzle = GridPuzzle(
             rows: size, cols: size, blocks: blocks, circles: [size * 2 + 2],
             shadedCircles: [size * 2 + 3],
-            numbers: Dictionary(uniqueKeysWithValues: (0..<size).map { ($0, $0 + 1) }))
+            numbers: numbers ?? Dictionary(uniqueKeysWithValues: (0..<size).map { ($0, $0 + 1) }))
         let playable = blocks
         let cursors = zip(Self.people.dropFirst(), friends)
         let store = GameStore()

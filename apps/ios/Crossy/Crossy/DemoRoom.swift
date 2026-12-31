@@ -77,6 +77,8 @@
 //                           nothing), one, three, starred, or walk (one, then a plain
 //                           clue, on a loop); -board.makeRoom NO turns the rule off,
 //                           which is the board as it was
+//    -demoPicture <name>    a made-up picture on the board (PictureLab, debug only): rings,
+//                           leaves or night
 //    -demoPencil [on|off]   a board mixing pencil and ink (D33): you ink DA and
 //                           pencil SH on 1-Across, Bee pencils N and D after her
 //                           SOU; pencil mode is left on (default) or off.
@@ -138,6 +140,8 @@ final class DemoRoom {
     /// -demoParty (RoomStandIn, debug only): a stand-in for the room's playback, with a TV. Nil
     /// without it, and always in release: the endgame stays alone.
     let party: RoomParty?
+    /// -demoPicture (PictureLab, debug only): what a maker drew on the board. Nil without it, and always in release.
+    let pictures: BoardPictures?
     /// Everyone round the board, offline: the free colours are the ones nobody in the demo wears, and
     /// -demoColour taken or failed answers a change that way.
     var around: AroundRoom {
@@ -208,6 +212,11 @@ final class DemoRoom {
         puzzleAuthor = stress ? "Wilhelmina Geraldine Fitzwilliam" : "Wren Ellery"
         puzzleDate = "July 8, 2026"
         puzzle = fixture.puzzle
+        #if DEBUG
+            pictures = PictureLab.requested(arguments)?.pictures(on: fixture.puzzle)
+        #else
+            pictures = nil
+        #endif
         clues = DemoFixture.namingClues(
             fixture.clues, mode: DemoFixture.requestedSalience(arguments))
         transport = LoopbackTransport(welcome: fixture.welcome)

@@ -14,7 +14,9 @@
     ProcessInfo.systemUptime, measuring intervals on device only.
   - Active keyboards, 54BD.1: EmojiKeyboardField reads UITextInputMode.activeInputModes to
     open the emoji keyboard for Settings' reaction slots; nothing leaves the device.
-  No file-timestamp or disk-space reads: IslandAvatarStore and IslandWakeStore do plain Data
+  - File timestamps, C617.1: PictureShelf keeps puzzles' pictures in the app's own caches and lets go
+    of the ones not looked at for longest.
+  No disk-space reads, and no other file timestamps: IslandAvatarStore and IslandWakeStore do plain Data
   reads/writes (and the avatar store a directory listing) in the App Group container. PostHog ships its own SDK manifest inside
   the package; this file declares only what our code does.
 
@@ -56,6 +58,14 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>54BD.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
 			</array>
 		</dict>
 	</array>

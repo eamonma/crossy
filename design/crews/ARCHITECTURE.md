@@ -595,7 +595,9 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
   picture the whole screen with that puzzle taken up, one the reader missed too. With no picture a press goes into
   the room, and one they missed is not a button. The whole list opens in the row's place. A red dot is on what was
   solved since this browser last showed the account this crew's page, for as long as they are on it, and never on a
-  first visit.
+  first visit. The iPhone has the row too, over the picture, with no red dot, and its list opens under the picture.
+- **A slow hand shows a month,** on the iPhone alone (`apps/ios/DESIGN.md`, "The crew's floor"): the lights go down on
+  every puzzle but those solved in one month, by the phone's own calendar.
 
 `?demo=crew-floor` in development lays out a made-up crew's; `count`, `people`, `minis`, `on`, `full` and `wait`
 change it, and `hard=1` or `hard=long` lays the puzzles whose backs are the hard ones.

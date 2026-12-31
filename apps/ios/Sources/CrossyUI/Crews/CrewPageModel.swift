@@ -97,6 +97,12 @@ final class CrewPageModel {
         let floor = crews.floor(of: crewId)
         return floor.isThere ? floor : nil
     }
+    /// The puzzles solved last, for the row. Their colours come with the floor's own answer.
+    var latest: [CrewLatest] {
+        guard isMade, let games else { return [] }
+        let gone = crews.takenOut
+        return CrewLatest.of(games, crews.floor(of: crewId).tiles.values.filter { !gone.contains($0.face.gameId) })
+    }
     /// What the crew had solved when the floor was last looked at: the last solve, and the page's puzzles, which
     /// change when somebody adds an older one or takes one out. A puzzle is laid when somebody asks after it.
     private struct Solved: Equatable {

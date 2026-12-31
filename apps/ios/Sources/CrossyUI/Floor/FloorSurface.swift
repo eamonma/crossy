@@ -51,6 +51,9 @@
         /// The table in front of the reader has been told of it, and whoever came for the rink has had it.
         private var isRinkSet = false
         private var hasAsked = false
+        /// The puzzle somebody came for, by its place, and whether they have had it.
+        var wanted: Int? { didSet { takeUpWanted() } }
+        private var hasHadWanted = false
         /// It was up when the crew's puzzles changed under it, and comes up again over the new ones.
         private var isRinkOwed = false
         /// Called when a debug build's read-out is asked for: three fingers, tapped.
@@ -181,6 +184,14 @@
 
         // MARK: - What it shows
 
+        /// How a month shows under a slow hand. A debug build changes it.
+        var rings = FloorRings.Numbers.own {
+            didSet {
+                guard rings != oldValue else { return }
+                world?.setMonths(by: rings)
+                wake()
+            }
+        }
         var insets = UIEdgeInsets.zero { didSet { if insets != oldValue { fit() } } }
         var isCalm = false {
             didSet {
@@ -216,6 +227,8 @@
                 world.isDark = look?.isDark ?? false
                 world.isCalm = isCalm
                 world.setSound(speaker.sounds.isOn)
+                world.setMonths(by: rings)
+                world.setMonthsNew(!UserDefaults.standard.bool(forKey: Self.monthSeenKey))
                 // Another puzzle may lie where that one did.
                 if self.world != nil { sight.looking = nil }
                 keepHockey()
@@ -226,16 +239,18 @@
                 rinkGrips.removeAll()
                 backed = nil
                 fit()
-                let isNew = !isCalm && !UserDefaults.standard.bool(forKey: Self.hintedKey)
+                let isNew = !isCalm && wanted == nil && !UserDefaults.standard.bool(forKey: Self.hintedKey)
                 self.world!.arrive(hints: isNew)
                 if isNew { UserDefaults.standard.set(true, forKey: Self.hintedKey) }
                 start.set(.puzzles, true)
             }
             world!.paint(laid.puzzles.map { $0 != nil })
+            world!.setMonths(laid.months)
             world!.chairs = chairs.map(\.turn)
             world!.stand(laid.standing(shown: world!.shown))
             world!.canOpen = laid.puzzles.map { $0?.opens ?? false }
             setHockey()
+            takeUpWanted()
             wake()
             fetchAnimals(laid)
         }
@@ -378,6 +393,8 @@
         private var ticks = FloorTicks()
         /// Whoever has this phone has been here, and the table's rim hints that it turns only the first time.
         private static let hintedKey = "crews.floor.hinted"
+        /// And has seen a month: until then it shows to a hand that is a little quicker, and stays longer.
+        static let monthSeenKey = "crews.floor.monthSeen"
 
         /// Each puzzle sounds a note of its own, and so does each animal.
         private func note(for told: FloorTold, _ now: FloorWorld) -> Int {
@@ -392,11 +409,16 @@
         /// What there is to be said now.
         private func tell() {
             guard let now = world else { return }
-            if tellHockey(now) { return }
+            if tellHockey(now) {
+                sight.set(\.month, nil)
+                return
+            }
             if let opened = world!.takeOpened() { onOpen(opened) }
             let held = now.held.flatMap { $0.isReleased ? nil : $0 }
             sight.set(\.held, held?.slab)
             if let index = now.held?.slab ?? now.takes { bake(index) } else { backed = nil }
+            if sight.month != nil, now.rings.month == nil, !now.rings.isNew { UserDefaults.standard.set(true, forKey: Self.monthSeenKey) }
+            sight.set(\.month, now.rings.month)
             sight.set(\.isPlaying, now.playing != nil && now.playing?.isStopped == false)
             sight.set(\.isNear, now.isNear)
             // A press says what going on would do, and says it a moment longer than it lasts.
@@ -476,6 +498,14 @@
             look(.puzzle(index))
             wake()
         }
+        /// What they came for is taken up, once: whatever they do with it after that is theirs.
+        private func takeUpWanted() {
+            guard let wanted, !hasHadWanted, world != nil, let puzzles = laid?.puzzles, puzzles.indices.contains(wanted),
+                puzzles[wanted] != nil
+            else { return }
+            hasHadWanted = true
+            takeUp(wanted)
+        }
         func putBack() {
             world?.putBack()
             wake()
@@ -503,6 +533,11 @@
         func turn(to shown: Int?) {
             if let shown { world?.turnBack(to: shown) } else { world?.turnForward() }
             if let shown { look(.table(shown)) }
+            wake()
+        }
+        /// Only the puzzles of this month in the light, or all of them.
+        func show(month: Int?) {
+            world?.showMonth(month)
             wake()
         }
         func playAll() {

@@ -481,6 +481,6 @@ extension FloorWorld {
             smooth(0.15, 0.8, held.up) * (isDark ? 0.92 : 0.72) * lamp, clamp(0.5 - sin(held.turn) * 0.62, 0.02, 0.98),
             clamp(0.47 - sin(held.tip) * 0.7, 0.05, 0.95))
     }
-    /// How much darker the floor is behind a puzzle in the hand.
-    public var dim: Float { 0.42 * lifted }
+    /// How much darker the floor is behind a puzzle in the hand, and while only one month has the light.
+    public var dim: Float { 1 - (1 - 0.42 * lifted) * rings.ground(isDark) }
 }

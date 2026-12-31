@@ -119,6 +119,8 @@ struct CrossyApp: App {
             RoomStandInLab.apply(url)
             // `crossy://debug?floor=1` opens the floor lab, `=0` closes it.
             FloorLab.apply(url)
+            // `crossy://debug?boardPictures=1` opens the lab of pictures on the board, `=0` closes it.
+            PictureLab.apply(url)
             // `crossy://debug?notifications=1` brings the system's question about notifications.
             if url.absoluteString == "crossy://debug?notifications=1" {
                 CrewNotifications.shared.ask()

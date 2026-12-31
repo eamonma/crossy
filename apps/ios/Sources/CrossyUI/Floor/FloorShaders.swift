@@ -237,12 +237,13 @@ enum FloorShaders {
         float4 more;    // how large, how much of it is filled in, how far that has settled, of how many squares
         float4 light;   // the light behind it: how strong, and where. Whether it is part of the floor, and then
                         // the second is how much of it has faded
+        float4 month;   // how much light it has while one month shows (FloorRings), and what it has for being of that
     };
     struct PuzzleRow { uint first, cols, rows, pad; };
     struct SlabOut {
         float4 at [[position]]; float2 on; float3 way; float3 place; float part [[flat]];
         float3 x [[flat]]; float3 y [[flat]]; float4 size [[flat]]; float painted [[flat]];
-        float3 middle [[flat]]; float4 more [[flat]]; float4 light [[flat]];
+        float3 middle [[flat]]; float4 more [[flat]]; float4 light [[flat]]; float2 month [[flat]];
     };
     // The one slab, cut to its own size: its corners and its edge stay as they are.
     static float cut(float v, float w) {
@@ -257,7 +258,7 @@ enum FloorShaders {
         out.on = float2(cut(p.x, row.size.x), cut(p.y, row.size.y));
         out.place = turned(row.turn, float3(out.on, p.z) * row.more.x) + row.at.xyz;
         out.way = turned(row.turn, float3(c.way));
-        out.middle = row.at.xyz; out.more = row.more; out.light = row.light;
+        out.middle = row.at.xyz; out.more = row.more; out.light = row.light; out.month = row.month.xy;
         out.x = turned(row.turn, float3(1, 0, 0)); out.y = turned(row.turn, float3(0, 1, 0));
         out.size = row.size; out.part = c.part; out.painted = row.at.w;
         out.at = page.view * float4(out.place, 1);
@@ -366,6 +367,8 @@ enum FloorShaders {
             float3 thin = mix(paper, mix(tone, float3(0.9), hot * 0.35), saturate(shine * 1.6));
             e = mix(e, thin * clear * (0.07 + 0.72 * wide_ + 0.85 * hot), in.light.x);
         }
+        // Only how much light there is changes, and never its colour: a puzzle's colours are its people's.
+        e = (e + a * in.month.y) * in.month.x;
         float3 out = seen(in.light.w > 0.5 ? dimmed(page, e) : e);
         if (in.light.w > 0.5 && in.light.y > 0) {
             float4 s = page.view * float4(in.place, 1);

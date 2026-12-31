@@ -112,3 +112,34 @@ struct FloorLook: Equatable {
         SIMD3(Float(c.red), Float(c.green), Float(c.blue)) / 255
     }
 }
+
+extension FloorPuzzle {
+    /// The colours as they run together on the settled puzzle, `side` points each way from the top left: red, green and
+    /// blue, and how much of them there is. The black squares lend none. The twin of the shader's `field_k`, for a picture
+    /// of one puzzle that is not on the floor.
+    static func field(_ squares: [UInt8], cols: Int, rows: Int, people: [SIMD3<Float>], side: Int) -> [SIMD4<Float>] {
+        func share(_ x: Float) -> Float { 1 / (1 + exp(-1.7 * x)) }
+        /// How much each of the five squares round a point has of it, along one way.
+        func shares(_ at: Int, of count: Int) -> [(square: Int, much: Float)] {
+            let g = (Float(at) + 0.5) / Float(side) * Float(count)
+            return (-2...2).map { by in
+                let square = Int(g) + by
+                let low = (Float(square) - g) / 0.62
+                return (min(max(0, square), count - 1), share(low + 1 / 0.62) - share(low))
+            }
+        }
+        let across = (0..<side).map { shares($0, of: cols) }
+        return (0..<side * side).map { at in
+            var (sum, white) = (SIMD4<Float>.zero, Float(0))
+            for (y, high) in shares(at / side, of: rows) {
+                for (x, wide) in across[at % side] {
+                    let who = squares[y * cols + x]
+                    guard who != black else { continue }
+                    white += wide * high
+                    if Int(who) < people.count { sum += SIMD4(people[Int(who)], 1) * wide * high }
+                }
+            }
+            return simd_min(sum / max(0.35, white), SIMD4(repeating: 1))
+        }
+    }
+}

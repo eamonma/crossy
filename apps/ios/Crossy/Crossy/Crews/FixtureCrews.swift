@@ -12,6 +12,8 @@
 //    -i3CrewsName long|none  a 40-character name for the first crew, or none
 //    -i3CrewsPeopleNames hard  names that are long, short, not Latin and not letters
 //    -i3CrewsInvite refused|other  inviting a crew midway fails, or another crew was first
+//    -i3CrewsSolved <n>      the first crew has solved so many puzzles, which lie round its table (1, 3, 40, 200;
+//                            debug builds only)
 //    -i3CrewsNew refused     making a crew answers as it does for an account without the feature
 //
 
@@ -222,6 +224,16 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
 
     func crew(_ crewId: String) async -> CrewsAnswer<CrewPage> {
         await pause()
+        #if DEBUG
+            if let solved = solved(crewId) {
+                let games = solved.games(without: lock.withLock { takenOut })
+                return change(crewId) { $0 }.map { crew in
+                    CrewPage(
+                        crew: crew, link: CrewLink(address: "https://crossy.party/crew/mM3nq0aVt8Lx2cYb7RkQzA"),
+                        games: games.games, nextBefore: games.nextBefore)
+                }
+            }
+        #endif
         return change(crewId) { $0 }.map { crew in
             let by = Array(crew.people.filter { !$0.asked }.prefix(4).map(\.userId))
             let gone = lock.withLock { takenOut }
@@ -241,13 +253,29 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
     }
 
     func crewGames(_ crewId: String, before: String) async -> CrewsAnswer<CrewGames> {
-        .success(CrewGames(games: [], nextBefore: nil))
+        #if DEBUG
+            if let solved = solved(crewId) {
+                return .success(solved.games(before: before, without: lock.withLock { takenOut }))
+            }
+        #endif
+        return .success(CrewGames(games: [], nextBefore: nil))
     }
 
-    /// A server with no stones: the walk's crews have no floor.
+    /// A server with no stones, but for `-i3CrewsSolved`: the walk's other crews have no floor.
     func crewTiles(_ crewId: String, before: Int?) async -> CrewsAnswer<CrewTiles> {
-        .success(CrewTiles(tiles: [], stones: nil, nextBefore: nil))
+        #if DEBUG
+            if let solved = solved(crewId) { return .success(solved.tiles(before: before)) }
+        #endif
+        return .success(CrewTiles(tiles: [], stones: nil, nextBefore: nil))
     }
+
+    #if DEBUG
+        private func solved(_ crewId: String) -> LabSolved? { crewId == "sun" ? Self.solved : nil }
+        /// The first crew's four are who solved them, in the colours they have there.
+        private static let solved = LaunchFacts.value("i3CrewsSolved").flatMap(Int.init).map { count in
+            LabSolved(count, people: people([0, 1, 2]))
+        }
+    #endif
 
     func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<CrewAndPuzzle> {
         await pause()

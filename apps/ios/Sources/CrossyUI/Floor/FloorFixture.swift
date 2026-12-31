@@ -27,35 +27,64 @@
                 userId: id, name: ["ivo": "Ivo", "sena": "Sena Aydın", "tomas": "Tomas"][id], avatarUrl: nil, slot: Int(slot),
                 joinedAt: "2026-01-04T20:00:00.000Z", asked: false)
         }
-        /// The same puzzles as the server would send them.
-        static func answer(_ count: Int) -> (stones: [CrewStone], tiles: [Int: CrewTile]) {
-            let names = [
-                "Night Bus", "Low Tide", "Tin Roof", "Half Past", "Left Luggage", "Small Hours", "Second Breakfast",
-                "Loose Change", "The Long Way Round", "Slow Burn",
+        /// A crew that has solved this many or more has one puzzle that joined late: laid among the last of them, at the edge, and
+        /// solved long before those.
+        static let fewestWithOneLate = 40
+        /// Which it was of all of them by the day it was solved, from nought, for each in the order they were laid.
+        static func solvedOrder(_ count: Int) -> [Int] {
+            guard count >= fewestWithOneLate else { return Array(0..<count) }
+            let (late, was) = (count - 4, count / 4)
+            return (0..<count).map { $0 == late ? was : $0 >= was && $0 < late ? $0 + 1 : $0 }
+        }
+        /// When each was solved, the first of them first: of an evening, on three nights in five, and the last of them
+        /// the evening before `now`.
+        static func evenings(_ count: Int, now: Date, calendar: Calendar = .current) -> [Date] {
+            let today = calendar.startOfDay(for: now)
+            return (0..<count).map { index in
+                let back = count - 1 - index
+                let day = calendar.date(byAdding: .day, value: -1 - back * 17 / 10, to: today)!
+                return calendar.date(byAdding: .minute, value: 20 * 60 + index * 37 % 170, to: day)!
+            }
+        }
+        /// Two hundred names, each once or nearly.
+        private static func title(_ index: Int) -> String {
+            let first = ["Night", "Low", "Tin", "Half", "Left", "Small", "Second", "Loose", "Slow", "Paper", "Salt"]
+            let last = [
+                "Bus", "Tide", "Roof", "Past", "Luggage", "Hours", "Breakfast", "Change", "Burn", "Lanterns", "Water", "Harbour",
+                "Kitchen", "Weather", "Letters", "Moon", "Umbrella",
             ]
+            if index % 19 == 7 { return "The Long Way Round, With Stops" }
+            return "\(first[index % first.count]) \(last[(index + index / 11 * 5) % last.count])"
+        }
+        static let now = Date(timeIntervalSince1970: 1_798_650_000)
+
+        /// The same puzzles as the server would send them, the first solved first. `people` are who solved them, four.
+        static func answer(
+            _ count: Int, people: [CrewPerson] = people, now: Date = now
+        ) -> (stones: [CrewStone], tiles: [Int: CrewTile]) {
             let puzzles = puzzles(count)
+            let (order, evenings) = (solvedOrder(count), evenings(count, now: now))
             let tiles = puzzles.enumerated().map { index, puzzle -> CrewTile in
                 let (stone, slotted) = (puzzle.stone, puzzle.squares)
                 let mask = (0..<stone.rows).map { y in
                     String((0..<stone.cols).map { slotted[y * stone.cols + $0] == FloorPuzzle.black ? "#" : "." })
                 }
-                let day = Date(timeIntervalSince1970: 1_798_300_000 - Double(count - index) * 86_400 * 1.7)
                 return CrewTile(
-                    number: index + 1, stone: .init(x: stone.x, y: stone.y),
+                    number: order[index] + 1, stone: .init(x: stone.x, y: stone.y),
                     face: CrewPuzzleFace(
-                        gameId: "lab-\(index)", title: names[index * 7 % names.count], rows: stone.rows, cols: stone.cols, mask: mask),
+                        gameId: "lab-\(index)", title: title(index), rows: stone.rows, cols: stone.cols, mask: mask),
                     solve: CrewSolve(
-                        seconds: Double(180 + index * 97 % 2400), by: people.map(\.userId).filter { ($0.count + index) % 5 != 0 },
+                        seconds: Double(180 + index * 97 % 2400),
+                        by: people.enumerated().filter { (($0.offset + 3) + index) % 5 != 0 }.map(\.element.userId),
                         others: index % 4 == 1 ? 1 : 0),
-                    completedAt: day.ISO8601Format(), open: index % 6 != 4,
+                    completedAt: evenings[order[index]].ISO8601Format(), open: index % 6 != 4,
                     people: people.map { .init(userId: $0.userId, slot: $0.slot) },
                     squares: slotted.map { $0 == FloorPuzzle.black ? nil : slots.firstIndex(of: $0) }, order: puzzle.order,
                     lead: puzzle.lead.map { .init(kind: $0.kind, by: index % 2 == 0 ? [index % 4] : [], cell: $0.cell) })
             }
             return (
-                puzzles.map {
-                    CrewStone(number: $0.stone.number, x: $0.stone.x, y: $0.stone.y, cols: $0.stone.cols, rows: $0.stone.rows)
-                },
+                tiles.map { CrewStone(number: $0.number, x: $0.stone!.x, y: $0.stone!.y, cols: $0.face.cols, rows: $0.face.rows) }
+                    .sorted { $0.number < $1.number },
                 Dictionary(uniqueKeysWithValues: tiles.map { ($0.number, $0) })
             )
         }
