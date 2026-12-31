@@ -158,7 +158,7 @@
   padding: calc(env(safe-area-inset-top, 0px) + 6px) 3.75rem 0;
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: 2.75rem;
+  font-size: var(--text-masthead);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 3.25rem;
@@ -194,7 +194,6 @@
 @media (max-height: 620px) and (min-width: 560px) {
   .crew-floor-month {
     padding-right: 1.75rem;
-    font-size: 2.25rem;
   }
   .crew-floor-month > span {
     justify-content: flex-end;
