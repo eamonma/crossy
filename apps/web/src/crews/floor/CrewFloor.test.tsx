@@ -20,6 +20,7 @@ import type { Answers, Screen } from "../crews.test-util";
 import { laid, tile } from "./floor.test-util";
 import { hockeyOf } from "./hockey/keeps";
 import type { HockeySeen } from "./hockey/rinkside";
+import { isNewToMonths } from "./remember";
 import type { Looking, StageEvents } from "./stage";
 
 const stage = vi.hoisted(() => ({
@@ -27,6 +28,7 @@ const stage = vi.hoisted(() => ({
   stones: [] as readonly CrewStone[],
   tiles: [] as readonly CrewTile[],
   calls: [] as string[],
+  months: [] as readonly (number | null)[],
   breaks: false,
   made: 0,
 }));
@@ -51,6 +53,9 @@ vi.mock("./stage", () => ({
     ring = this.does("ring");
     animal = this.does("animal");
     turnTo = this.does("turn");
+    showMonth = this.does("month");
+    setMonths = (months: readonly (number | null)[]) =>
+      void Object.assign(stage, { months });
     turnOver = this.does("over");
     play = this.does("play");
     playAll = this.does("play all");
@@ -249,6 +254,90 @@ describe("a crew's solved puzzles laid out", () => {
     expect(bell.getAttribute("aria-checked")).toBe("true");
     await look({ ...NOW, tile: stage.tiles[0]! });
     expect(words()).toContain("Second Breakfast");
+  });
+
+  describe("one month of them in the light", () => {
+    /** Three of October 2024, two of this month, and one whose page has not come. */
+    const now = new Date();
+    const months = async () => {
+      const all = laid(6);
+      await openCrew({
+        json: {
+          ...all,
+          tiles: all.tiles
+            .filter((one) => one.number !== 1)
+            .map((one) => ({
+              ...one,
+              completedAt:
+                one.number < 5
+                  ? `2024-10-1${one.number}T12:00:00.000Z`
+                  : now.toISOString(),
+            })),
+        },
+      });
+    };
+    const slider = () =>
+      [...document.querySelectorAll("label")]
+        .find((label) => label.textContent === "Month in the light")
+        ?.querySelector("input");
+    const name = () => document.querySelector(".crew-floor-month")!;
+    const month = (one: number | null) =>
+      act(async () => stage.events!.month(one));
+
+    it("is by name, large, for as long as that has the light, and seen once for good", async () => {
+      await months();
+      const [none, old] = stage.months;
+      expect(none).toBeNull();
+      expect(stage.months).toHaveLength(6);
+      expect(new Set(stage.months).size).toBe(3);
+      expect(name().hasAttribute("data-on")).toBe(false);
+      await month(old!);
+      expect(name().textContent).toBe("October 2024");
+      expect(name().hasAttribute("data-on")).toBe(true);
+      const leave = document.querySelector(".crew-floor-leave")!;
+      expect(leave.hasAttribute("data-month")).toBe(true);
+      await month(null);
+      // The word goes with the light, and is not gone before that.
+      expect(name().textContent).toBe("October 2024");
+      expect(name().hasAttribute("data-on")).toBe(false);
+      expect(leave.hasAttribute("data-month")).toBe(false);
+      expect(isNewToMonths()).toBe(true);
+      await act(async () => stage.events!.monthSeen());
+      expect(isNewToMonths()).toBe(false);
+    });
+
+    it("is reached by a slider, each month said with how many puzzles", async () => {
+      await months();
+      const [, old, , , this_] = stage.months;
+      const said = () => slider()!.getAttribute("aria-valuetext");
+      expect([slider()!.value, slider()!.max]).toEqual(["2", "2"]);
+      expect(said()).toBe("Every month");
+      await act(async () => {
+        const { set } = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        )!;
+        set!.call(slider()!, "1");
+        slider()!.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      expect(stage.calls.at(-1)).toBe(`month ${this_}`);
+      await month(this_!);
+      const called = new Intl.DateTimeFormat(undefined, { month: "long" });
+      expect(said()).toBe(`${called.format(now)}. 2 puzzles`);
+      await month(old!);
+      expect(slider()!.value).toBe("0");
+      expect(said()).toBe("October 2024. 3 puzzles");
+      await act(async () => {
+        slider()!.focus();
+        slider()!.blur();
+      });
+      expect(stage.calls.at(-1)).toBe("month ");
+    });
+
+    it("is not offered where every puzzle is of one month", async () => {
+      await openCrew({ json: laid(3) });
+      expect(slider()).toBeUndefined();
+    });
   });
 
   describe("for a keyboard and a screen reader", () => {

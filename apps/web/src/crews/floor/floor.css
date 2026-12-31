@@ -114,12 +114,15 @@
   cursor: pointer;
   font-size: var(--text-body);
   font-weight: 500;
-  transition: opacity 300ms ease;
+  transition:
+    opacity 300ms ease,
+    clip-path 200ms ease;
 }
 .crew-floor-leave > svg {
   flex: none;
 }
 .crew-floor-leave > span {
+  transition: opacity 200ms ease;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -140,6 +143,77 @@
 }
 .crew-floor-leave:focus-visible {
   outline: 2px solid var(--color-text);
+}
+
+/* The month that has the light (MonthName.tsx), as high as the way back and beside that. */
+.crew-floor-month {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 3.75rem 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 3.25rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+  user-select: none;
+}
+.crew-floor-month[data-on] {
+  opacity: 1;
+  transition-duration: 200ms;
+}
+.crew-floor-month > span {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+.crew-floor-month > span > span {
+  flex: none;
+  white-space: nowrap;
+}
+/* Then the ground is before those, thick where the name is and gone under that. */
+.crew-floor-month[data-over]::before {
+  --low: color-mix(in srgb, var(--floor-ground), black 22%);
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -4.5rem;
+  background: linear-gradient(var(--low) calc(100% - 5rem), transparent);
+  content: "";
+}
+/* In a low window the table comes up as far as this in the middle, and there is floor to spare beside that. */
+@media (max-height: 620px) and (min-width: 560px) {
+  .crew-floor-month {
+    padding-right: 1.75rem;
+    font-size: 2.25rem;
+  }
+  .crew-floor-month > span {
+    justify-content: flex-end;
+  }
+  .crew-floor-month > span > span {
+    transform-origin: 100% 50%;
+  }
+}
+/* Where the two would meet, the way back is its arrow for as long. */
+.crew-floor-leave {
+  clip-path: inset(-40px round 999px);
+}
+@media (max-width: 1160px) {
+  .crew-floor-leave[data-month]:not(:focus-visible) {
+    clip-path: inset(0 calc(100% - 2.75rem) 0 0 round 999px);
+  }
+  .crew-floor-leave[data-month]:not(:focus-visible) > span {
+    opacity: 0;
+  }
 }
 
 /* A button for each puzzle, for a keyboard and a screen reader. What has the keyboard is ringed in the
