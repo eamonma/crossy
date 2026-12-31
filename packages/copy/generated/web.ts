@@ -9564,9 +9564,19 @@ export const solve = {
     delete: "Delete",
     /**
      * On-screen keyboard
-     * Note: Spoken label of the keys under the board on a phone.
+     * Note: Spoken label of the keys under the board, on a phone and on a tablet.
      */
     keyboard: "On-screen keyboard",
+    /**
+     * Show keys
+     * Note: Spoken label of the button in the room's bar that puts the on-screen keys under the board, on a tablet or a laptop with a touchscreen. The keys are hidden.
+     */
+    show: "Show keys",
+    /**
+     * Hide keys
+     * Note: The same button while the on-screen keys are there. It puts them away.
+     */
+    hide: "Hide keys",
   },
   rebus: {
     /**

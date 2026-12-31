@@ -1,7 +1,8 @@
-// The on-screen keyboard, mobile's input surface (the grid is a div, not a native input, so no
+// The on-screen keyboard, touch's input surface (the grid is a div, not a native input, so no
 // system keyboard appears). Each key drives the same store action a hardware key would, through
-// the shared keyEffect path, so the two input routes cannot drift. Hidden on desktop, where the
-// hardware keyboard and the clue rail take over.
+// the shared keyEffect path, so the two input routes cannot drift. A phone always has it. From 768
+// points it is there where a finger is the main pointer, or by its button (`wide`,
+// design/solve/FRAME.md W8).
 //
 // Its geometry is keyboardLayout.ts, its sizes styles.css (.keys): caps one key wide on every row, hit areas that fill their
 // cells with no dead gap between them, each at least 44 px tall. A key types on the touch's first
@@ -9,7 +10,7 @@
 // shows the press at once. A click with no touch before it (a keyboard, assistive tech) types too.
 import { Copy } from "@crossy/copy/web";
 import { CheckIcon, Pencil1Icon } from "@radix-ui/react-icons";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { CSSProperties, PointerEvent, MouseEvent } from "react";
 import { cx } from "./primitives";
 import { useKeysInset } from "./keysInset";
@@ -44,6 +45,7 @@ export function Keyboard({
   disabled = false,
   pencil,
   rebus,
+  wide = false,
 }: {
   /** Receives a single key: an uppercase letter, or "Backspace". */
   onKey: (key: string) => void;
@@ -55,10 +57,17 @@ export function Keyboard({
    * Android put it, and pencil keeps its toggle in the room's bar. While an entry is open it is
    * Done, a check mark (R12). */
   rebus?: { open: boolean; onPress: () => void } | undefined;
+  /** The keys of a wide screen, a keyboard's width in the middle of the page. Without it they are a
+   * phone's alone. */
+  wide?: boolean;
 }) {
   // The Toaster rides above the keys, never over them (keysInset.ts).
   const ref = useRef<HTMLDivElement>(null);
   useKeysInset(ref);
+  // They come up with a waiting room's clues (slop/slop.css), and only then: once they have been put
+  // away or asked for, they stand there or they do not.
+  const [first, setFirst] = useState<boolean | null>(wide);
+  if (first !== null && first !== wide) setFirst(null);
   // The key a touch last typed, and when: the click that touch ends in types nothing more.
   const touched = useRef<{ key: EventTarget; at: number } | null>(null);
 
@@ -109,8 +118,16 @@ export function Keyboard({
   return (
     <div
       ref={ref}
-      className="keys md:hidden bg-background border-t border-border font-sans text-lead text-text"
+      className={cx(
+        "keys bg-background border-t border-border font-sans text-lead text-text",
+        !wide && "md:hidden",
+      )}
+      data-wide={wide ? "" : undefined}
+      data-switched={first === null ? "" : undefined}
       aria-label={Copy.solve.keys.keyboard}
+      // A wide screen may have a keyboard too: a press leaves the board its focus, so the next letter
+      // typed there is heard.
+      onMouseDown={wide ? (e) => e.preventDefault() : undefined}
     >
       {keyRows(lead).map((row, i) => (
         <div key={i} className="keys-row">

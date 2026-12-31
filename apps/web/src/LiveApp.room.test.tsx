@@ -63,6 +63,11 @@ const CONFIG = {
   guestsEnabled: true,
 };
 const PARAMS = new URLSearchParams();
+/** The page seats her by the id in her token. */
+const seated = () =>
+  new URLSearchParams({
+    token: ["{}", JSON.stringify({ sub: "u1" }), ""].map(btoa).join("."),
+  });
 
 let root: Root;
 let host: HTMLElement;
@@ -256,9 +261,7 @@ describe("a rebus entry from the room's keyboard", () => {
     );
 
   it("REBUS R12: Escape opens an entry, then writes it and steps on", async () => {
-    // The page seats her by the id in her token.
-    const token = ["{}", JSON.stringify({ sub: "u1" }), ""].map(btoa).join(".");
-    await open("solver", false, new URLSearchParams({ token }));
+    await open("solver", false, seated());
     await act(async () => {
       Socket.all[0]!.readyState = Socket.OPEN;
       Socket.all[0]!.onopen?.();
@@ -273,5 +276,62 @@ describe("a rebus entry from the room's keyboard", () => {
       { cell: 0, value: "HI" },
       { cell: 1, value: "A" },
     ]);
+  });
+});
+
+describe("the keys on a wide screen (design/solve/FRAME.md W8)", () => {
+  const wide = () => host.querySelector(".keys[data-wide]");
+  const button = () =>
+    host.querySelector<HTMLElement>("header [data-part=keys]");
+  const touchFirst = (coarse: boolean) => {
+    const ask = window.matchMedia.bind(window);
+    vi.stubGlobal("matchMedia", (query: string) =>
+      query === "(pointer: coarse)"
+        ? ({ matches: coarse } as MediaQueryList)
+        : ask(query),
+    );
+  };
+  const press = (pointerType: string) =>
+    act(async () => {
+      host
+        .querySelector("svg.board")!
+        .dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, pointerType }),
+        );
+    });
+
+  it("a touch on the board of a desk brings the button, and the button the keys", async () => {
+    touchFirst(false);
+    await open("solver", false, seated());
+    expect(wide()).toBeNull();
+    await press("mouse");
+    expect(button()).toBeNull();
+    await press("touch");
+    expect(wide()).toBeNull();
+    expect(button()?.getAttribute("aria-label")).toBe(Copy.solve.keys.show);
+    await act(async () => button()!.click());
+    expect(wide()).not.toBeNull();
+    expect(button()?.getAttribute("aria-label")).toBe(Copy.solve.keys.hide);
+  });
+
+  it("a tablet has both from the first, in every room it opens", async () => {
+    touchFirst(true);
+    await open("solver", false, seated());
+    expect(wide()).not.toBeNull();
+    await act(async () => button()!.click());
+    expect(wide()).toBeNull();
+    await act(async () => root.unmount());
+    host.remove();
+    Socket.all = [];
+    await open("solver", false, seated());
+    expect(wide()).not.toBeNull();
+  });
+
+  it("a spectator has neither, whatever they touch with", async () => {
+    touchFirst(true);
+    await open("spectator", false, seated());
+    await press("touch");
+    expect(host.querySelector(".keys")).toBeNull();
+    expect(button()).toBeNull();
   });
 });
