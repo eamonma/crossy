@@ -8,6 +8,7 @@ import type { Browser, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { fill, live, solved } from "./room";
+import { frames } from "./settle";
 import { signedIn } from "./signedIn";
 
 const ROW = "FGHIJ";
@@ -205,7 +206,8 @@ test("a slow hand on the glass shows a month, one that throws it shows none, and
     },
     [from.x, from.y, way.x, way.y],
   );
-  await page.waitForTimeout(6000);
+  // The glass goes on by frames, and has come to rest within these.
+  await frames(page, 150);
   const months = (): Promise<string[]> =>
     page.evaluate(() => (window as unknown as { months: string[] }).months);
   expect(await months()).toEqual([]);
