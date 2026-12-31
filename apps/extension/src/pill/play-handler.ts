@@ -10,7 +10,8 @@
 import type { IngestOutcome } from "../api";
 import type { TokenReply } from "../auth/messages";
 import type { Envelope } from "../envelope";
-import { originPattern } from "../settings";
+import { namedPictures } from "../pictures";
+import { originPattern, pictureOrigins } from "../settings";
 import type { PlayReply } from "./messages";
 
 export interface PlayDeps {
@@ -20,6 +21,8 @@ export interface PlayDeps {
   /** Adds the pictures that can be read without asking for anything (pictures.ts): there is no gesture here
    * to ask with. The popup asks, and what it was given holds here too. */
   readonly withPictures: (envelope: Envelope) => Promise<Envelope>;
+  /** Whether the popup could still ask for one of these hosts: it is not allowed, and was not refused. */
+  readonly mayAskFor: (origins: readonly string[]) => Promise<boolean>;
   readonly postPuzzle: (
     apiBaseUrl: string,
     token: string,
@@ -41,13 +44,18 @@ export async function handlePlayRequest(
   const token = await deps.freshAccessToken();
   if (!token.ok) return { ok: false, reason: token.reason };
 
+  // A puzzle never comes in without its pictures unasked. Where only leave to read one is wanting, the popup
+  // asks for that, and where it was refused the puzzle comes in as it is.
+  const whole = await deps.withPictures(envelope);
+  const unread = namedPictures(envelope).filter(
+    ({ place }) => !whole.pictures?.some((one) => one.place === place),
+  );
+  if (unread.length > 0 && (await deps.mayAskFor(pictureOrigins(unread))))
+    return { ok: false, reason: "no_permission" };
+
   let outcome: IngestOutcome;
   try {
-    outcome = await deps.postPuzzle(
-      deps.apiBaseUrl,
-      token.accessToken,
-      await deps.withPictures(envelope),
-    );
+    outcome = await deps.postPuzzle(deps.apiBaseUrl, token.accessToken, whole);
   } catch {
     return { ok: false, reason: "network" };
   }
