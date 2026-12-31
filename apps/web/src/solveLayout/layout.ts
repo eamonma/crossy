@@ -2,7 +2,7 @@
 // shape (design/solve/FRAME.md). Pure: no page, no clock, no storage.
 //
 // Everything it is given holds still for a whole solve: the window, the text size, the puzzle, the
-// person's own choice. So what it returns does too. Who is here, which clue is chosen and what the
+// person's own choice, and whether the on-screen keys stand. So what it returns does too. Who is here, which clue is chosen and what the
 // room is doing are never inputs, so they cannot move the board. And the board's own rect never
 // depends on the clues, only on the window and the grid's size, so a page that has not read the
 // puzzle yet draws the board where it will stand.
@@ -10,6 +10,10 @@
 /** Where the clues stand, seen from the board. `sides` is Across on the left and Down on the right. */
 export type Place = "sides" | "right" | "left" | "under";
 export const PLACES: readonly Place[] = ["sides", "right", "left", "under"];
+/** The places a person can put the clues. Over the on-screen keys only a side holds: the rest wait until
+ * the keys are away. */
+export const placesOf = (keys: boolean): readonly Place[] =>
+  keys ? PLACES.filter((place) => besideOf(place) === 1) : PLACES;
 
 export interface Rect {
   readonly x: number;
@@ -27,7 +31,7 @@ export interface Shape {
 }
 
 export interface Ask {
-  /** The room under the toolbar, in points. */
+  /** The room under the toolbar, in points, with the keys' own room at its foot. */
   readonly width: number;
   readonly height: number;
   /** One text size, in points: 16, or 32 at 200% text. */
@@ -37,6 +41,13 @@ export interface Ask {
   readonly place: Place | null;
   /** The board's share of its largest size, once the person has set one. */
   readonly board: number | null;
+  /** The points at the foot of the room that the on-screen keys have (W8), or 0 while they are away. The
+   * board has all the height they leave: the clue and the reactions go beside it, or under it in an
+   * upright window. */
+  readonly keys: number;
+  /** The keys have gone, at a finish. The board and all round it stay as they were over them, and the
+   * finished room's story goes down to the window's foot. */
+  readonly freed?: boolean;
 }
 
 export interface List extends Rect {
@@ -57,8 +68,9 @@ export interface Solved {
   readonly band: Rect;
   /** The reactions. */
   readonly tray: Rect;
-  readonly across: List;
-  readonly down: List;
+  /** Null in an upright window over the keys: the lists are behind a button in the band. */
+  readonly across: List | null;
+  readonly down: List | null;
   /** The people stand at the foot of Down. Not in an upright or a short window. */
   readonly people: boolean;
   /** One column beside the board or under it, for what is not a list of clues: the finished room's
@@ -93,6 +105,8 @@ const BAND_WIDTH = 26;
 /** One column of clues: the least that costs the board size, the least where there is room for more
  * than one, and the most. */
 const LIST = { least: 17, column: 13.75, most: 24 };
+/** The narrowest column: beside a board a person has made as large as it goes, or one over the keys. */
+const NARROW = 11;
 const COLUMNS = 3;
 /** The people at a list's foot: their heading and four or five rows. Room is kept for them whoever is
  * here. */
@@ -147,12 +161,14 @@ function sizesOf({ shape, em, height }: Ask) {
   };
 }
 
-/** The largest square a place gives, with lists of this width beside the board. */
+/** The largest square a place gives, with lists of this width beside the board. `aside`: the band and the
+ * tray stand beside the board, and it has their height. `alone`: they stand under it, and there is no
+ * list. */
 function squareFor(
   ask: Ask,
   place: Place,
   list: number,
-): { square: number; aside: boolean } {
+): { square: number; aside: boolean; alone: boolean } {
   const { cap, band, tray } = sizesOf(ask);
   const { cols, rows } = ask.shape;
   const beside = besideOf(place);
@@ -163,10 +179,22 @@ function squareFor(
       : 0;
   const all = ask.height - 2 * TOP;
   const square = Math.min(cap, across, (all - band - tray - under) / rows);
-  const free = Math.min(cap, across, all / rows);
-  return beside === 1 && square < SHORT * ask.em && free > square * 1.08
-    ? { square: free, aside: true }
-    : { square, aside: false };
+  if (place === "sides") return { square, aside: false, alone: false };
+  const free = Math.min(
+    cap,
+    across,
+    (place === "under" ? all - band - tray : all) / rows,
+  );
+  // Over the keys every point counts. A puzzle small enough for its largest square keeps its band.
+  const gives =
+    ask.keys > 0
+      ? free > square
+      : beside === 1 && square < SHORT * ask.em && free > square * 1.08;
+  return {
+    square: gives ? free : square,
+    aside: gives && beside === 1,
+    alone: gives && beside === 0,
+  };
 }
 
 /** The page's own choice: the largest board, and then the most clues. Clues either side cost the
@@ -177,7 +205,8 @@ export function usualPlace(ask: Ask): Place {
   const sides = squareFor(ask, "sides", list).square;
   const one = squareFor(ask, "right", list).square;
   const under = squareFor(ask, "under", list).square;
-  if (sides >= 0.96 * one && sides >= 0.96 * under) return "sides";
+  const near = ask.keys > 0 ? 1 : 0.96;
+  if (sides >= near * one && sides >= near * under) return "sides";
   return one >= 0.92 * under ? "right" : "under";
 }
 
@@ -201,7 +230,14 @@ function listsIn(
   fill: boolean,
 ): Lists {
   const { em, shape } = ask;
-  const most = Math.max(1, Math.floor((room + GAP) / (LIST.column * em + GAP)));
+  const holdsOf = (column: number): number =>
+    Math.floor((room + GAP) / (column * em + GAP));
+  const most = Math.max(
+    1,
+    holdsOf(LIST.column),
+    // The keys leave little height, so the lists stand next to each other sooner.
+    ask.keys > 0 && place !== "sides" ? Math.min(2, holdsOf(NARROW)) : 0,
+  );
   const widthOf = (columns: number): number => {
     const width = (room - (columns - 1) * GAP) / columns;
     return Math.floor(fill ? width : Math.min(width, LIST.most * em));
@@ -229,7 +265,18 @@ function listsIn(
   return { width: spread(columns, widthOf(columns)), pair: false, columns };
 }
 
-export function solve(ask: Ask): Solved {
+/** What the keys leave: the room over them, and of a person's choice a side. The rest of it waits, and is
+ * the page's own till then. */
+const overKeys = (ask: Ask): Ask => ({
+  ...ask,
+  height: ask.height - ask.keys,
+  place:
+    ask.place !== null && placesOf(true).includes(ask.place) ? ask.place : null,
+  board: null,
+});
+
+export function solve(chosen: Ask): Solved {
+  const ask = chosen.keys > 0 ? overKeys(chosen) : chosen;
   const { width: W, height: H, em, shape } = ask;
   const { cap, band, tray } = sizesOf(ask);
   const inner = W - 2 * EDGE;
@@ -246,12 +293,14 @@ export function solve(ask: Ask): Solved {
 
   // The board, and the lists beside it in what it leaves. The middle column is the board's, or a
   // readable band's over a small one.
-  const { square: usual, aside } = squareFor(ask, place, least);
+  const { square: usual, aside, alone } = squareFor(ask, place, least);
   let square = usual;
   const middleOf = (at: number): number =>
     Math.max(
       Math.floor(at * shape.cols),
-      Math.min(BAND_WIDTH * em, inner - beside * (least + GAP)),
+      ask.keys > 0 && aside
+        ? 0
+        : Math.min(BAND_WIDTH * em, inner - beside * (least + GAP)),
     );
   const roomOf = (at: number): number =>
     (inner - middleOf(at)) / Math.max(1, beside) - GAP;
@@ -260,7 +309,7 @@ export function solve(ask: Ask): Solved {
   let travel = 0;
   if (beside > 0) {
     const two = spread(2, LIST.column * em);
-    if (roomOf(square) < two) {
+    if (roomOf(square) < two && ask.keys === 0) {
       const less = squareFor(ask, place, two).square;
       if (less >= KEEP * square && roomOf(less) >= two - 1) square = less;
     }
@@ -271,8 +320,8 @@ export function solve(ask: Ask): Solved {
     largest = Math.max(
       square,
       Math.min(
-        squareFor(ask, place, 11 * em).square,
-        (outer - beside * (11 * em + GAP)) / shape.cols,
+        squareFor(ask, place, NARROW * em).square,
+        (outer - beside * (NARROW * em + GAP)) / shape.cols,
       ),
     );
     travel = (largest * shape.cols) / beside;
@@ -293,7 +342,9 @@ export function solve(ask: Ask): Solved {
   const spare = Math.max(0, all - column);
   const y =
     TOP +
-    (place === "under" || square < 0.99 * cap ? 0 : Math.round(spare * 0.4));
+    ((place === "under" && !alone) || square < 0.99 * cap
+      ? 0
+      : Math.round(spare * 0.4));
   const each = lists.pair ? (list - GAP) / 2 : list;
   const columnWidth = (each - (lists.columns - 1) * GAP) / lists.columns;
   const tall = {
@@ -313,7 +364,7 @@ export function solve(ask: Ask): Solved {
   const mx = x0 + (place === "sides" || place === "left" ? list + GAP : 0);
   const board: Rect = {
     x: mx + centred(middle, w),
-    y: aside ? y : y + band,
+    y: aside || alone ? y : y + band,
     w,
     h,
   };
@@ -321,11 +372,16 @@ export function solve(ask: Ask): Solved {
   const right: Rect = { x: mx + middle + GAP, y, w: list, h: frame };
   const side = place === "left" ? left : right;
 
+  const inLeft = mx - GAP / 2;
+  const inRight = mx + middle + GAP / 2;
   const lines: Line[] = [];
-  if (place === "sides" || place === "left")
-    lines.push({ side: "left", x: mx - GAP / 2, y, h: frame });
-  if (place === "sides" || place === "right")
-    lines.push({ side: "right", x: mx + middle + GAP / 2, y, h: frame });
+  // A size of the person's own waits while the keys stand, so there is no line to drag.
+  if (ask.keys === 0) {
+    if (place === "sides" || place === "left")
+      lines.push({ side: "left", x: inLeft, y, h: frame });
+    if (place === "sides" || place === "right")
+      lines.push({ side: "right", x: inRight, y, h: frame });
+  }
   const common = {
     place,
     board,
@@ -334,6 +390,31 @@ export function solve(ask: Ask): Solved {
     travel,
   };
 
+  // The finished room's story: down to the window's foot, once the keys have left it their room.
+  const toFoot = (rect: Rect): Rect =>
+    ask.freed === true ? { ...rect, h: H + ask.keys - TOP - rect.y } : rect;
+
+  if (alone) {
+    const bandAt = board.y + h;
+    const wide = Math.min(inner, STORY * em);
+    return {
+      ...common,
+      band: { x: mx, y: bandAt, w: middle, h: band },
+      tray: { x: mx, y: bandAt + band, w: middle, h: tray },
+      across: null,
+      down: null,
+      people: false,
+      // The reactions have gone by the time there is a story.
+      story: toFoot({
+        x: centred(W, wide),
+        y: bandAt + band,
+        w: wide,
+        h: H - TOP - bandAt - band,
+      }),
+      spare: null,
+      beyond: { x: 0, y: bandAt, w: W, h: H - bandAt },
+    };
+  }
   if (place === "under") {
     const top = board.y + h + tray;
     const wide = Math.min(inner, 60 * em + GAP);
@@ -351,11 +432,11 @@ export function solve(ask: Ask): Solved {
       across: half,
       down: { ...half, x: half.x + half.w + GAP },
       people: false,
-      story: {
+      story: toFoot({
         ...under,
         x: centred(W, Math.min(wide, STORY * em)),
         w: Math.min(wide, STORY * em),
-      },
+      }),
       spare: null,
       beyond: { x: 0, y: top, w: W, h: H - top },
     };
@@ -384,7 +465,7 @@ export function solve(ask: Ask): Solved {
     across = { ...area, h: split, columns: 1 };
     down = { ...area, y: area.y + split, h: area.h - split, columns: 1 };
   }
-  const line = lines.at(-1)!.x;
+  const line = place === "left" ? inLeft : inRight;
   return {
     ...common,
     band: aside ? { ...side, h: head } : { x: mx, y, w: middle, h: band },
@@ -394,8 +475,8 @@ export function solve(ask: Ask): Solved {
     across,
     down,
     people: !aside,
-    story: storyIn(area, em, place === "left" ? "left" : "right", W),
-    spare: place === "sides" ? storyIn(left, em, "left", W) : null,
+    story: toFoot(storyIn(area, em, place === "left" ? "left" : "right", W)),
+    spare: place === "sides" ? toFoot(storyIn(left, em, "left", W)) : null,
     beyond:
       place === "left"
         ? { x: 0, y: 0, w: line, h: H }

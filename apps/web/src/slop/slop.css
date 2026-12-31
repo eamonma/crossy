@@ -477,7 +477,8 @@
   .slop-under {
     inset-inline: calc(var(--tray-x) - var(--board-x));
   }
-  /* A short window: the board has the height, and the line stands where the clue will. */
+  /* A short window, or one the keys will stand in: the board has the height, and the line stands where the
+     clue will. */
   .slop-room .solve-frame[data-short] {
     & .slop-line {
       inset: calc(var(--band-y) - var(--board-y)) auto auto
@@ -488,7 +489,7 @@
       display: none;
     }
     & .slop-panel {
-      padding-top: calc(var(--band-y) + 44px);
+      padding-top: calc(var(--band-y) - var(--beyond-y) + 44px);
     }
   }
   .slop-room:not([data-dressed]) .solve-frame[data-short] .slop-line {

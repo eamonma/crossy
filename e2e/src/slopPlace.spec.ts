@@ -204,7 +204,12 @@ async function land(watchers: Watcher[], stills?: string): Promise<void> {
         ).toBeLessThan(0.5),
       );
       // And it stays there once the room is live and the clues are in.
-      await expect(page.locator("[data-place=across]")).toBeVisible();
+      // Held up over the keys they are behind a button.
+      await expect(
+        page
+          .locator("[data-place=across], [data-part=clue-sheet]")
+          .filter({ visible: true }),
+      ).toHaveCount(1);
       await expect(grid).toHaveAttribute("aria-busy", "false", {
         timeout: 60_000,
       });

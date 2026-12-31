@@ -294,7 +294,7 @@ export function WaitView({
           </div>
         </header>
         {Boolean(banner) && <div className="slop-guest">{banner}</div>}
-        <RoomFrame size={ask.size}>
+        <RoomFrame size={ask.size} typed={keys}>
           <BoardPlace
             size={ask.size}
             line={offline ? W.offline : picking ? W.pick : doing}

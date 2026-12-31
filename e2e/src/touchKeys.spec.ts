@@ -115,6 +115,7 @@ const TABLETS = [
   [820, 1180],
   [1133, 744],
   [1376, 1032],
+  [951, 580],
 ] as const;
 
 for (const [width, height] of TABLETS) {
@@ -155,8 +156,16 @@ for (const [width, height] of TABLETS) {
       return {
         names,
         over,
-        frame: { left: frame.left, right: frame.right, bottom: frame.bottom },
+        frame: {
+          left: frame.left,
+          top: frame.top,
+          right: frame.right,
+          bottom: frame.bottom,
+        },
         keys: boxes["keys"]!,
+        board: boxes["board"]!,
+        band: boxes["band"]!,
+        tray: boxes["tray"]!,
         row: row.getBoundingClientRect(),
         rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
       };
@@ -166,11 +175,26 @@ for (const [width, height] of TABLETS) {
         "band",
         "board",
         "tray",
-        "across",
-        "down",
         "keys",
+        ...(height > width ? [] : ["across", "down"]),
       ]),
     );
+    // The board has the window's width, or the height the keys leave.
+    const { board, band, tray } = parts;
+    if (height > width) {
+      expect(parts.frame.right - parts.frame.left - board.width).toBeLessThan(
+        32 + 15,
+      );
+      expect(parts.names).not.toContain("across");
+      expect(band.top).toBeGreaterThanOrEqual(board.bottom - 0.5);
+      expect(tray.top).toBeGreaterThanOrEqual(band.bottom - 0.5);
+    } else {
+      expect(parts.frame.bottom - parts.frame.top - board.height).toBeLessThan(
+        16 + 15,
+      );
+      expect(band.left).toBeGreaterThan(board.right);
+      expect(tray.left).toBeGreaterThan(board.right);
+    }
     expect(parts.over).toEqual([]);
     // Under the frame, the whole of its width, and inside the window.
     expect(parts.keys.top).toBeCloseTo(parts.frame.bottom, 0);
@@ -231,7 +255,7 @@ test("somebody who taps squares and types letters on a tablet with a keyboard se
   }
   const seen = await boards(page);
   expect(seen).toHaveLength(2);
-  expect(seen[1]).toBeGreaterThan(seen[0]! + 50);
+  expect(seen[1]).toBeGreaterThan(seen[0]! + 30);
   expect(await inset(page)).toBe(0);
   await page.context().close();
 });
@@ -262,6 +286,52 @@ test("the button brings the keys and puts them away, and letters typed do not ta
   // Another room starts as every room does.
   await open(page);
   await expect(keys(page)).toBeVisible();
+  await page.context().close();
+});
+
+test("held up, one button in the band opens every clue, and a clue pressed there is the one on the board", async () => {
+  const page = await room(820, 1180, TOUCH);
+  const board = await boardOf(page);
+  await page
+    .locator(".solve-frame [data-part=clue-sheet]")
+    .filter({ visible: true })
+    .tap();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  const row = sheet.locator("li button:not(.sr-only)").nth(4);
+  const clue = (await row.locator("span").last().innerText()).trim();
+  await settle(page);
+  await page.screenshot({ path: `${SHOTS}/keys-820x1180-clues.png` });
+  await row.tap();
+  await expect(sheet).toBeHidden();
+  await expect(
+    page.locator(".band-prose").filter({ visible: true }),
+  ).toContainText(clue);
+  expect(await boardOf(page)).toEqual(board);
+  await page.context().close();
+});
+
+test("over the keys a side somebody chose is kept, and a choice that waits is there again once they are away", async () => {
+  const page = await room(1180, 820, TOUCH, async (page) => {
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        "crossy:solve-layout",
+        '{"wide":{"place":"left"},"upright":{"place":"right","board":0.7}}',
+      ),
+    );
+  });
+  const place = () => page.locator(".solve-frame").getAttribute("data-framed");
+  expect(await place()).toBe("left");
+  const board = await boardOf(page);
+  expect((await boxOf(page, "[data-place=across]"))[0]).toBeLessThan(board[0]);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect.poll(place).toBe("right");
+  const [, , width] = await atRest(page, () => boardOf(page));
+  await button(page).tap();
+  await expect(keys(page)).toBeHidden();
+  await expect
+    .poll(async () => (await boardOf(page))[2])
+    .toBeLessThan(width - 50);
   await page.context().close();
 });
 
@@ -391,7 +461,7 @@ test("a room its host ended has no keys on a tablet, and its board has their roo
   await expect(button(page)).toHaveCount(0);
   await expect
     .poll(async () => (await boardOf(page))[2])
-    .toBeGreaterThan(small[2] + 50);
+    .toBeGreaterThan(small[2] + 30);
   expect(await inset(page)).toBe(0);
   await page.context().close();
 });

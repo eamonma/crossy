@@ -9,7 +9,8 @@ import { Copy } from "@crossy/copy/web";
 import type { Clue } from "../domain/types";
 import { SolveFrame, blankShape } from "../solveLayout/SolveFrame";
 import { LAYOUT_KEY, layoutStore } from "../solveLayout/layoutStore";
-import { ClueColumns } from "./Clues";
+import { PlacePictures } from "../solveLayout/PlacePictures";
+import { ClueColumns, ClueStrip } from "./Clues";
 import type { AnalysisTab } from "./Clues";
 import { clueRowLabel } from "./clueLines";
 
@@ -168,5 +169,71 @@ describe("a completed room without the endgame", () => {
     expect(list("story")!.querySelectorAll("[role=tab]")).toHaveLength(2);
     expect(list("story")!.textContent).not.toContain("The analysis");
     expect(list("down")).not.toBeNull();
+  });
+});
+
+describe("over the on-screen keys (design/solve/FRAME.md W8)", () => {
+  const onOpen = vi.fn();
+  const over = (keys: "standing" | "gone" | undefined): void =>
+    act(() =>
+      root.render(
+        <SolveFrame shape={blankShape()} solving keys={keys}>
+          <ClueStrip clue={across} onOpen={onOpen} />
+          <ClueColumns {...lists} />
+          <PlacePictures />
+        </SolveFrame>,
+      ),
+    );
+  const opener = () =>
+    host.querySelector<HTMLButtonElement>("[data-part=clue-sheet]");
+  const choices = () =>
+    [...host.querySelectorAll("[role=radio]")].map((el) => el.textContent);
+  const name = (place: string) => Copy.solve.layout.place({ place });
+  const boardOf = () => {
+    const { style } = host.querySelector<HTMLElement>(".solve-frame")!;
+    return ["x", "y", "w", "h"].map((side) =>
+      style.getPropertyValue(`--board-${side}`),
+    );
+  };
+  beforeEach(() => {
+    onOpen.mockClear();
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains("keys-room") ? 151 : 20;
+      },
+    );
+  });
+
+  it("held up, the lists are behind one button in the band, and stand again once the keys are away", () => {
+    size = { width: 786, height: 958 };
+    over("standing");
+    expect(list("across")).toBeNull();
+    expect(opener()!.getAttribute("aria-label")).toBe(Copy.solve.clueList.show);
+    act(() => opener()!.click());
+    expect(onOpen).toHaveBeenCalledOnce();
+    expect(choices()).toEqual(["auto", "right", "left"].map(name));
+
+    size = { width: 786, height: 1109 };
+    over(undefined);
+    expect(list("across")).not.toBeNull();
+    expect(opener()).toBeNull();
+    expect(choices()).toHaveLength(6);
+  });
+  it("sideways, the lists stand, and there are the sides to choose", () => {
+    size = { width: 1146, height: 598 };
+    over("standing");
+    expect(list("across")).not.toBeNull();
+    expect(opener()).toBeNull();
+    expect(choices()).toEqual(["auto", "right", "left", "hidden"].map(name));
+  });
+  it("the board stays where it was when the keys go at a finish and the frame has their room", () => {
+    size = { width: 1146, height: 598 };
+    over("standing");
+    const board = boardOf();
+    size = { width: 1146, height: 749 };
+    over("gone");
+    expect(boardOf()).toEqual(board);
+    over(undefined);
+    expect(boardOf()).not.toEqual(board);
   });
 });

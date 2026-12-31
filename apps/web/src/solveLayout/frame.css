@@ -94,6 +94,14 @@
   }
 }
 
+.keys-room {
+  position: absolute;
+  bottom: 0;
+  height: var(--keys-block);
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* A room that may be over: its board, and nothing of a solve. Each keeps its place. */
 .solve-frame[data-bare]
   :is(

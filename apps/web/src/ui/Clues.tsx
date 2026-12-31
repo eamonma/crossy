@@ -189,6 +189,7 @@ export function ClueStrip({
   clue,
   hidden = false,
   loading = false,
+  onOpen,
 }: {
   clue: Clue | undefined;
   /** Hidden on desktop while the check vote takes the band (it replaces this chrome, then returns
@@ -196,7 +197,11 @@ export function ClueStrip({
   hidden?: boolean;
   /** The room's loading skeleton. */
   loading?: boolean;
+  /** Opens every clue, where the frame has no room for the lists: an upright tablet over its keys. */
+  onOpen?: (() => void) | undefined;
 }) {
+  const frame = useFrameState();
+  const behind = frame !== null && frame.solved.across === null;
   const prose = useRef<HTMLSpanElement>(null);
   const tag = useRef<HTMLSpanElement>(null);
   const { mark, action } = useClueAsk(clue);
@@ -223,7 +228,7 @@ export function ClueStrip({
       data-part="clue-band"
       className={`${hidden ? "md:hidden" : "md:flex"} hidden min-h-0 flex-1 items-center`}
     >
-      <div className="flex w-full items-baseline">
+      <div className="flex w-full min-w-0 items-baseline">
         {loading ? (
           <div className="min-w-0 flex-1 text-lead/7">
             <SkeletonText bar="w-2/3" />
@@ -248,6 +253,19 @@ export function ClueStrip({
         )}
       </div>
       {action}
+      {behind && (
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          data-part="clue-sheet"
+          onClick={onOpen}
+          disabled={loading || onOpen === undefined}
+          aria-label={Copy.solve.clueList.show}
+          className="ml-2"
+        >
+          <ListBulletIcon />
+        </Button>
+      )}
     </div>
   );
 }
@@ -410,7 +428,7 @@ export function ActiveClueHeader({
 }) {
   return (
     <>
-      <ClueStrip clue={clue} hidden={hideStripOnDesktop} />
+      <ClueStrip clue={clue} hidden={hideStripOnDesktop} onOpen={onOpen} />
       <ClueBar
         clue={clue}
         completed={completed}
@@ -662,18 +680,20 @@ export function ClueColumns({
   const analysis = analysisTab?.value === "analysis";
   const onStorySide = (direction: Direction): boolean =>
     solved.place !== "sides" || direction === "down";
-  const list = (direction: Direction) =>
-    analysis && onStorySide(direction) ? null : (
+  const list = (direction: Direction) => {
+    const at = solved[direction];
+    return at === null || (analysis && onStorySide(direction)) ? null : (
       <ClueColumn
         {...lists}
         direction={direction}
-        columns={solved[direction].columns}
+        columns={at.columns}
         under={analysisTab !== undefined && onStorySide(direction)}
         foot={
           direction === "down" && solved.people && !analysis ? solvingNow : null
         }
       />
     );
+  };
   return (
     <>
       {analysisTab !== undefined && (
@@ -812,7 +832,8 @@ function ClueColumn({
 /** The lists while the room loads, where the real ones will stand. */
 export function ClueColumnsLoading() {
   const frame = useFrameState();
-  if (frame === null || frame.hidden) return null;
+  if (frame === null || frame.hidden || frame.solved.across === null)
+    return null;
   return (["across", "down"] as const).map((direction) => (
     <div
       key={direction}
@@ -834,8 +855,8 @@ export function ClueColumnsLoading() {
   ));
 }
 
-/** Mobile bottom sheet: both lists, a drag-handle header, dismissed by the scrim or the close. Once
- * a room is completed it carries the same [Clues | Analysis] segmented control at its head and the
+/** The bottom sheet of a phone, and of an upright tablet over its keys: both lists, a drag-handle
+ * header, dismissed by the scrim or the close. Once a room is completed it carries the same [Clues | Analysis] segmented control at its head and the
  * Analysis panel, the iOS-style sheet the mock shows; mid-solve it is byte-identical to today. */
 export function ClueSheet({
   open,
@@ -878,8 +899,8 @@ export function ClueSheet({
   const cluesBody = (
     <>
       <MakersNote note={note} className="makers-note-sheet px-4 pb-1" />
-      <div className="grid grid-rows-2 min-h-0 flex-1">
-        <div className="flex min-h-0 border-b border-dashed border-border-dashed">
+      <div className="grid grid-rows-2 md:grid-cols-2 md:grid-rows-1 min-h-0 flex-1">
+        <div className="flex min-h-0 border-b md:border-r md:border-b-0 border-dashed border-border-dashed">
           <ClueList
             title={Copy.solve.direction.name({ direction: "across" })}
             clues={across}
@@ -908,22 +929,12 @@ export function ClueSheet({
     </>
   );
 
-  // The panel is md:hidden, but shadcn's overlay renders through a portal and cannot inherit
-  // that class; close on a live resize past the desktop breakpoint so a stray scrim never
-  // outlives the mobile-only trigger that opened it (the old bespoke sheet hid both as one).
+  // The page has the lists again (a tablet turned, a keyboard used, a wider window): the sheet goes, and its
+  // scrim with it.
+  const standing = useFrameState()?.solved.across != null;
   useEffect(() => {
-    if (!open) return;
-    const mq = window.matchMedia("(min-width: 48rem)");
-    if (mq.matches) {
-      onClose();
-      return;
-    }
-    const onChange = (e: MediaQueryListEvent): void => {
-      if (e.matches) onClose();
-    };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [open, onClose]);
+    if (open && standing) onClose();
+  }, [open, standing, onClose]);
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
@@ -939,7 +950,7 @@ export function ClueSheet({
           )
             e.preventDefault();
         }}
-        className="md:hidden gap-0 p-0 rounded-t-2xl data-[side=bottom]:h-[75dvh]"
+        className="gap-0 p-0 rounded-t-2xl data-[side=bottom]:h-[75dvh]"
       >
         {analysisTab !== undefined ? (
           // Completed: the grabber, the segmented control at the head, then the faded body. The

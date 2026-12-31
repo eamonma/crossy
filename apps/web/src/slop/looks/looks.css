@@ -399,6 +399,16 @@
       max-height: 100%;
     }
   }
+  /* Over the keys' room the line is under the board: clear of the frame round it, and the window under it. */
+  .slop-room[data-dressed] .solve-frame[data-framed="under"][data-short] {
+    & .slop-line {
+      margin-top: 16px;
+    }
+    & [data-place="beyond"] {
+      --y: calc(var(--beyond-y) + 56px);
+      --h: calc(var(--beyond-h) + var(--keys-block) - 56px);
+    }
+  }
 }
 
 /* ---- Less motion: whole and still, whatever a look's own stylesheet says ---- */

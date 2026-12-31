@@ -18,16 +18,19 @@ import { useOpensWithKeys } from "../solveLayout/desk";
 /** Everything under the bar: the board and what stands beside it, which takes `data-place="beyond"`. */
 export function RoomFrame({
   size,
+  typed,
   children,
 }: {
   size: number;
+  /** The person will type in the room, so a tablet's keys will stand in it. */
+  typed: boolean;
   children: ReactNode;
 }) {
   const shape = useMemo(() => blankShape(size), [size]);
-  const keys = useOpensWithKeys();
+  const keys = useOpensWithKeys() && typed;
   return (
     <>
-      <SolveFrame shape={shape}>
+      <SolveFrame shape={shape} keys={keys ? "standing" : undefined}>
         {/* A phone's clue strip, which is only kept free. */}
         <div className="slop-hold md:hidden" aria-hidden />
         <div className="slop-body solve-flow">{children}</div>
