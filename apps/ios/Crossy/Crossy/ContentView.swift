@@ -32,6 +32,8 @@ struct ContentView: View {
     @AppStorage(RoomStandInLab.key) private var partyRemoteLabOn = false
     /// The floor lab's switch (CrossyUI's FloorLab.swift), set the same way.
     @AppStorage(FloorLab.key) private var floorLabOn = false
+    /// The pictures lab's switch (PictureLabScreen.swift), set the same way.
+    @AppStorage(PictureLab.key) private var pictureLabOn = false
     #endif
 
     var body: some View {
@@ -45,6 +47,9 @@ struct ContentView: View {
         } else if floorLabOn {
             // A crew's floor with no crew, at every count.
             FloorLabScreen()
+        } else if pictureLabOn {
+            // A board with a maker's picture on it, over the offline room.
+            PictureLabScreen().preferredColorScheme(CrosstopherLab.pinnedAppearance)
         } else {
             routed.preferredColorScheme(CrosstopherLab.pinnedAppearance)
         }
@@ -251,6 +256,10 @@ struct DemoRoomView: View {
             // What the room has to say, in its clue bar.
             notice: notice
         )
+        // -demoPicture (PictureLab, debug only): a made-up picture on the board.
+        .environment(
+            \.roomPictures,
+            room.pictures.map { RoomPictures(pictures: $0, prefs: typingPrefs ?? fallbackTypingPrefs) })
         // Everyone round the board, and the colours nobody here has, with no server to ask.
         .environment(\.aroundRoom, room.around)
         // -demoParty (RoomStandIn, debug only): a stand-in room with a TV for the remote.
@@ -570,6 +579,8 @@ struct RealRoomView: View {
                     // (design/solve/FLARE.md F3, F5), and what is posted here.
                     notice: room.notice
                 )
+                // The maker's pictures on the board, and this person's Plain grid.
+                .environment(\.roomPictures, RoomPictures(pictures: room.pictures, prefs: room.prefs))
                 .environment(\.aroundRoom, aroundRoom)
                 .environment(\.crewFinish, ready ? finish?(room.crewRoom, room.puzzleTitle) : nil)
                 .environment(\.crewInvite, room.crewInvite)

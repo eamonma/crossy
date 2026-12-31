@@ -15,6 +15,8 @@ public enum BoardTier: String, Sendable, Equatable {
 
 public enum BoardLayer: String, CaseIterable, Sendable, Equatable {
     case blackSquare, plainSquare, lines, frame
+    /// A maker's picture, with the veil and the rims that keep what is written on it readable (Pictures/).
+    case picture
     case letter, pencilLetter, number, circle, shading
     case ownSquare, ownWord, ownOutline, pencilUnderline
     case rebusRing, rebusLens
@@ -35,7 +37,7 @@ public enum BoardLayer: String, CaseIterable, Sendable, Equatable {
 
     public var tier: BoardTier {
         switch self {
-        case .blackSquare, .plainSquare, .lines, .frame, .letter, .pencilLetter, .number, .circle,
+        case .blackSquare, .plainSquare, .picture, .lines, .frame, .letter, .pencilLetter, .number, .circle,
             .shading, .ownSquare, .ownWord, .ownOutline, .pencilUnderline, .rebusRing, .rebusLens,
             .wrongMark, .checkReveal, .conflictFlash, .friendRing, .crosstopher, .wordLoupe:
             return .never

@@ -942,6 +942,9 @@ final class ArrivalModel {
     /// The account's plan (PROTOCOL.md section 12f). It asks for nothing until `/me` names Slop, and nothing for a
     /// guest.
     let plan: PlanModel
+    /// The pictures of puzzles this account's rooms have shown, on this device until it signs out.
+    let pictures = PictureShelf()
+    func forgetPictures() { Task { [pictures] in await pictures.forget() } }
     /// nil in the fixture composition: cards open the loopback room, not RealRoom.
     let liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?
     let authConfigured: Bool

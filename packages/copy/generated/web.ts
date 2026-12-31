@@ -9553,7 +9553,7 @@ export const solve = {
   },
   /**
    * Plain grid
-   * Note: Name of a switch in the panel your own square opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone.
+   * Note: Name of a switch, on the website in the panel your own square opens and on iPhone in the sheet the time opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone.
    */
   plainGrid: "Plain grid",
   keys: {

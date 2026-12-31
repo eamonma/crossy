@@ -120,9 +120,8 @@ public struct Clues: Sendable, Equatable, Codable {
 
 /// The only puzzle type on any client-facing payload (REST §12). No solution field,
 /// transitively (INV-6). Twin of `ClientPuzzle` (= `PuzzleBase`). `shadedCircles` is
-/// genuinely optional-and-absent (the TS field is `?`; ingestion omits it when empty),
-/// so synthesized Codable's decodeIfPresent/encodeIfPresent is exactly right and the
-/// conformance stays synthesized.
+/// genuinely optional-and-absent (the TS field is `?`; ingestion omits it when empty).
+/// Decoding is written out for `art` alone, whose layers are read one by one.
 public struct ClientPuzzle: Sendable, Equatable, Codable {
     public let rows: Int
     public let cols: Int
@@ -133,6 +132,8 @@ public struct ClientPuzzle: Sendable, Equatable, Codable {
     /// Shaded-circle cells, a render variant of circles (DESIGN.md §7). Absent when none.
     public let shadedCircles: [Int]?
     public let clues: Clues
+    /// The maker's pictures on the board, the first drawn lowest (PuzzleArt.swift). Absent when none.
+    public let art: [ArtLayer]?
 
     public init(
         rows: Int,
@@ -140,7 +141,8 @@ public struct ClientPuzzle: Sendable, Equatable, Codable {
         blocks: [Int],
         circles: [Int],
         shadedCircles: [Int]? = nil,
-        clues: Clues
+        clues: Clues,
+        art: [ArtLayer]? = nil
     ) {
         self.rows = rows
         self.cols = cols
@@ -148,5 +150,18 @@ public struct ClientPuzzle: Sendable, Equatable, Codable {
         self.circles = circles
         self.shadedCircles = shadedCircles
         self.clues = clues
+        self.art = art
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        rows = try container.decode(Int.self, forKey: .rows)
+        cols = try container.decode(Int.self, forKey: .cols)
+        blocks = try container.decode([Int].self, forKey: .blocks)
+        circles = try container.decode([Int].self, forKey: .circles)
+        shadedCircles = try container.decodeIfPresent([Int].self, forKey: .shadedCircles)
+        clues = try container.decode(Clues.self, forKey: .clues)
+        let layers = try container.decodeIfPresent(DrawableArt.self, forKey: .art)?.layers ?? []
+        art = layers.isEmpty ? nil : layers
     }
 }

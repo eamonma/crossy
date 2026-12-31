@@ -51,6 +51,12 @@
 /* Spoken label of the board. cols is its width in squares, rows its height. */
 "solve.grid.name" = "%1$lld by %2$lld crossword grid";
 
+/* Spoken after the board's name, never visible, when the puzzle has a picture on its board and no words for it. Where the maker wrote some, those are spoken in place of this. */
+"solve.grid.picture" = "There is a picture on the board. Its maker did not describe it.";
+
+/* Name of a switch, on the website in the panel your own square opens and on iPhone in the sheet the time opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone. */
+"solve.plainGrid" = "Plain grid";
+
 /* Spoken label of the key that clears the square and steps back. It shows a backspace arrow. */
 "solve.keys.delete" = "Delete";
 

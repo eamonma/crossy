@@ -42,14 +42,14 @@ a clue slot that never changes size.
 Each rule is a pass/fail test. Rules marked (unit) are unit tests over the layout
 function (`SolveLayoutTests`); the rest are judged on device and in screenshots.
 
-| #   | Rule                                         | Test                                                                                                                                                                                                                    |
-| --- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L1  | **Hands know the keys.**                     | (unit) The bottom letter row's centre is within 10 pt of the system keyboard's on every device class.                                                                                                                   |
-| L2  | **Clue length moves nothing.**               | (unit) The clue slot's frame, the board's frame, every key's frame and the reaction key's frame are functions of screen size, safe area and text size only. The layout function takes no clue.                          |
-| L3  | **The room moves, the instrument does not.** | With no input, nothing on screen moves by itself except people (cursors, letters, pucks, stickers) and the clock.                                                                                                       |
-| L4  | **Chrome never covers its subject.**         | (unit) At rest no chrome frame intersects the board's frame.                                                                                                                                                            |
-| L5  | **Slack rises.**                             | (unit) Gaps between board, clue slot and deck are constants of 12 pt or less. Leftover height goes above the board, or into side margins when the board is height-bound.                                                |
-| L6  | **Truth by construction.**                   | (unit) One pure function of (screen, safe area, text size) produces every band. The bands tile the screen height, and L1, L4 and L5 hold for 375x667 (no bottom inset), 390x844, 402x874, 393x852, 430x932 and 440x956. |
+| #   | Rule                                         | Test                                                                                                                                                                                                                                                                  |
+| --- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | **Hands know the keys.**                     | (unit) The bottom letter row's centre is within 10 pt of the system keyboard's on every device class.                                                                                                                                                                 |
+| L2  | **Clue length moves nothing.**               | (unit) The clue slot's frame, the board's frame, every key's frame and the reaction key's frame are functions of screen size, safe area and text size only. The layout function takes no clue.                                                                        |
+| L3  | **The room moves, the instrument does not.** | With no input, nothing on screen moves by itself except people (cursors, letters, pucks, stickers) and the clock.                                                                                                                                                     |
+| L4  | **Chrome never covers its subject.**         | (unit) At rest no chrome frame intersects the board's frame. A zoomed board is drawn on under the clue slot to the deck's top, never under a key; its window still ends at the band's floor, so what the slot covers is what a pan has put out of the window (below). |
+| L5  | **Slack rises.**                             | (unit) Gaps between board, clue slot and deck are constants of 12 pt or less. Leftover height goes above the board, or into side margins when the board is height-bound.                                                                                              |
+| L6  | **Truth by construction.**                   | (unit) One pure function of (screen, safe area, text size) produces every band. The bands tile the screen height, and L1, L4 and L5 hold for 375x667 (no bottom inset), 390x844, 402x874, 393x852, 430x932 and 440x956.                                               |
 
 ## The layout function
 
@@ -94,6 +94,34 @@ inset, centred board. On 390x844 the deck drops 6 pt, on 402x874 3 pt.
 
 A board whose whole-board fit would put cells under the legibility floor (15 pt) fills
 the whole band and pans inside it, as today. The zoom model is out of scope here.
+
+### The board past its window
+
+The owner, 2026-12-30, on a phone: "zooming in, we used to have the grid appear under the
+clue bar (but this seems to have disappeared". The board's drawing runs from the screen's top
+edge to the deck's top (`boardDrawing`). Its window does not change with that: where a fitting
+board rests, how far a pan goes, which square the camera brings in and which square a finger
+may press are all measured against the band, and the rest of the drawing counts as covered
+(`gridOcclusion`). A touch on the slot is the slot's, and beside it or in the gap above the keys a
+touch does nothing. A finished board is drawn to the band's floor, since its story has the space
+below.
+
+At the foot (`BoardFoot`), both in the canvas's own colour, so that they show only where the
+board is behind them: a veil the shape of the slot, 0.9 or 0.97 with a picture on the board, under its glass, which keeps the
+clue's ink at 7:1 or better over anything (solid under Reduce Transparency), and a fade that
+begins beside the slot's lower half and is all but done at its foot, so that no key looks to have
+cut a square and no letter leaves its feet in the gap. Stickers and Crosstopher's wake are on squares and end where the drawing ends. The
+rebus lens, a held square's menu and an ask float: the lens keeps to the window.
+
+**A picture past the grid** (PROTOCOL.md section 12, "A picture on the board"; `BoardLimits`).
+Where the whole picture fits the window at a cost to the squares of a twentieth or less, the board
+opens fitted to the picture. Where it costs more, the board opens fitted to the grid, a pinch goes
+on out until all of the picture is in the window, and only then steps the board back to its people.
+A pan reaches the picture's edges, except on the board as it opened, where a drag is still the
+swipe to another word. Below the legibility floor a tap chooses no square and brings the board back
+in under the finger. When the picture goes (Plain grid, a finish, one that never came), a board at
+rest glides to where it would have opened and one that somebody has moved goes only as far as it
+must. A board with no picture past its grid keeps every number it had.
 
 ### Budgets
 
@@ -351,7 +379,8 @@ All superseded by the 2026-12-05 ruling, and amended in place where they are rec
 - **The full-bleed board** (owner ruling 2026-07-10, `apps/ios/DESIGN.md` section 2).
   The board no longer runs to the deck's top with the clue bar floating over it; it has
   its own band. A panned board may still draw under the toolbar until the zoom model
-  lands.
+  lands. Brought back in part 2026-12-30: a zoomed board is drawn under the clue slot again,
+  with its window unchanged ("The board past its window", above).
 - **The clue-bar keep-clear rescue** (`apps/ios/DESIGN.md` section 2, PR #199): no
   chrome covers the board, so nothing needs rescuing.
 - **The breathing clue bar** (owner ruling 2026-07-10, the ClueFitLab verdict;

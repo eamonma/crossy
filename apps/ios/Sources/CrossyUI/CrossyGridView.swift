@@ -101,6 +101,15 @@ public struct CrossyGridView: View {
     /// Stepping back from the board to everyone round it (Around/). Nil where there is no room to.
     private var around: AroundBoard?
     private var isBare = false
+    /// The maker's pictures, and what is said of them (Pictures/). Nil for the plain grid.
+    private var art: BoardArt?
+    private var artWords: String?
+    @State private var rims = LetterRims()
+    /// How far the pictures pass the grid, which the camera may go to (BoardLimits).
+    private var reach = BoardReach.none
+    /// The reach the camera is held to: the board's own, or while it goes from one to another both.
+    @State private var heldReach = BoardReach.none
+    @State private var landingReach: BoardReach?
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -228,17 +237,24 @@ public struct CrossyGridView: View {
         return view
     }
 
+    /// The same board with its puzzle's pictures on it, what is said of them, drawn or not, and how far they pass
+    /// the grid.
+    func pictured(_ art: BoardArt?, words: String?, reach: BoardReach = .none) -> CrossyGridView {
+        var view = self
+        view.art = art
+        view.artWords = words
+        view.reach = reach
+        // The board's first camera is the picture's already.
+        view._heldReach = State(initialValue: reach)
+        return view
+    }
+
     public var body: some View {
         GeometryReader { proxy in
             let viewport = proxy.size
             let quiet = reduceMotion || simulatesReduceMotion
-            let camera = (self.camera
-                ?? GridCamera.initial(
-                    viewport: viewport, rows: puzzle.rows, cols: puzzle.cols,
-                    occlusion: occlusion))
-                .clamped(
-                    viewport: viewport, rows: puzzle.rows, cols: puzzle.cols,
-                    occlusion: occlusion)
+            let limits = limits(viewport, heldReach)
+            let camera = limits.clamped(self.camera ?? limits.opening)
             // Everything on the board is drawn and pressed through this one: the camera, or on its way back
             // from it (AroundMotion). Fingers on the camera move the camera.
             let picture = around?.model.picture(camera, puzzle)
@@ -256,6 +272,12 @@ public struct CrossyGridView: View {
             // An open rebus entry previews in its square (design/solve/REBUS.md R7).
             let frame: GridFrame =
                 rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored
+            // A finished board has colours of its own, and a bare one may turn out to be finished.
+            let art =
+                isBare || store.status == .completed
+                ? nil
+                : self.art?.with(rims, frame: frame, ground: ground)
+                    .drawnIn(to: puzzle, depth: picture?.motion.depth ?? 1)
             // Teammates' photos, read from the cache here in body so @Observable redraws
             // the board when a load lands (the Canvas closure runs outside tracking). A url
             // still loading or failed is absent, and its puck draws the initial.
@@ -325,7 +347,7 @@ public struct CrossyGridView: View {
                     Self.draw(
                         frame: frame, camera: camera, ground: ground, light: nil, flashes: flashes,
                         mosaic: nil, wash: nil, now: renderedAt, markStyle: markStyle, photos: photos,
-                        flare: flare, duck: duck, ownForward: ownForward, salience: standing(renderedAt),
+                        flare: flare, duck: duck, ownForward: ownForward, salience: standing(renderedAt), art: art,
                         context: &context, viewport: size)
                 }
             }
@@ -351,9 +373,14 @@ public struct CrossyGridView: View {
                         flashes: flashes, mosaic: mosaic, wash: wash, now: now,
                         markStyle: markStyle, photos: photos,
                         flare: flare, duck: duck, ownForward: ownForward,
-                        salience: standing(now), context: &context, viewport: size)
+                        salience: standing(now), art: art, context: &context, viewport: size)
                 }
             }
+            // What the picture shows, said once: the name below goes to every part of the board that can be
+            // heard, a sticker and the held square's menu among them, and this to the squares alone.
+            .accessibilityElement()
+            .accessibilityValue(Text(verbatim: artWords ?? ""))
+            .accessibilityHidden(artWords == nil)
             // Fetch each teammate's photo once; the cache dedupes and remembers misses.
             .task(id: photoUrls) {
                 for url in photoUrls { avatarCache?.load(url) }
@@ -371,28 +398,39 @@ public struct CrossyGridView: View {
             // the web overlay paints above its SVG). Its own view, so sticker
             // mutations re-evaluate only its body, never this one; hit-inert, so
             // the grid keeps every touch.
+            // Both are on squares, so they end where the drawing does: a zoomed board has squares
+            // past its foot, and theirs would stand on the keys.
             .overlay {
-                if let reactions {
-                    stickerLayer(
-                        reactions, camera: drawn, standing: standing, moving: salienceMoving
-                    )
-                    .opacity(picture?.motion.opacity ?? 1)
+                ZStack {
+                    if let reactions {
+                        stickerLayer(
+                            reactions, camera: drawn, standing: standing, moving: salienceMoving
+                        )
+                        .opacity(picture?.motion.opacity ?? 1)
+                    }
+                    if let wake = finishWake?.shown, let startedAt = finishWake?.startedAt {
+                        // layer: crosstopher
+                        FinishWakeLayer(
+                            wake: wake, startedAt: startedAt, cols: puzzle.cols, camera: drawn,
+                            ground: ground)
+                    }
                 }
-                if let wake = finishWake?.shown, let startedAt = finishWake?.startedAt {
-                    // layer: crosstopher
-                    FinishWakeLayer(
-                        wake: wake, startedAt: startedAt, cols: puzzle.cols, camera: drawn,
-                        ground: ground)
-                }
+                .frame(width: viewport.width, height: viewport.height)
+                .clipped()
+                .allowsHitTesting(false)
             }
             // A held square's menu, the system's (design/solve/ASKING.md A1), under the board's own
             // gestures. Off where nobody can be asked, and away from the board.
-            .overlay { holdView(camera: camera, isOn: picture == nil, lift: lift) }
+            .overlay {
+                holdView(camera: camera, isOn: picture == nil && canPress(camera), lift: lift)
+                    .padding(.bottom, occlusion.bottom)
+            }
+            .contentShape(BoardTouches(below: occlusion.bottom))
             .gesture(
                 SpatialTapGesture().onEnded { value in
                     // The lift of the finger that opened a menu is no tap.
                     guard !menuIsUp else { return }
-                    tapped(value.location, camera: drawn, picture: picture)
+                    tapped(value.location, camera: drawn, picture: picture, limits: limits)
                 }
             )
             // Pinch and pan are ONE gesture, so a two-finger pinch solves scale
@@ -415,13 +453,13 @@ public struct CrossyGridView: View {
                     .onChanged { value in
                         // The held finger is on its way to an item of the menu.
                         guard !menuIsUp else { return }
-                        if let magnify = value.first, takesPinch(magnify.magnification, camera: camera, viewport: viewport) {
+                        if let magnify = value.first, takesPinch(magnify.magnification, camera: camera, limits: limits) {
                             around?.model.pinch(magnify.magnification)
                             return
                         }
                         // Away from the board one finger moves nothing.
                         if picture != nil { return }
-                        followTask?.cancel()
+                        stopFollowing()
                         let base = dragBase ?? camera
                         dragBase = base
                         if let magnify = value.first {
@@ -437,17 +475,11 @@ public struct CrossyGridView: View {
                                 ?? value.second?.startLocation ?? magnify.startLocation
                             pinchStartCentroid = start
                             let centroid = value.second?.location ?? start
-                            self.camera = base.pinched(
-                                by: magnify.magnification,
-                                startCentroid: start, centroid: centroid,
-                                viewport: viewport, rows: puzzle.rows, cols: puzzle.cols,
-                                occlusion: occlusion)
+                            self.camera = limits.pinched(
+                                base, by: magnify.magnification, from: start, to: centroid)
                         } else if let drag = value.second {
                             // One finger, no scale: a plain pan.
-                            self.camera = base.panned(
-                                by: drag.translation,
-                                viewport: viewport, rows: puzzle.rows, cols: puzzle.cols,
-                                occlusion: occlusion)
+                            self.camera = limits.panned(base, by: drag.translation)
                         }
                     }
                     .onEnded { value in
@@ -486,18 +518,33 @@ public struct CrossyGridView: View {
                 around?.model.release()
             }
             .onChange(of: viewport) { _, size in
-                self.camera = self.camera?.clamped(
-                    viewport: size, rows: puzzle.rows, cols: puzzle.cols,
-                    occlusion: occlusion)
+                self.camera = self.camera.map { self.limits(size, heldReach).clamped($0) }
             }
             // The standing insets change only with real layout (rotation, a
             // terminal reshape): re-clamp in place, exactly like a viewport
             // change, and never while a gesture owns the camera.
             .onChange(of: occlusion) { _, next in
                 guard dragBase == nil else { return }
-                self.camera = self.camera?.clamped(
-                    viewport: viewport, rows: puzzle.rows, cols: puzzle.cols,
-                    occlusion: next)
+                self.camera = self.camera.map {
+                    BoardLimits(
+                        viewport: viewport, rows: puzzle.rows, cols: puzzle.cols, occlusion: next, reach: heldReach
+                    ).clamped($0)
+                }
+            }
+            // Plain grid, a finish, or a picture that did not come: the camera goes to where the
+            // new limits have it, and is held to neither on the way.
+            .onChange(of: reach) { _, next in
+                stopFollowing()
+                let target = limits.landing(camera, in: self.limits(viewport, next))
+                guard next != heldReach else { return }
+                guard dragBase == nil, target != camera else {
+                    heldReach = next
+                    if self.camera != nil { self.camera = target }
+                    return
+                }
+                heldReach = heldReach.union(next)
+                landingReach = next
+                followCamera(from: camera, to: target)
             }
             // Camera follow (I2c): a jump to a new clue (a clue-browser tap, a Tab
             // past the viewport edge) pans the minimal distance that frames the
@@ -509,12 +556,11 @@ public struct CrossyGridView: View {
             // camera unchallenged.
             .onChange(of: selection) { _, next in
                 guard let next, dragBase == nil,
-                    let target = camera.following(
+                    let target = limits.following(
+                        camera,
                         word: puzzle.wordCells(
                             through: next.cell, isAcross: next.isAcross),
-                        cursor: next.cell, viewport: viewport,
-                        rows: puzzle.rows, cols: puzzle.cols,
-                        occlusion: occlusion, keepClear: keepClear)
+                        cursor: next.cell, keepClear: keepClear)
                 else { return }
                 followCamera(from: camera, to: target)
             }
@@ -526,10 +572,8 @@ public struct CrossyGridView: View {
             // the walk and the pan rides the growth.
             .onChange(of: keepClear) { _, _ in
                 guard let selection, dragBase == nil,
-                    let target = camera.following(
-                        cell: selection.cell, viewport: viewport,
-                        rows: puzzle.rows, cols: puzzle.cols,
-                        occlusion: occlusion, keepClear: keepClear)
+                    let target = limits.following(
+                        camera, word: [selection.cell], cursor: selection.cell, keepClear: keepClear)
                 else { return }
                 followCamera(from: camera, to: target)
             }
@@ -556,7 +600,7 @@ public struct CrossyGridView: View {
                 Color.clear
                     .overlay {
                         holdView(
-                            camera: camera, isOn: picture == nil, lift: lift,
+                            camera: camera, isOn: picture == nil && canPress(camera), lift: lift,
                             leading: rightToLeft ? viewport.width - Self.popGutterWidth : 0)
                     }
                     .frame(width: Self.popGutterWidth)
@@ -565,9 +609,10 @@ public struct CrossyGridView: View {
                     .gesture(
                         SpatialTapGesture().onEnded { value in
                             guard !menuIsUp else { return }
-                            tapped(value.location, camera: drawn, picture: picture)
+                            tapped(value.location, camera: drawn, picture: picture, limits: limits)
                         }
                     )
+                    .padding(.bottom, occlusion.bottom)
             }
             // The rebus lens (design/solve/REBUS.md R6): above every touch surface of the
             // board, so a tap on it keeps the entry (R18) and never reaches the grid.
@@ -618,9 +663,14 @@ public struct CrossyGridView: View {
 
     /// A tap: on the board at its own size a square; away from it whoever is under the finger, and
     /// anywhere else the way back. The squares are too small there to aim at, so none is chosen.
-    private func tapped(_ point: CGPoint, camera: GridCamera, picture: AroundPicture?) {
+    private func tapped(_ point: CGPoint, camera: GridCamera, picture: AroundPicture?, limits: BoardLimits) {
         if let around, let picture, around.model.isOpen {
             around.press(point, in: picture)
+            return
+        }
+        // Out where all of a picture shows, the squares may be too small to choose one.
+        if picture == nil, let back = limits.comingIn(from: camera, at: point) {
+            followCamera(from: camera, to: back)
             return
         }
         guard let cell = camera.cell(at: point, rows: puzzle.rows, cols: puzzle.cols),
@@ -630,21 +680,21 @@ public struct CrossyGridView: View {
     }
 
     /// Whether this pinch is the stepping back's, asked once, as it begins to go one way.
-    private func takesPinch(_ magnification: CGFloat, camera: GridCamera, viewport: CGSize) -> Bool {
+    private func takesPinch(_ magnification: CGFloat, camera: GridCamera, limits: BoardLimits) -> Bool {
         if let pinchOwner { return pinchOwner == .around }
         guard magnification != 1 else { return false }
         guard let around, let back = around.model.back else {
             pinchOwner = .camera
             return false
         }
-        let whole = GridCamera.minScale(
-            viewport: viewport, rows: puzzle.rows, cols: puzzle.cols, occlusion: occlusion)
-        let isTaken = around.model.takesPinch(
-            smaller: magnification < 1, fromWholeBoard: camera.scale <= whole * 1.005)
+        // With all of a picture in the window the board can be as small already as it is stepped back.
+        let isLarger = limits.reach == .none || around.model.isShown || camera.ratio(to: back, cols: puzzle.cols) < 0.95
+        let isTaken = isLarger && around.model.takesPinch(
+            smaller: magnification < 1, fromWholeBoard: camera.scale <= limits.minScale * 1.005)
         pinchOwner = isTaken ? .around : .camera
         guard isTaken else { return false }
         dragBase = nil
-        followTask?.cancel()
+        stopFollowing()
         around.model.hold(ratio: camera.ratio(to: back, cols: puzzle.cols))
         return true
     }
@@ -708,6 +758,7 @@ public struct CrossyGridView: View {
         followTask?.cancel()
         if reduceMotion {
             camera = target
+            landed()
             return
         }
         followTask = Task { @MainActor in
@@ -720,18 +771,40 @@ public struct CrossyGridView: View {
                     let fraction = ChromeSettleCurve.fraction(
                         at: Date.now.timeIntervalSince(began))
                     camera = start.interpolated(to: target, fraction: fraction)
-                    if fraction >= 1 { return }
+                    if fraction >= 1 { return landed() }
                 }
             #else
                 while !Task.isCancelled {
                     let fraction = ChromeSettleCurve.fraction(
                         at: Date.now.timeIntervalSince(began))
                     camera = start.interpolated(to: target, fraction: fraction)
-                    if fraction >= 1 { return }
+                    if fraction >= 1 { return landed() }
                     try? await Task.sleep(for: .milliseconds(8))
                 }
             #endif
         }
+    }
+
+    /// Somebody takes the camera, wherever it had got to.
+    private func stopFollowing() {
+        followTask?.cancel()
+        landed()
+    }
+
+    /// The camera is where its new limits have it, and is held to them from here.
+    private func landed() {
+        guard let landingReach else { return }
+        heldReach = landingReach
+        self.landingReach = nil
+    }
+
+    private func limits(_ viewport: CGSize, _ reach: BoardReach) -> BoardLimits {
+        BoardLimits(viewport: viewport, rows: puzzle.rows, cols: puzzle.cols, occlusion: occlusion, reach: reach)
+    }
+
+    /// Whether a square is large enough to choose under a finger.
+    private func canPress(_ camera: GridCamera) -> Bool {
+        camera.scale >= GridCamera.legibilityFloorScale - 0.0001
     }
 
     @MainActor
@@ -799,7 +872,7 @@ extension CrossyGridView {
         flashes: FlashBook, mosaic: MosaicWash?, wash: CheckWash?, now: TimeInterval,
         markStyle: BoardMarkStyle, photos: [String: Image],
         flare: FlareBoard?, duck: BoardDuck, ownForward: Set<Int>, salience: SalienceFrame?,
-        context: inout GraphicsContext, viewport: CGSize
+        art: BoardArt? = nil, context: inout GraphicsContext, viewport: CGSize
     ) {
         let puzzle = frame.puzzle
         let board = ground.board
@@ -812,7 +885,11 @@ extension CrossyGridView {
         let dimming: (Int) -> Double =
             duck.current == nil
             ? { _ in 0 } : { duck.dimming(cell: $0, alsoForward: ownForward, at: now) }
-        drawFills(frame, visible, board, markStyle, wash, now, dimming, salience, &context)
+        if let art {
+            drawPictures(art, puzzle, visible.rows, board, letters: light?.others ?? 1, &context)
+        }
+        drawFills(
+            frame, visible, board, markStyle, wash, now, dimming, salience, overPictures: art != nil, &context)
         // One person's squares, while their place round the board is pressed.
         if let lit = light?.lit, let coat = light?.coat, coat > 0 {
             for cell in lit.cells where !puzzle.blocks.contains(cell) {
@@ -831,9 +908,15 @@ extension CrossyGridView {
         // The called word's wash (FLARE.md F8): a coat like the others, under the lattice and
         // every glyph.
         if let flare {
-            drawFlareWash(flare, visible, frame.puzzle, ground, now, &context)
+            drawFlareWash(flare, visible, frame, ground, now, overPictures: art != nil, &context)
         }
-        drawLines(puzzle, visible, board, &context)
+        if let art {
+            // layer: lines
+            context.stroke(
+                art.squares.lines, with: .color(Color(rgb: board.gridLine)), lineWidth: GridModule.hairline)
+        } else {
+            drawLines(puzzle, visible, board, &context)
+        }
         // Rims (outlined style only) sit over the lattice they replace and under every
         // glyph and puck. Friends' rims step back with the board (F9); yours stand.
         drawRims(
@@ -876,6 +959,37 @@ extension CrossyGridView {
             lineWidth: GridModule.frameStroke)
     }
 
+    /// The bare squares, the maker's pictures over them, and over the open ones their own colour: a veil only as
+    /// strong as a letter needs (PictureVeil), and a rim round what is written (PictureRims). A square with
+    /// anything of its own on it is painted over all of this, solid.
+    private nonisolated static func drawPictures(
+        _ art: BoardArt, _ puzzle: GridPuzzle, _ rows: Range<Int>, _ board: BoardTokens, letters: Double,
+        _ context: inout GraphicsContext
+    ) {
+        let paper = Color(rgb: board.cell)
+        let size = GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols)
+        // layer: blackSquare
+        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(rgb: board.block)))
+        // layer: plainSquare
+        context.fill(art.squares.open, with: .color(paper))
+        var inner = context
+        if let shown = art.shown { inner.clip(to: Path(shown)) }
+        for picture in art.pictures {
+            // layer: picture
+            inner.draw(picture.image, in: picture.frame)
+        }
+        if art.veil > 0 {
+            // layer: picture
+            context.fill(art.squares.open, with: .color(paper.opacity(art.veil)))
+        }
+        // layer: picture
+        context.stroke(art.squares.numbers, with: .color(paper), style: PictureRims.numbers)
+        for row in art.letters.indices where rows.contains(row) {
+            // layer: picture
+            context.stroke(art.letters[row], with: .color(paper.opacity(letters)), style: PictureRims.letters)
+        }
+    }
+
     /// Background precedence per cell (root DESIGN.md §10, resolved by CellFill):
     /// a base coat, then the highlight level's tint over it, at the style's alphas. A
     /// friend's square takes a faint coat of their color under the tint style and keeps
@@ -884,7 +998,7 @@ extension CrossyGridView {
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
         _ board: BoardTokens, _ style: BoardMarkStyle, _ wash: CheckWash?,
         _ now: TimeInterval, _ dimming: (Int) -> Double, _ salience: SalienceFrame?,
-        _ context: inout GraphicsContext
+        overPictures: Bool, _ context: inout GraphicsContext
     ) {
         // A linked entry comes forward while the board makes room for it (SALIENCE.md Y7).
         let linkedAlpha = SaliencePaint.linkedAlpha(style, level: salience?.level ?? 0)
@@ -893,6 +1007,8 @@ extension CrossyGridView {
                 let cell = row * frame.puzzle.cols + col
                 let rect = GridModule.cellRect(cell, cols: frame.puzzle.cols)
                 let fill = frame.fill(cell)
+                // A square with nothing of its own lets the picture under it through.
+                if overPictures, fill == .block || fill == .base { continue }
                 // The duck fades a square's coat back toward its plain paper (F9).
                 let dim = dimming(cell)
                 func coat(_ alpha: Double) -> Double { BoardDuck.ducked(alpha, by: dim) }
@@ -1144,19 +1260,26 @@ extension CrossyGridView {
     /// the word, fading with the marks.
     private nonisolated static func drawFlareWash(
         _ flare: FlareBoard, _ visible: (rows: Range<Int>, cols: Range<Int>),
-        _ puzzle: GridPuzzle, _ ground: GridGround, _ now: TimeInterval,
+        _ frame: GridFrame, _ ground: GridGround, _ now: TimeInterval, overPictures: Bool,
         _ context: inout GraphicsContext
     ) {
         let opacity = flare.opacity(at: now)
         guard opacity > 0 else { return }
+        let puzzle = frame.puzzle
         let color = Color(rgb: ground.rosterColor(flare.marks.washColor))
             .opacity(FlarePaint.washAlpha * opacity)
         for cell in flare.marks.wash {
             guard visible.rows.contains(cell / puzzle.cols),
                 visible.cols.contains(cell % puzzle.cols)
             else { continue }
+            let square = Path(GridModule.cellRect(cell, cols: puzzle.cols))
+            // So thin a coat is read over paper, never over a picture.
+            if overPictures, frame.fill(cell) == .base {
+                // layer: plainSquare
+                context.fill(square, with: .color(Color(rgb: ground.board.cell).opacity(opacity)))
+            }
             // layer: calledWord
-            context.fill(Path(GridModule.cellRect(cell, cols: puzzle.cols)), with: .color(color))
+            context.fill(square, with: .color(color))
         }
     }
 

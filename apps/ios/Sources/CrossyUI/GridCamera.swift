@@ -250,9 +250,11 @@ public struct GridCamera: Equatable, Sendable {
     ) -> GridCamera? {
         guard cell >= 0, cell < rows * cols else { return nil }
         let rect = GridModule.cellRect(cell, cols: cols)
-        return followed(
-            span: rect, cursor: rect, viewport: viewport, rows: rows, cols: cols,
-            margin: margin, occlusion: occlusion, keepClear: keepClear)
+        let target = followed(
+            span: rect, cursor: rect, viewport: viewport, margin: CGSize(width: margin, height: margin),
+            occlusion: occlusion, keepClear: keepClear)
+            .clamped(viewport: viewport, rows: rows, cols: cols, occlusion: occlusion)
+        return target == self ? nil : target
     }
 
     /// The minimal pan that brings the whole current WORD into the unobstructed
@@ -275,6 +277,21 @@ public struct GridCamera: Equatable, Sendable {
         occlusion: GridOcclusion = .none,
         keepClear: GridOcclusion? = nil
     ) -> GridCamera? {
+        followed(
+            word: word, cursor: cursor, viewport: viewport, rows: rows, cols: cols,
+            margin: CGSize(width: margin, height: margin), occlusion: occlusion, keepClear: keepClear
+        ).flatMap { raw in
+            let target = raw.clamped(viewport: viewport, rows: rows, cols: cols, occlusion: occlusion)
+            return target == self ? nil : target
+        }
+    }
+
+    /// The same pan before the board's edges hold it, for a board whose edges are elsewhere (BoardLimits). Nil for a
+    /// cursor off the board.
+    func followed(
+        word: some Sequence<Int>, cursor: Int, viewport: CGSize, rows: Int, cols: Int,
+        margin: CGSize, occlusion: GridOcclusion, keepClear: GridOcclusion?
+    ) -> GridCamera? {
         guard cursor >= 0, cursor < rows * cols else { return nil }
         let count = rows * cols
         // A word is a contiguous run, so its bounding rect spans its lowest and
@@ -289,8 +306,7 @@ public struct GridCamera: Equatable, Sendable {
             .union(GridModule.cellRect(hi, cols: cols))
         return followed(
             span: span, cursor: GridModule.cellRect(cursor, cols: cols),
-            viewport: viewport, rows: rows, cols: cols,
-            margin: margin, occlusion: occlusion, keepClear: keepClear)
+            viewport: viewport, margin: margin, occlusion: occlusion, keepClear: keepClear)
     }
 
     /// Shared follow solver: pan so `span` (a whole word) enters the window with
@@ -298,32 +314,30 @@ public struct GridCamera: Equatable, Sendable {
     /// is too wide for the window. The two rects coincide for the cell follow.
     /// `keepClear` is the live cover the cursor must escape (the larger cover per
     /// edge, so a keep-clear lagging the standing inset can never open a window the
-    /// bars still cover); the final clamp rides the standing `occlusion`, so clue
-    /// growth can only rescue the cursor, never shove a pinned board (the
+    /// bars still cover); the callers' final clamp rides the standing `occlusion`, so
+    /// clue growth can only rescue the cursor, never shove a pinned board (the
     /// full-bleed ruling).
     private func followed(
-        span: CGRect, cursor: CGRect, viewport: CGSize, rows: Int, cols: Int,
-        margin: CGFloat, occlusion: GridOcclusion, keepClear: GridOcclusion?
-    ) -> GridCamera? {
+        span: CGRect, cursor: CGRect, viewport: CGSize,
+        margin: CGSize, occlusion: GridOcclusion, keepClear: GridOcclusion?
+    ) -> GridCamera {
         let live = keepClear ?? occlusion
         let clear = GridOcclusion(
             top: max(live.top, occlusion.top), bottom: max(live.bottom, occlusion.bottom))
-        let target = GridCamera(
+        return GridCamera(
             scale: scale,
             offset: CGPoint(
                 x: Self.followedAxis(
                     offset.x,
                     spanMin: span.minX * scale, spanMax: span.maxX * scale,
                     cellMin: cursor.minX * scale, cellMax: cursor.maxX * scale,
-                    viewport: viewport.width, margin: margin),
+                    viewport: viewport.width, margin: margin.width),
                 y: Self.followedAxis(
                     offset.y,
                     spanMin: span.minY * scale, spanMax: span.maxY * scale,
                     cellMin: cursor.minY * scale, cellMax: cursor.maxY * scale,
-                    viewport: viewport.height, margin: margin,
+                    viewport: viewport.height, margin: margin.height,
                     insetMin: clear.top, insetMax: clear.bottom)))
-            .clamped(viewport: viewport, rows: rows, cols: cols, occlusion: occlusion)
-        return target == self ? nil : target
     }
 
     /// Straight-line interpolation toward another camera, fraction clamped: the

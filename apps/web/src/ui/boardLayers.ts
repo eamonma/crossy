@@ -18,6 +18,8 @@ const ground = (role: CellRole) => `.cell-ground[fill="var(--cell-${role})"]`;
 export const BOARD_LAYERS = {
   blackSquare: { tier: "never", at: ground("block") },
   plainSquare: { tier: "never", at: ground("default") },
+  // The maker's pictures, with the bare squares under them and the veil over them (art/BoardArt.tsx).
+  picture: { tier: "never", at: "[data-art-under] > *" },
   lines: { tier: "never", at: null },
   frame: { tier: "never", at: ".board-frame" },
   letter: { tier: "never", at: ".cell-letter:not([fill*=pencil])" },

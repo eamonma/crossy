@@ -190,6 +190,24 @@ final class NavigationSettingsStoreTests: XCTestCase {
         XCTAssertFalse(NavigationSettingsStore(defaults: defaults).makesRoom)
     }
 
+    // MARK: - Plain grid (PROTOCOL.md section 12, "A picture on the board")
+
+    /// Off for an unset device, kept on this device, and heard by an open room.
+    func test_plainGrid_defaultsOff_persistsOn_andPublishes_PROTOCOL12() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        XCTAssertFalse(store.plainGrid)
+        let heard = Heard()
+        withObservationTracking {
+            _ = store.plainGrid
+        } onChange: {
+            heard.value = true
+        }
+        store.plainGrid = true
+        XCTAssertTrue(heard.value)
+        XCTAssertEqual(defaults.object(forKey: "board.plainGrid") as? Bool, true)
+        XCTAssertTrue(NavigationSettingsStore(defaults: defaults).plainGrid)
+    }
+
     // MARK: - Outline cursors and words (design/settings/UX.md, Solving: Board; 17.3)
 
     /// Off on an unset device: the board's default is the tint (owner ruling 2026-12-05).
