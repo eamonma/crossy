@@ -40,6 +40,7 @@ import {
   tableMesh,
 } from "./mesh";
 import type { Mesh } from "./mesh";
+import type { MonthLight } from "./rings";
 import { chairPose } from "./seats";
 import * as S from "./shaders";
 import { GROUND as LOW, ICE } from "./hockey/geometry";
@@ -54,6 +55,9 @@ const KINDS = 40;
 const BOARD = 768;
 /** The ground is this far under the glaze. */
 const GROUND = -THICK + 0.001;
+
+/** At rest. */
+const ALL_LIT: MonthLight = { others: 1, more: 0, even: 0, ground: 1 };
 
 /** The light, as numbers. Colours are squared: how much, and not how bright they look. */
 export interface Light {
@@ -77,6 +81,8 @@ export interface SlabNow {
   readonly alone: number;
   readonly only: number;
   readonly ringed: boolean;
+  /** How much it is lit for being of the month that has the light, 0 to 1. */
+  readonly ofMonth: number;
   /** How much of it is there, while it comes or goes; all of it otherwise. */
   readonly fade?: number;
   /** Light through it, and where it is brightest. */
@@ -96,6 +102,8 @@ export interface FigureNow {
   readonly lean: number;
   readonly squash: number;
   readonly here: number;
+  /** How much of the light there is it has. */
+  readonly lit: number;
   /** How far toward the reader it is told to be, for what is before it and behind it. Half its width by itself. */
   readonly near?: number;
   /** Drawn after the crystal, so that it is not seen through that. */
@@ -147,6 +155,8 @@ export interface Scene {
   } | null;
   /** How much darker the floor is, behind a slab in the hand. */
   readonly dim: number;
+  /** While one month has the light, how much of it everything has. */
+  readonly month: MonthLight | null;
   /** What there is of air hockey (hockey/). */
   readonly rink: RinkNow | null;
 }
@@ -522,14 +532,18 @@ export class Painter {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   /** The ground, for a program that paints it. */
-  private groundFor(at: Program["at"], { eye, light, dim, gem }: Scene): void {
+  private groundFor(
+    at: Program["at"],
+    { eye, light, dim, gem, month }: Scene,
+  ): void {
     const { gl } = this;
     const look = this.look!;
     gl.uniform2f(at["uSee"]!, eye.w, eye.h);
     const mid = eye.see([0, 0, 0]);
     gl.uniform2f(at["uMid"]!, mid.x, mid.y);
     gl.uniform1f(at["uReach"]!, Math.max(eye.w, eye.h) * 0.66);
-    const behind = 1 - dim * 0.35;
+    // Colours are squared where they are lit.
+    const behind = (1 - dim * 0.35) * Math.sqrt(month?.ground ?? 1);
     const [own, far] = clayOf(look).ground;
     gl.uniform3fv(at["uGround"]!, floats(times(own, behind)));
     gl.uniform3fv(at["uFar"]!, floats(times(far, behind)));
@@ -620,7 +634,8 @@ export class Painter {
     gl.uniform4fv(at["uLamp"] ?? null, floats(light.lamp));
     gl.uniform3fv(at["uLampCol"] ?? null, floats(light.lampCol));
     gl.uniform1f(at["uDark"] ?? null, this.look!.dark ? 1 : 0);
-    gl.uniform1f(at["uDim"] ?? null, scene.dim);
+    const ground = scene.month?.ground ?? 1;
+    gl.uniform1f(at["uDim"] ?? null, 1 - (1 - scene.dim) * ground);
     gl.uniform1f(at["uEven"] ?? null, scene.rink?.evened ?? 0);
     gl.uniform1f(at["uIced"] ?? null, scene.rink?.iced ?? 0);
     const high = table.at[2] + table.k * 0.54;
@@ -664,6 +679,7 @@ export class Painter {
       to[i + 14] = tile?.cols ?? 1;
       to[i + 15] = tile?.rows ?? 1;
       to[i + 16] = tile?.order.length ?? 0;
+      to[i + 17] = s.ofMonth;
       to[i + 18] = s.only;
       to[i + 19] = s.lay === undefined ? 1 : 0;
       to[i + 20] = glow?.[0] ?? 0;
@@ -693,6 +709,8 @@ export class Painter {
     gl.uniformMatrix4fv(at["uView"]!, false, view);
     this.lightFor(at, scene, !lit);
     gl.uniform1f(at["uShine"]!, scene.light.shine);
+    const { others, more, even, ground } = scene.month ?? ALL_LIT;
+    gl.uniform4f(at["uMonth"]!, others / ground, more / ground, even, ground);
     gl.uniform3fv(at["uPeople"]!, look.people.flat());
     const { paper, block, bare } = clayOf(look);
     for (const [name, colour] of [
@@ -762,6 +780,7 @@ export class Painter {
       eye,
       picture: null,
       dim: 0,
+      month: null,
       light: {
         ...light,
         sun: unit([-0.4, 0.5, 0.9]),
@@ -1131,7 +1150,7 @@ export class Painter {
       const d = Math.hypot(...to) / light.lamp[3];
       const k = (1 / (1 + 5.5 * d * d)) * clamp((2.1 - d) / 1.6, 0, 1);
       const tint = add(plain, light.lampCol, k * 0.95).map((v) =>
-        Math.sqrt(clamp(v, 0, 1.12) * (1 - dim)),
+        Math.sqrt(clamp(v, 0, 1.12) * (1 - dim) * f.lit),
       );
       gl.uniform3fv(at["uTint"]!, tint);
       const [lx, ly] = [dot(to, eye.x), dot(to, eye.y)];

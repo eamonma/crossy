@@ -90,6 +90,10 @@ export function sayNight(
     : [sayDay(tile.completedAt), count, C.newest({ title: puzzleName(tile) })];
 }
 
+/** One month's puzzles, "October. 12 puzzles", or every month there is. */
+export const sayMonth = (name: string | null, count: number): string =>
+  name === null ? C.everyMonth : `${name}. ${C.shown({ count })}`;
+
 /** Everything about it in one breath, for whoever hears it: all that its back says, and its title. */
 export const sayAll = (
   tile: CrewTile,

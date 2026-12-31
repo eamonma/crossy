@@ -18,6 +18,9 @@ export interface Told {
   found: number;
   kept: (Written | null)[];
   ended: { score: Score; kind: string | null }[];
+  /** The months that had the light, null for none, and how often one was seen for the first time. */
+  months: (number | null)[];
+  monthsSeen: number;
 }
 
 export function makeFloor({
@@ -30,11 +33,16 @@ export function makeFloor({
   animals = 4,
   full = true,
   read = null as Read | null,
+  /** Nobody has seen a month here. */
+  isNew = false,
 } = {}) {
   let now = 1000;
   vi.spyOn(performance, "now").mockImplementation(() => now);
   vi.spyOn(document, "hasFocus").mockReturnValue(true);
-  const told: Told = { seen: null, found: 0, kept: [], ended: [] };
+  const told: Told = {
+    ...{ seen: null, found: 0, kept: [], ended: [] },
+    ...{ months: [], monthsSeen: 0 },
+  };
   const host = document.createElement("div");
   const plate = document.createElement("div");
   plate.append(document.createElement("div"));
@@ -47,13 +55,15 @@ export function makeFloor({
       ...{ look: none, near: none, sound: none, pressing: none },
       ...{ playing: none, open: none, rim: none, lost: none },
       back: () => ({}) as never,
+      month: (month) => void told.months.push(month),
+      monthSeen: () => void (told.monthsSeen += 1),
       hockey: (seen) => (told.seen = seen),
       found: () => void (told.found += 1),
       stopped: () => read,
       keep: (stopped) => void told.kept.push(stopped),
       ended: (score, kind) => void told.ended.push({ score, kind }),
     },
-    { sound: false, still, full, teaches: false },
+    { sound: false, still, full, teaches: false, isNew },
   );
   // Steps are the test's.
   Object.assign(stage, { wake: () => stage["world"].wake() });

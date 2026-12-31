@@ -162,7 +162,7 @@
 /* Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. */
 "crews.laid.goBack" = "Go back to an earlier puzzle";
 
-/* For a screen reader. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down goes to the next or the last, and only that month's puzzles are lit. */
+/* A value for a screen reader on iOS, and the label of a slider on the web. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down, or an arrow key, goes to the next or the last, and only that month's puzzles are lit. */
 "crews.laid.month" = "Month in the light";
 
 /* The value of crews.laid.month while all the puzzles are lit. */
