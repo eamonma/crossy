@@ -351,7 +351,7 @@ describe("DELETE /crews/{id}/games/{gameId}", () => {
     expect(over.status).toBe(429);
   });
 
-  it("gives up its place and nobody else's, and added again it is laid anew and counted where it was", async () => {
+  it("lets those solved after it close up, and added again it lies and is counted where it was", async () => {
     const [maya, theo] = await h.people("Maya", "Theo");
     const { crewId } = await h.crew(maya!, theo!);
     for (let i = 0; i < 3; i += 1) await started(maya!, crewId, [theo!]);
@@ -364,11 +364,14 @@ describe("DELETE /crews/{id}/games/{gameId}", () => {
     // Counted again, with none left out: an app takes a number for the puzzle's place in the order solved.
     expect(without.tiles.map((t) => t.number)).toEqual([3, 2, 1]);
     expect(without.stones?.map((s) => s.number)).toEqual([1, 2, 3]);
-    const lies = ({ tiles }: CrewTiles) =>
-      new Map(tiles.map((t) => [t.gameId, [t.at, t.stone]]));
-    const was = lies(before);
-    was.delete(second!.gameId);
-    expect(lies(without)).toEqual(was);
+    // All of one size, so each of those after it has the place of the one before.
+    const spots = ({ stones }: CrewTiles) => stones!.map(({ x, y }) => [x, y]);
+    expect(spots(without)).toEqual(spots(before).slice(0, 3));
+    expect(without.stones!.map((s) => s.gameId)).toEqual(
+      before
+        .stones!.map((s) => s.gameId)
+        .filter((gameId) => gameId !== second!.gameId),
+    );
     for (const stone of without.stones!)
       expect(
         without.tiles.find((t) => t.number === stone.number)?.stone,
@@ -387,11 +390,7 @@ describe("DELETE /crews/{id}/games/{gameId}", () => {
       number: 2,
       people: second!.people,
     });
-    const now = lies(again);
-    now.delete(second!.gameId);
-    expect(now).toEqual(was);
-    const places = again.stones!.map(({ x, y }) => `${x},${y}`);
-    expect(new Set(places).size).toBe(4);
+    expect(again.stones).toEqual(before.stones);
   });
 
   it("pages of a crew that took puzzles out miss none and send none twice", async () => {

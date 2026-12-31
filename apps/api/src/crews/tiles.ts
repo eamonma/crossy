@@ -4,12 +4,13 @@
 // page reads fifty rows, and a crew that opens its page for the first time with a year behind it waits
 // once.
 //
-// A place is kept twice: as one square of a grid, for apps from before stones, and as a stone of the
-// puzzle's own size. One laid before there were stones is given its own the next time anyone asks.
+// The stones are always what `layAsSolved` gives for the crew's solved puzzles. So one solved before others that
+// joins late has each of those laid again after it, and one taken out lets the later ones close up. The stored
+// number is a puzzle's place in the order solved when its stone was last laid: from the first in that order whose
+// number is not its place, or that has no stone, everything is laid again. That is also what puts right a
+// floor an older server laid.
 //
-// The stored number is the order laid, with a gap where a puzzle was taken out of the crew. What is sent
-// counts the puzzles in the order they were solved, from 1 with none left out: every app, the ones already
-// installed too, takes the highest for the last one solved.
+// A place is kept a second time, as one square of a grid, for apps from before stones. That one never moves.
 //
 // The rarest title of each room comes from its stored picks (archive/picks.ts), which are chosen once too.
 //
@@ -18,13 +19,13 @@
 import {
   assignRoomSlots,
   inOrderSolved,
-  layStones,
+  layAsSolved,
   nextPlace,
   paintingFor,
   paintingOf,
   withLead,
 } from "@crossy/protocol";
-import type { CrewTile, CrewTiles, Stone, TilePlace } from "@crossy/protocol";
+import type { CrewTile, CrewTiles, TilePlace } from "@crossy/protocol";
 import { firstPlaced } from "../archive/painting";
 import { rarestTitles } from "../archive/picks";
 import type { AppDeps } from "../context";
@@ -33,9 +34,9 @@ import {
   addTiles,
   chairsIn,
   lockCrew,
+  moveTiles,
   placesLaid,
   seatsOf,
-  setStones,
   tilesOf,
   unlaidOf,
 } from "./repository";
@@ -58,9 +59,8 @@ export async function crewTiles(
   const chairs = await chairsIn(deps.db, crewId);
   if (!chairs.some((c) => c.userId === viewer && c.joinedAt !== null))
     return null;
-  const places = inOrderSolved(await layWhatIsNew(deps.db, crewId));
-  /** Each puzzle's number as it is sent. */
-  const sent = new Map(places.map((one, i) => [one.gameId, i + 1]));
+  const places = await laidByNow(deps.db, crewId);
+  const laid = new Map(places.map((one) => [one.gameId, one]));
   // The page is these numbers, the last first. Past the last there is nothing to leave out.
   const to = Math.min(Math.max(before ?? Infinity, 1) - 1, places.length);
   const from = Math.max(to - TILES_A_PAGE, 0);
@@ -72,7 +72,9 @@ export async function crewTiles(
       viewer,
       places.slice(from, to).map((one) => one.gameId),
     )),
-  ].sort((a, b) => sent.get(b.face.gameId)! - sent.get(a.face.gameId)!);
+  ].sort(
+    (a, b) => laid.get(b.face.gameId)!.number - laid.get(a.face.gameId)!.number,
+  );
   const crew = chairs.map((chair) => chair.userId);
   const titles = await rarestTitles(
     deps.db,
@@ -85,60 +87,86 @@ export async function crewTiles(
         tile.painting,
         titles.get(tile.face.gameId) ?? null,
       );
+      // As `places` has it, and not as the tile is by now: the stones may have been laid again since.
+      const { number, stone } = laid.get(tile.face.gameId)!;
       return {
         ...tile.face,
         ...solveOf(chairs, tile),
         ...paintingFor(painting, crew),
-        number: sent.get(tile.face.gameId)!,
+        number,
         at: tile.at,
-        stone: tile.stone,
+        stone,
         completedAt: tile.completedAt,
         open: tile.open,
         lead,
       };
     }),
     places: places.map(placeOf),
-    stones: places.map((one, i) => ({ number: i + 1, ...stoneOf(one) })),
+    stones: places.map(({ number, gameId, stone, size }) => ({
+      number,
+      gameId,
+      ...stone,
+      ...size,
+    })),
     nextBefore: from > 0 ? from + 1 : null,
   };
 }
 
 const placeOf = ({ x, y }: TilePlace): TilePlace => ({ x, y });
-/** A laid puzzle as a stone. Every one has its own once `layWhatIsNew` has run. */
-const stoneOf = ({ stone, size }: Laid): Stone => ({ ...stone!, ...size });
+/** A puzzle whose stone is where it should be, under the number it is sent with. */
+type Lies = Laid & { readonly stone: TilePlace };
+
+/** As much of a floor as is right, in the order solved: the first is number 1, and each has a stone. */
+function rightOf(laid: readonly Laid[]): readonly Lies[] {
+  const right: Lies[] = [];
+  for (const one of inOrderSolved(laid)) {
+    const { stone } = one;
+    if (stone === null || one.number !== right.length + 1) break;
+    right.push({ ...one, stone });
+  }
+  return right;
+}
 
 /**
- * Lay what has been solved since anyone last asked, and give a stone to what was laid before there were any.
- * The logs are read before the crew is held. Everything that is laid is answered, in the order laid.
+ * Everything the crew has solved, laid, in the order solved. What was solved since anyone last asked is laid now,
+ * and what lies wrong is laid again. The logs are read before the crew is held, and the stones worked out: a long
+ * floor takes a while, and nobody else should wait for that. Under the lock only what differs is worked out again.
  */
-async function layWhatIsNew(db: Db, crewId: string): Promise<readonly Laid[]> {
+async function laidByNow(db: Db, crewId: string): Promise<readonly Lies[]> {
   const [waiting, before] = await Promise.all([
     unlaidOf(db, crewId),
     placesLaid(db, crewId),
   ]);
-  if (waiting.length === 0 && before.every((one) => one.stone !== null))
-    return before;
+  const right = rightOf(before);
+  if (waiting.length === 0 && right.length === before.length) return right;
   const placed = await placedIn(db, waiting);
+  const ahead = layAsSolved(crewId, [...before, ...waiting], right);
   return db.transaction(async (tx) => {
     if ((await lockCrew(tx, crewId)) === null) return [];
     // Somebody else may have done some of this while the logs were read.
-    const there = await placesLaid(tx, crewId);
-    const laid: TilePlace[] = there.map(placeOf);
-    let last = there.at(-1)?.number ?? 0;
-    const bare = there.filter((one) => one.stone === null);
+    const there = new Map(
+      (await placesLaid(tx, crewId)).map((one) => [one.gameId, one]),
+    );
     const rooms = (await unlaidOf(tx, crewId)).filter((room) =>
       placed.has(room.gameId),
     );
-    // The old ones first and in their own order, as they would have been laid.
-    const stones = layStones(
-      crewId,
-      there.filter((one) => one.stone !== null).map(stoneOf),
-      [...bare, ...rooms].map((one) => one.size),
+    const floor = layAsSolved(crewId, [...there.values(), ...rooms], ahead).map(
+      (one, i) => ({ ...one, number: i + 1 }),
     );
-    await setStones(
+    await moveTiles(
       tx,
-      bare.map(({ gameId }, i) => ({ gameId, ...placeOf(stones[i]!) })),
+      floor.filter(({ gameId, number, stone }) => {
+        const was = there.get(gameId);
+        return (
+          was !== undefined &&
+          (was.number !== number ||
+            was.stone?.x !== stone.x ||
+            was.stone.y !== stone.y)
+        );
+      }),
     );
+    const lies = new Map(floor.map((one) => [one.gameId, one]));
+    const places: TilePlace[] = [...there.values()].map(placeOf);
     const tiles: NewTile[] = [];
     // Colours are read with the crew held: a change of colour holds it too, so one that was let through as
     // the puzzle was being solved is written by now, and none comes after (games/colours.ts).
@@ -146,15 +174,16 @@ async function layWhatIsNew(db: Db, crewId: string): Promise<readonly Laid[]> {
       tx,
       rooms.map((room) => room.gameId),
     );
-    for (const [i, room] of rooms.entries()) {
+    for (const room of rooms) {
       const { gameId, size } = room;
-      const at = nextPlace(crewId, laid);
-      laid.push(at);
+      const at = nextPlace(crewId, places);
+      places.push(at);
+      const { number, stone } = lies.get(gameId)!;
       tiles.push({
         gameId,
-        number: (last += 1),
+        number,
         ...at,
-        stone: placeOf(stones[bare.length + i]!),
+        stone,
         painting: paintingOf(size.cols * size.rows, placed.get(gameId)!, {
           // Someone whose account is gone has no seat left, and is remembered where the crew's colours
           // were given.
@@ -166,7 +195,7 @@ async function layWhatIsNew(db: Db, crewId: string): Promise<readonly Laid[]> {
       });
     }
     await addTiles(tx, crewId, tiles);
-    return placesLaid(tx, crewId);
+    return rightOf(await placesLaid(tx, crewId));
   });
 }
 

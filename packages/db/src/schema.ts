@@ -1318,10 +1318,10 @@ export const crewWaits = pgTable(
 /**
  * `crew_tiles` (writer: API). A crew's solved puzzles where they lie round its table, and each as colours
  * (PROTOCOL.md section 12d, "Puzzles laid out"). A finished game does not change, so a row is written
- * once, the first time anyone in the crew asks after the puzzle is solved, and never changed: `number`, `x`
- * and `y`, and `stoneX` and `stoneY`, are where the puzzle lies for as long as it is the crew's: taking it
- * out deletes the row and leaves a gap in the numbers. A row from before stones has none,
- * and is given its own once.
+ * once, the first time anyone in the crew asks after the puzzle is solved, all but where its stone lies:
+ * `number` is the puzzle's place in the order solved when `stoneX` and `stoneY` were last laid. When an older
+ * one joins, or one is taken out, which deletes its row, those solved after it are laid and numbered again
+ * the next time anyone asks. `x` and `y` are its place for apps from before stones, and stay as they are.
  *
  * `people` is `[{ userId, slot }]`, those who first placed a square with the colour each wore in that room;
  * `squares` is an index into it for each square, row by row, or null; `placed` is the squares in the order

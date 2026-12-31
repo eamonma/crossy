@@ -16,7 +16,7 @@ import crossy.ui.crews.CrewsPort
 
 @Stable
 class CrewFloorModel(val crewId: String, private val port: CrewsPort) {
-    /** Every puzzle's place, in the order they were laid. Null until it is known, and from a server with none. */
+    /** Every puzzle's place, in the order they were solved. Null until it is known, and from a server with none. */
     var stones by mutableStateOf<List<CrewStone>?>(null)
         private set
 
@@ -58,7 +58,7 @@ class CrewFloorModel(val crewId: String, private val port: CrewsPort) {
         }
     }
 
-    /** The other pages, the last laid first, until every puzzle has its colours or one does not come. */
+    /** The other pages, the last solved first, until every puzzle has its colours or one does not come. */
     suspend fun fill() {
         if (isFilling) return
         isFilling = true
@@ -93,7 +93,7 @@ class CrewFloorModel(val crewId: String, private val port: CrewsPort) {
         return Page.Came(page)
     }
 
-    /** The last laid of those with no colours yet. */
+    /** The last solved of those with no colours yet. */
     private val missing: Int? get() = stones?.lastOrNull { it.number !in tiles && it.number !in unread }?.number
 
     private fun take(page: CrewTiles, stones: List<CrewStone>, before: Int?) {
@@ -108,13 +108,19 @@ class CrewFloorModel(val crewId: String, private val port: CrewsPort) {
         for (stone in sorted) if (stone.number in read && stone.number !in known) unread += stone.number
     }
 
-    /** A puzzle taken out of the crew has each one after it counted one lower, so a number says nothing by itself: what
-     *  was read under one still holds while its stone lies where it did (PROTOCOL.md section 12d). */
+    /** A puzzle that joins the crew late, or is taken out, has each one solved after it counted and laid again. So what
+     *  was read under a number still holds while its stone lies where it did and is the same puzzle's. From a server
+     *  that does not say whose it is, the place alone tells (PROTOCOL.md section 12d). */
     private fun forget(next: List<CrewStone>) {
         val was = stones.orEmpty().associateBy { it.number }
         val now = next.associateBy { it.number }
-        fun holds(number: Int) = now[number] != null && now[number] == was[number]
-        if (!tiles.keys.all(::holds)) tiles = tiles.filterKeys(::holds)
-        unread.retainAll(::holds)
+        fun holds(number: Int, game: String?): Boolean {
+            val stone = now[number] ?: return false
+            return stone.copy(gameId = null) == was[number]?.copy(gameId = null) &&
+                (stone.gameId == null || game == null || stone.gameId == game)
+        }
+        val held = tiles.filter { (number, tile) -> holds(number, tile.face.gameId) }
+        if (held.size < tiles.size) tiles = held
+        unread.retainAll { holds(it, was[it]?.gameId) }
     }
 }

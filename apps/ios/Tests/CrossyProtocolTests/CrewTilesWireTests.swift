@@ -25,7 +25,10 @@ final class CrewTilesWireTests: XCTestCase {
         let page = try read(try fixture())
         XCTAssertEqual(
             page.stones,
-            [CrewStone(number: 1, x: -7, y: 12, cols: 15, rows: 15), CrewStone(number: 12, x: 12, y: -8, cols: 3, rows: 3)])
+            [
+                CrewStone(number: 1, gameId: "g-1", x: -7, y: 12, cols: 15, rows: 15),
+                CrewStone(number: 12, gameId: "g-12", x: 12, y: -8, cols: 3, rows: 3),
+            ])
         XCTAssertEqual(page.nextBefore, 12)
         let tile = try XCTUnwrap(page.tiles.first)
         XCTAssertEqual(tile.number, 12)
@@ -51,6 +54,12 @@ final class CrewTilesWireTests: XCTestCase {
         all["stones"] = [Any]()
         XCTAssertEqual(try read(all).stones, [])
         XCTAssertNil(try read(tile: ["stone": nil]).tiles.first?.stone)
+    }
+
+    func test_aStoneFromAServerThatDoesNotSayWhichPuzzleItIs_stillReads_PROTOCOL12d() throws {
+        var all = try fixture()
+        all["stones"] = [["number": 1, "x": -7, "y": 12, "cols": 15, "rows": 15]]
+        XCTAssertEqual(try read(all).stones, [CrewStone(number: 1, gameId: nil, x: -7, y: 12, cols: 15, rows: 15)])
     }
 
     func test_aTileFromBeforeTitlesHasNoLead_andAKindNobodyKnowsStillReads_PROTOCOL12d() throws {

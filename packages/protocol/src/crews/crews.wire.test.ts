@@ -260,8 +260,8 @@ const TILES = {
     { x: -1, y: 1 },
   ],
   stones: [
-    { number: 1, x: -7, y: 12, cols: 15, rows: 15 },
-    { number: 2, x: -1, y: -13, cols: 2, rows: 1 },
+    { number: 1, gameId: "g1", x: -7, y: 12, cols: 15, rows: 15 },
+    { number: 2, gameId: "g2", x: -1, y: -13, cols: 2, rows: 1 },
   ],
   nextBefore: 2,
 };
@@ -406,6 +406,14 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
       stones: null,
     });
     expect(readCrewTiles({ ...TILES, stones: [] })?.stones).toEqual([]);
+  });
+
+  it("reads a stone from a server that does not say which puzzle it is", () => {
+    const [first, second] = TILES.stones;
+    const older = { ...first, gameId: undefined };
+    expect(
+      readCrewTiles({ ...TILES, stones: [older, second] })?.stones,
+    ).toEqual([{ ...first, gameId: null }, second]);
   });
 
   it("an invitation is an ordinary one where nothing is said of how full the board is, or nothing it knows", () => {
