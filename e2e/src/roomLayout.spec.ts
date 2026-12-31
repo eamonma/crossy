@@ -16,7 +16,7 @@ import type {
 } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { PINNED, settle } from "./settle";
+import { PINNED, frames, settle } from "./settle";
 import { beenBefore, live } from "./room";
 
 interface ShiftEntry {
@@ -252,12 +252,16 @@ interface Room {
   socket: Promise<WebSocketRoute>;
 }
 
-async function openRoom(options: BrowserContextOptions): Promise<Room> {
+async function openRoom(
+  options: BrowserContextOptions,
+  /** The room's titles, which it has none of. Their ceremony runs on the page's clock, so it runs. */
+  titled?: object,
+): Promise<Room> {
   const context = await browser.newContext({ ...PINNED, ...options });
   const page = await context.newPage();
   // The page's Date stands still at `now`, the instant the fixtures are stamped from.
   const now = Date.now();
-  await page.clock.setFixedTime(now);
+  if (titled === undefined) await page.clock.setFixedTime(now);
   // A slow phone network, cold: what arrives late (the bundle, the fonts) arrives late here too.
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.enable");
@@ -297,7 +301,7 @@ async function openRoom(options: BrowserContextOptions): Promise<Room> {
       return json(VIEW);
     }
     if (leaf === "/keystrokes") return json(KEYSTROKES);
-    if (leaf === "/picks") return json({ picks: [] });
+    if (leaf === "/picks") return json(titled ?? { picks: [] });
     return route.fulfill({
       status: 404,
       headers: CORS,
@@ -399,6 +403,11 @@ function expectStill(
       // A phone's clue panel is the band. Where Down stood, the finished room has its story, which
       // takes the margins too (endgame.spec.ts).
       if (part === "clues" && (phone || name === "completed")) continue;
+      // Held up over the keys, they are behind a button from the first frame.
+      if (part === "clues" && first.clues === null) {
+        expect(now.clues, `${label}: the clues in ${name}`).toBeNull();
+        continue;
+      }
       expect(now[part], `${label}: the ${part} in ${name}`).not.toBeNull();
       // A list's far edge is its clues' own matter: how many columns they take in a wide window.
       const held = (r: number[] | null) =>
@@ -458,11 +467,13 @@ for (const [label, options] of SIZES) {
 
 // On a wide touchscreen the keys take their room from the board (design/solve/FRAME.md W8), and the
 // loading page has to know it before anybody has said who is here. At the finish they go, and the board
-// has their room: that move is theirs, so it is not measured here.
-for (const [width, height] of [
+// stays where it was over them until it takes the finished room's own place, once: under the titles'
+// stage, where there is one, and else as the solve is first played.
+const TABLETS = [
   [1180, 820],
   [820, 1180],
-] as const)
+] as const;
+for (const [width, height] of TABLETS)
   test(`by touch at ${width} by ${height}, the board holds still from the loading shell to connected, over the keys' own room`, async () => {
     const room = await openRoom({
       viewport: { width, height },
@@ -481,3 +492,119 @@ for (const [width, height] of [
     );
     await room.page.context().close();
   });
+
+/** A title this build can say, for one person's own squares. */
+const TITLES = {
+  picks: [],
+  titles: {
+    reveal: [
+      {
+        kind: "sprinter",
+        userIds: [SELF],
+        atSeconds: 40,
+        cells: [0, 2, 4, 6],
+        name: { key: "sprinter.name", args: {} },
+        line: {
+          key: "sprinter.line",
+          args: {
+            count: { count: 4 },
+            amount: { numeral: 4 },
+            span: { duration: 8 },
+          },
+        },
+      },
+    ],
+  },
+};
+
+interface Seen {
+  board: string;
+  /** How much of the room the titles' stage hides. */
+  stage: number;
+  playing: boolean;
+}
+/** Every different board from here on, and what hid it as it came. */
+const watchBoard = (page: Page) =>
+  page.evaluate(() => {
+    const seen: Seen[] = [];
+    (window as unknown as { boards: Seen[] }).boards = seen;
+    const look = (): void => {
+      const box = document
+        .querySelector("[data-place=board]")!
+        .getBoundingClientRect();
+      const board = [box.x, box.y, box.width].map(Math.round).join(" ");
+      const stage = document.querySelector(".tr-stage");
+      if (seen.at(-1)?.board !== board)
+        seen.push({
+          board,
+          stage: stage === null ? 0 : Number(getComputedStyle(stage).opacity),
+          playing: document.querySelector("[data-replayed]") !== null,
+        });
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+const boards = async (page: Page): Promise<Seen[]> => {
+  await frames(page, 4);
+  return page.evaluate(() => (window as unknown as { boards: Seen[] }).boards);
+};
+const STILLS = process.env["TOUCH_SHOTS"];
+
+for (const [width, height] of TABLETS)
+  for (const titled of [false, true])
+    test(`a finish by touch at ${width} by ${height}, ${titled ? "with titles" : "with none"}: the board stands where the keys had it, and moves once, ${titled ? "behind their stage" : "as the solve is played"}`, async () => {
+      const room = await openRoom(
+        { viewport: { width, height }, isMobile: true, hasTouch: true },
+        titled ? TITLES : undefined,
+      );
+      const { page } = room;
+      const still = (name: string) =>
+        STILLS === undefined
+          ? Promise.resolve()
+          : page.screenshot({
+              path: `${STILLS}/finish-${width}x${height}-${titled ? "titles-" : ""}${name}.png`,
+            });
+      const { socket } = await toConnected(room, false);
+      const keys = page.locator('[aria-label="On-screen keyboard"]');
+      await expect(keys).toBeVisible();
+      await watchBoard(page);
+      await still("1-solving");
+      for (const message of finish(iso(room.now)))
+        socket.send(JSON.stringify(message));
+      const endgame = page.locator("[data-testid=endgame]");
+      await expect(endgame).toHaveAttribute("data-handover", "done");
+      await expect(keys).toHaveCount(0);
+      await still("2-finished");
+      if (titled) {
+        const stage = page.locator(".tr-stage");
+        await expect(stage).toBeVisible();
+        await expect(stage).toHaveCount(0, { timeout: 60_000 });
+        await expect(endgame).toHaveAttribute("data-bloom", "gone");
+      } else {
+        await atRest(page);
+        await settle(page);
+        expect(await boards(page)).toHaveLength(1);
+        await still("3-rest");
+        await page
+          .getByRole("button", { name: "Play the solve", exact: true })
+          .tap();
+        await expect(endgame).toHaveAttribute("data-replayed", "");
+      }
+      await still("4-after");
+      const seen = await boards(page);
+      expect(seen).toHaveLength(2);
+      if (titled) expect(seen[1]!.stage).toBe(1);
+      else expect(seen[1]!.playing).toBe(true);
+      // And where it is now is where a room opened finished has it.
+      const later = await openRoom({
+        viewport: { width, height },
+        isMobile: true,
+        hasTouch: true,
+      });
+      await toConnected(later, true);
+      await atRest(later.page);
+      await watchBoard(later.page);
+      expect((await boards(later.page))[0]!.board).toBe(seen[1]!.board);
+      await later.page.context().close();
+      await page.context().close();
+    });

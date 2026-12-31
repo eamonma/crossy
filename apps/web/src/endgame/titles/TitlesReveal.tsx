@@ -59,7 +59,8 @@ export interface TitlesRevealProps {
   readonly again?: boolean;
   /** Asked for from the Marquee: that one title's moment alone, its index into `titles`. */
   readonly only?: number | null | undefined;
-  /** The stage's curtain is all the way up over the room (the finish's clay under it may go). */
+  /** The stage's curtain is all the way up: over this room, whose clay may go under it, or on the TV,
+   * which is what everybody here is then looking at. */
   readonly onCover?: () => void;
 }
 
@@ -114,8 +115,7 @@ export function TitlesReveal(props: TitlesRevealProps) {
   }, [finished]);
 
   // Once the stage covers the room, the finish's clay under it has done its work.
-  const covered =
-    run !== null && scene?.role === "stage" && run.t >= coverAt(run.seq);
+  const covered = run !== null && run.t >= coverAt(run.seq);
   const cover = useRef(props.onCover);
   cover.current = props.onCover;
   useEffect(() => {

@@ -73,6 +73,7 @@ function variables(solved: Solved): CSSProperties {
 export function SolveFrame({
   shape,
   solving = false,
+  keys,
   className,
   children,
   ...rest
@@ -80,27 +81,36 @@ export function SolveFrame({
   shape: Shape;
   /** The puzzle is being solved here: the clues can be moved, and the board resized. */
   solving?: boolean;
+  /** The on-screen keys of a wide screen (desk.ts, W8): `standing` right under this frame, or `gone` at a
+   * finish, when the frame has their room and the board stays where it was over them. */
+  keys?: "standing" | "gone" | undefined;
   className?: string;
   children: ReactNode;
 } & Omit<React.ComponentProps<"div">, "children">) {
   const ref = useRef<HTMLDivElement>(null);
+  const keysRoom = useRef<HTMLDivElement>(null);
   const desk = useDesk();
-  const [room, setRoom] = useState<Pick<Ask, "width" | "height" | "em"> | null>(
-    null,
-  );
+  const [room, setRoom] = useState<Pick<
+    Ask,
+    "width" | "height" | "em" | "keys"
+  > | null>(null);
+  // Read again as the keys come or go, in the same frame, so nothing is drawn between the two.
   useLayoutEffect(() => {
     const el = ref.current;
     if (el === null || !desk) return;
     const read = (): void => {
+      const keysHeight = keysRoom.current?.offsetHeight ?? 0;
       const now = {
         width: el.clientWidth,
-        height: el.clientHeight,
+        height: el.clientHeight + (keys === "standing" ? keysHeight : 0),
+        keys: keysHeight,
         em: parseFloat(getComputedStyle(document.documentElement).fontSize),
       };
       setRoom((was) =>
         was !== null &&
         was.width === now.width &&
         was.height === now.height &&
+        was.keys === now.keys &&
         was.em === now.em
           ? was
           : now,
@@ -110,7 +120,7 @@ export function SolveFrame({
     const watch = new ResizeObserver(read);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [desk]);
+  }, [desk, keys]);
 
   const layouts = useLayouts();
   const hold = room === null ? "wide" : holdOf(room);
@@ -119,8 +129,8 @@ export function SolveFrame({
     () =>
       !desk || room === null || room.height === 0
         ? null
-        : { ...room, shape, place, board },
-    [desk, room, shape, place, board],
+        : { ...room, shape, place, board, freed: keys === "gone" },
+    [desk, room, shape, place, board, keys],
   );
   const state = useMemo<FrameState | null>(
     () => (ask === null ? null : { solved: solve(ask), hidden }),
@@ -154,7 +164,7 @@ export function SolveFrame({
       ref={ref}
       className={cn("solve-frame", className)}
       data-framed={state?.solved.place}
-      // The band and the reactions stand beside the board.
+      // The band and the reactions stand beside the board, or under it, and it has their height.
       data-short={
         state !== null && state.solved.band.y > state.solved.board.y - 1
           ? ""
@@ -166,6 +176,10 @@ export function SolveFrame({
           : { ...rest.style, ...variables(state.solved) }
       }
     >
+      {/* As tall as the keys, which nothing else says in points: it is the window's own safe area too. */}
+      {desk && keys !== undefined && (
+        <div ref={keysRoom} className="keys-room" aria-hidden />
+      )}
       <FrameContext.Provider value={state}>
         {children}
         {arranging &&

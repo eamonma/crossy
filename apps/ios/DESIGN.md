@@ -1296,6 +1296,34 @@ its table on the page is smaller, so that the picture still begins on the first 
   Three fingers tapped on the floor show how long its frames take. `FLOOR_STILLS=<folder> swift test --filter
   FloorStills` draws pictures of it on the Mac.
 
+### The Studio
+
+Making a crossword (`design/studio/PHONE.md`), laid out as the solving room is and made of its parts: the
+room's letter keys, its glass, its bands. `CrossyStudioUI` draws it; `StudioLayout`, `StudioCamera` and
+`StudioScene` in CrossyUI are its numbers.
+
+- **The way in is the system's button for a bar,** with the Studio's name, on the line of the title Puzzles and as
+  tall as the back button of the page it opens. Only an account that has the Studio sees it. There is no tab.
+- **Three things in the top bar:** back, the step, and undo, the same in every step. The step is a menu (owner,
+  2026-12-30, of the four in a row: "can the top bar just be a dropdown instead? feels non scalable here"). It
+  says where the maker is and what is left there, and opens to every step with what is left in each.
+- **The grid never changes size by itself.** Only a pinch does that. What covers the grid slides it. Enlarged,
+  it goes on up behind the glass of the bar, to the top of the screen.
+- **One card, in one place, in every step.** Its first line is words and its second is buttons. What is said
+  takes the words' place and never a button's, and leaves with the next press.
+- **Rows pass behind the card's glass** and are gone by its upper edge, so nothing shows between the card and
+  the grid. A step's main button stands on the ground at the foot, just over the home indicator.
+- **One filled button at a time:** Autofill, or what the card offers, or the button at the foot.
+- **A suggested black square is a smaller gray tile,** loose in its square, which grows to fill the square when
+  it becomes the maker's. At night it is a smaller black tile.
+- **Letters and squares move from where they are,** so a change can be made halfway through another. With Reduce
+  Motion they fade in place, and nothing waits for anything else.
+- **A finger that aims has a lens over it,** the text loupe's idea, until the squares are large enough to press.
+- Its grounds are Studio by day and Observatory by night, whatever theme a person chose for solving. The board's
+  gray, green and gold are told apart on those two alone.
+- **VoiceOver** has every square with its place, its letter and its entries, the step with what is left in it, and what
+  is said as it is said.
+
 ## 9. Decision log
 
 Format follows the root decision log. ID-1 through ID-5 were ruled by the owner on

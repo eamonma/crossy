@@ -143,7 +143,7 @@ export function puzzleView({
     })),
     left,
     /** The step to open on, when nobody has chosen one. */
-    firstStep: firstStep(left),
+    firstStep: firstStep(left, numbers),
     numbers,
     title: document.meta.title,
     byline: document.meta.byline,

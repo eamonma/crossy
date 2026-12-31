@@ -133,9 +133,12 @@ export function Editor({
   /** What the puzzle needs first, as it opens. */
   const [first] = useState(() => {
     const { document, view } = store.read();
-    return firstStep(stepsLeft(document, view, findingsOf(document, view)));
+    return firstStep(
+      stepsLeft(document, view, findingsOf(document, view)),
+      view.numbers,
+    );
   });
-  // A phone has the letter keys in front, unless theme entries are waiting for a grid.
+  // A phone has the letter keys in front, unless the puzzle begins with its theme entries.
   const [phoneTab, setPhoneTab] = useState<PhoneTab>(
     first === "theme" ? "themeEntries" : "keyboard",
   );

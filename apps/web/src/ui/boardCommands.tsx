@@ -11,7 +11,7 @@ import {
 import type { Clue } from "../domain/types";
 import { gameGroup } from "../commands/groups";
 import { shortcutLabelFor } from "../commands/hotkey";
-import { PLACES } from "../solveLayout/layout";
+import { placesOf } from "../solveLayout/layout";
 import type { Kept } from "../solveLayout/layoutStore";
 import type { Command, CommandFilter } from "../commands/types";
 import { clueWords, matchClue } from "./clueQuery";
@@ -48,6 +48,8 @@ export function layoutCommands(input: {
   mac: boolean;
   /** This window's choice, or null where there is none to make: a phone, a finished room. */
   kept: Kept | null;
+  /** The on-screen keys stand, so a side is all there is to choose. */
+  keys?: boolean;
   set: (part: Partial<Kept>) => void;
 }): Command[] {
   const { kept, set } = input;
@@ -68,7 +70,7 @@ export function layoutCommands(input: {
       ),
       shortcut: shortcutLabelFor("hideClues", input.mac),
     },
-    ...[null, ...PLACES]
+    ...[null, ...placesOf(input.keys === true)]
       .filter((place) => kept.hidden || place !== kept.place)
       .map((place) =>
         row(place ?? "auto", () => set({ place, hidden: false, board: null })),

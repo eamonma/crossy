@@ -366,6 +366,7 @@ export function Endgame(props: EndgameProps) {
                     plain={plain}
                     quietFinish={live && props.tvInRoom === true}
                     finish={finish}
+                    staged={titles.length > 0 && covered}
                     marquee={marquee}
                     next={revealing ? null : (props.next ?? null)}
                     personalities={revealing ? null : personalities}

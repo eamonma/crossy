@@ -5,7 +5,7 @@
 # Read from another surface: an entry's name is solve.clueName.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 surface: studioGrid
-platforms: [web]
+platforms: [web, ios]
 banned:
   slot: Say entry. A slot is a word inside autofill's code.
   cell: Say square.
@@ -14,10 +14,12 @@ messages:
   studioGrid.name:
     text: "{cols} by {rows} grid"
     args: { cols: number, rows: number }
+    platforms: [web]
     note: Spoken name of the grid being made. cols is its width in squares, rows its height.
 
   studioGrid.leave:
     text: Press F6 to leave the grid.
+    platforms: [web]
     note: Spoken after the grid's name when the keyboard comes into it. Tab moves between entries there, so F6 is the way to the panels.
 
   # A square's name is its parts joined by commas, "14, A, suggested". Each part starts in lower case
@@ -37,31 +39,39 @@ messages:
   studioGrid.square.trying:
     text: trying {letter}
     args: { letter: string }
+    platforms: [web]
     note: Spoken for an empty square while a word is being tried in its entry. letter is what the word would put there.
   studioGrid.square.error:
     text: error
+    platforms: [web]
     note: Spoken for a square in something that must be fixed. The Errors and warnings panel says what.
   studioGrid.square.unfinished:
     text: to finish
+    platforms: [web]
     note: Spoken in Review for a square that is empty, or that starts an entry with no clue. The Errors and warnings panel says what is left.
   studioGrid.square.warning:
     text: warning
+    platforms: [web]
     note: Spoken for a square with a warning. The Errors and warnings panel says what.
   studioGrid.square.lettersFit:
     text: "{count, plural, one {# letter fits} other {# letters fit}}"
     args: { count: number }
+    platforms: [web]
     note: Spoken for an empty square. count is how many different letters still fit there with its crossing entries.
   studioGrid.square.note:
     text: has a note
+    platforms: [web]
     note: Spoken for the first square of an entry the maker wrote a private note about.
   studioGrid.square.locked:
     text: locked
     note: Spoken for a square whose letter autofill and fixes leave alone.
   studioGrid.square.given:
     text: shown to solvers
+    platforms: [web]
     note: Spoken for a square whose letter solvers see from the start.
   studioGrid.square.themeEntry:
     text: theme entry
+    platforms: [web]
     note: Spoken for a square in an entry the puzzle is about.
   studioGrid.square.circled:
     text: circled
@@ -71,14 +81,17 @@ messages:
     note: Spoken for a square with a shaded background.
   studioGrid.square.changed:
     text: different now
+    platforms: [web]
     note: Spoken for a square of an older version of the puzzle that is not so in the puzzle now.
 
   # Announced as the cursor moves.
   studioGrid.entry:
     text: "{label}, {length} letters, {pattern}"
     args: { label: string, length: number, pattern: string }
+    platforms: [web]
     note: Announced when the cursor enters an entry. label is the entry's name, "14 Across" (solve.clueName); length is its squares, two or more; pattern is its letters with a ? for each blank, spaced out so it is read letter by letter. The entry's clue follows it when it has one.
   studioGrid.area:
     text: "{count, plural, one {# square selected} other {# squares selected}}"
     args: { count: number }
+    platforms: [web]
     note: Announced when the selected area changes. count is the squares in it, black squares included.

@@ -26,8 +26,10 @@ export interface SolveHandover {
   readonly grid: ReactNode;
   /** The solve's clue lists on a desk, which fade where they stand. */
   readonly clues: ReactNode;
-  /** The phone's keyboard, or null where the room shows none. */
+  /** The on-screen keys, or null where the room shows none. */
   readonly keyboard: ReactNode;
+  /** They stood under the frame of a wide screen, so the board was placed over them (FRAME.md W8). */
+  readonly keysStood?: boolean;
   /** Today's completion drawing (LiveApp's CompletedMosaic with the bloom), reporting when it
    * reaches its settle beat. The board draws it in place; it lifts once settled. `plain` draws it
    * in no one's colour: a quiet phone's live finish (ENDGAME.md ruling 52). */

@@ -2,7 +2,12 @@
 // puzzle is in. It is a count, and every count is true at once: a maker mending one crossing is in
 // Fill and Clues in the same minute. Review counts what stops the puzzle being published, by the
 // rows of its panel, so what Fill and Clues count entry by entry is a row or two there. Pure.
-import type { Problem, PuzzleView, StudioDocument } from "../contracts";
+import type {
+  Problem,
+  PuzzleNumbers,
+  PuzzleView,
+  StudioDocument,
+} from "../contracts";
 import { themeEntriesOf } from "../autofill/request";
 
 /** The steps of making a puzzle, in the order of the work. */
@@ -40,6 +45,12 @@ export function stepsLeft(
 /** In the order of the work. */
 const ORDER: readonly StepId[] = ["theme", "fill", "clues", "review"];
 
-/** The step a puzzle opens on when nobody has chosen one for it: the first with something left. */
-export const firstStep = (left: StepsLeft): StepId =>
-  ORDER.find((step) => (left[step] ?? 0) > 0) ?? "review";
+/** The step a puzzle opens on when nobody has chosen one for it: Theme until the grid has a letter, since a
+ * puzzle begins with its theme, and then the first with something left. */
+export const firstStep = (
+  left: StepsLeft,
+  { filledSquares }: Pick<PuzzleNumbers, "filledSquares">,
+): StepId =>
+  filledSquares === 0
+    ? "theme"
+    : (ORDER.find((step) => (left[step] ?? 0) > 0) ?? "review");

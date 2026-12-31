@@ -831,7 +831,7 @@ function LoadingGameShell({
   inShell: boolean;
   form: "solving" | "finished" | "board";
 }) {
-  const wideKeys = useOpensWithKeys();
+  const wideKeys = useOpensWithKeys() && form !== "finished";
   return (
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
@@ -847,6 +847,7 @@ function LoadingGameShell({
 
         <SolveFrame
           shape={LOADING_SHAPE}
+          keys={wideKeys ? "standing" : undefined}
           data-bare={form === "solving" ? undefined : ""}
         >
           {/* The live band itself in its loading form: the strip on a desk, the bar on a phone. */}
@@ -892,7 +893,7 @@ function LoadingGameShell({
         </SolveFrame>
         {/* On a wide touchscreen the keys take their room from the board, so they stand here from the
             first frame. A phone's board reads their height from the sheet (styles.css). */}
-        {wideKeys && form !== "finished" && (
+        {wideKeys && (
           <Keyboard
             onKey={() => {}}
             disabled
@@ -917,6 +918,7 @@ function LayoutCommands({ heading }: { heading: string }) {
         heading,
         mac: isMacPlatform(navigator.userAgent),
         kept: hold === null ? null : layouts[hold],
+        keys: (asked?.keys ?? 0) > 0,
         set: (part) => hold !== null && layoutStore.set(hold, part),
       })}
     />
@@ -1064,6 +1066,8 @@ export function LiveGame({
   );
   const isSpectator = role === "spectator";
   const wideKeys = useWideKeys();
+  /** The on-screen keys of a wide screen are this person's here, while there is something to type. */
+  const typesHere = wideKeys.shown && !isSpectator;
   const pencilShown = pencilOffered({
     status: store.status,
     spectator: isSpectator,
@@ -2035,6 +2039,7 @@ export function LiveGame({
     ? { value: panelTab, onChange: setPanelTab, content: analysisContentSheet }
     : undefined;
 
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
   const openSheetTo = (tab: PanelTab): void => {
     setPanelTab(tab);
     setSheetOpen(true);
@@ -2268,8 +2273,14 @@ export function LiveGame({
                       />
                     ),
                     keyboard: isSpectator ? null : (
-                      <Keyboard onKey={() => {}} disabled={false} />
+                      <Keyboard
+                        onKey={() => {}}
+                        disabled={false}
+                        rebus={{ open: false, onPress: () => {} }}
+                        wide={typesHere}
+                      />
                     ),
+                    keysStood: typesHere,
                     bloom: (onSettled, plain) => (
                       <CompletedMosaic
                         store={store}
@@ -2291,6 +2302,11 @@ export function LiveGame({
             <SolveFrame
               shape={shape}
               solving={!frozen && !bare}
+              keys={
+                typesHere && !keyboardRetired(store.status)
+                  ? "standing"
+                  : undefined
+              }
               data-bare={bare ? "" : undefined}
             >
               <div data-place="band">
@@ -2549,6 +2565,22 @@ export function LiveGame({
                 note={puzzle.note}
                 copyright={puzzle.copyright}
               />
+              <ClueSheet
+                open={sheetOpen}
+                onClose={closeSheet}
+                across={puzzle.acrossClues}
+                down={puzzle.downClues}
+                activeAcross={activeAcross}
+                activeDown={activeDown}
+                currentDirection={selection.direction}
+                filled={filled}
+                presence={presenceByClue}
+                referenced={referenced}
+                analysisTab={analysisTabSheet}
+                onJump={jumpToClue}
+                note={puzzle.note}
+                copyright={puzzle.copyright}
+              />
             </SolveFrame>
             {/* The on-screen keys stand under the frame, which has what they leave, so a wide screen's
                 board is as large as it may be over them (design/solve/FRAME.md W8). They go on a terminal
@@ -2590,26 +2622,6 @@ export function LiveGame({
         )}
       </div>
 
-      {!showEndgame && (
-        <ClueAsksProvider value={asks.clues}>
-          <ClueSheet
-            open={sheetOpen}
-            onClose={() => setSheetOpen(false)}
-            across={puzzle.acrossClues}
-            down={puzzle.downClues}
-            activeAcross={activeAcross}
-            activeDown={activeDown}
-            currentDirection={selection.direction}
-            filled={filled}
-            presence={presenceByClue}
-            referenced={referenced}
-            analysisTab={analysisTabSheet}
-            onJump={jumpToClue}
-            note={puzzle.note}
-            copyright={puzzle.copyright}
-          />
-        </ClueAsksProvider>
-      )}
       <RoomPrint puzzle={puzzle} words={printed} />
       <PrintOptions
         puzzle={puzzle}

@@ -347,10 +347,10 @@ const gridAt = (): string => {
 };
 
 describe("the frame", () => {
-  it("opens a new puzzle on the step it needs first: its theme entries, or its fill", async () => {
+  it("opens a new puzzle on Theme, with theme entries or without", async () => {
     await newPuzzle();
-    await find("Fill, 30 left", '[role="radio"][aria-checked="true"]');
-    expect(panel("todo").hidden).toBe(false);
+    await find("Theme", '[role="radio"][aria-checked="true"]');
+    expect(panel("themeEntries").hidden).toBe(false);
     await press("Studio", ".st-root button");
     await newPuzzle("lighthouse\nsea glass");
     await find("Theme, 2 left", '[role="radio"][aria-checked="true"]');
@@ -450,6 +450,7 @@ describe("the frame", () => {
 
   it("closes a panel from its name, and says how to get it back", async () => {
     await newPuzzle();
+    await goTo("Fill");
     (await find("To do panel")).focus();
     await key("Delete");
     expect(panel("todo").hidden).toBe(true);
@@ -460,6 +461,7 @@ describe("the frame", () => {
 
   it("opens a panel's menu by a click or a right click", async () => {
     await newPuzzle();
+    await goTo("Fill");
     await press("To do panel");
     await press("Maximize panel", '[role="menuitem"]');
     expect(panel("grid").hidden).toBe(true);
@@ -495,6 +497,7 @@ describe("the frame", () => {
 
   it("F6 goes from the grid round the panels", async () => {
     await newPuzzle();
+    await goTo("Fill");
     document.querySelector<HTMLElement>('[role="grid"]')!.focus();
     await key("F6");
     expect(document.activeElement?.getAttribute("data-handle")).toBe("fill");
@@ -531,6 +534,7 @@ describe("the frame", () => {
 
   it("keeps a message that offers something behind one that does not", async () => {
     await newPuzzle();
+    await goTo("Fill");
     (await find("To do panel")).focus();
     await key("Delete");
     await find("To do panel closed.", ".st-notice span");
@@ -548,6 +552,7 @@ describe("the frame", () => {
     await newPuzzle();
     expect(document.querySelectorAll('[role="separator"]')).toHaveLength(0);
     expect(named("Fill panel")).toBeUndefined();
+    await press("Keyboard", '[role="tab"]');
     await press("C", ".key");
     await reads("C");
     await press("Commands");

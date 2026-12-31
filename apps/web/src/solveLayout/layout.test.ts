@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listHeight, shareAfter, solve, usualPlace } from "./layout";
+import { listHeight, placesOf, shareAfter, solve, usualPlace } from "./layout";
 import type { Ask, Rect, Shape, Solved } from "./layout";
 
 /** The room under the toolbar in a window of this size: the page's gutter, border and toolbar off. */
@@ -40,15 +40,18 @@ const ask = (at: Window, shape = FIFTEEN, more: Partial<Ask> = {}): Ask => ({
   shape,
   place: null,
   board: null,
+  keys: 0,
   ...more,
 });
 const panels = (s: Solved): Rect[] => [
   s.board,
   s.tray,
   s.band,
-  s.across,
-  s.down,
+  ...(s.across === null ? [] : [s.across]),
+  ...(s.down === null ? [] : [s.down]),
 ];
+/** Where the keys leave the lists a place, which is everywhere but over an upright board. */
+const listsOf = (s: Solved) => ({ across: s.across!, down: s.down! });
 const meet = (a: Rect, b: Rect): boolean =>
   a.x + 0.5 < b.x + b.w &&
   b.x + 0.5 < a.x + a.w &&
@@ -111,7 +114,9 @@ describe("the lists hold still too", () => {
   it("keep the edge beside the board, and one over the other their split, whatever the clues", () => {
     for (const w of windows) {
       const at = (each: number, letters: number) => {
-        const { across, down } = solve(ask(w, of(15, 15, each, letters)));
+        const { across, down } = listsOf(
+          solve(ask(w, of(15, 15, each, letters))),
+        );
         return [down.x, down.y, across.y];
       };
       expect(at(15, 5), w).toEqual(at(44, 170));
@@ -151,14 +156,15 @@ describe("the page's own choice", () => {
     const s = solve(ask("3440 by 1300"));
     const middle = WINDOWS["3440 by 1300"].width / 2;
     expect(Math.abs(s.board.x + s.board.w / 2 - middle)).toBeLessThanOrEqual(1);
-    expect(s.down.x + s.down.w - s.across.x).toBeLessThan(2700);
+    const { across, down } = listsOf(s);
+    expect(down.x + down.w - across.x).toBeLessThan(2700);
   });
 });
 
 describe("newspaper columns", () => {
   const columns = (w: Window, shape: Shape) => {
-    const s = solve(ask(w, shape));
-    return [s.across.columns, s.down.columns];
+    const { across, down } = listsOf(solve(ask(w, shape)));
+    return [across.columns, down.columns];
   };
   it("show every clue of a 15 by 15 from 1920 wide, and of a 21 by 21 from 2560", () => {
     expect(columns("1440 by 900", FIFTEEN)).toEqual([1, 1]);
@@ -167,8 +173,7 @@ describe("newspaper columns", () => {
       ["2560 by 1300", "15 by 15"],
       ["2560 by 1300", "21 by 21"],
     ] as const) {
-      const s = solve(ask(w, SHAPES[p]));
-      const { across } = s;
+      const { across } = listsOf(solve(ask(w, SHAPES[p])));
       const each = (across.w - 20 * (across.columns - 1)) / across.columns;
       expect(across.columns, `${w} ${p}`).toBeGreaterThan(1);
       expect(
@@ -182,9 +187,11 @@ describe("newspaper columns", () => {
     expect(columns("3440 by 1300", SHAPES["9 by 9"])).toEqual([1, 1]);
   });
   it("stand Across and Down next to each other on one side that has the room", () => {
-    const s = solve(ask("1440 by 900", FIFTEEN, { place: "right" }));
-    expect(s.across.y).toBe(s.down.y);
-    expect(s.down.x).toBeGreaterThan(s.across.x + s.across.w);
+    const { across, down } = listsOf(
+      solve(ask("1440 by 900", FIFTEEN, { place: "right" })),
+    );
+    expect(across.y).toBe(down.y);
+    expect(down.x).toBeGreaterThan(across.x + across.w);
   });
 });
 
@@ -214,8 +221,8 @@ describe("a person's own choice", () => {
         -1,
       );
       const edges = (s: Solved) => [
-        Math.min(s.board.x, s.across.x),
-        Math.max(s.board.x + s.board.w, s.down.x + s.down.w),
+        Math.min(s.board.x, listsOf(s).across.x),
+        Math.max(s.board.x + s.board.w, listsOf(s).down.x + listsOf(s).down.w),
       ];
       edges(now).forEach((edge, i) =>
         expect(Math.abs(edge - edges(was)[i]!), `${w} ${place}`).toBeLessThan(
@@ -259,5 +266,147 @@ describe("large text", () => {
       expectWhole(s, WINDOWS[w]);
       expect(s.board.w / 15, w).toBeGreaterThan(25);
     }
+  });
+});
+
+/** Three rows of keys, their rule and their padding (styles.css, --keys-block). */
+const KEYS = 151;
+const TOUCH = {
+  "768 by 1024": room(768, 1024),
+  "820 by 1180": room(820, 1180),
+  "951 by 580": room(951, 580),
+  "960 by 1000": room(960, 1000),
+  "1024 by 768": room(1024, 768),
+  "1032 by 1376": room(1032, 1376),
+  "1133 by 744": room(1133, 744),
+  "1180 by 820": room(1180, 820),
+  "1376 by 1032": room(1376, 1032),
+  "1920 by 1080": room(1920, 1080),
+};
+type Tablet = keyof typeof TOUCH;
+const tablets = Object.keys(TOUCH) as Tablet[];
+const over = (at: Tablet, shape = FIFTEEN, more: Partial<Ask> = {}): Ask => ({
+  ...TOUCH[at],
+  em: 16,
+  shape,
+  place: null,
+  board: null,
+  keys: KEYS,
+  ...more,
+});
+/** The room the keys leave, laid out as any window of that size. */
+const plain = (at: Ask): Ask => ({ ...at, height: at.height - KEYS, keys: 0 });
+
+describe("while the on-screen keys stand (W8)", () => {
+  it.each(
+    tablets.flatMap((w) =>
+      Object.entries(SHAPES).map(([p, shape]) => [w, p, shape] as const),
+    ),
+  )(
+    "%s, %s: nothing overlaps or leaves the page, and the board is no smaller than without the arrangement",
+    (w, _p, shape) => {
+      for (const place of [null, "sides", "right", "left", "under"] as const) {
+        const at = over(w, shape, { place });
+        const s = solve(at);
+        expectWhole(s, plain(at));
+        // Against the page's own choice, where the person's waits.
+        const held = place !== null && placesOf(true).includes(place);
+        expect(s.board.w).toBeGreaterThanOrEqual(
+          solve({ ...plain(at), place: held ? place : null }).board.w,
+        );
+      }
+    },
+  );
+  it("holds the board still whatever the clues", () => {
+    for (const w of tablets) {
+      const at = (each: number, letters: number) => {
+        const s = solve(over(w, of(15, 15, each, letters)));
+        return [s.board, s.band, s.tray, s.across?.x, s.down?.x];
+      };
+      expect(at(15, 5), w).toEqual(at(44, 170));
+    }
+  });
+  it("sideways gives the board the whole height, with the clue, the lists next to each other and the reactions beside it", () => {
+    for (const w of [
+      "951 by 580",
+      "1024 by 768",
+      "1133 by 744",
+      "1180 by 820",
+      "1376 by 1032",
+    ] as const)
+      for (const shape of [FIFTEEN, SHAPES["21 by 21"]]) {
+        const at = over(w, shape);
+        const s = solve(at);
+        const { across, down } = listsOf(s);
+        expect(s.board.h, w).toBeGreaterThan(
+          plain(at).height - 16 - shape.rows,
+        );
+        const right = s.board.x + s.board.w;
+        for (const panel of [s.band, across, down, s.tray])
+          expect(panel.x, w).toBeGreaterThanOrEqual(right);
+        expect(across.y).toBe(down.y);
+        expect(down.x).toBeGreaterThan(across.x + across.w);
+        expect(s.band.y + s.band.h).toBeLessThanOrEqual(across.y);
+        expect(across.y + across.h).toBeLessThanOrEqual(s.tray.y);
+      }
+  });
+  it("held up gives the board the whole width, or all the height the rest leaves, then the clue and the reactions, and puts the lists behind a button", () => {
+    for (const w of ["768 by 1024", "820 by 1180"] as const)
+      for (const shape of [FIFTEEN, SHAPES["21 by 21"]]) {
+        const at = over(w, shape);
+        const s = solve(at);
+        expect(s.board.w, w).toBeGreaterThan(
+          Math.min(at.width - 32, plain(at).height - 16 - 52 - 56) - shape.cols,
+        );
+        expect([s.across, s.down]).toEqual([null, null]);
+        expect(s.band.y).toBeGreaterThanOrEqual(s.board.y + s.board.h);
+        expect(s.tray.y).toBeGreaterThanOrEqual(s.band.y + s.band.h);
+      }
+  });
+  it("leaves a puzzle small enough for its largest square as it was", () => {
+    const at = over("1180 by 820", SHAPES["5 by 5"]);
+    // All but the line that drags its size, which waits.
+    expect({ ...solve(at), lines: null }).toEqual({
+      ...solve(plain(at)),
+      lines: null,
+    });
+  });
+  it("keeps a chosen side, and the other choices wait", () => {
+    for (const w of ["820 by 1180", "1180 by 820"] as const) {
+      const auto = solve(over(w));
+      for (const place of ["left", "right"] as const) {
+        const s = solve(over(w, FIFTEEN, { place }));
+        expect(s.place, w).toBe(place);
+        expect(s.across!.x < s.board.x, w).toBe(place === "left");
+      }
+      for (const more of [
+        { place: "sides" },
+        { place: "under" },
+        { board: 0.6 },
+      ] as const)
+        expect(solve(over(w, FIFTEEN, more)), w).toEqual(auto);
+      expect(auto.lines).toEqual([]);
+    }
+    expect(placesOf(true)).toEqual(["right", "left"]);
+    expect(placesOf(false)).toEqual(["sides", "right", "left", "under"]);
+  });
+  it("after a finish keeps every panel where it was, and the story has the room the keys left", () => {
+    for (const w of tablets)
+      for (const shape of Object.values(SHAPES))
+        for (const place of [null, "left", "right"] as const) {
+          const at = over(w, shape, { place });
+          const was = solve(at);
+          const now = solve({ ...at, freed: true });
+          expect({ ...now, story: null, spare: null }).toEqual({
+            ...was,
+            story: null,
+            spare: null,
+          });
+          expectWhole(now, TOUCH[w]);
+          expect(now.story.y + now.story.h, w).toBeGreaterThanOrEqual(
+            TOUCH[w].height - 9,
+          );
+          expect(now.story.h, w).toBeGreaterThanOrEqual(200);
+        }
   });
 });

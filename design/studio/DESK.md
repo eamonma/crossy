@@ -57,6 +57,9 @@ It is built from source and never committed. It needs JavaScript, with `Intl`, a
 keep on the device, a panel to show, that the puzzle is to be saved, or that there is something new to
 read. `Told` and `Heard` in `src/host/desk.ts` list them.
 
+The iPhone app is such an app: `CrossyStudioDesk` runs the file and `CrossyStudioUI` draws what it reads
+(`PHONE.md`).
+
 `Studio.filler(outside)` holds the word list and searches in short turns, so it runs away from the
 screen. The app carries messages between the two and reads none of them. They are the website's own
 messages to its worker.
