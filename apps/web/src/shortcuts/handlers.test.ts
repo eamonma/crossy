@@ -105,6 +105,10 @@ const HANDLERS: Record<string, Entry> = {
   "endgame/EndgameBar.tsx": {
     widget: "The Story scrubber, a slider: its arrows step it.",
   },
+  "art/ending/EndingProvider.tsx": {
+    widget:
+      "What a solved puzzle ends with, while it plays: Escape skips it, and no other key reaches the room until the finish goes on. Its button says that it can be skipped.",
+  },
   "studio/clues/ClueField.tsx": {
     widget:
       "The Studio's clue field: italic, and the puzzle's own undo and redo in place of the browser's.",

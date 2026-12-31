@@ -12,7 +12,7 @@
 // It also creates a game through the API (the M1 script) and can restart the session
 // service, which the second smoke scenario uses to prove rehydrate-on-restart.
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -583,6 +583,39 @@ export class SmokeHarness {
         [gameId],
       );
       return rows[0]!.solution;
+    } finally {
+      await db.end();
+    }
+  }
+
+  /** Give a game's puzzle something to end with: pictures laid over its finished board. Written where the
+   * API keeps them, for a puzzle that was added without. Returns the pictures' hashes. */
+  async giveEnding(
+    gameId: string,
+    layers: readonly {
+      readonly bytes: Buffer;
+      readonly frame: { x: number; y: number; w: number; h: number };
+      readonly alt: string | null;
+      readonly over?: true;
+    }[],
+  ): Promise<readonly string[]> {
+    const db = new pg.Client({ connectionString: this.dbUrl });
+    await db.connect();
+    try {
+      const art = layers.map(({ bytes, ...layer }) => ({
+        ...layer,
+        picture: createHash("sha256").update(bytes).digest("hex"),
+      }));
+      for (const [i, { bytes }] of layers.entries())
+        await db.query(
+          "insert into puzzle_pictures (hash, bytes) values ($1, $2) on conflict do nothing",
+          [art[i]!.picture, bytes],
+        );
+      await db.query(
+        "update games set puzzle_snapshot = puzzle_snapshot || $2::jsonb where game_id = $1",
+        [gameId, JSON.stringify({ ending: { art } })],
+      );
+      return art.map(({ picture }) => picture);
     } finally {
       await db.end();
     }

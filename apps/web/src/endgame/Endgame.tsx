@@ -15,6 +15,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
+import {
+  EndingWords,
+  useEnding,
+  useEndingShow,
+} from "../art/ending/EndingProvider";
 import { ReplayWakeMount } from "../crosstopher/WakeMount";
 import type { Clue, Puzzle } from "../domain/types";
 import type { ResolvedReactionSet } from "../reactions/reactionSet";
@@ -104,6 +109,12 @@ export function Endgame(props: EndgameProps) {
   // Read once: the handover belongs to the mount that saw the finish.
   const [handover] = useState(props.handover);
   const [finishAt] = useState(props.finishAt);
+  const { shows } = useEnding();
+  const after = useFinishAfter(
+    handover !== undefined,
+    finishAt ?? null,
+    props.tvInRoom === true,
+  );
   const initialClue = useRef(props.clue).current;
 
   // The roster arrives as a fresh array whenever the room's presence changes. The endgame reads
@@ -287,7 +298,8 @@ export function Endgame(props: EndgameProps) {
     owners: writers ?? props.owners ?? null,
     colorOf: people.colorOf,
     tonight: isTonight(props.finishedAt ?? null, new Date()),
-    live,
+    // Nobody's squares are lit unasked over what the puzzle ends with.
+    live: live && shows === "nothing",
     picked: props.picked ?? null,
     onTaken: props.onTaken,
   });
@@ -313,10 +325,10 @@ export function Endgame(props: EndgameProps) {
       only={only}
       onCover={onCover}
       titles={titles}
-      ready={data.kind !== "loading"}
+      ready={data.kind !== "loading" && after.titlesFrom !== null}
       live={live}
       tvInRoom={props.tvInRoom === true}
-      finishAt={finishAt}
+      finishAt={after.titlesFrom}
       self={props.selfId ?? null}
       solo={solo}
       cast={cast}
@@ -340,6 +352,7 @@ export function Endgame(props: EndgameProps) {
               <RestGlazeContext.Provider value={restGlaze}>
                 <RestingTitlesContext.Provider value={resting}>
                   {props.head}
+                  <EndingWords />
                   <EndgameRoom
                     form={form}
                     puzzle={puzzle}
@@ -349,6 +362,7 @@ export function Endgame(props: EndgameProps) {
                     cursor={props.cursor}
                     initialClue={initialClue}
                     overlay={reveal}
+                    waits={after.waits}
                     plain={plain}
                     quietFinish={live && props.tvInRoom === true}
                     finish={finish}
@@ -378,6 +392,38 @@ export function Endgame(props: EndgameProps) {
       </EngineContext.Provider>
     </RoomContext.Provider>
   );
+}
+
+/** When the finish goes on where the puzzle ends with something (art/ending/show.ts): whether it waits for
+ * that now, and the wall clock its titles count from, null while that is not known.
+ *
+ * On a page alone they follow what it played, or skipped. In a room with a TV every page counts from when
+ * the whole ending is over there, so no phone says a title before the TV does. With no ending they count
+ * from the finish as ever. */
+function useFinishAfter(
+  live: boolean,
+  /** The finish of a page that caught up with it, and so shows its ending still. */
+  caughtUpAt: number | null,
+  tvInRoom: boolean,
+): { readonly waits: boolean; readonly titlesFrom: number | null } {
+  const { over, span } = useEnding();
+  const inRoom = useEndingShow() !== null;
+  // As it was at the finish: a TV that comes or goes since changes nothing of when.
+  const [{ landedAt, withTv }] = useState(() => ({
+    landedAt: Date.now(),
+    withTv: tvInRoom,
+  }));
+  if (!inRoom || !live)
+    return { waits: false, titlesFrom: caughtUpAt ?? landedAt };
+  if (caughtUpAt !== null)
+    return {
+      waits: false,
+      titlesFrom: span === null ? null : caughtUpAt + span,
+    };
+  return {
+    waits: over === null,
+    titlesFrom: !withTv ? over : span === null ? null : landedAt + span,
+  };
 }
 
 /** The toolbar's clock: the player's moment while it stands anywhere but the finished board, the

@@ -214,6 +214,9 @@ messages:
   command.game.titlesKeywords:
     text: titles honors awards credits reveal ceremony replay play again
     note: Never shown. Words someone might type to find Watch the titles again, separated by spaces.
+  command.game.endingKeywords:
+    text: ending replay picture animation maker watch again finish
+    note: Never shown. Words someone might type to find Replay ending (solve.ending.replay), separated by spaces.
   command.game.checkKeywords:
     text: check verify mistakes wrong errors
     note: Never shown. Words someone might type to find Check puzzle, separated by spaces.

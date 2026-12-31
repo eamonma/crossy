@@ -13,6 +13,8 @@
 // (`actionAt`), so a preview cannot disagree with the click.
 import { Copy } from "@crossy/copy/web";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { EndingRest } from "../art/ending/EndingBoard";
+import { useEnding, useEndingUp } from "../art/ending/EndingProvider";
 import { StageBoard } from "./StageBoard";
 import type { StageBoardApi } from "./StageBoard";
 import { ReactionStickers } from "../reactions/ReactionStickers";
@@ -53,7 +55,17 @@ function boxOf(cells: readonly number[], cols: number, rows: number) {
   };
 }
 
-export function EndgameBoard({ cursor }: { cursor: number | null }) {
+export function EndgameBoard({
+  cursor,
+  letters,
+  covered,
+}: {
+  cursor: number | null;
+  /** The finished board's letters, for what the puzzle ends with (art/ending/). */
+  letters: ReadonlyMap<number, string>;
+  /** The finish is drawing over the board, which has nothing past its edge for that long. */
+  covered: boolean;
+}) {
   const engine = useEngine();
   const snap = useSnap();
   const { reactions, options } = useRoomBits();
@@ -301,6 +313,17 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
   useLayoutEffect(() => {
     api.current?.light(light?.cells ?? null, light?.color);
   }, [light, engine]);
+  // An ending asked for again plays over the finish, and nobody's squares are lit under it.
+  const { again } = useEnding();
+  useEffect(() => {
+    if (!again) return;
+    release();
+    if (engine.story) engine.closeWord();
+    if (!engine.atRestOnFinish()) engine.browse(engine.rows.length - 1, false);
+  }, [again, engine, release]);
+
+  const aside = covered || !resting || light !== null;
+  const ended = useEndingUp(aside);
 
   const colorOf = useMemo(
     () => (id: string | null) => engine.people.colorOf(id),
@@ -367,9 +390,11 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
       />
       {/* The earned squares stay glazed on the finished board, and only there: play, a step
           or a word's view shows the board as it stood. */}
-      {snap.atRestOnFinish && (
+      {snap.atRestOnFinish && !ended && (
         <GlazedRest puzzle={puzzle} glaze={glaze} light={light} />
       )}
+      {/* What the puzzle ends with is there in place of all of that while the board rests on the finish. */}
+      <EndingRest puzzle={puzzle} letters={letters} aside={aside} />
       {preview !== null && (
         <span
           className="er-preview"

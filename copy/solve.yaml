@@ -166,6 +166,18 @@ messages:
     text: Plain grid
     platforms: [web, ios]
     note: Name of a switch, on the website in the panel your own square opens and on iPhone in the sheet the time opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone.
+  solve.ending.skip:
+    text: Skip ending
+    platforms: [web]
+    note: Button under the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. Escape does the same.
+  solve.ending.replay:
+    text: Replay ending
+    platforms: [web]
+    note: Row in the room's menu and in the command menu, once the puzzle is solved and only when it has an ending that moves. Plays the maker's moving picture over the board once more. Not the replay of the solve, which plays what people typed.
+  solve.ending.picture:
+    text: The puzzle ends with a picture. Its maker did not describe it.
+    platforms: [web]
+    note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
   solve.grid.focus:
     text: Crossword grid
     platforms: [web]

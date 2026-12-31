@@ -91,6 +91,8 @@ let host: HTMLElement;
 let asked: string[];
 /** The answers that have been held back, by address. */
 let held: Map<string, (response: Response) => void>;
+/** What is held back besides the page's own reads. */
+let holds: string[];
 
 const answer = (leaf: string, body: object, status = 200) =>
   act(async () => {
@@ -108,6 +110,7 @@ beforeEach(() => {
   Socket.last = null;
   asked = [];
   held = new Map();
+  holds = [];
   vi.stubGlobal("WebSocket", Socket);
   // happy-dom has no layout, and no offsetParent at all.
   Object.defineProperty(HTMLElement.prototype, "offsetParent", {
@@ -119,7 +122,7 @@ beforeEach(() => {
     vi.fn((url: string) => {
       const leaf = url.replace(`${API}/games/g1`, "");
       asked.push(leaf);
-      return ["", "/keystrokes", "/picks"].includes(leaf)
+      return ["", "/keystrokes", "/picks", ...holds].includes(leaf)
         ? new Promise<Response>((done) => held.set(leaf, done))
         : Promise.resolve(Response.json({}, { status: 404 }));
     }),
@@ -516,5 +519,48 @@ describe("a room opened on a clue somebody asked about (ASKING A18)", () => {
     noteEnding("g1", { completedAt: AT, abandonedAt: null });
     await open(HEADED);
     expect(solveChrome()).toEqual([]);
+  });
+});
+
+describe("a finish seen live, in a room whose puzzle may end with something (PROTOCOL.md section 12)", () => {
+  const land = async () => {
+    holds = ["/ending"];
+    await open();
+    await answer("", ONGOING);
+    await welcome("ongoing", ["H", null]);
+    // Nobody asks before the last letter: there is nothing to be told (INV-6).
+    expect(asked).not.toContain("/ending");
+    await finish();
+    await answer("/keystrokes", LOG);
+    await answer("/picks", PICKS);
+    await still();
+  };
+
+  it("waits to be told, with the solve as it stood, and goes on when there is none", async () => {
+    await land();
+    expect(asked.filter((leaf) => leaf === "/ending")).toHaveLength(1);
+    expect(endgame()?.dataset["handover"]).toBe("solve");
+    await answer("/ending", { error: "ENDING_NOT_FOUND" }, 404);
+    await still();
+    expect(endgame()?.dataset["handover"]).not.toBe("solve");
+    expect(host.querySelector(".ending")).toBeNull();
+  });
+
+  it("waits a second and a half at most", async () => {
+    await land();
+    await act(() => new Promise<void>((done) => setTimeout(done, 1600)));
+    expect(endgame()?.dataset["handover"]).not.toBe("solve");
+  });
+
+  it("a room opened afterwards asks as well, and does not wait", async () => {
+    holds = ["/ending"];
+    await open();
+    await answer("", DONE);
+    await answer("/keystrokes", LOG);
+    await answer("/picks", PICKS);
+    await welcome("completed");
+    expect(asked).toContain("/ending");
+    expect(letters()).toEqual(["H", "I"]);
+    expect(ceremony()).toBe(false);
   });
 });

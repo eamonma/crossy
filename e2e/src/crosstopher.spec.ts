@@ -21,7 +21,7 @@ import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
-import { live, openRoom, solved, squares, typeRows } from "./room";
+import { live, noEnding, openRoom, solved, squares, typeRows } from "./room";
 import { frames, settle, staysAt } from "./settle";
 
 type CrossyWindow = Window & {
@@ -224,7 +224,7 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   const problems: string[] = [];
   a.on("pageerror", (e) => problems.push(e.message));
   a.on("console", (m) => {
-    if (m.type() === "error") problems.push(m.text());
+    if (m.type() === "error" && !noEnding(m)) problems.push(m.text());
   });
   await open(a, finished, finished.hostToken);
   await solveAllButTheLast(a);

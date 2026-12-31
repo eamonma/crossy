@@ -1097,6 +1097,11 @@ export const command = {
      */
     titlesKeywords: "titles honors awards credits reveal ceremony replay play again",
     /**
+     * ending replay picture animation maker watch again finish
+     * Note: Never shown. Words someone might type to find Replay ending (solve.ending.replay), separated by spaces.
+     */
+    endingKeywords: "ending replay picture animation maker watch again finish",
+    /**
      * check verify mistakes wrong errors
      * Note: Never shown. Words someone might type to find Check puzzle, separated by spaces.
      */
@@ -9556,6 +9561,23 @@ export const solve = {
    * Note: Name of a switch, on the website in the panel your own square opens and on iPhone in the sheet the time opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone.
    */
   plainGrid: "Plain grid",
+  ending: {
+    /**
+     * Skip ending
+     * Note: Button under the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. Escape does the same.
+     */
+    skip: "Skip ending",
+    /**
+     * Replay ending
+     * Note: Row in the room's menu and in the command menu, once the puzzle is solved and only when it has an ending that moves. Plays the maker's moving picture over the board once more. Not the replay of the solve, which plays what people typed.
+     */
+    replay: "Replay ending",
+    /**
+     * The puzzle ends with a picture. Its maker did not describe it.
+     * Note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
+     */
+    picture: "The puzzle ends with a picture. Its maker did not describe it.",
+  },
   keys: {
     /**
      * Delete
