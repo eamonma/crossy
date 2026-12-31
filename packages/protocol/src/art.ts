@@ -33,6 +33,38 @@ export interface EndingLayer extends Omit<ArtLayer, "picture"> {
   readonly over?: true;
 }
 
+/**
+ * An ending's picture once it may be shown: named in the answer of `GET /games/{id}/ending`, which only a
+ * completed game gives, and in nothing else. It has a brand of its own, so that another payload cannot carry
+ * it unseen (INV-6).
+ */
+export type ShownEndingPicture = string & {
+  readonly __shownEndingBrand: unique symbol;
+};
+
+/** A layer of an ending as the people of a completed game are told of it. */
+export interface ShownEndingLayer extends Omit<ArtLayer, "picture"> {
+  readonly picture: ShownEndingPicture;
+  readonly over?: true;
+}
+
+/** The answer of `GET /games/{id}/ending` (PROTOCOL.md section 12). */
+export interface ShownEnding {
+  readonly art: readonly ShownEndingLayer[];
+}
+
+/** The one way an ending leaves the server. Whoever calls it has made sure that the game is completed. */
+export function showEnding(layers: readonly EndingLayer[]): ShownEnding {
+  return {
+    art: layers.map(({ picture, alt, frame, over }) => ({
+      picture: picture as string as ShownEndingPicture,
+      alt,
+      frame,
+      ...(over && { over }),
+    })),
+  };
+}
+
 export const PICTURE_HASH = /^[0-9a-f]{64}$/;
 
 /** The kinds of picture that are kept. SVG never is: it is a program. */

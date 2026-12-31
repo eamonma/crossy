@@ -355,6 +355,7 @@ function readOracle(
   const allowed = [
     "GET /games/{id}",
     "GET /games/{id}/pictures/{hash}",
+    "GET /games/{id}/ending",
     "GET /games/{id}/picks",
     "GET /games/{id}/keystrokes",
     "DELETE /screens/self",
@@ -385,6 +386,8 @@ function readOracle(
   // No puzzle of this world has a picture.
   if (route === "/games/{id}/pictures/{hash}")
     return err(404, "PICTURE_NOT_FOUND");
+  // Nor any ending. One that has not completed says the same, so that it says nothing of its puzzle.
+  if (route === "/games/{id}/ending") return err(404, "ENDING_NOT_FOUND");
   // The play log and the picks exist only for a completed game, before any entitlement check.
   if (world.games[gameId]!.completedAt === null) {
     return err(404, "GAME_NOT_FOUND");

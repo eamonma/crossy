@@ -1,5 +1,6 @@
-// Reading a puzzle's picture (PROTOCOL.md section 12, "A picture on the board"): for the people of a room
-// and its screens, by hash, from the room's own address. Whoever asks has been let into the room first.
+// Reading a puzzle's picture, and what the puzzle ends with (PROTOCOL.md section 12, "A picture on the
+// board"): for the people of a room and its screens, from the room's own address. Whoever asks has been let
+// into the room first.
 //
 // INV-6: an ending is an answer. Until its game is completed the answer for its picture is the answer for
 // one that never was, and it is given before the picture is looked for, so that it takes no longer either.
@@ -7,7 +8,8 @@ import { createHash } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { schema } from "@crossy/db";
-import { PICTURE_HASH } from "@crossy/protocol";
+import { PICTURE_HASH, showEnding } from "@crossy/protocol";
+import type { EndingLayer } from "@crossy/protocol";
 import type { ApiEnv, AppDeps } from "../context";
 import { fail } from "../http/errors";
 import { pictureType } from "./clean";
@@ -67,4 +69,34 @@ export async function respondPicture(
     "x-content-type-options": "nosniff",
     "content-security-policy": "default-src 'none'; sandbox",
   });
+}
+
+/**
+ * Answer with what the game's puzzle ends with, or with the one answer for every game that shows nothing:
+ * not solved yet, given up, or a puzzle that has no ending. Until the game is completed the puzzle is not
+ * looked into at all, so the answer takes as long whatever is in it (INV-6).
+ */
+export async function respondEnding(
+  c: Context<ApiEnv>,
+  { db }: Pick<AppDeps, "db">,
+  gameId: string,
+): Promise<Response> {
+  const [found] = await db
+    .select({
+      layers: sql<readonly EndingLayer[] | null>`case
+        when ${gameState.completedAt} is not null
+        then ${games.puzzleSnapshot} #> '{ending,art}'
+      end`,
+    })
+    .from(games)
+    .leftJoin(gameState, eq(gameState.gameId, games.gameId))
+    .where(eq(games.gameId, gameId))
+    .limit(1);
+  const layers = found?.layers ?? [];
+  if (layers.length === 0) {
+    c.header("cache-control", "no-store");
+    return fail(c, "ENDING_NOT_FOUND", "no ending to show");
+  }
+  c.header("cache-control", "private, no-cache");
+  return c.json(showEnding(layers));
 }
