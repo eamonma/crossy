@@ -1,7 +1,8 @@
 // The on-screen keys on a wide touchscreen (design/solve/FRAME.md W8): they stand under the frame, never
-// over it, while touch is how the person is playing, and go when a keyboard is. A desk with a mouse never
-// has them, and a phone always does. The room is the built client's `?demo=flare` lab, as in
-// solveLayout.spec.ts. That the loading page draws the same board is roomLayout.spec.ts's.
+// over it, where a finger is the main pointer. A keyboard puts them away for the rest of the room, a
+// button brings them back, and nothing else does. A desk with a mouse has neither, and a phone always has
+// its keys. The room is the built client's `?demo=flare` lab, as in solveLayout.spec.ts. That the loading
+// page draws the same board is roomLayout.spec.ts's.
 //
 // Stills of each tablet in both themes land in TOUCH_SHOTS (or test-results).
 
@@ -186,75 +187,152 @@ for (const [width, height] of TABLETS) {
   });
 }
 
-test("a letter from a keyboard puts the keys away and the board grows, and a touch on the board brings both back", async () => {
+const button = (page: Page) => page.locator("header [data-part=keys]");
+/** Every size the board has been, from here on. */
+const watchBoard = (page: Page) =>
+  page.evaluate(() => {
+    const seen: number[] = [];
+    (window as unknown as { boards: number[] }).boards = seen;
+    const look = (): void => {
+      const width = Math.round(
+        document.querySelector(".board-fit")!.getBoundingClientRect().width,
+      );
+      if (seen.at(-1) !== width) seen.push(width);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+const boards = async (page: Page): Promise<number[]> => {
+  await frames(page, 4);
+  return page.evaluate(
+    () => (window as unknown as { boards: number[] }).boards,
+  );
+};
+
+test("somebody who taps squares and types letters on a tablet with a keyboard sees the board change size once", async () => {
   const page = await room(1180, 820, TOUCH);
-  const small = await boardOf(page);
-  const cell = await tapBoard(page);
+  await watchBoard(page);
+  const first = await tapBoard(page);
   // A press of ours leaves the keyboard with the board, so what is typed next is heard there.
   await key(page, "A").tap();
-  await expect.poll(() => letterIn(page, cell)).toBe("A");
+  await expect.poll(() => letterIn(page, first)).toBe("A");
   await expect(page.locator("[data-testid=grid]")).toBeFocused();
-  // No other key says anything about how the person plays.
-  await page.keyboard.press("Shift");
   await page.keyboard.press("Tab");
   await expect(keys(page)).toBeVisible();
+  for (const letter of ["b", "c", "d"]) {
+    const cell = await tapBoard(page);
+    // A person takes longer than this from a tap to a letter: long enough to see a board that moved.
+    await frames(page, 6);
+    await page.keyboard.press(letter);
+    await expect.poll(() => letterIn(page, cell)).toBe(letter.toUpperCase());
+    await expect(keys(page)).toBeHidden();
+  }
+  const seen = await boards(page);
+  expect(seen).toHaveLength(2);
+  expect(seen[1]).toBeGreaterThan(seen[0]! + 50);
+  expect(await inset(page)).toBe(0);
+  await page.context().close();
+});
 
+test("the button brings the keys and puts them away, and letters typed do not take the keys somebody asked for", async () => {
+  const page = await room(1180, 820, TOUCH);
+  const small = await boardOf(page);
+  await tapBoard(page);
+  await expect(button(page)).toHaveAccessibleName("Hide keys");
+  await expect(button(page)).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("b");
   await expect(keys(page)).toBeHidden();
-  await expect
-    .poll(async () => (await boardOf(page))[2])
-    .toBeGreaterThan(small[2] + 50);
-  expect(await inset(page)).toBe(0);
-  const large = await boardOf(page);
+  await expect(button(page)).toHaveAccessibleName("Show keys");
+  await expect(button(page)).toHaveAttribute("aria-pressed", "false");
 
-  // A mouse changes nothing.
-  const at = await emptySquare(page);
-  await page.mouse.click(at.x, at.y);
-  await frames(page);
-  await expect(keys(page)).toBeHidden();
-  expect(await boardOf(page)).toEqual(large);
-
-  // The square touched is the square chosen, though the board moves under the finger.
-  const touched = await tapBoard(page);
+  await button(page).tap();
   await expect(keys(page)).toBeVisible();
   await expect.poll(() => boardOf(page)).toEqual(small);
-  await key(page, "C").tap();
-  await expect.poll(() => letterIn(page, touched)).toBe("C");
-  await page.context().close();
-});
+  // The board still hears the keyboard.
+  await expect(page.locator("[data-testid=grid]")).toBeFocused();
+  const cell = await tapBoard(page);
+  await page.keyboard.press("c");
+  await expect.poll(() => letterIn(page, cell)).toBe("C");
+  await expect(keys(page)).toBeVisible();
 
-test("what was last played with is remembered, and stands from the first frame", async () => {
-  const page = await room(820, 1180, TOUCH);
-  await page.locator("[data-testid=grid]").focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(keys(page)).toBeHidden();
-  await open(page);
+  await button(page).tap();
   await expect(keys(page)).toBeHidden();
   await tapBoard(page);
-  await expect(keys(page)).toBeVisible();
+  await expect(keys(page)).toBeHidden();
+  // Another room starts as every room does.
   await open(page);
   await expect(keys(page)).toBeVisible();
   await page.context().close();
 });
 
-test("a laptop with a touchscreen starts without the keys, and has them from the first touch on the board", async () => {
+test("a laptop with a touchscreen has no keys after a touch, but has their button, and nothing in the bar moves for it", async () => {
   const page = await room(1440, 900, { hasTouch: true }, async (page) => {
-    // A laptop's first pointer is its trackpad. A browser given a touchscreen here says it is the finger.
+    // A laptop's main pointer is its trackpad. A browser given a touchscreen here says it is the finger.
     await page.addInitScript(() => {
       const ask = window.matchMedia.bind(window);
       window.matchMedia = (query) =>
         ask(query === "(pointer: coarse)" ? "not all" : query);
     });
   });
+  const bar = () =>
+    page
+      .locator("header [data-part]:not([data-part=keys])")
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return [el.getAttribute("data-part"), r.x, r.width];
+        }),
+      );
+  const before = await bar();
   await expect(keys(page)).toBeHidden();
   await page.locator("[data-part=clues] li button:not(.sr-only)").nth(3).tap();
-  await expect(keys(page)).toBeHidden();
+  await expect(button(page)).toHaveCount(0);
   await tapBoard(page);
+  await expect(button(page)).toBeVisible();
+  await expect(keys(page)).toBeHidden();
+  expect(await bar()).toEqual(before);
+  await button(page).tap();
   await expect(keys(page)).toBeVisible();
   await page.context().close();
 });
 
-test("a desk with a mouse never has the keys", async () => {
+test("the button takes a 44 point finger, and takes none of its neighbours' room", async () => {
+  const page = await room(1180, 820, TOUCH);
+  const reach = await button(page).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const mid = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    const on = (x: number, y: number): boolean =>
+      el.contains(document.elementFromPoint(x, y));
+    const go = (dx: number, dy: number): number => {
+      let far = 0;
+      while (on(mid.x + dx * (far + 0.5), mid.y + dy * (far + 0.5))) far += 0.5;
+      return far;
+    };
+    // Every other control in the bar is its own to its edges.
+    const taken = Array.from(
+      document.querySelectorAll<HTMLElement>("header button"),
+    ).filter((other) => {
+      const o = other.getBoundingClientRect();
+      const y = o.y + o.height / 2;
+      return (
+        other !== el &&
+        o.width > 0 &&
+        (on(o.left + 0.5, y) || on(o.right - 0.5, y))
+      );
+    });
+    return {
+      width: go(-1, 0) + go(1, 0),
+      height: go(0, -1) + go(0, 1),
+      taken: taken.length,
+    };
+  });
+  expect(reach.width).toBeGreaterThanOrEqual(43);
+  expect(reach.height).toBeGreaterThanOrEqual(43);
+  expect(reach.taken).toBe(0);
+  await page.context().close();
+});
+
+test("a desk with a mouse has neither the keys nor their button", async () => {
   const page = await room(1440, 900);
   const board = await boardOf(page);
   await expect(keys(page)).toBeHidden();
@@ -262,6 +340,7 @@ test("a desk with a mouse never has the keys", async () => {
   await page.mouse.click(x, y);
   await page.keyboard.press("a");
   await expect.poll(() => letterIn(page, cell)).toBe("A");
+  await expect(button(page)).toHaveCount(0);
   await expect(keys(page)).toBeHidden();
   expect(await boardOf(page)).toEqual(board);
   expect(await inset(page)).toBe(0);
@@ -276,6 +355,7 @@ test("a phone keeps its keys whatever is typed on, and they are as wide as it is
   await page.keyboard.press("b");
   await settle(page);
   await expect(keys(page)).toBeVisible();
+  await expect(button(page)).toHaveCount(0);
   expect([await boxOf(page, KEYS), await boardOf(page)]).toEqual(before);
   expect(await inset(page)).toBe(before[0]![3]);
   await page.context().close();
@@ -287,6 +367,7 @@ test("a phone on its side has no room for keys, and its board stays as it was", 
   await expect(keys(page)).toBeHidden();
   await tapBoard(page);
   await expect(keys(page)).toBeHidden();
+  await expect(button(page)).toHaveCount(0);
   await page.context().close();
 });
 
@@ -307,6 +388,7 @@ test("a room its host ended has no keys on a tablet, and its board has their roo
     });
   });
   await expect(keys(page)).toHaveCount(0);
+  await expect(button(page)).toHaveCount(0);
   await expect
     .poll(async () => (await boardOf(page))[2])
     .toBeGreaterThan(small[2] + 50);

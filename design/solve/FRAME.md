@@ -13,16 +13,16 @@ phone keeps its own column (`apps/web/src/styles.css`, "Board sizing on a phone"
 
 ## The rules
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                                    |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| W1  | **One function places everything.** `solve()` in `apps/web/src/solveLayout/layout.ts` takes the room under the toolbar, the text size, the puzzle's shape and the person's own choice, and returns a rect for every panel. It is pure.                                                                                                                                  |
-| W2  | **The board's place comes from the window, the grid's size, and whether the on-screen keys stand under it (W8).** Never from the clues, who is here, or what anybody else does. So the loading page draws the board where it will stand (it takes the grid for a 15 by 15, as most are). Only the window, the person's own hand, or the keys coming and going moves it. |
-| W3  | **One frame from loading to the finished room.** The loading page, the solve, the check vote, the finish and the finished room all stand in `SolveFrame`, and so does the waiting room a puzzle is made in (`slop/BoardPlace.tsx`).                                                                                                                                     |
-| W4  | **A clue of any length has one height.** The band over the board sets a clue in one line, or two or three smaller ones.                                                                                                                                                                                                                                                 |
-| W5  | **The next clue is in view.** A list that follows your clue keeps two rows past it.                                                                                                                                                                                                                                                                                     |
-| W6  | **Nothing moves in the document.** A panel moves on the page only, so focus, scroll and the order a screen reader hears are the same in every arrangement: the chosen clue, the board, the reactions, Across, Down.                                                                                                                                                     |
-| W7  | **A layout is one person's.** Kept on the device, once for wide windows and once for upright ones, and never sent. A value that cannot be read is the page's own choice.                                                                                                                                                                                                |
-| W8  | **The last input wins.** A page cannot ask whether a keyboard is attached, so the keys follow what the person last played with. A finger or a pen on the board brings them, and a press of one keeps them. A plain letter, Backspace or an arrow from a keyboard puts them away. A mouse changes nothing.                                                               |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| W1  | **One function places everything.** `solve()` in `apps/web/src/solveLayout/layout.ts` takes the room under the toolbar, the text size, the puzzle's shape and the person's own choice, and returns a rect for every panel. It is pure.                                                                                                                                                     |
+| W2  | **The board's place comes from the window, the grid's size, and whether the on-screen keys stand under it (W8).** Never from the clues, who is here, or what anybody else does. So the loading page draws the board where it will stand (it takes the grid for a 15 by 15, as most are). Only the window, the person's own hand, or the keys coming and going moves it.                    |
+| W3  | **One frame from loading to the finished room.** The loading page, the solve, the check vote, the finish and the finished room all stand in `SolveFrame`, and so does the waiting room a puzzle is made in (`slop/BoardPlace.tsx`).                                                                                                                                                        |
+| W4  | **A clue of any length has one height.** The band over the board sets a clue in one line, or two or three smaller ones.                                                                                                                                                                                                                                                                    |
+| W5  | **The next clue is in view.** A list that follows your clue keeps two rows past it.                                                                                                                                                                                                                                                                                                        |
+| W6  | **Nothing moves in the document.** A panel moves on the page only, so focus, scroll and the order a screen reader hears are the same in every arrangement: the chosen clue, the board, the reactions, Across, Down.                                                                                                                                                                        |
+| W7  | **A layout is one person's.** Kept on the device, once for wide windows and once for upright ones, and never sent. A value that cannot be read is the page's own choice.                                                                                                                                                                                                                   |
+| W8  | **The keys stand where a finger is the main pointer.** A room opens with the on-screen keys if the browser says its primary pointer is coarse, and else without. The first letter, Backspace or arrow from a keyboard puts them away for the rest of the room. A touch never brings them. After that only the person's own press of the keys button moves them, and what they chose holds. |
 
 ## Where the clues go
 
@@ -42,21 +42,24 @@ board is never drawn past 1000 points: past that, the eyes travel further for no
 
 ## The keys
 
-By touch the on-screen keys stand under the frame, never over it. The frame has the room they leave,
+On a tablet the on-screen keys stand under the frame, never over it. The frame has the room they leave,
 so `solve()` knows nothing of them. They keep a keyboard's width, 40rem, in the middle of the page:
 a key as wide as a hand is slower to type on.
 
-- **Before any input** the page goes by what this browser last used, and else by its primary pointer:
-  a tablet starts with keys, and a laptop with a touchscreen gets them at its first touch on the
-  board. It is known before the first frame, so the loading page and the waiting room keep the keys'
-  room too (W3).
-- **The board changes size** as they come and go, at once and without motion. A press counts once it
-  is made, so the square chosen is the one that was under the finger.
+- **At the start of a room** the page asks one thing, whether the primary pointer is coarse, and
+  remembers nothing from the last room. It is known before the first frame, so the loading page and
+  the waiting room keep the keys' room too (W3).
+- **The keys button** is in the room's bar beside pencil, for somebody who can type, once touch is
+  known: from the start on a tablet, and from the first finger or pen on the board of a laptop with a
+  touchscreen. A desk with a mouse never sees it. Nothing in the bar moves when it comes.
+- **The board changes size at most once in a room** unless the person presses the button: when a
+  keyboard is first used, or at the finish if the keys are still there. It changes at once, without
+  motion. Somebody who taps squares and types letters on a tablet with a keyboard sees it once.
 - **A spectator and a room that is over** have no keys, and the board has their room.
 - **A window under 500 points tall**, which is a phone on its side, has no keys: they would leave the
   board too small to read. Turned upright, the phone has them.
 
-The rule is `playedWith()` in `apps/web/src/input/lastInput.ts`, and it is pure. A phone held
+The rule is `keysAtStart()` and `keysAfter()` in `apps/web/src/input/wideKeys.ts`, and it is pure. A phone held
 upright always has its keys.
 
 ## A person's own choice

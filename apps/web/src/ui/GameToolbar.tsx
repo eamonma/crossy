@@ -1330,7 +1330,11 @@ const PHASE_HOLD = cx("flex w-8 shrink-0 justify-start", DESK_HOLD);
 /** You: your 24px square. */
 const SELF_HOLD = "flex size-5 shrink-0";
 /** Pencil: a 24px toggle beside your square, held empty for a spectator and a finished room. */
-const PENCIL_HOLD = "flex size-5 shrink-0";
+const PENCIL_HOLD = "relative flex size-5 shrink-0";
+/** The keys button comes at the first touch, or never, so it has no hold: it stands in the slack at the end
+ * of the phase slot, a gap before pencil, and nothing moves for it. It is over the frame under the bar, so its
+ * box is whole. */
+const KEYS_PLACE = "absolute right-full top-0 z-1 mr-3 flex";
 /** The name hugs its text, so the clock's start is the name's end. */
 const NAME_HOLD = "flex min-w-0";
 
@@ -1383,6 +1387,7 @@ export function GameToolbar({
   onSettings,
   solvedShareLink,
   pencil = null,
+  keys = null,
   pictured = false,
   tvOptions = null,
   round = null,
@@ -1429,6 +1434,9 @@ export function GameToolbar({
   /** Pencil mode (D33) and its toggle. Null for a spectator and a finished room, where nothing is
    * typed; the hold stays so the bar never moves. */
   pencil?: { on: boolean; onToggle: () => void } | null | undefined;
+  /** The on-screen keys of a wide screen and their button (design/solve/FRAME.md W8). Null where nobody is
+   * known to touch the screen, or there is nothing to type. */
+  keys?: { on: boolean; onToggle: () => void } | null | undefined;
   /** The board being solved has a maker's picture on it, so your panel has Plain grid. */
   pictured?: boolean;
   /** The room's TV switches (PROTOCOL.md §9b) while it is being solved, for the room's door under
@@ -1727,6 +1735,30 @@ export function GameToolbar({
 
         {/* Pencil, beside you: letters typed while it is on are guesses (D33). */}
         <div data-hold="pencil" className={PENCIL_HOLD}>
+          {keys !== null && (
+            <span className={KEYS_PLACE}>
+              <button
+                type="button"
+                data-part="keys"
+                aria-label={
+                  keys.on ? Copy.solve.keys.hide : Copy.solve.keys.show
+                }
+                aria-pressed={keys.on}
+                // The board keeps the keyboard, so a letter typed next is heard there.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={keys.onToggle}
+                className={cx(
+                  FACE_TRIGGER,
+                  "hit-target-left size-5 items-center justify-center rounded-2 transition-colors",
+                  keys.on
+                    ? "bg-fill-quiet text-text"
+                    : "text-text-muted hover:bg-fill-quiet hover:text-text",
+                )}
+              >
+                <KeyboardIcon aria-hidden />
+              </button>
+            </span>
+          )}
           {pencil !== null && (
             <button
               type="button"

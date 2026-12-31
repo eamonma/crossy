@@ -72,7 +72,7 @@ async function wait(
     readonly at: readonly [number, number];
     readonly guest: boolean;
     readonly place?: string;
-    /** Last played by touch, so the room will have keys under its board. */
+    /** A finger is the main pointer, so the room will have keys under its board. */
     readonly touch?: boolean;
   }[],
 ): Promise<Watcher[]> {
@@ -122,9 +122,11 @@ async function wait(
           JSON.stringify({ wide: { place }, upright: { place } }),
         );
       if (touch === true)
-        await page.addInitScript(() =>
-          localStorage.setItem("crossy:last-input", "touch"),
-        );
+        await page.addInitScript(() => {
+          const ask = window.matchMedia.bind(window);
+          window.matchMedia = (query) =>
+            ask(query === "(pointer: coarse)" ? "all" : query);
+        });
       await page.goto(look === null ? address : `${address}?look=${look}`);
       await page
         .getByRole("button", { name: "Join the waiting room", exact: true })

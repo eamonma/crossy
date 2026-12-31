@@ -495,7 +495,7 @@
     color: var(--color-slop-cream);
   }
 }
-/* By touch on a wide screen the room will have keys under its frame, so the waiting room keeps their
+/* On a tablet the room will open with keys under its frame (solveLayout/desk.ts), so the waiting room keeps their
    room free, and the board stands where it will. The wall still goes to the window's edge. */
 .slop-keys {
   flex: none;

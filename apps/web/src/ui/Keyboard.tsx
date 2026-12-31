@@ -1,7 +1,8 @@
 // The on-screen keyboard, touch's input surface (the grid is a div, not a native input, so no
 // system keyboard appears). Each key drives the same store action a hardware key would, through
 // the shared keyEffect path, so the two input routes cannot drift. A phone always has it. From 768
-// points it is there while touch is how the person is playing (`wide`, design/solve/FRAME.md W8).
+// points it is there where a finger is the main pointer, or by its button (`wide`,
+// design/solve/FRAME.md W8).
 //
 // Its geometry is keyboardLayout.ts, its sizes styles.css (.keys): caps one key wide on every row, hit areas that fill their
 // cells with no dead gap between them, each at least 44 px tall. A key types on the touch's first
@@ -63,8 +64,8 @@ export function Keyboard({
   // The Toaster rides above the keys, never over them (keysInset.ts).
   const ref = useRef<HTMLDivElement>(null);
   useKeysInset(ref);
-  // They come up with a waiting room's clues (slop/slop.css), and only then: once they have come or
-  // gone by an input, they stand there or they do not.
+  // They come up with a waiting room's clues (slop/slop.css), and only then: once they have been put
+  // away or asked for, they stand there or they do not.
   const [first, setFirst] = useState<boolean | null>(wide);
   if (first !== null && first !== wide) setFirst(null);
   // The key a touch last typed, and when: the click that touch ends in types nothing more.

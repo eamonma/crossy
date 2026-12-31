@@ -54,7 +54,6 @@ import {
   initialSelection,
   keyEffect,
 } from "@crossy/typing";
-import { lastInput } from "./input/lastInput";
 import { isPlainKey } from "./input/plainKey";
 import type { Mutation, Selection } from "@crossy/typing";
 import { useRebusEntry } from "./input/useRebusEntry";
@@ -137,7 +136,7 @@ import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SolveFrame, blankShape, shapeOf } from "./solveLayout/SolveFrame";
-import { useWideKeys } from "./solveLayout/desk";
+import { useOpensWithKeys, useWideKeys } from "./solveLayout/desk";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
 import {
   keyboardRetired,
@@ -825,7 +824,7 @@ function LoadingGameShell({
   inShell: boolean;
   form: "solving" | "finished" | "board";
 }) {
-  const wideKeys = useWideKeys();
+  const wideKeys = useOpensWithKeys();
   return (
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
@@ -1384,22 +1383,8 @@ export function LiveGame({
     ],
   );
 
-  // The last input wins (input/lastInput.ts): a finger or a pen on the board brings the keys to a wide
-  // screen, and a letter from a keyboard puts them away. A press counts once it is made, not as it
-  // lands, since the board moves for the keys and its click has to find the square it was on. Not every
-  // browser's click says what made it, so the press is asked first.
-  const pressedBy = useRef("");
-  function onBoardPress(e: React.MouseEvent<HTMLDivElement>): void {
-    const { pointerType } = e.nativeEvent as PointerEvent;
-    lastInput.note({
-      kind: "press",
-      pointer: pointerType || pressedBy.current,
-    });
-    pressedBy.current = "";
-  }
-
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
-    lastInput.note({
+    wideKeys.tell({
       kind: "key",
       key: e.key,
       plain: isPlainKey(e),
@@ -2131,6 +2116,14 @@ export function LiveGame({
             voteOpen,
           }}
           pencil={pencilShown ? pencilToggle : null}
+          keys={
+            pencilShown && wideKeys.offered
+              ? {
+                  on: wideKeys.shown,
+                  onToggle: () => wideKeys.tell({ kind: "button" }),
+                }
+              : null
+          }
           // The room's TV switches (PROTOCOL.md §9b): any member's, while the room is being solved.
           tvOptions={{
             value: store.screenOptions,
@@ -2391,10 +2384,12 @@ export function LiveGame({
                       onKeyDown={onKeyDown}
                       onKeyUp={onKeyUp}
                       onPointerDownCapture={(e) => {
-                        pressedBy.current = e.pointerType;
+                        wideKeys.tell({
+                          kind: "press",
+                          pointer: e.pointerType,
+                        });
                         asks.touched();
                       }}
-                      onClick={onBoardPress}
                       aria-label={Copy.solve.grid.focus}
                       aria-busy={awaitingFirstSync}
                     >
@@ -2537,14 +2532,13 @@ export function LiveGame({
             {!isSpectator && !keyboardRetired(store.status) && (
               <Keyboard
                 onKey={(key) => {
-                  lastInput.note({ kind: "ours" });
                   asks.touched();
                   handleKey(key, false);
                 }}
                 disabled={frozen || awaitingFirstSync}
                 pencil={pencilToggle}
                 rebus={{ open: rebus.entry !== null, onPress: rebus.press }}
-                wide={wideKeys}
+                wide={wideKeys.shown}
               />
             )}
           </ClueAsksProvider>

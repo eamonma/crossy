@@ -374,6 +374,17 @@
 }
 
 /*
+ * `hit-target-left` is 44px on both axes for a control in a wide screen's toolbar, where the panel's edge
+ * cuts the box 4px short at the top. It leans down over the row's foot by as much, and into the slack on
+ * its left: its right neighbour is a 12px gap away, of which the box takes half.
+ */
+.hit-target-left::after {
+  left: calc(50% - 4px);
+  min-width: var(--grid-touch-target);
+  transform: translate(-50%, calc(-50% + 4px));
+}
+
+/*
  * `hit-target-low` sets the box 5px lower, for a row whose top 4px the row above's boxes already
  * reach into: the phone's clue bar, 42px tall under the toolbar (GameToolbar's hit-target-y). Its
  * boxes run from there over its foot into the stage's 6px gutter, so each is 44px tall and no two

@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CrewBrief, SlopWait } from "@crossy/protocol";
 import { person as inCrew, show, stubApi } from "../crews/crews.test-util";
 import type { Screen } from "../crews/crews.test-util";
-import { lastInput } from "../input/lastInput";
 import { heard } from "./patterns";
 import { MASK, person, waiting } from "./slop.test-util";
 import { WaitView } from "./WaitView";
@@ -122,16 +121,16 @@ it("draws no chairs in a waiting room of no crew, or of a crew of one", async ()
   expect(page!.text()).toContain("Send the room link to friends");
 });
 
-it("keeps the keys' room free under the board by touch, and for nobody else (design/solve/FRAME.md W8)", async () => {
+it("keeps the keys' room free under the board where a finger is the main pointer, and nowhere else (design/solve/FRAME.md W8)", async () => {
   const room = () => page!.host.querySelector(".solve-frame + .slop-keys");
-  try {
-    await draw(waiting({}));
-    expect(room()).toBeNull();
-    lastInput.note({ kind: "press", pointer: "touch" });
-    await draw(waiting({}));
-    expect(room()).not.toBeNull();
-  } finally {
-    localStorage.clear();
-    lastInput.forget();
-  }
+  await draw(waiting({}));
+  expect(room()).toBeNull();
+  const ask = window.matchMedia.bind(window);
+  vi.stubGlobal("matchMedia", (query: string) =>
+    query === "(pointer: coarse)"
+      ? ({ matches: true } as MediaQueryList)
+      : ask(query),
+  );
+  await draw(waiting({}));
+  expect(room()).not.toBeNull();
 });

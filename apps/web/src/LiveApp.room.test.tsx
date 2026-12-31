@@ -7,7 +7,6 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
 import { createMockIdentity } from "./identity";
-import { lastInput } from "./input/lastInput";
 import { LiveApp } from "./LiveApp";
 
 (
@@ -281,64 +280,60 @@ describe("a rebus entry from the room's keyboard", () => {
 });
 
 describe("the keys on a wide screen (design/solve/FRAME.md W8)", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    lastInput.forget();
-  });
-  afterEach(() => {
-    localStorage.clear();
-    lastInput.forget();
-  });
   const wide = () => host.querySelector(".keys[data-wide]");
-  const board = () => host.querySelector("svg.board")!;
-  /** A press as Safari tells it: its click does not say what made it. */
+  const button = () =>
+    host.querySelector<HTMLElement>("header [data-part=keys]");
+  const touchFirst = (coarse: boolean) => {
+    const ask = window.matchMedia.bind(window);
+    vi.stubGlobal("matchMedia", (query: string) =>
+      query === "(pointer: coarse)"
+        ? ({ matches: coarse } as MediaQueryList)
+        : ask(query),
+    );
+  };
   const press = (pointerType: string) =>
     act(async () => {
-      board().dispatchEvent(
-        new PointerEvent("pointerdown", { bubbles: true, pointerType }),
-      );
-      board().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      host
+        .querySelector("svg.board")!
+        .dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, pointerType }),
+        );
     });
 
-  it("a touch on the board brings them, though the click does not say it was one", async () => {
+  it("a touch on the board of a desk brings the button, and the button the keys", async () => {
+    touchFirst(false);
     await open("solver", false, seated());
-    expect(host.querySelector(".keys")).not.toBeNull();
     expect(wide()).toBeNull();
     await press("mouse");
-    expect(wide()).toBeNull();
+    expect(button()).toBeNull();
     await press("touch");
-    expect(wide()).not.toBeNull();
-  });
-
-  it("they wait for the finger to lift, so its click finds the square it was on", async () => {
-    await open("solver", false, seated());
-    expect(host.querySelector(".keys")).not.toBeNull();
-    await act(async () => {
-      board().dispatchEvent(
-        new PointerEvent("pointerdown", {
-          bubbles: true,
-          pointerType: "touch",
-        }),
-      );
-    });
     expect(wide()).toBeNull();
+    expect(button()?.getAttribute("aria-label")).toBe(Copy.solve.keys.show);
+    expect(button()?.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => button()!.click());
+    expect(wide()).not.toBeNull();
+    expect(button()?.getAttribute("aria-label")).toBe(Copy.solve.keys.hide);
+    expect(button()?.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("a key a script sent does not put them away", async () => {
+  it("a tablet has both from the first, in every room it opens", async () => {
+    touchFirst(true);
     await open("solver", false, seated());
-    expect(host.querySelector(".keys")).not.toBeNull();
-    await press("pen");
-    await act(async () => {
-      const sent = new KeyboardEvent("keydown", { key: "a", bubbles: true });
-      Object.defineProperty(sent, "isTrusted", { value: false });
-      board().dispatchEvent(sent);
-    });
+    expect(wide()).not.toBeNull();
+    await act(async () => button()!.click());
+    expect(wide()).toBeNull();
+    await act(async () => root.unmount());
+    host.remove();
+    Socket.all = [];
+    await open("solver", false, seated());
     expect(wide()).not.toBeNull();
   });
 
-  it("a spectator has none, whatever they touch with", async () => {
+  it("a spectator has neither, whatever they touch with", async () => {
+    touchFirst(true);
     await open("spectator", false, seated());
     await press("touch");
     expect(host.querySelector(".keys")).toBeNull();
+    expect(button()).toBeNull();
   });
 });

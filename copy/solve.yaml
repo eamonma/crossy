@@ -189,7 +189,15 @@ messages:
   solve.keys.keyboard:
     text: On-screen keyboard
     platforms: [web]
-    note: Spoken label of the keys under the board on a phone.
+    note: Spoken label of the keys under the board, on a phone and on a tablet.
+  solve.keys.show:
+    text: Show keys
+    platforms: [web]
+    note: Spoken label of the button in the room's bar that puts the on-screen keys under the board, on a tablet or a laptop with a touchscreen. The keys are hidden.
+  solve.keys.hide:
+    text: Hide keys
+    platforms: [web]
+    note: The same button while the on-screen keys are there. It puts them away.
   solve.directionKey.name:
     text: Direction
     platforms: [ios, android]

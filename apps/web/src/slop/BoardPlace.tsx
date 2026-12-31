@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import { SolveFrame, blankShape } from "../solveLayout/SolveFrame";
-import { useWideKeys } from "../solveLayout/desk";
+import { useOpensWithKeys } from "../solveLayout/desk";
 
 /** Everything under the bar: the board and what stands beside it, which takes `data-place="beyond"`. */
 export function RoomFrame({
@@ -24,7 +24,7 @@ export function RoomFrame({
   children: ReactNode;
 }) {
   const shape = useMemo(() => blankShape(size), [size]);
-  const keys = useWideKeys();
+  const keys = useOpensWithKeys();
   return (
     <>
       <SolveFrame shape={shape}>

@@ -263,6 +263,7 @@ function bar({
   elapsedSeconds?: number;
   roomActions?: RoomActions;
   pencil?: { on: boolean; onToggle: () => void } | null;
+  keys?: { on: boolean; onToggle: () => void } | null;
 } = {}): string {
   return renderToStaticMarkup(
     <GameToolbar
@@ -275,6 +276,7 @@ function bar({
       admin={admin}
       roomActions={rest.roomActions ?? actions({ solo: false })}
       pencil={rest.pencil}
+      keys={rest.keys}
       elapsedSeconds={elapsedSeconds}
       onBack={() => {}}
     />,
@@ -669,5 +671,27 @@ describe("the pencil toggle sits beside your square (D33)", () => {
     const html = bar({ pencil: null });
     expect(toggle(html)).toBe("");
     expect(html).toContain('data-hold="pencil"');
+  });
+});
+
+describe("the keys button stands before pencil (design/solve/FRAME.md W8)", () => {
+  const pencil = { on: false, onToggle: () => {} };
+  const keys = (on: boolean) => ({ on, onToggle: () => {} });
+  const button = (html: string) => partHtml(html, "keys");
+
+  it("says what a press does, and whether the keys are there", () => {
+    const away = button(bar({ pencil, keys: keys(false) }));
+    expect(away).toContain(`aria-label="${Copy.solve.keys.show}"`);
+    expect(away).toContain('aria-pressed="false"');
+    const there = button(bar({ pencil, keys: keys(true) }));
+    expect(there).toContain(`aria-label="${Copy.solve.keys.hide}"`);
+    expect(there).toContain('aria-pressed="true"');
+  });
+
+  it("is absent unless the room passes it, and holds no place in the bar", () => {
+    expect(button(bar({ pencil }))).toBe("");
+    expect(holds(bar({ pencil, keys: keys(true) }))).toEqual(
+      holds(bar({ pencil })),
+    );
   });
 });
