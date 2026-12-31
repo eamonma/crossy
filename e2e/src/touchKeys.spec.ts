@@ -281,6 +281,15 @@ test("a phone keeps its keys whatever is typed on, and they are as wide as it is
   await page.context().close();
 });
 
+test("a phone on its side has no room for keys, and its board stays as it was", async () => {
+  const page = await room(844, 390, TOUCH);
+  await expect(page.locator(".solve-frame")).toBeVisible();
+  await expect(keys(page)).toBeHidden();
+  await tapBoard(page);
+  await expect(keys(page)).toBeHidden();
+  await page.context().close();
+});
+
 test("a room its host ended has no keys on a tablet, and its board has their room", async () => {
   const page = await room(1180, 820, TOUCH);
   const small = await boardOf(page);

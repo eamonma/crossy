@@ -53,9 +53,11 @@ a key as wide as a hand is slower to type on.
 - **The board changes size** as they come and go, at once and without motion. A press counts once it
   is made, so the square chosen is the one that was under the finger.
 - **A spectator and a room that is over** have no keys, and the board has their room.
+- **A window under 500 points tall**, which is a phone on its side, has no keys: they would leave the
+  board too small to read. Turned upright, the phone has them.
 
-The rule is `playedWith()` in `apps/web/src/input/lastInput.ts`, and it is pure. A phone always has
-its keys.
+The rule is `playedWith()` in `apps/web/src/input/lastInput.ts`, and it is pure. A phone held
+upright always has its keys.
 
 ## A person's own choice
 
