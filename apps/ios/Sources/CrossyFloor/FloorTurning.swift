@@ -51,6 +51,8 @@ public struct FloorTurning: Sendable {
     public var shown: Float { clamp(Float(count) + turn / (2 * .pi) * Self.perTurn, 0, Float(count)) }
     /// It is turned back, is on its way, or a hand is on it.
     public var isAway: Bool { turn != 0 || isHeld || sweep != nil || isKept }
+    /// A finger is on it.
+    var isInHand: Bool { isHeld }
     /// It is where it will stay, for now.
     var isSettled: Bool { sweep == nil && rocking == nil && speed == 0 && (isHeld || isKept || turn == 0) }
 

@@ -53,6 +53,7 @@
             @Environment(\.colorScheme) private var scheme
 
             @State private var visit = 0
+            @State private var isTuning = false
 
             public init() {}
 
@@ -77,6 +78,7 @@
                     }.value
                     if !Task.isCancelled { (laid, tiles) = made }
                 }
+                .sheet(isPresented: $isTuning) { RingsPanel() }
                 .fullScreenCover(item: $opened) { name in
                     // A stand-in, so that going in and coming back can be tried.
                     VStack(spacing: 16) {
@@ -111,6 +113,13 @@
                         }
                         Toggle(isOn: $showsTimes) { Text(verbatim: "Frame times") }
                         Toggle(isOn: $isCalm) { Text(verbatim: "Reduce Motion") }
+                        Button { isTuning = true } label: { Text(verbatim: "Month numbers") }
+                        Button {
+                            UserDefaults.standard.removeObject(forKey: FloorSurface.monthSeenKey)
+                            visit += 1
+                        } label: {
+                            Text(verbatim: "Forget the first month seen")
+                        }
                         // As on a phone that has never had any.
                         Button {
                             hockey.forget("lab")

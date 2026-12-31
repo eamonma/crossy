@@ -222,6 +222,45 @@
             XCTAssertGreaterThan(bright(by.prefix(3)), bright(by.suffix(6)) * 1.35)
         }
 
+        /// While one month has the light every puzzle keeps its own colours: only how much light it has is another.
+        func test_aMonthIsLit_andNoHueIsChanged_byDayAndByNight() async throws {
+            for isDark in [false, true] {
+                let (renderer, still) = try await floor(200, isDark: isDark)
+                var world = still
+                world.setMonths((0..<200).map { $0 / 17 })
+                let rest = try draw(renderer, world)
+                XCTAssertEqual(try draw(renderer, still).bytes, rest.bytes, "at rest the floor is as it was")
+                world.showMonth(6)
+                for _ in 0..<240 { world.step(1 / 120) }
+                let lit = try draw(renderer, world)
+                /// The light that adds, and which colour that is of.
+                func own(_ drawn: Drawn, _ index: Int) -> SIMD3<Float> {
+                    var sum = SIMD3<Float>.zero
+                    let slab = world.plan.slabs[index]
+                    for i in -4...4 {
+                        for j in -4...4 {
+                            let c = drawn.at(world.onScreen(slab.middle + SIMD2(Float(i), Float(j)) * slab.size * 0.1))
+                            sum += c * c / 81
+                        }
+                    }
+                    return sum
+                }
+                var (month, others): ([Float], [Float]) = ([], [])
+                for index in 40..<200 where world.plan.slabs[index].size.x >= 0.9 {
+                    let (was, now) = (own(rest, index), own(lit, index))
+                    let turned = simd_length(simd_normalize(was) - simd_normalize(now))
+                    XCTAssertLessThan(turned, index / 17 == 6 ? 0.12 : 0.03, "\(index)")
+                    let much = simd_dot(now, SIMD3(repeating: 1)) / simd_dot(was, SIMD3(repeating: 1))
+                    if index / 17 == 6 { month.append(simd_dot(now, SIMD3(repeating: 1))) } else { others.append(much) }
+                }
+                XCTAssertLessThan(try XCTUnwrap(others.max()), 0.45, "each of the others is let down")
+                let dark = (40..<200).filter { $0 / 17 != 6 && world.plan.slabs[$0].size.x >= 0.9 }.map {
+                    simd_dot(own(lit, $0), SIMD3(repeating: 1))
+                }
+                XCTAssertGreaterThan(try XCTUnwrap(month.min()), try XCTUnwrap(dark.max()) * 1.5, "the least of the month over the most of the rest")
+            }
+        }
+
         /// The crystal bends what is really under it: where it stands the picture is not what it was, and what is
         /// seen in it changes with what is under it.
         func test_theCrystalShowsWhatIsUnderItBent() async throws {

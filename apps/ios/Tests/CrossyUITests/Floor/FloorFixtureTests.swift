@@ -97,4 +97,18 @@ final class FloorFixtureTests: XCTestCase {
         let tone = one.tone(people)
         XCTAssertGreaterThan(tone.x, tone.z * 2, "orange")
     }
+
+    /// A crew of forty or more has one that joined late: laid at the edge, and counted among the first.
+    func test_oneJoinedLate_isCountedByItsDay_andLiesWithTheLast() throws {
+        for count in [40, 200] {
+            let answer = FloorFixture.answer(count)
+            XCTAssertEqual(answer.stones.map(\.number), Array(1...count))
+            let days = try (1...count).map { try XCTUnwrap(answer.tiles[$0]).completedAt }
+            XCTAssertEqual(days, days.sorted(), "numbered by the day they were solved")
+            let late = try XCTUnwrap(answer.tiles.values.first { $0.face.gameId == "lab-\(count - 4)" })
+            XCTAssertEqual(late.number, count / 4 + 1)
+        }
+        let few = FloorFixture.answer(3)
+        XCTAssertEqual((1...3).map { few.tiles[$0]?.face.gameId }, ["lab-0", "lab-1", "lab-2"])
+    }
 }

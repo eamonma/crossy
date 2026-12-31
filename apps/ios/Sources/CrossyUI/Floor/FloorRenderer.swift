@@ -26,7 +26,7 @@
         }
         private struct SlabRow {
             var at: SIMD4<Float>, turn: SIMD4<Float>, size: SIMD4<Float>
-            var more = SIMD4<Float>(1, 1, 1, 0), light = SIMD4<Float>(0, 0, 0, 1)
+            var more = SIMD4<Float>(1, 1, 1, 0), light = SIMD4<Float>(0, 0, 0, 1), month = SIMD4<Float>(1, 0, 0, 0)
         }
         private struct ShadeRow { var at: SIMD4<Float>, how: SIMD4<Float> }
         private struct SolidRow { var at: SIMD4<Float>, turn: SIMD4<Float>, colour: SIMD4<Float>, inner: SIMD4<Float> }
@@ -685,6 +685,7 @@
                 if off.x > seen.x || off.y > seen.y { continue }
                 let layer = index < puzzles.count && puzzles[index] != nil ? Float(index) : -1
                 let count = index < puzzles.count ? Float(puzzles[index]?.order.count ?? 0) : 0
+                let month = SIMD4(world.ringLight(index), world.ringEven(index), 0, 0)
                 if let now = world.held, now.slab == index {
                     // In the crystal, square on for that to look at.
                     held.append(
@@ -707,7 +708,7 @@
                             SlabRow(
                                 at: SIMD4(lying.at, world.painted[index]), turn: lying.turn.vector,
                                 size: SIMD4(slab.size.x, slab.size.y, layer, look.isDark ? 0.86 : 0.8),
-                                more: SIMD4(lying.size, now.along, now.settled, count), light: SIMD4(0, far, 0, 1)))
+                                more: SIMD4(lying.size, now.along, now.settled, count), light: SIMD4(0, far, 0, 1), month: month))
                     }
                     continue
                 }
@@ -716,7 +717,8 @@
                 let up = lies.high + (plays?.up ?? 0)
                 var turn = world.turn(of: index)
                 if let plays, plays.turn != 0 { turn = turn * simd_quatf(angle: plays.turn, axis: SIMD3(0, 1, 0)) }
-                let keeps: Float = look.isDark ? 0.86 : 0.8
+                let own: Float = look.isDark ? 0.86 : 0.8
+                let keeps = own + (1 - own) * world.ringColour(index)
                 let (x, y) = (slab.middle.x, -slab.middle.y)
                 shades.append(
                     ShadeRow(
@@ -729,7 +731,7 @@
                         size: SIMD4(
                             slab.size.x, slab.size.y, layer, plays == nil || world.playing?.isStopped == true ? keeps : 1),
                         more: SIMD4(max(0.01, lies.size), plays?.along ?? 1, plays?.settled ?? 1, count),
-                        light: SIMD4(0, lies.faded, 0, 1)))
+                        light: SIMD4(0, lies.faded, 0, 1), month: month))
             }
             let table = world.table
             let iced = world.hockey?.iced ?? 0
@@ -777,7 +779,9 @@
                 guard let layer = layers[world.herd[index].kind], world.presence(index) > 0.02 else { continue }
                 var row = figure(world, index, Float(layer), light, look, &thrown)
                 row.x.w *= world.presence(index) / world.herd[index].here
-                row.tint *= SIMD4(repeating: (1 - world.dim).squareRoot())
+                // As much light as the puzzle it stands on has.
+                let on = world.rider == index ? nil : world.plan.slab(at: world.herd[index].at)
+                row.tint *= SIMD4(repeating: ((1 - world.dim) * min(on.map(world.ringLight) ?? 1, 1 / (1 - world.dim))).squareRoot())
                 // Over all of the table and its chairs, or under all of them.
                 row.from.z = furniture.isBehind(world.herd[index].at, wide: world.width) ? 0.035 : max(row.from.z, table.radius * 0.9)
                 if world.hockey?.kind == world.herd[index].kind {

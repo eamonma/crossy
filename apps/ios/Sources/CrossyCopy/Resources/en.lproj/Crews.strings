@@ -84,6 +84,30 @@
 /* Spoken label of the faces beside a solved puzzle. names is the crew's people who were in the room, and how many others. */
 "crews.page.together.by" = "Solved by %1$@";
 
+/* The same button while the list is shown. */
+"crews.page.together.hide" = "Hide the list";
+
+/* Button under the picture of a crew's solved puzzles. The list has the same puzzles as the picture and the row over it, with how long each took and who was there. crews.page.together.hide puts it away. */
+"crews.page.together.list" = "Show the list";
+
+/* Spoken label of the row of the last sixteen, the last one solved first. */
+"crews.page.together.row" = "Latest solved puzzles";
+
+/* Under a solved puzzle's name. */
+"crews.page.together.night.today" = "Today";
+
+/* The same for one solved this evening, or after midnight. */
+"crews.page.together.night.tonight" = "Tonight";
+
+/* The same for the evening before, up to four in the morning. */
+"crews.page.together.night.last" = "Last night";
+
+/* The same for the day before, until five in the afternoon. */
+"crews.page.together.night.yesterday" = "Yesterday";
+
+/* The same for a day of this month, more than six days ago. weekday is short, as "Tue 22". */
+"crews.page.together.night.month" = "%1$@ %2$lld";
+
 /* Button under a crew's solved puzzles. It adds ten more to the list. */
 "crews.page.together.more" = "Show older puzzles";
 
@@ -137,6 +161,12 @@
 
 /* Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. */
 "crews.laid.goBack" = "Go back to an earlier puzzle";
+
+/* For a screen reader. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down goes to the next or the last, and only that month's puzzles are lit. */
+"crews.laid.month" = "Month in the light";
+
+/* The value of crews.laid.month while all the puzzles are lit. */
+"crews.laid.everyMonth" = "Every month";
 
 /* On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then. */
 "crews.laid.turnBack" = "Turn the rim to go back.";

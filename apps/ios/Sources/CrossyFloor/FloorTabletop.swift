@@ -23,7 +23,9 @@ extension FloorWorld {
         let off = simd_distance(p, stands.at)
         // Until the floor is all in view, and across the middle of the table, the finger goes and nothing else.
         guard !isNear, off > stands.radius * 0.35 else { return turning.follow(to: angle(of: p)) }
+        let was = turning.turn
         turning.drag(to: angle(of: p), slack: 0.6 / off)
+        if turning.turn != was { rings.handMoves() }
     }
     /// Let go, the finger going at so many points a second.
     public mutating func letGoTable(at p: SIMD2<Float>, speed: SIMD2<Float>) {
@@ -84,6 +86,7 @@ extension FloorWorld {
         // Still for a moment, whoever would stand elsewhere at this time may go there.
         // A finger turns it between two steps, so this goes by where it was at the last one.
         stillFor = turning.turn != turnedTo || crossed > 0 || !turning.isSettled ? 0 : stillFor + dt
+        rings.turns(by: turning.turn - turnedTo, dt)
         turnedTo = turning.turn
         if isStirred {
             isBusy = true
