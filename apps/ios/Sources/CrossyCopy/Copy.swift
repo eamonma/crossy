@@ -6029,7 +6029,15 @@ public enum Copy {
             public static func name(cols: Int, rows: Int) -> String {
                 CopyTable.format("solve.grid.name", "Solve", cols, rows)
             }
+
+            /// There is a picture on the board. Its maker did not describe it.
+            /// Note: Spoken after the board's name, never visible, when the puzzle has a picture on its board and no words for it. Where the maker wrote some, those are spoken in place of this.
+            public static var picture: String { CopyTable.string("solve.grid.picture", "Solve") }
         }
+
+        /// Plain grid
+        /// Note: Name of a switch, on the website in the panel your own square opens and on iPhone in the sheet the time opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone.
+        public static var plainGrid: String { CopyTable.string("solve.plainGrid", "Solve") }
 
         public enum keys {
             /// Delete

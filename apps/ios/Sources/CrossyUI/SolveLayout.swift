@@ -161,10 +161,18 @@ public struct SolveLayout: Equatable, Sendable {
     public var letterDeck: CGRect { letterRows[0].union(letterRows[2]) }
 
     /// The grid's viewport: the screen's top edge (the board may bleed under the
-    /// transparent toolbar when panned) down to the board band's floor, full width.
-    /// Nothing below the band ever draws a cell, so no chrome covers one (L4).
+    /// transparent toolbar when panned) down to the board band's floor, full width. The
+    /// board's window ends here: what rests, what a pan may hide and what a finger may
+    /// press are all measured against it (L4). The finished board is drawn no farther.
     public var gridViewport: CGRect {
         CGRect(x: 0, y: 0, width: screen.width, height: boardBand.maxY)
+    }
+
+    /// Where the board being solved is drawn: on under the clue slot to the deck's top, and
+    /// never under a key (L4). Its window is `gridViewport`'s still, since the rest is
+    /// occluded (`gridOcclusion(rows:cols:in:)`).
+    public var boardDrawing: CGRect {
+        CGRect(x: 0, y: 0, width: screen.width, height: letterRows[0].minY)
     }
 
     // MARK: - The function
@@ -275,6 +283,13 @@ public struct SolveLayout: Equatable, Sendable {
     /// the layout alone, never a reported frame (DESIGN.md §2).
     public func gridOcclusion(rows: Int, cols: Int) -> GridOcclusion {
         GridOcclusion(top: max(0, boardFrame(rows: rows, cols: cols).minY), bottom: 0)
+    }
+
+    /// The same window, for a board drawn past the band's floor.
+    func gridOcclusion(rows: Int, cols: Int, in drawing: CGRect) -> GridOcclusion {
+        var occlusion = gridOcclusion(rows: rows, cols: cols)
+        occlusion.bottom = max(0, drawing.maxY - gridViewport.maxY)
+        return occlusion
     }
 
     // MARK: - The fan in the verb row
