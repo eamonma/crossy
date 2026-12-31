@@ -10,7 +10,7 @@ import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { frames, PINNED, settle } from "./settle";
+import { atRest, frames, PINNED, settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -103,6 +103,8 @@ const letterIn = (page: Page, cell: number) =>
     cell,
   );
 const tapBoard = async (page: Page): Promise<number> => {
+  // The board grows a frame or two after the keys go: a square measured before that is no longer there.
+  await atRest(page, () => boardOf(page));
   const { cell, x, y } = await emptySquare(page);
   await page.touchscreen.tap(x, y);
   return cell;
