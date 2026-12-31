@@ -1,6 +1,7 @@
 package crossy.ui.floor
 
 import android.graphics.Bitmap
+import android.opengl.GLES30
 import androidx.test.platform.app.InstrumentationRegistry
 import crossy.floor.FloorFrame
 import crossy.floor.FloorWorld
@@ -59,6 +60,19 @@ internal class FloorBench(
         val read = on { renderer().draw(numbers, wide, high, onScreen = false).read() }
         return FloorGlimpse.bitmap(read, wide, high)
     }
+
+    /** One frame of a phone's screen, and nanoseconds until the chip was done with it. */
+    fun time(numbers: FloorNumbers, world: FloorWorld, scale: Float): Long {
+        val wide = (world.frame.size.x * scale).roundToInt()
+        val high = (world.frame.size.y * scale).roundToInt()
+        return on {
+            val began = System.nanoTime()
+            renderer().draw(numbers, wide, high, onScreen = false)
+            GLES30.glFinish()
+            System.nanoTime() - began
+        }
+    }
+    fun fill(numbers: FloorNumbers, world: FloorWorld) = numbers.fill(world, look, laid.puzzles, FloorFixture.chairs, kinds)
     fun close() = on { renderer?.close() }
 
     private fun <T> on(body: () -> T): T {

@@ -4,6 +4,7 @@
 
 package crossy.ui.floor
 
+import android.icu.util.Calendar
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -64,7 +65,7 @@ sealed interface CrewFloorVisit {
 private suspend fun CrewFloorModel.laid(known: FloorPlan?): FloorLaid? {
     val stones = stones?.takeIf { it.isNotEmpty() } ?: return null
     val tiles = tiles
-    return withContext(Dispatchers.Default) { FloorLaid.of(stones, tiles, known) }
+    return withContext(Dispatchers.Default) { FloorLaid.of(stones, tiles, known, Calendar.getInstance()) }
 }
 
 /** [stage] has the floor itself, a puzzle in the hand and all, and outlives this page while a room is over it. */

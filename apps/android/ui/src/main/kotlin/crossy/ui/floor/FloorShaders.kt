@@ -180,8 +180,9 @@ layout(location = 5) in vec4 iSize;    // wide, high, its layer or -1, how much 
 layout(location = 6) in vec4 iMore;    // how large, how much of it is filled in, how far that has settled, of how many
 layout(location = 7) in vec4 iLight;   // the light behind it: how strong, and where. Whether it is part of the floor
 layout(location = 8) in vec4 iRow;     // its first square among everybody's, its own columns and rows, how much is there
+layout(location = 9) in vec4 iMonth;   // how much light it has while one month shows (FloorRings), and what it has for being of that
 out vec2 vOn; out vec3 vWay; out vec3 vPlace; flat out float vPart; flat out vec3 vX; flat out vec3 vY;
-flat out vec4 vSize; flat out float vPainted; flat out vec3 vMiddle; flat out vec4 vMore; flat out vec4 vLight; flat out vec4 vRow;
+flat out vec4 vSize; flat out float vPainted; flat out vec3 vMiddle; flat out vec4 vMore; flat out vec4 vLight; flat out vec4 vRow; flat out vec2 vMonth;
 // The one slab, cut to its own size: its corners and its edge stay as they are.
 float cut(float v, float w) {
   float a = abs(v), h = w * .5 - .05;
@@ -191,7 +192,7 @@ void main() {
   vOn = vec2(cut(aPlace.x, iSize.x), cut(aPlace.y, iSize.y));
   vPlace = turned(iTurn, vec3(vOn, aPlace.z) * iMore.x) + iAt.xyz;
   vWay = turned(iTurn, aWay);
-  vMiddle = iAt.xyz; vMore = iMore; vLight = iLight; vRow = iRow;
+  vMiddle = iAt.xyz; vMore = iMore; vLight = iLight; vRow = iRow; vMonth = iMonth.xy;
   vX = turned(iTurn, vec3(1., 0., 0.)); vY = turned(iTurn, vec3(0., 1., 0.));
   vSize = iSize; vPart = aPart; vPainted = iAt.w;
   gl_Position = page.view * vec4(vPlace, 1.);
@@ -203,7 +204,7 @@ void main() {
 }
 """, LIGHT + AROUND + LIT + SQUARES + """
 in vec2 vOn; in vec3 vWay; in vec3 vPlace; flat in float vPart; flat in vec3 vX; flat in vec3 vY;
-flat in vec4 vSize; flat in float vPainted; flat in vec3 vMiddle; flat in vec4 vMore; flat in vec4 vLight; flat in vec4 vRow;
+flat in vec4 vSize; flat in float vPainted; flat in vec3 vMiddle; flat in vec4 vMore; flat in vec4 vLight; flat in vec4 vRow; flat in vec2 vMonth;
 uniform sampler2DArray uField; uniform sampler2DArray uBlocks; uniform sampler2DArray uPictures;
 out vec4 colour;
 void main() {
@@ -295,6 +296,8 @@ void main() {
     vec3 thin = mix(paper, mix(tone, vec3(.9), hot * .35), sat(shine * 1.6));
     e = mix(e, thin * clear * (.07 + .72 * far + .85 * hot), vLight.x);
   }
+  // Only how much light there is changes, and never its colour: a puzzle's colours are its people's.
+  e = (e + a * vMonth.y) * vMonth.x;
   colour = vec4(seen(vLight.w > .5 ? dimmed(e) : e), 1.) * vRow.w;
 }
 """)

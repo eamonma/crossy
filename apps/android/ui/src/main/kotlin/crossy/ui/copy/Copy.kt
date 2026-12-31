@@ -1315,6 +1315,18 @@ object Copy {
             val goBack: String get() = CopyRuntime.string(R.string.crews_laid_go_back)
 
             /**
+             * Month in the light
+             * Note: For a screen reader. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down goes to the next or the last, and only that month's puzzles are lit.
+             */
+            val month: String get() = CopyRuntime.string(R.string.crews_laid_month)
+
+            /**
+             * Every month
+             * Note: The value of crews.laid.month while all the puzzles are lit.
+             */
+            val everyMonth: String get() = CopyRuntime.string(R.string.crews_laid_every_month)
+
+            /**
              * Turn the rim to go back.
              * Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
              */

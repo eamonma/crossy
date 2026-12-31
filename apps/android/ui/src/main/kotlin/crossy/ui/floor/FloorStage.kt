@@ -28,7 +28,10 @@ import crossy.floor.goThrough
 import crossy.floor.letGoPinch
 import crossy.floor.play
 import crossy.floor.putBack
+import crossy.floor.setMonths
+import crossy.floor.setMonthsNew
 import crossy.floor.setSound
+import crossy.floor.showMonth
 import crossy.floor.slab
 import crossy.floor.stand
 import crossy.floor.standUp
@@ -83,7 +86,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     /** Where the crystal is on the screen, for whoever keeps the system's own swipes off it. In points. */
     internal var onCrystal: (V2, Float) -> Unit = { _, _ -> }
 
-    private val prefs = this.context.getSharedPreferences("crossy.floor", Context.MODE_PRIVATE)
+    private val prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val start = FloorStart()
     private val hand = FloorHand(this.context)
     private val speaker = FloorSpeaker(this.context)
@@ -335,7 +338,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
 
     internal fun lay(laid: FloorLaid, chairs: List<FloorChair>) {
         val was = this.laid
-        if (laid.puzzles == was?.puzzles && chairs == this.chairs) return
+        if (laid.puzzles == was?.puzzles && laid.months == was.months && chairs == this.chairs) return
         this.laid = laid
         this.chairs = chairs
         if (laid.puzzles != was?.puzzles) chip { it.renderer?.lay(laid.puzzles) }
@@ -346,6 +349,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             it.isDark = look?.isDark ?: false
             it.isCalm = isCalm
             it.setSound(speaker.isOn)
+            it.setMonthsNew(!prefs.getBoolean(MONTH_SEEN, false))
             if (known != null) rink.moves()
             this.world = it
             // Another puzzle may lie where the one that was looked at did.
@@ -356,6 +360,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             start.set(Need.PUZZLES, true)
         }
         world.paint(laid.puzzles.map { it != null })
+        world.setMonths(laid.months)
         world.chairs = chairs.map { it.turn }
         world.stand(laid.standing(world.shown))
         world.canOpen = laid.puzzles.map { it?.opens ?: false }
@@ -643,12 +648,18 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     private val hushesBell = Runnable { sight.hasRung = false }
 
     private fun tell(world: FloorWorld) {
-        if (rink.tell(world)) return
+        if (rink.tell(world)) {
+            sight.month = null
+            return
+        }
         world.takeOpened()?.let(onOpen)
         val held = world.held?.takeIf { !it.isReleased }
         sight.held = held?.slab
         if (held == null && world.takes == null) isAsTheyCame = false
         sight.isOver = held?.isOver ?: false
+        val month = world.rings.month
+        if (sight.month != null && month == null && !world.rings.isNew && !prefs.getBoolean(MONTH_SEEN, false)) prefs.edit().putBoolean(MONTH_SEEN, true).apply()
+        sight.month = month
         sight.isPlaying = world.playing?.isStopped == false
         sight.isNear = world.isNear
         // A press says what going on would do, and says it a moment longer than it lasts.
@@ -751,6 +762,9 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         turnBack(shown)
         sight.look(Looking.Table(shown))
     }
+
+    /** Only the puzzles of this month in the light, or all of them. */
+    internal fun show(month: Int?) = onWorld { showMonth(month) }
     internal fun playAll() = onWorld {
         showAll()
         sitDown()
@@ -817,8 +831,16 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     /** By the clock that a finger and a frame are timed by. */
     private fun uptime(): Double = SystemClock.uptimeMillis() / 1000.0
 
-    private companion object {
+    internal companion object {
+        private const val PREFS = "crossy.floor"
+
         /** Whoever has this phone has been here, or has turned the table, whose rim hints that it turns only the first time. */
-        const val HINTED = "hinted"
+        private const val HINTED = "hinted"
+
+        /** And has seen a month: until then one shows to a hand that is a little quicker, and stays longer. */
+        private const val MONTH_SEEN = "monthSeen"
+
+        /** As on a phone where nobody has seen one, for the lab. */
+        fun forgetMonth(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(MONTH_SEEN).apply()
     }
 }

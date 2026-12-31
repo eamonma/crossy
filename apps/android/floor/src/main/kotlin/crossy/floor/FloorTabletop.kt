@@ -29,7 +29,9 @@ fun FloorWorld.turnTable(p: V2) {
     if (hockey != null) return
     // Until the floor is all in view, and across the middle of the table, the finger goes and nothing else.
     if (!turns(p)) return turning.follow(angle(p))
+    val was = turning.turn
     turning.drag(angle(p), slack = STRING / p.far(stands.middle))
+    if (turning.turn != was) rings.handMoves()
 }
 
 /** Let go, the finger going at so many points a second. */

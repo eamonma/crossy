@@ -78,8 +78,8 @@ internal class FloorHand(private val context: Context) {
         var last = 0f
         val all = taps.fold(VibrationEffect.startComposition()) { all, tap ->
             val (primitive, much) = beats.getValue(FloorGrain.beat(tap))
-            // Android counts from the end of the one before.
-            val wait = max(0, ((tap.after - last) * 1000 - if (last == tap.after) 0f else LONG).roundToInt())
+            // Android counts from the end of the one before, where there is one.
+            val wait = max(0, ((tap.after - last) * 1000 - if (tap === taps[0]) 0f else LONG).roundToInt())
             last = tap.after
             all.addPrimitive(primitive, (tap.intensity * much).coerceIn(0f, 1f), wait)
         }

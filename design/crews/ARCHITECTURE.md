@@ -589,8 +589,8 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
   solved since this browser last showed the account this crew's page, for as long as they are on it, and never on a
   first visit. The iPhone and Android have the row too, over the picture, with no red dot, and their list opens under the
   picture.
-- **A slow hand shows a month,** on the iPhone alone (`apps/ios/DESIGN.md`, "The crew's floor"): the lights go down on
-  every puzzle but those solved in one month, by the phone's own calendar.
+- **A slow hand shows a month,** on the iPhone and Android (`apps/ios/DESIGN.md`, "The crew's floor"): the lights go down
+  on every puzzle but those solved in one month, by the phone's own calendar.
 
 `?demo=crew-floor` in development lays out a made-up crew's; `count`, `people`, `minis`, `on`, `full` and `wait`
 change it, and `hard=1` or `hard=long` lays the puzzles whose backs are the hard ones.
