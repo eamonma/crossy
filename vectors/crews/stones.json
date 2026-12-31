@@ -584,5 +584,323 @@
         [-18, 87]
       ]
     }
+  ],
+  "solved": [
+    {
+      "name": "joined as they were solved",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "joined": [
+          {
+            "gameId": "a1",
+            "completedAt": "2026-12-20T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "b2",
+            "completedAt": "2026-12-21T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "c3",
+            "completedAt": "2026-12-22T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "d4",
+            "completedAt": "2026-12-23T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          }
+        ],
+        "out": []
+      },
+      "then": [
+        ["a1", -7, 12],
+        ["b2", -7, -26],
+        ["c3", -26, -7],
+        ["d4", 12, -8]
+      ]
+    },
+    {
+      "name": "one solved before all of them that joins last has the first place, and each of them the next one's",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "joined": [
+          {
+            "gameId": "b2",
+            "completedAt": "2026-12-21T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "c3",
+            "completedAt": "2026-12-22T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "d4",
+            "completedAt": "2026-12-23T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "a1",
+            "completedAt": "2026-07-03T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          }
+        ],
+        "out": []
+      },
+      "then": [
+        ["a1", -7, 12],
+        ["b2", -7, -26],
+        ["c3", -26, -7],
+        ["d4", 12, -8]
+      ]
+    },
+    {
+      "name": "one solved between two that joins last moves those after it and not those before",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "joined": [
+          {
+            "gameId": "a1",
+            "completedAt": "2026-12-20T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "b2",
+            "completedAt": "2026-12-21T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "d4",
+            "completedAt": "2026-12-23T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "c3",
+            "completedAt": "2026-12-22T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          }
+        ],
+        "out": []
+      },
+      "then": [
+        ["a1", -7, 12],
+        ["b2", -7, -26],
+        ["c3", -26, -7],
+        ["d4", 12, -8]
+      ]
+    },
+    {
+      "name": "two solved at one moment lie by id, whichever joined first",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "joined": [
+          {
+            "gameId": "a1",
+            "completedAt": "2026-12-20T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "c3",
+            "completedAt": "2026-12-21T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "b2",
+            "completedAt": "2026-12-21T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "d4",
+            "completedAt": "2026-12-23T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          }
+        ],
+        "out": []
+      },
+      "then": [
+        ["a1", -7, 12],
+        ["b2", -7, -26],
+        ["c3", -26, -7],
+        ["d4", 12, -8]
+      ]
+    },
+    {
+      "name": "one taken out, and those after it close up",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "joined": [
+          {
+            "gameId": "a1",
+            "completedAt": "2026-12-20T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "b2",
+            "completedAt": "2026-12-21T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "c3",
+            "completedAt": "2026-12-22T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "d4",
+            "completedAt": "2026-12-23T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          }
+        ],
+        "out": ["b2"]
+      },
+      "then": [
+        ["a1", -7, 12],
+        ["c3", -7, -26],
+        ["d4", -26, -7]
+      ]
+    },
+    {
+      "name": "the last one taken out moves none",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "joined": [
+          {
+            "gameId": "a1",
+            "completedAt": "2026-12-20T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "b2",
+            "completedAt": "2026-12-21T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "c3",
+            "completedAt": "2026-12-22T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "d4",
+            "completedAt": "2026-12-23T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          }
+        ],
+        "out": ["d4"]
+      },
+      "then": [
+        ["a1", -7, 12],
+        ["b2", -7, -26],
+        ["c3", -26, -7]
+      ]
+    },
+    {
+      "name": "an old one joins and another is taken out",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "joined": [
+          {
+            "gameId": "b2",
+            "completedAt": "2026-12-21T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "c3",
+            "completedAt": "2026-12-22T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "d4",
+            "completedAt": "2026-12-23T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "a1",
+            "completedAt": "2026-12-20T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          }
+        ],
+        "out": ["c3"]
+      },
+      "then": [
+        ["a1", -7, 12],
+        ["b2", -7, -26],
+        ["d4", -26, -7]
+      ]
+    },
+    {
+      "name": "of other sizes, the later ones are laid round the old one",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "joined": [
+          {
+            "gameId": "b2",
+            "completedAt": "2026-12-21T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "c3",
+            "completedAt": "2026-12-22T20:00:00.000Z",
+            "cols": 5,
+            "rows": 5
+          },
+          {
+            "gameId": "d4",
+            "completedAt": "2026-12-23T20:00:00.000Z",
+            "cols": 21,
+            "rows": 21
+          },
+          {
+            "gameId": "e5",
+            "completedAt": "2026-12-24T20:00:00.000Z",
+            "cols": 15,
+            "rows": 15
+          },
+          {
+            "gameId": "a1",
+            "completedAt": "2026-12-20T20:00:00.000Z",
+            "cols": 5,
+            "rows": 5
+          }
+        ],
+        "out": []
+      },
+      "then": [
+        ["a1", -2, 12],
+        ["b2", -7, -26],
+        ["c3", 4, 11],
+        ["d4", -24, 11],
+        ["e5", 9, -26]
+      ]
+    }
   ]
 }

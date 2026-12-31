@@ -2,9 +2,10 @@
 // out"): a square of a crossword is one unit, the same for every puzzle, so a mini is a small stone and a
 // Sunday a large one. Pinned by vectors/crews/stones.json; the rule and its reasons are in the README there.
 //
-// Whole numbers throughout, so the same puzzles make the same floor wherever this runs. A place is chosen
-// once and kept, so nothing here may ever ask an old stone to move.
+// Whole numbers throughout, so the same puzzles make the same floor wherever this runs. A stone's place
+// follows from those solved before it, so one that is added or taken out moves none of them.
 import { hash } from "./hash";
+import { inOrderSolved } from "./tiles";
 import type { TilePlace } from "./tiles";
 
 export interface StoneSize {
@@ -286,4 +287,34 @@ export function layStones(
     ground.lay(stone);
     return stone;
   });
+}
+
+/**
+ * A crew's whole floor: its solved puzzles in the order they were solved, each where it lies. `known` is a floor
+ * laid by this rule before, and is not worked out again as far as it has the same puzzles.
+ */
+export function layAsSolved<
+  T extends {
+    readonly gameId: string;
+    readonly completedAt: string;
+    readonly size: StoneSize;
+  },
+>(
+  crewId: string,
+  solved: readonly T[],
+  known: readonly { readonly gameId: string; readonly stone: TilePlace }[] = [],
+): readonly (T & { readonly stone: TilePlace })[] {
+  const all = inOrderSolved(solved);
+  const from = all.findIndex((one, i) => one.gameId !== known[i]?.gameId);
+  const same = known.slice(0, from === -1 ? all.length : from);
+  const laid = same.map(({ stone }, i) => ({
+    x: stone.x,
+    y: stone.y,
+    ...all[i]!.size,
+  }));
+  const rest = all.slice(same.length).map((one) => one.size);
+  return [...laid, ...layStones(crewId, laid, rest)].map(({ x, y }, i) => ({
+    ...all[i]!,
+    stone: { x, y },
+  }));
 }

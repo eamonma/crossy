@@ -320,7 +320,7 @@ Where the same puzzles lie when each is as large as it is: a square of a crosswo
 every puzzle. `x` grows to the right and `y` toward the reader. The middle of the table's own square is
 `0, 0`, and the table keeps every square whose `x^2 + y^2` is at most 121. A stone is `cols` by `rows` squares
 and its place is its top left one. Between two stones is at least one empty square, where the joint is drawn.
-The API works a place out once and keeps it, so only the API reads this file.
+Only the API works places out, and keeps them, so only the API reads this file.
 
 **`next`.** `given.laid` are the stones there are, in any order; `then` is the place of the next, which is
 `given.cols` by `given.rows`.
@@ -356,10 +356,16 @@ letters. `cx = 2x + cols - 1` and `cy = 2y + rows - 1` are twice the stone's mid
 **`run`.** `given.sizes` are `[cols, rows]` in the order they are laid, and `then` is `[x, y]` for each. The
 first few of a run are where they are whatever comes after them.
 
+**`solved`.** A crew's whole floor. `given.joined` are its solved puzzles in the order they joined the crew, which
+must not matter, and `given.out` the ids of those taken out of it since. `then` is `[gameId, x, y]` for each that is
+left, `number` 1 first: they lie as a `run` of their sizes in the order of `numbers.json`. It comes to the same however
+often somebody looked in between. So one solved before others has each of those laid again after it, one taken out lets
+the later ones close up, and with puzzles of one size another puzzle then lies in the very place one had.
+
 ## `numbers.json`
 
 The order a crew's laid puzzles are counted in, from 1. `given` is each with its `gameId` and `completedAt`, in
-the order they were laid, which must not matter; `then` is their ids, `number` 1 first. The earliest
+the order they joined, which must not matter; `then` is their ids, `number` 1 first. The earliest
 `completedAt` first, and at the same instant by id in ASCII byte order.
 
 ## `painting.json`

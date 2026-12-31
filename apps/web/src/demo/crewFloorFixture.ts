@@ -127,7 +127,11 @@ export const labStones = (count: number, minis: boolean): CrewStone[] =>
       const [rows, cols] = sizeOf(i, minis);
       return { cols, rows };
     }),
-  ).map((stone, i) => ({ ...stone, number: i + 1 }));
+  ).map((stone, i) => ({
+    ...stone,
+    number: i + 1,
+    gameId: `lab-${i + 1}`,
+  }));
 
 /** The common kinds more often, as they are. One night in seven earns none. */
 const KINDS = [
@@ -392,7 +396,7 @@ export function hardTiles(): {
     LAB_CREW,
     [],
     HARD.map(({ size: [rows, cols] }) => ({ rows, cols })),
-  ).map((stone, i) => ({ ...stone, number: i + 1 }));
+  ).map((stone, i) => ({ ...stone, number: i + 1, gameId: HARD[i]!.id }));
   const tiles = HARD.map(
     ({ id, title, size, people, seconds, others = 0, unknown = 0 }, i) => {
       const [rows, cols] = size;

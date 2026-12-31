@@ -32,7 +32,11 @@ class CrewTilesWireTests {
     fun everyFieldReads_PROTOCOL12d() {
         val page = read(fixture())
         assertEquals(
-            listOf(CrewStone(1, x = -7, y = 12, cols = 15, rows = 15), CrewStone(12, x = 12, y = -8, cols = 3, rows = 3)), page.stones,
+            listOf(
+                CrewStone(1, x = -7, y = 12, cols = 15, rows = 15, gameId = "g-1"),
+                CrewStone(12, x = 12, y = -8, cols = 3, rows = 3, gameId = "g-12"),
+            ),
+            page.stones,
         )
         assertEquals(12, page.nextBefore)
         assertEquals(
@@ -56,6 +60,12 @@ class CrewTilesWireTests {
         assertEquals(emptyList<CrewStone>(), read(fixture().with("stones" to "[]")).stones)
         assertNull(tile("stone" to null).tiles.single().stone)
     }
+
+    @Test
+    fun aStoneFromAServerThatDoesNotSayWhichPuzzleItIs_stillReads_PROTOCOL12d() = assertEquals(
+        listOf(CrewStone(1, x = -7, y = 12, cols = 15, rows = 15, gameId = null)),
+        read(fixture().with("stones" to """[{"number":1,"x":-7,"y":12,"cols":15,"rows":15}]""")).stones,
+    )
 
     @Test
     fun aTileFromBeforeTitlesHasNoLead_andAKindNobodyKnowsStillReads_PROTOCOL12d() {

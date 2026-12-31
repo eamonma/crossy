@@ -9,16 +9,20 @@ package crossy.protocol
 /** A laid puzzle as a stone of its own size, `cols` by `rows` squares from its top left one. A square of a
  *  crossword is one unit, and the middle of the table's own square is 0, 0. */
 public data class CrewStone(
-    /** From 1, in the order they were laid, with none left out: one taken out of the crew has each after it
-     *  counted one lower. */
+    /** From 1, in the order they were solved, with none left out. One from before some of the others that joins the
+     *  crew has each after it counted one higher, and one taken out has each counted one lower. */
     val number: Int,
     val x: Int,
     val y: Int,
     val cols: Int,
     val rows: Int,
+    /** Which puzzle it is, since another may come to lie under the same number in the same place. Null from a server
+     *  that does not say. */
+    val gameId: String? = null,
 )
 
-private fun readCrewStone(o: JsonRead) = CrewStone(o.int("number"), o.int("x"), o.int("y"), o.int("cols"), o.int("rows"))
+private fun readCrewStone(o: JsonRead) =
+    CrewStone(o.int("number"), o.int("x"), o.int("y"), o.int("cols"), o.int("rows"), o.stringOrNull("gameId"))
 
 /** One solved puzzle, laid. */
 public data class CrewTile(
@@ -84,7 +88,7 @@ private fun readCrewTile(o: JsonRead): CrewTile {
     )
 }
 
-/** `GET /crews/{id}/tiles`: solved puzzles where they lie, the last laid first, fifty at a time. */
+/** `GET /crews/{id}/tiles`: solved puzzles where they lie, the last solved first, fifty at a time. */
 public data class CrewTiles(
     val tiles: List<CrewTile>,
     /** Every tile as a stone, those of other pages too, in the order of their numbers. Null from a server that has

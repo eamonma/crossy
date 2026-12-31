@@ -6,7 +6,7 @@ import type { CrewTiles } from "@crossy/protocol";
 import type { CrewsApi } from "../api";
 import { show } from "../crews.test-util";
 import type { Screen } from "../crews.test-util";
-import { laid, withOld } from "./floor.test-util";
+import { laid, laidOf, withOld } from "./floor.test-util";
 import { useLaid } from "./useLaid";
 
 let screen: Screen | null = null;
@@ -62,19 +62,11 @@ it("a puzzle laid leaves what is drawn as it is, and one taken out has it drawn 
   screen = await show(<Floor />);
   const says = () => screen!.host.querySelector("p")!.textContent;
   expect(says()).toBe("3,2,1 gone 0");
-  const four = laid(4);
-  page = { ...four, nextBefore: null };
+  page = laid(4);
   await screen.press("Again");
   expect(says()).toBe("4,3,2,1 gone 0");
-  // The second is taken out: the third and the fourth are counted one lower.
-  const lower = <T extends { readonly number: number }>(one: T): T =>
-    one.number > 2 ? { ...one, number: one.number - 1 } : one;
-  page = {
-    ...four,
-    stones: four.stones!.filter((one) => one.number !== 2).map(lower),
-    tiles: four.tiles.filter((one) => one.number !== 2).map(lower),
-    nextBefore: null,
-  };
+  // The second is taken out: the third and the fourth are counted one lower, and lie in the places before theirs.
+  page = laidOf(["g1", "g3", "g4"]);
   await screen.press("Again");
   await act(async () => undefined);
   expect(says()).toBe("3,2,1 gone 1");

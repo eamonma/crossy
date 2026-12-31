@@ -47,7 +47,7 @@ public suspend fun CrossyApiClient.crew(crewId: String): CrewPage =
 public suspend fun CrossyApiClient.crewGames(crewId: String, before: String): CrewGames =
     send(Endpoint("GET", listOf("crews", crewId, "games"), query = pageQuery(null, before)), CrewGames)
 
-/** `GET /crews/{id}/tiles`: the crew's solved puzzles where they lie, fifty at a time, the last laid first. [before]
+/** `GET /crews/{id}/tiles`: the crew's solved puzzles where they lie, fifty at a time, the last solved first. [before]
  *  is the number the last page ended at, null for the first. */
 public suspend fun CrossyApiClient.crewTiles(crewId: String, before: Int?): CrewTiles =
     send(Endpoint("GET", listOf("crews", crewId, "tiles"), query = pageQuery(null, before?.toString())), CrewTiles)
