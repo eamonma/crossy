@@ -19,13 +19,14 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
   and green.
 - **`CrossyStudio`**: a puzzle being made: its document and every rule of it, the Swift twin
   of `packages/studio`, green on `vectors/studio`.
-  Pure, no Foundation. Not yet wired into the app.
+  Pure, no Foundation.
 - **`CrossyStudioAccount`**: those puzzles kept on the phone and in step with the maker's
-  account, and publishing them; the twin of `apps/web/src/studio/account`. Not yet wired into
-  the app.
+  account, and publishing them; the twin of `apps/web/src/studio/account`.
 - **`CrossyStudioDesk`**: one of those puzzles being worked on: runs `packages/studio-desk`, which
   decides everything, and gives a screen typed values. Green on `vectors/studio/desk`. Its tests
   build the program from the checkout, so they need node and `pnpm install`.
+- **`CrossyStudioUI`**: the Studio's screens and the way into them (`design/studio/PHONE.md`). Its tests
+  build the program as well.
 - **`CrossyProtocol`**: Codable twins of every wire and REST payload, pinned by contract
   snapshots; what an invitation's notification says and what a press on one does.
 - **`CrossyStore`**: GameStore, optimistic overlay, reconciliation, the connection state
@@ -51,6 +52,7 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
 ## Run
 
 ```
+pnpm install                                # the app carries the Studio's program, built from packages/
 swift test --package-path apps/ios          # vectors plus every unit suite
 # app target (signing disabled, simulator):
 xcodebuild build -project apps/ios/Crossy/Crossy.xcodeproj -scheme Crossy \
@@ -65,6 +67,8 @@ Crews without a server: launch with `-i3Fixture -i3SignedIn -i3Crews three` (the
 listed in `Crossy/Crossy/Crews/FixtureCrews.swift`; `CrewsWalk` walks them).
 Slop without a server: `-i3Fixture -i3SignedIn -i3Slop ask` (`Crossy/Crossy/Slop/FixtureSlop.swift`, `SlopWalk`).
 A plan without a server: the same with `-i3Plan deluxe` (`Crossy/Crossy/Plan/FixturePlan.swift`, `PlanWalk`).
+The Studio without a server: `-i3Fixture -i3SignedIn -i3Studio -i3Tab puzzles`
+(`Crossy/Crossy/Studio/FixtureStudio.swift`, `StudioWalk`).
 
 `CrossyAppUITests` is the app's XCUITest bundle (not the package's `CrossyUITests`, which
 is unit tests for `CrossyUI`). `DeckKeyboardUITests` holds the deck's claim on the system
