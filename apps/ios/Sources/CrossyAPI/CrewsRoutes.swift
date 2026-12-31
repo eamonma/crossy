@@ -31,7 +31,7 @@ extension CrossyAPIClient {
                 method: "GET", path: ["crews", crewId, "games"], query: pageQuery(nil, before)))
     }
 
-    /// `GET /crews/{id}/tiles`: the crew's solved puzzles where they lie, fifty at a time, the last laid first.
+    /// `GET /crews/{id}/tiles`: the crew's solved puzzles where they lie, fifty at a time, the last solved first.
     /// `before` is the number the last page ended at, nil for the first.
     public func crewTiles(_ crewId: String, before: Int?) async throws -> CrewTiles {
         try await send(

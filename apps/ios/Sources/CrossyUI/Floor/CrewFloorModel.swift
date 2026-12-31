@@ -10,7 +10,7 @@ import Observation
 @Observable
 public final class CrewFloorModel {
     let crewId: String
-    /// Every puzzle's place, in the order they were laid. Nil until it is known, and from a server with none.
+    /// Every puzzle's place, in the order they were solved. Nil until it is known, and from a server with none.
     private(set) var stones: [CrewStone]?
     /// The first page is wanted: it did not come, or a puzzle has joined the crew or left it since.
     @ObservationIgnored var isStale = false
@@ -50,7 +50,7 @@ public final class CrewFloorModel {
         take(page, stones, before: nil)
     }
 
-    /// The other pages, the last laid first, until every puzzle has its colours or one does not come.
+    /// The other pages, the last solved first, until every puzzle has its colours or one does not come.
     func fill() async {
         guard !isFilling else { return }
         isFilling = true
@@ -65,7 +65,7 @@ public final class CrewFloorModel {
             }
         }
     }
-    /// The last laid of those with no colours yet.
+    /// The last solved of those with no colours yet.
     private var missing: Int? {
         stones?.last { tiles[$0.number] == nil && !unread.contains($0.number) }?.number
     }
@@ -98,14 +98,20 @@ public final class CrewFloorModel {
         }
     }
 
-    /// A puzzle taken out of the crew has each one after it counted one lower, so a number says nothing by
-    /// itself: what was read under one still holds while its stone lies where it did (PROTOCOL.md section 12d).
+    /// A puzzle that joins the crew late, or is taken out, has each one solved after it counted and laid again. So
+    /// what was read under a number still holds while its stone lies where it did and is the same puzzle's. From a
+    /// server that does not say whose it is, the place alone tells (PROTOCOL.md section 12d).
     private func forget(_ next: [CrewStone]) {
         let was = Dictionary((stones ?? []).map { ($0.number, $0) }, uniquingKeysWith: { $1 })
         let now = Dictionary(next.map { ($0.number, $0) }, uniquingKeysWith: { $1 })
-        func holds(_ number: Int) -> Bool { now[number] != nil && now[number] == was[number] }
-        if !tiles.keys.allSatisfy(holds) { tiles = tiles.filter { holds($0.key) } }
-        unread = unread.filter(holds)
+        func holds(_ number: Int, _ game: String?) -> Bool {
+            guard let was = was[number], let now = now[number] else { return false }
+            return (now.x, now.y, now.cols, now.rows) == (was.x, was.y, was.cols, was.rows)
+                && (now.gameId == nil || game == nil || now.gameId == game)
+        }
+        let held = tiles.filter { holds($0.key, $0.value.face.gameId) }
+        if held.count < tiles.count { tiles = held }
+        unread = unread.filter { holds($0, was[$0]?.gameId) }
     }
 }
 

@@ -1,0 +1,16 @@
+-- Expand-only (DESIGN.md section 9, single writer: API; section 11 expand/contract). A crew's solved puzzles lie
+-- round its table by the day they were solved (PROTOCOL.md section 12d, "Puzzles laid out").
+--
+-- Until now a puzzle was laid when it joined and its stone never moved, so an old one added late lay outside
+-- newer ones. `number` was the order laid. It is now the puzzle's place in the order solved when its stone was
+-- last laid, so the numbers of a floor that is right are 1, 2, 3 in that order. From the first that is not so on,
+-- the API lays the stones again and numbers them again, with the crew held, the next time anyone in it asks. So
+-- the floors there are need no backfill here, and neither does what older code lays while both are running.
+--
+-- The API could change `stone_x` and `stone_y` (0034). It gets `number` too. `x` and `y`, for apps from before
+-- stones, and the colours are still written once.
+--
+-- INV-6: a number. Nothing letter-shaped is stored.
+--
+-- This is additive: one grant, with no change to a table and nothing to rewrite.
+GRANT UPDATE ("number") ON "crew_tiles" TO "crossy_api";

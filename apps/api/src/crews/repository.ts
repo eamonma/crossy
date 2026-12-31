@@ -1339,6 +1339,7 @@ export async function seatOf(
 export interface Unlaid {
   readonly gameId: string;
   readonly crewSlots: Record<string, number>;
+  readonly completedAt: string;
   readonly size: StoneSize;
 }
 
@@ -1351,6 +1352,7 @@ export async function unlaidOf(
     .select({
       gameId: games.gameId,
       crewSlots: games.crewSlots,
+      completedAt: gameState.completedAt,
       rows: faceColumns.rows,
       cols: faceColumns.cols,
     })
@@ -1368,6 +1370,7 @@ export async function unlaidOf(
   return rows.map((row) => ({
     gameId: row.gameId,
     crewSlots: row.crewSlots ?? {},
+    completedAt: row.completedAt!.toISOString(),
     size: { cols: row.cols, rows: row.rows },
   }));
 }
@@ -1411,7 +1414,7 @@ export async function seatsOf(
 /** A laid puzzle and where it lies. */
 export interface Laid extends TilePlace {
   readonly gameId: string;
-  /** Its place in the order laid. An app is sent another, in the order solved (tiles.ts). */
+  /** Its place in the order solved when its stone was last laid (tiles.ts). */
   readonly number: number;
   readonly completedAt: string;
   readonly size: StoneSize;
@@ -1428,7 +1431,7 @@ const stoneAt = ({
 }): TilePlace | null =>
   stoneX === null || stoneY === null ? null : { x: stoneX, y: stoneY };
 
-/** Where a crew's puzzles lie, in the order laid. */
+/** Where a crew's puzzles lie, in no order. */
 export async function placesLaid(
   db: Reader,
   crewId: string,
@@ -1448,8 +1451,7 @@ export async function placesLaid(
     .from(crewTiles)
     .innerJoin(games, eq(games.gameId, crewTiles.gameId))
     .innerJoin(gameState, eq(gameState.gameId, games.gameId))
-    .where(eq(crewTiles.crewId, crewId))
-    .orderBy(crewTiles.number);
+    .where(eq(crewTiles.crewId, crewId));
   return rows.map(({ stoneX, stoneY, rows, cols, completedAt, ...one }) => ({
     ...one,
     completedAt: completedAt!.toISOString(),
@@ -1458,19 +1460,32 @@ export async function placesLaid(
   }));
 }
 
-/** Give puzzles their stones, those alone that have none. The caller holds the crew. */
-export async function setStones(
+/**
+ * Lay puzzles that have a tile again: another number and another stone for each. The caller holds the crew.
+ * Both are one to a puzzle and are checked row by row, so all of them give theirs up before any takes another's.
+ */
+export async function moveTiles(
   tx: DbTx,
-  stones: readonly (TilePlace & { readonly gameId: string })[],
+  tiles: readonly Pick<NewTile, "gameId" | "number" | "stone">[],
 ): Promise<void> {
-  if (stones.length === 0) return;
-  const rows = stones.map(
-    ({ gameId, x, y }) => sql`(${gameId}::uuid, ${x}::int, ${y}::int)`,
+  if (tiles.length === 0) return;
+  await tx
+    .update(crewTiles)
+    .set({ number: sql`-${crewTiles.number}`, stoneX: null, stoneY: null })
+    .where(
+      inArray(
+        crewTiles.gameId,
+        tiles.map((tile) => tile.gameId),
+      ),
+    );
+  const rows = tiles.map(
+    ({ gameId, number, stone }) =>
+      sql`(${gameId}::uuid, ${number}::int, ${stone.x}::int, ${stone.y}::int)`,
   );
   await tx.execute(sql`
-    UPDATE ${crewTiles} AS t SET stone_x = s.x, stone_y = s.y
-    FROM (VALUES ${sql.join(rows, sql`, `)}) AS s (game_id, x, y)
-    WHERE t.game_id = s.game_id AND t.stone_x IS NULL`);
+    UPDATE ${crewTiles} AS t SET number = s.number, stone_x = s.x, stone_y = s.y
+    FROM (VALUES ${sql.join(rows, sql`, `)}) AS s (game_id, number, x, y)
+    WHERE t.game_id = s.game_id`);
 }
 
 export interface NewTile extends TilePlace {
@@ -1505,7 +1520,6 @@ export async function addTiles(
 
 export interface TileRow extends SolveFacts {
   readonly at: TilePlace;
-  readonly stone: TilePlace | null;
   readonly face: CrewPuzzleFace;
   readonly completedAt: string;
   readonly open: boolean;
@@ -1540,7 +1554,6 @@ export async function tilesOf(
     );
   return rows.map(({ tile, ...row }) => ({
     at: { x: tile.x, y: tile.y },
-    stone: stoneAt(tile),
     face: faceOf(row),
     seconds: row.seconds,
     seated: row.seated,

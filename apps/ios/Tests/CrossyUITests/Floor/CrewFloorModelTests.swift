@@ -5,7 +5,7 @@ import XCTest
 @testable import CrossyUI
 
 /// A crew's floor as it is read (PROTOCOL.md section 12d, "Puzzles laid out"): every place at once, and the
-/// colours page by page, with nothing already there moved.
+/// colours page by page.
 @MainActor
 final class CrewFloorModelTests: XCTestCase {
     private let server = CrewsStandIn()
@@ -97,6 +97,60 @@ final class CrewFloorModelTests: XCTestCase {
         await model.look()
         await model.fill()
         XCTAssertEqual(games(), ["g-2", "g-3", "g-4", "g-5"])
+    }
+
+    /// A floor of these games' puzzles, all of one size, in the order they were solved. The first page has the
+    /// last of them and any other all that are before it, but for one there is no reading.
+    private func serve(_ games: [String], last: Int, unreadable: String? = nil) {
+        let stones = games.enumerated().map { index, game in
+            CrewStone(number: index + 1, gameId: game, x: -7, y: 12 + index * 4, cols: 3, rows: 3)
+        }
+        let tiles = stones.filter { $0.gameId != unreadable }.map { stone in
+            let tile = Self.tile(1)
+            return CrewTile(
+                number: stone.number, stone: .init(x: stone.x, y: stone.y), face: Sample.face(stone.gameId!),
+                solve: tile.solve, completedAt: tile.completedAt, open: true, people: tile.people, squares: tile.squares,
+                order: tile.order, lead: nil)
+        }
+        let first = games.count - last + 1
+        server.tiles[nil] = .success(
+            CrewTiles(tiles: tiles.filter { $0.number >= first }, stones: stones, nextBefore: first))
+        for before in 2...first {
+            server.tiles[before] = .success(
+                CrewTiles(tiles: tiles.filter { $0.number < before }, stones: stones, nextBefore: nil))
+        }
+    }
+
+    /// Puzzles of one size take each other's very places, so only the game tells one from the next.
+    func test_anOldPuzzleThatJoins_inThePlaceOfAnother_leavesNoneUnderItsNumber_PROTOCOL12d() async {
+        serve(["g-1", "g-2", "g-3", "g-4", "g-5"], last: 2)
+        await model.look()
+        await model.fill()
+        serve(["g-1", "old", "g-2", "g-3", "g-4", "g-5"], last: 2)
+        await model.look()
+        XCTAssertEqual(games(), ["g-1", "g-4", "g-5"], "the first is where it was, and the last two came with the page")
+        await model.fill()
+        XCTAssertEqual(games(), ["g-1", "old", "g-2", "g-3", "g-4", "g-5"])
+    }
+
+    func test_aNumberThatDidNotRead_isAskedForAgain_onceAnotherPuzzleHasItsPlace() async {
+        serve(["g-1", "g-2", "g-3", "g-4", "g-5"], last: 2, unreadable: "g-2")
+        await model.look()
+        await model.fill()
+        XCTAssertEqual(games(), ["g-1", "g-3", "g-4", "g-5"])
+        serve(["g-1", "old", "g-3", "g-4", "g-5"], last: 2)
+        await model.look()
+        await model.fill()
+        XCTAssertEqual(games(), ["g-1", "old", "g-3", "g-4", "g-5"])
+    }
+
+    /// The server was replaced while the app was open.
+    func test_aServerThatBeginsToSayWhichPuzzleAStoneIs_hasNothingReadAgain() async {
+        server.tiles[nil] = page([5, 4, 3, 2, 1], next: nil)
+        await model.look()
+        serve(["g-1", "g-2", "g-3", "g-4", "g-5"], last: 1)
+        await model.look()
+        XCTAssertEqual(games(), ["g-1", "g-2", "g-3", "g-4", "g-5"])
     }
 
     /// What is drawn and what is said of it change together.

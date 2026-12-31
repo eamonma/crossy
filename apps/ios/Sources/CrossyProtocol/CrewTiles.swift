@@ -7,16 +7,20 @@
 /// A laid puzzle as a stone of its own size, `cols` by `rows` squares from its top left one. A square of a
 /// crossword is one unit, and the middle of the table's own square is 0, 0.
 public struct CrewStone: Sendable, Equatable, Decodable {
-    /// From 1, in the order they were laid, with none left out: one taken out of the crew has each after it
-    /// counted one lower.
+    /// From 1, in the order they were solved, with none left out. One from before some of the others that joins the
+    /// crew has each after it counted one higher, and one taken out has each counted one lower.
     public let number: Int
+    /// Which puzzle it is, since another may come to lie under the same number in the same place. Nil from a
+    /// server that does not say.
+    public let gameId: String?
     public let x: Int
     public let y: Int
     public let cols: Int
     public let rows: Int
 
-    public init(number: Int, x: Int, y: Int, cols: Int, rows: Int) {
+    public init(number: Int, gameId: String? = nil, x: Int, y: Int, cols: Int, rows: Int) {
         self.number = number
+        self.gameId = gameId
         self.x = x
         self.y = y
         self.cols = cols
@@ -127,7 +131,7 @@ public struct CrewTile: Sendable, Equatable, Decodable {
     }
 }
 
-/// `GET /crews/{id}/tiles`: solved puzzles where they lie, the last laid first, fifty at a time.
+/// `GET /crews/{id}/tiles`: solved puzzles where they lie, the last solved first, fifty at a time.
 public struct CrewTiles: Sendable, Equatable, Decodable {
     public let tiles: [CrewTile]
     /// Every tile as a stone, those of other pages too, in the order of their numbers. Nil from a server that

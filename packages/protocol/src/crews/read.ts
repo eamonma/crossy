@@ -175,6 +175,8 @@ function stone(value: unknown): CrewStone {
   const o = fields(value);
   return {
     number: check(o.number, isCount),
+    // A server from before puzzles were laid by the day does not say.
+    gameId: o.gameId == null ? null : check(o.gameId, isText),
     ...place(o),
     cols: check(o.cols, isCount),
     rows: check(o.rows, isCount),

@@ -1,6 +1,6 @@
-// A crew's solved puzzles where they lie, on a real Postgres (migrations 0032 and 0034; PROTOCOL.md section
-// 12d; DESIGN.md section 9): who may write one, that it is written once, and what it goes with. No silent skips
-// (repo rule): with no Docker the suite fails.
+// A crew's solved puzzles where they lie, on a real Postgres (migrations 0032, 0034 and 0045; PROTOCOL.md
+// section 12d; DESIGN.md section 9): who may write one, what of it may be written again, and what it goes with.
+// No silent skips (repo rule): with no Docker the suite fails.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Pool } from "pg";
@@ -68,14 +68,14 @@ const lay = (
   );
 
 describe("crew_tiles", () => {
-  it("the migrations trip no rule of the guard but for the grant on a stone's two columns", () => {
+  it("the migrations trip no rule of the guard but for the grants on a stone and its number", () => {
     const text = (tag: string) =>
       readFileSync(`${migrationsFolder}/${tag}.sql`, "utf8");
     expect(scanSql(text("0032_crew_tiles"))).toEqual([]);
-    expect(scanSql(text("0034_crew_stones"))).toEqual(["UPDATE"]);
-    expect(
-      scanSql(text("0034_crew_stones").replace(/^GRANT .*$/m, "")),
-    ).toEqual([]);
+    for (const tag of ["0034_crew_stones", "0045_crew_stones_by_day"]) {
+      expect(scanSql(text(tag))).toEqual(["UPDATE"]);
+      expect(scanSql(text(tag).replace(/^GRANT .*$/m, ""))).toEqual([]);
+    }
   });
 
   it("a puzzle is laid once, one to a place, and never on the table", async () => {
@@ -128,8 +128,30 @@ describe("crew_tiles", () => {
     ]);
   });
 
-  it("INV-7: all the API can change of a tile is its stone, and nobody else reads one", async () => {
-    for (const column of ["x", "y", "number"])
+  it("two puzzles change places in two steps, since each key is checked row by row", async () => {
+    const [crewId, one, two] = [await crew(), await game(), await game()];
+    await lay(one, crewId, 1, 0, 1);
+    await lay(two, crewId, 2, 1, 1);
+    const put = (set: string) =>
+      api.query(`update crew_tiles set ${set} where crew_id = $1`, [crewId]);
+    await put("stone_x = number, stone_y = 0");
+    await expect(put("number = 3 - number")).rejects.toThrow(
+      "crew_tiles_crew_id_number_key",
+    );
+    await put("number = -number, stone_x = null, stone_y = null");
+    await put("number = 3 + number, stone_x = 3 + number, stone_y = 0");
+    const { rows } = await admin.query(
+      "select game_id, number, stone_x from crew_tiles where crew_id = $1 order by number",
+      [crewId],
+    );
+    expect(rows).toEqual([
+      { game_id: two, number: 1, stone_x: 1 },
+      { game_id: one, number: 2, stone_x: 2 },
+    ]);
+  });
+
+  it("INV-7: all the API can change of a tile is its number and its stone, and nobody else reads one", async () => {
+    for (const column of ["x", "y"])
       await expect(
         api.query(`update crew_tiles set ${column} = 5`),
       ).rejects.toThrow(DENIED);

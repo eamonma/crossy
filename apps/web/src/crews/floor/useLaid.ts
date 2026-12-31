@@ -8,8 +8,8 @@ import type { LaidPuzzles } from "./pages";
 export interface Laid {
   readonly laid: LaidPuzzles;
   readonly failed: boolean;
-  /** How often the count they had is gone: one was taken out, or an old one added. What is drawn knows each
-   * puzzle by its number, and is then drawn anew. */
+  /** How often the count they had is gone: one was taken out, or an old one added, and those solved after
+   * it lie elsewhere. What is drawn knows each puzzle by its number, and is then drawn anew. */
   readonly gone: number;
 }
 

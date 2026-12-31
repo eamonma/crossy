@@ -44,7 +44,7 @@ import type {
 } from "./state";
 import { chairOrder, longestIn, tableSeats } from "./table";
 import type { ChairFacts, Seat } from "./table";
-import { layStones, nextStone } from "./stones";
+import { layAsSolved, layStones, nextStone } from "./stones";
 import type { Stone, StoneSize } from "./stones";
 import {
   inOrderSolved,
@@ -292,6 +292,14 @@ const stones = read<{
     { crewId: string; sizes: readonly (readonly [number, number])[] },
     (readonly [number, number])[]
   >[];
+  solved: Case<
+    {
+      crewId: string;
+      joined: readonly ({ gameId: string; completedAt: string } & StoneSize)[];
+      out: readonly string[];
+    },
+    (readonly [string, number, number])[]
+  >[];
 }>("stones.json");
 
 each("crews/stones.json: next", stones.next, 15, ({ given, then }) => {
@@ -309,6 +317,22 @@ each("crews/stones.json: run", stones.run, 4, ({ given, then }) => {
   expect(layStones(given.crewId, first, sizes.slice(half))).toEqual(
     all.slice(half),
   );
+});
+each("crews/stones.json: solved", stones.solved, 8, ({ given, then }) => {
+  const joined = given.joined.map(({ cols, rows, ...one }) => ({
+    ...one,
+    size: { cols, rows },
+  }));
+  const left = joined.filter((one) => !given.out.includes(one.gameId));
+  const says = (
+    floor: readonly { readonly gameId: string; readonly stone: TilePlace }[],
+  ) => floor.map(({ gameId, stone }) => [gameId, stone.x, stone.y]);
+  expect(says(layAsSolved(given.crewId, left))).toEqual(then);
+  // Looked at each time one joins, and worked out from what lay there, it comes to the same.
+  let floor = layAsSolved(given.crewId, joined.slice(0, 0));
+  for (let i = 1; i <= joined.length; i += 1)
+    floor = layAsSolved(given.crewId, joined.slice(0, i), floor);
+  expect(says(layAsSolved(given.crewId, left, floor))).toEqual(then);
 });
 
 each(
