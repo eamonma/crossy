@@ -4,7 +4,11 @@ import { PICTURE_MAX_BYTES } from "@crossy/protocol";
 import { buildEnvelope } from "./envelope";
 import { syntheticNytPuzzle } from "./nyt/fixtures";
 import { namedPictures, withPictures } from "./pictures";
-import { pictureOrigins, requestIngestPermissions } from "./settings";
+import {
+  mayAskForPictures,
+  pictureOrigins,
+  requestIngestPermissions,
+} from "./settings";
 
 const [WALL, FILM] = ["https://one.example/wall", "https://two.example/film"];
 const document = (
@@ -113,9 +117,17 @@ describe("the one request a click makes for access", () => {
         Promise.resolve(origins.every((one) => held.includes(one))),
       ),
     };
-    vi.stubGlobal("chrome", { permissions });
+    vi.stubGlobal("chrome", { permissions, storage: { local } });
     return permissions;
   };
+  const kept: Record<string, unknown> = {};
+  const local = {
+    get: (key: string) => Promise.resolve({ [key]: kept[key] }),
+    set: (items: object) => Promise.resolve(void Object.assign(kept, items)),
+  };
+  afterEach(() => {
+    for (const key of Object.keys(kept)) delete kept[key];
+  });
 
   it("names each picture's host once, with the API, in one call and before anything is awaited (Firefox law)", () => {
     const { request } = chromeWith(() => true);
@@ -140,5 +152,27 @@ describe("the one request a click makes for access", () => {
     expect(await requestIngestPermissions(API, pictures)).toBe(true);
     chromeWith(() => false);
     expect(await requestIngestPermissions(API, pictures)).toBe(false);
+  });
+
+  it("may ask for a host once: not where it is allowed, nor where the pictures were refused, until they are allowed", async () => {
+    const API_HOST = "https://rest.crossy.party/*";
+    const [one, two] = ["https://one.example", "https://two.example"];
+    chromeWith(() => false, [API_HOST, `${one}/*`]);
+    expect(await mayAskForPictures([one])).toBe(false);
+    expect(await mayAskForPictures([one, two])).toBe(true);
+
+    await requestIngestPermissions(API, [two]);
+    expect(await mayAskForPictures([two])).toBe(false);
+    expect(await mayAskForPictures(["https://three.example"])).toBe(true);
+
+    chromeWith(() => true, [API_HOST]);
+    await requestIngestPermissions(API, [two]);
+    expect(await mayAskForPictures([two])).toBe(true);
+  });
+
+  it("does not take a refusal of Crossy for one of the pictures", async () => {
+    chromeWith(() => false);
+    await requestIngestPermissions(API, ["https://two.example"]);
+    expect(await mayAskForPictures(["https://two.example"])).toBe(true);
   });
 });

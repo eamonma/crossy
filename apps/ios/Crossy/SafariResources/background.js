@@ -453,6 +453,24 @@
     const parsed = new URL(baseUrl);
     return `${parsed.protocol}//${parsed.hostname}/*`;
   }
+  var pictureOrigins = (pictures) => [
+    ...new Set(pictures.map(({ url }) => new URL(url).origin))
+  ];
+  var REFUSED_KEY = "picturesRefused";
+  async function refusedPictures() {
+    const stored = await chrome.storage.local.get(REFUSED_KEY);
+    const raw = stored[REFUSED_KEY];
+    return Array.isArray(raw) ? raw.filter((one) => typeof one === "string") : [];
+  }
+  async function mayAskForPictures(pictures) {
+    const refused = await refusedPictures();
+    const held = await Promise.all(
+      pictures.filter((one) => !refused.includes(one)).map(
+        (one) => chrome.permissions.contains({ origins: [originPattern(one)] })
+      )
+    );
+    return held.includes(false);
+  }
 
   // src/auth/email.ts
   var ATTEMPT_KEY = "emailAttempt";
@@ -896,13 +914,15 @@
     if (!granted) return { ok: false, reason: "no_permission" };
     const token = await deps.freshAccessToken();
     if (!token.ok) return { ok: false, reason: token.reason };
+    const whole = await deps.withPictures(envelope);
+    const unread = namedPictures(envelope).filter(
+      ({ place }) => !whole.pictures?.some((one) => one.place === place)
+    );
+    if (unread.length > 0 && await deps.mayAskFor(pictureOrigins(unread)))
+      return { ok: false, reason: "no_permission" };
     let outcome;
     try {
-      outcome = await deps.postPuzzle(
-        deps.apiBaseUrl,
-        token.accessToken,
-        await deps.withPictures(envelope)
-      );
+      outcome = await deps.postPuzzle(deps.apiBaseUrl, token.accessToken, whole);
     } catch {
       return { ok: false, reason: "network" };
     }
@@ -1125,6 +1145,7 @@
       containsOrigins: (origins) => ext.permissions.contains({ origins: [...origins] }),
       freshAccessToken,
       withPictures,
+      mayAskFor: mayAskForPictures,
       postPuzzle,
       playUrl,
       openTab: async (url) => {
