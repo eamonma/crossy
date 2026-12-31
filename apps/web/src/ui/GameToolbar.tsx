@@ -1743,7 +1743,6 @@ export function GameToolbar({
                 aria-label={
                   keys.on ? Copy.solve.keys.hide : Copy.solve.keys.show
                 }
-                aria-pressed={keys.on}
                 // The board keeps the keyboard, so a letter typed next is heard there.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={keys.onToggle}

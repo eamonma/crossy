@@ -239,11 +239,9 @@ test("the button brings the keys and puts them away, and letters typed do not ta
   const small = await boardOf(page);
   await tapBoard(page);
   await expect(button(page)).toHaveAccessibleName("Hide keys");
-  await expect(button(page)).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("b");
   await expect(keys(page)).toBeHidden();
   await expect(button(page)).toHaveAccessibleName("Show keys");
-  await expect(button(page)).toHaveAttribute("aria-pressed", "false");
 
   await button(page).tap();
   await expect(keys(page)).toBeVisible();

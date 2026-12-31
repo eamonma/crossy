@@ -309,11 +309,9 @@ describe("the keys on a wide screen (design/solve/FRAME.md W8)", () => {
     await press("touch");
     expect(wide()).toBeNull();
     expect(button()?.getAttribute("aria-label")).toBe(Copy.solve.keys.show);
-    expect(button()?.getAttribute("aria-pressed")).toBe("false");
     await act(async () => button()!.click());
     expect(wide()).not.toBeNull();
     expect(button()?.getAttribute("aria-label")).toBe(Copy.solve.keys.hide);
-    expect(button()?.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("a tablet has both from the first, in every room it opens", async () => {

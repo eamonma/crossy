@@ -679,13 +679,14 @@ describe("the keys button stands before pencil (design/solve/FRAME.md W8)", () =
   const keys = (on: boolean) => ({ on, onToggle: () => {} });
   const button = (html: string) => partHtml(html, "keys");
 
-  it("says what a press does, and whether the keys are there", () => {
+  it("says what a press does", () => {
     const away = button(bar({ pencil, keys: keys(false) }));
     expect(away).toContain(`aria-label="${Copy.solve.keys.show}"`);
-    expect(away).toContain('aria-pressed="false"');
+    // The label is the whole of it: with a pressed state too, it would be heard as "Hide keys, pressed".
+    expect(away).not.toContain("aria-pressed");
     const there = button(bar({ pencil, keys: keys(true) }));
     expect(there).toContain(`aria-label="${Copy.solve.keys.hide}"`);
-    expect(there).toContain('aria-pressed="true"');
+    expect(there).not.toContain("aria-pressed");
   });
 
   it("is absent unless the room passes it, and holds no place in the bar", () => {
