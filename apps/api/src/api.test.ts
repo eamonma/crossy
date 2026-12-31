@@ -1757,6 +1757,30 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
     expect(await noteIn(after.gameId)).toMatch(/^Read the circles last\./);
   });
 
+  it("a puzzle added again is the newest of the library, as whoever adds it expects (D23)", async () => {
+    const token = await auth.mintUpgraded();
+    const add = async (file: string) =>
+      (
+        (await (
+          await postJson("/puzzles", token, {
+            format: "puz",
+            document: vectorFile("puz", file),
+          })
+        ).json()) as { puzzleId: string }
+      ).puzzleId;
+    const listed = async () =>
+      (
+        (await (await get("/puzzles", token)).json()) as {
+          puzzles: { puzzleId: string }[];
+        }
+      ).puzzles.map(({ puzzleId }) => puzzleId);
+    const first = await add("a plain file");
+    const second = await ingestFixture(token);
+    expect((await listed()).slice(0, 2)).toEqual([second, first]);
+    expect(await add("a plain file")).toBe(first);
+    expect((await listed()).slice(0, 2)).toEqual([first, second]);
+  });
+
   it("a puzzle added again from a document that lists more answers takes them, and nobody is told (INV-6)", async () => {
     const token = await auth.mintUpgraded();
     const add = async (moreAnswers?: { valid: string[] }) => {
