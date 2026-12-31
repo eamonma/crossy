@@ -856,8 +856,9 @@ export function ClueColumnsLoading() {
 }
 
 /** The bottom sheet of a phone, and of an upright tablet over its keys: both lists, a drag-handle
- * header, dismissed by the scrim or the close. Once a room is completed it carries the same [Clues | Analysis] segmented control at its head and the
- * Analysis panel, the iOS-style sheet the mock shows; mid-solve it is byte-identical to today. */
+ * header, dismissed by the scrim or the close. Once a room is completed it carries the same [Clues
+ * | Analysis] segmented control at its head and the Analysis panel, the iOS-style sheet the mock
+ * shows; mid-solve it is byte-identical to today. */
 export function ClueSheet({
   open,
   onClose,

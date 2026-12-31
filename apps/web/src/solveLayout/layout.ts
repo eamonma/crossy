@@ -1,11 +1,12 @@
 // Where the solve page's panels stand on a desk or a tablet, from the room there is and the puzzle's
 // shape (design/solve/FRAME.md). Pure: no page, no clock, no storage.
 //
-// Everything it is given holds still for a whole solve: the window, the text size, the puzzle, the
-// person's own choice, and whether the on-screen keys stand. So what it returns does too. Who is here, which clue is chosen and what the
-// room is doing are never inputs, so they cannot move the board. And the board's own rect never
-// depends on the clues, only on the window and the grid's size, so a page that has not read the
-// puzzle yet draws the board where it will stand.
+// Everything it is given holds still for a whole solve: the window, the text size, the puzzle,
+// the person's own choice, and whether the on-screen keys stand. So what it returns does too.
+// Who is here, which clue is chosen and what the room is doing are never inputs, so they cannot
+// move the board. And the board's own rect never depends on the clues, only on the window and
+// the grid's size, so a page that has not read the puzzle yet draws the board where it will
+// stand.
 
 /** Where the clues stand, seen from the board. `sides` is Across on the left and Down on the right. */
 export type Place = "sides" | "right" | "left" | "under";
