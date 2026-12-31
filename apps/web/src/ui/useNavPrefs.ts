@@ -20,6 +20,7 @@ import {
   type NavPrefs,
   type SpaceBehavior,
 } from "../input/prefs";
+import { primaryPointerIsCoarse } from "../input/coarsePointer";
 import {
   SOLVING_SETTINGS,
   solvingSetting,
@@ -35,19 +36,6 @@ interface NavPrefsValue {
   readonly setBackspaceIntoPreviousWord: (on: boolean) => void;
   readonly setSpace: (value: SpaceBehavior) => void;
   readonly setSkipFinishedClues: (on: boolean) => void;
-}
-
-/** Whether the primary pointer is coarse (touch). The one device signal the defaults use; false
- *  where matchMedia is missing, so an unknown device gets the desktop defaults. */
-function primaryPointerIsCoarse(): boolean {
-  try {
-    return (
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(pointer: coarse)").matches
-    );
-  } catch {
-    return false;
-  }
 }
 
 /** Apply one setting's value through its registry entry. */

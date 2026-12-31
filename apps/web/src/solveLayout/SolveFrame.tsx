@@ -8,8 +8,8 @@
 // arrangement: the chosen clue, the board, the reactions, Across, Down. A phone has no rects: the
 // same markup in its own flow, as before.
 //
-// The frame reads its size before the first paint, and after that only the window, or the person's
-// own choice, changes it.
+// The frame reads its size before the first paint, and after that only the window, the person's own
+// choice, or the on-screen keys under it (desk.ts, W8) change it.
 import {
   createContext,
   useContext,
@@ -18,24 +18,16 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Puzzle } from "../domain/types";
 import { cn } from "@/lib/utils";
+import { useDesk } from "./desk";
 import { solve } from "./layout";
 import type { Ask, Rect, Shape, Solved } from "./layout";
 import { holdOf, layoutStore, useLayouts } from "./layoutStore";
 import { BoardLine } from "./BoardLine";
 import "./frame.css";
-
-const DESK = "(min-width: 48rem)";
-const watchDesk = (notify: () => void): (() => void) => {
-  const query = window.matchMedia(DESK);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-};
-const isDesk = (): boolean => window.matchMedia(DESK).matches;
 
 export const shapeOf = (puzzle: Puzzle): Shape => ({
   cols: puzzle.cols,
@@ -92,7 +84,7 @@ export function SolveFrame({
   children: ReactNode;
 } & Omit<React.ComponentProps<"div">, "children">) {
   const ref = useRef<HTMLDivElement>(null);
-  const desk = useSyncExternalStore(watchDesk, isDesk, () => true);
+  const desk = useDesk();
   const [room, setRoom] = useState<Pick<Ask, "width" | "height" | "em"> | null>(
     null,
   );

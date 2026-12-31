@@ -136,6 +136,7 @@ import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SolveFrame, blankShape, shapeOf } from "./solveLayout/SolveFrame";
+import { useOpensWithKeys, useWideKeys } from "./solveLayout/desk";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
 import {
   keyboardRetired,
@@ -823,6 +824,7 @@ function LoadingGameShell({
   inShell: boolean;
   form: "solving" | "finished" | "board";
 }) {
+  const wideKeys = useOpensWithKeys();
   return (
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
@@ -881,6 +883,16 @@ function LoadingGameShell({
             <div className="er-column max-md:hidden" data-place="story" />
           )}
         </SolveFrame>
+        {/* On a wide touchscreen the keys take their room from the board, so they stand here from the
+            first frame. A phone's board reads their height from the sheet (styles.css). */}
+        {wideKeys && form !== "finished" && (
+          <Keyboard
+            onKey={() => {}}
+            disabled
+            rebus={{ open: false, onPress: () => {} }}
+            wide
+          />
+        )}
       </div>
     </div>
   );
@@ -1044,6 +1056,7 @@ export function LiveGame({
     RECONNECT_OVERLAY_GRACE_MS,
   );
   const isSpectator = role === "spectator";
+  const wideKeys = useWideKeys();
   const pencilShown = pencilOffered({
     status: store.status,
     spectator: isSpectator,
@@ -1371,6 +1384,12 @@ export function LiveGame({
   );
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
+    wideKeys.tell({
+      kind: "key",
+      key: e.key,
+      plain: isPlainKey(e),
+      trusted: e.nativeEvent.isTrusted,
+    });
     asks.touched(e.key);
     // The menu of the clue the cursor is on (design/solve/ASKING.md A5). Before the gate below, since some
     // keyboards make the character with Option or AltGr.
@@ -2097,6 +2116,14 @@ export function LiveGame({
             voteOpen,
           }}
           pencil={pencilShown ? pencilToggle : null}
+          keys={
+            pencilShown && wideKeys.offered
+              ? {
+                  on: wideKeys.shown,
+                  onToggle: () => wideKeys.tell({ kind: "button" }),
+                }
+              : null
+          }
           // The room's TV switches (PROTOCOL.md §9b): any member's, while the room is being solved.
           tvOptions={{
             value: store.screenOptions,
@@ -2356,7 +2383,13 @@ export function LiveGame({
                       tabIndex={0}
                       onKeyDown={onKeyDown}
                       onKeyUp={onKeyUp}
-                      onPointerDownCapture={() => asks.touched()}
+                      onPointerDownCapture={(e) => {
+                        wideKeys.tell({
+                          kind: "press",
+                          pointer: e.pointerType,
+                        });
+                        asks.touched();
+                      }}
                       aria-label={Copy.solve.grid.focus}
                       aria-busy={awaitingFirstSync}
                     >
@@ -2492,21 +2525,22 @@ export function LiveGame({
                 note={puzzle.note}
                 copyright={puzzle.copyright}
               />
-
-              {/* The on-screen keyboard leaves on a terminal status, where every key would be dead under
-            a frozen board; desktop never shows it, so both widths read alike. */}
-              {!isSpectator && !keyboardRetired(store.status) && (
-                <Keyboard
-                  onKey={(key) => {
-                    asks.touched();
-                    handleKey(key, false);
-                  }}
-                  disabled={frozen || awaitingFirstSync}
-                  pencil={pencilToggle}
-                  rebus={{ open: rebus.entry !== null, onPress: rebus.press }}
-                />
-              )}
             </SolveFrame>
+            {/* The on-screen keys stand under the frame, which has what they leave, so a wide screen's
+                board is as large as it may be over them (design/solve/FRAME.md W8). They go on a terminal
+                status, where every key would be dead under a frozen board. */}
+            {!isSpectator && !keyboardRetired(store.status) && (
+              <Keyboard
+                onKey={(key) => {
+                  asks.touched();
+                  handleKey(key, false);
+                }}
+                disabled={frozen || awaitingFirstSync}
+                pencil={pencilToggle}
+                rebus={{ open: rebus.entry !== null, onPress: rebus.press }}
+                wide={wideKeys.shown}
+              />
+            )}
           </ClueAsksProvider>
         )}
 

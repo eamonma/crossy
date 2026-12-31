@@ -256,7 +256,12 @@ const solveChrome = () =>
     ...host.querySelectorAll(
       ".keys, [data-part=clue-band], [data-place=across], [data-place=down]",
     ),
-  ].filter((el) => el.closest("[data-bare], [data-waiting]") === null);
+  ].filter(
+    (el) =>
+      el.closest("[data-bare], [data-waiting]") === null &&
+      // The keys stand under the frame (solveLayout/frame.css).
+      !el.matches("[data-bare] ~ .keys"),
+  );
 /** The finish being played: the solve handing over, or the board's bloom. */
 const ceremony = () =>
   endgame() !== null &&

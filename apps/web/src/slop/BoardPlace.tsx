@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import { SolveFrame, blankShape } from "../solveLayout/SolveFrame";
+import { useOpensWithKeys } from "../solveLayout/desk";
 
 /** Everything under the bar: the board and what stands beside it, which takes `data-place="beyond"`. */
 export function RoomFrame({
@@ -23,12 +24,17 @@ export function RoomFrame({
   children: ReactNode;
 }) {
   const shape = useMemo(() => blankShape(size), [size]);
+  const keys = useOpensWithKeys();
   return (
-    <SolveFrame shape={shape}>
-      {/* A phone's clue strip, which is only kept free. */}
-      <div className="slop-hold md:hidden" aria-hidden />
-      <div className="slop-body solve-flow">{children}</div>
-    </SolveFrame>
+    <>
+      <SolveFrame shape={shape}>
+        {/* A phone's clue strip, which is only kept free. */}
+        <div className="slop-hold md:hidden" aria-hidden />
+        <div className="slop-body solve-flow">{children}</div>
+      </SolveFrame>
+      {/* And a tablet's keys. */}
+      {keys && <div className="slop-keys" aria-hidden />}
+    </>
   );
 }
 

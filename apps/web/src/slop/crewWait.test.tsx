@@ -120,3 +120,17 @@ it("draws no chairs in a waiting room of no crew, or of a crew of one", async ()
   expect(page!.host.querySelector(".crew-table")).toBeNull();
   expect(page!.text()).toContain("Send the room link to friends");
 });
+
+it("keeps the keys' room free under the board where a finger is the main pointer, and nowhere else (design/solve/FRAME.md W8)", async () => {
+  const room = () => page!.host.querySelector(".solve-frame + .slop-keys");
+  await draw(waiting({}));
+  expect(room()).toBeNull();
+  const ask = window.matchMedia.bind(window);
+  vi.stubGlobal("matchMedia", (query: string) =>
+    query === "(pointer: coarse)"
+      ? ({ matches: true } as MediaQueryList)
+      : ask(query),
+  );
+  await draw(waiting({}));
+  expect(room()).not.toBeNull();
+});
