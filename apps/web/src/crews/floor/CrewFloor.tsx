@@ -31,6 +31,7 @@ import {
   sayAll,
   sayDay,
   sayEarned,
+  sayMonth,
   sayNight,
   sayPlaced,
   sayPuzzle,
@@ -44,9 +45,17 @@ import type { HockeySeen } from "./hockey/rinkside";
 import { insetsFor } from "./insets";
 import type { FloorChair } from "./look";
 import { readLook } from "./look";
+import { MonthName } from "./MonthName";
+import { Months, monthsIn } from "./months";
 import { beside } from "./pages";
 import type { LaidPuzzles } from "./pages";
-import { rimShown, rimTurned, showsRim } from "./remember";
+import {
+  isNewToMonths,
+  monthSeen,
+  rimShown,
+  rimTurned,
+  showsRim,
+} from "./remember";
 import { readSound, writeSound } from "./sound";
 import { sayBack } from "./back/sayBack";
 import { Stage } from "./stage";
@@ -115,6 +124,8 @@ function Floor({
   const [rang, setRang] = useState(false);
   const [pressing, setPressing] = useState<Pressing | null>(null);
   const [playing, setPlaying] = useState(false);
+  /** The month that has the light. */
+  const [month, setMonth] = useState<number | null>(null);
   /** Air hockey while its wall is up, and whether whoever began it was at the keyboard. */
   const [hockey, setHockey] = useState<{
     readonly seen: HockeySeen;
@@ -170,6 +181,8 @@ function Floor({
           playing: setPlaying,
           open: (tile) => now.current.onRoom(tile.gameId),
           rim: (how) => (how === "shown" ? rimShown() : rimTurned()),
+          month: setMonth,
+          monthSeen: () => monthSeen(),
           lost: flat,
           hockey: (seen) => {
             // A button that has the focus is about to be away. A screen reader presses one with no key.
@@ -196,6 +209,7 @@ function Floor({
           still: less.matches,
           full: el.matches("[data-full]"),
           teaches: showsRim(),
+          isNew: isNewToMonths(),
         },
       );
     } catch {
@@ -303,6 +317,14 @@ function Floor({
   useEffect(() => {
     if (laid.stones.length > 0) stage.current?.lay(laid.stones, laid.tiles);
   }, [laid]);
+  const [reader] = useState(() => new Months());
+  const months = useMemo(() => {
+    const all = laid.stones.map((): number | null => null);
+    for (const one of laid.tiles)
+      all[one.number - 1] = reader.of(one.completedAt);
+    return all;
+  }, [laid, reader]);
+  useEffect(() => stage.current?.setMonths(months), [months]);
   // Asked for in the crew's page, and it may lie on a page that has not come.
   const takesNow =
     full && takes !== null && laid.tiles.some((one) => one.gameId === takes);
@@ -387,11 +409,16 @@ function Floor({
             aria-label={C.leave({ name: crewName(crew, you) })}
             data-quiet={playing || undefined}
             data-over={near || undefined}
+            data-month={month !== null || undefined}
             onClick={() => onFull(false)}
           >
             <ChevronLeftIcon width={20} height={20} aria-hidden />
             <span>{crewName(crew, you)}</span>
           </button>
+          <MonthName
+            name={month === null ? null : reader.name(month)}
+            isOver={near}
+          />
           <Keys
             laid={laid}
             people={crew.people}
@@ -408,6 +435,9 @@ function Floor({
               near={near}
               sound={sound}
               hasHockey={hasHockey}
+              month={month}
+              months={months}
+              called={(one) => reader.name(one)}
               stage={stage}
             />
           )}
@@ -481,6 +511,9 @@ function Controls({
   near,
   sound,
   hasHockey,
+  month,
+  months,
+  called,
   stage,
 }: {
   tile: CrewTile;
@@ -494,8 +527,13 @@ function Controls({
   sound: boolean;
   /** Its reader has not turned air hockey off. It is found by eye, so here it is from the start. */
   hasHockey: boolean;
+  /** The month that has the light, the one each puzzle was solved in, and what one is called. */
+  month: number | null;
+  months: readonly (number | null)[];
+  called: (month: number) => string;
   stage: RefObject<Stage | null>;
 }) {
+  const each = monthsIn(months);
   const shown = looking?.shown ?? all;
   const placed = looking?.placed ?? tile.order.length;
   const press = (label: string, does: (on: Stage) => void) => (
@@ -553,6 +591,28 @@ function Controls({
               onBlur={() => stage.current?.turnTo(null)}
             />
           </label>
+          {each.length > 1 && (
+            <label>
+              {C.month}
+              {/* The last place on it is every month. */}
+              <input
+                type="range"
+                min={0}
+                max={each.length}
+                value={month === null ? each.length : each.indexOf(month)}
+                aria-valuetext={sayMonth(
+                  month === null ? null : called(month),
+                  months.filter((one) => one === month).length,
+                )}
+                onChange={(e) =>
+                  stage.current?.showMonth(
+                    each[Number(e.currentTarget.value)] ?? null,
+                  )
+                }
+                onBlur={() => stage.current?.showMonth(null)}
+              />
+            </label>
+          )}
           {press(C.playAll, (on) => on.playAll())}
           {press(C.zoomIn, (on) => on.zoomBy(1.6))}
           {near && press(C.zoomOut, (on) => on.zoomBy(1 / 1.6))}

@@ -129,7 +129,7 @@
     <string name="crews_laid_earned">%1$s, %2$s</string>
     <!-- Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. -->
     <string name="crews_laid_go_back">Go back to an earlier puzzle</string>
-    <!-- For a screen reader. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down goes to the next or the last, and only that month's puzzles are lit. -->
+    <!-- A value for a screen reader on iOS and Android, and the label of a slider on the web. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down, or an arrow key, goes to the next or the last, and only that month's puzzles are lit. -->
     <string name="crews_laid_month">Month in the light</string>
     <!-- The value of crews.laid.month while all the puzzles are lit. -->
     <string name="crews_laid_every_month">Every month</string>

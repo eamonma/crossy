@@ -1316,7 +1316,7 @@ object Copy {
 
             /**
              * Month in the light
-             * Note: For a screen reader. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down goes to the next or the last, and only that month's puzzles are lit.
+             * Note: A value for a screen reader on iOS and Android, and the label of a slider on the web. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down, or an arrow key, goes to the next or the last, and only that month's puzzles are lit.
              */
             val month: String get() = CopyRuntime.string(R.string.crews_laid_month)
 

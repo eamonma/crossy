@@ -297,11 +297,11 @@ messages:
     note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
   crews.laid.month:
     text: Month in the light
-    platforms: [ios, android]
-    note: For a screen reader. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down goes to the next or the last, and only that month's puzzles are lit.
+    platforms: [web, ios, android]
+    note: A value for a screen reader on iOS and Android, and the label of a slider on the web. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down, or an arrow key, goes to the next or the last, and only that month's puzzles are lit.
   crews.laid.everyMonth:
     text: Every month
-    platforms: [ios, android]
+    platforms: [web, ios, android]
     note: The value of crews.laid.month while all the puzzles are lit.
   crews.laid.turnBack:
     text: Turn the rim to go back.

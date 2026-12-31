@@ -597,8 +597,19 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
   solved since this browser last showed the account this crew's page, for as long as they are on it, and never on a
   first visit. The iPhone and Android have the row too, over the picture, with no red dot, and their list opens under the
   picture.
-- **A slow hand shows a month,** on the iPhone and Android (`apps/ios/DESIGN.md`, "The crew's floor"): the lights go down
-  on every puzzle but those solved in one month, by the phone's own calendar.
+- **A slow hand shows a month** (`rings.ts`, `months.ts`, `MonthName.tsx`), by the iPhone's rules and with its numbers
+  (`apps/ios/DESIGN.md`, "The crew's floor"): the lights go down on every puzzle but those solved in one month, by the
+  reader's own calendar and time zone, and the month's name stands large at the top. The glass slid slowly asks, and so
+  does a pointer that rests on the table or turns its rim. A mouse that is only over the floor asks nothing: it crosses
+  puzzles on its way elsewhere and is left lying on one, and what it is over is lit and said on the card already. A finger
+  is as slow as on the phone. A mouse may go faster in a larger window, by the shorter side over 620 and at most 2.4
+  times, because the puzzles are larger there: at the phone's 150 pixels a second a made-up hand that went over a puzzle
+  each four tenths of a second, of forty in a laptop's window, never had a month at all. Under 1160 pixels the way back
+  is its arrow alone while there is a name; in a window under 620 high, where the table comes up as far as the top, the
+  name is at the right; and close up the ground is before the puzzles under it. A keyboard and a screen reader have a
+  slider that says each month with how many puzzles. A frame costs no more with a month lit: at 200 puzzles on an M1 Max,
+  1440 by 900 at two pixels to a point, 3.0 ms with the picture finished, as before there were months. Android has
+  the months by the same rules and numbers (`FloorRings.kt`).
 
 `?demo=crew-floor` in development lays out a made-up crew's; `count`, `people`, `minis`, `on`, `full` and `wait`
 change it, and `hard=1` or `hard=long` lays the puzzles whose backs are the hard ones.

@@ -68,7 +68,7 @@ layout(location=3) in vec4 iAt;    // place, scale
 layout(location=4) in vec4 iTurn;
 layout(location=5) in vec4 iShows; // how far in, at rest, colour, how far alone and 2 more when ringed
 layout(location=6) in vec4 iPuzzle; // layer, first square, columns, rows
-layout(location=7) in vec4 iMore;  // squares placed, nothing, whose alone, on the floor
+layout(location=7) in vec4 iMore;  // squares placed, of the month that is lit, whose alone, on the floor
 layout(location=8) in vec4 iGlow;  // light through it, where that is brightest, how much of it is there
 layout(location=9) in vec4 iSize;  // wide, high, and where it lay
 uniform mat4 uView;
@@ -90,6 +90,7 @@ in vec2 vL; in vec3 vNor; in vec3 vAt;
 flat in vec4 vShows, vPuzzle, vMore, vGlow; flat in float vFace, vScale; flat in vec3 vX, vY, vO; flat in vec2 vSize;
 uniform sampler2D uSquares; uniform sampler2DArray uField, uBlocks;
 uniform vec3 uPeople[13]; uniform vec3 uPaper, uBlock, uClay, uRing;
+uniform vec4 uMonth; // one month in the light (rings.ts): what the others keep, what it has over that and besides, the ground
 uniform float uShine; // boards that shine by themselves in the dark
 uniform sampler2D uPicture; uniform mat4 uPicView; uniform vec4 uPicAt; uniform float uPic;
 ${LIGHT}
@@ -173,6 +174,8 @@ void main(){
     vec3 thin = mix(paper, mix(tone, vec3(.9), hot*.35), clamp(shine*1.6,0.,1.));
     e = mix(e, thin*clear*(.07+.72*wide+.85*hot), vGlow.x);
   }
+  // only how much light there is changes, and never its colour: a puzzle's colours are its people's
+  e = (e+a*uMonth.z*vMore.y)*(uMonth.x+uMonth.y*vMore.y)*mix(uMonth.w,1.,step(.5,vMore.w));
   // coming and going it is seen through, a little more or less of it at each point
   o = vec4(out_(e*(1.-uDim*step(.5,vMore.w))), vGlow.w > .999 ? 1. : clamp(vGlow.w+(lot(gl_FragCoord.xy)-.5)*.24*step(.001,vGlow.w),0.,1.));
 }`;
