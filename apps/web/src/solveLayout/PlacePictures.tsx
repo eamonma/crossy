@@ -1,12 +1,13 @@
 // Where the clues go: the solve page in small, once for each arrangement, as this window would draw
 // it with this puzzle. In the panel your own square opens (GameToolbar.tsx), since a layout is one
 // person's. It shows only while a puzzle is being solved on a screen with a choice to make, and what
-// is chosen is on the page behind it at once.
+// is chosen is on the page behind it at once. So over the on-screen keys it has the sides alone: a choice
+// that waits for the keys to go would change nothing.
 import type { KeyboardEvent } from "react";
 import { Copy } from "@crossy/copy/web";
 import { cn } from "@/lib/utils";
 import { CapsLabel } from "../ui/primitives";
-import { PLACES, solve } from "./layout";
+import { placesOf, solve } from "./layout";
 import type { Ask, Place } from "./layout";
 import {
   USUAL,
@@ -17,7 +18,6 @@ import {
 } from "./layoutStore";
 
 type Choice = Place | "auto" | "hidden";
-const CHOICES: readonly Choice[] = ["auto", ...PLACES, "hidden"];
 
 export function PlacePictures() {
   const asked = useAsked();
@@ -25,7 +25,14 @@ export function PlacePictures() {
   if (asked === null) return null;
   const hold = holdOf(asked);
   const kept = layouts[hold];
-  const now: Choice = kept.hidden ? "hidden" : (kept.place ?? "auto");
+  const choices: readonly Choice[] = [
+    "auto",
+    ...placesOf(asked.keys > 0),
+    // Lists behind a button are out of sight already.
+    ...(solve(asked).across === null ? [] : (["hidden"] as const)),
+  ];
+  const own: Choice = kept.hidden ? "hidden" : (kept.place ?? "auto");
+  const now = choices.includes(own) ? own : "auto";
   const choose = (choice: Choice): void =>
     layoutStore.set(
       hold,
@@ -39,9 +46,9 @@ export function PlacePictures() {
     ];
     if (by === undefined) return;
     e.preventDefault();
-    const at = CHOICES.indexOf(now) + by + CHOICES.length;
-    const next = at % CHOICES.length;
-    choose(CHOICES[next]!);
+    const at = choices.indexOf(now) + by + choices.length;
+    const next = at % choices.length;
+    choose(choices[next]!);
     e.currentTarget.querySelectorAll("button")[next]?.focus();
   };
   return (
@@ -53,7 +60,7 @@ export function PlacePictures() {
         className="-mx-1 grid grid-cols-3"
         onKeyDown={onKeyDown}
       >
-        {CHOICES.map((choice) => (
+        {choices.map((choice) => (
           <button
             key={choice}
             type="button"
@@ -104,17 +111,20 @@ function Picture({ ask, choice }: { ask: Ask; choice: Choice }) {
         fill="var(--color-text)"
       />
       {choice !== "hidden" &&
-        [across, down].map((list, i) => (
-          <rect
-            key={i}
-            x={list.x}
-            y={list.y + unit}
-            width={list.w}
-            height={list.h - 2 * unit}
-            fill="var(--color-text-subtle)"
-            opacity={0.45}
-          />
-        ))}
+        [across, down].map(
+          (list, i) =>
+            list !== null && (
+              <rect
+                key={i}
+                x={list.x}
+                y={list.y + unit}
+                width={list.w}
+                height={list.h - 2 * unit}
+                fill="var(--color-text-subtle)"
+                opacity={0.45}
+              />
+            ),
+        )}
     </svg>
   );
 }

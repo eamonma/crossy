@@ -121,4 +121,16 @@ describe("the row that hides the clues", () => {
       expect(rows.slice(1).every((c) => c.shortcut === undefined)).toBe(true);
     }
   });
+  it("offers the sides alone while the on-screen keys stand (FRAME.md W8)", () => {
+    const ids = (keys: boolean) =>
+      layoutCommands({
+        heading: "Sunday",
+        mac: true,
+        kept: { ...USUAL, place: "right" },
+        keys,
+        set: () => {},
+      }).map((c) => c.id.replace("board.clues.", ""));
+    expect(ids(true)).toEqual(["hidden", "auto", "left"]);
+    expect(ids(false)).toEqual(["hidden", "auto", "sides", "left", "under"]);
+  });
 });

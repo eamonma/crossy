@@ -19,6 +19,10 @@
 // fades out over HANDOVER_MS while the column fades in. Opacity only, so Reduce Motion keeps it,
 // shorter; nothing slides or scales. Today's completion drawing starts as the solve lifts and
 // lifts off the endgame's board at its settle beat (bloom.ts). A room opened finished has neither.
+//
+// A finish typed on a wide screen's own keys (design/solve/FRAME.md W8) had its board over them. The board
+// stays there, with the keys' room under it free and the story down to the window's foot, and takes the
+// finished room's place once: under the titles' stage, or as a room with no titles is first played.
 import type { CSSProperties, ReactNode } from "react";
 import {
   useCallback,
@@ -172,6 +176,7 @@ export function EndgameRoom({
   plain = false,
   quietFinish = false,
   finish = null,
+  staged = false,
   marquee = null,
   next = null,
   personalities = null,
@@ -195,6 +200,8 @@ export function EndgameRoom({
   quietFinish?: boolean;
   /** In a room with titles, the finish's clay in the bloom's place (titles/KilnFinish.tsx). */
   finish?: ((onSettled: (settled: boolean) => void) => ReactNode) | null;
+  /** The titles are up on a stage, here or on the TV, so nobody sees what moves in this room. */
+  staged?: boolean;
   /** The titles' credits row (titles/Marquee.tsx). It never takes room above the board, which
    * keeps the solve's frame: on a desktop it stands in the tray's row under the board, on a phone
    * at the top of the column under it, where the moments' strip stands in play. */
@@ -236,6 +243,9 @@ export function EndgameRoom({
   if (bloomIsPlain !== heldPlain) setHeldPlain(bloomIsPlain);
   // The list form's chosen moment, shared by its column and its board; -1 is the finished board.
   const [chosen, setChosen] = useState(-1);
+  // The keys' room is kept under the board until nobody sees it go, and then it is gone for good.
+  const [keysRoom, setKeysRoom] = useState(solve?.keysStood === true);
+  if (keysRoom && (staged || replayed || chosen !== -1)) setKeysRoom(false);
   const [cluesOpen, setCluesOpen] = useState(false);
   const openClues = useCallback(() => setCluesOpen((o) => !o), []);
   const closeClues = useCallback(() => setCluesOpen(false), []);
@@ -244,6 +254,7 @@ export function EndgameRoom({
     <Shown bits={shown} said={said} lighting={lighting}>
       <SolveFrame
         shape={shape}
+        keys={keysRoom ? "gone" : undefined}
         className="er-room"
         data-testid="endgame"
         data-form={form}
@@ -475,7 +486,7 @@ function Keys({ engine }: { engine: EndgamePlayer }) {
 /** The band before there is a play: the clue the solve ended on, as it stood. */
 function Band({
   clue,
-  onOpen = () => {},
+  onOpen,
   onPrev = () => {},
   onNext = () => {},
 }: {
@@ -486,11 +497,11 @@ function Band({
 }) {
   return (
     <div data-place="band">
-      <ClueStrip clue={clue} />
+      <ClueStrip clue={clue} onOpen={onOpen} />
       <ClueBar
         clue={clue}
         completed
-        onOpen={onOpen}
+        onOpen={onOpen ?? (() => {})}
         onPrev={onPrev}
         onNext={onNext}
       />
