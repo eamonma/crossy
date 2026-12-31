@@ -44,6 +44,8 @@ public enum FloorFeel {
         case .gives: [Tap(intensity: 0.6, sharpness: 0.35)]
         case .stuck: [Tap(intensity: 0.45, sharpness: 0.2)]
         case .night: [Tap(intensity: 0.32, sharpness: 0.8)]
+        // Low and soft, a moment after the joint or the tick it comes with, so that it is told from both.
+        case .month: [Tap(after: 0.028, intensity: 0.52, sharpness: 0.12)]
         case .button(let isDown): [isDown ? Tap(intensity: 0.5, sharpness: 0.55) : Tap(intensity: 0.25, sharpness: 0.7)]
         // The hardest thing to feel in play is one's own hit. The other's is felt less, and a wall is duller.
         case .puck(let force, let isMine):

@@ -83,7 +83,8 @@ public struct FloorSounds: Sendable {
         case .bump(let force), .foot(let force): play(.small, note, 0.1 + 0.25 * force, time, apart: 0.02)
         case .plays: play(.tick, note, 0.16, time, apart: 0.045)
         case .button: play(.tick, 0, 0.3, time, apart: 0)
-        case .still: nil
+        // Only light, and a tick in the hand.
+        case .still, .month: nil
         case .puck(let force, _): play(.puck, 0, 0.12 + 0.6 * force, time, apart: 0.02)
         // Each side of the rink has a note of its own.
         case .rink(let force, let side): play(.slab, side + 1, 0.08 + 0.42 * force, time)

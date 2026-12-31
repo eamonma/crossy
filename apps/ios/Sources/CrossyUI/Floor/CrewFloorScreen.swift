@@ -1,6 +1,14 @@
 // A crew's floor, opened from the crew's page: every puzzle they have solved, round their table, over the whole
 // screen. Its places are there at once, and the colours come in as they are read.
 
+/// What somebody goes to a crew's floor for.
+public enum CrewFloorVisit: Hashable, Sendable {
+    case puzzles
+    /// This one, taken up in the glass.
+    case puzzle(gameId: String)
+    case hockey
+}
+
 #if os(iOS)
     import CrossyCopy
     import CrossyFloor
@@ -10,8 +18,7 @@
     public struct CrewFloorScreen: View {
         private let floor: CrewFloorModel
         private let crews: CrewsModel
-        /// Air hockey is what they came for.
-        private let playsHockey: Bool
+        private let comesFor: CrewFloorVisit
         /// Into a solved puzzle's room, by its game and when it was solved.
         private let onSolved: (_ gameId: String, _ completedAt: String) -> Void
         @State private var laid: FloorLaid?
@@ -20,16 +27,21 @@
         @Environment(\.dismiss) private var dismiss
 
         public init(
-            crewId: String, crews: CrewsModel, playsHockey: Bool = false,
+            crewId: String, crews: CrewsModel, comesFor: CrewFloorVisit = .puzzles,
             onSolved: @escaping (_ gameId: String, _ completedAt: String) -> Void
         ) {
             floor = crews.floor(of: crewId)
             self.crews = crews
-            self.playsHockey = playsHockey
+            self.comesFor = comesFor
             self.onSolved = onSolved
         }
 
         private var crew: Crew? { crews.crew(floor.crewId) }
+        /// The puzzle they came for, by its place, once its colours are there.
+        private var takesUp: Int? {
+            guard case .puzzle(let gameId) = comesFor else { return nil }
+            return laid?.tiles.first { $0.value.face.gameId == gameId }.map { $0.key - 1 }
+        }
 
         public var body: some View {
             let people = crew?.people ?? []
@@ -38,9 +50,9 @@
                 laid: laid, tiles: laid?.tiles ?? floor.tiles, words: FloorWords(people: people, you: crews.you),
                 chairs: FloorChair.of(people, you: crews.you), ground: ground, name: name,
                 onOpen: { onSolved($0.face.gameId, $0.completedAt) }, showsTimes: $showsTimes,
-                hockey: FloorHockeyWay(keeps: crews.hockey, crewId: floor.crewId, isAsked: playsHockey)
+                hockey: FloorHockeyWay(keeps: crews.hockey, crewId: floor.crewId, isAsked: comesFor == .hockey),
+                takesUp: takesUp
             )
-            .navigationTitle(name)
             .task {
                 await floor.look()
                 await floor.fill()
