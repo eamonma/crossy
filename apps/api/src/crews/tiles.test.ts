@@ -214,7 +214,22 @@ describe("GET /crews/{id}/tiles", () => {
     // Solved between the crew's puzzles, and not the crew's yet.
     h.wait(MINUTE);
     const old = await h.room([maya!, theo!]);
-    await sized(old, 5);
+    // Where stones lie follows from the crew's own id, and round one crew in twenty a 5 by 5 fits without
+    // moving anyone. So it is the smallest that moves those after it in this crew.
+    const after = (sizes: readonly number[], from: number) =>
+      layStones(
+        crewId,
+        [],
+        sizes.map((n) => ({ cols: n, rows: n })),
+      )
+        .slice(from)
+        .map(spot);
+    const joins = [5, 9, 13, 17, 21].find(
+      (n) =>
+        JSON.stringify(after([15, 21, n, 15, 21], 3)) !==
+        JSON.stringify(after([15, 21, 15, 21], 2)),
+    )!;
+    await sized(old, joins);
     h.wait(MINUTE);
     await sized(await solved(crewId, [theo!]), 15);
     await sized(await solved(crewId, [theo!, maya!]), 21);
@@ -231,7 +246,7 @@ describe("GET /crews/{id}/tiles", () => {
     await add(maya!, crewId, old);
     const second = await read(theo!, crewId);
     laidByTheDay(crewId, second);
-    expect(second.stones!.map((s) => s.cols)).toEqual([15, 21, 5, 15, 21]);
+    expect(second.stones!.map((s) => s.cols)).toEqual([15, 21, joins, 15, 21]);
     expect(second.stones![2]!.gameId).toBe(old);
     expect(second.stones!.slice(0, 2)).toEqual(first.stones!.slice(0, 2));
     expect(second.stones!.slice(3).map(spot)).not.toEqual(
