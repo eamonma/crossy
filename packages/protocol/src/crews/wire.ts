@@ -144,6 +144,9 @@ export interface CrewTile extends CrewPuzzleFace, CrewSolve, CrewPainting {
 /** A laid puzzle as a stone: a square of a crossword is one unit, and the table's middle is 0, 0. */
 export interface CrewStone extends Stone {
   readonly number: number;
+  /** Which puzzle it is, since another may come to lie under the same number in the same place. Null from a
+   * server that does not say. */
+  readonly gameId: string | null;
 }
 
 /** `GET /crews/{id}/tiles`: solved puzzles where they lie, the last solved first, fifty at a time. */

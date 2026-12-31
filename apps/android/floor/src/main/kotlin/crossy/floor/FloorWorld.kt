@@ -141,6 +141,9 @@ class FloorWorld(
     var isRaised = false
         internal set
 
+    /** The months, under a slow hand. */
+    val rings = FloorRings(plan.slabs.size)
+
     /** Air hockey, while it is on; how it is come by; and the points over (x) and under (y) its rink. */
     var hockey: FloorHockey? = null
         internal set
@@ -275,6 +278,7 @@ class FloorWorld(
         isLighting = false
         swell = 0f
         glideFrom = null
+        rings.handComes()
     }
 
     /** A finger takes the crystal where it stands. */
@@ -294,6 +298,7 @@ class FloorWorld(
         crystal.isOnTable = false
         crystal.isLanding = false
         crystal.hold = p
+        rings.handMoves()
         doors.handGoes(p * camera.scale)
     }
 
@@ -374,7 +379,12 @@ class FloorWorld(
     /** One frame. False once nothing moves, and then there is nothing more to draw. */
     fun step(seconds: Float): Boolean {
         doors.elapse(seconds)
-        if (hockey != null) return stepHockey(seconds)
+        // A finger turns the table between two frames.
+        rings.turns(turning.turn - turnedTo, seconds)
+        if (hockey != null) {
+            val fades = stepRings(seconds)
+            return stepHockey(seconds) || fades
+        }
         val n = max(1, ceil(seconds * 120 - 1e-4f).toInt())
         val dt = seconds / n
         var isBusy = moveView(seconds)
@@ -394,6 +404,7 @@ class FloorWorld(
             moves = stepHerd(dt, (crystal.speed - speed) / dt) || moves
             moves = stepSlabs(dt) || moves
             moves = stepLight(dt) || moves
+            moves = stepRings(dt) || moves
             isBusy = moves || isBusy
         }
         return hint(seconds) || isBusy

@@ -5,6 +5,7 @@
 
 package crossy.ui.crews
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -53,9 +55,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
@@ -86,6 +90,7 @@ import crossy.ui.SettingsGroup
 import crossy.ui.SettingsRow
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
+import crossy.ui.floor.CrewFloorVisit
 import crossy.ui.floor.CrewFloorWay
 import crossy.ui.floor.CrewHockey
 import crossy.ui.floor.FloorChair
@@ -98,6 +103,7 @@ import crossy.ui.inplace.PlaceTurned
 import crossy.ui.inplace.Places
 import crossy.ui.inplace.Says
 import crossy.ui.inplace.pageTitle
+import crossy.ui.rememberReduceMotion
 import crossy.ui.toColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -128,10 +134,10 @@ fun CrewPageScreen(
     onShareLink: (String) -> Unit,
     onHome: () -> Unit,
     notifications: CrewPageNotifications = CrewPageNotifications(),
-    /** To the crew's solved puzzles where they lie round its table, or to air hockey over them. */
-    onFloor: (crewId: String, playsHockey: Boolean) -> Unit = { _, _ -> },
+    /** To the crew's solved puzzles where they lie round its table, and what for. */
+    onFloor: (crewId: String, comesFor: CrewFloorVisit) -> Unit = { _, _ -> },
 ) {
-    val model = remember(crewId, crews) { CrewPageModel(crewId, crews) }
+    val model = remember(crewId, crews) { crews.page(crewId) }
     val ground = currentGround()
     val scope = rememberCoroutineScope()
     var isRefreshing by remember { mutableStateOf(false) }
@@ -222,7 +228,7 @@ fun CrewPageScreen(
 // MARK: - The bar
 
 @Composable
-private fun CrewSettingsMenu(model: CrewPageModel, onFloor: (String, Boolean) -> Unit, onName: () -> Unit) {
+private fun CrewSettingsMenu(model: CrewPageModel, onFloor: (String, CrewFloorVisit) -> Unit, onName: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = Copy.crews.settings.title) }
@@ -247,7 +253,7 @@ private fun CrewSettingsMenu(model: CrewPageModel, onFloor: (String, Boolean) ->
 
 /** Air hockey, once the reader has found the mallets on the floor. */
 @Composable
-private fun CrewHockeyRows(model: CrewPageModel, onFloor: (String, Boolean) -> Unit, close: () -> Unit) {
+private fun CrewHockeyRows(model: CrewPageModel, onFloor: (String, CrewFloorVisit) -> Unit, close: () -> Unit) {
     val hockey = model.hockey
     val hearsScreen = rememberIsSpoken()
     val rows = if (model.floor == null) emptyList() else hockey.rows(hearsScreen)
@@ -271,7 +277,7 @@ private fun CrewHockeyRows(model: CrewPageModel, onFloor: (String, Boolean) -> U
             onClick = {
                 close()
                 when (row) {
-                    CrewHockey.Row.PLAY -> onFloor(model.crewId, true)
+                    CrewHockey.Row.PLAY -> onFloor(model.crewId, CrewFloorVisit.Hockey)
                     CrewHockey.Row.TURN_OFF -> hockey.turn(on = false)
                     CrewHockey.Row.TURN_ON -> hockey.turn(on = true)
                 }
@@ -352,7 +358,7 @@ internal fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, o
 @Composable
 private fun CrewPageBody(
     model: CrewPageModel, crew: Crew, onRoom: (String) -> Unit, onSolved: (String, String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onShare: (() -> Unit)?,
-    notifications: CrewPageNotifications, onFloor: (String, Boolean) -> Unit,
+    notifications: CrewPageNotifications, onFloor: (String, CrewFloorVisit) -> Unit,
 ) {
     val g = SettingsGround(currentGround())
     val scope = rememberCoroutineScope()
@@ -363,6 +369,7 @@ private fun CrewPageBody(
     // How tall each solved puzzle is, and the order they stand in, for one that is taken out.
     val heights = remember { PlaceHeights() }
     val stood = remember { arrayOf(emptyList<String>()) }
+    var isListed by rememberSaveable { mutableStateOf(false) }
     PageHeading(places, Modifier.fillMaxSize()) { Column(
         Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -402,7 +409,6 @@ private fun CrewPageBody(
                 }
             }
         }
-        if (model.hasSwitch) InvitationsSwitch(model, g, notifications)
         val games = model.games
         val known = games?.games.orEmpty()
         val order = Places.keeping(stood[0], known.map { it.face.gameId }) { places.isKept(Place.Puzzle(it)) }
@@ -410,13 +416,18 @@ private fun CrewPageBody(
         if (games != null && order.isNotEmpty()) {
             SettingsGroup(g, header = Copy.crews.page.together.title) {
                 // To the floor, and nothing at all from a server that has none.
-                model.floor?.let { floor ->
-                    CrewFloorWay(floor, remember(crew.people, model.you) { FloorChair.of(crew.people, model.you) }) { onFloor(floor.crewId, false) }
-                    SettingsDivider(g)
+                val floor = model.floor
+                val latest = model.latest
+                if (latest.isNotEmpty()) CrewLatestRow(latest, crew.people, takesUp = floor != null) {
+                    if (floor != null) onFloor(crew.crewId, CrewFloorVisit.Puzzle(it.id)) else onSolved(it.id, it.completedAt)
                 }
-                order.forEachIndexed { index, gameId ->
+                if (floor != null) {
+                    CrewFloorWay(floor, remember(crew.people, model.you) { FloorChair.of(crew.people, model.you) }) { onFloor(floor.crewId, CrewFloorVisit.Puzzles) }
+                }
+                ListButton(g, isListed) { isListed = !isListed }
+                if (isListed) order.forEach { gameId ->
                     key(gameId) {
-                        if (index > 0) SettingsDivider(g)
+                        SettingsDivider(g)
                         val game = known.firstOrNull { it.face.gameId == gameId }
                         val place = Place.Puzzle(gameId)
                         // Taken out, and its row says so until the page moves.
@@ -428,7 +439,7 @@ private fun CrewPageBody(
                         }
                     }
                 }
-                if (games.nextBefore != null) {
+                if (isListed && games.nextBefore != null) {
                     SettingsDivider(g)
                     Says(places, Place.Older(crew.crewId), Modifier.fillMaxWidth()) {
                         CrewOtherButton(Copy.crews.page.together.more, enabled = !model.isBusy) { scope.launch { model.older() } }
@@ -436,7 +447,18 @@ private fun CrewPageBody(
                 }
             }
         }
+        // Not before the puzzles over it are there, which would push it down.
+        if (model.hasSwitch && model.load != CrewPageModel.Load.LOADING) InvitationsSwitch(model, g, notifications)
     } }
+}
+
+/** Opens the list of all of them, and puts it away. The row and the picture over it have the same puzzles. */
+@Composable
+private fun ListButton(g: SettingsGround, isListed: Boolean, onClick: () -> Unit) {
+    val turn by animateFloatAsState(if (isListed) 180f else 0f, crewSettle(rememberReduceMotion()), label = "list")
+    SettingsRow(g, onClick, trailing = { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, Modifier.rotate(turn), CrewColors.quiet(currentGround())) }) {
+        Text(if (isListed) Copy.crews.page.together.hide else Copy.crews.page.together.list, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = g.ink)
+    }
 }
 
 /** A puzzle Slop is making for the crew, and the way into its waiting room. */
@@ -479,7 +501,8 @@ private fun CrewHead(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        val size = if (large) 220.dp else 318.dp
+        // Once the crew has solved something the table makes room, so that their puzzles begin on the first screen.
+        val size = if (large) 220.dp else if (crew.lastSolvedAt == null) 318.dp else 240.dp
         val table = Copy.crews.page.table
         CrewTable(
             chairs = CrewChair.of(crew.people, model.you, on?.here), you = model.you, size = size,

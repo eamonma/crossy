@@ -9,7 +9,10 @@ import crossy.floor.hand
 import crossy.floor.letGoHand
 import crossy.floor.pressHand
 import crossy.floor.putBack
+import crossy.floor.dim
 import crossy.floor.raiseTable
+import crossy.floor.setMonths
+import crossy.floor.showMonth
 import crossy.floor.stand
 import crossy.floor.takeUp
 import crossy.floor.turnBack
@@ -166,6 +169,33 @@ class FloorNumbersTests {
             assertEquals(puzzle!!.stone.cols.toFloat(), row[21])
             assertEquals(puzzle.order.size.toFloat(), row[15])
             first += puzzle.squares.size
+        }
+    }
+
+    /** What of the light each slab has goes to the chip with that, and none of it is a colour. An animal has as much as the
+     *  puzzle it stands on. */
+    @Test
+    fun `while a month is lit the others are let down, and at rest every slab is as it was`() {
+        val (world, laid) = world(40)
+        fun row(i: Int) = numbers(world, laid).slabs.row(i)
+        val before = row(20)
+        assertEquals(listOf(1f, 0f, 0f, 0f), before.toList().drop(24))
+        world.setMonths(List(40) { it / 10 })
+        assertEquals(before.toList(), row(20).toList(), "at rest nothing says so")
+        fun tint() = numbers(world, laid).let { now -> (0 until now.figures.count).map { now.figures.row(it) } }.associate { it[3] to it[12] }
+        val still = tint()
+        world.showMonth(2)
+        repeat(240) { world.step(1f / 120) }
+        val lit = row(20)
+        val down = row(5)
+        assertTrue(lit[24] * (1 - world.dim) in 0.99f..1.01f && lit[25] > 0.1f, lit.toList().toString())
+        assertEquals(1f, lit[11], "and all of its own colour")
+        assertTrue(down[24] * (1 - world.dim) < 0.3f && down[25] == 0f, down.toList().toString())
+        assertEquals(before[11], down[11])
+        for ((layer, light) in tint()) {
+            val kind = laid.standing()[layer.toInt()]
+            val share = light / still.getValue(layer)
+            assertTrue(if (kind.slab / 10 == 2) share > 0.95f else share < 0.6f, "${kind.kind}: $share")
         }
     }
 

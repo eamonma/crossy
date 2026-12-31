@@ -324,8 +324,10 @@ session and send them beside the document, each with which one it is
 every host lets a page read from it. The hosts are known only from the puzzle, so
 none is in the manifest or in `PUZZLE_SITE_ORIGINS`: the popup's click asks for them
 in its one request, with the API. Refusing them adds the puzzle without its
-pictures. The pill has no gesture to ask with, so it sends what it can read, which
-is everything once the popup was allowed the host.
+pictures. The pill has no gesture to ask with. Where a picture did not come and its
+host is not allowed, the pill defers to the popup, so no puzzle loses a picture
+unsaid. A host the person refused is kept (`picturesRefused`), and the pill then adds
+the puzzle without asking again; pressing play in the popup still asks.
 
 **Several frames, one answer.** The `cells-words` script runs in every matching
 frame, since the game sits in a same-host iframe, and the browser gives the

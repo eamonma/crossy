@@ -3,6 +3,7 @@
 
 package crossy.ui.floor
 
+import android.icu.util.Calendar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +63,7 @@ fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boo
     var opened by remember { mutableStateOf<String?>(null) }
     var isChoosing by remember { mutableStateOf(false) }
     LaunchedEffect(count, hardly) {
-        made = withContext(Dispatchers.Default) { (if (hardly == null) FloorFixture.answer(count) else FloorHard.answer).let { FloorLaid.of(it.stones, it.tiles) to it } }
+        made = withContext(Dispatchers.Default) { (if (hardly == null) FloorFixture.answer(count) else FloorHard.answer).let { FloorLaid.of(it.stones, it.tiles, calendar = Calendar.getInstance()) to it } }
     }
     LaunchedEffect(does) {
         if (does == null) return@LaunchedEffect
@@ -124,6 +125,7 @@ fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boo
                 DropdownMenuItem({ Text(if (isCalm) "Full motion" else "Less motion") }, { isCalm = !isCalm; isChoosing = false })
                 DropdownMenuItem({ Text(if (showsTimes) "Hide frame times" else "Show frame times") }, { showsTimes = !showsTimes; isChoosing = false })
                 DropdownMenuItem({ Text("Forget the mallets") }, { hockey.forget(LAB); visit++; isChoosing = false })
+                DropdownMenuItem({ Text("Forget the first month seen") }, { FloorStage.forgetMonth(context); visit++; isChoosing = false })
             }
         }
     }

@@ -79,7 +79,9 @@ dependency reads air hockey's numbers and writes a match down. Its tests are iOS
 them (`FloorFeelTests`). How a puzzle turns, tips and goes home in the hand is `design/crews/PUZZLE-IN-HAND.md`:
 `FloorHeld` has the hand and `FloorHome` the way down, and `FloorRoundTests` runs `vectors/puzzle-in-hand`. The
 table and its chairs stand over the puzzles round them once the table is up, so nothing there goes up:
-`FloorFurnitureTests` holds that for every crew and count.
+`FloorFurnitureTests` holds that for every crew and count. `FloorRings` has the months, which a slow hand lights one of: the
+iPhone's rules and numbers, with the rim's speed taken over a whole frame, since a finger is told of between frames and not
+between steps. It is asked in every step and makes nothing for the collector (`FloorRingsTests`).
 
 Air hockey is there too (`design/crews/AIR-HOCKEY.md`): `HockeyRink`, `HockeyPuck` and `HockeyMind` are the physics and
 the animals and run `vectors/air-hockey`, `HockeyMatch` is a match, which is one value, and `HockeyDoor`, `FloorMallets` and
@@ -103,7 +105,9 @@ is made again from what is known. `FloorPace` draws fewer points where a phone c
 where a screen asks for more. The back of a puzzle is baked on a thread of its own from when that is pressed
 (`FloorBaker`), the last three are kept on the chip and nowhere else, and `FloorBackLight` lights the one in the
 hand. The drawing is tested on an emulator (`FloorRendererTests`, and `FloorBackTests` against the reference pictures; `ui/src/androidTest`),
-which CI does not run: `./gradlew :ui:connectedDebugAndroidTest`; `FloorStills` there draws pictures to look at.
+which CI does not run: `./gradlew :ui:connectedDebugAndroidTest`; `FloorStills` there draws pictures to look at, and
+`FloorFrames` says how long a frame takes and how many things one makes. Which month each puzzle is of is worked out with the
+floor (`FloorMonths`, by the phone's own calendar and time zone), and whether anybody has seen one is kept beside the rim's hint.
 
 `FloorRink` is air hockey on the screen: when a table has any, which finger has the mallet, what is said and what is kept
 (`CrewHockey`, whose file is in no backup). Its shaders are made after the first frame, and there is no air hockey until they are.

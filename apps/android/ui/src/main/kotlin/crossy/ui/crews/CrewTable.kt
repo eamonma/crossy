@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -76,9 +78,11 @@ import crossy.ui.toColor
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Resolved avatar pictures for the crews screens (the AAD-2 split RosterAvatars holds). */
 val LocalCrewAvatars = staticCompositionLocalOf { RosterAvatars.none }
@@ -245,7 +249,21 @@ internal data class CrewTableShape(val people: Int, val isMark: Boolean) {
         CrewChair.Stands.BACK, CrewChair.Stands.ASKED -> if (isMark) 0.4f else 0.74f
         CrewChair.Stands.YOURS -> if (isMark) 0.72f else 0.92f
     }
+
+    /** How far out from its chair's middle a name this wide stands, so that it is beside the top and never on it. A smaller
+     *  table brings its chairs in, and a name keeps its size. [edge] is where the name begins, down from the middle, and [x]
+     *  its chair's middle across. */
+    fun clear(name: Float, x: Float, edge: Float, size: Float): Float {
+        val radius = top * size
+        // At the head and the foot it is past the top already.
+        if (abs(edge) >= radius) return 0f
+        return max(0f, sqrt(radius * radius - edge * edge) + 4 + name / 2 - abs(x))
+    }
 }
+
+/** The widest a name beside the table is, in the phone's points, and one at the head or the foot. */
+internal const val BESIDE = 80f
+private const val AT_AN_END = 92f
 
 /** What a press on a chair does, and what the press is called. */
 internal class ChairPress(val label: String, val act: () -> Unit)
@@ -343,14 +361,18 @@ private fun ChairName(chair: CrewChair, angle: Double, shape: CrewTableShape, si
     val isBelow = y >= -0.06f
     val edge = size * (y + (if (isBelow) 1 else -1) * shape.chair * 0.62f)
     val height = 60.dp
-    // A note and most names are wider than the chair, and beside the table would run onto the top. A letter
-    // is about 7 dp of the name, so half a name is 3.4 dp a letter.
-    val wide = maxOf(chair.name.length * 3.4f, if (chair.note == null) 0f else 30f)
-    val clear = (wide.dp - size * (far - shape.top) - 2.dp).coerceIn(0.dp, 18.dp) * sin(turn).toFloat()
+    val x = size * (sin(turn).toFloat() * far)
+    val most = if (abs(sin(turn)) > 0.5) BESIDE else AT_AN_END
     Column(
         Modifier
-            .offset(x = size * (sin(turn).toFloat() * far) + clear, y = edge + (if (isBelow) height / 2 else -height / 2))
-            .size(if (abs(sin(turn)) > 0.5) 80.dp else 92.dp, height)
+            .layout { measurable, _ ->
+                // By the width it comes to: a short name stays under its chair.
+                val name = measurable.measure(Constraints(maxWidth = most.dp.roundToPx(), minHeight = height.roundToPx(), maxHeight = height.roundToPx()))
+                val clear = shape.clear(name.width.toDp().value, x.value, edge.value, size.value).dp
+                layout(name.width, name.height) {
+                    name.place((if (x < 0.dp) x - clear else x + clear).roundToPx(), (edge + (if (isBelow) height / 2 else -height / 2)).roundToPx())
+                }
+            }
             .clearAndSetSemantics {},
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = if (isBelow) Arrangement.Top else Arrangement.Bottom,

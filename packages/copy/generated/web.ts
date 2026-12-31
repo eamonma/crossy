@@ -2304,6 +2304,16 @@ export const crews = {
      */
     goBack: "Go back to an earlier puzzle",
     /**
+     * Month in the light
+     * Note: A value for a screen reader on iOS and Android, and the label of a slider on the web. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down, or an arrow key, goes to the next or the last, and only that month's puzzles are lit.
+     */
+    month: "Month in the light",
+    /**
+     * Every month
+     * Note: The value of crews.laid.month while all the puzzles are lit.
+     */
+    everyMonth: "Every month",
+    /**
      * Turn the rim to go back.
      * Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
      */

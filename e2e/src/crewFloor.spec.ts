@@ -8,6 +8,7 @@ import type { Browser, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { fill, live, solved } from "./room";
+import { frames } from "./settle";
 import { signedIn } from "./signedIn";
 
 const ROW = "FGHIJ";
@@ -123,6 +124,122 @@ test("a keyboard takes the puzzle up, puts it back, and opens its room", async (
   // Opened by its address there is no page behind it, and the way back is to the crew's all the same.
   await page.getByRole("button", { name: /^Back to / }).click();
   await expect(page).toHaveURL(new RegExp(`/crews/${crewId}$`));
+});
+
+test("a slow hand on the glass shows a month, one that throws it shows none, and a key goes from month to month", async () => {
+  test.setTimeout(240_000);
+  // The crew has solved one puzzle. Another, of long before, lies across the table from it.
+  const tiles = new RegExp(`/crews/${crewId}/tiles`);
+  const way = { x: 0, y: 0 };
+  await page.route(tiles, async (route) => {
+    const answer = await route.fetch();
+    const page_ = (await answer.json()) as {
+      tiles: Record<string, unknown>[];
+      stones: { x: number; y: number; cols: number; rows: number }[];
+      places: unknown[];
+    };
+    const [tile, stone] = [page_.tiles[0]!, page_.stones[0]!];
+    const { cols, rows } = stone;
+    const old = { x: -stone.x - cols, y: -stone.y - rows };
+    const [x, y] = [old.x + cols / 2, old.y + rows / 2];
+    Object.assign(way, { x: x / Math.hypot(x, y), y: y / Math.hypot(x, y) });
+    await route.fulfill({
+      response: answer,
+      json: {
+        ...page_,
+        places: [{ x: 9, y: 9 }, ...page_.places],
+        stones: [
+          { ...stone, ...old, number: 1 },
+          { ...stone, number: 2 },
+        ],
+        tiles: [
+          { ...tile, number: 2 },
+          {
+            ...tile,
+            number: 1,
+            gameId: "00000000-0000-4000-8000-000000000001",
+            title: "Low Tide",
+            at: { x: 9, y: 9 },
+            stone: old,
+            completedAt: "2024-10-12T12:00:00.000Z",
+          },
+        ],
+      },
+    });
+  });
+  const open = async (): Promise<{ x: number; y: number }> => {
+    await page.goto(`${harness.webUrl}/crews/${crewId}/puzzles`);
+    await expect(
+      page.locator("dialog").getByRole("button", { name: /^Low Tide\. / }),
+    ).toBeAttached();
+    // The glass is in the middle of what the page leaves the picture (insets.ts).
+    const { width, height } = page.viewportSize()!;
+    return { x: width / 2, y: 92 + (height - 92 - 128) / 2 };
+  };
+  const name = page.locator(".crew-floor-month[data-on]");
+
+  // All of the throw is between two frames, however long this browser takes for one.
+  const from = await open();
+  await page.evaluate(
+    ([x, y, dx, dy]) => {
+      const canvas = document.querySelector<HTMLElement>("dialog canvas")!;
+      canvas.setPointerCapture = () => undefined;
+      const seen: string[] = ((
+        window as unknown as { months: string[] }
+      ).months = []);
+      const month = document.querySelector(".crew-floor-month")!;
+      new MutationObserver(() => {
+        if (month.hasAttribute("data-on")) seen.push(month.textContent);
+      }).observe(month, { attributes: true });
+      const goes = (type: string, by: number): boolean =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType: "mouse",
+            clientX: x! + dx! * by,
+            clientY: y! + dy! * by,
+          }),
+        );
+      goes("pointerdown", 0);
+      for (const by of [20, 40, 60, 80]) goes("pointermove", by);
+      goes("pointerup", 80);
+    },
+    [from.x, from.y, way.x, way.y],
+  );
+  // The glass goes on by frames, and has come to rest within these.
+  await frames(page, 150);
+  const months = (): Promise<string[]> =>
+    page.evaluate(() => (window as unknown as { months: string[] }).months);
+  expect(await months()).toEqual([]);
+  // It was thrown: the card says what the glass came to.
+  await expect(page.locator("dialog h2")).not.toHaveText("Today");
+
+  const slider = page.getByRole("slider", { name: "Month in the light" });
+  await slider.press("ArrowLeft");
+  await slider.press("ArrowLeft");
+  await expect(name).toHaveText("October 2024");
+  await expect(slider).toHaveAttribute(
+    "aria-valuetext",
+    "October 2024. 1 puzzle",
+  );
+  // And what was watching for one from the throw does see a month that comes.
+  expect(await months()).not.toEqual([]);
+  await slider.press("ArrowRight");
+  await slider.press("ArrowRight");
+  await expect(name).toHaveCount(0);
+
+  const { x, y } = await open();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  let by = 0;
+  await expect(async () => {
+    by += 4;
+    await page.mouse.move(x + way.x * by, y + way.y * by);
+    await expect(name).toHaveText("October 2024", { timeout: 100 });
+  }).toPass({ timeout: 90_000, intervals: [20] });
+  await page.mouse.up();
+  await expect(name).toHaveCount(0);
+  await page.unroute(tiles);
 });
 
 test("air hockey is begun and left by a keyboard, played by a mouse with no button held, and goes on after a reload", async () => {

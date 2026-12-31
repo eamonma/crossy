@@ -52,6 +52,8 @@ import { plateAt } from "./plate";
 import type { By } from "./plate";
 import { Push } from "./push";
 import { Rim } from "./rim";
+import { NUMBERS as MONTHS, Rings, paceIn } from "./rings";
+import type { RingHand } from "./rings";
 import { clearOf } from "./seats";
 import { Sound } from "./sound";
 import { SEAT, TABLE_TOP, Tabletop } from "./tabletop";
@@ -89,6 +91,10 @@ export interface StageEvents extends HockeyEvents {
   open(tile: CrewTile): void;
   /** The table has shown that it turns, or a hand has turned it. */
   rim(how: "shown" | "turned"): void;
+  /** Another month has the light, or null once none has. */
+  month(month: number | null): void;
+  /** A month has come and gone, for somebody who had never seen one. */
+  monthSeen(): void;
   /** The browser has taken the canvas away. */
   lost(): void;
 }
@@ -157,6 +163,7 @@ export class Stage {
   private readonly glow = new Glow();
   private readonly top = new Tabletop();
   private readonly rim = new Rim(this.world, this.view, this.top);
+  private readonly rings: Rings;
   private readonly bell: Bell;
   /** How much of it is there: none while the rink is up. */
   private bellHere = 1;
@@ -211,12 +218,15 @@ export class Stage {
       still,
       full,
       teaches,
+      isNew,
     }: {
       readonly sound: boolean;
       readonly still: boolean;
       readonly full: boolean;
       /** Whoever this is has not seen that the table turns. */
       readonly teaches: boolean;
+      /** They have never seen a month in the light either. */
+      readonly isNew: boolean;
     },
   ) {
     this.full = full;
@@ -228,6 +238,7 @@ export class Stage {
     this.sound = new Sound(sound);
     this.bell = new Bell(sound);
     this.teaches = teaches;
+    this.rings = new Rings(isNew);
     this.world.still = still;
     this.hockey = new Rinkside(
       {
@@ -274,6 +285,7 @@ export class Stage {
   }
   /** The rink is what they came for. */
   playHockey(): void {
+    this.rings.handComes();
     this.hockey.ask();
   }
   private hearsHockey(told: DoorTold | GameTold): void {
@@ -335,6 +347,11 @@ export class Stage {
       this.lookAt(this.world.newest);
       this.arrive();
     }
+    this.wake();
+  }
+  /** The month each puzzle was solved in, the first of them first; null for one whose page has not come. */
+  setMonths(months: readonly (number | null)[]): void {
+    this.rings.set(months);
     this.wake();
   }
   private fetch(kind: string): void {
@@ -485,6 +502,7 @@ export class Stage {
     const slab = this.slabOf(gameId);
     this.stopPlaying();
     this.arrived();
+    this.rings.handComes();
     this.putBack();
     if (slab !== null) {
       this.lookAt(slab);
@@ -522,6 +540,13 @@ export class Stage {
     this.arrived();
     this.rim.hold(shown);
     if (shown !== null) this.lookBack();
+    this.wake();
+  }
+  /** Only this month in the light, until there is a hand; null for all of them. */
+  showMonth(month: number | null): void {
+    this.arrived();
+    this.rings.show(month);
+    this.tellMonth(this.rings.asked);
     this.wake();
   }
   zoomBy(by: number): void {
@@ -640,6 +665,7 @@ export class Stage {
   playAll(): void {
     this.putBack();
     this.arrived();
+    this.rings.handComes();
     this.crystal.goHome();
     this.world.kept = null;
     if (this.view.near) this.view.showAll();
@@ -885,6 +911,7 @@ export class Stage {
     const stops = this.playing !== null && !this.playing.stopped;
     this.stopPlaying();
     this.arrived();
+    this.rings.handComes(paceIn(this.view.frame, e.pointerType));
     const on = this.whatIsAt(x, y);
     const grip: Grip = {
       id: e.pointerId,
@@ -955,7 +982,9 @@ export class Stage {
     switch (grip.on) {
       case "table":
         // The card says another day when a puzzle goes or comes (`heard`), and nothing for the way between.
-        return this.rim.drag(x, y);
+        this.rim.drag(x, y);
+        if (this.world.table.turn !== this.turnedTo) this.rings.handMoves();
+        return;
       case "bell":
         this.bell.pressed = this.onBell(x, y);
         return;
@@ -969,6 +998,7 @@ export class Stage {
         }
         const at = this.view.floorAt(x, y);
         this.hockey.play.door.flick.goes(x, y, e.timeStamp / 1000);
+        this.rings.handMoves();
         return this.crystal.follow(at.x, at.y);
       }
       case "mallet":
@@ -1220,6 +1250,57 @@ export class Stage {
     this.tellNear();
   }
 
+  // The months (rings.ts)
+
+  /** What a hand is at, for the month it may be asking for. A mouse that is only over the floor is no hand. */
+  private get ringHand(): RingHand {
+    const { world, crystal, rings } = this;
+    const { table } = world;
+    if (
+      this.inGlass !== null ||
+      crystal.sent ||
+      this.playing !== null ||
+      this.hockey.isOn ||
+      this.hockey.isPressed
+    )
+      return { on: "other" };
+    if (table.hand === "finger")
+      return {
+        on: "table",
+        month: rings.months[table.there - 1] ?? null,
+        speed: rings.rim,
+      };
+    const speed = Math.hypot(crystal.vx, crystal.vy) * this.view.cam.s;
+    if (!crystal.held) return { on: speed > MONTHS.fast ? "other" : "nothing" };
+    if (crystal.home)
+      return { on: "table", month: rings.months.at(-1) ?? null, speed: 0 };
+    const under = world.slabAt(crystal.x, crystal.y);
+    return {
+      on: "crystal",
+      month: under === null ? null : (rings.months[under.number - 1] ?? null),
+      speed,
+      isBusy: (world.herd.rides?.high ?? 0) > 0,
+    };
+  }
+  /** Where the table was turned to at the last step. */
+  private turnedTo = 0;
+  private stepRings(dt: number): boolean {
+    const { rings, world } = this;
+    rings.turns(world.table.turn - this.turnedTo, dt);
+    this.turnedTo = world.table.turn;
+    const { isNew } = rings;
+    const busy = rings.step(dt, this.ringHand);
+    if (isNew && !rings.isNew) this.events.monthSeen();
+    this.tellMonth();
+    return busy;
+  }
+  private toldMonth: number | null = null;
+  private tellMonth(month = this.rings.asked ?? this.rings.month): void {
+    if (month === this.toldMonth) return;
+    this.toldMonth = month;
+    this.events.month(month);
+  }
+
   // Frames
 
   wake(): void {
@@ -1280,6 +1361,7 @@ export class Stage {
     busy = this.bell.step(dt, world.still) || busy;
     busy = this.crystal.step(dt, this.sizes()) || busy;
     busy = this.hockey.step(dt, clock()) || busy;
+    busy = this.stepRings(dt) || busy;
     const up = world.up;
     if (up !== null) busy = this.tilt.step(dt, up.at, world.still) || busy;
     if (this.inGlass !== null) busy = this.stepBack(dt) || busy;
@@ -1309,6 +1391,7 @@ export class Stage {
   private playsOn(dt: number): boolean {
     const { world, view } = this;
     let busy = this.bellComes(dt, 0);
+    busy = this.stepRings(dt) || busy;
     busy = this.hockey.step(dt, clock()) || busy;
     busy = this.bell.step(dt, world.still) || busy;
     // It is over puzzle after puzzle, and is not to flicker with the colour of each.
@@ -1451,6 +1534,7 @@ export class Stage {
           ? { on: picture, kind: this.star(), at: this.pictureAt() }
           : null,
       dim: 0.42 * up,
+      month: this.rings.lit(this.dark),
       rink,
     });
   }
@@ -1469,13 +1553,15 @@ export class Stage {
     return rest;
   }
   private slabNow(slab: Slab, pose: Pose): SlabNow {
+    const ofMonth = this.rings.own(slab.number - 1);
     return {
       pose,
       size: [slab.w, slab.h],
       tile: slab.tile,
       at: slab.at,
       settle: slab.settle,
-      colour: slab.colour,
+      colour: slab.colour + (1 - slab.colour) * ofMonth,
+      ofMonth,
       alone: slab.alone,
       only: slab.only,
       ringed: slab.ringed,
@@ -1534,6 +1620,7 @@ export class Stage {
           ? {
               ...this.slabNow(slab, pose),
               colour: 1,
+              ofMonth: 0,
               ringed: false,
               // The light behind it, brightest where it has been turned toward.
               glow: [
@@ -1625,6 +1712,16 @@ export class Stage {
     const clear = ({ x, y }: Animal): number =>
       1 -
       this.top.up * (1 - smooth(0, 0.3, clearOf(x, -y, table, this.chairs)));
+    const { rings, dark } = this;
+    const month = rings.lit(dark);
+    // As much light as the puzzle it stands on has.
+    const lit = (a: Animal): number => {
+      if (month === null) return 1;
+      const on = a === herd.rides ? null : this.world.slabAt(a.x, a.y);
+      return on === null
+        ? month.ground
+        : Math.min(1, rings.light(on.number - 1, dark));
+    };
     return [...herd.animals.values()].flatMap((a) =>
       a.home === null
         ? []
@@ -1636,6 +1733,7 @@ export class Stage {
               high: a.high,
               lean: a.lean,
               squash: clamp(a.squash, -0.3, 0.3),
+              lit: lit(a),
               here:
                 a.here *
                 (game === null

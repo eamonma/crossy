@@ -90,10 +90,10 @@ class FloorScreenTests {
             }
         }
     }
-    private fun showFloor(isSpoken: Boolean = true, fontScale: Float = 1f) = show(fontScale) {
+    private fun showFloor(isSpoken: Boolean = true, fontScale: Float = 1f, takesUp: Int? = null, laid: FloorLaid = FloorLaid.of(answer.stones, answer.tiles)) = show(fontScale) {
         FloorScreen(
-            stage, FloorLaid.of(answer.stones, answer.tiles), answer.tiles, words, FloorFixture.chairs, GridGround.STUDIO, name = "Sunday crew",
-            onBack = { backs++ }, onOpen = { opened += it.number }, isSpoken = isSpoken, hockey = FloorHockeyWay(keeps, "sun"),
+            stage, laid, answer.tiles, words, FloorFixture.chairs, GridGround.STUDIO, name = "Sunday crew",
+            onBack = { backs++ }, onOpen = { opened += it.number }, isSpoken = isSpoken, hockey = FloorHockeyWay(keeps, "sun"), takesUp = takesUp,
         )
     }
     private val keeps = CrewHockey().apply {
@@ -214,6 +214,127 @@ class FloorScreenTests {
         assertEquals(2, backs)
     }
 
+    private fun back() {
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    // A puzzle they came for
+
+    @Test
+    fun aPuzzleTheyCameForIsTakenUpOnce_andBackIsTheWayTheyCame() {
+        showFloor(isSpoken = false, takesUp = 4)
+        run(3f)
+        compose.waitForIdle()
+        assertEquals(4, stage.sight.held)
+        back()
+        assertEquals(1, backs)
+        // Put down it is a floor like any other, and nothing takes the puzzle up again.
+        compose.runOnUiThread { stage.putBack() }
+        run(3f)
+        compose.runOnUiThread { stage.wanted = 4 }
+        run(1f)
+        assertNull(stage.sight.held)
+        compose.runOnUiThread { stage.takeUp(4) }
+        run(3f)
+        compose.waitForIdle()
+        back()
+        assertEquals("down on to the floor first", 1, backs)
+        run(3f)
+        compose.waitForIdle()
+        assertNull(stage.sight.held)
+        back()
+        assertEquals(2, backs)
+    }
+
+    @Test
+    fun oneWhoseColoursHaveNotComeIsWaitedFor() {
+        val late = FloorLaid.of(answer.stones, answer.tiles - 5)
+        assertNull(late.placeOf("lab-4"))
+        assertEquals(4, FloorLaid.of(answer.stones, answer.tiles).placeOf("lab-4"))
+        showFloor(isSpoken = false, takesUp = 4, laid = late)
+        run(1f)
+        assertNull(stage.sight.held)
+        compose.runOnUiThread { stage.lay(FloorLaid.of(answer.stones, answer.tiles), FloorFixture.chairs) }
+        run(3f)
+        assertEquals(4, stage.sight.held)
+    }
+
+    // A month
+
+    /** Forty puzzles of a crew, over a month or two. */
+    private val forty = FloorFixture.answer(40)
+    private fun showForty(isSpoken: Boolean) {
+        val floor = FloorLaid.of(forty.stones, forty.tiles, calendar = android.icu.util.Calendar.getInstance())
+        months = FloorMonths.all(floor.months)
+        show { FloorScreen(stage, floor, forty.tiles, words, FloorFixture.chairs, GridGround.STUDIO, name = "Sunday crew", onBack = {}, onOpen = {}, isSpoken = isSpoken) }
+        compose.waitForIdle()
+        assertTrue(months.size > 1)
+    }
+    private var months = emptyList<Int>()
+    private fun isState(value: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value)
+
+    @Test
+    fun heardAndNotSeen_theMonthsAreAValueToGoUpAndDown() {
+        showForty(isSpoken = true)
+        val row = compose.onNodeWithContentDescription(laid.month)
+        row.assert(isState(laid.everyMonth))
+        fun step(by: Int) {
+            row.performSemanticsAction(SemanticsActions.SetProgress) { it(row.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current + by) }
+            run(0.5f)
+            compose.waitForIdle()
+        }
+        val floor = FloorLaid.of(forty.stones, forty.tiles, calendar = android.icu.util.Calendar.getInstance())
+        for (month in months.reversed()) {
+            step(-1)
+            assertEquals(month, world.rings.month)
+            row.assert(isState("${FloorMonths.name(month)}. ${laid.shown(count = floor.months.count { it == month })}"))
+        }
+        repeat(months.size) { step(1) }
+        run(1.5f)
+        compose.waitForIdle()
+        row.assert(isState(laid.everyMonth))
+        assertEquals(0f, world.rings.down)
+    }
+
+    @Test
+    fun whereEveryPuzzleIsOfOneMonth_thereIsNoneToChoose() {
+        val three = FloorFixture.answer(3)
+        val floor = FloorLaid.of(three.stones, three.tiles, calendar = android.icu.util.Calendar.getInstance())
+        assertEquals(1, FloorMonths.all(floor.months).size)
+        show { FloorScreen(stage, floor, three.tiles, words, FloorFixture.chairs, GridGround.STUDIO, name = "Sunday crew", onBack = {}, onOpen = {}, isSpoken = true) }
+        compose.onNodeWithContentDescription(laid.goBack).assertExists()
+        compose.onAllNodesWithContentDescription(laid.month).assertCountEquals(0)
+    }
+
+    @Test
+    fun aLitMonthIsNamedAtTheTop_andTheFirstOneSeenIsRemembered() {
+        val seen = RuntimeEnvironment.getApplication().getSharedPreferences("crossy.floor", android.content.Context.MODE_PRIVATE)
+        showForty(isSpoken = false)
+        assertTrue(world.rings.isNew)
+        val name = FloorMonths.name(months.last())
+        assertNull(stage.sight.month)
+        compose.runOnUiThread { stage.show(month = months.last()) }
+        run(0.5f)
+        compose.waitForIdle()
+        assertEquals(months.last(), stage.sight.month)
+        compose.onNodeWithText(name, useUnmergedTree = true).assertExists()
+        assertFalse(seen.getBoolean("monthSeen", false))
+        compose.runOnUiThread { stage.show(month = null) }
+        run(0.5f)
+        assertNull(stage.sight.month)
+        assertTrue(seen.getBoolean("monthSeen", false))
+        assertFalse(world.rings.isNew)
+        // Not for whoever is here a second time.
+        val again = FloorStage(RuntimeEnvironment.getApplication(), draws = false)
+        compose.runOnUiThread {
+            again.dress(FloorLook(GridGround.STUDIO))
+            again.lay(FloorLaid.of(forty.stones, forty.tiles), FloorFixture.chairs)
+        }
+        assertFalse(again.world!!.rings.isNew)
+        again.close()
+    }
+
     // Air hockey
 
     @Test
@@ -241,7 +362,6 @@ class FloorScreenTests {
     fun backLeavesTheRink_andNotWhileAHandIsOnTheMallet() {
         showFloor(isSpoken = false)
         playHockey()
-        val back = { scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() } }
         compose.runOnUiThread { stage.fingers.down(0, V2(200f, 780f), 1.0) }
         back()
         assertEquals(false, world.hockey?.isLeaving)

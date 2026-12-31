@@ -35,6 +35,9 @@ sealed interface FloorTold {
     /** The table has gone past a puzzle: one more is there, or one fewer. */
     data object Night : FloorTold
 
+    /** Another month has the light. */
+    data object Month : FloorTold
+
     /** Another puzzle begins to play. */
     data object Plays : FloorTold
 
@@ -87,6 +90,8 @@ object FloorFeel {
         FloorTold.Gives -> listOf(Tap(0.6f, 0.35f))
         FloorTold.Stuck -> listOf(Tap(0.45f, 0.2f))
         FloorTold.Night -> listOf(Tap(0.32f, 0.8f))
+        // Low and soft, a moment after the joint or the tick it comes with, so that it is told from both.
+        FloorTold.Month -> listOf(Tap(0.52f, 0.12f, after = 0.028f))
         FloorTold.Button -> listOf(Tap(0.42f, 0.5f))
         // The hardest thing to feel in play is one's own hit. The other's is felt less, and a wall is duller.
         is FloorTold.Puck -> listOf(Tap((0.34f + 0.62f * told.force) * if (told.isMine) 1f else 0.55f, 0.55f))
@@ -149,7 +154,7 @@ class FloorGrain {
         private const val NIGHTS = 0.045
 
         fun beat(tap: FloorFeel.Tap): Beat = when {
-            tap.long > 0 -> Beat.LOW
+            tap.long > 0 || tap.sharpness < 0.15f -> Beat.LOW
             tap.sharpness >= 0.55f -> Beat.TICK
             tap.sharpness >= 0.38f -> Beat.CLICK
             else -> Beat.THUD

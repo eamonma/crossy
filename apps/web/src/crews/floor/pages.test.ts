@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { laid, tile, withOld } from "./floor.test-util";
+import type { CrewTiles } from "@crossy/protocol";
+import { laid, laidOf, tile, withOld } from "./floor.test-util";
 import { NONE, beside, pageAfter, renumbered, withPage } from "./pages";
 
 describe("pages of laid puzzles", () => {
@@ -30,16 +31,9 @@ describe("pages of laid puzzles", () => {
 
 describe("a puzzle taken out of the crew", () => {
   const all = laid(7);
-  /** What the server says once this one is gone: those laid after it are counted one lower. */
-  const without = (gone: number) => {
-    const lower = <T extends { readonly number: number }>(one: T): T =>
-      one.number > gone ? { ...one, number: one.number - 1 } : one;
-    return {
-      ...all,
-      stones: all.stones!.filter((stone) => stone.number !== gone).map(lower),
-      tiles: all.tiles.filter((t) => t.number !== gone).map(lower),
-    };
-  };
+  /** What the server says once this one is gone: those solved after it close up, and are counted one lower. */
+  const without = (gone: number) =>
+    laidOf(all.stones!.map((s) => s.gameId!).toSpliced(gone - 1, 1));
 
   it("is gone from what is held, and every other one lies under its own colours", () => {
     const have = withPage(NONE, all)!;
@@ -93,6 +87,41 @@ describe("a puzzle from before that is added to the crew", () => {
   });
 });
 
+describe("a server that does not say which puzzle each stone is", () => {
+  const quiet = (page: CrewTiles): CrewTiles => ({
+    ...page,
+    stones: page.stones!.map((stone) => ({ ...stone, gameId: null })),
+  });
+
+  it("is believed by where each lies, as before", () => {
+    const have = withPage(NONE, quiet(laid(7)))!;
+    const more = quiet({ ...laid(8), tiles: laid(8).tiles.slice(0, 1) });
+    expect(renumbered(have, more)).toBe(false);
+    expect(withPage(have, more)!.tiles).toHaveLength(8);
+    // One of another place under its number is another puzzle.
+    const [one, two, ...rest] = have.stones;
+    const moved = [{ ...two!, number: 1 }, { ...one!, number: 2 }, ...rest];
+    const page = { ...laid(7), tiles: [], stones: moved };
+    expect(renumbered(have, page)).toBe(true);
+    expect(withPage(have, page)!.tiles.map((t) => t.number)).toEqual([
+      7, 6, 5, 4, 3,
+    ]);
+  });
+
+  it("and one that begins to say so has nothing drawn anew", () => {
+    const have = withPage(NONE, quiet(laid(7)))!;
+    const says = { ...laid(7), tiles: [] };
+    expect(renumbered(have, says)).toBe(false);
+    expect(withPage(have, says)!.tiles).toHaveLength(7);
+    // What was read then is still told from another puzzle by its own game.
+    const other = { ...withOld(6, 3), tiles: [] };
+    expect(withPage(have, other)!.tiles.map((t) => t.gameId)).toEqual([
+      "g2",
+      "g1",
+    ]);
+  });
+});
+
 it("a server that does not say where they lie has nothing to draw", () => {
   expect(withPage(NONE, { ...laid(3), stones: null })).toBeNull();
 });
@@ -101,6 +130,7 @@ describe("the arrow keys", () => {
   // The table is in the middle, and these round it.
   const at = (number: number, x: number, y: number, side = 15) => ({
     number,
+    gameId: `g${number}`,
     x: x - (side - 1) / 2,
     y: y - (side - 1) / 2,
     cols: side,

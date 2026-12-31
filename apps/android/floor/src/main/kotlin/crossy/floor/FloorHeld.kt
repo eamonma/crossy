@@ -522,5 +522,5 @@ val FloorWorld.behind: V3
         )
     }
 
-/** How much darker the floor is behind a puzzle in the hand. */
-val FloorWorld.dim: Float get() = 0.42f * lifted
+/** How much darker the floor is behind a puzzle in the hand, and while only one month has the light. */
+val FloorWorld.dim: Float get() = 1 - (1 - 0.42f * lifted) * rings.ground(isDark)

@@ -12,6 +12,7 @@ import crossy.floor.V3
 import crossy.store.endgame.Animals
 import crossy.store.endgame.Kiln
 import crossy.ui.GridGround
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -73,6 +74,47 @@ internal class FloorPuzzle(
 
         /** The colour of somebody nobody remembers, after the roster's twelve. */
         const val SOMEONE = 12
+
+        /** The colours as they run together on the settled puzzle, [side] points each way from the top left: red, green and
+         *  blue, and how much of them there is, four numbers a point. The black squares lend none. The twin of
+         *  FloorShaders.field, for a picture of one puzzle that is not on the floor. */
+        fun field(squares: IntArray, cols: Int, rows: Int, people: List<V3>, side: Int): FloatArray {
+            val across = shares(cols, side)
+            val down = shares(rows, side)
+            val out = FloatArray(side * side * 4)
+            for (at in 0 until side * side) {
+                val i = at % side
+                val j = at / side
+                var white = 0f
+                for (b in 0 until SPREAD) for (a in 0 until SPREAD) {
+                    val x = near(i, a, cols, side)
+                    val who = squares[near(j, b, rows, side) * cols + x]
+                    if (who == BLACK) continue
+                    val much = across[i * SPREAD + a] * down[j * SPREAD + b]
+                    white += much
+                    val colour = people.getOrNull(who) ?: continue
+                    out[at * 4] += colour.x * much
+                    out[at * 4 + 1] += colour.y * much
+                    out[at * 4 + 2] += colour.z * much
+                    out[at * 4 + 3] += much
+                }
+                for (k in 0 until 4) out[at * 4 + k] = min(1f, out[at * 4 + k] / max(0.35f, white))
+            }
+            return out
+        }
+
+        /** The squares round a point that lend it colour, along one way. */
+        private const val SPREAD = 5
+        private fun on(at: Int, count: Int, side: Int): Float = (at + 0.5f) / side * count
+        private fun near(at: Int, by: Int, count: Int, side: Int): Int = (on(at, count, side).toInt() + by - SPREAD / 2).coerceIn(0, count - 1)
+
+        /** How much each of those has of it. */
+        private fun shares(count: Int, side: Int) = FloatArray(side * SPREAD) { k ->
+            val g = on(k / SPREAD, count, side)
+            val low = (g.toInt() + k % SPREAD - SPREAD / 2 - g) / 0.62f
+            fun share(v: Float) = 1 / (1 + exp(-1.7f * v))
+            share(low + 1 / 0.62f) - share(low)
+        }
     }
 }
 

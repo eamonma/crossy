@@ -23,7 +23,8 @@
 //     --es no closed|dayFull|busy|words|offline, --ei left 1, --es as friend, --ei size 15, --es kept kept|name
 //     --es filled  how full the board of an invitation's puzzle is: quarter | third | half | twoThirds | threeQuarters | nearly
 //     --ei people 4, --es name long|none, --ez hard true   the first crew
-//     --ei floor 25   how many puzzles a crew of four or more has laid; without it the server has no floor
+//     --ei floor 25   how many puzzles a crew of four or more has solved, in its lists and on its floor; without it the server
+//                     has no floor
 
 package crossy.app
 
@@ -47,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -82,6 +84,7 @@ import crossy.ui.crews.NewGameSheet
 import crossy.ui.crews.NextGame
 import crossy.ui.crews.hasChoice
 import crossy.ui.floor.CrewFloorScreen
+import crossy.ui.floor.CrewFloorVisit
 import crossy.ui.floor.FloorStage
 import crossy.ui.groundFor
 import crossy.ui.plan.PlanCardPlace
@@ -155,7 +158,8 @@ class CrewsLabActivity : ComponentActivity() {
             var slopLink by remember { mutableStateOf(SlopToken.of(FixtureSlop.TOKEN).takeIf { at == "slopLink" }) }
             var tab by remember { mutableStateOf(if (at == "ask" || at == "puzzles" || at == "newGame") ShellTab.PUZZLES else ShellTab.ROOMS) }
             var page by remember { mutableStateOf(opens.takeIf { at == "crew" }) }
-            var floor by remember { mutableStateOf<Triple<String, FloorStage, Boolean>?>(null) }
+            var floor by remember { mutableStateOf<Triple<String, FloorStage, CrewFloorVisit>?>(null) }
+            val pages = rememberSaveableStateHolder()
             var next by remember { mutableStateOf<NextGame?>(null) }
             var choosing by remember { mutableStateOf<PuzzleSummary?>(null) }
             var link by remember { mutableStateOf(token.takeIf { at == "link" }) }
@@ -283,10 +287,10 @@ class CrewsLabActivity : ComponentActivity() {
                         val shown = page
                         val laid = floor
                         if (laid != null) {
-                            CrewFloorScreen(laid.first, crews, laid.second, onSolved = { _, _ -> }, onBack = { floor = null }, playsHockey = laid.third)
+                            CrewFloorScreen(laid.first, crews, laid.second, onSolved = { _, _ -> }, onBack = { floor = null }, comesFor = laid.third)
                             DisposableEffect(laid) { onDispose { laid.second.close() } }
                         } else if (shown != null) {
-                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")), onFloor = { crew, plays -> floor = Triple(crew, FloorStage(this@CrewsLabActivity), plays) })
+                            pages.SaveableStateProvider(shown) { CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")), onFloor = { crew, comesFor -> floor = Triple(crew, FloorStage(this@CrewsLabActivity), comesFor) }) }
                         } else ShellFrame(tab, { tab = it }, crews, plan, PlanCardPlace.stands(stands, crews.standing)) { selected ->
                             if (selected == ShellTab.ROOMS) {
                                 RoomsListScreen(

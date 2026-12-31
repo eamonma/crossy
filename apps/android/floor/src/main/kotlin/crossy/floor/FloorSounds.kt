@@ -82,8 +82,8 @@ class FloorSounds(var isOn: Boolean) {
         is FloorTold.Rink -> play(Kind.SLAB, told.side + 1, 0.08f + 0.42f * told.force, at)
         is FloorTold.Post -> play(Kind.BRASS, 0, 0.2f + 0.4f * told.force, at, apart = 0.0)
         is FloorTold.Goal -> play(Kind.BELL, 0, 0.6f, at, apart = 0.0)
-        // The bell itself is what is heard of its button.
-        FloorTold.Button, FloorTold.Stands -> null
+        // The bell itself is what is heard of its button, and a month is only light, and a tick in the hand.
+        FloorTold.Button, FloorTold.Stands, FloorTold.Month -> null
     }
 
     /** One square goes in. Each person in a puzzle has a note of their own. */

@@ -277,16 +277,20 @@ class InPlacePageTests {
         server.crewList = CrewsAnswer.Got(listOf(crew))
         server.page = CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/a"), solved, null))
         show(1f) { CrewPageScreen("sun", crews, {}, { _, _ -> }, {}, {}, {}, {}) }
-        val was = top("Small Hours")
+        compose.onNodeWithText(Copy.crews.page.together.list).performScrollTo().performClick()
+        compose.waitForIdle()
+        // The row over the list has a cover for the puzzle too, which says all it has as one.
+        fun top() = compose.onNodeWithText("Small Hours").getUnclippedBoundsInRoot().top
+        val was = top()
         server.page = CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/a"), solved.drop(1), null))
         compose.onNode(hasContentDescription(Copy.crews.page.removePuzzleNamed(puzzle = "Loose Change"))).performScrollTo().performClick()
         compose.onNodeWithText(Copy.crews.page.removePuzzle).performClick()
         compose.onNodeWithText(Copy.crews.confirm.removePuzzle.yes).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(Copy.crews.said.puzzleRemoved(puzzle = "Loose Change")).assertIsDisplayed()
-        assertEquals(was, top("Small Hours"))
+        assertEquals(was, top())
         later(3_100)
-        assertEquals(was, top("Small Hours"))
+        assertEquals(was, top())
     }
 
     @Test

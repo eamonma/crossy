@@ -67,8 +67,8 @@ Rules the database holds:
   12). Never on whose it is or to which puzzle.
 - `crew_waits`: unique `(room_id, user_id)`, so one waiting room asks one person once.
 - `crew_tiles`: unique `(crew_id, number)`, `(crew_id, x, y)` and `(crew_id, stone_x, stone_y)`, and never the
-  table's own place. UPDATE is granted on `stone_x` and `stone_y` alone, and the API writes them only where
-  they are null, to give a stone to a puzzle laid before there were any. The rest of a tile is written once,
+  table's own place. UPDATE is granted on `number`, `stone_x` and `stone_y` alone, which the API writes again
+  when a puzzle solved earlier joins or is taken out (section 10). The rest of a tile is written once,
   and the row goes when the puzzle is taken out of the crew (section 11).
 - `games`: an index on `(crew_id, created_at)` where `crew_id` is set, for "Puzzles together".
 - `slot` is between 0 and 11.
@@ -490,31 +490,39 @@ A crew's solved puzzles lie round its table, one slab to each, in the colours of
 too, as colours and an order and never a letter.
 
 **A place is stored, and so are the colours.** `crew_tiles` gets a row the first time anyone in the crew
-asks after a puzzle is solved. The place could not be worked out again: a room from before the crew can
-join its puzzles late, and by date it would push every later one along. One that is taken out leaves its place
-empty until something is laid there. The colours could be, from the
-room's log, but a log is read once and a page is read often. The logs are read before the crew is locked;
-the places are chosen under the lock, so two people who ask at once lay each puzzle once.
+asks after a puzzle is solved. Both could be worked out again, the places from the sizes of all that were solved
+before and the colours from the room's log, but that is done once and a page is read often. The logs are read and the
+stones worked out before the crew is locked. Under the lock what is there is read again, and only what differs is worked
+out again, so two people who ask at once lay each puzzle once.
 
-**They lie in the order they were laid and are counted in the order they were solved.** The number an app reads
-is worked out for each answer, by the day solved (`vectors/crews/numbers.json`), and the stored `number` only says
-what was laid after what. It used to be the stored one, and then an old puzzle added to the crew was the newest on
-the floor: the glass began there, and the rim took it away first. Every app takes the highest number for the last
-one solved, so the server's count is the whole of the rule. A puzzle from before the others has them counted one
-higher when it joins, as one taken out has them counted one lower, and an app draws the floor anew for either.
+**They lie, and are counted, in the order they were solved.** At first a puzzle was laid when it joined and never moved,
+so an old one added late lay outside newer ones. Now the stones are always what the rule gives for the crew's solved
+puzzles from nothing, in the order of `vectors/crews/numbers.json`: one that joins late takes its place among those of
+its time and the later ones are laid again after it, and one taken out lets the later ones close up. Those before it
+stay.
+
+The stored `number` is a puzzle's place in that order when its stone was last laid. So a floor is right when the numbers,
+read in the order solved, are 1, 2, 3 with none left out, and each has a stone; from the first that is not so on,
+everything is laid and numbered again. That one check finds a late puzzle, a gap left by one taken out, a floor from
+before this rule and whatever an older server lays while a new one starts, so no migration moved anything. A number
+and a stone are each one puzzle's alone and Postgres checks that row by row, so all that move give theirs up first.
+`x` and `y`, the square of a grid for apps from before stones, stay as they were first given.
+
+Every app takes the highest number for the last one solved. Puzzles of one size take each other's very places, so a
+stone says its `gameId`, and an app keeps what it read of a puzzle only while its stone still says so. A floor that is
+open is drawn anew when it reads that the order has changed.
 
 **Each is a stone as large as it is.** The first floor gave every puzzle one square of a grid, so a mini
 swam in a white border and the whole had an edge that was ruled. Now one square of a crossword is one unit
 everywhere (`stone_x`, `stone_y`), a mini is a small stone and a Sunday a large one, and the edge is one that
 grew. The rule is `vectors/crews/stones.json`, and what it weighs is in the README there: near the table, close
 against the others and in line with them, no slivers left that nothing fills, and the whole in balance, so
-that five lie round the table and not in a heap on one side. It is in whole numbers, because a place is kept
-for good and every platform would have to come to the same one. Only the server works it out. Up and down
+that five lie round the table and not in a heap on one side. It is in whole numbers, so that
+the same puzzles always come to the same floor. Only the server works it out. Up and down
 counts for less than across, which makes a floor the shape of a phone.
 
-It is worked out from the sizes of all the puzzles before it, which is why the old ones are laid by the API
-the next time anyone asks, under the crew's lock, and not by the migration. All of a crew's two hundred take
-the API about a sixth of a second, once, and one more about two thousandths.
+When a puzzle older than all of them joins, the API lays fifty again in about a thirtieth of a second, two hundred in a
+seventh and five hundred in seven tenths, once, and the crew is locked for less than a twentieth of a second of it.
 
 **The colours are what the room wore.** `assignRoomSlots` over the room's seats with the crew's colours
 given, as every other reader of a finished room works them out, frozen when the puzzle is laid. So a slab
@@ -587,9 +595,21 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
   picture the whole screen with that puzzle taken up, one the reader missed too. With no picture a press goes into
   the room, and one they missed is not a button. The whole list opens in the row's place. A red dot is on what was
   solved since this browser last showed the account this crew's page, for as long as they are on it, and never on a
-  first visit. The iPhone has the row too, over the picture, with no red dot, and its list opens under the picture.
-- **A slow hand shows a month,** on the iPhone alone (`apps/ios/DESIGN.md`, "The crew's floor"): the lights go down on
-  every puzzle but those solved in one month, by the phone's own calendar.
+  first visit. The iPhone and Android have the row too, over the picture, with no red dot, and their list opens under the
+  picture.
+- **A slow hand shows a month** (`rings.ts`, `months.ts`, `MonthName.tsx`), by the iPhone's rules and with its numbers
+  (`apps/ios/DESIGN.md`, "The crew's floor"): the lights go down on every puzzle but those solved in one month, by the
+  reader's own calendar and time zone, and the month's name stands large at the top. The glass slid slowly asks, and so
+  does a pointer that rests on the table or turns its rim. A mouse that is only over the floor asks nothing: it crosses
+  puzzles on its way elsewhere and is left lying on one, and what it is over is lit and said on the card already. A finger
+  is as slow as on the phone. A mouse may go faster in a larger window, by the shorter side over 620 and at most 2.4
+  times, because the puzzles are larger there: at the phone's 150 pixels a second a made-up hand that went over a puzzle
+  each four tenths of a second, of forty in a laptop's window, never had a month at all. Under 1160 pixels the way back
+  is its arrow alone while there is a name; in a window under 620 high, where the table comes up as far as the top, the
+  name is at the right; and close up the ground is before the puzzles under it. A keyboard and a screen reader have a
+  slider that says each month with how many puzzles. A frame costs no more with a month lit: at 200 puzzles on an M1 Max,
+  1440 by 900 at two pixels to a point, 3.0 ms with the picture finished, as before there were months. Android has
+  the months by the same rules and numbers (`FloorRings.kt`).
 
 `?demo=crew-floor` in development lays out a made-up crew's; `count`, `people`, `minis`, `on`, `full` and `wait`
 change it, and `hard=1` or `hard=long` lays the puzzles whose backs are the hard ones.
