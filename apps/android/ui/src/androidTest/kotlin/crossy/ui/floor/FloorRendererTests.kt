@@ -1,5 +1,6 @@
 package crossy.ui.floor
 
+import android.graphics.Bitmap
 import crossy.floor.FloorWorld
 import crossy.floor.V2
 import crossy.floor.V3
@@ -8,6 +9,8 @@ import crossy.floor.footOf
 import crossy.floor.playHockey
 import crossy.floor.putBack
 import crossy.floor.raiseTable
+import crossy.floor.setMonths
+import crossy.floor.showMonth
 import crossy.floor.stand
 import crossy.floor.takeUp
 import crossy.floor.turnBack
@@ -87,6 +90,44 @@ class FloorRendererTests {
         }.average()
         assertTrue(bright(by.take(3)) > bright(by.takeLast(6)) * 1.35)
         bench.close()
+    }
+
+    /** While one month has the light every puzzle keeps its own colours: only how much light it has is another. */
+    @Test
+    fun aMonthIsLit_andNoHueIsChanged_byDayAndByNight() {
+        for (isDark in listOf(false, true)) {
+            val bench = FloorBench(200, isDark, animals = false)
+            val world = bench.world()
+            val still = bench.draw(world)
+            world.setMonths(List(200) { it / 17 })
+            val rest = bench.draw(world)
+            assertTrue("at rest the floor is as it was", still.sameAs(rest))
+            world.showMonth(6)
+            world.run(2f)
+            val lit = bench.draw(world)
+
+            /** The light that adds, and which colour that is of. */
+            fun own(drawn: Bitmap, index: Int): V3 {
+                val slab = world.plan.slabs[index]
+                var sum = V3.ZERO
+                for (i in -4..4) for (j in -4..4) {
+                    val c = drawn.at(world.onScreen(slab.middle + V2(i * slab.size.x, j * slab.size.y) * 0.1f))
+                    sum += V3(c.x * c.x, c.y * c.y, c.z * c.z) / 81f
+                }
+                return sum
+            }
+            fun V3.sum() = x + y + z
+            val whole = (40 until 200).filter { world.plan.slabs[it].size.x >= 0.9f }
+            for (index in whole) {
+                val turned = (own(rest, index).unit - own(lit, index).unit).long
+                assertTrue("$index: $turned", turned < if (index / 17 == 6) 0.12f else 0.03f)
+            }
+            val (month, others) = whole.partition { it / 17 == 6 }
+            val most = others.maxOf { own(lit, it).sum() / own(rest, it).sum() }
+            assertTrue("each of the others is let down: $most", most < 0.45f)
+            assertTrue("the least of the month over the most of the rest", month.minOf { own(lit, it).sum() } > others.maxOf { own(lit, it).sum() } * 1.5f)
+            bench.close()
+        }
     }
 
     /** The crystal bends what is really under it: what is seen in it changes with what is under it. */

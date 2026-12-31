@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasClickAction
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
@@ -54,6 +56,7 @@ import crossy.ui.CrossyTheme
 import crossy.ui.GridGround
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import crossy.ui.floor.CrewFloorVisit
 import crossy.ui.inplace.Place
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -203,7 +206,13 @@ class CrewsScreensTests {
     private fun showPage(crew: Crew, games: List<CrewPuzzleSolved> = emptyList(), fontScale: Float = 1f) {
         server.crewList = CrewsAnswer.Got(listOf(crew))
         server.page = CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/a"), games, null))
-        show(fontScale) { CrewPageScreen("sun", model, { opened += it }, { gameId, at -> opened += "$gameId $at" }, { opened += "wait $it" }, { opened += "start $it" }, { opened += it }, { opened += "home" }, onFloor = { crew, plays -> opened += if (plays) "hockey $crew" else "floor $crew" }) }
+        show(fontScale) { CrewPageScreen("sun", model, { opened += it }, { gameId, at -> opened += "$gameId $at" }, { opened += "wait $it" }, { opened += "start $it" }, { opened += it }, { opened += "home" }, onFloor = { crew, comesFor ->
+            opened += when (comesFor) {
+                CrewFloorVisit.Puzzles -> "floor $crew"
+                CrewFloorVisit.Hockey -> "hockey $crew"
+                is CrewFloorVisit.Puzzle -> "floor $crew ${comesFor.gameId}"
+            }
+        }) }
     }
 
     @Test
@@ -360,8 +369,57 @@ class CrewsScreensTests {
         showPage(Sample.crew(lastSolvedAt = "2026-12-20T20:00:00.000Z"), listOf(solved), fontScale = 2f)
         compose.onNodeWithText("You, Maya Lindqvist, and Theo Adeyemi").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(Copy.crews.page.start).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.page.together.list).performScrollTo().performClick()
+        compose.waitForIdle()
         compose.onNode(hasText("Small Hours") and hasClickAction()).performScrollTo().performClick()
         assertEquals("and when it was solved, so its room opens finished", listOf("s 2026-12-20T20:00:00.000Z"), opened)
+    }
+
+    // MARK: The latest puzzles
+
+    private fun solved(id: String, title: String, at: String, open: Boolean = true) =
+        CrewPuzzleSolved(Sample.face(id, title), CrewSolve(2460.0, listOf("maya", "theo"), 1), at, open)
+    private val two = listOf(
+        solved("s2", "Small Hours", "2026-10-22T20:00:00.000Z"), solved("s1", "Night Bus", "2026-10-20T20:00:00.000Z", open = false),
+    )
+
+    /** All of it is said as one. A row of the list has its words as they stand. */
+    private fun cover(title: String) = compose.onNode(hasContentDescription(title, substring = true) and hasContentDescription("Solved by", substring = true))
+
+    @Test
+    fun aPressOnOneOfTheLatestOpensTheFloorWithIt_oneTheReaderMissedToo() {
+        server.tiles[null] = CrewsAnswer.Got(CrewTiles(emptyList(), listOf(CrewStone(1, 12, -7, 15, 15)), null))
+        for (scale in listOf(1f, 2f)) {
+            opened.clear()
+            showPage(Sample.crew(lastSolvedAt = two[0].completedAt), two, fontScale = scale)
+            cover("Small Hours").performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithContentDescription(Copy.crews.page.together.row).performScrollToNode(hasContentDescription("Night Bus", substring = true))
+            cover("Night Bus").performClick()
+            assertEquals(listOf("floor sun s2", "floor sun s1"), opened)
+            scenario?.close()
+        }
+    }
+
+    @Test
+    fun withoutAFloorAPressGoesIntoTheRoom_andOneTheReaderMissedIsNoButton() {
+        showPage(Sample.crew(lastSolvedAt = two[0].completedAt), two)
+        cover("Small Hours").performScrollTo().performClick()
+        assertEquals(listOf("s2 ${two[0].completedAt}"), opened)
+        cover("Night Bus").assertExists().assert(hasClickAction().not())
+    }
+
+    @Test
+    fun theListOpensUnderAButton_andIsPutAwayByIt() {
+        showPage(Sample.crew(lastSolvedAt = two[0].completedAt), two)
+        val together = Copy.crews.page.together
+        val row = hasText("Night Bus") and hasText("Solved", substring = true)
+        compose.onNode(row).assertDoesNotExist()
+        compose.onNodeWithText(together.list).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(row).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(together.hide).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(row).assertDoesNotExist()
     }
 
     // MARK: The link

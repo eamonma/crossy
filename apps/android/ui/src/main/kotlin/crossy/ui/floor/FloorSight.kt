@@ -41,6 +41,9 @@ internal class FloorSight {
     /** The whole floor plays. */
     var isPlaying by mutableStateOf(false)
 
+    /** The month that has the light (FloorMonths). */
+    var month by mutableStateOf<Int?>(null)
+
     /** Only some of the floor is in view. */
     var isNear by mutableStateOf(false)
     var hasSound by mutableStateOf(false)

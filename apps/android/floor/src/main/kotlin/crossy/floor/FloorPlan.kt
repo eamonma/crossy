@@ -57,9 +57,12 @@ class FloorPlan(val stones: List<FloorStone>) {
     override fun hashCode() = stones.hashCode()
 
     /** The slab a point is on. None in a joint, on the table's own squares, or off the floor. */
-    fun slab(p: V2): Int? {
+    fun slab(p: V2): Int? = at(p).takeIf { it >= 0 }
+
+    /** The same as a bare number, less than nothing for none, for whoever asks in every frame. */
+    fun at(p: V2): Int {
         for (i in slabs.indices) if (slabs[i].outside(p) == V2.ZERO) return i
-        return null
+        return -1
     }
 
     /** The slab whose edge is nearest; of two a point is as near to, the one whose middle is. */

@@ -2305,7 +2305,7 @@ export const crews = {
     goBack: "Go back to an earlier puzzle",
     /**
      * Month in the light
-     * Note: A value for a screen reader on iOS, and the label of a slider on the web. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down, or an arrow key, goes to the next or the last, and only that month's puzzles are lit.
+     * Note: A value for a screen reader on iOS and Android, and the label of a slider on the web. The value is one month, as "October. 12 puzzles", or crews.laid.everyMonth. A swipe up or down, or an arrow key, goes to the next or the last, and only that month's puzzles are lit.
      */
     month: "Month in the light",
     /**

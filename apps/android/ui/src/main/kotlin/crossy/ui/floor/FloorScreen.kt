@@ -9,6 +9,8 @@ import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -36,8 +39,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -47,6 +53,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +68,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -86,6 +95,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -93,6 +103,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import crossy.floor.FloorBell
+import crossy.floor.FloorRings
 import crossy.floor.V2
 import crossy.floor.V3
 import crossy.protocol.CrewTile
@@ -135,6 +146,8 @@ internal fun FloorScreen(
     isSpoken: Boolean = rememberIsSpoken(),
     /** Air hockey at this table, where there is any. */
     hockey: FloorHockeyWay? = null,
+    /** The puzzle somebody came for, by its place. It is taken up once. */
+    takesUp: Int? = null,
 ) {
     val sight = stage.sight
     val look = remember(ground) { FloorLook(ground) }
@@ -160,6 +173,7 @@ internal fun FloorScreen(
         stage.onOpen = { index -> tiles[index + 1]?.let(onOpen) }
         stage.onThree = onThree
         stage.dress(look)
+        stage.wanted = takesUp
         if (laid != null) stage.lay(laid, chairs)
     }
     LifecycleResumeEffect(stage) {
@@ -171,7 +185,7 @@ internal fun FloorScreen(
         when {
             // A swipe of the hand that plays is not a way out.
             isRinkUp -> if (!stage.rink.isHeld) stage.rink.leave()
-            sight.held != null -> stage.putBack()
+            sight.held != null && !stage.isAsTheyCame -> stage.putBack()
             else -> onBack()
         }
     }
@@ -186,7 +200,7 @@ internal fun FloorScreen(
             AnimatedVisibility(!sight.hasDrawn, enter = fadeIn(tween(0)), exit = fadeOut(tween(if (isCalm) 0 else 240))) {
                 Box(Modifier.fillMaxSize().background(look.ground.toColor()))
             }
-            if (isSpoken) FloorSpoken(stage, tiles, words, laid?.plan?.slabs?.size ?: 0, Modifier.padding(top = insets.top.dp, bottom = safe.calculateBottomPadding()))
+            if (isSpoken) FloorSpoken(stage, tiles, words, laid?.plan?.slabs?.size ?: 0, laid?.months.orEmpty(), Modifier.padding(top = insets.top.dp, bottom = safe.calculateBottomPadding()))
             else FloorCardPlace(stage, tiles, words, laid?.plan?.slabs?.size ?: 0, look.isDark, insets, Modifier.align(Alignment.BottomCenter))
             if (sight.waited > 0.7) {
                 CircularProgressIndicator(
@@ -194,7 +208,7 @@ internal fun FloorScreen(
                 )
             }
         }
-        AnimatedVisibility(!isRinkUp, enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) { FloorTop(name, ground, onBack) }
+        AnimatedVisibility(!isRinkUp, enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) { FloorTop(name, sight, ground, onBack) }
         FloorRinkPlace(stage, look.isDark, safe.calculateTopPadding())
         if (showsTimes || (sight.steps.isNotEmpty() && (sight.hasGivenUp || sight.waited > 2.5))) FloorDebug(stage, showsTimes)
     }
@@ -270,19 +284,51 @@ private fun FloorChooser(stage: FloorStage) {
 }
 
 @Composable
-private fun FloorTop(name: String, ground: GridGround, onBack: () -> Unit) {
+private fun FloorTop(name: String, sight: FloorSight, ground: GridGround, onBack: () -> Unit) {
     val ink = ground.tokens.ink.toColor()
+    val isNamed = sight.month != null
+    val there = animateFloatAsState(
+        if (isNamed) 1f else 0f, tween(((if (isNamed) FloorRings.COMES else FloorRings.GOES) * 1000).roundToInt(), easing = LinearOutSlowInEasing),
+    )
     Row(
         Modifier.fillMaxWidth().windowInsetsPadding(floorSafe()).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Copy.crews.laid.leave(name = name), tint = ink) }
-        Text(
-            name, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            // The button beside it says the name.
-            modifier = Modifier.padding(end = 12.dp).clearAndSetSemantics {},
-        )
+        // The button beside it says the crew's name, and what is heard of a month is FloorSpoken's.
+        Box(Modifier.weight(1f).padding(end = 12.dp).clearAndSetSemantics {}, contentAlignment = Alignment.CenterStart) {
+            Text(
+                name, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                // While a month has the light that month's name stands here.
+                modifier = Modifier.graphicsLayer { alpha = if (there.value > 0) 0f else 1f },
+            )
+            MonthName(sight, ground, Modifier.graphicsLayer { alpha = there.value })
+        }
     }
+}
+
+/** Large, over the floor and over any thumb on it, in the light that is left there. */
+@Composable
+private fun MonthName(sight: FloorSight, ground: GridGround, modifier: Modifier) {
+    // It goes with the light, and says what it last did meanwhile.
+    var last by remember { mutableStateOf(sight.month) }
+    sight.month?.let { last = it }
+    val month = last ?: return
+    val under = FloorLook(ground).ground.toColor()
+    val density = LocalDensity.current
+    // As large as it is meant to be at any size of text, and smaller where the screen has no room for a long one.
+    fun size(share: Float) = with(density) { (FloorRings.NAME * share).dp.toSp() }
+    BasicText(
+        remember(month) { FloorMonths.name(month) }, maxLines = 1, softWrap = false,
+        // No higher than the way back beside it, which it does not move.
+        modifier = modifier.height(48.dp).wrapContentHeight(unbounded = true),
+        style = LocalTextStyle.current.copy(
+            color = Color(if (ground.isDark) 0xFFF5F5F5 else 0xFF141414), fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em, lineHeight = 1.2.em,
+            // Close up there are puzzles under it.
+            shadow = if (sight.isNear) Shadow(under, blurRadius = with(density) { 10.dp.toPx() }) else null,
+        ),
+        autoSize = TextAutoSize.StepBased(minFontSize = size(0.5f), maxFontSize = size(1f), stepSize = size(1 / FloorRings.NAME)),
+    )
 }
 
 @Composable
@@ -348,7 +394,7 @@ internal fun rememberIsSpoken(): Boolean {
 /** The puzzles as a list that is heard and not seen, over the floor, with the table first. A puzzle in the hand has its
  *  own things to do, and the list is there again when it is put back. */
 @Composable
-internal fun FloorSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, words: FloorWords, count: Int, modifier: Modifier = Modifier) {
+internal fun FloorSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, words: FloorWords, count: Int, months: List<Int?>, modifier: Modifier = Modifier) {
     val sight = stage.sight
     if (sight.hockey != null) return Box(modifier.fillMaxSize().semantics { contentDescription = Copy.crews.hockey.spoken })
     val held = sight.held?.let { index -> tiles[index + 1]?.let { index to it } }
@@ -357,7 +403,7 @@ internal fun FloorSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, words: Fl
         return
     }
     LazyColumn(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        item(key = "table") { FloorTableSpoken(stage, tiles, count) }
+        item(key = "table") { FloorTableSpoken(stage, tiles, count, months) }
         items(count, key = { count - it }) { row ->
             val index = count - 1 - row
             val tile = tiles[index + 1] ?: return@items
@@ -370,7 +416,7 @@ internal fun FloorSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, words: Fl
 }
 
 @Composable
-private fun FloorTableSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, count: Int) {
+private fun FloorTableSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, count: Int, months: List<Int?>) {
     val sight = stage.sight
     val shown = (sight.looking as? FloorSight.Looking.Table)?.shown ?: count
     val laid = Copy.crews.laid
@@ -392,12 +438,36 @@ private fun FloorTableSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, count
                 )
             },
     ) {}
+    FloorMonthsSpoken(stage, months)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics {
             contentDescription = laid.sound
             role = Role.Switch
             toggleableState = ToggleableState(sight.hasSound)
             onClick { stage.setSound(!sight.hasSound); true }
+        },
+    ) {}
+}
+
+/** The months as one value, the first at its foot, and past the last of them every month again. The one that is chosen stays
+ *  lit while the reader goes on to its puzzles, since a list is not told where TalkBack is. There is none where all of the
+ *  puzzles are of one month. */
+@Composable
+private fun FloorMonthsSpoken(stage: FloorStage, months: List<Int?>) {
+    val all = remember(months) { FloorMonths.all(months) }
+    if (all.size < 2) return
+    val laid = Copy.crews.laid
+    val month = stage.sight.month
+    val said = remember(month, months) { month?.let { FloorSaid.of(FloorMonths.name(it), laid.shown(count = months.count { one -> one == it })).spoken } }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics {
+            contentDescription = laid.month
+            stateDescription = said ?: laid.everyMonth
+            progressBarRangeInfo = ProgressBarRangeInfo((all.indexOf(month).takeIf { it >= 0 } ?: all.size).toFloat(), 0f..all.size.toFloat(), all.size - 1)
+            setProgress { to ->
+                stage.show(month = all.getOrNull(to.roundToInt()))
+                true
+            }
         },
     ) {}
 }

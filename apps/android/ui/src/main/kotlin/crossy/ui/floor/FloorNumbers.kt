@@ -36,6 +36,9 @@ import crossy.floor.malletsThere
 import crossy.floor.pictured
 import crossy.floor.plays
 import crossy.floor.presence
+import crossy.floor.ringColour
+import crossy.floor.ringEven
+import crossy.floor.ringLight
 import crossy.floor.rink
 import crossy.floor.rinkHalf
 import crossy.floor.rinkStands
@@ -89,8 +92,8 @@ internal class FloorNumbers {
     val board = FloatArray(PAGE)
 
     val shades = FloorPart(8)
-    val slabs = FloorPart(24)
-    val held = FloorPart(24)
+    val slabs = FloorPart(28)
+    val held = FloorPart(28)
     val solids = FloorPart(16)
     val thrown = FloorPart(12)
     val figures = FloorPart(20)
@@ -318,7 +321,7 @@ internal class FloorNumbers {
 
     private fun fillSlabs(world: FloorWorld, look: FloorLook, puzzles: List<FloorPuzzle?>, blanks: Int) {
         val plays = world.playing
-        val keeps = if (look.isDark) 0.86f else 0.8f
+        val own = if (look.isDark) 0.86f else 0.8f
         var first = 0
         fades = false
         // Close up on the rink there are puzzles far out of view.
@@ -328,8 +331,10 @@ internal class FloorNumbers {
             val puzzle = puzzles.getOrNull(i)
             val layer = if (puzzle == null || i < blanks) -1f else (i - blanks).toFloat()
             val count = (puzzle?.order?.size ?: 0).toFloat()
-            fun squares(part: FloorPart, there: Float) =
+            fun squares(part: FloorPart, there: Float, light: Float = 1f, even: Float = 0f) {
                 part.put(first.toFloat(), (puzzle?.stone?.cols ?: 0).toFloat(), (puzzle?.stone?.rows ?: 0).toFloat(), there)
+                part.put(light, even, 0f, 0f)
+            }
             val here = world.here[i]
             val held = world.held
             if (held != null && held.slab == i) {
@@ -355,10 +360,10 @@ internal class FloorNumbers {
                     slabs.begin()
                     slabs.put(lies.at, world.painted[i])
                     slabs.put(lies.turn)
-                    slabs.put(slab.size.x, slab.size.y, layer, keeps)
+                    slabs.put(slab.size.x, slab.size.y, layer, own)
                     slabs.put(lies.size, held.along, held.settled, count)
                     slabs.put(0f, 0f, 0f, 1f)
-                    squares(slabs, there)
+                    squares(slabs, there, world.ringLight(i), world.ringEven(i))
                     if (there < 1) fades = true
                 }
             } else if (here > 0.01f && (sees == null || isIn(sees, slab, world))) {
@@ -375,11 +380,12 @@ internal class FloorNumbers {
                 slabs.begin()
                 slabs.put(x, y, up, world.painted[i])
                 slabs.put(turn)
-                // Every board keeps its colour away from the light, a little under the glaze.
+                // Every board keeps its colour away from the light, a little under the glaze, and one of the month all of it.
+                val keeps = own + (1 - own) * world.ringColour(i)
                 slabs.put(slab.size.x, slab.size.y, layer, if (plays == null || plays.isStopped) keeps else 1f)
                 slabs.put(world.largeOf(i), playing?.along ?: 1f, playing?.settled ?: 1f, count)
                 slabs.put(0f, 0f, 0f, 1f)
-                squares(slabs, here)
+                squares(slabs, here, world.ringLight(i), world.ringEven(i))
                 if (here < 1) fades = true
             }
             first += puzzle?.squares?.size ?: 0
@@ -549,7 +555,10 @@ internal class FloorNumbers {
         val d = lamp.long / light.lampReach
         val k = 1 / (1 + 5.5f * d * d) * ((2.1f - d) / 1.6f).coerceIn(0f, 1f)
         val tint = light.sunColour * faces + light.sky + light.lampColour * (k * 0.95f)
-        val dim = sqrt(1 - world.dim)
+        // As much light as the puzzle it stands on has.
+        val on = if (world.rider == index) -1 else world.plan.at(animal.at)
+        val left = 1 - world.dim
+        val dim = sqrt(if (on < 0) left else min(1f, left * world.ringLight(on)))
         fun rooted(v: Float) = sqrt(v.coerceIn(0f, 1.12f)) * dim
         val side = V2(lamp.dot(FloorCamera.RIGHT), lamp.dot(FloorCamera.UP))
         val near = side / max(0.3f, side.long) * k

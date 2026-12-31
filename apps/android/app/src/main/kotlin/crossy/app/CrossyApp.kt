@@ -57,6 +57,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -181,6 +182,7 @@ import crossy.ui.crews.NotificationReason
 import crossy.ui.crews.hasChoice
 import crossy.ui.crews.rememberCrewInvite
 import crossy.ui.floor.CrewFloorScreen
+import crossy.ui.floor.CrewFloorVisit
 import crossy.ui.floor.FloorStage
 import crossy.ui.plan.LocalPageFoot
 import crossy.ui.plan.PlanCard
@@ -265,8 +267,8 @@ internal sealed interface Screen {
     data class Crew(val crewId: String) : Screen
 
     /** A crew's solved puzzles round its table, over the crew's page. The floor itself is in [stage], and is as it was
-     *  when somebody comes back from a room opened over it. [playsHockey]: air hockey is what they came for. */
-    data class CrewFloor(val crewId: String, val stage: FloorStage, val playsHockey: Boolean = false) : Screen
+     *  when somebody comes back from a room opened over it. */
+    data class CrewFloor(val crewId: String, val stage: FloorStage, val comesFor: CrewFloorVisit = CrewFloorVisit.Puzzles) : Screen
 
     /** Slop's poster, over Puzzles, with what is typed on it. */
     data class SlopAsk(val prompt: SlopPrompt) : Screen
@@ -287,6 +289,16 @@ internal val Screen.floor: FloorStage?
         is Screen.CrewFloor -> stage
         is Screen.Room -> from.floor
         is Screen.SlopWait -> from.floor
+        else -> null
+    }
+
+/** The crew whose page somebody will come back to, from here or from what is opened over it. */
+internal val Screen.crewPage: String?
+    get() = when (this) {
+        is Screen.Crew -> crewId
+        is Screen.CrewFloor -> crewId
+        is Screen.Room -> from.crewPage
+        is Screen.SlopWait -> from.crewPage
         else -> null
     }
 
@@ -537,12 +549,16 @@ fun CrossyApp(
                 }
         }
     }
-    fun openFloor(crewId: String, playsHockey: Boolean) {
-        screen = Screen.CrewFloor(crewId, FloorStage(context), playsHockey)
+    fun openFloor(crewId: String, comesFor: CrewFloorVisit) {
+        screen = Screen.CrewFloor(crewId, FloorStage(context), comesFor)
     }
     // Nobody can come back to it any more, so what it is drawn with goes.
     val floor = screen.floor
     DisposableEffect(floor) { onDispose { floor?.close() } }
+    // How far down a crew's page somebody was, and along its latest puzzles, for as long as they can come back to it.
+    val crewPages = rememberSaveableStateHolder()
+    val crewPage = screen.crewPage
+    DisposableEffect(crewPage) { onDispose { crewPage?.let(crewPages::removeState) } }
     fun openCrew(crewId: String) {
         joinPrefill = null
         tab = ShellTab.ROOMS
@@ -778,7 +794,7 @@ fun CrossyApp(
                         onCreated = { view -> openRoom(view, GameEnding.Ongoing) },
                     )
 
-                    is Screen.Crew -> CrewHost(
+                    is Screen.Crew -> crewPages.SaveableStateProvider(s.crewId) { CrewHost(
                         crewId = s.crewId,
                         crews = crews,
                         onRoom = { openGame(it) },
@@ -788,11 +804,11 @@ fun CrossyApp(
                         onHome = { screen = Screen.Shell },
                         notifications = phone.onCrewPage(turnOnNotifications),
                         onFloor = ::openFloor,
-                    )
+                    ) }
 
                     is Screen.CrewFloor -> CrewFloorScreen(
                         s.crewId, crews, s.stage, onSolved = { gameId, at -> openGame(gameId, known = GameEnding.Completed(at)) }, onBack = { screen = Screen.Crew(s.crewId) },
-                        playsHockey = s.playsHockey,
+                        comesFor = s.comesFor,
                     )
 
                     is Screen.SlopAsk -> SlopAskScreen(

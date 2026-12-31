@@ -1,6 +1,7 @@
 package crossy.ui.floor
 
 import android.graphics.Bitmap
+import android.icu.util.Calendar
 import androidx.test.platform.app.InstrumentationRegistry
 import crossy.floor.FloorFrame
 import crossy.floor.FloorWorld
@@ -11,6 +12,7 @@ import crossy.floor.pressBell
 import crossy.floor.pressHand
 import crossy.floor.putBack
 import crossy.floor.raiseTable
+import crossy.floor.setMonths
 import crossy.floor.setSound
 import crossy.floor.tableSeen
 import crossy.floor.takeTable
@@ -143,6 +145,29 @@ class FloorStills {
             val bench = FloorBench(still.count, still.isDark)
             if ("back" in still.name) bench.back(FloorBack(FloorWords(FloorFixture.PEOPLE, FloorFixture.YOU).back(FloorFixture.answer(25).tiles.getValue(7)), still.isDark))
             write(bench.draw(bench.world(still.pose), chairs = still.chairs), still.name)
+            bench.close()
+        }
+    }
+
+    /** At rest and with a month lit, under a hand that has slowed on it. */
+    @Test
+    fun rings() {
+        assumeTrue("not asked for", only == "rings" || only == "all")
+        for (count in listOf(40, 200)) for (isDark in listOf(false, true)) {
+            val answer = FloorFixture.answer(count)
+            val laid = FloorLaid.of(answer.stones, answer.tiles, calendar = Calendar.getInstance())
+            val bench = FloorBench(count, isDark, laid = laid)
+            val name = "rings-$count-${if (isDark) "night" else "day"}"
+            write(bench.draw(bench.world()), "$name-rest")
+            for (slab in listOf(count * 3 / 4, count - 6)) {
+                val world = bench.world {
+                    setMonths(laid.months)
+                    press()
+                    drag(plan.slabs[slab].middle)
+                    run(2f)
+                }
+                write(bench.draw(world), "$name-$slab")
+            }
             bench.close()
         }
     }

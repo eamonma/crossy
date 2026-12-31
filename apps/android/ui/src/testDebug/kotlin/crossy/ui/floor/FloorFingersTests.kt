@@ -7,6 +7,7 @@ import crossy.floor.bellSeen
 import crossy.floor.hand
 import crossy.floor.isUp
 import crossy.floor.lying
+import crossy.floor.setMonths
 import crossy.floor.stand
 import crossy.floor.takeUp
 import crossy.floor.tableSeen
@@ -84,6 +85,35 @@ class FloorFingersTests {
         if (lift) fingers.up(finger, time)
     }
     private val crystalSeen get() = world.onScreen(world.crystal.at, high = world.crystal.high)
+
+    /** As Android tells of a finger: the places since the last frame all at once, and the frames of a screen of its own. */
+    @Test
+    fun `a slow finger on the crystal shows a month, and a throw or a press shows none`() {
+        world.setMonths(List(25) { it / 6 })
+        fun most(speed: Float, over: Double): Float {
+            val from = crystalSeen
+            fingers.down(0, from, time)
+            var most = 0f
+            for (frame in 1..(over * 90).toInt()) {
+                for (k in 1..3) fingers.move(0, from + V2(0f, speed * ((frame - 1 + k / 3f) / 90)), time + k / 270.0)
+                time += 1.0 / 90
+                world.step(1f / 90)
+                most = maxOf(most, world.rings.down)
+            }
+            return most
+        }
+        assertTrue(most(speed = 100f, over = 1.5) > 0.9f)
+        assertNotNull(world.rings.month)
+        fingers.up(0, time)
+        run(3.0)
+        assertNull(world.rings.month)
+        assertEquals(0f, most(speed = -900f, over = 0.2))
+        fingers.up(0, time)
+        run(4.0)
+        assertEquals(0f, world.rings.down)
+        tap(crystalSeen, long = 0.38)
+        assertEquals(0f, world.rings.down)
+    }
 
     @Test
     fun `a puzzle that is pressed is taken up`() {

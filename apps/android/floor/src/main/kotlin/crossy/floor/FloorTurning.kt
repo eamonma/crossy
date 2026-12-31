@@ -54,6 +54,9 @@ class FloorTurning(private val count: Int) {
     /** It is turned back, is on its way, or a hand is on it. */
     val isAway: Boolean get() = turn != 0f || isHeld || sweep != null || isKept
 
+    /** A finger is on it. */
+    internal val isInHand: Boolean get() = isHeld
+
     /** It is where it will stay, for now. */
     internal val isSettled: Boolean get() = sweep == null && rocking == null && speed == 0f && (isHeld || isKept || turn == 0f)
 

@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import crossy.ui.RosterAvatars
 import crossy.ui.crews.CrewPageNotifications
 import crossy.ui.crews.CrewPageScreen
+import crossy.ui.floor.CrewFloorVisit
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsScreen
 import crossy.ui.crews.CrewsShelf
@@ -155,7 +156,7 @@ internal class CrewsInShell(
 @Composable
 internal fun CrewHost(
     crewId: String, crews: CrewsModel, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onHome: () -> Unit,
-    notifications: CrewPageNotifications = CrewPageNotifications(), onFloor: (String, Boolean) -> Unit = { _, _ -> },
+    notifications: CrewPageNotifications = CrewPageNotifications(), onFloor: (String, CrewFloorVisit) -> Unit = { _, _ -> },
     onSolved: (String, String) -> Unit = { gameId, _ -> onRoom(gameId) },
 ) {
     val context = LocalContext.current

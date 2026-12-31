@@ -12,6 +12,7 @@ import crossy.protocol.CrewAndPuzzle
 import crossy.protocol.PuzzleIn
 import crossy.protocol.RoomCrew
 import crossy.ui.crews.CrewRoom
+import crossy.ui.crews.LabSolved
 import crossy.protocol.CrewBrief
 import crossy.protocol.CrewGames
 import crossy.protocol.CrewInvitations
@@ -46,7 +47,6 @@ import crossy.ui.crews.CrewsAnswer
 import crossy.ui.crews.CrewsFailure
 import crossy.ui.crews.CrewsPort
 import crossy.ui.crews.InvitationsAnswer
-import crossy.ui.floor.FloorFixture
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -183,6 +183,10 @@ internal class FixtureCrews(
         delay(250)
         val crew = (change(crewId) { it } as? CrewsAnswer.Got)?.value ?: return CrewsAnswer.Failed(CrewsFailure(APIErrorCode.CREW_NOT_FOUND))
         val by = crew.people.filter { !it.asked }.take(4).map { it.userId }
+        withContext(Dispatchers.Default) { solved(crewId) }?.let {
+            val first = it.games(without = takenOut)
+            return CrewsAnswer.Got(CrewPage(crew.copy(lastSolvedAt = it.last), CrewLink("https://crossy.party/crew/mM3nq0aVt8Lx2cYb7RkQzA"), first.games, first.nextBefore))
+        }
         val games = if (crew.lastSolvedAt == null) emptyList() else
             listOf(Triple("Small Hours", 48.0, 2460.0), Triple("The Night Bus", 190.0, 4320.0), Triple("Second Breakfast", 260.0, 380.0))
                 .map { (title, ago, seconds) -> CrewPuzzleSolved(face("s-$title", title), CrewSolve(seconds, by, 0), time(ago), open = true, canRemovePuzzle = title != "The Night Bus") }
@@ -190,16 +194,21 @@ internal class FixtureCrews(
         return CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/mM3nq0aVt8Lx2cYb7RkQzA"), games, null))
     }
 
-    override suspend fun crewGames(crewId: String, before: String) = soon { CrewGames(emptyList(), null) }
+    override suspend fun crewGames(crewId: String, before: String) =
+        soon { solved(crewId)?.games(before = before, without = takenOut) ?: CrewGames(emptyList(), null) }
+
+    /** What the first four of a crew have solved, where the lab was asked for a floor. */
+    @Synchronized
+    private fun solved(crewId: String): LabSolved? = known.getOrPut(crewId) {
+        val people = crewList.firstOrNull { it.crewId == crewId }?.people.orEmpty().filter { !it.asked }.take(4)
+        if (laid == 0 || people.size < 4) null else LabSolved(laid, people, now = Instant.ofEpochMilli(born))
+    }
+    private val known = HashMap<String, LabSolved?>()
 
     /** A floor of made-up puzzles, solved by the first four of the crew, or a server that has no stones. */
     override suspend fun crewTiles(crewId: String, before: Int?): CrewsAnswer<CrewTiles> {
         delay(400)
-        val people = crewList.firstOrNull { it.crewId == crewId }?.people.orEmpty().filter { !it.asked }.take(4)
-        if (laid == 0 || people.size < 4) return CrewsAnswer.Got(CrewTiles(emptyList(), stones = null, nextBefore = null))
-        val floor = withContext(Dispatchers.Default) { FloorFixture.answer(laid, people) }
-        val page = floor.tiles.values.sortedByDescending { it.number }.filter { before == null || it.number < before }.take(50)
-        return CrewsAnswer.Got(CrewTiles(page, floor.stones, page.lastOrNull()?.number?.takeIf { it > 1 }))
+        return CrewsAnswer.Got(withContext(Dispatchers.Default) { solved(crewId)?.tiles(before) } ?: CrewTiles(emptyList(), stones = null, nextBefore = null))
     }
 
     private fun asked(id: String, slot: Int) =
