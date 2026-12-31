@@ -22,6 +22,7 @@
 import CrossyCopy
 import CrossyDesign
 import CrossyProtocol
+import CrossyStudioUI
 import CrossyUI
 import SwiftUI
 import UIKit
@@ -43,12 +44,19 @@ enum ArrivalRoute: Hashable {
     case slopAsk
     /// Waiting for one. The same page is the room of the game the puzzle becomes, so that its board stays.
     case slopWait(String)
+    /// One of the Studio's pages, over Puzzles (design/studio/PHONE.md). A room on a puzzle published there is
+    /// pushed over them.
+    case studio(StudioPage)
 
     var isRoom: Bool {
         switch self {
-        case .crew, .crewFloor: return false
+        case .crew, .crewFloor, .studio: return false
         default: return true
         }
+    }
+    var studioPage: StudioPage? {
+        if case .studio(let page) = self { return page }
+        return nil
     }
     /// It has the whole screen, the tab bar's part included.
     var isWhole: Bool {
@@ -144,6 +152,10 @@ struct ArrivalRootView: View {
     @State private var slopGame: (waitingRoomId: String, gameId: String)?
     /// A waiting room's link put by while somebody signs in another way.
     @State private var slopLinkWaits: SlopToken?
+    /// The Studio's puzzle somebody left to sign in again, and who they were.
+    @State private var studioWaits: (userId: String, puzzleId: String)?
+    /// The link to a room on a puzzle of the Studio's, in the system share sheet.
+    @State private var studioInvite: ShareInvitePayload?
     /// A crew's link in the system share sheet.
     @State private var sharedCrewLink: SharedCrewLink?
     /// From the press that shares a crew's link to the end of its sheet: a new crew is made in between.
@@ -309,7 +321,10 @@ struct ArrivalRootView: View {
             honorPendingRoom()
             leadCrews()
             leadAsks()
-            if let userId = model.session.userId { model.slop.expect(userId) }
+            if let userId = model.session.userId {
+                model.slop.expect(userId)
+                model.studio.expect(userId)
+            }
             honorPendingInvitation()
             honorPendingAsk()
             #if DEBUG || SLOP_FRAMES
@@ -346,12 +361,16 @@ struct ArrivalRootView: View {
                 model.asks.inFront(phase == .active)
                 model.plan.inFront(phase == .active)
             }
+            model.studio.phase(phase)
             if phase == .background { hasBeenBehind = true }
             if phase == .active, hasBeenBehind {
                 hasBeenBehind = false
                 Task { await model.readFeaturesAgain() }
             }
         }
+        // The Studio's own part of the stack: a page left for good lets go of what it held.
+        .onChange(of: puzzlesPath) { _, path in model.studio.stand(on: path.compactMap(\.studioPage)) }
+        .background { StudioFiller(model.studio) }
         .modifier(AsksWatch(model: model, notifications: notifications, onPressed: honorPendingAsk))
         .onChange(of: model.isSignedIn) { _, signedIn in
             if signedIn {
@@ -368,9 +387,13 @@ struct ArrivalRootView: View {
                 honorPendingRoom()
                 if let linkWaits { pendingCrew.token = linkWaits }
                 linkWaits = nil
-                if let userId = model.session.userId { model.slop.expect(userId) }
+                if let userId = model.session.userId {
+                    model.slop.expect(userId)
+                    model.studio.expect(userId)
+                }
                 if let slopLinkWaits { pendingSlop.token = slopLinkWaits }
                 slopLinkWaits = nil
+                comeBackToStudio()
             } else {
                 // Sign-out, deletion, or a terminal refresh refusal: the identity is
                 // no longer standing, so analytics forgets it too.
@@ -398,6 +421,7 @@ struct ArrivalRootView: View {
                 model.crews.forget()
                 model.slop.forget()
                 model.plan.forget()
+                model.studio.forget()
                 model.forgetPictures()
                 slopGame = nil
                 nextGame = nil
@@ -708,7 +732,8 @@ struct ArrivalRootView: View {
                             onGame: { gameId in
                                 puzzlesZoomSourceID = nil
                                 puzzlesPath = [roomRoute(for: gameId)]
-                            }))
+                            }),
+                        onStudio: toStudio)
                     // The list draws its own big "Puzzles" title, so the system
                     // navigation bar stays hidden (the RoomsScreen pattern); the room
                     // hides its own bar in the destination.
@@ -721,14 +746,19 @@ struct ArrivalRootView: View {
                         // so the left-edge swipe-back is disabled by default. Re-enable
                         // it here (owner report 2026-07-13); the Rooms tab does not need
                         // this, its zoom push already keeps the pop.
-                        destination(route, pop: { puzzlesPath.removeAll() })
-                            .id(route)
-                            .roomZoom(
-                                from: RoomZoomSource(namespace: puzzleZoom),
-                                sourceID: puzzlesZoomSourceID)
-                            .background {
-                                if puzzlesZoomSourceID == nil { InteractivePopEnabler() }
-                            }
+                        if case .studio(let page) = route {
+                            // It keeps the system's own back button and swipe.
+                            studioPage(page).id(route)
+                        } else {
+                            destination(route, pop: { popPuzzlesRoom() })
+                                .id(route)
+                                .roomZoom(
+                                    from: RoomZoomSource(namespace: puzzleZoom),
+                                    sourceID: puzzlesZoomSourceID)
+                                .background {
+                                    if puzzlesZoomSourceID == nil { InteractivePopEnabler() }
+                                }
+                        }
                     }
                 }
                 // The room owns the whole screen (the full-bleed ruling); the bar
@@ -878,6 +908,9 @@ struct ArrivalRootView: View {
             crewPage(crewId)
         case .crewFloor(let crewId, let comesFor):
             crewFloor(crewId, comesFor)
+        case .studio(let page):
+            // Only Puzzles pushes one, from its own closure.
+            studioPage(page)
         case .slopAsk:
             SlopAskScreen(
                 slop: model.slop, plan: model.plan, crews: model.crews, crewId: nextGame?.crewId, onRoom: openSlopRoom,
@@ -991,6 +1024,8 @@ struct ArrivalRootView: View {
         case .crewFloor(let crewId, _): return .elsewhere("floor \(crewId)", covered: true)
         case .slopAsk: return .elsewhere(CrewsScreen.slop, covered: isCovered)
         case .slopWait: return openGame.map(CrewsScreen.room) ?? .elsewhere(CrewsScreen.slop, covered: isCovered)
+        // No banner over somebody making a puzzle, so nothing that shows there has been seen.
+        case .studio: return .elsewhere("studio", covered: true)
         case nil:
             if tab == .rooms, !isCovered { return .home }
             return .elsewhere(tab == .rooms ? "rooms" : CrewsScreen.puzzles, covered: isCovered)
@@ -1195,7 +1230,7 @@ struct ArrivalRootView: View {
         switch tab == .rooms ? path.last : puzzlesPath.last {
         case .room(let gameId, _): return gameId
         case .slopWait(let roomId): return slopGame?.waitingRoomId == roomId ? slopGame?.gameId : nil
-        case .fixtureRoom, .crew, .crewFloor, .slopAsk, nil: return nil
+        case .fixtureRoom, .crew, .crewFloor, .slopAsk, .studio, nil: return nil
         }
     }
 
@@ -1225,6 +1260,57 @@ struct ArrivalRootView: View {
             roomZoomSourceID = nil
             path = [roomRoute(for: gameId)]
         }
+    }
+
+    // MARK: - The Studio (design/studio/PHONE.md)
+
+    /// The way in, for an account that has the Studio.
+    private var toStudio: (() -> Void)? { model.studio.isShown ? { openStudio() } : nil }
+    private func openStudio() {
+        puzzlesZoomSourceID = nil
+        model.studio.enter()
+        puzzlesPath = [.studio(.puzzles)]
+    }
+
+    private func studioPage(_ page: StudioPage) -> some View {
+        let toPuzzle = { (id: String) in puzzlesPath = [.studio(.puzzles), .studio(.puzzle(id))] }
+        let ways = StudioWays(
+            link: { ArrivalRoute.studio($0) }, puzzle: toPuzzle,
+            room: { gameId in
+                puzzlesZoomSourceID = nil
+                arrival = nil
+                puzzlesPath.append(roomRoute(for: gameId))
+            },
+            share: { studioInvite = ShareInvitePayload(url: $0, message: nil) },
+            signIn: signInForStudio(_:), back: { puzzlesPath = [.studio(.puzzles)] })
+        #if DEBUG
+            let tools = AnyView(StudioTools(door: model.studio, open: toPuzzle))
+        #else
+            let tools: AnyView? = nil
+        #endif
+        // Only a puzzle's page shares a room, and one page alone may put the sheet up.
+        var invite = Binding<ShareInvitePayload?>.constant(nil)
+        if case .puzzle = page { invite = $studioInvite }
+        return StudioPageView(model.studio, page, ways: ways, tools: tools).shareInviteSheet(invite: invite)
+    }
+
+    /// The server no longer takes this phone's sign-in. Their work is on the phone, under their name.
+    private func signInForStudio(_ puzzleId: String) {
+        guard let userId = model.session.userId else { return }
+        studioWaits = (userId, puzzleId)
+        Task { await model.session.signOut() }
+    }
+    private func comeBackToStudio() {
+        defer { studioWaits = nil }
+        guard let waits = studioWaits, waits.userId == model.session.userId, model.studio.isShown else { return }
+        openStudio()
+        puzzlesPath = [.studio(.puzzles), .studio(.puzzle(waits.puzzleId))]
+        tab = .puzzles
+    }
+
+    /// Back from a room inside Puzzles: to the Studio's puzzle it was started from, or to the list.
+    private func popPuzzlesRoom() {
+        if puzzlesPath.dropLast().last?.studioPage != nil { puzzlesPath.removeLast() } else { puzzlesPath.removeAll() }
     }
 
     // MARK: - Slop (PROTOCOL.md section 12e)
@@ -1400,7 +1486,7 @@ private struct SettingsSheet: View {
                     }
                 },
                 onDeleteAccount: {
-                    await model.crews.whileDeleting { await model.session.deleteAccount() }
+                    await model.crews.whileDeleting { await model.deleteAccount() }
                 },
                 // The Profile page's name editor: PATCH /me digested to the typed outcome
                 // the row keys on. On success the model adopts the canonical name into

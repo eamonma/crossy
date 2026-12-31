@@ -9,7 +9,7 @@ name: iOS vectors
 # macOS only, not the Ubuntu job: Swift does run on Linux (the runner is developed there),
 # but the port's real platform is Apple (M5 iOS), and macos-latest ships Swift with Xcode
 # so `swift test` needs one thing beside it: node, for the Studio's program, which
-# CrossyStudioDeskTests build from packages/studio-desk and play its scenarios on. Adding Swift to the Ubuntu job would couple
+# CrossyStudioDeskTests and CrossyStudioUITests build from packages/studio-desk and play its scenarios on. Adding Swift to the Ubuntu job would couple
 # the JS pipeline to a Swift toolchain install on every push, including JS-only ones, for no
 # parity gain the vectors do not already give. If macOS minutes ever bite, mirror this on
 # ubuntu with swift-actions/setup-swift; nothing here depends on staying single-platform.
@@ -90,6 +90,14 @@ jobs:
         working-directory: apps/ios/Crossy
     steps:
       - uses: actions/checkout@v4
+      # The app carries the Studio's program, which a build phase makes from packages/studio-desk.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
       # DerivedData (object files + module cache) keyed on the project file plus every
       # Swift source under apps/ios; restore-keys fall back to the most recent cache on a
       # partial miss so incremental compilation still beats a cold build. Xcode's own

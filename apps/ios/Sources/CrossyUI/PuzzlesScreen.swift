@@ -59,6 +59,8 @@ public struct PuzzlesScreen: View {
     private let crews: CrewsOnPuzzles?
     /// Asking Slop for a puzzle, or the way back to one being made (PROTOCOL.md section 12e).
     private let slop: SlopOnPuzzles?
+    /// To the Studio, for an account that has it (design/studio/PHONE.md). Nil draws nothing.
+    private let onStudio: (() -> Void)?
 
     @Environment(\.gridGround) private var ground
     /// The puzzle whose New game sheet is up.
@@ -90,8 +92,10 @@ public struct PuzzlesScreen: View {
         playIntent: PlayIntent? = nil,
         listShapes: ListShapeStore = ListShapeStore(),
         crews: CrewsOnPuzzles? = nil,
-        slop: SlopOnPuzzles? = nil
+        slop: SlopOnPuzzles? = nil,
+        onStudio: (() -> Void)? = nil
     ) {
+        self.onStudio = onStudio
         self.crews = crews
         self.slop = slop
         self.loadPage = loadPage
@@ -106,10 +110,7 @@ public struct PuzzlesScreen: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    Text(verbatim: Copy.shell.nav.puzzles)
-                        .font(.system(size: 32, weight: .bold))
-                        .foregroundStyle(Color(rgb: ground.tokens.ink))
-                        .pageTitle(crews?.model.places)
+                    titleLine
                         .padding(.top, 8)
                         .padding(.bottom, 8)
                         .id(Self.top)
@@ -227,6 +228,31 @@ public struct PuzzlesScreen: View {
     }
 
     private static let top = "top"
+
+    /// The title, and beside it the way to the puzzles somebody makes: in the ink of the page, with no ground of
+    /// its own, since most visits are for the puzzles under it.
+    private var titleLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(verbatim: Copy.shell.nav.puzzles)
+                .font(.system(size: 32, weight: .bold))
+                .foregroundStyle(Color(rgb: ground.tokens.ink))
+                .pageTitle(crews?.model.places)
+            if let onStudio {
+                Spacer(minLength: 0)
+                Button(action: onStudio) {
+                    Label { Text(verbatim: Copy.shell.nav.studio) } icon: { SquareIcon.studio.image }
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Color(rgb: ground.tokens.ink))
+                        .lineLimit(1)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .accessibilityIdentifier("open-studio")
+            }
+        }
+    }
 
     private func stateLine(_ sentence: String) -> some View {
         Text(verbatim: sentence)
