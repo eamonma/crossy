@@ -1302,8 +1302,8 @@ Making a crossword (`design/studio/PHONE.md`), laid out as the solving room is a
 room's letter keys, its glass, its bands. `CrossyStudioUI` draws it; `StudioLayout`, `StudioCamera` and
 `StudioScene` in CrossyUI are its numbers.
 
-- **The way in is quiet.** The Studio's icon and name on the line of the title Puzzles, in ink, with no ground
-  of its own. Only an account that has the Studio sees it. There is no tab.
+- **The way in is the system's button for a bar,** with the Studio's name, on the line of the title Puzzles and as
+  tall as the back button of the page it opens. Only an account that has the Studio sees it. There is no tab.
 - **Three things in the top bar:** back, the step, and undo, the same in every step. The step is a menu (owner,
   2026-12-30, of the four in a row: "can the top bar just be a dropdown instead? feels non scalable here"). It
   says where the maker is and what is left there, and opens to every step with what is left in each.
@@ -1312,7 +1312,7 @@ room's letter keys, its glass, its bands. `CrossyStudioUI` draws it; `StudioLayo
 - **One card, in one place, in every step.** Its first line is words and its second is buttons. What is said
   takes the words' place and never a button's, and leaves with the next press.
 - **Rows pass behind the card's glass** and are gone by its upper edge, so nothing shows between the card and
-  the grid. A step's main button stands on the ground at the foot, where Fill has its bottom row.
+  the grid. A step's main button stands on the ground at the foot, just over the home indicator.
 - **One filled button at a time:** Autofill, or what the card offers, or the button at the foot.
 - **A suggested black square is a smaller gray tile,** loose in its square, which grows to fill the square when
   it becomes the maker's. At night it is a smaller black tile.

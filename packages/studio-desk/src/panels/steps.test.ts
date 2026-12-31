@@ -145,13 +145,27 @@ describe("the step a puzzle opens on", () => {
     review: 0,
     ...over,
   });
+  const begun = { filledSquares: 1 };
   it("is the first with something left, and Review when nothing is", () => {
-    expect(firstStep(count({ theme: 1, fill: 9, clues: 9, review: 9 }))).toBe(
-      "theme",
+    expect(
+      firstStep(count({ theme: 1, fill: 9, clues: 9, review: 9 }), begun),
+    ).toBe("theme");
+    expect(firstStep(count({ theme: null, fill: 1, clues: 9 }), begun)).toBe(
+      "fill",
     );
-    expect(firstStep(count({ theme: null, fill: 1, clues: 9 }))).toBe("fill");
-    expect(firstStep(count({ clues: 2, review: 1 }))).toBe("clues");
-    expect(firstStep(count({ review: 1 }))).toBe("review");
-    expect(firstStep(count({}))).toBe("review");
+    expect(firstStep(count({ clues: 2, review: 1 }), begun)).toBe("clues");
+    expect(firstStep(count({ review: 1 }), begun)).toBe("review");
+    expect(firstStep(count({}), begun)).toBe("review");
+  });
+
+  it("is Theme while the grid has no letter, with theme entries or without", () => {
+    const opensOn = (rows: readonly string[], answers: object = {}) => {
+      const document = puzzle(rows, answers);
+      return firstStep(left(document), derive(document).numbers);
+    };
+    expect(opensOn(["...", "...", "..."])).toBe("theme");
+    expect(opensOn(["..#", "...", "#.."])).toBe("theme");
+    expect(opensOn(["C..", "...", "..."])).toBe("fill");
+    expect(opensOn(SQUARE)).toBe("clues");
   });
 });

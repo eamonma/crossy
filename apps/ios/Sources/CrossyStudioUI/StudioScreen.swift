@@ -177,7 +177,7 @@ struct StudioScreen: View {
                         .transition(model.step == .clues ? .opacity : swap)
                 }
             case .review:
-                StudioReview(model: model, layout: layout, foot: foot)
+                StudioReview(model: model, layout: layout, foot: up ? 0 : foot)
                     .frame(height: max(0, bottom - top + layout.listReach)).padding(.top, -layout.listReach)
                     .transition(swap)
             }

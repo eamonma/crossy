@@ -16,8 +16,8 @@ extension EnvironmentValues {
 
 // MARK: - A list under the card
 
-/// A step's main button, at the foot where Fill has its bottom row. The list ends over it: under
-/// the button there is only the ground.
+/// A step's main button, at the foot of the screen. The list ends over it: under the button there is only
+/// the ground.
 struct StudioFootButton: View {
     let title: String
     let name: String
@@ -26,7 +26,25 @@ struct StudioFootButton: View {
     /// Something else is the thing to do next.
     var quiet = false
     let layout: StudioLayout
+    /// The room under the screen for the home indicator. The list goes on down there and the button does not.
+    private var under: CGFloat = 0
     let action: () -> Void
+    init(
+        title: String, name: String, spoken: String? = nil, quiet: Bool = false, layout: StudioLayout,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.name = name
+        self.spoken = spoken
+        self.quiet = quiet
+        self.layout = layout
+        self.action = action
+    }
+    func standing(over under: CGFloat) -> StudioFootButton {
+        var button = self
+        button.under = under
+        return button
+    }
     @Environment(\.studioPaint) private var paint
     var body: some View {
         Button(action: action) {
@@ -38,7 +56,8 @@ struct StudioFootButton: View {
         .buttonStyle(StudioFootPress())
         .padding(.horizontal, StudioLayout.inset)
         .padding(.top, layout.cardToKeys)
-        .padding(.bottom, layout.underBottomRow)
+        // Just over the home indicator, and as far from the edge as from the sides where there is none.
+        .padding(.bottom, max(StudioLayout.inset, under + 4))
         .accessibilityLabel(spoken ?? title)
         .accessibilityIdentifier(name)
     }
@@ -72,7 +91,7 @@ extension View {
             .environment(\.defaultMinListRowHeight, 46)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let foot {
+                if let foot = foot?.standing(over: under) {
                     foot.background(alignment: .bottom) {
                         VStack(spacing: 0) {
                             LinearGradient(colors: [paint.canvas.opacity(0), paint.canvas], startPoint: .top, endPoint: .bottom).frame(height: 18)

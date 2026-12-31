@@ -229,10 +229,10 @@ public struct PuzzlesScreen: View {
 
     private static let top = "top"
 
-    /// The title, and beside it the way to the puzzles somebody makes: in the ink of the page, with no ground of
-    /// its own, since most visits are for the puzzles under it.
+    /// The title, and beside it the way to the puzzles somebody makes: a button of the system's, as an app's own
+    /// top bar has one, in the glass of the bars it leads to.
     private var titleLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(spacing: 12) {
             Text(verbatim: Copy.shell.nav.puzzles)
                 .font(.system(size: 32, weight: .bold))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
@@ -240,17 +240,33 @@ public struct PuzzlesScreen: View {
             if let onStudio {
                 Spacer(minLength: 0)
                 Button(action: onStudio) {
-                    Label { Text(verbatim: Copy.shell.nav.studio) } icon: { SquareIcon.studio.image }
+                    Text(verbatim: Copy.shell.nav.studio)
                         .font(.body.weight(.medium))
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                         .lineLimit(1)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                        // As tall as the back button of the page it opens.
+                        .padding(.horizontal, 4)
+                        .frame(minHeight: 30)
                 }
-                .buttonStyle(.plain)
+                .modifier(BarButton())
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .accessibilityIdentifier("open-studio")
             }
+        }
+    }
+
+    /// The system's button for a bar: glass where there is glass.
+    private struct BarButton: ViewModifier {
+        func body(content: Content) -> some View {
+            #if os(iOS)
+                if #available(iOS 26.0, *) {
+                    content.buttonStyle(.glass)
+                } else {
+                    content.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                }
+            #else
+                content
+            #endif
         }
     }
 

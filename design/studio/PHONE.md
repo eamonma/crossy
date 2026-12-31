@@ -21,7 +21,7 @@ with no network. A feature given while the app was away is there when the app is
 taken away leaves an open puzzle open, and the button is gone by the next start; the puzzles stay on the
 phone and in the account.
 
-The way in is on the line of the title Puzzles: the Studio's icon and its name, in the page's ink. Its pages
+The way in is on the line of the title Puzzles: the system's own button for a bar, with the Studio's name. Its pages
 are pushed over Puzzles, so the system's back and swipe lead out, and the tab bar is away while any is open.
 
 ## Where the code is

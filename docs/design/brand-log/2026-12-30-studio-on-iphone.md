@@ -15,3 +15,13 @@ behind the card: "much better". Of the whole: "iphone studio much better yes".
 - **The step is a menu.** The four steps stood in a row in the top bar. Owner: "can the top bar just be a
   dropdown instead? feels non scalable here". A control that grows with the number of things in it is not for
   a bar.
+
+Owner, with the build on a phone:
+
+- **The way in is a system button.** "the studio button in puzzles doesnt feel very native", of an icon and a word
+  in ink with no ground.
+- **Glass stays whole while a menu goes back into it.** "the top and bottoms are cut off for a moment before they
+  are restored".
+- **A new puzzle opens on Theme,** on the website too: "we should take folks to theme first in web and native".
+- **A button at the foot stands just over the home indicator.** "build a grid button is weirdly spaced esp bottom
+  margin".

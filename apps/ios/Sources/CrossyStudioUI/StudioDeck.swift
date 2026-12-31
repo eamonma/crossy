@@ -251,11 +251,13 @@ struct StudioSteps: View {
             .frame(height: Self.height)
             // Past this the three things no longer fit one bar.
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            .studioChromeGlass(cornerRadius: Self.height / 2)
             .contentShape(.capsule)
         }
         .menuOrder(.fixed)
         .buttonStyle(.plain)
+        // Round the menu and not in its label. The system grows a menu out of its label and pours it back,
+        // and in a bar it cuts a label's own glass off at the top and the bottom while it does.
+        .studioChromeGlass(cornerRadius: Self.height / 2)
         .accessibilityLabel(Copy.studio.layout.steps)
         .accessibilityValue(spoken)
         .accessibilityIdentifier("steps")
