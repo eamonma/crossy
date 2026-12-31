@@ -22,6 +22,7 @@
 import Accessibility
 import CrossyAPI
 import CrossyProtocol
+import CrossyStudioUI
 import CrossyUI
 import Foundation
 import Observation
@@ -891,7 +892,7 @@ struct FixtureProfile: ProfileProviding {
         return SelfProfile(
             userId: userId, displayName: "Ada Lovelace", isAnonymous: false,
             avatarUrl: nil, needsName: false, reactionSet: nil,
-            features: FixtureCrews.features + FixtureSlop.features)
+            features: FixtureCrews.features + FixtureSlop.features + FixtureStudio.features)
     }
 
     func setDisplayName(_ name: String) async -> DisplayNameOutcome {
@@ -942,6 +943,9 @@ final class ArrivalModel {
     /// The account's plan (PROTOCOL.md section 12f). It asks for nothing until `/me` names Slop, and nothing for a
     /// guest.
     let plan: PlanModel
+    /// The Studio for this account (design/studio/PHONE.md). There is nothing of it but this until somebody with
+    /// the feature opens it.
+    let studio: StudioDoor
     /// The pictures of puzzles this account's rooms have shown, on this device until it signs out.
     let pictures = PictureShelf()
     func forgetPictures() { Task { [pictures] in await pictures.forget() } }
@@ -977,6 +981,7 @@ final class ArrivalModel {
         asks: any AskHomePort,
         slop: any SlopPort,
         plan: any PlanPort,
+        studio: StudioPorts?,
         liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?,
         authConfigured: Bool,
         privacyURL: URL = ArrivalConfig.defaultWebOrigin.appending(path: "privacy"),
@@ -1007,6 +1012,7 @@ final class ArrivalModel {
         self.slop = SlopModel(port: slop)
         self.plan = PlanModel(port: plan)
         self.slop.onAsked = { [plan = self.plan] in Task { await plan.refresh() } }
+        self.studio = StudioDoor(ports: studio, signedIn: { RealStudio.signedIn(session) })
         self.liveRoomFacts = liveRoomFacts
         self.authConfigured = authConfigured
         self.privacyURL = privacyURL
@@ -1031,6 +1037,7 @@ final class ArrivalModel {
                 asks: FixtureAsks(),
                 slop: FixtureSlop(),
                 plan: FixturePlan(),
+                studio: FixtureStudio.ports,
                 liveRoomFacts: nil,
                 authConfigured: true)
         }
@@ -1048,6 +1055,7 @@ final class ArrivalModel {
                 asks: FixtureAsks(),
                 slop: FixtureSlop(),
                 plan: FixturePlan(),
+                studio: nil,
                 liveRoomFacts: nil,
                 authConfigured: false)
         }
@@ -1093,6 +1101,7 @@ final class ArrivalModel {
             asks: RealAsks(api: api),
             slop: RealSlop(api: api),
             plan: RealPlan(api: api),
+            studio: RealStudio.ports(session, baseURL: config.apiBaseURL),
             liveRoomFacts: (config.apiBaseURL, config.sessionBaseURL),
             authConfigured: configured,
             privacyURL: config.webOrigin.appending(path: "privacy"),
@@ -1159,18 +1168,30 @@ final class ArrivalModel {
             loaded.userId, features: loaded.features, name: loaded.displayName, avatarUrl: loaded.avatarUrl)
         slop.account(loaded.userId, features: loaded.features)
         plan.account(loaded.userId, features: loaded.features, isGuest: loaded.isAnonymous)
+        studio.account(loaded.userId, features: loaded.features, isGuest: loaded.isAnonymous)
         return loaded
     }
 
-    /// Back in front, for somebody without crews or without Slop: they may have been given either since. One
+    /// Back in front, for somebody without crews, Slop or the Studio: they may have been given one since. One
     /// `GET /me`, of which only the features are taken, so a name or a set being changed is left alone.
     func readFeaturesAgain() async {
-        guard isSignedIn, let selfProfile, !crews.isOn || !slop.isOn else { return }
+        guard isSignedIn, let selfProfile, !crews.isOn || !slop.isOn || !studio.isShown else { return }
         guard let read = await profile?.loadProfile(), read.userId == session.userId else { return }
         crews.account(
             read.userId, features: read.features, name: selfProfile.displayName, avatarUrl: selfProfile.avatarUrl)
         slop.account(read.userId, features: read.features)
         plan.account(read.userId, features: read.features, isGuest: read.isAnonymous)
+        studio.account(read.userId, features: read.features, isGuest: read.isAnonymous)
+    }
+
+    /// Delete the account. The Studio sends nothing of the account's beside the request, and goes on only when the
+    /// server never accepted it: after any other failure the account may be partly gone.
+    func deleteAccount() async -> ArrivalFailure? {
+        guard let account = session.userId else { return await session.deleteAccount() }
+        studio.isDeleting(account)
+        let failure = await session.deleteAccount()
+        if failure?.code == "UNAUTHORIZED" { studio.isNotDeleting(account) }
+        return failure
     }
 
     /// Adopt a name the user just set (onboarding or the Settings editor confirmed it), so

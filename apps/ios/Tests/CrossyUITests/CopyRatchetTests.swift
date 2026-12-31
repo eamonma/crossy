@@ -75,6 +75,16 @@ final class CopyRatchetTests: XCTestCase {
                 + "and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
     }
 
+    /// Proper names stand in StudioSources: who wrote the definitions.
+    func test_noStudioSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
+        let files = try Self.swiftFiles(in: "Sources/CrossyStudioUI")
+        XCTAssertGreaterThan(files.count, 12)
+        XCTAssertEqual(
+            try Self.findings(in: files), [],
+            "The Studio's copy comes from copy/studio*.yaml through Copy, and the desk's own words from the desk; "
+                + "add the key there and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
+    }
+
     func test_noRoomSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
         XCTAssertEqual(
             try Self.findings(in: Self.roomFiles()), [],

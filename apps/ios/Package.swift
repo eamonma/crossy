@@ -28,6 +28,7 @@ let package = Package(
         .library(name: "CrossyStudio", targets: ["CrossyStudio"]),
         .library(name: "CrossyStudioAccount", targets: ["CrossyStudioAccount"]),
         .library(name: "CrossyStudioDesk", targets: ["CrossyStudioDesk"]),
+        .library(name: "CrossyStudioUI", targets: ["CrossyStudioUI"]),
         .library(name: "CrossyProtocol", targets: ["CrossyProtocol"]),
         .library(name: "CrossyStore", targets: ["CrossyStore"]),
         .library(name: "CrossyAPI", targets: ["CrossyAPI"]),
@@ -56,6 +57,12 @@ let package = Package(
         // It runs that program in JavaScriptCore, and the filler in a web view of its own, and gives a
         // screen typed values. The program is built from source and handed in: nothing here finds it.
         .target(name: "CrossyStudioDesk"),
+        // adapter: the Studio's screens on the iPhone, and the way into them (design/studio/PHONE.md). A target of
+        // its own because a maker's letters are in CrossyStudio's types and CrossyUI sees none of those
+        // (INV-S10). It decides nothing about a puzzle: the desk and CrossyStudioAccount do.
+        .target(
+            name: "CrossyStudioUI",
+            dependencies: ["CrossyStudio", "CrossyStudioAccount", "CrossyStudioDesk", "CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyUI"]),
         // domain edge: Codable twins of every wire and REST payload (PROTOCOL.md §2–12)
         .target(name: "CrossyProtocol"),
         // application: GameStore, overlay, reconciliation, connection state machine (AD-1)
@@ -133,6 +140,11 @@ let package = Package(
         // The vectors/studio/desk player. It builds the program from this checkout, so it needs node and
         // `pnpm install`, and tests the desk as it is here and no older file.
         .testTarget(name: "CrossyStudioDeskTests", dependencies: ["CrossyStudioDesk"]),
+        // The way in and what is let go on the way out, over accounts with no server. It builds the program as
+        // CrossyStudioDeskTests does.
+        .testTarget(
+            name: "CrossyStudioUITests",
+            dependencies: ["CrossyStudioUI", "CrossyStudio", "CrossyStudioAccount", "CrossyStudioDesk"]),
         // The follow.json reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyPartyTests", dependencies: ["CrossyParty", "CrossyProtocol"]),
         // The vectors/crews reader, by path as above.

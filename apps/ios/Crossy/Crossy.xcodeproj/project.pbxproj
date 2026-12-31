@@ -12,6 +12,7 @@
 		FB3E59F43000D30A004CA5C7 /* CrossyUI in Frameworks */ = {isa = PBXBuildFile; productRef = FB3E59F13000D30A004CA5C7 /* CrossyUI */; };
 		FB3E59F53000D30A004CA5C7 /* CrossyAPI in Frameworks */ = {isa = PBXBuildFile; productRef = FB3E59F23000D30A004CA5C7 /* CrossyAPI */; };
 		FB3E59F63000D30A004CA5C7 /* CrossySession in Frameworks */ = {isa = PBXBuildFile; productRef = FB3E59F33000D30A004CA5C7 /* CrossySession */; };
+		FB57D10130110001004CA5C7 /* CrossyStudioUI in Frameworks */ = {isa = PBXBuildFile; productRef = FB57D10230110001004CA5C7 /* CrossyStudioUI */; };
 		FB3E59F73000D30A004CA5C7 /* CrossyProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = FB3E59F83000D30A004CA5C7 /* CrossyProtocol */; };
 		FB88DA303005CE0900225951 /* Safari.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FB88DA183005CE0900225951 /* Safari.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FBAD5E013001AAAA004CA5C7 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = FBAD5E023001AAAA004CA5C7 /* PostHog */; };
@@ -145,6 +146,7 @@
 				FB3E59F53000D30A004CA5C7 /* CrossyAPI in Frameworks */,
 				FB3E59F63000D30A004CA5C7 /* CrossySession in Frameworks */,
 				FB3E59F73000D30A004CA5C7 /* CrossyProtocol in Frameworks */,
+				FB57D10130110001004CA5C7 /* CrossyStudioUI in Frameworks */,
 				FBAD5E013001AAAA004CA5C7 /* PostHog in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -223,6 +225,7 @@
 				FB3E59D73000D30A004CA5C7 /* Sources */,
 				FB3E59D83000D30A004CA5C7 /* Frameworks */,
 				FB3E59D93000D30A004CA5C7 /* Resources */,
+				FB57D10330110001004CA5C7 /* Build the Studio's files */,
 				FB15AC0E3000D30A004CA5C7 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -241,6 +244,7 @@
 				FB3E59F23000D30A004CA5C7 /* CrossyAPI */,
 				FB3E59F33000D30A004CA5C7 /* CrossySession */,
 				FB3E59F83000D30A004CA5C7 /* CrossyProtocol */,
+				FB57D10230110001004CA5C7 /* CrossyStudioUI */,
 				FBAD5E023001AAAA004CA5C7 /* PostHog */,
 			);
 			productName = Crossy;
@@ -390,6 +394,21 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# Mirror the built browser extension (SafariResources/, synced from apps/extension/dist\n# by apps/ios/scripts/sync-safari-extension.sh) into the appex, preserving the nested tree\n# (nyt/, auth/, web-signal/, amuselabs/, icons/) that Copy Bundle Resources would flatten.\nset -e\nditto \"${SRCROOT}/SafariResources\" \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\n";
+		};
+		FB57D10330110001004CA5C7 /* Build the Studio's files */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Build the Studio's files";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The desk's program, the word list and the definitions, from this checkout's packages. Needs node and\n# `pnpm install`.\nset -e\n\"$SRCROOT/../scripts/studio-files.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\" \"$CONFIGURATION\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -633,6 +652,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = MTF6T25BP8;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Crossy/Info.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -673,6 +693,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = MTF6T25BP8;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Crossy/Info.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -894,6 +915,10 @@
 		FB3E59F83000D30A004CA5C7 /* CrossyProtocol */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CrossyProtocol;
+		};
+		FB57D10230110001004CA5C7 /* CrossyStudioUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CrossyStudioUI;
 		};
 		FBAD5E023001AAAA004CA5C7 /* PostHog */ = {
 			isa = XCSwiftPackageProductDependency;

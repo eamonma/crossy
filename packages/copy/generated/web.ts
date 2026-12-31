@@ -8411,7 +8411,7 @@ export const shell = {
     puzzles: "Puzzles",
     /**
      * Studio
-     * Note: Names the part of Crossy for making crosswords. Label of its sidebar item, and its tooltip. Only some accounts have it.
+     * Note: Names the part of Crossy for making crosswords. On web, the label of its sidebar item, and its tooltip. On iPhone, the button beside the title of Puzzles that opens it. Only some accounts have it.
      */
     studio: "Studio",
     /**

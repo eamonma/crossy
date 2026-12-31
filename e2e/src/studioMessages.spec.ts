@@ -124,6 +124,8 @@ test("one message at a time under a phone's tabs", async () => {
   await expect(grid(page)).toHaveAttribute("aria-readonly", "false");
   await settle(page);
   const at = await box(grid(page));
+  // A new puzzle opens on its theme entries.
+  await page.getByRole("tab", { name: "Keyboard", exact: true }).tap();
   await page.locator(".key", { hasText: /^S$/ }).tap();
   await grid(page).press("ArrowLeft");
   await command(page, "Lock entry");
