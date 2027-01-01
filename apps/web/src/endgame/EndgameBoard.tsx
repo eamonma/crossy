@@ -393,7 +393,7 @@ export function EndgameBoard({
       {snap.atRestOnFinish && !ended && (
         <GlazedRest puzzle={puzzle} glaze={glaze} light={light} />
       )}
-      {/* What the puzzle ends with is there in place of all of that while the board rests on the finish. */}
+      {/* The puzzle's ending, for as long as somebody asked to see it again. */}
       <EndingRest puzzle={puzzle} letters={letters} aside={aside} />
       {preview !== null && (
         <span

@@ -89,7 +89,7 @@ const land = (show: EndingShow, tv = false): number => {
 };
 
 describe("on a screen that saw the last letter land", () => {
-  it("the letters settle, the ending plays one round, and the finish goes on over its last picture", async () => {
+  it("the letters settle, the ending plays one round, and then it is gone and the finish goes on", async () => {
     const { show, seen, read } = room();
     const landed = land(show);
     await pass(SETTLE_MS - 20);
@@ -103,14 +103,14 @@ describe("on a screen that saw the last letter land", () => {
     await pass(1200);
     expect(show.view()).toMatchObject({ shows: "playing", over: null });
     await pass(TAIL_MS + 50);
-    expect(seen).toEqual(["playing", "nothing", "last", "over"]);
+    expect(seen).toEqual(["playing", "nothing", "over"]);
     const over = show.view().over! - landed;
     expect(over).toBeGreaterThanOrEqual(SETTLE_MS + 1200 + TAIL_MS);
     expect(over).toBeLessThan(SETTLE_MS + 1200 + TAIL_MS + 60);
     expect(read.mock.calls).toEqual([[HASH]]);
     // It says to repeat for ever, and never does.
     await pass(60_000);
-    expect(seen).toHaveLength(4);
+    expect(seen).toHaveLength(3);
     expect([...laid.values()]).toEqual([12]);
   });
 
@@ -125,7 +125,7 @@ describe("on a screen that saw the last letter land", () => {
     expect(seen).toEqual(["over"]);
   });
 
-  it("does not wait past LATE_MS: the finish goes on, and the last picture comes up still", async () => {
+  it("does not wait past LATE_MS: the finish goes on without it, and it can still be asked for", async () => {
     const { show, seen } = room({ reads: 4000 });
     const landed = land(show);
     await pass(LATE_MS - 10);
@@ -136,8 +136,11 @@ describe("on a screen that saw the last letter land", () => {
       shows: "nothing",
     });
     await pass(4000);
-    expect(seen).toEqual(["over", "last"]);
+    expect(seen).toEqual(["over"]);
     expect(show.view().replays).toBe(true);
+    show.replay();
+    await pass(30);
+    expect(show.view()).toMatchObject({ shows: "playing", again: true });
   });
 
   it("waits no longer for the answer than for the pictures", async () => {
@@ -154,7 +157,7 @@ describe("on a screen that saw the last letter land", () => {
     show.skip();
     expect(show.view()).toMatchObject({ shows: "nothing", over: Date.now() });
     await pass(50);
-    expect(seen).toEqual(["playing", "nothing", "over", "last"]);
+    expect(seen).toEqual(["playing", "nothing", "over"]);
   });
 
   it("a round over fifteen seconds is cut there, by a fade into its last frame", async () => {
@@ -177,17 +180,27 @@ describe("on a screen that saw the last letter land", () => {
     expect(show.view().shows).toBe("playing");
     expect(show.view().pieces[0]!.hasLast).toBe(true);
     await pass(STILL_MS);
-    expect(seen).toEqual(["playing", "nothing", "last", "over"]);
-    // Nothing would move, so there is nothing to replay.
-    expect(show.view().replays).toBe(false);
+    expect(seen).toEqual(["playing", "nothing", "over"]);
+    // Asked for again it is held again, and nothing moves.
+    show.replay();
+    await pass(30);
+    expect(show.view()).toMatchObject({ shows: "playing", again: true });
+    await pass(STILL_MS - 60);
+    expect(show.view().shows).toBe("playing");
+    await pass(60);
+    expect(show.view()).toMatchObject({ shows: "nothing", again: false });
   });
 
-  it("one that never moves is held as it is, and is not offered again", async () => {
+  it("one that never moves is held as it is, and held again when it is asked for", async () => {
     const { show, seen } = room({ picture: moving(1, 0) });
     land(show);
     await pass(SETTLE_MS + STILL_MS + 40);
-    expect(seen).toEqual(["playing", "nothing", "last", "over"]);
-    expect(show.view().replays).toBe(false);
+    expect(seen).toEqual(["playing", "nothing", "over"]);
+    show.replay();
+    await pass(STILL_MS - 30);
+    expect(show.view()).toMatchObject({ shows: "playing", again: true });
+    await pass(60);
+    expect(show.view().shows).toBe("nothing");
   });
 
   it("a page that draws no frames, being hidden, still lets the finish go on", async () => {
@@ -196,8 +209,7 @@ describe("on a screen that saw the last letter land", () => {
     land(show);
     await pass(SETTLE_MS + 1200 + 1500 + 50);
     expect(show.view()).toMatchObject({ over: expect.any(Number) });
-    await pass(10);
-    expect(show.view().shows).toBe("last");
+    expect(show.view().shows).toBe("nothing");
     vi.unstubAllGlobals();
   });
 
@@ -237,40 +249,57 @@ describe("on a screen that saw the last letter land", () => {
 });
 
 describe("on a screen that opened the room afterwards", () => {
-  it("shows the last picture and plays nothing by itself; a replay plays once more, and ends there", async () => {
-    const { show, seen, ask } = room();
+  it("shows nothing by itself and reads no picture; asked for, it plays once and goes", async () => {
+    const { show, seen, ask, read } = room();
     show.begin(null, false);
     show.begin(null, false);
     await pass(5000);
     expect(ask).toHaveBeenCalledTimes(1);
-    expect(seen).toEqual(["last"]);
+    expect(read).not.toHaveBeenCalled();
+    expect(seen).toEqual([]);
+    expect(show.view()).toMatchObject({ known: true, replays: true });
     show.replay();
-    await pass(20);
+    // A second press while its pictures come is the same one.
+    show.replay();
+    await pass(40);
     expect(show.view()).toMatchObject({ shows: "playing", again: true });
-    await pass(1300);
-    expect(show.view()).toMatchObject({ shows: "last", again: false });
-  });
-
-  it("a replay that is skipped fades into the last picture", async () => {
-    const { show } = room();
-    show.begin(null, false);
-    await pass(100);
-    show.replay();
-    await pass(300);
-    show.skip();
+    await pass(1200);
     expect(show.view().shows).toBe("playing");
-    await pass(300);
-    expect(show.view()).toMatchObject({ shows: "last", again: false });
+    // Its last picture is seen before the board comes back.
+    await pass(STILL_MS);
+    expect(show.view()).toMatchObject({ shows: "nothing", again: false });
+    expect(seen).toEqual(["playing", "nothing"]);
+    expect(read).toHaveBeenCalledTimes(1);
+    show.replay();
+    await pass(40);
+    expect(show.view().shows).toBe("playing");
+    expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it("a replay steps aside with the board", async () => {
-    const { show } = room();
+  it("one that is skipped, or whose board shows something else, is gone at once", async () => {
+    for (const way of ["skip", "aside"] as const) {
+      const { show } = room();
+      show.begin(null, false);
+      await pass(100);
+      show.replay();
+      await pass(300);
+      show[way]();
+      expect(show.view()).toMatchObject({ shows: "nothing", again: false });
+      // What was to end the first does not end the next.
+      show.replay();
+      await pass(1100);
+      expect(show.view().shows).toBe("playing");
+    }
+  });
+
+  it("is no longer offered once its pictures turn out not to come", async () => {
+    const { show, seen } = room({ picture: new Uint8Array([1, 2, 3]) });
     show.begin(null, false);
     await pass(100);
     show.replay();
-    await pass(300);
-    show.aside();
-    expect(show.view()).toMatchObject({ shows: "last", again: false });
+    await pass(100);
+    expect(seen).toEqual([]);
+    expect(show.view().replays).toBe(false);
   });
 
   it("layers this page does not know are passed over", async () => {
@@ -281,6 +310,8 @@ describe("on a screen that opened the room afterwards", () => {
         }),
     });
     show.begin(null, false);
+    await pass(100);
+    show.replay();
     await pass(100);
     expect(read.mock.calls).toEqual([[HASH]]);
   });
@@ -296,13 +327,15 @@ describe("Plain grid", () => {
     expect(seen).toEqual(["over"]);
     expect(read).not.toHaveBeenCalled();
     expect(show.view().span).toBe(0);
-    // The switch is still there to turn off, and then the last picture comes.
-    expect(show.view().known).toBe(true);
+    // The switch is still there to turn off, and then it can be asked for.
+    expect(show.view()).toMatchObject({ known: true, replays: false });
     show.want({ plain: false, reduced: false });
+    expect(show.view().replays).toBe(true);
+    show.replay();
     await pass(100);
-    expect(show.view().shows).toBe("last");
+    expect(show.view().shows).toBe("playing");
     show.want({ plain: true, reduced: false });
-    expect(show.view().shows).toBe("nothing");
+    expect(show.view()).toMatchObject({ shows: "nothing", replays: false });
   });
 });
 

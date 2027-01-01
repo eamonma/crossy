@@ -30,7 +30,7 @@ export function useEnding(): EndingView {
 /** Whether the finished board has the ending on it now. `aside`: the board shows something else. */
 export function useEndingUp(aside: boolean): boolean {
   const { shows, again } = useEnding();
-  return !aside && (shows === "last" || (shows === "playing" && again));
+  return !aside && shows === "playing" && again;
 }
 
 export function EndingProvider({

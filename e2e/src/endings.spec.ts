@@ -1,7 +1,7 @@
 // What a puzzle ends with (PROTOCOL.md section 12, "Showing an ending"), with a real API, a real session
 // and a picture of our own (film.ts). Two people solve; both see the ending once, over the board they
-// solved on, and the finish waits for it. Whoever comes later sees its last picture and can replay it. It
-// can be skipped, a slow line does not hold the finish, less motion moves nothing, Plain grid shows none,
+// solved on, and the finish waits for it. Then the finished board has its own
+// colours back, and whoever comes later can ask to see the ending. It can be skipped, a slow line does not hold the finish, less motion moves nothing, Plain grid shows none,
 // and the room's TV plays it whole. Nobody asks for one, or is told of one, before the last letter.
 //
 // CROSSY_STILLS=<dir> also writes a still of each moment.
@@ -138,9 +138,20 @@ const finished = (page: Page) => page.locator("[data-testid=endgame]");
 const plays = (page: Page) =>
   expect(finished(page)).toHaveAttribute("data-ending", "");
 const skip = (page: Page) => page.getByRole("button", { name: "Skip ending" });
-/** The ending's last picture, on the board at rest. */
-const atRest = (page: Page) =>
-  page.locator(".er-board .ending[data-shown]").first();
+/** The ending, where it is on any board. */
+const ending = (page: Page) => page.locator(".ending[data-shown]");
+/** The finish is over: the board is at rest, as any solved puzzle's is. */
+const rests = async (page: Page): Promise<void> => {
+  await expect(finished(page)).toHaveAttribute("data-handover", "done");
+  await expect(page.locator(".tr-stage")).toHaveCount(0, { timeout: 60_000 });
+  await expect(ending(page)).toHaveCount(0);
+};
+const askAgain = async (page: Page): Promise<void> => {
+  await page.locator("[data-part=room-name]").click();
+  await page.getByRole("button", { name: "Replay ending" }).click();
+  await plays(page);
+  await expect(page.locator(".er-board .ending[data-shown]")).toBeVisible();
+};
 const crosstopher = (page: Page) => page.locator("[data-testid=finish-wake]");
 const still = async (page: Page, name: string): Promise<void> => {
   if (stills) await page.screenshot({ path: `${stills}/${name}.png` });
@@ -170,7 +181,7 @@ const HULL = [120, 52, 44, 255];
 
 for (const size of ["desk", "phone"] as const)
   for (const dark of [false, true])
-    test(`both people see it once and then the finish, and it is there afterwards: a ${size} by ${dark ? "night" : "day"}`, async () => {
+    test(`both people see it once and then the finish, and it can be seen again: a ${size} by ${dark ? "night" : "day"}`, async () => {
       const game = await room();
       const name = `${size}-${dark ? "night" : "day"}`;
       const ada = await sit(game, game.hostToken, { size, dark });
@@ -197,37 +208,20 @@ for (const size of ["desk", "phone"] as const)
 
       await expect(finished(ada.page)).not.toHaveAttribute("data-ending");
       await still(ada.page, `${name}-3-finish-goes-on`);
-      await expect(finished(ada.page)).toHaveAttribute("data-handover", "done");
-      // After the titles, if there are any, the board rests on the last picture.
-      await expect(atRest(ada.page)).toBeVisible({ timeout: 60_000 });
-      await expect(ada.page.locator(".tr-stage")).toHaveCount(0, {
-        timeout: 60_000,
-      });
-      expect(await colourAt(ada.page, ".er-board", 0.48, 0.62)).toEqual(HULL);
-      expect(await colourAt(ada.page, ".er-board", 0.1, 0.99)).toEqual(WATER);
-      await staysAt(
-        () => finished(ada.page).getAttribute("data-ending"),
-        null,
-        1500,
-      );
+      await rests(ada.page);
+      await staysAt(() => ending(ada.page).count(), 0, 1500);
       expect(ada.asked).toEqual([
         `/games/${game.gameId}/ending`,
         `/games/${game.gameId}/pictures/${game.hash}`,
       ]);
-      await expect(atRest(ada.page)).toBeVisible();
       await still(ada.page, `${name}-4-rests`);
       await leave(ada, bo);
 
       // Somebody who comes afterwards.
       const cy = await sit(game, await harness.joinGame(game), { size, dark });
-      const rests = cy.page.locator(".ending[data-shown]");
-      await expect(rests).toBeVisible();
-      await expect(finished(cy.page)).not.toHaveAttribute("data-ending");
-      await staysAt(
-        () => finished(cy.page).getAttribute("data-ending"),
-        null,
-        1200,
-      );
+      await rests(cy.page);
+      await staysAt(() => ending(cy.page).count(), 0, 1200);
+      expect(cy.asked).toEqual([`/games/${game.gameId}/ending`]);
       await still(cy.page, `${name}-5-came-later`);
       await cy.page.locator("[data-part=room-name]").click();
       await still(cy.page, `${name}-6-room-menu`);
@@ -236,9 +230,13 @@ for (const size of ["desk", "phone"] as const)
       // Where a press reaches it, on every size.
       await skip(cy.page).click({ trial: true });
       await pauseFor(900, "the replay, for a still");
+      expect(await colourAt(cy.page, ".er-board", 0.1, 0.99)).toEqual(WATER);
       await still(cy.page, `${name}-7-replay`);
-      await expect(finished(cy.page)).not.toHaveAttribute("data-ending");
-      await expect(rests).toBeVisible();
+      await expect(finished(cy.page)).not.toHaveAttribute("data-ending", {
+        timeout: 20_000,
+      });
+      await rests(cy.page);
+      await still(cy.page, `${name}-8-back`);
       await leave(cy);
     });
 
@@ -262,33 +260,26 @@ test("skipped in the middle, by a press and by Escape, the finish goes on at onc
     await expect(skip(ada.page)).toHaveCount(0);
     await expect(ada.page.locator("[data-playing]")).toHaveCount(0);
     await still(ada.page, `skipped-by-${how}`);
-    await expect(atRest(ada.page)).toBeVisible({ timeout: 60_000 });
+    await rests(ada.page);
     await leave(ada);
   }
 });
 
-test("the solve played back has the plain letters, and the ending comes back with the finish", async () => {
+test("asked for while the solve is played back, the board goes to its finish and the ending plays", async () => {
   const game = await room();
   const ada = await sit(game, game.hostToken);
   await almost(ada.page);
   await lastLetter(ada.page);
   await plays(ada.page);
   await ada.page.keyboard.press("Escape");
-  await expect(atRest(ada.page)).toBeVisible({ timeout: 60_000 });
-  await expect(ada.page.locator(".tr-stage")).toHaveCount(0, {
-    timeout: 60_000,
-  });
+  await rests(ada.page);
   await ada.page.keyboard.press("ArrowUp");
-  await expect(atRest(ada.page)).toHaveCount(0);
-  await pauseFor(400, "the picture is gone, for a still");
+  await pauseFor(400, "the step back, for a still");
   await still(ada.page, "scrubbed");
-  // Asked for from there, the board goes to its finish and it plays.
-  await ada.page.locator("[data-part=room-name]").click();
-  await ada.page.getByRole("button", { name: "Replay ending" }).click();
-  await plays(ada.page);
+  await askAgain(ada.page);
   await ada.page.keyboard.press("Escape");
   await expect(finished(ada.page)).not.toHaveAttribute("data-ending");
-  await expect(atRest(ada.page)).toBeVisible();
+  await rests(ada.page);
   await leave(ada);
 });
 
@@ -324,7 +315,7 @@ for (const dark of [false, true])
     await leave(ada);
   });
 
-test("a slow line does not hold the finish: the last picture comes up still, and a replay moves", async () => {
+test("a slow line does not hold the finish: and the ending can be asked for afterwards", async () => {
   const game = await room();
   const ada = await sit(game, game.hostToken, { slow: 4000 });
   await almost(ada.page);
@@ -336,18 +327,12 @@ test("a slow line does not hold the finish: the last picture comes up still, and
     timeout: 3500,
   });
   await still(ada.page, "slow-2-finish");
-  await expect(atRest(ada.page)).toBeVisible({ timeout: 60_000 });
-  await expect(ada.page.locator(".tr-stage")).toHaveCount(0, {
-    timeout: 60_000,
-  });
-  expect(await colourAt(ada.page, ".er-board", 0.48, 0.62)).toEqual(HULL);
-  await ada.page.locator("[data-part=room-name]").click();
-  await ada.page.getByRole("button", { name: "Replay ending" }).click();
-  await plays(ada.page);
+  await rests(ada.page);
+  await askAgain(ada.page);
   await leave(ada);
 });
 
-test("with less motion the last picture fades in, holds, and nothing moves", async () => {
+test("with less motion the last picture fades in, holds and goes, and nothing moves", async () => {
   const game = await room();
   const ada = await sit(game, game.hostToken, { reduced: true });
   await almost(ada.page);
@@ -357,12 +342,11 @@ test("with less motion the last picture fades in, holds, and nothing moves", asy
   await expect(skip(ada.page)).toBeVisible();
   await pauseFor(500, "the fade, for a still");
   await still(ada.page, "less-motion");
-  await expect(finished(ada.page)).toHaveAttribute("data-handover", "done");
-  await expect(atRest(ada.page)).toBeVisible({ timeout: 60_000 });
-  await ada.page.locator("[data-part=room-name]").click();
-  await expect(
-    ada.page.getByRole("button", { name: "Replay ending" }),
-  ).toHaveCount(0);
+  await rests(ada.page);
+  await askAgain(ada.page);
+  expect(await colourAt(ada.page, ".er-board", 0.48, 0.62)).toEqual(HULL);
+  await expect(finished(ada.page)).not.toHaveAttribute("data-ending");
+  await rests(ada.page);
   await leave(ada);
 });
 
@@ -390,7 +374,8 @@ test("with Plain grid there is no ending, and the switch is where it was", async
   await still(page, "plain-grid");
   await page.locator("[data-part=self]").click();
   await page.getByRole("switch", { name: "Plain grid" }).click();
-  await expect(atRest(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await askAgain(page);
   await context.close();
 });
 
@@ -441,7 +426,7 @@ test("the room's TV plays it whole, with no way out of it, and the phone in the 
   // They keep one clock, though the phone skipped, give or take a frame of each.
   expect((await onPhone) - (await onTv)).toBeGreaterThan(-150);
   await expect(tv.locator(".tr-stage")).toHaveCount(0, { timeout: 60_000 });
-  await expect(tv.locator(".tv-board .ending[data-shown]")).toBeVisible();
+  await expect(ending(tv)).toHaveCount(0);
   await still(tv, "tv-3-rests");
   await context.close();
   await leave(ada);

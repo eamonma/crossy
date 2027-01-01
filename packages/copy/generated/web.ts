@@ -9569,7 +9569,7 @@ export const solve = {
     skip: "Skip ending",
     /**
      * Replay ending
-     * Note: Row in the room's menu and in the command menu, once the puzzle is solved and only when it has an ending that moves. Plays the maker's moving picture over the board once more. Not the replay of the solve, which plays what people typed.
+     * Note: Row in the room's menu and in the command menu, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed.
      */
     replay: "Replay ending",
     /**

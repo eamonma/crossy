@@ -298,7 +298,7 @@ export function Endgame(props: EndgameProps) {
     owners: writers ?? props.owners ?? null,
     colorOf: people.colorOf,
     tonight: isTonight(props.finishedAt ?? null, new Date()),
-    // Nobody's squares are lit unasked over what the puzzle ends with.
+    // Nobody's squares are lit unasked while the puzzle's ending plays.
     live: live && shows === "nothing",
     picked: props.picked ?? null,
     onTaken: props.onTaken,
@@ -403,7 +403,7 @@ export function Endgame(props: EndgameProps) {
  * from the finish as ever. */
 function useFinishAfter(
   live: boolean,
-  /** The finish of a page that caught up with it, and so shows its ending still. */
+  /** The finish of a page that caught up with it, and so does not play its ending. */
   caughtUpAt: number | null,
   tvInRoom: boolean,
 ): { readonly waits: boolean; readonly titlesFrom: number | null } {

@@ -8,8 +8,6 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
-import { EndingRest } from "../../art/ending/EndingBoard";
-import { useEndingUp } from "../../art/ending/EndingProvider";
 import type { Puzzle } from "../../domain/types";
 import { StageBoard } from "../../endgame/StageBoard";
 import type { StageBoardApi } from "../../endgame/StageBoard";
@@ -33,7 +31,6 @@ export function FinishBoard({
   bloom,
   glaze = null,
   finish = null,
-  aside = false,
 }: {
   puzzle: Puzzle;
   letters: ReadonlyMap<number, string>;
@@ -45,12 +42,8 @@ export function FinishBoard({
   glaze?: RestGlaze | null;
   /** With titles to stage, the finish's clay in the bloom's place (endgame/titles/KilnFinish). */
   finish?: ReactNode;
-  /** The finish draws over the board, or a word is lifted out of it, so the letters show in place of what the
-   * puzzle ends with. */
-  aside?: boolean;
 }) {
   const api = useRef<StageBoardApi>(null);
-  const ended = useEndingUp(aside);
   const label = Copy.solve.grid.name({ cols: puzzle.cols, rows: puzzle.rows });
 
   useLayoutEffect(() => {
@@ -109,8 +102,7 @@ export function FinishBoard({
         interactive={false}
         label={label}
       />
-      {!ended && <GlazedRest puzzle={puzzle} glaze={glaze} />}
-      <EndingRest puzzle={puzzle} letters={letters} aside={aside} />
+      <GlazedRest puzzle={puzzle} glaze={glaze} />
       {finish}
       {finish === null && bloom !== "gone" && (
         <svg

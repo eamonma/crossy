@@ -3,8 +3,8 @@
 // so nobody's colour, cursor or word is in the picture. It comes and goes by a fade and never moves a thing.
 //
 //   EndingPlay   over the solve as it stood, while the finish waits
-//   EndingRest   over the finished board at rest: the last picture, or a replay. It steps aside for the
-//                solve played back, a word opened and a person's squares.
+//   EndingRest   over the finished board at rest, for as long as somebody asked to see it again. It steps
+//                aside for the solve played back, a word opened and a person's squares.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Puzzle } from "../../domain/types";
@@ -34,7 +34,7 @@ export function EndingPlay(board: BoardProps) {
   // Once there it stays as it is, and goes with the board it lies on.
   const [came, setCame] = useState(playing);
   if (playing && !came) setCame(true);
-  return came ? <EndingBoard {...board} shown fades still={false} /> : null;
+  return came ? <EndingBoard {...board} shown /> : null;
 }
 
 export function EndingRest({
@@ -45,36 +45,21 @@ export function EndingRest({
   aside?: boolean;
 }) {
   const show = useEndingShow();
-  const { shows } = useEnding();
   const shown = useEndingUp(aside);
-  // The finished board is drawn with it, or it comes up over a board that was there.
-  const [fades] = useState(!shown);
   const [came, setCame] = useState(shown);
   if (shown && !came) setCame(true);
   useEffect(() => {
     if (aside) show?.aside();
   }, [show, aside]);
-  return came ? (
-    <EndingBoard
-      {...board}
-      shown={shown}
-      fades={fades}
-      still={shows !== "playing"}
-    />
-  ) : null;
+  return came ? <EndingBoard {...board} shown={shown} /> : null;
 }
 
 function EndingBoard({
   puzzle,
   letters,
   shown,
-  fades,
-  still,
 }: BoardProps & {
   shown: boolean;
-  fades: boolean;
-  /** The last picture, whatever plays elsewhere. */
-  still: boolean;
 }) {
   const show = useEndingShow();
   const { pieces } = useEnding();
@@ -88,13 +73,12 @@ function EndingBoard({
   const art = useBoardArt();
   if (show === null) return null;
   const pictures = (of: readonly EndingPiece[]) => (
-    <Pictures show={show} pieces={of} still={still} cols={cols} rows={rows} />
+    <Pictures show={show} pieces={of} cols={cols} rows={rows} />
   );
   return (
     <div
       className="ending ph-no-capture"
       data-shown={shown || undefined}
-      data-fades={fades || undefined}
       aria-hidden
     >
       {under.length > 0 && (
@@ -109,7 +93,7 @@ function EndingBoard({
             />
           </svg>
           {pictures(under)}
-          <Veil show={show} puzzle={puzzle} under={under} still={still} />
+          <Veil show={show} puzzle={puzzle} under={under} />
         </>
       )}
       <CrosswordGrid
@@ -194,13 +178,11 @@ function roomRound(
 function Pictures({
   show,
   pieces,
-  still,
   cols,
   rows,
 }: {
   show: EndingShow;
   pieces: readonly EndingPiece[];
-  still: boolean;
   cols: number;
   rows: number;
 }) {
@@ -243,7 +225,7 @@ function Pictures({
               key={i}
               show={show}
               piece={piece}
-              still={still}
+
               cols={cols}
               rows={rows}
             />
@@ -257,13 +239,11 @@ function Pictures({
 function Picture({
   show,
   piece,
-  still,
   cols,
   rows,
 }: {
   show: EndingShow;
   piece: EndingPiece;
-  still: boolean;
   cols: number;
   rows: number;
 }) {
@@ -282,7 +262,7 @@ function Picture({
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
       paint.imageSmoothingQuality = "high";
-      piece.draw(paint, w, h, still);
+      piece.draw(paint, w, h);
     };
     draw();
     const watch = new ResizeObserver(draw);
@@ -292,7 +272,7 @@ function Picture({
       watch.disconnect();
       off();
     };
-  }, [show, piece, still, shows]);
+  }, [show, piece, shows]);
   const { x, y, w, h } = piece.frame;
   const style: CSSProperties = {
     left: `${(x / cols) * 100}%`,
@@ -312,12 +292,10 @@ function Veil({
   show,
   puzzle,
   under,
-  still,
 }: {
   show: EndingShow;
   puzzle: Puzzle;
   under: readonly EndingPiece[];
-  still: boolean;
 }) {
   const ref = useRef<SVGPathElement>(null);
   const [veil, setVeil] = useState(FULL_VEIL);
@@ -334,7 +312,7 @@ function Veil({
       const all: Drawn[] = [
         ...(art ?? NO_ART),
         ...layers.current.flatMap((piece) => {
-          const image = piece.standing(still);
+          const image = piece.standing();
           return image === null ? [] : [{ image, frame: piece.frame }];
         }),
       ];
@@ -342,16 +320,14 @@ function Veil({
       setVeil(least);
     };
     const frame = requestAnimationFrame(read);
-    const off = still
-      ? NOOP
-      : show.onFrame(() => {
-          if (performance.now() - last >= MEASURE_MS) read();
-        });
+    const off = show.onFrame(() => {
+      if (performance.now() - last >= MEASURE_MS) read();
+    });
     return () => {
       cancelAnimationFrame(frame);
       off();
     };
-  }, [show, puzzle, art, still, shows, theme, palette]);
+  }, [show, puzzle, art, shows, theme, palette]);
   const open = useMemo(
     () =>
       new Set(

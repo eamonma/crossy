@@ -696,7 +696,6 @@ export function PartyTv({
                   colorOf={colorOf}
                   bloom={bloom}
                   glaze={restGlaze}
-                  aside={show !== null || clay || bloom !== "gone"}
                   finish={
                     clay ? (
                       <KilnFinish

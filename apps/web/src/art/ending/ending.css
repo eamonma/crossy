@@ -15,8 +15,6 @@
   opacity: 1;
   visibility: visible;
   transition: opacity 320ms ease-in-out;
-}
-.ending[data-shown][data-fades] {
   animation: ending-in 320ms ease-in-out;
 }
 @keyframes ending-in {

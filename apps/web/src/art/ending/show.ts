@@ -3,11 +3,13 @@
 //
 //   saw the last letter   the finish waits. The letters settle, the ending plays once, and the finish goes on.
 //                         No ending, and it goes on at once. Pictures that are not here LATE_MS after the
-//                         letter are not waited for: the finish goes on and the last picture comes up still.
-//   opened afterwards     the last picture, still.
-//   replay                once more from its first frame, over the board at rest.
+//                         letter are not waited for, and the finish goes on without them.
+//   opened afterwards     nothing by itself, and no picture is fetched.
+//   replay                once more from its first frame, over the board at rest, which then comes back.
 //
-// Less motion: the last picture alone, held a moment before the finish. Pictures left out: nothing is shown,
+// The finished board at rest has everybody's colours, so an ending never stays on it.
+//
+// Less motion: the last picture alone, held a moment. Pictures left out: nothing is shown,
 // but in a room with a TV the page still learns how long the TV will take, so it says no title before it.
 // A picture is played by the page's own clock (film.ts, strip.ts). It draws nothing itself: EndingBoard does.
 import { PICTURE_HASH } from "@crossy/protocol";
@@ -28,10 +30,8 @@ const CUT_FADE_MS = 600;
 const CUT_AHEAD_MS = 4000;
 /** The last frame is seen before the finish comes over it. */
 export const TAIL_MS = 600;
-/** How long an ending that does not move is held before the finish. */
+/** How long an ending that does not move is held, and the last frame of one asked for again. */
 export const STILL_MS = 2000;
-/** A replay that is skipped fades into its last frame. */
-const SKIP_FADE_MS = 250;
 /** A hidden page draws no frames. Past this the finish waits for none. */
 const OVERDUE_MS = 1500;
 
@@ -125,22 +125,17 @@ export class EndingPiece {
   }
 
   /** The picture as it stands, for whoever measures it. */
-  standing(still: boolean): HTMLCanvasElement | null {
-    return still || this.mix > 0.5 || this.strip === null
+  standing(): HTMLCanvasElement | null {
+    return this.mix > 0.5 || this.strip === null
       ? this.last
       : this.strip.canvas;
   }
 
-  draw(
-    paint: CanvasRenderingContext2D,
-    w: number,
-    h: number,
-    still: boolean,
-  ): void {
+  draw(paint: CanvasRenderingContext2D, w: number, h: number): void {
     paint.globalCompositeOperation = "source-over";
     paint.clearRect(0, 0, w, h);
     const [from, to] = [this.strip?.canvas ?? null, this.last];
-    const mix = still || from === null ? 1 : to === null ? 0 : this.mix;
+    const mix = from === null ? 1 : to === null ? 0 : this.mix;
     // Adding one to the other as they trade places, so clear parts stay clear all the way.
     paint.globalCompositeOperation = "lighter";
     for (const [one, much] of [
@@ -160,8 +155,7 @@ export class EndingPiece {
 }
 
 export interface EndingView {
-  /** The ending as it plays, its last picture, or none of it. */
-  readonly shows: "nothing" | "playing" | "last";
+  readonly shows: "nothing" | "playing";
   /** It plays because somebody asked for it again. */
   readonly again: boolean;
   /** When the finish went on (Date.now), or null while it waits. A screen that saw no last letter has
@@ -172,8 +166,9 @@ export interface EndingView {
   readonly span: number | null;
   /** The puzzle has an ending, whether or not this person has pictures drawn. */
   readonly known: boolean;
-  /** What there is to draw, the first lowest. */
+  /** What there is to draw, the first lowest. None until it has been fetched. */
   readonly pieces: readonly EndingPiece[];
+  /** It can be asked for again. */
   readonly replays: boolean;
 }
 
@@ -247,11 +242,14 @@ export class EndingShow {
   private landedAt: number | null = null;
   private withTv = false;
   private layers: readonly Layer[] = [];
-  private loading: Promise<void> | null = null;
+  private opening: Promise<void> | null = null;
+  private opened = false;
+  /** It was asked for again and its pictures are on their way. */
+  private asked = false;
+  /** Counts what has been shown, so that what was to end one does not end the next. */
+  private turn = 0;
   private startedAt = 0;
   private raf = 0;
-  /** A replay has been skipped, and fades into its last picture. */
-  private leaving = false;
   private gone = false;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -296,8 +294,8 @@ export class EndingShow {
       if (this.gone) return;
       this.layers = layers;
       if (layers.length === 0) return this.none();
-      this.set({ known: true });
-      await this.load();
+      this.set({ known: true, replays: !this.wants.plain });
+      if (landedAt !== null) await this.load();
     });
   }
 
@@ -309,40 +307,29 @@ export class EndingShow {
       this.set({ shows: "nothing", again: false });
       this.release();
     } else if (wants.reduced && this.now.shows === "playing") this.skip();
-    this.set({ replays: this.replayable() });
-    if (!wants.plain && before.plain && this.layers.length > 0)
-      void this.load();
+    this.set({ replays: this.offered });
   }
 
   /** To the finish, or out of a replay. */
   skip(): void {
-    if (this.now.shows !== "playing") return;
-    if (this.now.again) {
-      const at = Date.now();
-      this.now.pieces.forEach((piece) => piece.endBy(at, SKIP_FADE_MS));
-      this.leaving = true;
-      return;
-    }
-    this.stop();
-    this.set({ shows: "nothing" });
-    this.release();
-    void this.rest();
+    if (this.now.shows === "playing") this.finishPlay();
   }
 
   replay(): void {
-    if (!this.now.replays || this.now.shows === "playing") return;
-    void Promise.all(this.now.pieces.map((piece) => piece.rewind())).then(
-      () => {
+    if (!this.now.replays || this.now.shows === "playing" || this.asked) return;
+    this.asked = true;
+    void this.open()
+      .then(() => this.ready())
+      .then(() => {
+        this.asked = false;
+        this.set({ replays: this.offered });
         if (!this.gone && this.now.replays) this.play(true);
-      },
-    );
+      });
   }
 
   /** The board has gone from its finish, so a replay over it is over. */
   aside(): void {
-    if (!this.now.again) return;
-    this.stop();
-    this.set({ shows: "last", again: false });
+    if (this.now.again) this.finishPlay();
   }
 
   dispose(): void {
@@ -386,13 +373,12 @@ export class EndingShow {
     // As if it had never waited: everything that counts from the last letter still does.
     if (this.landedAt !== null) this.release(this.landedAt);
   }
-  private replayable(): boolean {
-    const { pieces } = this.now;
-    return (
-      !this.wants.plain &&
-      !this.wants.reduced &&
-      pieces.some((piece) => piece.moves)
-    );
+  private get offered(): boolean {
+    const { known, pieces } = this.now;
+    return known && !this.wants.plain && !(this.opened && pieces.length === 0);
+  }
+  private get moves(): boolean {
+    return !this.wants.reduced && this.now.pieces.some((piece) => piece.moves);
   }
 
   private async ask(): Promise<readonly Layer[]> {
@@ -410,29 +396,39 @@ export class EndingShow {
     return [];
   }
 
-  private load(): Promise<void> {
+  /** What the finish of a screen that saw the last letter waits for. */
+  private async load(): Promise<void> {
     if (this.wants.plain) {
       this.release();
       if (this.landedAt === null || !this.withTv) {
         // Nobody here has to know how long it is.
         this.set({ span: 0 });
-        return Promise.resolve();
+        return;
       }
     }
-    this.loading ??= Promise.all(
-      this.layers.map((layer) => this.open(layer)),
+    await this.open();
+    await this.come();
+  }
+  /** Its pictures, fetched once. */
+  private open(): Promise<void> {
+    this.opening ??= Promise.all(
+      this.layers.map((layer) => this.openOne(layer)),
     ).then((opened) => {
+      this.opened = true;
       const pieces = opened.filter((piece) => piece !== null);
-      if (pieces.length === 0) return this.none();
+      if (pieces.length === 0) {
+        this.set({ replays: false });
+        return this.none();
+      }
       const length = Math.max(...pieces.map((piece) => piece.length));
       this.set({
         pieces,
         span: LATE_MS + (length > 0 ? length + TAIL_MS : STILL_MS),
       });
     });
-    return this.loading.then(() => this.come());
+    return this.opening;
   }
-  private async open(layer: Layer): Promise<EndingPiece | null> {
+  private async openOne(layer: Layer): Promise<EndingPiece | null> {
     try {
       const answer = await inTime(this.source.read(layer.picture));
       if (!answer.ok) return null;
@@ -441,86 +437,77 @@ export class EndingShow {
       if (film === null) return null;
       const { frame, alt, over } = layer;
       const piece = new EndingPiece(frame, alt, over, film, this.unpacking);
-      await piece.rewind();
       return piece;
     } catch {
       return null;
     }
   }
 
+  /** The first thing that is to be seen of each can be drawn. */
+  private async ready(): Promise<void> {
+    await Promise.all(
+      this.now.pieces.map((piece) =>
+        this.moves ? piece.rewind() : piece.hold(),
+      ),
+    );
+  }
+
   /** The pictures are here. */
   private async come(): Promise<void> {
-    const { pieces, over } = this.now;
-    if (this.gone || this.wants.plain || pieces.length === 0) return;
-    this.set({ replays: this.replayable() });
-    if (this.landedAt === null || over !== null) return this.rest();
-    const still = !this.replayable();
-    if (still) await Promise.all(pieces.map((piece) => piece.hold()));
-    const early = this.landedAt + SETTLE_MS - Date.now();
+    const waits = (): boolean =>
+      !this.gone && !this.wants.plain && this.holds && !this.asked;
+    if (!waits() || this.now.pieces.length === 0) return;
+    await this.ready();
+    const early = this.landedAt! + SETTLE_MS - Date.now();
     if (early > 0) await wait(early);
-    if (this.gone || this.now.over !== null) return this.rest();
-    if (still) {
-      this.set({
-        shows: "playing",
-        span: Date.now() - this.landedAt + STILL_MS,
-      });
-      this.later(STILL_MS, () => this.finishPlay());
-    } else this.play(false);
+    if (waits()) this.play(false);
   }
 
   private play(again: boolean): void {
-    this.leaving = false;
+    this.stop();
     this.startedAt = Date.now();
-    const length = Math.max(...this.now.pieces.map((piece) => piece.length));
-    if (!again)
-      this.later(length + OVERDUE_MS, () => {
-        if (this.now.shows === "playing") this.finishPlay();
-      });
+    const { moves } = this;
+    const length = moves
+      ? Math.max(...this.now.pieces.map((piece) => piece.length))
+      : 0;
+    const tail = moves && !again ? TAIL_MS : STILL_MS;
     this.set({
       shows: "playing",
       again,
-      ...(!again && {
-        span: this.startedAt - this.landedAt! + length + TAIL_MS,
-      }),
+      ...(!again && { span: this.startedAt - this.landedAt! + length + tail }),
     });
+    if (!moves) {
+      this.endIn(tail);
+      return;
+    }
+    if (!again) this.endIn(length + OVERDUE_MS);
     const tick = (): void => {
       const now = Date.now();
       const { pieces } = this.now;
-      const changed = pieces.filter((piece) => {
-        if (this.leaving) piece.endBy(now, SKIP_FADE_MS);
-        return piece.tick(now - this.startedAt, now);
-      });
+      const changed = pieces.filter((piece) =>
+        piece.tick(now - this.startedAt, now),
+      );
       if (changed.length > 0) this.drawers.forEach((drawer) => drawer());
-      const played = this.leaving || now - this.startedAt >= length;
-      if (!played || !pieces.every((piece) => piece.done))
+      if (now - this.startedAt < length || !pieces.every((piece) => piece.done))
         this.raf = requestAnimationFrame(tick);
-      else if (again) this.finishPlay();
-      else this.later(TAIL_MS, () => this.finishPlay());
+      else this.endIn(tail);
     };
     tick();
   }
+  private endIn(ms: number): void {
+    const { turn } = this;
+    this.later(ms, () => {
+      if (this.turn === turn) this.finishPlay();
+    });
+  }
   private stop(): void {
+    this.turn += 1;
     cancelAnimationFrame(this.raf);
-    this.leaving = false;
   }
   private finishPlay(): void {
     if (this.now.shows !== "playing") return;
     this.stop();
     this.set({ shows: "nothing", again: false });
-    void this.rest();
     this.release();
-  }
-
-  /** The last picture, still, where the finished board rests. */
-  private async rest(): Promise<void> {
-    const { pieces } = this.now;
-    const show = (): void => {
-      if (!this.gone && !this.wants.plain && this.now.shows === "nothing")
-        this.set({ shows: "last" });
-    };
-    if (pieces.length > 0 && pieces.every((piece) => piece.hasLast))
-      return show();
-    await Promise.all(pieces.map((piece) => piece.whenLast()));
-    show();
   }
 }

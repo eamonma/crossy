@@ -466,7 +466,7 @@ function RestBoard({
 }: {
   puzzle: Puzzle;
   letters: ReadonlyMap<number, string>;
-  /** The letters are on their way, or the finish draws over them. What the puzzle ends with comes after. */
+  /** The letters are on their way, or the finish draws over them: no time for the ending again. */
   waiting: boolean;
 }) {
   const board = useRef<StageBoardApi>(null);
@@ -492,8 +492,7 @@ function RestBoard({
   );
 }
 
-/** What the puzzle ends with, over the finished board of a person without the keystrokes, but for while
- * one person's squares are lit. */
+/** The ending asked for again, over the finished board of a person without the keystrokes. */
 function PlainEnding({
   puzzle,
   letters,

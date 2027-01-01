@@ -116,7 +116,7 @@ const press = (key: string) =>
   });
 
 describe("an ending on the board", () => {
-  it("plays over the solve, says its words once, and rests on the finished board", async () => {
+  it("plays over the solve, says its words once, and is not on the finished board until asked for", async () => {
     await draw();
     act(() => show.begin(Date.now(), false));
     expect(on("solve")).toBeNull();
@@ -142,7 +142,7 @@ describe("an ending on the board", () => {
     expect(show.view().over).not.toBeNull();
     await pass(30);
     expect(skip()).toBeUndefined();
-    expect(on("rest")).not.toBeNull();
+    expect(on("rest")).toBeNull();
     press("Q");
     expect(keys).toEqual(["Q"]);
 
@@ -150,29 +150,31 @@ describe("an ending on the board", () => {
     await pass(50);
     expect(on("rest")).not.toBeNull();
     act(() => skip()!.click());
-    await pass(400);
     expect(skip()).toBeUndefined();
+    expect(on("rest")).toBeNull();
     expect(words()).toBe("A heron lands");
   });
 
-  it("steps aside when the board shows something else, a replay too", async () => {
+  it("asked for again, it steps aside for good when the board shows something else", async () => {
     await draw();
     act(() => show.begin(null, false));
     await pass(50);
-    expect(on("rest")).not.toBeNull();
+    expect(host.querySelector(".ending")).toBeNull();
     act(() => show.replay());
     await pass(50);
-    expect(show.view().again).toBe(true);
+    expect(on("rest")).not.toBeNull();
     await draw([LAYER], true);
     expect(on("rest")).toBeNull();
     expect(show.view().again).toBe(false);
     await draw([LAYER], false);
-    expect(on("rest")).not.toBeNull();
+    expect(on("rest")).toBeNull();
   });
 
   it("lies under the letters or over them, as its maker said", async () => {
     await draw([LAYER, { ...LAYER, over: undefined, alt: null }]);
     act(() => show.begin(null, false));
+    await pass(50);
+    act(() => show.replay());
     await pass(50);
     const order = [
       ...on("rest")!.querySelectorAll("canvas, .ending-veil, .board"),
@@ -196,6 +198,7 @@ describe("an ending on the board", () => {
     expect(host.querySelector(".ending")).toBeNull();
     expect(words()).toBe("");
     await act(async () => setPlainGrid(false));
+    act(() => show.replay());
     await pass(50);
     expect(on("rest")).not.toBeNull();
   });
