@@ -135,6 +135,14 @@ public enum HardwareKeyAction: Equatable, Sendable {
     case closeClueList
     /// Consumed with no effect: Space and Insert inside an open entry (R11).
     case hold
+
+    /// A letter or a digit for the board.
+    var isLetter: Bool {
+        switch self {
+        case .deck(.letter), .invertedLetter: true
+        default: false
+        }
+    }
 }
 
 public enum HardwareKeyMap {

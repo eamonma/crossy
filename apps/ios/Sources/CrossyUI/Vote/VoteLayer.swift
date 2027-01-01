@@ -118,7 +118,8 @@ struct VoteLayer: View {
     }
 
     private var wantsKeys: Bool {
-        keys.wantsKeys(isBusy: isBusy, isRested: turn.isRested, hasVoiceOver: hasVoiceOver)
+        // With no letters to turn into two keys, the small pair is the way to answer.
+        layout.hasLetters && keys.wantsKeys(isBusy: isBusy, isRested: turn.isRested, hasVoiceOver: hasVoiceOver)
     }
 
     private var showsPair: Bool { keys.isOpen && !wantsKeys }

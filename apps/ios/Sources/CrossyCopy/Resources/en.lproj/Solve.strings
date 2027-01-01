@@ -60,6 +60,12 @@
 /* Spoken label of the key that clears the square and steps back. It shows a backspace arrow. */
 "solve.keys.delete" = "Delete";
 
+/* Spoken label of the button in the room's bar that puts the on-screen keys under the board, on a tablet or a laptop with a touchscreen. On an iPad it is beside the keys. The keys are hidden. */
+"solve.keys.show" = "Show keys";
+
+/* The same button while the on-screen keys are there. It puts them away. */
+"solve.keys.hide" = "Hide keys";
+
 /* Spoken name of the key between the clue arrows, which switches between Across and Down. Its value is the current direction. Voice Control answers to it. */
 "solve.directionKey.name" = "Direction";
 
