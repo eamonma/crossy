@@ -48,6 +48,7 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
 - **`CrossyBoards`**: a dressed puzzle's boards: what of them can be read, where everything is at a given millisecond
   and what a drawing paints, green on `vectors/boards`. It is told the time and draws nothing.
 - **`CrossyStage`**: the same for a show a board puts on once it is solved, green on `vectors/stage`.
+- **`CrossyShowSound`**: what such a show sounds like, held to the website's own numbers.
 
 `VectorRunnerTests` runs the conformance vectors; the other seven suites
 (`CrossyProtocolTests` through `CrossyUITests`) pin their own targets.
