@@ -76,7 +76,7 @@ struct KeysTurning: View {
                 defer { x += width + DeckLayout.keySpacing }
                 var letter: String?
                 if case .letter(let one) = key { letter = String(one) }
-                return (CGRect(x: x, y: y, width: width, height: layout.verbRow.height), letter)
+                return (CGRect(x: x, y: y, width: width, height: layout.metrics.keyHeight), letter)
             }
         }
         let bar = layout.directionBar

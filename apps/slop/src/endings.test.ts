@@ -501,7 +501,9 @@ describe("an ending that comes to less, or to nothing", () => {
     makers.length = 0;
     await db.age(askId, LEASE);
     expect(await endings().claim()).toBeNull();
-    expect(await endings().finishOld()).toEqual([askId]);
+    // The maker may have seen that the account is gone, and given it up, before it was stopped.
+    await endings().finishOld();
+    expect((await db.ending(puzzleId))?.finished_at).not.toBeNull();
     expect(await endings().tidy()).toBe(1);
     expect(await db.ending(puzzleId)).toMatchObject({ show: null, work: null });
   });

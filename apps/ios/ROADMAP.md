@@ -329,4 +329,5 @@ gate it lands as one here.
 - App Store submission pass: screenshots lead Observatory (ID-3), review notes,
   privacy labels.
 - Deep grid VoiceOver; display-name editing (needs an API surface); self-leave
-  (an API conversation, not an iOS workaround); iPad.
+  (an API conversation, not an iOS workaround); an iPad's own width for the screens
+  round the room.

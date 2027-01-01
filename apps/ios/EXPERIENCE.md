@@ -30,8 +30,11 @@ DESIGN.md D06): the full glass chrome needs iOS 26; 18 through 25 gets the same
 layout on a simple blur material (apps/ios/DESIGN.md section 4). Nothing here races
 a deadline.
 
-**Non-goals for this app's v1**, recorded so nobody quietly builds them: iPad-optimized
-layout, offline solving, widgets beyond the Live Activity, puzzle construction or
+The app runs on an iPad too, since 2027-01-01: the room has layouts of its own there
+(`design/solve/UX.md`, "A wide window"), and every other screen is the phone's, as wide as
+the window.
+
+**Non-goals for this app's v1**, recorded so nobody quietly builds them: offline solving, widgets beyond the Live Activity, puzzle construction or
 discovery, analytics UI (root DESIGN.md section 1 non-goals apply wholesale). Android
 ships as its own app (`apps/android/PARITY.md`), out of this document's scope.
 

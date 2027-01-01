@@ -17,32 +17,41 @@ struct EndgameTail: Equatable {
     /// How far the page is drawn up at rest, and at its end.
     let home: CGFloat
     let most: CGFloat
+    /// How little it may be drawn up where a finger leaves it: home, or on a tall page not at all.
+    let least: CGFloat
 
     /// Nothing under Finished board: it stands on the line, as every other row does.
-    static let none = EndgameTail(home: 0, most: 0)
+    static let none = EndgameTail(home: 0, most: 0, least: 0)
 
     /// The space between what everyone was like and the next puzzle. The first of them begins at the foot of
     /// Finished board's row, whose own air is the notch between the two.
     static let gap: CGFloat = 24
 
-    private init(home: CGFloat, most: CGFloat) {
+    private init(home: CGFloat, most: CGFloat, least: CGFloat) {
         self.home = home
         self.most = most
+        self.least = least
     }
 
     /// `line` is where a row at rest is read, `clear` what the running line holds at the top of the page,
     /// `row` a row's height, `hang` and `end` where Finished board meets the line and how tall it is,
     /// `tail` the height of what follows it, and `floor` the lowest the end of the page may rest.
+    /// `isTall`: a page beside the board, whose line is far down it. Finished board goes up no further than what
+    /// follows needs, and a finger may leave the page anywhere on the way.
     init(
-        line: CGFloat, clear: CGFloat, row: CGFloat, hang: CGFloat, end: CGFloat, tail: CGFloat, floor: CGFloat
+        line: CGFloat, clear: CGFloat, row: CGFloat, hang: CGFloat, end: CGFloat, tail: CGFloat, floor: CGFloat,
+        isTall: Bool = false
     ) {
         guard tail > 0 else {
             self = .none
             return
         }
         // Never lower than the line: a short page keeps what it can of the row before.
-        home = max(0, line - (clear + row + hang))
-        most = max(home, line - hang + end + tail - floor)
+        let top = max(0, line - (clear + row + hang))
+        let needed = line - hang + end + tail - floor
+        home = isTall ? max(0, min(top, needed)) : top
+        most = max(home, needed)
+        least = isTall ? 0 : home
     }
 
     // MARK: - What a press or a screen reader brings into sight
@@ -62,18 +71,20 @@ struct EndgameTail: Equatable {
     ) -> CGFloat {
         let held = past + head - was
         let under = top - held + foot - floor
-        return min(most, max(home, held + max(0, min(under, top - held + head - clear))))
+        return min(most, max(least, held + max(0, min(under, top - held + head - clear))))
     }
 
     /// Where the page goes from `past` for a screen reader that has come to what stands from `head` to `foot`:
     /// up until that is over `floor`, or back down until it is under `clear`.
     func brings(head: CGFloat, foot: CGFloat, floor: CGFloat, clear: CGFloat, from past: CGFloat) -> CGFloat {
-        head < clear ? max(home, past + head - clear) : shows(foot: foot, floor: floor, from: past)
+        head < clear ? max(least, past + head - clear) : shows(foot: foot, floor: floor, from: past)
     }
 
     /// Where a page standing at `past` stands once its measures change from `was`.
     func keeps(_ past: CGFloat, was: EndgameTail) -> CGFloat {
-        past <= was.home + 0.5 ? home : min(most, max(home, past))
+        // On a tall page a finger may have left it short of home.
+        let isShort = was.least < was.home && past < was.home - 0.5
+        return past <= was.home + 0.5 && !isShort ? home : min(most, max(least, past))
     }
 }
 

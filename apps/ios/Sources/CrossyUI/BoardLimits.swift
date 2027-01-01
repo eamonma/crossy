@@ -102,7 +102,7 @@ struct BoardLimits: Equatable {
         guard !isPlain else {
             return camera.clamped(viewport: viewport, rows: rows, cols: cols, occlusion: occlusion)
         }
-        let scale = min(max(camera.scale, minScale), GridCamera.maxScale)
+        let scale = min(max(camera.scale, minScale), occlusion.maxScale)
         let grid = GridCamera.boardSize(rows: rows, cols: cols)
         return GridCamera(
             scale: scale,
@@ -135,7 +135,7 @@ struct BoardLimits: Equatable {
         guard magnification > 0, base.scale > 0 else { return base }
         // The scale is settled first, as GridCamera's own pinch settles it, so that the point under the fingers
         // stays there at the scale that is drawn.
-        let scale = min(max(base.scale * magnification, minScale), GridCamera.maxScale)
+        let scale = min(max(base.scale * magnification, minScale), occlusion.maxScale)
         let ratio = scale / base.scale
         return clamped(
             GridCamera(

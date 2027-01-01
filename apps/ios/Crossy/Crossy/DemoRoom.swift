@@ -53,7 +53,8 @@
 //    (Bee's periodic reactions run in every demo room.)
 //    Home Row fixtures (design/solve/UX.md, 17.1; synthetic fills and clues, offline):
 //    -demoBoard 15          open a synthetic 15x15 instead of the 5x5 mini
-//    -demoBoard 21          open a synthetic 21x21
+//    -demoBoard 21          open a synthetic 21x21, or 25 for a 25x25
+//    -demoWindow 605x834    the room in a window of that size, or of several in turn, apart by commas
 //    -demoClue one          land on the one-word clue (1-Across on 15/21)
 //    -demoClue two          land on the two-line clue
 //    -demoClue long         land on the 150-character clue (the mini maps these
@@ -1322,7 +1323,7 @@ extension DemoFixture {
     static func requestedBoardSize(_ arguments: [String]) -> Int? {
         guard let index = arguments.firstIndex(of: "-demoBoard"),
             arguments.indices.contains(index + 1),
-            let size = Int(arguments[index + 1]), [15, 21].contains(size)
+            let size = Int(arguments[index + 1]), [15, 21, 25].contains(size)
         else { return nil }
         return size
     }
@@ -1469,7 +1470,7 @@ extension DemoFixture {
     /// line on 15, the 4/8/12/16 lines on 21), plus short notches off two edges and,
     /// on 21, the centre. Every notch has its 180-degree twin.
     private static func syntheticBlocks(size: Int) -> Set<Int> {
-        let lattice: [Int] = size == 21 ? [4, 8, 12, 16] : [3, 7, 11]
+        let lattice: [Int] = size == 25 ? [4, 9, 15, 20] : size == 21 ? [4, 8, 12, 16] : [3, 7, 11]
         var points: [(Int, Int)] = []
         for row in lattice {
             for col in lattice { points.append((row, col)) }

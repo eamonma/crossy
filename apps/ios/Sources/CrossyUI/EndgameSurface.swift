@@ -516,7 +516,11 @@ public struct EndgameSurface: View {
         .modifier(OneLight(
             lit: light?.userId, around: around?.model, press: $press,
             pressed: { lit(personalitiesRoom) }))
-        .onAppear { rebuild() }
+        .onAppear {
+            // Beside the board there is room for what everyone was like from the start.
+            if page.isBeside(viewport) { press.isOpen = true }
+            rebuild()
+        }
         .onChange(of: build) { _, _ in rebuild() }
         .onChange(of: standing, initial: true) { _, standing in arrive(standing) }
         .onChange(of: party?.me) { _, _ in refollow() }

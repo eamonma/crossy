@@ -5207,6 +5207,26 @@ public enum Copy {
             public static var colorsFooter: String { CopyTable.string("settings.appearance.colorsFooter", "Settings") }
         }
 
+        public enum sound {
+            public enum finish {
+                /// Play a sound when a puzzle is finished
+                /// Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
+                public static var title: String { CopyTable.string("settings.sound.finish.title", "Settings") }
+
+                /// A short piano piece, its notes read from the puzzle's black squares. With a TV in the room, only the TV plays.
+                /// Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
+                public static var on: String { CopyTable.string("settings.sound.finish.on", "Settings") }
+
+                /// Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle's black squares.
+                /// Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
+                public static var off: String { CopyTable.string("settings.sound.finish.off", "Settings") }
+            }
+
+            /// Applies to this device. Nothing plays while the device is on silent.
+            /// Note: Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android.
+            public static var deviceFooter: String { CopyTable.string("settings.sound.deviceFooter", "Settings") }
+        }
+
         public enum account {
             /// Account
             /// Note: Title of the Account page and of its row and section in Settings.
@@ -5977,6 +5997,20 @@ public enum Copy {
             /// Clues
             /// Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
             public static var title: String { CopyTable.string("solve.clueList.title", "Solve") }
+        }
+
+        public enum wideLayout {
+            /// Layout
+            /// Note: Spoken label of the menu in the room's bar on an iPad. It chooses how the board and the clues are arranged in a wide window, and its value is the name of the one there is.
+            public static var title: String { CopyTable.string("solve.wideLayout.title", "Solve") }
+
+            /// Both lists
+            /// Note: A layout in that menu, beside a small picture of it. Every clue stands beside the board, Across and Down, in two lists.
+            public static var lists: String { CopyTable.string("solve.wideLayout.lists", "Solve") }
+
+            /// Both ways
+            /// Note: A layout in that menu, beside a small picture of it. The board is as large as it can be, with the two clues through your square beside it, the one across and the one down.
+            public static var ways: String { CopyTable.string("solve.wideLayout.ways", "Solve") }
         }
 
         public enum speech {

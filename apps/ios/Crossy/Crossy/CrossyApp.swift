@@ -44,6 +44,9 @@ struct CrossyApp: App {
     /// carries it down to ArrivalRootView, the PendingInvite precedent).
     @State private var pendingMagicLink = PendingMagicLink()
 
+    /// How a room in a wide window is laid out, on this iPad.
+    @State private var wideRoom = WideChoice()
+
     /// The analytics port, built once from the committed config (Analytics/). The
     /// noop when the token slot is empty or the composition is a rig (previews,
     /// labs, demo room, fixture, harness), so the capture below is safe to fire
@@ -52,6 +55,7 @@ struct CrossyApp: App {
 
     init() {
         analytics = makeAnalytics(config: ArrivalConfig.load())
+        HardwareKeyboards.startLooking()
         // Once per cold launch: the App is instantiated exactly once per process,
         // so this never repeats on a foreground resume.
         analytics.capture("app_opened")
@@ -71,6 +75,7 @@ struct CrossyApp: App {
                 // `-appearance dark`, `-themeDay pink`, `-themeNight oled` and `-themesUnlocked YES`
                 // on the launch line set them for a run.
                 .deviceTheme()
+                .wideRoom(wideRoom)
                 .modifier(DeviceAppearance())
                 .environment(pendingInvite)
                 .environment(pendingPlay)

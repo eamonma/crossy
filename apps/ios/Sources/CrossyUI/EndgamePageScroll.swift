@@ -44,13 +44,13 @@ struct EndgamePageTrack: Equatable {
         let row: Int
     }
 
-    /// Where a page on its way to `offset` comes to rest: on the nearest row, at home on the last one, and
-    /// after that wherever it was going.
+    /// Where a page on its way to `offset` comes to rest: on the nearest row, at home on the last one (on a
+    /// tall page, on that row), and after that wherever it was going.
     func rest(near offset: CGFloat) -> Rest {
         let end = max(0, centres.count - 1)
         let row = offset >= last ? end : EndgamePace.rowNearest(centres, first + Double(offset))
         guard row == end else { return Rest(offset: CGFloat(centres[row] - first), row: row) }
-        return Rest(offset: min(length, max(last + tail.home, offset)), row: end)
+        return Rest(offset: min(length, max(last + tail.least, offset)), row: end)
     }
 }
 

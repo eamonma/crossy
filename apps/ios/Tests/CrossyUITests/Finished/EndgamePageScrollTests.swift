@@ -48,6 +48,23 @@ final class EndgamePageTrackTests: XCTestCase {
         XCTAssertEqual(track.rest(near: 9000), .init(offset: track.length, row: 4))
     }
 
+    /// A page beside the board is tall, and its line is far down it (design/solve/UX.md, "A wide window"). Drawn up to
+    /// its top, Finished board was a long way from the log: a slow drag of 220 points, on an iPad on its side, sprang
+    /// back.
+    func test_aFingerLeavesTheEndOfATallPageAsItLeavesAPhones() {
+        let centres = [22, 66, 110, 180, 260] as [Double]
+        for length in [200, 320, 700, 1400] as [CGFloat] {
+            let tail = EndgameTail(
+                line: 345, clear: 0, row: 44, hang: 27, end: 53, tail: length, floor: 690, isTall: true)
+            let track = EndgamePageTrack(centres: centres, tail: tail)
+            let home = last + tail.home
+            XCTAssertEqual(track.rest(near: home).offset, home, "\(length)")
+            for drag in [60, 90, 200] as [CGFloat] {
+                XCTAssertLessThan(track.rest(near: home - drag).offset, home - drag / 2, "\(length) \(drag)")
+            }
+        }
+    }
+
     func test_withNothingAfterFinishedBoardThePageEndsOnIt() {
         let bare = EndgamePageTrack(centres: [22, 66], tail: .none)
         XCTAssertEqual(bare.length, 44)

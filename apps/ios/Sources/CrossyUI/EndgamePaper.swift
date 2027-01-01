@@ -19,8 +19,8 @@ import CrossyDesign
 import CrossyProtocol
 import SwiftUI
 
-/// The page's place on the screen: under the board, to the bottom edge, and the home indicator's
-/// band at its foot.
+/// The page's place on the screen: under the board, or in a wide window beside it, to the bottom
+/// edge, and the home indicator's band at its foot.
 public struct EndgamePageFrame: Equatable, Sendable {
     public let frame: CGRect
     public let safeBottom: CGFloat
@@ -29,18 +29,25 @@ public struct EndgamePageFrame: Equatable, Sendable {
         self.frame = frame
         self.safeBottom = safeBottom
     }
+
+    /// The page is at the board's side and not under it.
+    func isBeside(_ viewport: CGRect) -> Bool { frame.minY < viewport.maxY - 1 }
 }
 
 extension EndgamePaperPage {
     /// The page for a room on a screen: its margin on the board's column line nearest MARGIN, so
-    /// type under the board hangs from its lattice. The play and the list share it.
+    /// type under the board hangs from its lattice. The play and the list share it. Beside a board
+    /// there is no lattice over it to hang from.
     static func measured(
         numbers: EndgamePaperNumbers, viewport: CGRect, camera: GridCamera, place: EndgamePageFrame,
         textScale: CGFloat, words: [EndgameWord]
     ) -> EndgamePaperPage {
-        let margin = columnLine(
-            near: numbers.marginNear, left: viewport.minX + camera.offset.x,
-            square: camera.scale * GridModule.unit, snap: numbers.marginSnap)
+        let margin =
+            place.isBeside(viewport)
+            ? numbers.marginNear
+            : columnLine(
+                near: numbers.marginNear, left: viewport.minX - place.frame.minX + camera.offset.x,
+                square: camera.scale * GridModule.unit, snap: numbers.marginSnap)
         return EndgamePaperPage(
             numbers: numbers, width: place.frame.width, height: place.frame.height,
             safeBottom: place.safeBottom, margin: margin, textScale: textScale,
@@ -245,7 +252,7 @@ struct EndgamePaperForm: View {
                 // Story takes the page while a word is open (18.5.3), from the board's floor to
                 // above the bar; the log stays mounted beneath it, hidden and inert.
                 if let detail, let parts, let scene {
-                    let frame = EndgameStory.frame(viewport: viewport, dock: dock)
+                    let frame = EndgameStory.frame(viewport: viewport, dock: dock, page: place)
                     EndgameStory(
                         scene: scene, size: frame.size, actions: storyActions(parts),
                         offset: sheetY,
@@ -579,7 +586,8 @@ struct EndgamePaperForm: View {
         return EndgameTail(
             line: line, clear: hasTitles ? marqueeHeight : holds ? numbers.runningLine : 0,
             row: p.pitch, hang: EndgamePaperPage.hang(row, height: height, sentence: sentence), end: height,
-            tail: personalities == nil && next.isEmpty ? 0 : tailHeight, floor: p.floor)
+            tail: personalities == nil && next.isEmpty ? 0 : tailHeight, floor: p.floor,
+            isTall: place.isBeside(viewport))
     }
 
     /// The log rests on its last row, or is on its way there by itself.
@@ -1255,7 +1263,7 @@ struct EndgamePaperForm: View {
     /// How far Story goes to be gone: from its place to past the screen's bottom edge, under the
     /// bar, so nothing of it lingers there.
     private var sheetTravel: CGFloat {
-        let frame = EndgameStory.frame(viewport: viewport, dock: dock)
+        let frame = EndgameStory.frame(viewport: viewport, dock: dock, page: place)
         return max(frame.height, place.frame.maxY - frame.minY)
     }
 
@@ -1453,7 +1461,7 @@ struct EndgamePaperForm: View {
             wake()
         }
         // What stands on the page may have changed under the finger.
-        if atEnd(player.frame(at: now)) { drawPage(to: min(end.most, max(end.home, scroll.to))) }
+        if atEnd(player.frame(at: now)) { drawPage(to: min(end.most, max(end.least, scroll.to))) }
     }
 
     /// A tap on a square opens its word, play running or not (`EndgameTouch.board`). During play a
