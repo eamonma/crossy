@@ -1,0 +1,1521 @@
+[
+  {
+    "name": "not a strip",
+    "as": "strip",
+    "given": 7,
+    "then": null
+  },
+  {
+    "name": "no boards",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": []
+    },
+    "then": null
+  },
+  {
+    "name": "boards that are not a list",
+    "as": "strip",
+    "given": {
+      "things": [],
+      "boards": {
+        "0": {}
+      }
+    },
+    "then": null
+  },
+  {
+    "name": "no things is a strip of letters alone",
+    "as": "strip",
+    "given": {
+      "boards": [
+        {},
+        {
+          "ms": 900,
+          "lit": {
+            "cells": [1],
+            "line": "A"
+          }
+        }
+      ]
+    },
+    "then": {
+      "things": [],
+      "boards": [
+        {},
+        {
+          "ms": 900,
+          "hold": null,
+          "lit": {
+            "cells": [1],
+            "line": "A"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a name nobody knows is passed over, wherever it is",
+    "as": "strip",
+    "given": {
+      "later": 1,
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          },
+          "sparkle": true
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "wobble": 3
+            }
+          }
+        },
+        {
+          "ms": 500,
+          "smoke": {
+            "to": 1
+          }
+        }
+      ]
+    },
+    "then": {
+      "later": null,
+      "things": [
+        {
+          "id": "river",
+          "sparkle": null,
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "wobble": null
+            }
+          }
+        },
+        {
+          "ms": 500,
+          "smoke": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "a thing that nothing known draws is not there, and the others are",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "clip",
+          "movie": "abababababababababababababababababababababababababababababababab"
+        },
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "clip": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              }
+            },
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              }
+            }
+          }
+        },
+        {}
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "clip": null,
+            "river": {
+              "shown": 1
+            }
+          }
+        },
+        {
+          "ms": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "what a board says of a thing that is not listed is passed over",
+    "as": "strip",
+    "given": {
+      "things": [],
+      "boards": [
+        {
+          "things": {
+            "ghost": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              }
+            }
+          }
+        },
+        {}
+      ]
+    },
+    "then": {
+      "things": [],
+      "boards": [
+        {
+          "things": null
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "a second thing by the same id is passed over",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        },
+        {
+          "id": "river",
+          "picture": "abababababababababababababababababababababababababababababababab"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              }
+            }
+          }
+        },
+        {}
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river",
+          "picture": null
+        }
+      ],
+      "boards": [{}, {}]
+    }
+  },
+  {
+    "name": "a hash that is not one draws nothing",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "p",
+          "picture": "../secret"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "p": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              }
+            }
+          }
+        },
+        {}
+      ]
+    },
+    "then": {
+      "things": [],
+      "boards": [{}, {}]
+    }
+  },
+  {
+    "name": "a board that is not one changes nothing, and the boards after it are still themselves",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              }
+            }
+          }
+        },
+        "x",
+        {
+          "ms": 700,
+          "things": {
+            "river": {
+              "state": 1
+            }
+          }
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {},
+        {
+          "ms": null,
+          "hold": null,
+          "things": null
+        },
+        {
+          "ms": 700,
+          "things": {
+            "river": {
+              "state": 1
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a number that is not one was never said",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "strength": "2",
+              "state": null
+            }
+          }
+        },
+        {
+          "ms": 1000
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "strength": null,
+              "state": null
+            }
+          }
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "a share is held to 0 and 1",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "strength": 4,
+              "state": -1
+            }
+          }
+        },
+        {
+          "ms": 1000
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "strength": 1,
+              "state": 0
+            }
+          }
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "a way nobody knows is no way",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "way": "spiral"
+            }
+          }
+        },
+        {
+          "ms": 1000
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "way": null
+            }
+          }
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "a frame too far away, or of no size, was never said",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        },
+        {
+          "id": "b",
+          "picture": "abababababababababababababababababababababababababababababababab"
+        },
+        {
+          "id": "c",
+          "picture": "abababababababababababababababababababababababababababababababab"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 26,
+                "y": 0,
+                "w": 1,
+                "h": 1
+              }
+            },
+            "b": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 0,
+                "h": 1
+              }
+            },
+            "c": {
+              "shown": 1,
+              "frame": {
+                "x": -25,
+                "y": 25,
+                "w": 75,
+                "h": 75
+              }
+            }
+          }
+        },
+        {}
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        },
+        {
+          "id": "b"
+        },
+        {
+          "id": "c"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "frame": null
+            },
+            "b": {
+              "frame": null
+            },
+            "c": {
+              "frame": {
+                "x": -25,
+                "y": 25,
+                "w": 75,
+                "h": 75
+              }
+            }
+          }
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "colors whose two lists differ in length were never said",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#112233"],
+                "night": []
+              }
+            }
+          }
+        },
+        {
+          "ms": 1000
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "colors": null
+            }
+          }
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "nor were those with a color that is not one",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#112233", "red"],
+                "night": ["#112233", "#000000"]
+              }
+            }
+          }
+        },
+        {
+          "ms": 1000
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "colors": null
+            }
+          }
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "a part that ends before it begins was never said",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              }
+            }
+          }
+        },
+        {
+          "ms": 100,
+          "things": {
+            "river": {
+              "state": 1,
+              "when": [0.5, 0.2],
+              "moves": [0.1, 0.9]
+            }
+          }
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {},
+        {
+          "things": {
+            "river": {
+              "state": 1,
+              "when": null,
+              "moves": [0.1, 0.9]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a square that is not one is left out of its list",
+    "as": "strip",
+    "given": {
+      "things": [],
+      "boards": [
+        {},
+        {
+          "lit": {
+            "cells": [1, -2, 3.5, "4", 6, 6],
+            "line": 9
+          }
+        }
+      ]
+    },
+    "then": {
+      "things": [],
+      "boards": [
+        {},
+        {
+          "lit": {
+            "cells": [1, 6],
+            "line": null
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a list with no squares to read was never said",
+    "as": "strip",
+    "given": {
+      "things": [],
+      "boards": [
+        {},
+        {
+          "gone": {
+            "cells": "all"
+          }
+        }
+      ]
+    },
+    "then": {
+      "things": [],
+      "boards": [
+        {},
+        {
+          "gone": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "a time below nothing is none",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              }
+            }
+          }
+        },
+        {
+          "ms": -5,
+          "hold": -1
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {},
+        {
+          "ms": 0,
+          "hold": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "a time that is no number was never said",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              }
+            }
+          }
+        },
+        {
+          "ms": "900",
+          "hold": null
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {},
+        {
+          "ms": null,
+          "hold": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "words that are too long are cut, and an empty alt is no alt",
+    "as": "strip",
+    "given": {
+      "things": [
+        {
+          "id": "river",
+          "drawing": {
+            "box": [0, 0, 500, 500],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "shown": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+            }
+          }
+        },
+        {
+          "ms": 1000
+        }
+      ]
+    },
+    "then": {
+      "things": [
+        {
+          "id": "river"
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "river": {
+              "alt": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+            }
+          }
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "not a drawing",
+    "as": "drawing",
+    "given": [],
+    "then": null
+  },
+  {
+    "name": "a box of no size",
+    "as": "drawing",
+    "given": {
+      "box": [0, 0, 0, 5],
+      "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+      "marks": [
+        {
+          "path": 0
+        }
+      ]
+    },
+    "then": null
+  },
+  {
+    "name": "no marks",
+    "as": "drawing",
+    "given": {
+      "box": [0, 0, 5, 5],
+      "paths": []
+    },
+    "then": null
+  },
+  {
+    "name": "a path that is not one is empty, and the others keep their numbers",
+    "as": "drawing",
+    "given": {
+      "box": [0, 0, 5, 5],
+      "paths": [
+        "M0 0 R9",
+        "M0 0 L100 0 L100 100 L0 100 Z",
+        "M0 0 L1",
+        "L0 0 L5 5",
+        "M0 0 l5 5",
+        "M1e9 0 L0 0",
+        4
+      ],
+      "marks": [
+        {
+          "path": 1
+        }
+      ]
+    },
+    "then": {
+      "paths": ["", "M0 0 L100 0 L100 100 L0 100 Z", "", "", "", "", ""],
+      "marks": [
+        {
+          "path": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "spaces and commas in a path are as they please",
+    "as": "drawing",
+    "given": {
+      "box": [0, 0, 5, 5],
+      "paths": [" M 0,0L5 5Q1 2,3 4 C1 2 3 4 5 6Z"],
+      "marks": [
+        {
+          "path": 0
+        }
+      ]
+    },
+    "then": {
+      "paths": ["M0 0 L5 5 Q1 2 3 4 C1 2 3 4 5 6 Z"]
+    }
+  },
+  {
+    "name": "a mark that nothing known draws is passed over",
+    "as": "drawing",
+    "given": {
+      "box": [0, 0, 500, 500],
+      "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+      "marks": [
+        {
+          "text": "hi"
+        },
+        {
+          "path": 3
+        },
+        {
+          "path": -1
+        },
+        {
+          "path": 0.5
+        },
+        {
+          "glow": "9"
+        },
+        {
+          "marks": []
+        },
+        {
+          "path": 0
+        }
+      ]
+    },
+    "then": {
+      "marks": [
+        {
+          "path": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "a list that is not all numbers was never said",
+    "as": "drawing",
+    "given": {
+      "box": [0, 0, 500, 500],
+      "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+      "marks": [
+        {
+          "path": 0,
+          "x": [1, "2"],
+          "y": [3, 4],
+          "see": [],
+          "ease": "bounce",
+          "when": [0, 2],
+          "in": 8,
+          "color": -1
+        }
+      ]
+    },
+    "then": {
+      "marks": [
+        {
+          "path": 0,
+          "x": null,
+          "y": [3, 4],
+          "see": null,
+          "ease": null,
+          "when": [0, 2],
+          "in": null,
+          "color": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "a place that is not one is left out",
+    "as": "drawing",
+    "given": {
+      "box": [0, 0, 500, 500],
+      "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+      "marks": [
+        {
+          "path": 0,
+          "at": [[1, 2], [3], [4, "5"], [6, 7, 8, 9, 0.1, 11], [1, 2, 3]]
+        },
+        {
+          "path": 0,
+          "at": 5
+        }
+      ]
+    },
+    "then": {
+      "marks": [
+        {
+          "path": 0,
+          "at": [
+            [1, 2],
+            [1, 2, 3]
+          ]
+        },
+        {
+          "path": 0,
+          "at": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "a mark with no place left is not drawn",
+    "as": "drawing",
+    "given": {
+      "box": [0, 0, 500, 500],
+      "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+      "marks": [
+        {
+          "path": 0,
+          "at": []
+        },
+        {
+          "path": 0,
+          "at": ["x"]
+        }
+      ]
+    },
+    "then": {
+      "marks": []
+    }
+  },
+  {
+    "name": "four marks inside each other, and no more",
+    "as": "drawing",
+    "given": {
+      "box": [0, 0, 500, 500],
+      "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+      "marks": [
+        {
+          "marks": [
+            {
+              "marks": [
+                {
+                  "path": 0
+                },
+                {
+                  "marks": [
+                    {
+                      "path": 0
+                    },
+                    {
+                      "marks": [
+                        {
+                          "path": 0
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "marks": [
+        {
+          "marks": [
+            {
+              "marks": [
+                {
+                  "path": 0
+                },
+                {
+                  "marks": [
+                    {
+                      "path": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "not a list of layers",
+    "as": "layers",
+    "given": "x",
+    "then": []
+  },
+  {
+    "name": "a picture's layer as it has always been, and a drawing's beside it",
+    "as": "layers",
+    "given": [
+      {
+        "picture": "abababababababababababababababababababababababababababababababab",
+        "alt": null,
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 5
+        }
+      },
+      {
+        "drawing": {
+          "box": [0, 0, 500, 500],
+          "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+          "marks": [
+            {
+              "path": 0
+            }
+          ]
+        },
+        "colors": {
+          "day": ["#14657a", "#d8efea"],
+          "night": ["#0f4b60", "#123744"]
+        },
+        "alt": "Water",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 5
+        },
+        "on": "black",
+        "strength": 0.5
+      }
+    ],
+    "then": [
+      {
+        "picture": "abababababababababababababababababababababababababababababababab",
+        "alt": null,
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 5
+        },
+        "on": null,
+        "strength": null
+      },
+      {
+        "drawing": {
+          "box": [0, 0, 500, 500],
+          "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+          "marks": [
+            {
+              "path": 0
+            }
+          ]
+        },
+        "colors": {
+          "day": ["#14657a", "#d8efea"],
+          "night": ["#0f4b60", "#123744"]
+        },
+        "alt": "Water",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 5
+        },
+        "on": "black",
+        "strength": 0.5
+      }
+    ]
+  },
+  {
+    "name": "a layer that nothing known draws is passed over",
+    "as": "layers",
+    "given": [
+      {
+        "movie": "abababababababababababababababababababababababababababababababab",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 5
+        }
+      },
+      {
+        "picture": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "alt": "",
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 5
+        },
+        "glitter": 1
+      }
+    ],
+    "then": [
+      {
+        "picture": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "alt": null,
+        "glitter": null
+      }
+    ]
+  },
+  {
+    "name": "a layer that lies nowhere is passed over, and so is a drawing with no colors",
+    "as": "layers",
+    "given": [
+      {
+        "picture": "abababababababababababababababababababababababababababababababab",
+        "alt": null
+      },
+      {
+        "drawing": {
+          "box": [0, 0, 500, 500],
+          "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+          "marks": [
+            {
+              "path": 0
+            }
+          ]
+        },
+        "alt": null,
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 5
+        }
+      },
+      null
+    ],
+    "then": []
+  }
+]

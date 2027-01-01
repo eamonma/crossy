@@ -230,9 +230,10 @@ for (const size of ["desk", "phone"] as const)
       // Where a press reaches it, on every size.
       await skip(cy.page).click({ trial: true });
       await pauseFor(900, "the replay, for a still");
-      expect(await colourAt(cy.page, ".ending[data-shown]", 0.1, 0.99)).toEqual(
-        WATER,
-      );
+      // It moves: the water is on its way up until it is there.
+      await expect
+        .poll(() => colourAt(cy.page, ".ending[data-shown]", 0.1, 0.99))
+        .toEqual(WATER);
       await still(cy.page, `${name}-7-replay`);
       await expect(finished(cy.page)).not.toHaveAttribute("data-ending", {
         timeout: 20_000,

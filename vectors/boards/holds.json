@@ -1,0 +1,1725 @@
+[
+  {
+    "name": "a change holds on every later board",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0
+          },
+          {
+            "ms": 1000,
+            "hold": 0
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a change never reaches an earlier board",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "river": {
+                "colors": {
+                  "day": ["#c03020", "#ffd0c0"],
+                  "night": ["#701810", "#804030"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#c03020", "#ffd0c0"],
+                "night": ["#701810", "#804030"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#c03020", "#ffd0c0"],
+                "night": ["#701810", "#804030"]
+              },
+              "alt": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a later board that says the same property for itself stops it",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                },
+                "strength": 0.5
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "river": {
+                "strength": 0.8
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "river": {
+                "strength": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 0.5,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 0.8,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a change is of one property, and the others still hold",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "river": {
+                "state": 1
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "river": {
+                "colors": {
+                  "day": ["#c03020", "#ffd0c0"],
+                  "night": ["#701810", "#804030"]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 1,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 1,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#c03020", "#ffd0c0"],
+                "night": ["#701810", "#804030"]
+              },
+              "alt": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a thing is there from the board it comes on, and lies where its place in the list says",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "photo",
+            "picture": "abababababababababababababababababababababababababababababababab"
+          },
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "photo": {
+                "shown": 1,
+                "frame": {
+                  "x": 1,
+                  "y": 1,
+                  "w": 2,
+                  "h": 2
+                },
+                "alt": "A boat"
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "photo",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat"
+            },
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "photo",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat"
+            },
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a thing that goes is gone until it is shown again, and is then as it was",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          },
+          {
+            "id": "photo",
+            "picture": "abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              },
+              "photo": {
+                "shown": 1,
+                "frame": {
+                  "x": 1,
+                  "y": 1,
+                  "w": 2,
+                  "h": 2
+                },
+                "alt": "A boat"
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "photo": {
+                "shown": 0
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "photo": {
+                "shown": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            },
+            {
+              "id": "photo",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat"
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            },
+            {
+              "id": "photo",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a thing can be there in part, by the way it is coming",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          },
+          {
+            "id": "photo",
+            "picture": "abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "photo": {
+                "shown": 0.4,
+                "frame": {
+                  "x": 1,
+                  "y": 1,
+                  "w": 2,
+                  "h": 2
+                },
+                "alt": "A boat",
+                "way": "left"
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "photo": {
+                "shown": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            },
+            {
+              "id": "photo",
+              "shown": 0.4,
+              "way": "left",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat"
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            },
+            {
+              "id": "photo",
+              "shown": 1,
+              "way": "left",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "on the first board a thing is there or not, never in part",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          },
+          {
+            "id": "photo",
+            "picture": "abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 0.3,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                },
+                "way": "left"
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "left",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "left",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a thing with no frame is not there until a board gives it one",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 1,
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "river": {
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": []
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "the letters' lists are said anew, and hold",
+    "given": {
+      "strip": {
+        "things": [],
+        "boards": [
+          {},
+          {
+            "ms": 1000,
+            "hold": 0,
+            "lit": {
+              "cells": [5, 6, 8],
+              "line": "SEA"
+            },
+            "gone": {
+              "cells": [0, 1]
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "gone": {
+              "cells": []
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "lit": {
+              "cells": [9],
+              "line": "A"
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": []
+        },
+        {
+          "dark": 0,
+          "gone": [0, 1],
+          "lit": [5, 6, 8],
+          "line": "SEA",
+          "things": []
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [5, 6, 8],
+          "line": "SEA",
+          "things": []
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [9],
+          "line": "A",
+          "things": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "dark holds until a board says otherwise",
+    "given": {
+      "strip": {
+        "things": [],
+        "boards": [
+          {},
+          {
+            "ms": 1000,
+            "hold": 0,
+            "dark": {
+              "to": 0.9
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "dark": {
+              "to": 0
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": []
+        },
+        {
+          "dark": 0.9,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": []
+        },
+        {
+          "dark": 0.9,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": []
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "INV-6: what the first board says of the letters and the light was never said",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "river",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "river": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            },
+            "dark": {
+              "to": 1
+            },
+            "gone": {
+              "cells": [1]
+            },
+            "lit": {
+              "cells": [2],
+              "line": "B"
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "river",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 5,
+                "h": 5
+              },
+              "colors": {
+                "day": ["#14657a", "#d8efea"],
+                "night": ["#0f4b60", "#123744"]
+              },
+              "alt": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a thing over the letters is not on the first board, though it says so",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "photo",
+            "picture": "abababababababababababababababababababababababababababababababab",
+            "over": "letters"
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "photo": {
+                "shown": 1,
+                "frame": {
+                  "x": 1,
+                  "y": 1,
+                  "w": 2,
+                  "h": 2
+                },
+                "alt": "A boat"
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "photo": {
+                "shown": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": []
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": []
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "photo",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "an alt is a board's own, and holds",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "photo",
+            "picture": "abababababababababababababababababababababababababababababababab"
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "photo": {
+                "shown": 1,
+                "frame": {
+                  "x": 1,
+                  "y": 1,
+                  "w": 2,
+                  "h": 2
+                },
+                "alt": "A boat"
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0,
+            "things": {
+              "photo": {
+                "alt": "A boat at sea"
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "hold": 0
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "photo",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat"
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "photo",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat at sea"
+            }
+          ]
+        },
+        {
+          "dark": 0,
+          "gone": [],
+          "lit": [],
+          "line": null,
+          "things": [
+            {
+              "id": "photo",
+              "shown": 1,
+              "way": "once",
+              "state": 0,
+              "strength": 1,
+              "frame": {
+                "x": 1,
+                "y": 1,
+                "w": 2,
+                "h": 2
+              },
+              "colors": null,
+              "alt": "A boat at sea"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

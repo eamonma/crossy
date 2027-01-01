@@ -1,0 +1,182 @@
+[
+  {
+    "name": "an ordinary strip",
+    "given": {
+      "boards": 2,
+      "ms": 4000,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": []
+  },
+  {
+    "name": "six boards",
+    "given": {
+      "boards": 6,
+      "ms": 100,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": []
+  },
+  {
+    "name": "seven boards",
+    "given": {
+      "boards": 7,
+      "ms": 100,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": ["boards"]
+  },
+  {
+    "name": "one board is none: there is nothing to become",
+    "given": {
+      "boards": 1,
+      "ms": 4000,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": ["boards"]
+  },
+  {
+    "name": "fifteen seconds",
+    "given": {
+      "boards": 2,
+      "ms": 15000,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": []
+  },
+  {
+    "name": "a millisecond more",
+    "given": {
+      "boards": 2,
+      "ms": 15001,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": ["ms"]
+  },
+  {
+    "name": "the stay counts too",
+    "given": {
+      "boards": 2,
+      "ms": 14000,
+      "hold": 1500,
+      "things": 1,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": ["ms"]
+  },
+  {
+    "name": "twenty things",
+    "given": {
+      "boards": 2,
+      "ms": 4000,
+      "hold": 0,
+      "things": 20,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": []
+  },
+  {
+    "name": "twenty-one things",
+    "given": {
+      "boards": 2,
+      "ms": 4000,
+      "hold": 0,
+      "things": 21,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": ["things"]
+  },
+  {
+    "name": "1,200 shapes",
+    "given": {
+      "boards": 2,
+      "ms": 4000,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1200,
+      "bytes": 2000
+    },
+    "then": []
+  },
+  {
+    "name": "1,201 shapes",
+    "given": {
+      "boards": 2,
+      "ms": 4000,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1201,
+      "bytes": 2000
+    },
+    "then": ["shapes"]
+  },
+  {
+    "name": "the shapes of all things together",
+    "given": {
+      "boards": 2,
+      "ms": 4000,
+      "hold": 0,
+      "things": 3,
+      "shapes": 401,
+      "bytes": 2000
+    },
+    "then": ["shapes"]
+  },
+  {
+    "name": "well under the bytes",
+    "given": {
+      "boards": 2,
+      "ms": 4000,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1,
+      "bytes": 90000
+    },
+    "then": []
+  },
+  {
+    "name": "well over the bytes",
+    "given": {
+      "boards": 2,
+      "ms": 4000,
+      "hold": 0,
+      "things": 1,
+      "shapes": 1,
+      "bytes": 105000
+    },
+    "then": ["bytes"]
+  },
+  {
+    "name": "several at once",
+    "given": {
+      "boards": 7,
+      "ms": 100,
+      "hold": 0,
+      "things": 21,
+      "shapes": 1,
+      "bytes": 2000
+    },
+    "then": ["boards", "things"]
+  }
+]
