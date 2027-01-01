@@ -91,8 +91,9 @@
 //                           pencil SH on 1-Across, Bee pencils N and D after her
 //                           SOU; pencil mode is left on (default) or off.
 //                           Composes with -i2dComplete (the solved board is ink)
-//    -demoHands [full]      the friends' letters are handwritten, by nobody; full fills the
-//                           board with them
+//    -demoHands [some]      letters written by hand, by nobody, among typed ones, with
+//                           guesses and wrong marks; full is a board of nothing else, and
+//                           typed is that board in print (HandwrittenRoom.swift)
 //    -demoPen GLASS         you write these letters along your word, where the Pencil's
 //                           lines go in (a wide window on an iPad that reads); with
 //                           -demoPenRubs the first is then scribbled out, and with
@@ -246,7 +247,11 @@ final class DemoRoom {
         #endif
         clues = DemoFixture.namingClues(
             fixture.clues, mode: DemoFixture.requestedSalience(arguments))
-        transport = LoopbackTransport(welcome: fixture.welcome)
+        let solved = solution
+        let welcome = DemoFixture.requestedHandwriting(arguments).map {
+            DemoFixture.handwritten(fixture.welcome, $0, letters: solved, isPlayed: endgameRoom != nil)
+        }
+        transport = LoopbackTransport(welcome: welcome ?? fixture.welcome)
         selection = SelectionModel(store: store, puzzle: puzzle)
         // Seed the players pill before the first frame, exactly as RealRoom seeds from
         // the REST view: the fixture welcome's board is the demo's roster, so map its
@@ -416,26 +421,6 @@ final class DemoRoom {
                             commandId: "demo-pencil-\(cell)", at: DemoFixture.isoNow(),
                             pencil: true)))
             }
-        }
-
-        if let index = arguments.firstIndex(of: "-demoHands") {
-            let isFull = arguments.indices.contains(index + 1) && arguments[index + 1] == "full"
-            let friends = store.participants.map(\.userId).filter { $0 != store.selfUserId }
-            var seq = store.seq
-            for cell in 0..<puzzle.cellCount where !puzzle.blocks.contains(cell) {
-                let (held, by) = (store.cells[cell], friends[cell / 3 % friends.count])
-                guard isFull || (held?.v != nil && held?.by != store.selfUserId),
-                    let letter = (held?.v ?? solution[cell] ?? "A").first
-                else { continue }
-                seq += 1
-                await transport.deliver(
-                    .cellSet(
-                        CellSetMessage(
-                            seq: seq, cell: cell, value: String(letter), by: by, commandId: "demo-hand-\(cell)",
-                            at: DemoFixture.isoNow(), hand: MadeUpHand.text(letter, seed: UInt64(cell % 7 + 1)))))
-            }
-            await transport.goOn(from: seq)
-            try? await Task.sleep(for: .milliseconds(300))
         }
 
         if let index = arguments.firstIndex(of: "-demoPen"), arguments.indices.contains(index + 1) {
@@ -1627,9 +1612,6 @@ actor LoopbackTransport: Transport {
     func deliver(_ message: ServerMessage) {
         deliveries.yield(message)
     }
-
-    /// The room's count after scripted events of its own, so that an echo is the next.
-    func goOn(from seq: Int) { self.seq = seq }
 
     func send(_ message: ClientMessage) async {
         switch message {
