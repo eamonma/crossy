@@ -1,5 +1,5 @@
-// Sound made from arithmetic: every sound the party TV plays is computed here into plain sample
-// arrays, then handed to Web Audio as a buffer. No audio files, no network. Pure: a sample rate
+// Sound made from arithmetic: every sound the party TV plays (party/sound) and every sound of a show that a
+// puzzle ends with (art/ending/sound) is computed with this into plain sample arrays, then handed to Web Audio as a buffer. No audio files, no network. Pure: a sample rate
 // and numbers in, samples out, so the same recipes render in a browser, in a worker and in a test.
 //
 // The arithmetic is the sound prototype's, operation for operation, so a sound built here is the

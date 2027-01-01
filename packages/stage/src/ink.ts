@@ -35,11 +35,19 @@ export function lightnessOf(color: string): number {
   return 0.3 * r + 0.59 * g + 0.11 * b;
 }
 
-export function inkOn(ground: Ground, color: string | null): Ink {
+/** On what its middle is on, with its own color where that can be read on half of the points it `reaches` or more. */
+export function inkOn(
+  ground: Ground,
+  reaches: readonly Ground[],
+  color: string | null,
+): Ink {
   const light = color === null ? null : lightnessOf(color);
-  const on = (paper: number): string | null => {
-    if (light !== null && Math.abs(light - paper) >= APART) return color;
-    return ground.own ? null : paper > 0.5 ? DARK_INK : LIGHT_INK;
+  const on = (when: "day" | "night"): string | null => {
+    if (light !== null) {
+      const reads = reaches.filter((at) => Math.abs(light - at[when]) >= APART);
+      if (2 * reads.length >= reaches.length) return color;
+    }
+    return ground.own ? null : ground[when] > 0.5 ? DARK_INK : LIGHT_INK;
   };
-  return { day: on(ground.day), night: on(ground.night) };
+  return { day: on("day"), night: on("night") };
 }

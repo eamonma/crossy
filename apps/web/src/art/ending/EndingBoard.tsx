@@ -19,7 +19,7 @@ import { roomRound } from "../room";
 import { FULL_VEIL } from "../veil";
 import { useEnding, useEndingShow, useEndingUp } from "./EndingProvider";
 import type { EndingPiece, EndingShow } from "./show";
-import { StripLayer } from "./StripLayer";
+import { EndingLayer } from "./EndingLayer";
 import "./ending.css";
 
 const NOBODY = new Map<number, never>();
@@ -39,13 +39,15 @@ interface BoardProps {
 }
 
 export function EndingPlay(board: BoardProps) {
-  const { shows, again, strip } = useEnding();
+  const { shows, again, strip, staged } = useEnding();
   const playing = shows === "playing" && !again;
   // Once there it stays as it is, and goes with the board it lies on.
   const [came, setCame] = useState(playing);
   if (playing && !came) setCame(true);
-  // A strip goes in another way (StripLayer.tsx).
-  return came && strip === null ? <EndingBoard {...board} shown /> : null;
+  // A whole board goes in another way (EndingLayer.tsx).
+  return came && strip === null && staged === null ? (
+    <EndingBoard {...board} shown />
+  ) : null;
 }
 
 export function EndingRest({
@@ -62,8 +64,9 @@ export function EndingRest({
   useEffect(() => {
     if (aside) show?.aside();
   }, [show, aside]);
-  const { strip } = useEnding();
-  if (strip !== null) return <StripLayer {...board} again aside={aside} />;
+  const { strip, staged } = useEnding();
+  if (strip !== null || staged !== null)
+    return <EndingLayer {...board} again aside={aside} />;
   return came ? <EndingBoard {...board} shown={shown} /> : null;
 }
 

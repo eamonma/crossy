@@ -118,13 +118,13 @@ module.exports = {
     {
       name: "a-look-stays-with-whoever-makes-puzzles",
       comment:
-        "The same for the apps: the API may draw one, and a lab page, which makes its own puzzles. A page that " +
+        "The same for the apps: the API may draw one, the Studio, where puzzles are made, and a lab page. A page that " +
         "people solve on is sent the shapes, and would tell how a board ends if it could draw the rest (INV-6).",
       severity: "error",
       from: {
         path: "^(apps|packages)/",
         pathNot:
-          "^(apps/api/|apps/web/src/demo/|packages/boards/)|\\.test(-util)?\\.ts$",
+          "^(apps/api/|apps/web/src/(demo|studio)/|packages/(boards|studio)/)|\\.test(-util)?\\.ts$",
       },
       to: { path: "^(packages/boards/src/looks/|@crossy/boards/looks$)" },
     },
@@ -157,6 +157,16 @@ module.exports = {
       to: { pathNot: "^packages/finish-sound/src" },
     },
     {
+      name: "hand-is-pure",
+      comment:
+        "packages/hand is a handwritten letter's bytes and its shape (packages/hand/HAND.md). It imports " +
+        "nothing outside itself: no clock, no page and nothing that draws, so every platform gets the same " +
+        "shape from the same bytes. INV-9's posture. Test files may import vitest and node builtins.",
+      severity: "error",
+      from: { path: "^packages/hand/src", pathNot: "\\.test\\.ts$" },
+      to: { pathNot: "^packages/hand/src" },
+    },
+    {
       name: "fill-is-pure",
       comment:
         "packages/fill is autofill's search (design/studio/ARCHITECTURE.md section 10): it knows " +
@@ -185,7 +195,8 @@ module.exports = {
       name: "studio-is-pure",
       comment:
         "packages/studio is the rules of a puzzle being made (design/studio/ARCHITECTURE.md): " +
-        "itself, protocol and engine only. No IO, clock or randomness, INV-9's posture, so the " +
+        "itself, protocol, engine and boards only, and of the last its looks too, since what a maker " +
+        "put on is made into boards here. No IO, clock or randomness, INV-9's posture, so the " +
         "browser and the server can run the same rules. Ids and times arrive on a command. Test " +
         "files, and testing.ts which reads the vectors for them, may import more.",
       severity: "error",
@@ -195,7 +206,7 @@ module.exports = {
       },
       to: {
         pathNot:
-          "^(packages/(studio|protocol|engine)/src|@crossy/(engine|protocol(/studio)?)$)",
+          "^(packages/(studio|protocol|engine|boards)/src|@crossy/(engine|protocol(/(studio|boards))?|boards(/looks)?)$)",
       },
     },
     {

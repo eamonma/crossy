@@ -407,6 +407,34 @@ messages:
     args: { cols: number, rows: number }
     platforms: [web]
     note: "An error."
+  studioWords.problems.error.lookLine:
+    text: "{line} can't light up at the end."
+    args: { line: string }
+    platforms: [web]
+    note: "An error. line is what the letters of the grid are to spell once the puzzle is solved."
+  studioWords.problems.error.lookTooLong:
+    text: "The ending takes {seconds} seconds."
+    args: { seconds: string }
+    platforms: [web]
+    note: "An error. The ending is what the puzzle's board does once the puzzle is solved."
+  studioWords.problems.error.lookTooMuch:
+    text: "More is drawn on the board than a room can show."
+    platforms: [web]
+    note: "An error."
+  studioWords.problems.fix.lookLine:
+    text: "The grid doesn't have enough {letters}. Change the line in Look."
+    args: { letters: string }
+    platforms: [web]
+    note: "Under the line for studioWords.problems.error.lookLine: what to do. letters is a list: H, Q. Look is a step of making a puzzle."
+  studioWords.problems.fix.lookTooLong:
+    text: "{max} seconds is the longest a room waits. Make a board's time shorter in Look."
+    args: { max: number }
+    platforms: [web]
+    note: "Under the line for studioWords.problems.error.lookTooLong: what to do."
+  studioWords.problems.fix.lookTooMuch:
+    text: "Take something off a board in Look."
+    platforms: [web]
+    note: "Under the line for studioWords.problems.error.lookTooMuch: what to do."
   studioWords.problems.fix.answerFormGuessed:
     text: "This puzzle prints word lengths, so the spaces must be right."
     platforms: [web]

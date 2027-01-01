@@ -261,6 +261,8 @@ struct DemoRoomView: View {
         .environment(
             \.roomPictures,
             room.pictures.map { RoomPictures(pictures: $0, prefs: typingPrefs ?? fallbackTypingPrefs) })
+        // -demoDressed (DressedSample, debug only): what the puzzle ends with.
+        .environment(\.roomEnding, room.ending)
         // Everyone round the board, and the colours nobody here has, with no server to ask.
         .environment(\.aroundRoom, room.around)
         // -demoParty (RoomStandIn, debug only): a stand-in room with a TV for the remote.
@@ -582,6 +584,8 @@ struct RealRoomView: View {
                 )
                 // The maker's pictures on the board, and this person's Plain grid.
                 .environment(\.roomPictures, RoomPictures(pictures: room.pictures, prefs: room.prefs))
+                // What the puzzle ends with, once it is solved.
+                .environment(\.roomEnding, room.ending)
                 .environment(\.aroundRoom, aroundRoom)
                 .environment(\.crewFinish, ready ? finish?(room.crewRoom, room.puzzleTitle) : nil)
                 .environment(\.crewInvite, room.crewInvite)

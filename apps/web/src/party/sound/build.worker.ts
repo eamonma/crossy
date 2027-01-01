@@ -1,7 +1,7 @@
 // Gilt's sounds, built off the main thread: about a second of arithmetic on a laptop (the five
 // bells are most of it), which would freeze the TV's picture if it ran beside it. Each sound is
 // posted as it is done, its samples transferred, not copied.
-import { channels } from "./dsp";
+import { channels } from "../../sound/dsp";
 import { buildSound, SOUND_NAMES } from "./gilt";
 
 export interface Built {

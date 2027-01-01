@@ -237,6 +237,9 @@ public struct SolveScreen: View {
     @Environment(\.askRoom) private var askRoom
     /// The maker's pictures on the board, and Plain grid (Pictures/).
     @Environment(\.roomPictures) private var roomPictures
+    /// What the puzzle ends with once it is solved (Ending/). The finish waits for it.
+    @Environment(\.roomEnding) private var roomEnding
+    @Environment(\.displayScale) private var displayScale
     /// Who has the clue bar's words (InPlace/ClueBarSays.swift).
     @State private var clueBar = ClueBarState()
     /// A clue's menu asked for by name (A5).
@@ -586,7 +589,8 @@ public struct SolveScreen: View {
             // bloom: last-writer colors. With a fetch, the bloom waits for the bundle
             // (observed on analysis.phase below), so the color is first-correct truth
             // (owner ruling 2026-07-13).
-            if fetchAnalysis == nil {
+            // An ending may have played meanwhile, and the bundle come.
+            if fetchAnalysis == nil || analysis.phase == .absent || analysis.bundle != nil {
                 completion.startMosaic(reduceMotion: reduceMotion)
             }
         }
@@ -608,7 +612,7 @@ public struct SolveScreen: View {
                 case .idle, .loading:
                     break
                 }
-            } else if roomStatus == .completed, case .ready = phase {
+            } else if roomStatus == .completed, !finishWaits, case .ready = phase {
                 completion.standMosaic()
             }
         }
@@ -617,6 +621,7 @@ public struct SolveScreen: View {
         // exactly-once fold). Both observers feed the same gate because either
         // fact can move alone; the gate is idempotent on repeats.
         .onChange(of: store.status) { _, _ in observeRoomState() }
+        .onChange(of: finishWaits) { _, waits in if !waits { observeRoomState() } }
         .onChange(of: store.sync) { _, _ in observeRoomState() }
     }
 
@@ -847,6 +852,12 @@ public struct SolveScreen: View {
             }
 
             askLayer(layout: layout)
+
+            if !opening, postGame.showsEndgame, let roomEnding {
+                RoomEndingLayer(
+                    ending: roomEnding, puzzle: puzzle, letters: finishedLetters, ground: ground,
+                    pictures: roomPictures, layout: layout, isAtRest: endgameRests)
+            }
 
             if !opening && keepsTheSlot { clueBarSays(layout: layout) }
 
@@ -1174,7 +1185,9 @@ public struct SolveScreen: View {
         .bare(finishedOpening.isBare || (stickersOnStage && !completion.sawSolve))
         // A finished board is the endgame's, which steps back itself.
         .around(!postGame.showsEndgame && (aroundOffered || around.isShown) ? aroundBoard : nil)
-        .pictured(roomPictures, on: ground, status: roomStatus)
+        .finishWaits(finishWaits)
+        // What was drawn on the board stays until the finish takes it.
+        .pictured(roomPictures, on: ground, status: finishWaits ? .ongoing : roomStatus)
         .overlay {
             // Reconnecting dims the room (DESIGN.md §8): a paper wash,
             // never a modal, never a spinner. Input stays live; the
@@ -1270,7 +1283,7 @@ public struct SolveScreen: View {
             // plays none by itself.
             titles: endgameTitles,
             liveFinishAt: EndgameTitlesReveal.finishClock(
-                firedAt: completion.celebrationFiredAt, heardLive: store.finalCell != nil,
+                firedAt: completion.celebrationFiredAt.map { roomEnding?.titlesCount(from: $0) ?? $0 }, heardLive: store.finalCell != nil,
                 completedAt: store.completedAt),
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: analysis.bundle?.owners,
@@ -1386,7 +1399,8 @@ public struct SolveScreen: View {
             onPlayTitles: {
                 endgameCommand = EndgameCommand(
                     id: (endgameCommand?.id ?? 0) + 1, action: .playTitles)
-            })
+            },
+            onReplayEnding: roomEnding?.replays == true && !titlesPlaying ? { roomEnding?.replay() } : nil)
     }
 
     /// The bloom in no one's colour: fired late, the finish turns the board to bisque, which covers
@@ -1399,7 +1413,31 @@ public struct SolveScreen: View {
 
     /// The stage holds back while a live finish blooms on the uncovered board.
     private var endgameTakesBoard: Bool {
-        completion.celebrationFiredAt == nil || completion.mosaicSettled
+        !finishWaits && (completion.celebrationFiredAt == nil || completion.mosaicSettled)
+    }
+
+    /// The puzzle's ending plays, or the room has not said yet whether it has one: the finish follows it.
+    private var finishWaits: Bool {
+        guard let roomEnding else { return false }
+        // From the very moment of the last letter, before it has been asked for, so that nothing of the finish is seen.
+        return roomEnding.holds || (!roomEnding.hasBegun && sawLastLetterLand)
+    }
+
+    /// This phone heard the last letter of a room it saw being solved, and its finish has not begun.
+    private var sawLastLetterLand: Bool {
+        roomStatus == .completed && postGame.showsEndgame && completion.sawSolve
+            && completion.celebrationFiredAt == nil && store.finalCell != nil
+    }
+
+    /// Ask what the puzzle ends with, once, when it is solved and never before (INV-6). It plays by itself for
+    /// whoever heard the last letter land.
+    private func askForEnding() {
+        guard roomStatus == .completed, postGame.showsEndgame, let roomEnding else { return }
+        roomEnding.want(plain: roomPictures?.prefs.plainGrid == true, lessMotion: reduceMotion, on: ground)
+        roomEnding.begin(
+            landedAt: sawLastLetterLand ? Date().timeIntervalSinceReferenceDate : nil, withTV: party?.hasTV == true,
+            puzzle: puzzle, letters: finishedLetters,
+            points: min(GridCamera.maxCellPoints, 500 / CGFloat(puzzle.cols)) * displayScale)
     }
 
     /// Whether the endgame's stage covers the room's board, so the stickers must ride over it.
@@ -1572,10 +1610,13 @@ public struct SolveScreen: View {
             cancelCall()
             askRoom?.end()
         }
-        completion.observe(
-            status: roomStatus,
-            live: store.sync == .live,
-            reduceMotion: reduceMotion)
+        askForEnding()
+        if !finishWaits {
+            completion.observe(
+                status: roomStatus,
+                live: store.sync == .live,
+                reduceMotion: reduceMotion)
+        }
         // The analysis fetch fires once the room is completed (a live finish OR a
         // reconnect into an already-completed room), so the board wears the
         // first-correct record whether or not the celebration played. Idempotent

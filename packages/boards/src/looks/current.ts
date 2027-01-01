@@ -1,6 +1,6 @@
 // Current: a river in the black squares, its stripes along the banks. At the end it leaves them, and the flood
 // runs over the grid in stripes of its own.
-import type { Drawing, Mark, Strip } from "@crossy/protocol/boards";
+import type { Colors, Drawing, Mark, Strip } from "@crossy/protocol/boards";
 import { colorList, edgeOf, farthest, U } from "./geometry";
 import type { Grid } from "./geometry";
 
@@ -18,6 +18,30 @@ const { colors, c } = colorList({
   dusk: ["#f9c48b", "#6e3f22"],
   reed: ["#bfe3d4", "#1b4450"],
 });
+/** The same twelve, in other colors. */
+export const CURRENT_COLORS = {
+  water: colors,
+  honey: {
+    day: [
+      ...["#4f240b", "#94460f", "#d97a12", "#fff1d2", "#f4a81c", "#ffd65a"],
+      ...["#fff3d0", "#ffe09a", "#ffcb62", "#fff6e3", "#fbb96b", "#ffe8b8"],
+    ],
+    night: [
+      ...["#2c1408", "#5e2c0b", "#a65a0e", "#e5cfa2", "#c98412", "#e6b740"],
+      ...["#3a2a17", "#50371a", "#6b4714", "#40382b", "#6e3c17", "#4a3519"],
+    ],
+  },
+  red: {
+    day: [
+      ...["#430e28", "#8c1d3f", "#d93a4b", "#fbe3d6", "#f27c6b", "#f9b7a1"],
+      ...["#fde6e0", "#fbc7be", "#f5a3a3", "#fff0e4", "#f7b58f", "#f9d5c7"],
+    ],
+    night: [
+      ...["#260817", "#5c1630", "#9e2b3c", "#e3c6b7", "#b9503f", "#d98b74"],
+      ...["#36202a", "#4e2432", "#6c2b3a", "#45322f", "#6b3b2a", "#43262c"],
+    ],
+  },
+} satisfies Readonly<Record<string, Colors>>;
 const BANKS = ["deep", "water", "shallow", "sand", "clay", "honey"] as const;
 const FLOOD = ["foam", "mist", "pool", "silt", "dusk", "reed"] as const;
 /** How wide a stripe is in the river, and in the flood. */

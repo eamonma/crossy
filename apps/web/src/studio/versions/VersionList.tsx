@@ -317,17 +317,19 @@ function Chosen({
         {words.opening}
       </p>
     );
-  const { squares, clues, title, byline, size } = found;
+  const { squares, clues, title, byline, size, look } = found;
   const same =
     squares.size === 0 &&
     clues.length === 0 &&
     title === null &&
     byline === null &&
+    !look &&
     !size;
   return (
     <div ref={at} className="sv-chosen">
       {same && <p className="sv-line">{words.same}</p>}
       {size && <p className="sv-line">{words.size}</p>}
+      {look && <p className="sv-line">{words.look}</p>}
       {squares.size > 0 && (
         <p className="sv-line">{words.squares({ count: squares.size })}</p>
       )}

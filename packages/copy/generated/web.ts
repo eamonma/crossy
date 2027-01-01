@@ -9593,12 +9593,12 @@ export const solve = {
   ending: {
     /**
      * Skip ending
-     * Note: Button under the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. Escape does the same.
+     * Note: Button near the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. On the website Escape does the same.
      */
     skip: "Skip ending",
     /**
      * Replay ending
-     * Note: Row in the room's menu and in the command menu, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed.
+     * Note: Row in the room's menu and in the command menu, and on iPhone at the head of the finished room's clue list, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed.
      */
     replay: "Replay ending",
     /**
@@ -9606,6 +9606,21 @@ export const solve = {
      * Note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
      */
     picture: "The puzzle ends with a picture. Its maker did not describe it.",
+    /**
+     * The puzzle ends with a short show on its board.
+     * Note: Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it.
+     */
+    show: "The puzzle ends with a short show on its board.",
+    /**
+     * Turn sound on
+     * Note: Button beside Skip ending while a solved puzzle's ending plays, when that ending has sounds and this device plays none. Pressed, the sounds play from there on, in this ending and in any later one, and the button reads Turn sound off.
+     */
+    soundOn: "Turn sound on",
+    /**
+     * Turn sound off
+     * Note: The same button while the ending's sounds play. Pressed, they stop, in this ending and in any later one on this device.
+     */
+    soundOff: "Turn sound off",
   },
   keys: {
     /**

@@ -71,6 +71,17 @@ enum PictureRims {
         return Path(path)
     }
 
+    /// What a square holds, set as the board sets it, about the square's corner.
+    static func letter(_ value: String, weight: Int) -> CGPath {
+        let all = CGMutablePath()
+        for line in SquareText.lines(value, side: GridModule.unit, centre: SquareText.boardCentre(origin: .zero)) {
+            all.addPath(
+                outline(Line(text: line.text, size: line.size, weight: weight, tracking: line.tracking)),
+                transform: CGAffineTransform(translationX: line.at.x + line.tracking / 2, y: line.at.y))
+        }
+        return all
+    }
+
     private static func systemFont(_ size: CGFloat, weight: Int) -> CTFont {
         #if canImport(UIKit)
             let weights: (UIFont.Weight, UIFont.Weight, UIFont.Weight, UIFont.Weight) = (
@@ -103,6 +114,7 @@ final class LetterRims {
         let values: [Int: String]
         let pencil: Set<Int>
         let ground: GridGround
+        let pencilAlone: Bool
     }
     private var board: Board?
     private var rows: [(letters: [Letter], path: Path)] = []
@@ -110,8 +122,8 @@ final class LetterRims {
 
     /// Each letter where it stands on a bare square. A square with anything else on it covers its own (the draw
     /// pass), so where the cursor is changes nothing here.
-    func paths(for frame: GridFrame, on ground: GridGround) -> [Path] {
-        let now = Board(values: frame.values, pencil: frame.pencil, ground: ground)
+    func paths(for frame: GridFrame, on ground: GridGround, pencilAlone: Bool = false) -> [Path] {
+        let now = Board(values: frame.values, pencil: frame.pencil, ground: ground, pencilAlone: pencilAlone)
         guard now != board else { return rows.map(\.path) }
         let puzzle = frame.puzzle
         if board?.ground != ground || rows.count != puzzle.rows {
@@ -119,8 +131,9 @@ final class LetterRims {
         }
         board = now
         for row in 0..<puzzle.rows {
-            let letters = (row * puzzle.cols..<(row + 1) * puzzle.cols).compactMap { cell in
-                frame.values[cell].map { Letter(cell: cell, value: $0, isPencil: frame.pencil.contains(cell)) }
+            let letters = (row * puzzle.cols..<(row + 1) * puzzle.cols).compactMap { cell -> Letter? in
+                if pencilAlone, !frame.pencil.contains(cell) { return nil }
+                return frame.values[cell].map { Letter(cell: cell, value: $0, isPencil: frame.pencil.contains(cell)) }
             }
             guard letters != rows[row].letters else { continue }
             rows[row] = (letters, path(of: letters, cols: puzzle.cols, on: ground))

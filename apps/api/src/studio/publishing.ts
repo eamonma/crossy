@@ -12,8 +12,9 @@ import type {
   StudioDocument,
 } from "@crossy/protocol/studio";
 import { compile, publishProblems } from "@crossy/studio";
-import type { Problem } from "@crossy/studio";
+import type { CompiledPuzzle, Problem } from "@crossy/studio";
 import type { Db, DbTx } from "../db/client";
+import { dressPuzzle } from "../pictures/dressing";
 import {
   addToLibrary,
   clearBylines,
@@ -56,6 +57,24 @@ const asError = ({ code, squares, entries }: Problem): PublishError => ({
   ...(entries !== undefined && { entries }),
 });
 
+/**
+ * The puzzle as the library keeps it: dressed, where its maker dressed it, with what everybody is sent apart from how
+ * it ends (INV-6). `check` has held the look to the same limits but for one: what is drawn while people solve can take
+ * more to write down than the strip it is cut from.
+ */
+function dressed({
+  look,
+  ...plain
+}: CompiledPuzzle): Omit<CompiledPuzzle, "look"> | readonly PublishError[] {
+  if (look === undefined) return plain;
+  const made = dressPuzzle(plain.puzzle, look);
+  if (made.ok) return { ...plain, puzzle: made.puzzle };
+  const { refused } = made;
+  if (refused.includes("squares") || refused.includes("unreadable"))
+    throw new Error(`a compiled look was refused: ${refused.join()}`);
+  return [{ code: refused.includes("ms") ? "LOOK_TOO_LONG" : "LOOK_TOO_MUCH" }];
+}
+
 export interface PublishRequested {
   readonly puzzleId: string;
   readonly revision: number;
@@ -90,9 +109,10 @@ export function publishPuzzle(
     const { errors } = publishProblems(document);
     if (errors.length > 0)
       return { error: "NOT_PUBLISHABLE", errors: errors.map(asError) };
-    const added = await addToLibrary(tx, ownerId, compile(document), {
-      kind: "studio",
-    });
+    const ready = dressed(compile(document));
+    if (!("puzzle" in ready))
+      return { error: "NOT_PUBLISHABLE", errors: [...ready] };
+    const added = await addToLibrary(tx, ownerId, ready, { kind: "studio" });
     if (!added.ok) {
       // The one domain check that can still say no: a grid of black squares.
       if (added.code === "DEGENERATE_GRID")

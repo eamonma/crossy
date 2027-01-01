@@ -66,6 +66,15 @@
 /* Name of a switch, on the website in the panel your own square opens and on iPhone in the sheet the time opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone. */
 "solve.plainGrid" = "Plain grid";
 
+/* Button near the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. On the website Escape does the same. */
+"solve.ending.skip" = "Skip ending";
+
+/* Row in the room's menu and in the command menu, and on iPhone at the head of the finished room's clue list, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed. */
+"solve.ending.replay" = "Replay ending";
+
+/* Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this. */
+"solve.ending.picture" = "The puzzle ends with a picture. Its maker did not describe it.";
+
 /* Spoken label of the key that clears the square and steps back. It shows a backspace arrow. */
 "solve.keys.delete" = "Delete";
 

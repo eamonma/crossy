@@ -57,6 +57,7 @@ export function recordCanvases(width = 360): Stroke[] {
       drawImage: write("drawImage"),
       fillText: write("fillText"),
       createRadialGradient: () => ({ addColorStop: () => {} }),
+      measureText: (text: string) => ({ width: text.length * 7 }),
       // White everywhere, so a board reads as a plain one by day with ink that is as light.
       getImageData: (_x: number, _y: number, w: number, h: number) => ({
         data: new Uint8ClampedArray(w * h * 4).fill(255),

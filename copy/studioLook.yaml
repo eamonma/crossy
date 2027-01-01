@@ -1,0 +1,593 @@
+# The Look step of the Studio, on web: how a maker dresses a puzzle, board by board.
+# The words are design/studio/LANGUAGE.md's. Entry shape and the house rules the lint enforces:
+# docs/design/copy-catalog.md. After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: studioLook
+platforms: [web]
+banned:
+  layer: Name the thing, or say what is on the board.
+  timeline: Say board, or time.
+  frame: Say board.
+  cell: Say square.
+messages:
+  # The step, and the looks
+  studioLook.step:
+    text: "Look"
+    note: "The name of a step of making a puzzle, between Clues and Review. It is also a tab on a phone."
+  studioLook.show:
+    text: "Open the Look step"
+    note: "Command that opens the step."
+  studioLook.looks:
+    text: "Looks"
+    note: "Spoken label of the ready-made looks, which are pictures of this puzzle dressed."
+  studioLook.noLook:
+    text: "No look"
+    note: "Button that takes the ready-made look off. What the maker put on the boards stays."
+  studioLook.name.windowBox:
+    text: "Window Box"
+    note: "The name of a look: leaves in the black squares and flowers over the grid. A name, so it stays as it is."
+  studioLook.name.current:
+    text: "Current"
+    note: "The name of a look, and of its one drawing: a striped river that runs through the black squares. A name, so it stays as it is."
+  studioLook.name.leaves:
+    text: "Leaves"
+    note: "A drawing: a leaf in every black square."
+  studioLook.name.flowers:
+    text: "Flowers"
+    note: "A drawing: flowers that grow over the top of the grid."
+  studioLook.name.bee:
+    text: "Bee"
+    note: "A drawing: a bee that visits the flowers."
+  studioLook.name.squares:
+    text: "Squares"
+    note: "What squares colored by hand are called until the maker names them."
+  studioLook.name.unknown:
+    text: "Newer drawing"
+    note: "A drawing that this version of the page does not know."
+  studioLook.colors.label:
+    text: "Colors"
+    note: "Spoken label of the colors a look comes in."
+  studioLook.colors.water:
+    text: "Water"
+    note: "The name of a set of colors."
+  studioLook.colors.honey:
+    text: "Honey"
+    note: "The name of a set of colors."
+  studioLook.colors.red:
+    text: "Red"
+    note: "The name of a set of colors."
+  studioLook.colors.meadow:
+    text: "Meadow"
+    note: "The name of a set of colors."
+  studioLook.colors.violet:
+    text: "Violet"
+    note: "The name of a set of colors."
+  studioLook.colors.mixed:
+    text: "Mixed"
+    note: "Said of a drawing that is between two sets of colors."
+  studioLook.riverNeedsSquares:
+    text: "Current runs through black squares, and this grid has none."
+    note: "Under the looks, when Current is picked for a grid with no black square."
+
+  # Boards
+  studioLook.board.solving:
+    text: "While solving"
+    note: "The name of the first board: what people see while they solve."
+  studioLook.board.solved:
+    text: "Solved"
+    note: "The name of the last board: what the puzzle ends with."
+  studioLook.board.between:
+    text: "Board {number}"
+    args: { number: number }
+    note: "The name of a board between those two. number is its place, from 2."
+  studioLook.board.step:
+    text: "{from} to {to}"
+    args: { from: string, to: string }
+    note: "Heading of what happens between two boards. from and to are their names."
+  studioLook.board.strip:
+    text: "Boards"
+    note: "Spoken label of the row of boards along the foot."
+  studioLook.board.copy:
+    text: "Copy board"
+    note: "Button. It adds a board like this one after it."
+  studioLook.board.add:
+    text: "Add board here"
+    note: "Button between two boards. It adds a board that looks as the ending does at that moment."
+  studioLook.board.full:
+    text: "Six boards is the most a puzzle can have."
+    note: "Said when a board can't be added."
+  studioLook.board.takeAway:
+    text: "Take {board} away"
+    args: { board: string }
+    note: "Button that deletes a board. board is its name."
+  studioLook.board.stays:
+    text: "Stays for"
+    note: "Label of a slider: how long a board is held before the next one comes."
+  studioLook.board.lights:
+    text: "Lights down"
+    note: "A switch. On, the whole board is dark but for what shines."
+  studioLook.board.same:
+    text: "Both boards are the same."
+    note: "Between two boards with no difference."
+  studioLook.board.quiet:
+    text: "While people solve, color on open squares stays this faint, so that people's own colors can be told apart."
+    note: "Under the first board, when something colors an open square. The grid shows the color as faint as a room will."
+  studioLook.board.showing:
+    text: "{board} is in the grid"
+    args: { board: string }
+    note: "Read out when another board is opened."
+
+  # What is on a board
+  studioLook.things.label:
+    text: "On {board}"
+    args: { board: string }
+    note: "Heading of the list of what is on a board. board is its name."
+  studioLook.things.addSquares:
+    text: "Color squares"
+    note: "Button. It begins a set of squares colored by hand."
+  studioLook.things.addDrawing:
+    text: "Add drawing"
+    note: "Button that opens a menu of drawings."
+  studioLook.things.full:
+    text: "A puzzle can have twenty things on its boards at most."
+    note: "Said when nothing more can be added."
+  studioLook.things.gone:
+    text: "Gone"
+    note: "Under the name of something that the board before has and this one does not."
+  studioLook.things.putBack:
+    text: "Put {name} back"
+    args: { name: string }
+    note: "Button beside that."
+  studioLook.things.takeOff:
+    text: "Take {name} off"
+    args: { name: string }
+    note: "Button that takes something off this board and the ones after."
+  studioLook.things.name:
+    text: "Name"
+    note: "Spoken label of the field for what something is called."
+  studioLook.things.raise:
+    text: "Put {name} over the next"
+    args: { name: string }
+    note: "Button that moves something up the list."
+  studioLook.things.lower:
+    text: "Put {name} under the next"
+    args: { name: string }
+    note: "Button that moves something down the list."
+  studioLook.things.close:
+    text: "Close {name}"
+    args: { name: string }
+    note: "Button on a phone that goes back to the whole board."
+  studioLook.things.move:
+    text: "Move {name}"
+    args: { name: string }
+    note: "Spoken label of the outline round something on the grid. Arrow keys move the outline, and plus and minus change its size."
+  studioLook.things.strength:
+    text: "Strength"
+    note: "Label of a slider: how solid something is."
+  studioLook.things.showing:
+    text: "Showing"
+    note: "Label of a slider: how much of something has come."
+  studioLook.things.percent:
+    text: "{value}%"
+    args: { value: number }
+    note: "A share of all. value is a whole number."
+  studioLook.state.river.low:
+    text: "In its banks"
+    note: "One end of a slider for the river."
+  studioLook.state.river.high:
+    text: "Flooded"
+    note: "The other end."
+  studioLook.state.flowers.low:
+    text: "In bud"
+    note: "One end of a slider for the flowers."
+  studioLook.state.flowers.high:
+    text: "Open"
+    note: "The other end."
+  studioLook.state.label:
+    text: "{low} to {high}"
+    args: { low: string, high: string }
+    note: "Spoken label of that slider."
+
+  # Coloring squares
+  studioLook.paint.label:
+    text: "Color"
+    note: "Spoken label of the colors to paint squares with."
+  studioLook.paint.own:
+    text: "{look} color {number}"
+    args: { look: string, number: number }
+    note: "Spoken name of one of the look's own colors. look is its name."
+  studioLook.paint.peach:
+    text: "Peach"
+    note: "Spoken name of a color to paint squares with."
+  studioLook.paint.gold:
+    text: "Gold"
+    note: "Spoken name of a color to paint squares with."
+  studioLook.paint.orange:
+    text: "Orange"
+    note: "Spoken name of a color to paint squares with."
+  studioLook.paint.coral:
+    text: "Coral"
+    note: "Spoken name of a color to paint squares with."
+  studioLook.paint.pink:
+    text: "Pink"
+    note: "Spoken name of a color to paint squares with."
+  studioLook.paint.blue:
+    text: "Blue"
+    note: "Spoken name of a color to paint squares with."
+  studioLook.paint.green:
+    text: "Green"
+    note: "Spoken name of a color to paint squares with."
+  studioLook.paint.cream:
+    text: "Cream"
+    note: "Spoken name of a color to paint squares with."
+  studioLook.paint.ink:
+    text: "Ink"
+    note: "Spoken name of a color to paint squares with."
+  studioLook.paint.any:
+    text: "Any color"
+    note: "Spoken label of the button that opens the browser's own color picker."
+  studioLook.paint.erase:
+    text: "Erase"
+    note: "Button. Pressed squares lose their color."
+  studioLook.paint.how:
+    text: "Press or drag over squares to color them."
+    note: "Over the colors."
+  studioLook.paint.howByKeys:
+    text: "Arrow keys go from square to square, and Enter colors one."
+    note: "Read out with that, for the keyboard."
+  studioLook.paint.colored:
+    text: "colored {color}"
+    args: { color: string }
+    note: "Part of a square's spoken name. color is a name, or the color as #rrggbb."
+
+  # Letters
+  studioLook.letters.name:
+    text: "Letters"
+    note: "The line for the puzzle's letters in the list of what is on a board."
+  studioLook.letters.hide:
+    text: "Hide letters"
+    note: "Button. The letters leave on this board."
+  studioLook.letters.show:
+    text: "Show letters"
+    note: "Button. The letters are back on this board."
+  studioLook.letters.hidden:
+    text: "Hidden"
+    note: "Under Letters, when they are hidden."
+  studioLook.letters.line:
+    text: "Type a line, or press letters on the grid"
+    note: "Label of the field for what the letters spell as they light up."
+  studioLook.letters.example:
+    text: "HAPPY BIRTHDAY"
+    note: "In that field while there is nothing in it: an example."
+  studioLook.letters.putOut:
+    text: "Put out the letters"
+    note: "Button. No letter shines on this board."
+  studioLook.letters.missing:
+    text: "Not enough {letters} in this grid"
+    args: { letters: string }
+    note: "Under the field. letters is a list: H’s, Q’s."
+  studioLook.letters.notYet:
+    text: "Letters light once the grid has them. This grid still has empty squares."
+    note: "Under the field, in place of that, while the grid is not filled."
+  studioLook.letters.many:
+    text: "{letter}’s"
+    args: { letter: string }
+    note: "One letter of that list, as more than one of them."
+  studioLook.letters.shines:
+    text: "shines"
+    note: "Part of a square's spoken name: its letter is lit."
+
+  # What happens between two boards. name is what the maker calls the thing
+  studioLook.change.comes.one:
+    text: "{name} appears"
+    args: { name: string }
+    note: "Something comes. For a thing that is one."
+  studioLook.change.comes.many:
+    text: "{name} appear"
+    args: { name: string }
+    note: "Something comes. For a thing that is many, such as Leaves."
+  studioLook.change.goes.one:
+    text: "{name} goes"
+    args: { name: string }
+    note: "Something leaves. For a thing that is one."
+  studioLook.change.goes.many:
+    text: "{name} go"
+    args: { name: string }
+    note: "Something leaves. For a thing that is many, such as Leaves."
+  studioLook.change.recolors.one:
+    text: "{name} changes color"
+    args: { name: string }
+    note: "Something changes color. For a thing that is one."
+  studioLook.change.recolors.many:
+    text: "{name} change color"
+    args: { name: string }
+    note: "Something changes color. For a thing that is many, such as Leaves."
+  studioLook.change.turns.one:
+    text: "{name} turns {color}"
+    args: { name: string, color: string }
+    note: "Something changes color. color is the name of its colors: red. For a thing that is one."
+  studioLook.change.turns.many:
+    text: "{name} turn {color}"
+    args: { name: string, color: string }
+    note: "Something changes color. color is the name of its colors: red. For a thing that is many, such as Leaves."
+  studioLook.change.shifts.one:
+    text: "{name} moves"
+    args: { name: string }
+    note: "Something goes to another place. For a thing that is one."
+  studioLook.change.shifts.many:
+    text: "{name} move"
+    args: { name: string }
+    note: "Something goes to another place. For a thing that is many, such as Leaves."
+  studioLook.change.fades.one:
+    text: "{name} changes"
+    args: { name: string }
+    note: "Something is more or less solid. For a thing that is one."
+  studioLook.change.fades.many:
+    text: "{name} change"
+    args: { name: string }
+    note: "Something is more or less solid. For a thing that is many, such as Leaves."
+  studioLook.change.flies:
+    text: "{name} flies in"
+    args: { name: string }
+    note: "The bee comes."
+  studioLook.change.floods:
+    text: "{name} floods"
+    args: { name: string }
+    note: "The river covers the grid."
+  studioLook.change.ebbs:
+    text: "{name} goes back"
+    args: { name: string }
+    note: "The river goes back to its banks."
+  studioLook.change.opens:
+    text: "{name} open"
+    args: { name: string }
+    note: "The flowers open."
+  studioLook.change.closes:
+    text: "{name} close"
+    args: { name: string }
+    note: "The flowers close."
+  studioLook.change.squares:
+    text: "{name} color in"
+    args: { name: string }
+    note: "Squares take their colors, one after another."
+  studioLook.change.colored:
+    text: "{change} in {color}"
+    args: { change: string, color: string }
+    note: "A change, and the color it ends in: Current floods in red."
+  studioLook.change.dark:
+    text: "Lights go down"
+    note: "The board goes dark."
+  studioLook.change.light:
+    text: "Lights come up"
+    note: "The board is light again."
+  studioLook.change.lettersGo:
+    text: "Letters leave"
+    note: "The letters leave the grid."
+  studioLook.change.lettersCome:
+    text: "Letters return"
+    note: "The letters are back."
+  studioLook.change.lit:
+    text: "Letters light up"
+    note: "Letters shine one after another."
+  studioLook.change.unlit:
+    text: "Letters go out"
+    note: "No letter shines any more."
+  studioLook.change.none:
+    text: "No change"
+    note: "Between two boards that are the same."
+  studioLook.change.both:
+    text: "{first}, {second}"
+    args: { first: string, second: string }
+    note: "Two changes, in the order they happen."
+  studioLook.change.count:
+    text: "{count, plural, one {# change} other {# changes}}"
+    args: { count: number }
+    note: "In place of that, where there is no room for words."
+  studioLook.change.more:
+    text: "{count} more, {time}"
+    args: { count: number, time: string }
+    note: "Under one change, when there are others. time is as in studioLook.time.seconds."
+
+  # Times
+  studioLook.time.label:
+    text: "Time"
+    note: "Label of a slider: how long the change takes."
+  studioLook.time.seconds:
+    text: "{seconds} s"
+    args: { seconds: string }
+    note: "A time in seconds: 4.6 s."
+  studioLook.time.begins:
+    text: "Begins {time}"
+    args: { time: string }
+    note: "When a change begins."
+  studioLook.time.ends:
+    text: "Ends {time}"
+    args: { time: string }
+    note: "When a change ends."
+  studioLook.time.span:
+    text: "{change}, when"
+    args: { change: string }
+    note: "Spoken label of the bar that says when a change happens."
+  studioLook.time.from:
+    text: "{change}, begins"
+    args: { change: string }
+    note: "Spoken label of that bar's left end."
+  studioLook.time.to:
+    text: "{change}, ends"
+    args: { change: string }
+    note: "Spoken label of that bar's right end."
+  studioLook.time.between:
+    text: "{from} to {to}"
+    args: { from: string, to: string }
+    note: "The value of that bar: two times."
+  studioLook.time.usual:
+    text: "Usual times"
+    note: "Button that gives up the times set by hand."
+  studioLook.time.longer:
+    text: "Drag to change the time"
+    note: "Tip on the edge of what is between two boards."
+  studioLook.way.label:
+    text: "How {change}"
+    args: { change: string }
+    note: "Spoken label of the ways something can come or go. change is such as: Squares color in."
+  studioLook.way.scatter:
+    text: "Scattered"
+    note: "A way something comes or goes."
+  studioLook.way.centre:
+    text: "From the middle"
+    note: "A way something comes or goes."
+  studioLook.way.top:
+    text: "From the top"
+    note: "A way something comes or goes."
+  studioLook.way.foot:
+    text: "From the foot"
+    note: "A way something comes or goes."
+  studioLook.way.left:
+    text: "From the left"
+    note: "A way something comes or goes."
+  studioLook.way.right:
+    text: "From the right"
+    note: "A way something comes or goes."
+  studioLook.way.once:
+    text: "Fade"
+    note: "A way something comes or goes."
+
+  # How a board differs from the one before, a word or two each
+  studioLook.differs.from:
+    text: "Different from {board}"
+    args: { board: string }
+    note: "Heading of the list of differences."
+  studioLook.differs.also:
+    text: "Change {board} too"
+    args: { board: string }
+    note: "Button: the board before gets these differences as well, and the two are the same."
+  studioLook.differs.new:
+    text: "New"
+    note: "Something the board before does not have."
+  studioLook.differs.allThere:
+    text: "All there"
+    note: "All of something that was there in part."
+  studioLook.differs.moreThere:
+    text: "More there"
+    note: "More of something."
+  studioLook.differs.partlyThere:
+    text: "Partly there"
+    note: "Less of something."
+  studioLook.differs.partlyFlooded:
+    text: "Partly flooded"
+    note: "The river is between its banks and a flood."
+  studioLook.differs.partlyOpen:
+    text: "Partly open"
+    note: "The flowers are between bud and open."
+  studioLook.differs.otherColor:
+    text: "Another color"
+    note: "Colors with no name of their own."
+  studioLook.differs.moved:
+    text: "Moved"
+    note: "In another place."
+  studioLook.differs.larger:
+    text: "Larger"
+    note: "Larger than before."
+  studioLook.differs.smaller:
+    text: "Smaller"
+    note: "Smaller than before."
+  studioLook.differs.fainter:
+    text: "Fainter"
+    note: "Less solid."
+  studioLook.differs.stronger:
+    text: "Stronger"
+    note: "More solid."
+  studioLook.differs.lit:
+    text: "Lit"
+    note: "Letters shine that did not."
+  studioLook.differs.otherLine:
+    text: "Another line"
+    note: "Other letters shine."
+  studioLook.differs.putOut:
+    text: "Put out"
+    note: "Letters that shone do not."
+  studioLook.differs.shown:
+    text: "Shown"
+    note: "The letters are back."
+  studioLook.differs.squares:
+    text: "{count, plural, one {# square} other {# squares}}"
+    args: { count: number }
+    note: "How many squares have another color."
+  studioLook.same.amount:
+    text: "Same amount as {board}"
+    args: { board: string }
+    note: "Button beside a difference: this board follows the one before again."
+  studioLook.same.color:
+    text: "Same color as {board}"
+    args: { board: string }
+    note: "Button beside a difference: this board follows the one before again."
+  studioLook.same.water:
+    text: "Same water as {board}"
+    args: { board: string }
+    note: "Button beside a difference: this board follows the one before again."
+  studioLook.same.bloom:
+    text: "Same bloom as {board}"
+    args: { board: string }
+    note: "Button beside a difference: this board follows the one before again."
+  studioLook.same.squares:
+    text: "Same squares as {board}"
+    args: { board: string }
+    note: "Button beside a difference: this board follows the one before again."
+  studioLook.same.place:
+    text: "Same place as {board}"
+    args: { board: string }
+    note: "Button beside a difference: this board follows the one before again."
+  studioLook.same.strength:
+    text: "Same strength as {board}"
+    args: { board: string }
+    note: "Button beside a difference: this board follows the one before again."
+  studioLook.same.line:
+    text: "Same line as {board}"
+    args: { board: string }
+    note: "Button beside a difference: this board follows the one before again."
+  studioLook.same.letters:
+    text: "Same letters as {board}"
+    args: { board: string }
+    note: "Button beside a difference: this board follows the one before again."
+
+  # Playing, and the preview
+  studioLook.play.ending:
+    text: "Play ending"
+    note: "Button. The grid shows what people see once the puzzle is solved."
+  studioLook.play.one:
+    text: "Play {step}"
+    args: { step: string }
+    note: "Button. The grid shows how one board becomes the next. step is as in studioLook.board.step."
+  studioLook.play.stop:
+    text: "Stop"
+    note: "Button, while the ending plays."
+  studioLook.preview.show:
+    text: "Preview"
+    note: "Button that opens the puzzle as a room shows it."
+  studioLook.preview.title:
+    text: "Preview of {title}"
+    args: { title: string }
+    note: "Heading of the preview."
+  studioLook.preview.close:
+    text: "Close preview"
+    note: "Button."
+  studioLook.preview.night:
+    text: "Night"
+    note: "A switch in the preview: the board by night."
+  studioLook.preview.plain:
+    text: "Plain grid"
+    note: "A switch in the preview: for somebody who has Plain grid on."
+  studioLook.preview.still:
+    text: "Less motion"
+    note: "A switch in the preview: for somebody who asked for less motion."
+  studioLook.preview.solve:
+    text: "Play ending"
+    note: "Button under the board in the preview."
+  studioLook.preview.skip:
+    text: "Skip"
+    note: "Button under the board in the preview, while the ending plays. A room has the same button."
+  studioLook.preview.outside:
+    text: "Drawings outside the grid show when the puzzle is solved."
+    note: "Under the board in the preview, before the ending. A room gives the board its whole width while people solve, so there is seldom room above it."
+  studioLook.preview.nothing:
+    text: "Nothing happens once this puzzle is solved."
+    note: "Under the board in the preview of a puzzle with no ending."

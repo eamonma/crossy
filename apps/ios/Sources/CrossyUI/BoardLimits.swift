@@ -80,6 +80,22 @@ struct BoardLimits: Equatable {
             && abs(camera.offset.y - rest.offset.y) < 0.5
     }
 
+    /// How solid what is drawn past each side of the grid is. A flower cut off at the bar is worse than no flower, so
+    /// where most of it is out of the window there is none, and it comes up as a pinch or a pan makes room for it.
+    func pastSeen(_ camera: GridCamera) -> PastSeen {
+        func see(_ reach: CGFloat, _ room: CGFloat) -> Double {
+            guard reach > 0 else { return 1 }
+            let u = min(1, max(0, Double(room / (reach * camera.scale) - 0.75) / 0.2))
+            return u * u * (3 - 2 * u)
+        }
+        let grid = GridCamera.boardSize(rows: rows, cols: cols)
+        let foot = occlusion.top + occlusion.windowHeight(of: viewport)
+        return PastSeen(
+            left: see(reach.left, camera.offset.x), top: see(reach.top, camera.offset.y - occlusion.top),
+            right: see(reach.right, viewport.width - camera.offset.x - grid.width * camera.scale),
+            bottom: see(reach.bottom, foot - camera.offset.y - grid.height * camera.scale))
+    }
+
     // MARK: - Moving
 
     func clamped(_ camera: GridCamera) -> GridCamera {

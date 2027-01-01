@@ -22,6 +22,7 @@ import {
   errorLine,
   findingsOf,
   isWrong,
+  nameOfProblem,
   nameOfWarning,
   placesOf,
   warningLine,
@@ -290,7 +291,8 @@ const ABOUT_CLUES: ReadonlySet<string> = new Set([
 ] satisfies (Problem | Warning)["code"][]);
 /** The step where it is put right. */
 const aboutOf = (code: (Problem | Warning)["code"]): StepId =>
-  code === "TITLE_MISSING"
+  // A look is put right in a step that an app does not have, so a press stays where it is.
+  code === "TITLE_MISSING" || code.startsWith("LOOK_")
     ? "review"
     : code === "THEME_ENTRY_NOT_IN_GRID"
       ? "theme"
@@ -317,7 +319,7 @@ export function reviewView(
       ...errors.filter((error) => !isWrong(error)),
     ]
       .map((error) => ({
-        id: error.code as string,
+        id: nameOfProblem(error),
         kind: isWrong(error) ? "error" : "toFinish",
         text: errorLine(error),
         advice: adviceFor(error) ?? null,
