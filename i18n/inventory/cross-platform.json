@@ -1,0 +1,3241 @@
+[
+  {
+    "concept": "a11y.clueSlot.patternEmpty",
+    "ids": [
+      "ios.a11y.clueSlot.patternEmpty",
+      "android.room.grid.cellEmptyA11y"
+    ],
+    "identical": false,
+    "note": "Formatting/punctuation/casing differs: ios: 'Empty'; android: 'empty'"
+  },
+  {
+    "concept": "analysis.momentum.captionWithPause",
+    "ids": [
+      "web.analysis.momentumCaptionBase",
+      "ios.analysis.momentum.caption.withPause",
+      "android.analysis.momentum.captionStalled"
+    ],
+    "identical": false,
+    "note": "Web uses straight apostrophe (room's) while iOS and Android use curly apostrophe (room’s)."
+  },
+  {
+    "concept": "analysis.shareCard.a11yHint",
+    "ids": ["ios.shareCard.a11yHint", "android.analysis.shareCard.hint"],
+    "identical": false,
+    "note": "iOS says 'Creates a shareable image of this solve and opens the share sheet.' while Android says 'Shares a poster of this solve.'."
+  },
+  {
+    "concept": "analysis.stat.solvers",
+    "ids": [
+      "web.completionStats.solvers",
+      "web.analysis.stat.solvers",
+      "ios.analysis.stat.solvers",
+      "android.analysis.stat.solvers",
+      "server.shareCard.statLabel.solvers"
+    ],
+    "identical": false,
+    "note": "Web, iOS, and Android use 'Solvers' (uppercased at render), while the server share card hardcodes 'SOLVERS'."
+  },
+  {
+    "concept": "analysis.stat.squares",
+    "ids": [
+      "web.analysis.stat.squares",
+      "ios.analysis.stat.squares",
+      "android.analysis.stat.squares",
+      "server.shareCard.statLabel.squares"
+    ],
+    "identical": false,
+    "note": "Web, iOS, and Android use 'Squares' (uppercased at render), while the server share card hardcodes 'SQUARES'."
+  },
+  {
+    "concept": "analysis.stat.time",
+    "ids": [
+      "web.completionStats.time",
+      "web.analysis.stat.time",
+      "ios.analysis.stat.time",
+      "android.analysis.stat.time",
+      "server.shareCard.statLabel.activeTime"
+    ],
+    "identical": false,
+    "note": "Web, iOS, and Android label the stat 'Time' (uppercased at render), while the server share card hardcodes 'ACTIVE TIME'."
+  },
+  {
+    "concept": "analysis.tabLabel",
+    "ids": [
+      "web.panelTabs.analysis",
+      "ios.clueChrome.analysisDoor",
+      "ios.analysis.tab.analysis",
+      "android.analysis.tab.analysis",
+      "android.solve.clueBar.analysisDoor"
+    ],
+    "identical": false,
+    "note": "Rendered as title-case 'Analysis' in tabs on web/iOS/Android, and hardcoded uppercase 'ANALYSIS' in the iOS and Android clue-bar door."
+  },
+  {
+    "concept": "analysis.tabPicker.a11y",
+    "ids": [
+      "web.panelTabs.tablistAriaLabelDesktop",
+      "web.panelTabs.tablistAriaLabelMobile",
+      "ios.analysis.tab.pickerA11y",
+      "android.analysis.tabPicker.a11y"
+    ],
+    "identical": false,
+    "note": "Web uses 'Clue panel view', iOS uses 'Panel view', and Android uses 'Clues or Analysis'."
+  },
+  {
+    "concept": "analysis.unavailable",
+    "ids": [
+      "web.analysis.unavailable",
+      "ios.analysis.unavailable",
+      "android.analysis.absent"
+    ],
+    "identical": false,
+    "note": "Web uses straight apostrophe (isn't) while iOS and Android use curly apostrophe (isn’t)."
+  },
+  {
+    "concept": "auth.legalSeparator",
+    "ids": ["ios.welcome.legalSeparator", "android.auth.legalSeparator"],
+    "identical": false,
+    "note": "iOS uses bare middot '·' while Android includes surrounding spaces ' · '."
+  },
+  {
+    "concept": "auth.signInWithApple",
+    "ids": [
+      "ios.welcome.continueApple",
+      "android.auth.continueWithApple",
+      "extension.popup.auth.sign_in_apple"
+    ],
+    "identical": false,
+    "note": "iOS and Android use 'Continue with Apple'; extension uses 'Sign in with Apple' (web composes via '{verb} with {provider.name}')."
+  },
+  {
+    "concept": "auth.signInWithDiscord",
+    "ids": [
+      "ios.welcome.continueDiscord",
+      "android.auth.continueWithDiscord",
+      "extension.popup.auth.sign_in_discord",
+      "web.auth.signInButtons.continueWithProvider"
+    ],
+    "identical": false,
+    "note": "iOS and Android use 'Continue with Discord'; web uses '{verb} with {provider.name}' ('Continue' or 'Sign in'); extension uses 'Sign in with Discord'."
+  },
+  {
+    "concept": "brand.appName",
+    "ids": [
+      "web.meta.title",
+      "web.brand.wordmarkText",
+      "web.shell.brandName",
+      "ios.system.widgetsDisplayName",
+      "ios.welcome.wordmark",
+      "ios.welcome.wordmarkA11y",
+      "android.app.name",
+      "android.auth.wordmark",
+      "extension.manifest.name",
+      "extension.popup.document_title",
+      "server.sharePage.notFound.pageTitle",
+      "server.shareShell.ogSiteName",
+      "server.inviteHost.ogSiteName",
+      "server.inviteUnfurl.ogSiteName"
+    ],
+    "identical": false,
+    "note": "iOS welcome wordmark renders literal uppercase 'CROSSY' (ios.welcome.wordmark); all other platforms use title-case 'Crossy'."
+  },
+  {
+    "concept": "checkVote.holdButton.a11y",
+    "ids": [
+      "web.checkVote.holdButton.ariaLabel",
+      "web.checkVote.holdButton.title",
+      "ios.checkVote.holdButton.a11yLabel",
+      "ios.checkVote.holdButton.a11yHint",
+      "android.room.facts.checkHoldA11y",
+      "android.room.facts.proposeCheckActionA11y"
+    ],
+    "identical": false,
+    "note": "Web uses '{label}. Press and hold to propose a check for the room.', iOS splits into label 'Propose a check' + hint 'Opens a vote for the room to check the puzzle', and Android uses 'Check puzzle. Hold to propose a room vote.' + action 'Propose check'."
+  },
+  {
+    "concept": "createGame.puzzleDimensions",
+    "ids": [
+      "android.createRoom.puzzleDimensions",
+      "server.shareCard.gridDims",
+      "web.share.cardData.geometryFallback",
+      "web.live.room.geometryFallback",
+      "web.homeData.geometry",
+      "web.createGame.preview.geometry",
+      "web.party.geometryFallback",
+      "server.shareCard.gridDims"
+    ],
+    "identical": false,
+    "note": "Android CreateGameScreen uses ASCII 'x' ('${p.rows}x${p.cols}'), server cardData uses spaced '×' ('${cols} × ${rows}'), and web/share-card/other Android cards use unspaced '×'."
+  },
+  {
+    "concept": "createGame.roomNameLabel",
+    "ids": ["web.createGame.gameNameLabel", "android.createRoom.roomNameLabel"],
+    "identical": false,
+    "note": "Web labels the field 'Game name' (with optional note in placeholder) while Android labels it 'Room name (optional)'."
+  },
+  {
+    "concept": "createGame.screenTitle",
+    "ids": ["web.createGame.title", "android.createRoom.title"],
+    "identical": false,
+    "note": "Web uses 'Create a game' while Android uses 'New room'."
+  },
+  {
+    "concept": "errors.networkUnreachable",
+    "ids": [
+      "web.live.loadError.network",
+      "web.profile.nameError.network",
+      "web.createGame.error.network",
+      "web.settings.error.network",
+      "ios.displayName.error.offline",
+      "ios.settings.reactions.error.offline",
+      "ios.settings.account.deleteFailure.offline",
+      "ios.arrival.error.offline",
+      "android.profile.displayName.error.offline",
+      "android.settings.reactions.error.offline",
+      "android.settings.account.deleteError.offline",
+      "android.error.offline",
+      "extension.popup.ingest.error_network",
+      "extension.pill.error_network"
+    ],
+    "identical": false,
+    "note": "Settings/onboarding/account flows share \"Couldn't reach Crossy. Check your connection and try again.\" across web, iOS, and Android; web CreateGame/LiveApp and extension popup/pill use different phrasings ('Couldn't reach the server...', 'Could not reach Crossy. Try again.', 'NETWORK: could not reach ...')."
+  },
+  {
+    "concept": "invite.ogHeadline",
+    "ids": [
+      "web.live.inviteGate.eyebrow",
+      "server.inviteHost.ogTitle",
+      "server.inviteUnfurl.ogTitle",
+      "server.inviteUnfurl.heading"
+    ],
+    "identical": false,
+    "note": "Web invite gate eyebrow says \"You're invited\", while server invite unfurl/OG pages say \"You're invited to a crossword\"."
+  },
+  {
+    "concept": "join.typeCodePrompt",
+    "ids": [
+      "ios.join.typeInstead",
+      "android.join.typeInstead",
+      "android.join.orTypePrompt",
+      "android.join.enterCodePrompt"
+    ],
+    "identical": false,
+    "note": "iOS and Android ArrivalCopy share the canonical join-by-code prompt, while Android JoinCodeScreen hardcodes 'Or type the invite code a host shared with you.' and 'Enter the invite code a host shared with you.'."
+  },
+  {
+    "concept": "onboarding.displayName.fieldPrompt",
+    "ids": [
+      "web.onboarding.placeholder",
+      "web.onboarding.inputAriaLabel",
+      "web.settings.profile.prompt",
+      "ios.displayName.fieldPrompt",
+      "android.profile.displayName.fieldPrompt",
+      "android.onboarding.displayName.fieldLabel"
+    ],
+    "identical": false,
+    "note": "Web placeholder, iOS, and Android ArrivalCopy use 'Your name', while web input aria-label and Android DisplayNameOnboardingScreen label use 'Display name'."
+  },
+  {
+    "concept": "onboarding.displayName.hint",
+    "ids": [
+      "web.onboarding.description",
+      "ios.onboarding.displayName.hint",
+      "android.onboarding.displayName.hint",
+      "android.onboarding.displayName.screenBody"
+    ],
+    "identical": false,
+    "note": "Web, iOS, and Android ArrivalCopy define \"This is how you show up in a room. You can change it later.\", while Android DisplayNameOnboardingScreen hardcodes \"This is how you'll show up to everyone in a room. You can change it later in Settings.\"."
+  },
+  {
+    "concept": "onboarding.displayName.title",
+    "ids": [
+      "web.onboarding.title",
+      "ios.onboarding.displayName.title",
+      "android.onboarding.displayName.title",
+      "android.onboarding.displayName.screenTitle"
+    ],
+    "identical": false,
+    "note": "Web, iOS, and Android ArrivalCopy define 'What should we call you?', but Android DisplayNameOnboardingScreen hardcodes 'Choose a display name' instead."
+  },
+  {
+    "concept": "room.bar.clockA11y.abandoned",
+    "ids": [
+      "ios.roomBar.timePill.quietA11y",
+      "android.room.bar.clockA11y.abandoned"
+    ],
+    "identical": false,
+    "note": "iOS uses 'Final time, show room facts' while Android includes the clock readout 'Final time, $clock, show room facts'."
+  },
+  {
+    "concept": "room.bar.clockA11y.completed",
+    "ids": [
+      "ios.roomBar.timePill.sealedA11y",
+      "android.room.bar.clockA11y.completed"
+    ],
+    "identical": false,
+    "note": "iOS uses 'Solved together, show stats' while Android includes the clock readout 'Solved together, $clock, show stats'."
+  },
+  {
+    "concept": "room.bar.clockA11y.ongoing",
+    "ids": [
+      "web.toolbar.elapsedTimeAriaLabel",
+      "ios.roomBar.timePill.vitalA11y",
+      "android.room.bar.clockA11y.ongoing"
+    ],
+    "identical": false,
+    "note": "Web uses 'Elapsed time'; iOS uses 'Shared time, \\(weather), show room facts'; Android includes the clock readout 'Shared time, $weatherSpoken, $clock, show room facts'."
+  },
+  {
+    "concept": "room.check.emptyCellsRemaining",
+    "ids": [
+      "web.roomActions.emptyCells",
+      "android.room.facts.remainingEmpty.one",
+      "ios.roomFacts.checkEmptyHint",
+      "android.room.facts.remainingEmpty.one",
+      "android.room.facts.remainingEmpty.other"
+    ],
+    "identical": false,
+    "note": "Web says '1 cell empty' / '${emptyCount} cells empty', while iOS and Android say '1 empty' / '{n} empty'."
+  },
+  {
+    "concept": "room.clueBar.noWord",
+    "ids": [
+      "web.clues.noWordDesktop",
+      "web.clues.noWordMobile",
+      "ios.clueChrome.noWord",
+      "ios.a11y.clueSlot.noWord"
+    ],
+    "identical": false,
+    "note": "Web says 'No word on this axis', while iOS says 'No word here' (visible) and 'No word here.' (VoiceOver)."
+  },
+  {
+    "concept": "room.rebus.a11yEmpty",
+    "ids": ["ios.a11y.rebus.empty", "android.room.rebus.emptyA11y"],
+    "identical": false,
+    "note": "iOS announces 'Rebus entry, empty.' while Android announces 'Rebus entry'."
+  },
+  {
+    "concept": "room.rebus.a11yFilled",
+    "ids": ["ios.a11y.rebus.filled", "android.room.rebus.filledA11y"],
+    "identical": false,
+    "note": "iOS announces 'Rebus entry, \\(buffer).' (with comma and period) while Android announces 'Rebus entry $buffer'."
+  },
+  {
+    "concept": "room.roster.title",
+    "ids": ["web.toolbar.players.popoverHeading", "android.room.roster.title"],
+    "identical": false,
+    "note": "Web uses 'Players' while Android uses 'In this room'."
+  },
+  {
+    "concept": "room.share.qrCaption",
+    "ids": [
+      "web.toolbar.share.qrCaption",
+      "web.party.scanInstructions",
+      "android.room.share.qrCaption"
+    ],
+    "identical": false,
+    "note": "Web share dialog says 'Scan with a phone camera to join in person.', web Party mode says 'Point your phone camera to solve along.', and Android ShareSheet says 'Point a camera here to join.'."
+  },
+  {
+    "concept": "room.status.reconnecting",
+    "ids": [
+      "web.live.connection.reconnecting",
+      "web.party.reconnecting",
+      "ios.roomWeather.reconnecting",
+      "ios.roomWeather.reconnectFallback",
+      "android.room.weather.reconnecting",
+      "android.room.weather.reconnectFallback"
+    ],
+    "identical": false,
+    "note": "Web uses 'Reconnecting...' (three ASCII periods) while iOS and Android use 'Reconnecting' (no trailing ellipsis)."
+  },
+  {
+    "concept": "room.terminal.removedByHost",
+    "ids": [
+      "web.live.joinError.removed",
+      "web.settings.account.deleteConfirmBody",
+      "ios.settings.account.deleteConfirm.body",
+      "ios.arrival.error.denied",
+      "ios.terminal.kickedNotice",
+      "android.settings.account.deleteConfirm.body",
+      "android.error.denied",
+      "android.room.terminal.kickedNotice",
+      "server.games.error.removedFromGame",
+      "server.session.kicked.removedFromGame"
+    ],
+    "identical": false,
+    "note": "Web uses \"You've been removed from this game.\" (join) / \"The host removed you from this room.\" (terminal); iOS and Android ArrivalCopy use 'The host removed you from this room.'; Android TerminalChrome omits the trailing period ('The host removed you from this room'); server emits 'removed from this game'."
+  },
+  {
+    "concept": "rooms.joinTrigger",
+    "ids": [
+      "ios.join.toolbarButton",
+      "android.join.affordance",
+      "android.rooms.joinByCodeButton"
+    ],
+    "identical": false,
+    "note": "iOS and Android ArrivalCopy use 'Join', while Android RoomsListScreen hardcodes 'Join by code'."
+  },
+  {
+    "concept": "settings.account.providerEmail",
+    "ids": [
+      "web.settings.provider.email",
+      "ios.settings.provider.email",
+      "android.settings.provider.email"
+    ],
+    "identical": false,
+    "note": "Web stores lowercase 'email' while iOS and Android store capitalized 'Email' (per COPY.md account row trailing text)."
+  },
+  {
+    "concept": "settings.account.signOutFooter",
+    "ids": [
+      "web.settings.account.signOutFooter",
+      "ios.settings.account.signOutFooter",
+      "android.settings.account.signOutFooter"
+    ],
+    "identical": false,
+    "note": "Intentional per design/settings/COPY.md: web says 'on this browser' while iOS and Android say 'on this device'."
+  },
+  {
+    "concept": "settings.reactions.editInstruction",
+    "ids": [
+      "web.settings.reactions.instruction",
+      "ios.settings.reactions.editInstruction",
+      "android.settings.reactions.editInstruction"
+    ],
+    "identical": false,
+    "note": "Intentional per design/settings/COPY.md: web uses 'Click one to replace it.' while iOS and Android use 'Tap one to replace it.'."
+  },
+  {
+    "concept": "settings.reactions.introHowToSend",
+    "ids": [
+      "web.settings.reactions.introKeys",
+      "ios.settings.reactions.introTouch",
+      "android.settings.reactions.introTouch"
+    ],
+    "identical": false,
+    "note": "Intentional per design/settings/COPY.md: web names keyboard shortcuts ('Press / in a game to open them. ! and ? send the first two.'), iOS names the Home Row reaction key ('bottom left of the keyboard'), and Android keeps the floating reaction button wording until Home Row lands."
+  },
+  {
+    "concept": "settings.solving.pageFooter",
+    "ids": [
+      "web.settings.solving.footer",
+      "ios.settings.solving.footer",
+      "android.settings.solving.footer"
+    ],
+    "identical": false,
+    "note": "Intentional per design/settings/COPY.md: web says 'this browser' while iOS and Android say 'this device'."
+  },
+  {
+    "concept": "solve.direction.across",
+    "ids": [
+      "web.clues.acrossDesktop",
+      "web.clues.acrossSheet",
+      "web.clues.acrossTab",
+      "ios.direction.across",
+      "android.solve.clueBrowser.across",
+      "android.room.grid.axisAcrossA11y"
+    ],
+    "identical": false,
+    "note": "Title-case 'Across' on web, iOS, and Android clue browser; lowercase 'across' in Android grid TalkBack selection state (and uppercase via .uppercased()/CSS on some headers)."
+  },
+  {
+    "concept": "solve.direction.down",
+    "ids": [
+      "web.clues.downDesktop",
+      "web.clues.downSheet",
+      "web.clues.downTab",
+      "ios.direction.down",
+      "android.solve.clueBrowser.down",
+      "android.room.grid.axisDownA11y"
+    ],
+    "identical": false,
+    "note": "Title-case 'Down' on web, iOS, and Android clue browser; lowercase 'down' in Android grid TalkBack selection state."
+  },
+  {
+    "concept": "solve.rebus.labelAndLegend",
+    "ids": [
+      "web.homeData.featureRebus",
+      "ios.clueChrome.rebusPlaceholder",
+      "ios.a11y.action.rebus",
+      "ios.a11y.deck.rebus",
+      "ios.deck.rebusKey",
+      "ios.settings.reactions.stageRebusKey",
+      "android.keyboard.rebusA11y",
+      "android.keyboard.rebusLegend",
+      "android.room.rebus.placeholder"
+    ],
+    "identical": false,
+    "note": "Rendered as ALL CAPS 'REBUS' on iOS and Android keyboard legends, and title-case 'Rebus' in placeholders, accessibility labels, and web puzzle feature chips."
+  },
+  {
+    "concept": "status.openingGame",
+    "ids": [
+      "extension.popup.ingest.opening",
+      "extension.pill.opening",
+      "server.inviteHost.openingStatus",
+      "web.live.loading.ariaLabel"
+    ],
+    "identical": false,
+    "note": "Extension popup uses 'Opening in Crossy.', extension pill uses 'Opening Crossy...', server invite-host uses 'Opening the game…', and web loading aria-label uses 'Opening the game'."
+  },
+  {
+    "concept": "a11y.deck.commitRebus",
+    "ids": ["ios.a11y.deck.commitRebus", "android.keyboard.commitRebusA11y"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "a11y.deck.delete",
+    "ids": ["ios.a11y.deck.delete", "android.keyboard.deleteA11y"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "a11y.verb.react",
+    "ids": [
+      "ios.a11y.verb.react",
+      "ios.reactionFan.legacy.reactA11y",
+      "android.room.reactionFan.triggerA11y"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.legend.a11yHint.other",
+    "ids": [
+      "ios.analysis.legend.a11yHint.other",
+      "android.analysis.legend.isolateHintOther"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.legend.a11yHint.self",
+    "ids": [
+      "ios.analysis.legend.a11yHint.self",
+      "android.analysis.legend.isolateHintSelf"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.legend.a11yHintClear",
+    "ids": [
+      "ios.analysis.legend.a11yHint.clear",
+      "android.analysis.legend.isolateHintClear"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.legend.caption.interactive",
+    "ids": [
+      "ios.analysis.legend.caption.interactive",
+      "android.analysis.legend.captionTappable"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.legend.caption.isolatedSelf",
+    "ids": [
+      "ios.analysis.legend.caption.isolatedSelf",
+      "android.analysis.legend.captionIsolatedSelf"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.legend.isolatedOther",
+    "ids": [
+      "ios.analysis.legend.caption.isolatedOther",
+      "android.analysis.legend.captionIsolatedOther"
+    ],
+    "identical": true,
+    "note": "Identical on iOS and Android (curly apostrophe). Web does not render a separate text caption when isolating a solver on desktop."
+  },
+  {
+    "concept": "analysis.legendCaption",
+    "ids": [
+      "web.analysis.legendCaption",
+      "ios.analysis.legend.caption.static",
+      "android.analysis.legend.caption"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.loading",
+    "ids": [
+      "web.analysis.loading",
+      "ios.analysis.loading",
+      "android.analysis.loading"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.momentum.caption.short",
+    "ids": [
+      "ios.analysis.momentum.caption.short",
+      "android.analysis.momentum.captionPlain"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.momentumHeading",
+    "ids": [
+      "web.analysis.momentumHeading",
+      "ios.analysis.section.momentum",
+      "android.analysis.section.momentum"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "analysis.solvedTogether",
+    "ids": [
+      "web.completion.eyebrow",
+      "web.analysis.eyebrow",
+      "web.analysis.fallbackEyebrow",
+      "ios.liveActivity.solvedTogether",
+      "ios.terminal.completedNotice",
+      "ios.analysis.eyebrow.solvedTogether",
+      "android.room.terminal.completedNotice",
+      "server.push.completionAlertTitle"
+    ],
+    "identical": true,
+    "note": "Shared across web, iOS (AnalysisPanel, Live Activity, CompletionMoment), Android (AnalysisCopy), and server (APNs completion push title)."
+  },
+  {
+    "concept": "analysis.titlesHeading",
+    "ids": [
+      "web.analysis.titlesHeading",
+      "ios.analysis.section.titles",
+      "android.analysis.section.titles"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "arrival.error.fullAccountRequired",
+    "ids": [
+      "ios.arrival.error.fullAccountRequired",
+      "android.error.fullAccountRequired"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "arrival.error.gameNotFound",
+    "ids": ["ios.arrival.error.gameNotFound", "android.error.gameNotFound"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "arrival.error.generic",
+    "ids": ["ios.arrival.error.generic", "android.error.unknown"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "arrival.error.unauthorized",
+    "ids": ["ios.arrival.error.unauthorized", "android.error.unauthorized"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "arrival.error.validation",
+    "ids": ["ios.arrival.error.validation", "android.error.validation"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.codePlaceholder",
+    "ids": [
+      "web.auth.anotherWay.codePlaceholder",
+      "ios.auth.code.placeholder",
+      "android.auth.codeEntry.fieldPrompt"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.differentEmail",
+    "ids": [
+      "web.auth.anotherWay.differentEmail",
+      "android.auth.useDifferentEmail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.email",
+    "ids": [
+      "ios.auth.anotherWay.email",
+      "android.auth.continueRowEmail",
+      "android.auth.emailFieldLabel"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.emailChoiceButton",
+    "ids": [
+      "web.auth.anotherWay.emailChoiceButton",
+      "web.auth.anotherWay.emailStepTitle",
+      "ios.welcome.continueEmail",
+      "android.auth.continueWithEmail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.emailPlaceholder",
+    "ids": [
+      "web.auth.anotherWay.emailPlaceholder",
+      "ios.auth.email.placeholder",
+      "android.auth.emailEntry.fieldPrompt"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.hisbaanButton",
+    "ids": [
+      "web.auth.anotherWay.hisbaanButton",
+      "ios.welcome.continueHisbaan",
+      "android.auth.continueWithHisbaan"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.resendButton",
+    "ids": [
+      "web.auth.anotherWay.resendButton",
+      "ios.auth.code.resend",
+      "android.auth.codeEntry.resend"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.resendCooldown",
+    "ids": [
+      "web.auth.anotherWay.resendCooldown",
+      "ios.auth.code.resendCountdown",
+      "android.auth.codeEntry.resendCountdown"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.sendCodeButton",
+    "ids": [
+      "web.auth.anotherWay.sendCodeButton",
+      "ios.auth.email.sendCode",
+      "android.auth.emailEntry.sendCode"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.sendingButton",
+    "ids": ["web.auth.anotherWay.sendingButton", "android.auth.sendingCode"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.title",
+    "ids": ["ios.auth.anotherWay.title", "android.auth.continueSheetTitle"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.trigger",
+    "ids": [
+      "web.auth.anotherWay.trigger",
+      "web.auth.anotherWay.modalTitle",
+      "ios.welcome.continueAnotherWay",
+      "android.auth.continueAnotherWay"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.anotherWay.verifyButton",
+    "ids": [
+      "web.auth.anotherWay.verifyButton",
+      "ios.auth.code.verify",
+      "android.auth.codeEntry.verify"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.bar.signOut",
+    "ids": [
+      "web.auth.bar.signOut",
+      "web.shell.accountMenuSignOut",
+      "web.settings.account.signOut",
+      "ios.settings.account.signOut",
+      "android.settings.account.signOut",
+      "extension.popup.identity.sign_out_button"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.code.hint",
+    "ids": ["ios.auth.code.hint", "android.auth.codeEntry.hint"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.code.resending",
+    "ids": ["ios.auth.code.resending", "android.auth.codeEntry.resending"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.code.title",
+    "ids": ["ios.auth.code.title", "android.auth.codeEntry.title"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.code.verifyFailed",
+    "ids": ["ios.auth.code.verifyFailed", "android.auth.codeVerifyFailed"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.email.hint",
+    "ids": ["ios.auth.email.hint", "android.auth.emailEntry.hint"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.email.sendFailed",
+    "ids": ["ios.auth.email.sendFailed", "android.auth.emailSendFailed"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.email.title",
+    "ids": ["ios.auth.email.title", "android.auth.emailEntry.title"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.guest.verifyingStatus",
+    "ids": [
+      "web.auth.guest.verifyingStatus",
+      "web.auth.anotherWay.verifyingButton",
+      "android.auth.verifyingCode"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.provider.apple",
+    "ids": [
+      "web.auth.provider.apple",
+      "web.spectateBanner.appleButton",
+      "web.settings.provider.apple",
+      "ios.settings.provider.apple",
+      "android.settings.provider.apple"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.provider.discord",
+    "ids": [
+      "web.auth.provider.discord",
+      "web.spectateBanner.discordButton",
+      "web.settings.provider.discord",
+      "ios.settings.provider.discord",
+      "android.settings.provider.discord"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "auth.signInButtons.defaultVerb",
+    "ids": [
+      "web.auth.signInButtons.defaultVerb",
+      "web.onboarding.submit",
+      "ios.onboarding.displayName.continue",
+      "android.onboarding.displayName.save"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.announce.closed",
+    "ids": [
+      "ios.checkVote.announce.closed",
+      "android.checkVote.announce.openNonElector",
+      "android.checkVote.announce.close"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.announce.openedProposer",
+    "ids": [
+      "ios.checkVote.announce.openedProposer",
+      "android.checkVote.announce.openProposer"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.announcement.openedElector",
+    "ids": [
+      "ios.checkVote.announce.openedElector",
+      "android.checkVote.announce.openElector"
+    ],
+    "identical": true,
+    "note": "Identical screen-reader announcement '<Proposer> wants to check the puzzle. Actions available.' on iOS VoiceOver and Android TalkBack."
+  },
+  {
+    "concept": "checkVote.checkVerb",
+    "ids": [
+      "web.checkVote.checkVerb",
+      "ios.checkVote.approve",
+      "android.checkVote.action.checkIt"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.checkingLine",
+    "ids": [
+      "web.checkVote.checkingLine",
+      "ios.checkVote.checking",
+      "android.checkVote.checking"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.closeExpired",
+    "ids": [
+      "web.checkVote.closeExpired",
+      "ios.checkVote.close.lapsed",
+      "android.checkVote.expired"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.closeGridBroken",
+    "ids": [
+      "web.checkVote.closeGridBroken",
+      "ios.checkVote.close.gridChanged",
+      "android.checkVote.gridBroken"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.closeRejected",
+    "ids": [
+      "web.checkVote.closeRejected",
+      "ios.checkVote.close.rejected",
+      "android.checkVote.rejected"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.failedTallyLine",
+    "ids": [
+      "web.checkVote.failedTallyLine",
+      "ios.liveActivity.progressCounts",
+      "ios.checkVote.tally",
+      "android.checkVote.tally"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.fallbackPlayer",
+    "ids": [
+      "web.checkVote.fallbackPlayer",
+      "ios.checkVote.fallbackElector",
+      "android.checkVote.chipFallback",
+      "android.room.roster.playerFallback",
+      "extension.auth.fallback_display_name",
+      "extension.auth.store_fallback_display_name"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.fallbackTeammateProposerName",
+    "ids": [
+      "web.checkVote.fallbackTeammateProposerName",
+      "web.checkVote.fallbackTeammateSubject",
+      "ios.checkVote.fallbackProposer",
+      "android.checkVote.proposerFallback"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.proposalLine",
+    "ids": [
+      "web.checkVote.proposalLine",
+      "ios.checkVote.proposal",
+      "android.checkVote.proposal"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.toFixLine",
+    "ids": [
+      "web.checkVote.toFixLine",
+      "ios.checkVote.toFix",
+      "android.checkVote.toFix"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "checkVote.waitingLine",
+    "ids": [
+      "web.checkVote.waitingLine",
+      "ios.checkVote.waiting",
+      "android.checkVote.waitingForRoom"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "clueChrome.analysisDoorA11y",
+    "ids": [
+      "ios.clueChrome.analysisDoorA11y",
+      "android.solve.clueBar.seeAnalysisA11y"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "clues.drawerTitle",
+    "ids": [
+      "web.clues.drawerTitle",
+      "web.panelTabs.clues",
+      "ios.analysis.tab.clues",
+      "android.analysis.tab.clues"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "clues.nextClueAriaLabel",
+    "ids": [
+      "web.clues.nextClueAriaLabel",
+      "web.settings.solving.nextClue",
+      "ios.settings.solving.endOfWord.nextClue",
+      "ios.a11y.verb.nextClue",
+      "android.settings.solving.endOfWord.nextClue",
+      "android.solve.clueBar.nextClue"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "clues.prevClueAriaLabel",
+    "ids": [
+      "web.clues.prevClueAriaLabel",
+      "ios.a11y.verb.previousClue",
+      "android.solve.clueBar.previousClue"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "clues.showAllAriaLabel",
+    "ids": ["web.clues.showAllAriaLabel", "android.solve.clueBar.showAllClues"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "completion.copyLink",
+    "ids": [
+      "web.completion.copyLink",
+      "ios.shareMenu.copyLink",
+      "android.room.share.copyLink"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "createGame.cancelButton",
+    "ids": [
+      "web.createGame.cancelButton",
+      "web.toolbar.players.removeCancel",
+      "web.settings.profile.cancel",
+      "web.settings.account.deleteCancel",
+      "ios.settings.profile.cancel",
+      "ios.settings.account.deleteConfirm.cancel",
+      "ios.roster.kickConfirm.cancel",
+      "android.settings.profile.cancel",
+      "android.settings.account.deleteConfirm.cancel",
+      "android.room.roster.removeConfirm.cancel"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "createGame.createButton",
+    "ids": ["web.createGame.createButton", "android.rooms.createButton"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "createGame.creatingButton",
+    "ids": ["web.createGame.creatingButton", "android.createRoom.creating"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "format.clockDuration",
+    "ids": [
+      "web.gameTime.formatDuration",
+      "web.analysis.formatMSS",
+      "ios.clock.ambient.hoursMinutesSeconds",
+      "ios.clock.ambient.minutesSeconds",
+      "ios.analysis.formatMSS.hours",
+      "ios.analysis.formatMSS.minutes",
+      "android.clock.format.hoursMinutesSeconds",
+      "android.clock.format.minutesSeconds",
+      "android.analysis.formatMSS.hoursMinutesSeconds",
+      "android.analysis.formatMSS.minutesSeconds",
+      "server.shareCard.formatClock.hours",
+      "server.shareCard.formatClock.minutes"
+    ],
+    "identical": true,
+    "note": "All platforms hand-format active/elapsed durations as M:SS or H:MM:SS with colon separators and zero-padded minutes/seconds (no locale-aware DateComponentsFormatter / Intl.DurationFormat)."
+  },
+  {
+    "concept": "grid.ariaLabel",
+    "ids": [
+      "web.grid.ariaLabel",
+      "ios.grid.a11yLabel",
+      "android.room.grid.a11yLabel"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "homeData.shortDateOtherYear",
+    "ids": [
+      "web.homeData.shortDateOtherYear",
+      "ios.roomFacts.summaryA11y",
+      "android.solve.clueBar.activeClueA11y",
+      "android.solve.clueBrowser.rowA11y",
+      "android.room.facts.a11ySummary"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "identity.guestBootstrapName",
+    "ids": [
+      "web.identity.guestBootstrapName",
+      "web.shell.guestSubtitle",
+      "web.settings.profile.guestName",
+      "ios.settings.guestName",
+      "ios.settings.account.guestRowValue",
+      "android.settings.root.guestName",
+      "android.settings.root.guestRowValue",
+      "server.identity.defaultGuestName"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "iosLanding.footerPrivacy",
+    "ids": [
+      "web.iosLanding.footerPrivacy",
+      "web.privacy.heading",
+      "web.topBar.privacyLink",
+      "web.settings.legal.privacy",
+      "ios.legal.privacy",
+      "android.legal.privacy"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "iosLanding.footerTerms",
+    "ids": [
+      "web.iosLanding.footerTerms",
+      "web.terms.heading",
+      "web.topBar.termsLink",
+      "web.settings.legal.terms",
+      "ios.legal.terms",
+      "android.legal.terms"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "join.scanDenied",
+    "ids": ["ios.join.scanDenied", "android.join.scanDenied"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "join.submitButton",
+    "ids": ["ios.join.submitButton", "android.join.action"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "join.title",
+    "ids": ["ios.join.title", "android.join.title"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "keyboard.row1",
+    "ids": [
+      "web.keyboard.row1",
+      "ios.deck.qwertyRow1",
+      "android.keyboard.qwertyRow1"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "keyboard.row2",
+    "ids": [
+      "web.keyboard.row2",
+      "ios.deck.qwertyRow2",
+      "android.keyboard.qwertyRow2"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "keyboard.row3",
+    "ids": [
+      "web.keyboard.row3",
+      "ios.deck.qwertyRow3",
+      "android.keyboard.qwertyRow3"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "meta.ogTitle",
+    "ids": [
+      "web.meta.ogTitle",
+      "web.meta.twitterTitle",
+      "web.authExtCallback.metaTitle",
+      "web.terms.footer",
+      "web.brand.wordmarkAriaLabel",
+      "android.room.bar.titleFallback",
+      "android.room.facts.labelFallback",
+      "android.room.facts.roomNameFallback",
+      "extension.popup.lockup_aria_label",
+      "extension.options.lockup_aria_label",
+      "server.sharePage.shell.fallbackTitle",
+      "server.starter.puzzleAuthor"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "momentum.pickedUpAnnotation",
+    "ids": [
+      "web.momentum.pickedUpAnnotation",
+      "ios.analysis.momentum.pickedUp",
+      "android.analysis.momentum.pickedUpLabel"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "momentum.scrubberValueText",
+    "ids": ["web.momentum.scrubberValueText", "ios.clue.tag"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "momentum.svgAriaLabelFlat",
+    "ids": ["web.momentum.svgAriaLabelFlat", "ios.analysis.momentum.a11yFlat"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "momentum.svgAriaLabelWithBreak",
+    "ids": [
+      "web.momentum.svgAriaLabelWithBreak",
+      "ios.analysis.momentum.a11ySignal"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.savingButton",
+    "ids": [
+      "web.onboarding.savingButton",
+      "android.onboarding.displayName.saving"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.amber",
+    "ids": [
+      "web.onboarding.suggestName.adj.amber",
+      "ios.onboarding.displayNameSuggestion.adjective.amber"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.bright",
+    "ids": [
+      "web.onboarding.suggestName.adj.bright",
+      "ios.onboarding.displayNameSuggestion.adjective.bright"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.calm",
+    "ids": [
+      "web.onboarding.suggestName.adj.calm",
+      "ios.onboarding.displayNameSuggestion.adjective.calm"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.gentle",
+    "ids": [
+      "web.onboarding.suggestName.adj.gentle",
+      "ios.onboarding.displayNameSuggestion.adjective.gentle"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.golden",
+    "ids": [
+      "web.onboarding.suggestName.adj.golden",
+      "ios.onboarding.displayNameSuggestion.adjective.golden"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.merry",
+    "ids": [
+      "web.onboarding.suggestName.adj.merry",
+      "ios.onboarding.displayNameSuggestion.adjective.merry"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.nimble",
+    "ids": [
+      "web.onboarding.suggestName.adj.nimble",
+      "ios.onboarding.displayNameSuggestion.adjective.nimble"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.quiet",
+    "ids": [
+      "web.onboarding.suggestName.adj.quiet",
+      "ios.onboarding.displayNameSuggestion.adjective.quiet"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.sunny",
+    "ids": [
+      "web.onboarding.suggestName.adj.sunny",
+      "ios.onboarding.displayNameSuggestion.adjective.sunny"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.adj.swift",
+    "ids": [
+      "web.onboarding.suggestName.adj.swift",
+      "ios.onboarding.displayNameSuggestion.adjective.swift"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.cedar",
+    "ids": [
+      "web.onboarding.suggestName.noun.cedar",
+      "ios.onboarding.displayNameSuggestion.noun.cedar"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.comet",
+    "ids": [
+      "web.onboarding.suggestName.noun.comet",
+      "ios.onboarding.displayNameSuggestion.noun.comet"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.ember",
+    "ids": [
+      "web.onboarding.suggestName.noun.ember",
+      "ios.onboarding.displayNameSuggestion.adjective.ember"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.falcon",
+    "ids": [
+      "web.onboarding.suggestName.noun.falcon",
+      "ios.onboarding.displayNameSuggestion.noun.falcon"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.harbor",
+    "ids": [
+      "web.onboarding.suggestName.noun.harbor",
+      "ios.onboarding.displayNameSuggestion.noun.harbor"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.heron",
+    "ids": [
+      "web.onboarding.suggestName.noun.heron",
+      "ios.onboarding.displayNameSuggestion.noun.heron"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.meadow",
+    "ids": [
+      "web.onboarding.suggestName.noun.meadow",
+      "ios.onboarding.displayNameSuggestion.noun.meadow"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.otter",
+    "ids": [
+      "web.onboarding.suggestName.noun.otter",
+      "ios.onboarding.displayNameSuggestion.noun.otter"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.pebble",
+    "ids": [
+      "web.onboarding.suggestName.noun.pebble",
+      "ios.onboarding.displayNameSuggestion.noun.pebble"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.sparrow",
+    "ids": [
+      "web.onboarding.suggestName.noun.sparrow",
+      "ios.onboarding.displayNameSuggestion.noun.sparrow"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.vireo",
+    "ids": [
+      "web.onboarding.suggestName.noun.vireo",
+      "ios.onboarding.displayNameSuggestion.noun.vireo"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.noun.willow",
+    "ids": [
+      "web.onboarding.suggestName.noun.willow",
+      "ios.onboarding.displayNameSuggestion.noun.willow"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "onboarding.suggestName.pattern",
+    "ids": [
+      "web.onboarding.suggestName.pattern",
+      "web.home.playerCount",
+      "web.homeData.shortDateThisYear",
+      "ios.onboarding.displayNameSuggestion.format",
+      "ios.settings.solving.swipePad.verdict.flickRescued",
+      "android.settings.solving.swipe.verdict.flickCombined",
+      "android.room.clueBar.labelFormat"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "profile.nameError.invalid",
+    "ids": [
+      "web.profile.nameError.invalid",
+      "ios.displayName.error.invalid",
+      "android.profile.displayName.error.invalid"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "profile.nameError.rateLimited",
+    "ids": [
+      "web.profile.nameError.rateLimited",
+      "web.settings.error.rateLimited",
+      "ios.displayName.error.rateLimited",
+      "ios.settings.reactions.error.rateLimited",
+      "android.profile.displayName.error.rateLimited",
+      "android.settings.reactions.error.rateLimited"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "profile.nameError.required",
+    "ids": [
+      "web.profile.nameError.required",
+      "ios.displayName.error.required",
+      "android.profile.displayName.error.required"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "profile.nameError.tooLong",
+    "ids": [
+      "web.profile.nameError.tooLong",
+      "ios.displayName.error.tooLong",
+      "android.profile.displayName.error.tooLong"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "profile.nameError.unauthorized",
+    "ids": [
+      "web.profile.nameError.unauthorized",
+      "ios.displayName.error.unauthorized",
+      "android.profile.displayName.error.unauthorized"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "profile.nameError.unknown",
+    "ids": [
+      "web.profile.nameError.unknown",
+      "ios.displayName.error.generic",
+      "android.profile.displayName.error.unknown"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.card.fallbackHeadline",
+    "ids": [
+      "ios.puzzles.card.fallbackHeadline",
+      "ios.rooms.card.fallbackHeadline",
+      "android.rooms.card.untitledCrossword",
+      "android.puzzles.untitledCrossword"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.card.startButtonA11y",
+    "ids": [
+      "ios.puzzles.card.startButtonA11y",
+      "android.puzzles.startGameA11y",
+      "extension.popup.ingest.error_rejection_format",
+      "extension.pill.error_rejected_tooltip"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.empty",
+    "ids": ["ios.puzzles.empty", "android.puzzles.empty"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.featureStandard",
+    "ids": [
+      "web.puzzles.featureStandard",
+      "ios.settings.solving.swipeSensitivity.standard",
+      "android.settings.solving.swipe.preset.standard"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.startFailure.fullAccountRequired",
+    "ids": [
+      "ios.puzzles.startFailure.fullAccountRequired",
+      "android.puzzles.startFailure.fullAccountRequired"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.startFailure.generic",
+    "ids": [
+      "ios.puzzles.startFailure.generic",
+      "android.puzzles.startFailure.unknown"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.startFailure.notFound",
+    "ids": [
+      "ios.puzzles.startFailure.notFound",
+      "android.puzzles.startFailure.notFound"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.startFailure.offline",
+    "ids": [
+      "ios.puzzles.startFailure.offline",
+      "android.puzzles.startFailure.offline"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.startFailure.unauthorized",
+    "ids": [
+      "ios.puzzles.startFailure.unauthorized",
+      "android.puzzles.startFailure.unauthorized"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "puzzles.starting",
+    "ids": ["ios.puzzles.starting", "android.puzzles.starting"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "reactions.tray.optionAriaLabel",
+    "ids": [
+      "web.reactions.tray.optionAriaLabel",
+      "ios.a11y.verb.reactWithEmoji",
+      "ios.reactionFan.legacy.reactWithEmojiA11y",
+      "android.room.reactionFan.sendEmojiA11y"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "room.check.checkedCount",
+    "ids": [
+      "web.roomActions.checkCount",
+      "android.room.facts.checkedOnce",
+      "ios.roomFacts.checkedCount",
+      "android.room.facts.checkedOnce",
+      "android.room.facts.checkedTimes"
+    ],
+    "identical": true,
+    "note": "Web, iOS, and Android share 'Checked once' / 'Checked {n} times' (split across separate singular/plural literals on iOS/Android and a ternary on web)."
+  },
+  {
+    "concept": "roomBar.backA11y",
+    "ids": [
+      "ios.roomBar.backA11y",
+      "android.settings.loadError.back",
+      "android.settings.back",
+      "android.createRoom.back",
+      "android.join.back",
+      "android.room.bar.backA11y",
+      "android.auth.emailBack"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roomBar.weather.catchingUpA11y",
+    "ids": [
+      "ios.roomBar.weather.catchingUpA11y",
+      "android.room.bar.weather.catchingUp"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roomBar.weather.connectedA11y",
+    "ids": [
+      "ios.roomBar.weather.connectedA11y",
+      "android.room.bar.weather.connected"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roomBar.weather.connectingA11y",
+    "ids": [
+      "ios.roomBar.weather.connectingA11y",
+      "android.room.bar.weather.connecting"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roomBar.weather.reconnectingA11y",
+    "ids": [
+      "ios.roomBar.weather.reconnectingA11y",
+      "android.room.bar.weather.reconnecting"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roomFacts.completed.solvers",
+    "ids": [
+      "ios.roomFacts.completed.solvers",
+      "server.shareCard.ogStat.solvers"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roomWeather.backInSeconds",
+    "ids": [
+      "ios.roomWeather.backInSeconds",
+      "android.room.weather.backInSeconds"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "rooms.card.memberOverflow",
+    "ids": [
+      "ios.rooms.card.memberOverflow",
+      "ios.roster.clusterOverflow",
+      "android.rooms.card.overflowCount",
+      "android.room.bar.rosterOverflow"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "rooms.empty",
+    "ids": ["ios.rooms.empty", "android.rooms.empty"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "rooms.title",
+    "ids": [
+      "ios.rooms.title",
+      "android.shell.tab.rooms",
+      "android.rooms.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roster.action.goTo",
+    "ids": ["ios.roster.action.goTo", "android.room.roster.goToAction"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roster.action.joinIn",
+    "ids": [
+      "ios.roster.action.joinIn",
+      "ios.solve.spectator.joinIn",
+      "android.room.spectator.joinIn",
+      "android.room.roster.joinInAction"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roster.kickConfirm.body",
+    "ids": [
+      "ios.roster.kickConfirm.body",
+      "android.room.roster.removeConfirm.body"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roster.menuA11y",
+    "ids": ["ios.roster.menuA11y", "android.room.bar.rosterA11y"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roster.state.host",
+    "ids": ["ios.roster.state.host", "android.room.roster.wordHost"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "roster.state.watching",
+    "ids": [
+      "ios.roster.state.watching",
+      "ios.solve.spectator.watching",
+      "android.room.spectator.watching",
+      "android.room.roster.wordWatching"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.deleteConfirmAction",
+    "ids": [
+      "web.settings.account.deleteConfirmAction",
+      "ios.settings.account.deleteConfirm.action",
+      "android.settings.account.deleteConfirm.confirm"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.deleteConfirmTitle",
+    "ids": [
+      "web.settings.account.deleteConfirmTitle",
+      "ios.settings.account.deleteConfirm.title",
+      "android.settings.account.deleteConfirm.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.deleteTrigger",
+    "ids": [
+      "web.settings.account.deleteTrigger",
+      "ios.settings.account.deleteAction",
+      "android.settings.account.deleteAction"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.guestExplanation",
+    "ids": [
+      "web.settings.account.guestExplanation",
+      "ios.settings.account.guestExplanation",
+      "android.settings.account.guestExplanation"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.guestLine",
+    "ids": [
+      "web.settings.account.guestLine",
+      "ios.settings.account.guestTitle",
+      "android.settings.account.guest"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.signOutGuestFooter",
+    "ids": [
+      "web.settings.account.signOutGuestFooter",
+      "ios.settings.account.signOutGuestFooter",
+      "android.settings.account.signOutGuestFooter"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.signedIn.apple",
+    "ids": [
+      "ios.settings.account.signedIn.apple",
+      "android.settings.account.signedIn.apple"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.signedIn.discord",
+    "ids": [
+      "ios.settings.account.signedIn.discord",
+      "android.settings.account.signedIn.discord"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.signedIn.email",
+    "ids": [
+      "ios.settings.account.signedIn.email",
+      "android.settings.account.signedIn.email"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.account.signedIn.hisbaan",
+    "ids": [
+      "ios.settings.account.signedIn.hisbaan",
+      "android.settings.account.signedIn.hisbaan"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.accountLine.generic",
+    "ids": [
+      "web.settings.accountLine.generic",
+      "ios.settings.account.signedIn.generic",
+      "android.settings.account.signedIn.unknown"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.delete.error.unauthorized",
+    "ids": [
+      "web.settings.delete.error.unauthorized",
+      "ios.settings.account.deleteFailure.unauthorized",
+      "android.settings.account.deleteError.unauthorized"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.delete.error.unknown",
+    "ids": [
+      "web.settings.delete.error.unknown",
+      "ios.settings.account.deleteFailure.generic",
+      "android.settings.account.deleteError.unknown"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.profile.addName",
+    "ids": [
+      "web.settings.profile.addName",
+      "ios.settings.addYourName",
+      "android.settings.root.addName"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.profile.footer",
+    "ids": [
+      "web.settings.profile.footer",
+      "ios.settings.profile.footer",
+      "android.settings.profile.footer"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.profile.guestFooter",
+    "ids": [
+      "web.settings.profile.guestFooter",
+      "ios.settings.profile.guestFooter",
+      "android.settings.profile.guestFooter"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.profile.nameAriaLabel",
+    "ids": [
+      "web.settings.profile.nameAriaLabel",
+      "ios.settings.profile.nameLabel",
+      "android.settings.profile.nameTitle"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.profile.save",
+    "ids": [
+      "web.settings.profile.save",
+      "ios.settings.profile.save",
+      "android.settings.profile.save",
+      "extension.options.advanced.save_button"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.provider.hisbaan",
+    "ids": [
+      "web.settings.provider.hisbaan",
+      "ios.auth.anotherWay.hisbaan",
+      "ios.settings.provider.hisbaan",
+      "android.auth.continueRowHisbaan",
+      "android.settings.provider.hisbaan"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.entryAriaLabel",
+    "ids": [
+      "web.settings.reactions.entryAriaLabel",
+      "ios.settings.reactions.fieldLabel",
+      "android.settings.reactions.fieldLabel"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.entryPlaceholder",
+    "ids": [
+      "web.settings.reactions.entryPlaceholder",
+      "ios.settings.reactions.fieldPrompt",
+      "android.settings.reactions.fieldPrompt"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.error.duplicate",
+    "ids": [
+      "web.settings.reactions.error.duplicate",
+      "ios.settings.reactions.error.duplicate",
+      "android.settings.reactions.error.duplicate"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.error.length",
+    "ids": [
+      "web.settings.reactions.error.length",
+      "ios.settings.reactions.error.length",
+      "android.settings.reactions.error.length"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.error.unauthorized",
+    "ids": [
+      "web.settings.reactions.error.unauthorized",
+      "ios.settings.reactions.error.unauthorized",
+      "android.settings.reactions.error.unauthorized"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.error.unknown",
+    "ids": [
+      "web.settings.reactions.error.unknown",
+      "ios.settings.reactions.error.generic",
+      "android.settings.reactions.error.unknown"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.footer",
+    "ids": [
+      "web.settings.reactions.footer",
+      "ios.settings.reactions.footer",
+      "android.settings.reactions.footer"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.guestFooter",
+    "ids": [
+      "web.settings.reactions.guestFooter",
+      "ios.settings.reactions.guestFooter",
+      "android.settings.reactions.guestFooter"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.intro",
+    "ids": [
+      "web.settings.reactions.intro",
+      "ios.settings.reactions.intro",
+      "android.settings.reactions.intro"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.pickAriaLabel",
+    "ids": [
+      "web.settings.reactions.pickAriaLabel",
+      "ios.settings.reactions.pickA11y",
+      "android.settings.reactions.pickA11y"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.replace",
+    "ids": [
+      "web.settings.reactions.replace",
+      "ios.settings.reactions.replaceHeading",
+      "android.settings.reactions.replaceHeading"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.resetButton",
+    "ids": [
+      "web.settings.reactions.resetButton",
+      "ios.settings.reactions.reset",
+      "android.settings.reactions.reset"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.rule",
+    "ids": [
+      "web.settings.reactions.rule",
+      "web.settings.reactions.error.invalid",
+      "ios.settings.reactions.rule",
+      "ios.settings.reactions.error.invalid",
+      "android.settings.reactions.rule",
+      "android.settings.reactions.error.invalid"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.slotAriaLabel",
+    "ids": [
+      "web.settings.reactions.slotAriaLabel",
+      "ios.settings.reactions.stageSlotA11y",
+      "android.settings.reactions.pillA11y"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.reactions.suggested",
+    "ids": [
+      "web.settings.reactions.suggested",
+      "ios.settings.reactions.suggestedHeader",
+      "android.settings.reactions.suggested"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.section.profile",
+    "ids": [
+      "web.settings.section.profile",
+      "ios.settings.profile.title",
+      "android.settings.profile.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.section.reactions",
+    "ids": [
+      "web.settings.section.reactions",
+      "ios.settings.reactions.title",
+      "android.settings.root.reactions"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.section.solving",
+    "ids": [
+      "web.settings.section.solving",
+      "ios.settings.solving.title",
+      "android.settings.root.solving"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.backspaceOff",
+    "ids": [
+      "web.settings.solving.backspaceOff",
+      "ios.settings.solving.backspace.off",
+      "android.settings.solving.backspace.off"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.backspaceOn",
+    "ids": [
+      "web.settings.solving.backspaceOn",
+      "ios.settings.solving.backspace.on",
+      "android.settings.solving.backspace.on"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.backspaceTitle",
+    "ids": [
+      "web.settings.solving.backspaceTitle",
+      "ios.settings.solving.backspace.title",
+      "android.settings.solving.backspace.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.board.title",
+    "ids": ["ios.settings.solving.board.title", "android.settings.board.title"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.endFirstBlank",
+    "ids": [
+      "web.settings.solving.endFirstBlank",
+      "ios.settings.solving.endOfWord.explanation.firstBlank",
+      "android.settings.solving.endOfWord.firstBlankExplanation"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.endNextClue",
+    "ids": [
+      "web.settings.solving.endNextClue",
+      "ios.settings.solving.endOfWord.explanation.nextClue",
+      "android.settings.solving.endOfWord.nextClueExplanation"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.endTitle",
+    "ids": [
+      "web.settings.solving.endTitle",
+      "ios.settings.solving.endOfWord.title",
+      "android.settings.solving.endOfWord.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.firstBlank",
+    "ids": [
+      "web.settings.solving.firstBlank",
+      "ios.settings.solving.endOfWord.firstBlank",
+      "android.settings.solving.endOfWord.firstBlank"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.outlineMarks.off",
+    "ids": [
+      "ios.settings.solving.outlineMarks.off",
+      "android.settings.board.outlineMarks.off"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.outlineMarks.on",
+    "ids": [
+      "ios.settings.solving.outlineMarks.on",
+      "android.settings.board.outlineMarks.on"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.outlineMarks.title",
+    "ids": [
+      "ios.settings.solving.outlineMarks.title",
+      "android.settings.board.outlineMarks.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.replay",
+    "ids": [
+      "web.settings.solving.replay",
+      "ios.settings.solving.replay",
+      "android.settings.solving.replay"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.skipOff",
+    "ids": [
+      "web.settings.solving.skipOff",
+      "ios.settings.solving.skipFilled.off",
+      "android.settings.solving.skipFilled.off"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.skipOn",
+    "ids": [
+      "web.settings.solving.skipOn",
+      "ios.settings.solving.skipFilled.on",
+      "android.settings.solving.skipFilled.on"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.skipTitle",
+    "ids": [
+      "web.settings.solving.skipTitle",
+      "ios.settings.solving.skipFilled.title",
+      "android.settings.solving.skipFilled.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.counts",
+    "ids": [
+      "ios.settings.solving.swipePad.counts",
+      "android.settings.solving.swipe.counts"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.during",
+    "ids": [
+      "ios.settings.solving.swipePad.during",
+      "android.settings.solving.swipe.padDuring"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.flickPrefix",
+    "ids": [
+      "ios.settings.solving.swipePad.flickPrefix",
+      "android.settings.solving.swipe.flickPrefix"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.idle",
+    "ids": [
+      "ios.settings.solving.swipePad.idle",
+      "android.settings.solving.swipe.padIdle"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.ignored",
+    "ids": [
+      "ios.settings.solving.swipePad.ignored",
+      "android.settings.solving.swipe.ignored"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.verdict.directionSwitched",
+    "ids": [
+      "ios.settings.solving.swipePad.verdict.directionSwitched",
+      "android.settings.solving.swipe.verdict.toggleDirection"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.verdict.nextClue",
+    "ids": [
+      "ios.settings.solving.swipePad.verdict.nextClue",
+      "android.settings.solving.swipe.verdict.nextWord"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.verdict.previousClue",
+    "ids": [
+      "ios.settings.solving.swipePad.verdict.previousClue",
+      "android.settings.solving.swipe.verdict.previousWord"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.verdict.tooDiagonal",
+    "ids": [
+      "ios.settings.solving.swipePad.verdict.tooDiagonal",
+      "android.settings.solving.swipe.verdict.tooDiagonal"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipePad.verdict.tooShort",
+    "ids": [
+      "ios.settings.solving.swipePad.verdict.tooShort",
+      "android.settings.solving.swipe.verdict.tooShort"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipeSensitivity.footer",
+    "ids": [
+      "ios.settings.solving.swipeSensitivity.footer",
+      "android.settings.solving.swipe.footer"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipeSensitivity.precise",
+    "ids": [
+      "ios.settings.solving.swipeSensitivity.precise",
+      "android.settings.solving.swipe.preset.precise"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipeSensitivity.relaxed",
+    "ids": [
+      "ios.settings.solving.swipeSensitivity.relaxed",
+      "android.settings.solving.swipe.preset.relaxed"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.swipeSensitivity.title",
+    "ids": [
+      "ios.settings.solving.swipeSensitivity.title",
+      "android.settings.solving.swipe.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.solving.traceWord",
+    "ids": [
+      "ios.settings.solving.traceWord",
+      "android.settings.solving.traceWord"
+    ],
+    "identical": true,
+    "note": "Demo five-letter word ('CROSS') used in the Solving route diagram."
+  },
+  {
+    "concept": "settings.version.format",
+    "ids": [
+      "ios.settings.version.format",
+      "android.settings.versionFormat",
+      "extension.popup.identity.name_with_email_format"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "settings.versionFooter",
+    "ids": [
+      "ios.settings.versionFooter",
+      "android.settings.root.versionFooter"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "share.cardButton.label",
+    "ids": [
+      "web.share.cardButton.label",
+      "ios.shareCard.button.idle",
+      "ios.shareCard.a11yLabel.idle",
+      "android.analysis.shareCard"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "share.cardData.dateFormat",
+    "ids": ["web.share.cardData.dateFormat", "server.shareData.solvedOnDate"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "share.cardData.departedSolverFallback",
+    "ids": [
+      "web.share.cardData.departedSolverFallback",
+      "web.analysis.departedSolverFallback",
+      "ios.analysis.titles.fallbackSolver",
+      "android.analysis.solver.fallback",
+      "server.shareData.departedSolver"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "share.clipboardLabel",
+    "ids": [
+      "android.share.clipboardLabel",
+      "server.inviteHost.pageTitle",
+      "server.inviteUnfurl.pageTitle"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "shareMenu.showQR",
+    "ids": ["ios.shareMenu.showQR", "android.room.share.showQr"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "shell.accountMenuHeading",
+    "ids": [
+      "web.shell.accountMenuHeading",
+      "web.shell.mobileAccountAriaLabel",
+      "web.shell.sidebarAccountAriaLabel",
+      "web.settings.section.account",
+      "ios.settings.account.title",
+      "android.settings.root.account"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "shell.accountMenuSettings",
+    "ids": [
+      "web.shell.accountMenuSettings",
+      "web.settings.title",
+      "ios.settings.title",
+      "android.shell.tab.settings",
+      "android.settings.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "shell.fallbackSelfName",
+    "ids": [
+      "web.shell.fallbackSelfName",
+      "web.toolbar.players.selfSuffix",
+      "web.checkVote.proposerSelf",
+      "web.roster.selfLabel",
+      "web.analysis.legendSelfName",
+      "web.analysis.titleSelfName",
+      "ios.analysis.legend.selfName",
+      "ios.analysis.titles.selfName",
+      "android.demo.selfName",
+      "android.analysis.solver.you"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "shell.navNewGameTooltip",
+    "ids": [
+      "web.shell.navNewGameTooltip",
+      "web.shell.navNewGame",
+      "web.home.newGameHeader",
+      "web.home.emptyNewGame",
+      "web.puzzles.emptyNewGame",
+      "web.puzzles.stagedNewGame",
+      "web.puzzles.cardNewGame",
+      "web.puzzles.rowNewGame",
+      "web.puzzles.mobileRowNewGame",
+      "ios.puzzles.newGame",
+      "android.puzzles.startGame"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "shell.navPuzzlesTooltip",
+    "ids": [
+      "web.shell.navPuzzlesTooltip",
+      "web.shell.navPuzzles",
+      "web.puzzles.title",
+      "ios.puzzles.title",
+      "android.shell.tab.puzzles",
+      "android.puzzles.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "shell.sectionEnded",
+    "ids": [
+      "web.shell.sectionEnded",
+      "web.home.sectionEnded",
+      "ios.rooms.section.ended",
+      "android.rooms.section.ended"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "shell.sectionSolved",
+    "ids": [
+      "web.shell.sectionSolved",
+      "web.home.sectionSolved",
+      "ios.rooms.section.solved",
+      "android.rooms.section.solved"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "shell.tryAgain",
+    "ids": [
+      "web.shell.tryAgain",
+      "web.home.tryAgain",
+      "ios.shareCard.button.failed",
+      "android.arrival.tryAgain",
+      "android.settings.loadError.tryAgain"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "sittings.count",
+    "ids": [
+      "web.sittings.count",
+      "ios.roomFacts.completed.sittings",
+      "ios.analysis.sittingsSuffix",
+      "android.analysis.sittingsCount",
+      "android.room.facts.sittingsCount",
+      "server.shareCard.statSub.sittings",
+      "server.shareCard.ogStat.sittings"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "terminal.kickedExitButton",
+    "ids": [
+      "ios.terminal.kickedExitButton",
+      "android.room.terminal.kickedExitWord"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "terminalRoom.abandonedNotice",
+    "ids": [
+      "web.terminalRoom.abandonedNotice",
+      "ios.terminal.abandonedNotice",
+      "android.room.terminal.abandonedNotice"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.bullseye.detail",
+    "ids": [
+      "web.titles.bullseye.detail",
+      "ios.titles.bullseye.detail",
+      "android.titles.bullseye.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.bullseye.label",
+    "ids": [
+      "web.titles.bullseye.label",
+      "ios.titles.bullseye.label",
+      "android.titles.bullseye.label",
+      "server.shareTitleLabel.bullseye"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.closer.detail",
+    "ids": [
+      "web.titles.closer.detail",
+      "ios.titles.closer.detail",
+      "android.titles.closer.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.closer.label",
+    "ids": [
+      "web.titles.closer.label",
+      "ios.titles.closer.label",
+      "android.titles.closer.label",
+      "server.shareTitleLabel.closer"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.collector.detail",
+    "ids": [
+      "web.titles.collector.detail",
+      "ios.titles.collector.detail",
+      "android.titles.collector.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.collector.label",
+    "ids": [
+      "web.titles.collector.label",
+      "ios.titles.collector.label",
+      "android.titles.collector.label",
+      "server.shareTitleLabel.collector"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.countedHelper",
+    "ids": [
+      "web.titles.countedHelper",
+      "ios.titles.countedHelper",
+      "android.titles.countedHelper"
+    ],
+    "identical": true,
+    "note": "Identical naive plural-by-s helper across web, iOS, and Android: appends literal 's' whenever n != 1."
+  },
+  {
+    "concept": "titles.headliner.detail",
+    "ids": [
+      "web.titles.headliner.detail",
+      "ios.titles.headliner.detail",
+      "android.titles.headliner.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.headliner.label",
+    "ids": [
+      "web.titles.headliner.label",
+      "ios.titles.headliner.label",
+      "android.titles.headliner.label",
+      "server.shareTitleLabel.headliner"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.iceBreaker.detail",
+    "ids": [
+      "web.titles.iceBreaker.detail",
+      "ios.titles.iceBreaker.detail",
+      "android.titles.iceBreaker.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.iceBreaker.label",
+    "ids": [
+      "web.titles.iceBreaker.label",
+      "ios.titles.iceBreaker.label",
+      "android.titles.iceBreaker.label",
+      "server.shareTitleLabel.iceBreaker"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.longHauler.detail",
+    "ids": [
+      "web.titles.longHauler.detail",
+      "ios.titles.longHauler.detail",
+      "android.titles.longHauler.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.longHauler.label",
+    "ids": [
+      "web.titles.longHauler.label",
+      "ios.titles.longHauler.label",
+      "android.titles.longHauler.label",
+      "server.shareTitleLabel.longHauler"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.marathoner.detailMany",
+    "ids": [
+      "web.titles.marathoner.detailMany",
+      "ios.titles.marathoner.detail.many",
+      "android.titles.marathoner.detail.all"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.marathoner.detailTwo",
+    "ids": [
+      "web.titles.marathoner.detailTwo",
+      "ios.titles.marathoner.detail.two",
+      "android.titles.marathoner.detail.both"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.marathoner.label",
+    "ids": [
+      "web.titles.marathoner.label",
+      "ios.titles.marathoner.label",
+      "android.titles.marathoner.label",
+      "server.shareTitleLabel.marathoner"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.meddler.detail",
+    "ids": [
+      "web.titles.meddler.detail",
+      "ios.titles.meddler.detail",
+      "android.titles.meddler.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.meddler.label",
+    "ids": [
+      "web.titles.meddler.label",
+      "ios.titles.meddler.label",
+      "android.titles.meddler.label",
+      "server.shareTitleLabel.meddler"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.oneHitWonder.detail",
+    "ids": [
+      "web.titles.oneHitWonder.detail",
+      "ios.titles.oneHitWonder.detail",
+      "android.titles.oneHitWonder.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.oneHitWonder.label",
+    "ids": [
+      "web.titles.oneHitWonder.label",
+      "ios.titles.oneHitWonder.label",
+      "android.titles.oneHitWonder.label",
+      "server.shareTitleLabel.oneHitWonder"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.quickStarter.detail",
+    "ids": [
+      "web.titles.quickStarter.detail",
+      "ios.titles.quickStarter.detail",
+      "android.titles.quickStarter.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.quickStarter.label",
+    "ids": [
+      "web.titles.quickStarter.label",
+      "ios.titles.quickStarter.label",
+      "android.titles.quickStarter.label",
+      "server.shareTitleLabel.quickStarter"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.saboteur.detail",
+    "ids": [
+      "web.titles.saboteur.detail",
+      "ios.titles.saboteur.detail",
+      "android.titles.saboteur.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.saboteur.label",
+    "ids": [
+      "web.titles.saboteur.label",
+      "ios.titles.saboteur.label",
+      "android.titles.saboteur.label",
+      "server.shareTitleLabel.saboteur"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.scribbler.detail",
+    "ids": [
+      "web.titles.scribbler.detail",
+      "ios.titles.scribbler.detail",
+      "android.titles.scribbler.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.scribbler.label",
+    "ids": [
+      "web.titles.scribbler.label",
+      "ios.titles.scribbler.label",
+      "android.titles.scribbler.label",
+      "server.shareTitleLabel.scribbler"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.specialist.detail",
+    "ids": [
+      "web.titles.specialist.detail",
+      "ios.titles.specialist.detail",
+      "android.titles.specialist.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.specialist.label",
+    "ids": [
+      "web.titles.specialist.label",
+      "ios.titles.specialist.label",
+      "android.titles.specialist.label",
+      "server.shareTitleLabel.specialist"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.sprinter.detail",
+    "ids": [
+      "web.titles.sprinter.detail",
+      "ios.titles.sprinter.detail",
+      "android.titles.sprinter.detail"
+    ],
+    "identical": true,
+    "note": "Web interpolates ${BURST_WINDOW_SECONDS} (30) while iOS and Android hardcode '30'; all render '<n> square(s) in 30 seconds'."
+  },
+  {
+    "concept": "titles.sprinter.label",
+    "ids": [
+      "web.titles.sprinter.label",
+      "ios.titles.sprinter.label",
+      "android.titles.sprinter.label",
+      "server.shareTitleLabel.sprinter"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.wanderer.detail",
+    "ids": [
+      "web.titles.wanderer.detail",
+      "ios.titles.wanderer.detail",
+      "android.titles.wanderer.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.wanderer.label",
+    "ids": [
+      "web.titles.wanderer.label",
+      "ios.titles.wanderer.label",
+      "android.titles.wanderer.label",
+      "server.shareTitleLabel.wanderer"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.workhorse.detail",
+    "ids": [
+      "web.titles.workhorse.detail",
+      "ios.titles.workhorse.detail",
+      "android.titles.workhorse.detail"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "titles.workhorse.label",
+    "ids": [
+      "web.titles.workhorse.label",
+      "ios.titles.workhorse.label",
+      "android.titles.workhorse.label",
+      "server.shareTitleLabel.workhorse"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.checkPuzzle.cancelButton",
+    "ids": [
+      "web.toolbar.checkPuzzle.cancelButton",
+      "web.checkVote.keepVerb",
+      "ios.roomFacts.checkSoloConfirm.cancel",
+      "ios.checkVote.reject",
+      "android.checkVote.action.keepSolving",
+      "android.room.facts.checkConfirm.cancel"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.checkPuzzle.confirmBody",
+    "ids": [
+      "web.toolbar.checkPuzzle.confirmBody",
+      "ios.roomFacts.checkSoloConfirm.body",
+      "android.room.facts.checkConfirm.body"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.checkPuzzle.confirmTitle",
+    "ids": [
+      "web.toolbar.checkPuzzle.confirmTitle",
+      "ios.roomFacts.checkSoloConfirm.title",
+      "android.room.facts.checkConfirm.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.checkPuzzle.holdLabel",
+    "ids": [
+      "web.toolbar.checkPuzzle.holdLabel",
+      "web.toolbar.checkPuzzle.soloLabel",
+      "web.toolbar.checkPuzzle.confirmButton",
+      "ios.roomFacts.checkHoldButton",
+      "ios.roomFacts.checkSoloRow",
+      "ios.roomFacts.checkSoloConfirm.action",
+      "android.room.facts.checkAction",
+      "android.room.facts.checkConfirm.confirm"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.doneBadge",
+    "ids": ["web.toolbar.doneBadge", "android.settings.done"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.endGame.cancelButton",
+    "ids": [
+      "web.toolbar.endGame.cancelButton",
+      "ios.roomFacts.endGameConfirm.cancel",
+      "android.room.facts.endGameConfirm.cancel"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.endGame.confirmBody",
+    "ids": [
+      "web.toolbar.endGame.confirmBody",
+      "ios.roomFacts.endGameConfirm.body",
+      "android.room.facts.endGameConfirm.body"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.endGame.confirmTitle",
+    "ids": [
+      "web.toolbar.endGame.confirmTitle",
+      "ios.roomFacts.endGameConfirm.title",
+      "android.room.facts.endGameConfirm.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.endGame.menuItem",
+    "ids": [
+      "web.toolbar.endGame.menuItem",
+      "web.toolbar.endGame.confirmButton",
+      "ios.roomFacts.endGameConfirm.action",
+      "ios.roomFacts.endGameRow",
+      "android.room.facts.endGameAction",
+      "android.room.facts.endGameConfirm.confirm"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.players.awaySection",
+    "ids": [
+      "web.toolbar.players.awaySection",
+      "ios.roster.state.away",
+      "ios.roster.section.away",
+      "android.room.roster.sectionAway",
+      "android.room.roster.wordAway"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.players.hereSection",
+    "ids": [
+      "web.toolbar.players.hereSection",
+      "ios.roster.section.here",
+      "android.room.roster.sectionHere"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.players.removeAction",
+    "ids": [
+      "web.toolbar.players.removeAction",
+      "android.room.roster.removeAction"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.players.removeConfirmButton",
+    "ids": [
+      "web.toolbar.players.removeConfirmButton",
+      "ios.roster.kickConfirm.action",
+      "ios.roster.action.remove",
+      "android.room.roster.removeConfirm.confirm"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.players.removeConfirmTitle",
+    "ids": [
+      "web.toolbar.players.removeConfirmTitle",
+      "ios.roster.kickConfirm.title",
+      "android.room.roster.removeConfirm.title"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.share.nativeShare",
+    "ids": [
+      "web.toolbar.share.nativeShare",
+      "ios.shareMenu.share",
+      "android.room.share.shareSystem"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.share.qrAriaLabel",
+    "ids": [
+      "web.toolbar.share.qrAriaLabel",
+      "web.party.qrAriaLabel",
+      "ios.shareMenu.qrTileA11y",
+      "android.room.share.qrA11y"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "toolbar.share.triggerButton",
+    "ids": [
+      "web.toolbar.share.triggerButton",
+      "android.room.bar.shareA11y",
+      "android.room.bar.share"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "welcome.signInFailed",
+    "ids": ["ios.welcome.signInFailed", "android.auth.signInFailed"],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "welcome.signInUnconfigured",
+    "ids": [
+      "ios.welcome.signInUnconfigured",
+      "android.auth.signInUnconfigured"
+    ],
+    "identical": true,
+    "note": ""
+  },
+  {
+    "concept": "welcome.tagline",
+    "ids": ["ios.welcome.tagline", "android.auth.welcomeLine"],
+    "identical": true,
+    "note": ""
+  }
+]

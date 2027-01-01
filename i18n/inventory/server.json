@@ -1,0 +1,4156 @@
+[
+  {
+    "id": "server.shareCard.gridDims",
+    "platform": "server",
+    "text": "${data.cols}×${data.rows}",
+    "kind": "format",
+    "surface": "Completion share card image",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 247
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:249",
+      "packages/share-card/src/card.ts:251",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Grid dimensions formatted without spaces around '×' in the share card byline. Differs from apps/api/src/share/cardData.ts:237 which formats fallback title dimensions with spaces ('${cols} × ${rows}'). Rasterized into SVG/PNG.",
+    "placeholders": [
+      {
+        "name": "cols",
+        "example": "15",
+        "type": "number"
+      },
+      {
+        "name": "rows",
+        "example": "15",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["image-text", "embedded-format", "duplicate-wording-differs"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.byline",
+    "platform": "server",
+    "text": "by ${truncate(data.puzzle.author, budget)} · ${dims}",
+    "kind": "share",
+    "surface": "Completion share card image",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 249
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:357",
+      "packages/share-card/src/card.ts:532",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Puzzle attribution byline rendered beneath the title on portrait, solo, and OG completion share cards. Author is truncated to BUDGETS.portraitAuthor (38) or BUDGETS.ogAuthor (28) code points before interpolation.",
+    "placeholders": [
+      {
+        "name": "author",
+        "example": "Will Shortz",
+        "type": "string"
+      },
+      {
+        "name": "dims",
+        "example": "15×15",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "concatenation",
+      "word-order",
+      "truncation-risk",
+      "embedded-format"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.statLabel.activeTime",
+    "platform": "server",
+    "text": "ACTIVE TIME",
+    "kind": "label",
+    "surface": "Completion share card image (portrait / solo)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 269
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:388",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Hardcoded uppercase header label for the active solve time column in the 3-column stats strip. Fixed column width (~312px) with letter-spacing 2.5 creates truncation/overflow risk in longer translations.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "case-transform",
+      "truncation-risk",
+      "duplicate-wording-differs"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.statSub.sittings",
+    "platform": "server",
+    "text": "${data.stats.sittingCount} sittings",
+    "kind": "share",
+    "surface": "Completion share card image (portrait)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 273
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:388",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Sub-line under ACTIVE TIME on multiplayer portrait share cards when sittingCount >= 2. Assumes a single English plural form suffices for >= 2, which breaks languages with dual/few/many plural categories (e.g. Arabic, Russian, Polish).",
+    "placeholders": [
+      {
+        "name": "sittingCount",
+        "example": "2",
+        "type": "number"
+      }
+    ],
+    "plural": {
+      "variable": "sittingCount",
+      "forms": {
+        "one": "1 sitting",
+        "other": "${data.stats.sittingCount} sittings"
+      }
+    },
+    "hazards": ["image-text", "embedded-format", "plural-by-s"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.statLabel.sittings",
+    "platform": "server",
+    "text": "SITTINGS",
+    "kind": "label",
+    "surface": "Completion share card image (solo)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 277
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:388",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Hardcoded uppercase header label for the sittings count column in the solo portrait card's 3-column stats strip (replaces SOLVERS).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["image-text", "case-transform", "truncation-risk"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.statLabel.solvers",
+    "platform": "server",
+    "text": "SOLVERS",
+    "kind": "label",
+    "surface": "Completion share card image (portrait)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 278
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:388",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Hardcoded uppercase header label for the solver count column in the multiplayer portrait card's 3-column stats strip.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "case-transform",
+      "truncation-risk",
+      "duplicate-wording-differs"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.statLabel.squares",
+    "platform": "server",
+    "text": "SQUARES",
+    "kind": "label",
+    "surface": "Completion share card image (portrait / solo)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 279
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:388",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Hardcoded uppercase header label for the playable square count column in the portrait/solo card's 3-column stats strip.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "case-transform",
+      "truncation-risk",
+      "duplicate-wording-differs"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.soloRamp.firstSquare",
+    "platform": "server",
+    "text": "FIRST SQUARE",
+    "kind": "legend",
+    "surface": "Completion share card image (solo)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 400
+    },
+    "usedAt": ["apps/api/src/share/render.ts:67"],
+    "context": "Left-end legend label for the solo card's pale-to-gold fill-order gradient bar. Positioned in a fixed 190px left slot (hardcoded LTR gradient direction and fixed width).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "case-transform",
+      "truncation-risk",
+      "hardcoded-direction"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.soloRamp.lastSquare",
+    "platform": "server",
+    "text": "LAST SQUARE",
+    "kind": "legend",
+    "surface": "Completion share card image (solo)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 405
+    },
+    "usedAt": ["apps/api/src/share/render.ts:67"],
+    "context": "Right-end legend label for the solo card's pale-to-gold fill-order gradient bar. Anchored end-aligned in a fixed 190px right slot (hardcoded LTR direction and fixed width).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "case-transform",
+      "truncation-risk",
+      "hardcoded-direction"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.creditsHeading",
+    "platform": "server",
+    "text": "SOLVED BY",
+    "kind": "label",
+    "surface": "Completion share card image (portrait)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 416
+    },
+    "usedAt": ["apps/api/src/share/render.ts:67"],
+    "context": "Hardcoded uppercase section heading above the 2-column film-credits solver roster on multiplayer portrait share cards.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["image-text", "case-transform", "truncation-risk"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.ogStat.sittings",
+    "platform": "server",
+    "text": "${data.stats.sittingCount} sittings",
+    "kind": "share",
+    "surface": "Completion share card image (OG 1200x630)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 543
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:558",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Third segment of the OG card's single-line statline when sittingCount >= 2. Hardcoded English pluralization fails for locales with non-English plural categories.",
+    "placeholders": [
+      {
+        "name": "sittingCount",
+        "example": "3",
+        "type": "number"
+      }
+    ],
+    "plural": {
+      "variable": "sittingCount",
+      "forms": {
+        "one": "1 sitting",
+        "other": "${data.stats.sittingCount} sittings"
+      }
+    },
+    "hazards": [
+      "image-text",
+      "embedded-format",
+      "plural-by-s",
+      "concatenation"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.ogStat.squares",
+    "platform": "server",
+    "text": "${data.stats.squareCount} squares",
+    "kind": "share",
+    "surface": "Completion share card image (OG 1200x630)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 544
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:558",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Third segment of the OG card's single-line statline when sittingCount < 2. Always pluralized with 'squares' (no singular form if squareCount === 1).",
+    "placeholders": [
+      {
+        "name": "squareCount",
+        "example": "187",
+        "type": "number"
+      }
+    ],
+    "plural": {
+      "variable": "squareCount",
+      "forms": {
+        "one": "1 square",
+        "other": "${data.stats.squareCount} squares"
+      }
+    },
+    "hazards": [
+      "image-text",
+      "embedded-format",
+      "plural-by-s",
+      "concatenation"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.ogStat.separator",
+    "platform": "server",
+    "text": " · ",
+    "kind": "format",
+    "surface": "Completion share card image (OG 1200x630)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 553
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:557",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Interpunct separator joining the three inline tspan segments (clock, solvers, sittings/squares) in the OG share card statline.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["image-text", "concatenation"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.ogStat.solvers",
+    "platform": "server",
+    "text": "${data.stats.solverCount} solvers",
+    "kind": "share",
+    "surface": "Completion share card image (OG 1200x630)",
+    "source": {
+      "file": "packages/share-card/src/card.ts",
+      "line": 554
+    },
+    "usedAt": ["apps/api/src/share/render.ts:67"],
+    "context": "Second segment of the OG card's single-line statline. Always uses plural 'solvers' even when solverCount === 1 (e.g. solo solves render '1 solvers' on OG link previews, because OG is never switched to solo layout).",
+    "placeholders": [
+      {
+        "name": "solverCount",
+        "example": "4",
+        "type": "number"
+      }
+    ],
+    "plural": {
+      "variable": "solverCount",
+      "forms": {
+        "one": "1 solver",
+        "other": "${data.stats.solverCount} solvers"
+      }
+    },
+    "hazards": [
+      "image-text",
+      "embedded-format",
+      "plural-by-s",
+      "concatenation"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.ellipsis",
+    "platform": "server",
+    "text": "…",
+    "kind": "format",
+    "surface": "Completion share card image",
+    "source": {
+      "file": "packages/share-card/src/text.ts",
+      "line": 26
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:249",
+      "packages/share-card/src/card.ts:335",
+      "packages/share-card/src/card.ts:351",
+      "packages/share-card/src/card.ts:431",
+      "packages/share-card/src/card.ts:439",
+      "packages/share-card/src/card.ts:455"
+    ],
+    "context": "Ellipsis glyph appended when truncating strings to fixed code-point budgets (BUDGETS). Code-point slicing without Intl.Segmenter can split multi-codepoint grapheme clusters (combining marks, ZWJ emoji, Indic conjuncts).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["image-text", "truncation-risk"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.formatClock.hours",
+    "platform": "server",
+    "text": "${h}:${pad(m)}:${pad(sec)}",
+    "kind": "format",
+    "surface": "Completion share card image",
+    "source": {
+      "file": "packages/share-card/src/text.ts",
+      "line": 41
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:270",
+      "packages/share-card/src/card.ts:550",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Duration clock formatting for solves >= 1 hour (H:MM:SS) using ASCII digits and colon separators.",
+    "placeholders": [
+      {
+        "name": "h",
+        "example": "1",
+        "type": "number"
+      },
+      {
+        "name": "m",
+        "example": "05",
+        "type": "number"
+      },
+      {
+        "name": "sec",
+        "example": "23",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["image-text", "embedded-format"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareCard.formatClock.minutes",
+    "platform": "server",
+    "text": "${m}:${pad(sec)}",
+    "kind": "format",
+    "surface": "Completion share card image",
+    "source": {
+      "file": "packages/share-card/src/text.ts",
+      "line": 41
+    },
+    "usedAt": [
+      "packages/share-card/src/card.ts:270",
+      "packages/share-card/src/card.ts:550",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Duration clock formatting for solves under 1 hour (M:SS) using ASCII digits and colon separator.",
+    "placeholders": [
+      {
+        "name": "m",
+        "example": "12",
+        "type": "number"
+      },
+      {
+        "name": "sec",
+        "example": "34",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["image-text", "embedded-format"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareData.formerParticipant",
+    "platform": "server",
+    "text": "former participant",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/cardData.ts",
+      "line": 39
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:200",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Fallback display name rendered on the server share card when a member's users.display_name was scrubbed (account deletion tombstone). Matches FORMER_PARTICIPANT in games/routes.ts and session/server.ts; lowercase sentence-fragment style.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["image-text", "server-verbatim", "truncation-risk"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareData.departedSolver",
+    "platform": "server",
+    "text": "A solver",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/cardData.ts",
+      "line": 44
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:200",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Fallback display name on the server share card for a departed/kicked solver who no longer has a membership row but still owns first-correct squares. Mirrors DEPARTED.name in apps/web/src/share/shareCardData.ts and clients.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["image-text", "server-verbatim"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareData.solvedOnDate",
+    "platform": "server",
+    "text": "${MONTHS[d.getUTCMonth()]!} ${d.getUTCDate()}, ${d.getUTCFullYear()}",
+    "kind": "format",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/cardData.ts",
+      "line": 67
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:240",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Hardcoded US-English UTC date format ('Jul 17, 2026') using hardcoded English month abbreviations MONTHS (lines 49-62: Jan..Dec). Rendered verbatim in the top-right header of server-generated PNG share cards (OG and portrait).",
+    "placeholders": [
+      {
+        "name": "month",
+        "example": "Jul",
+        "type": "date"
+      },
+      {
+        "name": "day",
+        "example": "17",
+        "type": "number"
+      },
+      {
+        "name": "year",
+        "example": "2026",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "embedded-format",
+      "word-order",
+      "server-verbatim",
+      "truncation-risk"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareData.fallbackGridTitle",
+    "platform": "server",
+    "text": "${row.puzzleCols} × ${row.puzzleRows}",
+    "kind": "format",
+    "surface": "Server-rendered completion share card & public share page",
+    "source": {
+      "file": "apps/api/src/share/cardData.ts",
+      "line": 237
+    },
+    "usedAt": [
+      "apps/api/src/share/routes.ts:192",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Fallback puzzle title when both puzzles.title and games.name are null. Uses spaces around '×', differing from packages/share-card/src/card.ts:247 ('${cols}×${rows}') which omits spaces.",
+    "placeholders": [
+      {
+        "name": "puzzleCols",
+        "example": "15",
+        "type": "number"
+      },
+      {
+        "name": "puzzleRows",
+        "example": "15",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "embedded-format",
+      "server-verbatim",
+      "duplicate-wording-differs"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.sharePage.notFound.pageTitle",
+    "platform": "server",
+    "text": "Crossy",
+    "kind": "meta",
+    "surface": "Public share link 404 page",
+    "source": {
+      "file": "apps/api/src/share/routes.ts",
+      "line": 57
+    },
+    "usedAt": [
+      "apps/api/src/share/routes.ts:177",
+      "apps/api/src/share/routes.ts:183"
+    ],
+    "context": "HTML <title> for the public /s/{token} soft 404 page (also note hardcoded <html lang=\"en\"> on line 52).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "duplicate-wording-differs"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.sharePage.notFound.heading",
+    "platform": "server",
+    "text": "This share link isn't available",
+    "kind": "title",
+    "surface": "Public share link 404 page",
+    "source": {
+      "file": "apps/api/src/share/routes.ts",
+      "line": 60
+    },
+    "usedAt": [
+      "apps/api/src/share/routes.ts:177",
+      "apps/api/src/share/routes.ts:183"
+    ],
+    "context": "<h1> heading shown in the browser when a user opens an unknown, revoked, malformed, or incomplete /s/{token} share URL.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.sharePage.notFound.body",
+    "platform": "server",
+    "text": "The link may have been turned off, or it never existed.",
+    "kind": "body",
+    "surface": "Public share link 404 page",
+    "source": {
+      "file": "apps/api/src/share/routes.ts",
+      "line": 61
+    },
+    "usedAt": [
+      "apps/api/src/share/routes.ts:177",
+      "apps/api/src/share/routes.ts:183"
+    ],
+    "context": "Body sentence on the /s/{token} soft 404 page, followed inline in the same <p> by the 'Go to Crossy' anchor and a trailing period.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "concatenation"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.sharePage.notFound.link",
+    "platform": "server",
+    "text": "Go to Crossy",
+    "kind": "button",
+    "surface": "Public share link 404 page",
+    "source": {
+      "file": "apps/api/src/share/routes.ts",
+      "line": 61
+    },
+    "usedAt": [
+      "apps/api/src/share/routes.ts:177",
+      "apps/api/src/share/routes.ts:183"
+    ],
+    "context": "Anchor link text pointing back to the Crossy web app on the /s/{token} soft 404 page (preceded by body text and followed by a literal period outside the <a> tag).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "concatenation"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.sharePage.card.rateLimited",
+    "platform": "server",
+    "text": "too many requests",
+    "kind": "error",
+    "surface": "Public share card PNG endpoint (429)",
+    "source": {
+      "file": "apps/api/src/share/routes.ts",
+      "line": 139
+    },
+    "usedAt": ["apps/api/src/share/routes.ts:139"],
+    "context": "Plain-text HTTP 429 body returned when per-IP rate limit is exceeded on GET /s/{token}/card.png. Shown verbatim if loaded directly in a browser.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.sharePage.card.notFound",
+    "platform": "server",
+    "text": "not found",
+    "kind": "error",
+    "surface": "Public share card PNG endpoint (404)",
+    "source": {
+      "file": "apps/api/src/share/routes.ts",
+      "line": 146
+    },
+    "usedAt": [
+      "apps/api/src/share/routes.ts:146",
+      "apps/api/src/share/routes.ts:148",
+      "apps/api/src/share/routes.ts:150"
+    ],
+    "context": "Plain-text HTTP 404 body returned on GET /s/{token}/card.png for invalid query shape, unknown/revoked token, or incomplete game. Shown verbatim if opened directly in a browser.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.sharePage.shell.rateLimited",
+    "platform": "server",
+    "text": "too many requests",
+    "kind": "error",
+    "surface": "Public share page endpoint (429)",
+    "source": {
+      "file": "apps/api/src/share/routes.ts",
+      "line": 170
+    },
+    "usedAt": ["apps/api/src/share/routes.ts:170"],
+    "context": "Plain-text HTTP 429 body returned directly to browsers/unfurlers when per-IP rate limit is exceeded on GET /s/{token}.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.sharePage.shell.fallbackTitle",
+    "platform": "server",
+    "text": "Crossy",
+    "kind": "meta",
+    "surface": "Public share page & OpenGraph metadata",
+    "source": {
+      "file": "apps/api/src/share/routes.ts",
+      "line": 192
+    },
+    "usedAt": [
+      "apps/api/src/share/routes.ts:193",
+      "apps/api/src/share/shell.ts:193",
+      "apps/api/src/share/shell.ts:199",
+      "apps/api/src/share/shell.ts:224"
+    ],
+    "context": "Defensive fallback brand title passed to shareShell when assembly.card.puzzle.title is null.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareShell.ogSiteName",
+    "platform": "server",
+    "text": "Crossy",
+    "kind": "meta",
+    "surface": "Public share page OpenGraph metadata",
+    "source": {
+      "file": "apps/api/src/share/shell.ts",
+      "line": 192
+    },
+    "usedAt": ["apps/api/src/share/routes.ts:193"],
+    "context": "OpenGraph og:site_name meta tag on GET /s/{token} (also note hardcoded <html lang=\"en\"> on line 187).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "duplicate-wording-differs"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareShell.ogDescription",
+    "platform": "server",
+    "text": "A finished crossword on Crossy.",
+    "kind": "meta",
+    "surface": "Public share page OpenGraph metadata",
+    "source": {
+      "file": "apps/api/src/share/shell.ts",
+      "line": 194
+    },
+    "usedAt": ["apps/api/src/share/routes.ts:193"],
+    "context": "OpenGraph og:description meta tag displayed in link previews (Discord, iMessage, Slack, etc.) for /s/{token}.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareShell.pageTitle",
+    "platform": "server",
+    "text": "${title} · Crossy",
+    "kind": "meta",
+    "surface": "Public share page browser tab title",
+    "source": {
+      "file": "apps/api/src/share/shell.ts",
+      "line": 199
+    },
+    "usedAt": ["apps/api/src/share/routes.ts:193"],
+    "context": "HTML <title> for the public /s/{token} replay page combining puzzle title and brand name.",
+    "placeholders": [
+      {
+        "name": "title",
+        "example": "Sunday, July 12, 2026",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "concatenation"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareShell.boardAriaLabel",
+    "platform": "server",
+    "text": "${title}: the finished grid, replayed square by square",
+    "kind": "accessibility",
+    "surface": "Public share page mosaic replay hero",
+    "source": {
+      "file": "apps/api/src/share/shell.ts",
+      "line": 220
+    },
+    "usedAt": ["apps/api/src/share/routes.ts:193"],
+    "context": "aria-label on the role=\"img\" replay mosaic container on GET /s/{token}, read verbatim by screen readers.",
+    "placeholders": [
+      {
+        "name": "title",
+        "example": "Warm-up",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "word-order"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareShell.openCrossyLink",
+    "platform": "server",
+    "text": "Open Crossy",
+    "kind": "button",
+    "surface": "Public share page CTA link",
+    "source": {
+      "file": "apps/api/src/share/shell.ts",
+      "line": 225
+    },
+    "usedAt": ["apps/api/src/share/routes.ts:193"],
+    "context": "Primary call-to-action link beneath the puzzle heading on the public /s/{token} replay page.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain",
+    "docSource": "design/post-game/SHARE.md"
+  },
+  {
+    "id": "server.shareTitleLabel.saboteur",
+    "platform": "server",
+    "text": "The saboteur",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 18
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'saboteur', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.oneHitWonder",
+    "platform": "server",
+    "text": "The one-hit wonder",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 19
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'one-hit-wonder', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.iceBreaker",
+    "platform": "server",
+    "text": "The ice breaker",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 20
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'ice-breaker', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.bullseye",
+    "platform": "server",
+    "text": "The bullseye",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 21
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'bullseye', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.headliner",
+    "platform": "server",
+    "text": "The headliner",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 22
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'headliner', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.sprinter",
+    "platform": "server",
+    "text": "The sprinter",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 23
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'sprinter', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.meddler",
+    "platform": "server",
+    "text": "The meddler",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 24
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'meddler', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.marathoner",
+    "platform": "server",
+    "text": "The marathoner",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 25
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'marathoner', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.quickStarter",
+    "platform": "server",
+    "text": "The quick starter",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 26
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'quick-starter', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.closer",
+    "platform": "server",
+    "text": "The closer",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 27
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'closer', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.specialist",
+    "platform": "server",
+    "text": "The specialist",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 28
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'specialist', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.longHauler",
+    "platform": "server",
+    "text": "The long hauler",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 29
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'long-hauler', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.wanderer",
+    "platform": "server",
+    "text": "The wanderer",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 30
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'wanderer', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.scribbler",
+    "platform": "server",
+    "text": "The scribbler",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 31
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'scribbler', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.collector",
+    "platform": "server",
+    "text": "The collector",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 32
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'collector', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.shareTitleLabel.workhorse",
+    "platform": "server",
+    "text": "The workhorse",
+    "kind": "label",
+    "surface": "Server-rendered completion share card image",
+    "source": {
+      "file": "apps/api/src/share/titleLabels.ts",
+      "line": 33
+    },
+    "usedAt": [
+      "apps/api/src/share/cardData.ts:191",
+      "apps/api/src/share/render.ts:67"
+    ],
+    "context": "Post-game solver superlative label for wire key 'workhorse', pinned to vectors/analysis/title-labels.json (shared with web, iOS, Android). Rasterized into server-generated share card PNGs beside solver name with fixed grapheme budgets (24 portrait / 22 OG); gendered article + agentive noun poses grammatical gender hazard in gendered languages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "image-text",
+      "server-verbatim",
+      "truncation-risk",
+      "gendered-or-possessive"
+    ],
+    "confidence": "certain",
+    "docSource": "design/post-game/TITLES.md"
+  },
+  {
+    "id": "server.inviteHost.ogSiteName",
+    "platform": "server",
+    "text": "Crossy",
+    "kind": "meta",
+    "surface": "Short invite link OpenGraph shell (invite host)",
+    "source": {
+      "file": "apps/api/src/invite-host/routes.ts",
+      "line": 80
+    },
+    "usedAt": ["apps/api/src/invite-host/routes.ts:168"],
+    "context": "OpenGraph og:site_name meta tag served to unfurlers and fallback browsers on https://{invite-host}/{code} (note hardcoded <html lang=\"en\"> on line 75).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteHost.ogTitle",
+    "platform": "server",
+    "text": "You're invited to a crossword",
+    "kind": "meta",
+    "surface": "Short invite link OpenGraph shell (invite host)",
+    "source": {
+      "file": "apps/api/src/invite-host/routes.ts",
+      "line": 81
+    },
+    "usedAt": ["apps/api/src/invite-host/routes.ts:168"],
+    "context": "OpenGraph og:title meta tag displayed in chat link unfurls (Discord, iMessage, Slack) for short invite URLs (e.g. crossy.ing/{code}).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteHost.ogDescription",
+    "platform": "server",
+    "text": "Join the game on Crossy and solve it together.",
+    "kind": "meta",
+    "surface": "Short invite link OpenGraph shell (invite host)",
+    "source": {
+      "file": "apps/api/src/invite-host/routes.ts",
+      "line": 82
+    },
+    "usedAt": ["apps/api/src/invite-host/routes.ts:168"],
+    "context": "OpenGraph og:description meta tag displayed in chat link unfurls for short invite URLs.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteHost.pageTitle",
+    "platform": "server",
+    "text": "Crossy invite",
+    "kind": "meta",
+    "surface": "Short invite link OpenGraph shell (invite host)",
+    "source": {
+      "file": "apps/api/src/invite-host/routes.ts",
+      "line": 85
+    },
+    "usedAt": ["apps/api/src/invite-host/routes.ts:168"],
+    "context": "HTML <title> for the invite host fallback redirect page.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteHost.openingStatus",
+    "platform": "server",
+    "text": "Opening the game…",
+    "kind": "status",
+    "surface": "Short invite link redirect fallback page (invite host)",
+    "source": {
+      "file": "apps/api/src/invite-host/routes.ts",
+      "line": 88
+    },
+    "usedAt": ["apps/api/src/invite-host/routes.ts:168"],
+    "context": "Status text briefly shown to a browser that reaches the invite host OG shell before meta-refresh / location.replace redirects to the game. Concatenated inline with the 'Continue to Crossy' anchor.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [
+      "server-verbatim",
+      "concatenation",
+      "duplicate-wording-differs"
+    ],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteHost.continueLink",
+    "platform": "server",
+    "text": "Continue to Crossy",
+    "kind": "button",
+    "surface": "Short invite link redirect fallback page (invite host)",
+    "source": {
+      "file": "apps/api/src/invite-host/routes.ts",
+      "line": 88
+    },
+    "usedAt": ["apps/api/src/invite-host/routes.ts:168"],
+    "context": "No-JS fallback anchor text in the invite host redirect shell (followed by a trailing period outside the <a> tag).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "concatenation"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteHost.rateLimited",
+    "platform": "server",
+    "text": "too many requests",
+    "kind": "error",
+    "surface": "Short invite link endpoint (429)",
+    "source": {
+      "file": "apps/api/src/invite-host/routes.ts",
+      "line": 146
+    },
+    "usedAt": ["apps/api/src/invite-host/routes.ts:146"],
+    "context": "Plain-text HTTP 429 body returned directly to browsers/unfurlers when per-IP rate limit is exceeded on https://{invite-host}/{code}.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteUnfurl.ogSiteName",
+    "platform": "server",
+    "text": "Crossy",
+    "kind": "meta",
+    "surface": "API invite link OpenGraph shell (/g/{code})",
+    "source": {
+      "file": "apps/api/src/games/unfurl.ts",
+      "line": 43
+    },
+    "usedAt": ["apps/api/src/games/unfurl.ts:80"],
+    "context": "OpenGraph og:site_name meta tag on GET /g/{code} (note hardcoded <html lang=\"en\"> on line 38).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteUnfurl.ogTitle",
+    "platform": "server",
+    "text": "You're invited to a crossword",
+    "kind": "meta",
+    "surface": "API invite link OpenGraph shell (/g/{code})",
+    "source": {
+      "file": "apps/api/src/games/unfurl.ts",
+      "line": 44
+    },
+    "usedAt": ["apps/api/src/games/unfurl.ts:80"],
+    "context": "OpenGraph og:title meta tag on GET /g/{code}.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteUnfurl.ogDescription",
+    "platform": "server",
+    "text": "Join the game on Crossy and solve it together.",
+    "kind": "meta",
+    "surface": "API invite link OpenGraph shell (/g/{code})",
+    "source": {
+      "file": "apps/api/src/games/unfurl.ts",
+      "line": 45
+    },
+    "usedAt": ["apps/api/src/games/unfurl.ts:80"],
+    "context": "OpenGraph og:description meta tag on GET /g/{code}.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteUnfurl.pageTitle",
+    "platform": "server",
+    "text": "Crossy invite",
+    "kind": "meta",
+    "surface": "API invite link fallback page (/g/{code})",
+    "source": {
+      "file": "apps/api/src/games/unfurl.ts",
+      "line": 46
+    },
+    "usedAt": ["apps/api/src/games/unfurl.ts:80"],
+    "context": "HTML <title> for the /g/{code} browser fallback page.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteUnfurl.heading",
+    "platform": "server",
+    "text": "You're invited to a crossword",
+    "kind": "title",
+    "surface": "API invite link fallback page (/g/{code})",
+    "source": {
+      "file": "apps/api/src/games/unfurl.ts",
+      "line": 49
+    },
+    "usedAt": ["apps/api/src/games/unfurl.ts:80"],
+    "context": "<h1> heading shown in the browser fallback page when GET /g/{code} is opened outside the native app.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteUnfurl.body",
+    "platform": "server",
+    "text": "Open this link on a device with Crossy, or join with the code <strong>${code}</strong>.",
+    "kind": "body",
+    "surface": "API invite link fallback page (/g/{code})",
+    "source": {
+      "file": "apps/api/src/games/unfurl.ts",
+      "line": 50
+    },
+    "usedAt": ["apps/api/src/games/unfurl.ts:80"],
+    "context": "Instruction paragraph with embedded bold invite code on GET /g/{code} browser fallback page.",
+    "placeholders": [
+      {
+        "name": "code",
+        "example": "ABCDEFGH",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteUnfurl.rateLimited",
+    "platform": "server",
+    "text": "too many requests",
+    "kind": "error",
+    "surface": "API invite link endpoint (429)",
+    "source": {
+      "file": "apps/api/src/games/unfurl.ts",
+      "line": 68
+    },
+    "usedAt": ["apps/api/src/games/unfurl.ts:68"],
+    "context": "Plain-text HTTP 429 body returned when per-IP rate limit is exceeded on GET /g/{code}.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.inviteUnfurl.notFound",
+    "platform": "server",
+    "text": "no game with that code",
+    "kind": "error",
+    "surface": "API invite link endpoint (404)",
+    "source": {
+      "file": "apps/api/src/games/unfurl.ts",
+      "line": 78
+    },
+    "usedAt": ["apps/api/src/games/unfurl.ts:78"],
+    "context": "JSON error message ({ error: 'GAME_NOT_FOUND', message }) returned directly to a browser visiting an unknown /g/{code} link.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.identity.defaultGuestName",
+    "platform": "server",
+    "text": "Guest",
+    "kind": "label",
+    "surface": "Anonymous user default display name",
+    "source": {
+      "file": "apps/api/src/auth/jit-upsert.ts",
+      "line": 46
+    },
+    "usedAt": [
+      "apps/api/src/auth/middleware.ts:26",
+      "apps/api/src/games/routes.ts:506",
+      "apps/session/src/server.ts:710"
+    ],
+    "context": "Default display_name persisted in users table for anonymous users who lack a provider metadata name. Returned verbatim to all clients via REST (/me, /games) and WebSocket (welcome, sync, playerConnected).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain",
+    "docSource": "docs/design/name-onboarding.md"
+  },
+  {
+    "id": "server.games.formerParticipant",
+    "platform": "server",
+    "text": "former participant",
+    "kind": "label",
+    "surface": "Games list member roster (tombstoned user)",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 61
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:506"],
+    "context": "SQL coalesce fallback for a deleted/tombstoned user whose users.display_name is null, returned verbatim in GET /games members[].name and displayed in web, iOS, and Android room lists.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.session.formerParticipant",
+    "platform": "server",
+    "text": "former participant",
+    "kind": "label",
+    "surface": "Live WebSocket participant roster (tombstoned user)",
+    "source": {
+      "file": "apps/session/src/server.ts",
+      "line": 80
+    },
+    "usedAt": [
+      "apps/session/src/server.ts:710",
+      "apps/session/src/server.ts:739"
+    ],
+    "context": "Fallback displayName sent verbatim over WebSocket in welcome/sync participants and playerConnected notices when a user's display_name is null (tombstoned account).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.starter.puzzleTitle",
+    "platform": "server",
+    "text": "Warm-up",
+    "kind": "title",
+    "surface": "Seeded starter puzzle title",
+    "source": {
+      "file": "apps/api/src/starter/starter-puzzle.ts",
+      "line": 21
+    },
+    "usedAt": ["apps/api/src/starter/seed.ts:29"],
+    "context": "Title stored in puzzles.title for every new full account's seeded starter puzzle; displayed verbatim in the Puzzles/Rooms list, room facts card, and completion share card across all clients.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.starter.puzzleAuthor",
+    "platform": "server",
+    "text": "Crossy",
+    "kind": "label",
+    "surface": "Seeded starter puzzle author",
+    "source": {
+      "file": "apps/api/src/starter/starter-puzzle.ts",
+      "line": 22
+    },
+    "usedAt": ["apps/api/src/starter/seed.ts:30"],
+    "context": "Author byline stored in puzzles.author for every new full account's seeded starter puzzle; displayed verbatim across all clients and share cards.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.starter.gameName",
+    "platform": "server",
+    "text": "Your first puzzle",
+    "kind": "title",
+    "surface": "Seeded starter room name",
+    "source": {
+      "file": "apps/api/src/starter/starter-puzzle.ts",
+      "line": 38
+    },
+    "usedAt": ["apps/api/src/starter/seed.ts:39"],
+    "context": "Room name stored in games.name for every new full account's seeded starter game; displayed verbatim in the home Rooms list, room header, and Live Activity completion alert.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.continuationClue",
+    "platform": "server",
+    "text": "See ${numberById.get(e.headId)}",
+    "kind": "body",
+    "surface": "Synthesized Guardian continuation clue",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 318
+    },
+    "usedAt": ["apps/api/src/puzzles/guardian.ts:325"],
+    "context": "Synthesized English clue text stored in puzzles.data when a Guardian grouped continuation entry has an empty clue projection. Rendered verbatim in the solve screen clue bar and clue list on all clients.",
+    "placeholders": [
+      {
+        "name": "headNumber",
+        "example": "19",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.constructorsListOxford",
+    "platform": "server",
+    "text": "${names.slice(0, -1).join(\", \")}, and ${names[names.length - 1]!}",
+    "kind": "format",
+    "surface": "Synthesized NYT puzzle author byline (3+ constructors)",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 132
+    },
+    "usedAt": ["apps/api/src/puzzles/nyt.ts:394"],
+    "context": "Hardcoded English Oxford-comma list join for 3+ puzzle constructors, persisted verbatim in puzzles.author and rendered on all clients and share cards.",
+    "placeholders": [
+      {
+        "name": "leadingNames",
+        "example": "Alice, Bob",
+        "type": "string"
+      },
+      {
+        "name": "lastName",
+        "example": "Carol",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "concatenation", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.constructorsListPair",
+    "platform": "server",
+    "text": " and ",
+    "kind": "format",
+    "surface": "Synthesized NYT puzzle author byline (2 constructors)",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 133
+    },
+    "usedAt": ["apps/api/src/puzzles/nyt.ts:394"],
+    "context": "Hardcoded English conjunction (' and ') joining 2 puzzle constructors via names.join(\" and \"), persisted verbatim in puzzles.author and rendered on all clients and share cards.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim", "concatenation"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.synthesizedDateTitle",
+    "platform": "server",
+    "text": "${WEEKDAYS[date.getUTCDay()]}, ${MONTHS[month - 1]} ${day}, ${year}",
+    "kind": "format",
+    "surface": "Synthesized NYT daily puzzle title",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 166
+    },
+    "usedAt": ["apps/api/src/puzzles/nyt.ts:393"],
+    "context": "Hardcoded US-English weekday + long date ('Sunday, July 12, 2026') using hardcoded English WEEKDAYS (lines 51-59) and MONTHS (lines 60-73). Persisted verbatim in puzzles.title at ingest when an NYT daily omits a title, and displayed verbatim on all clients and share cards.",
+    "placeholders": [
+      {
+        "name": "weekday",
+        "example": "Sunday",
+        "type": "date"
+      },
+      {
+        "name": "month",
+        "example": "July",
+        "type": "date"
+      },
+      {
+        "name": "day",
+        "example": "12",
+        "type": "number"
+      },
+      {
+        "name": "year",
+        "example": "2026",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "embedded-format", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.push.completionAlertTitle",
+    "platform": "server",
+    "text": "Solved together",
+    "kind": "announcement",
+    "surface": "iOS Live Activity completion push alert (APNs)",
+    "source": {
+      "file": "apps/session/src/push/policy.ts",
+      "line": 126
+    },
+    "usedAt": [
+      "apps/session/src/push/policy.ts:491",
+      "apps/session/src/push/emitter.ts:422"
+    ],
+    "context": "Sent verbatim as aps.alert.title in the APNs Live Activity alerting update when a game completes. Displayed directly by iOS in the expanded Dynamic Island banner and lock-screen notification without client-side localization.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.push.completionAlertBodyUnnamed",
+    "platform": "server",
+    "text": "Your crossword is complete",
+    "kind": "announcement",
+    "surface": "iOS Live Activity completion push alert (APNs)",
+    "source": {
+      "file": "apps/session/src/push/policy.ts",
+      "line": 129
+    },
+    "usedAt": [
+      "apps/session/src/push/policy.ts:492",
+      "apps/session/src/push/emitter.ts:423"
+    ],
+    "context": "Fallback aps.alert.body sent verbatim to APNs when a completed game has no room display name (games.name is null). Displayed directly by iOS in the completion alert without client-side localization.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.api.error.internal",
+    "platform": "server",
+    "text": "internal server error",
+    "kind": "error",
+    "surface": "API global 500 error envelope",
+    "source": {
+      "file": "apps/api/src/app.ts",
+      "line": 31
+    },
+    "usedAt": [
+      "apps/api/src/app.ts:31",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Fallback message on uncaught API errors (code INTERNAL). Displayed VERBATIM in the browser extension popup and pill tooltip if POST /puzzles 500s; mapped by code on web/iOS/Android.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.auth.error.missingBearer",
+    "platform": "server",
+    "text": "missing or malformed bearer token",
+    "kind": "error",
+    "surface": "API auth middleware 401 error envelope",
+    "source": {
+      "file": "apps/api/src/auth/middleware.ts",
+      "line": 19
+    },
+    "usedAt": [
+      "apps/api/src/auth/middleware.ts:19",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Auth middleware UNAUTHORIZED message on all authenticated REST routes including POST /puzzles. Displayed VERBATIM in the browser extension if a malformed token reaches POST /puzzles; web/iOS/Android key on HTTP 401 / code UNAUTHORIZED.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.auth.error.tokenRejected",
+    "platform": "server",
+    "text": "token rejected: ${result.reason}",
+    "kind": "error",
+    "surface": "API auth middleware 401 error envelope",
+    "source": {
+      "file": "apps/api/src/auth/middleware.ts",
+      "line": 23
+    },
+    "usedAt": [
+      "apps/api/src/auth/middleware.ts:23",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Auth middleware UNAUTHORIZED message interpolating AuthFailureReason ('expired', 'bad-signature', 'wrong-issuer', 'wrong-audience', 'unknown-key', 'malformed' from packages/auth/src/port.ts:45-51). Displayed VERBATIM in the browser extension on POST /puzzles 401; web/iOS/Android key on HTTP 401 / code.",
+    "placeholders": [
+      {
+        "name": "reason",
+        "example": "expired",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "concatenation"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.puzzles.error.fullAccountRequired",
+    "platform": "server",
+    "text": "ingesting a puzzle requires a full account",
+    "kind": "error",
+    "surface": "POST /puzzles 403 error envelope",
+    "source": {
+      "file": "apps/api/src/puzzles/routes.ts",
+      "line": 69
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:69",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code FULL_ACCOUNT_REQUIRED when an anonymous user calls POST /puzzles. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.puzzles.error.bodyMustBeJson",
+    "platform": "server",
+    "text": "request body must be JSON",
+    "kind": "error",
+    "surface": "POST /puzzles 400 error envelope",
+    "source": {
+      "file": "apps/api/src/puzzles/routes.ts",
+      "line": 77
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:77",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when POST /puzzles body fails JSON parsing. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.dispatch.formatMustBeString",
+    "platform": "server",
+    "text": "format must be a string",
+    "kind": "error",
+    "surface": "POST /puzzles ingest envelope validation",
+    "source": {
+      "file": "apps/api/src/puzzles/dispatch.ts",
+      "line": 107
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when envelope.format is not a string. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.dispatch.documentRequired",
+    "platform": "server",
+    "text": "an envelope must carry a document",
+    "kind": "error",
+    "surface": "POST /puzzles ingest envelope validation",
+    "source": {
+      "file": "apps/api/src/puzzles/dispatch.ts",
+      "line": 116
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when envelope has format but omits document. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.dispatch.unknownFormat",
+    "platform": "server",
+    "text": "unknown format \"${format.slice(0, MAX_ECHOED_FORMAT)}\"",
+    "kind": "error",
+    "surface": "POST /puzzles ingest envelope validation",
+    "source": {
+      "file": "apps/api/src/puzzles/dispatch.ts",
+      "line": 127
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code UNKNOWN_FORMAT when envelope.format is not in the translator registry. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [
+      {
+        "name": "format",
+        "example": "puz",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.shared.oversizeGrid",
+    "platform": "server",
+    "text": "grid ${rows}x${cols} exceeds the ${MAX_DIMENSION}x${MAX_DIMENSION} cap in some dimension",
+    "kind": "error",
+    "surface": "POST /puzzles domain rejection (OVERSIZE_GRID)",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 330
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Shared OVERSIZE_GRID rejection message across all 4 puzzle translators. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [
+      {
+        "name": "rows",
+        "example": "27",
+        "type": "number"
+      },
+      {
+        "name": "cols",
+        "example": "27",
+        "type": "number"
+      },
+      {
+        "name": "MAX_DIMENSION",
+        "example": "25",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "embedded-format", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.shared.degenerateGrid",
+    "platform": "server",
+    "text": "grid has no playable cells",
+    "kind": "error",
+    "surface": "POST /puzzles domain rejection (DEGENERATE_GRID)",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 351
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Shared DEGENERATE_GRID rejection message across all 4 puzzle translators. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.shared.rebusTooLong",
+    "platform": "server",
+    "text": "a solution cell exceeds the ${MAX_REBUS_LENGTH}-character cap",
+    "kind": "error",
+    "surface": "POST /puzzles domain rejection (REBUS_TOO_LONG)",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 357
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Shared REBUS_TOO_LONG rejection message across all 4 puzzle translators. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [
+      {
+        "name": "MAX_REBUS_LENGTH",
+        "example": "10",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.shared.unsolvableCell",
+    "platform": "server",
+    "text": "a solution cell has no enterable value under the A-Z0-9 first-character rule",
+    "kind": "error",
+    "surface": "POST /puzzles domain rejection (UNSOLVABLE_CELL)",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 368
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Shared UNSOLVABLE_CELL rejection message across all 4 puzzle translators. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.xwordinfo.mustBeObject",
+    "platform": "server",
+    "text": "puzzle must be a JSON object",
+    "kind": "error",
+    "surface": "POST /puzzles XWord Info validation",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 406
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when XWord Info body is not a JSON object. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.xwordinfo.diagramless",
+    "platform": "server",
+    "text": "diagramless puzzles are not supported",
+    "kind": "error",
+    "surface": "POST /puzzles domain rejection (DIAGRAMLESS)",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 411
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code DIAGRAMLESS when an XWord Info puzzle is diagramless. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.xwordinfo.barred",
+    "platform": "server",
+    "text": "barred puzzles are not supported",
+    "kind": "error",
+    "surface": "POST /puzzles XWord Info validation",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 419
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when an XWord Info puzzle carries edge bars. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.xwordinfo.invalidSize",
+    "platform": "server",
+    "text": "size must carry positive integer rows and cols",
+    "kind": "error",
+    "surface": "POST /puzzles XWord Info validation",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 431
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when XWord Info size.rows/cols are invalid. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.xwordinfo.invalidGrid",
+    "platform": "server",
+    "text": "grid must be an array of ${cellCount} strings",
+    "kind": "error",
+    "surface": "POST /puzzles XWord Info validation",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 447
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when XWord Info grid array length/type is invalid. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [
+      {
+        "name": "cellCount",
+        "example": "225",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "plural-by-s"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.xwordinfo.invalidClues",
+    "platform": "server",
+    "text": "clues must carry across and down arrays of strings",
+    "kind": "error",
+    "surface": "POST /puzzles XWord Info validation",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 460
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when XWord Info clues.across/down are invalid. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.xwordinfo.invalidCircles",
+    "platform": "server",
+    "text": "circles must be a 0/1 array the length of the grid",
+    "kind": "error",
+    "surface": "POST /puzzles XWord Info validation",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 471
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when XWord Info circles array is malformed. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.xwordinfo.ambiguousSolution",
+    "platform": "server",
+    "text": "a direction lists more than one clue for a single slot",
+    "kind": "error",
+    "surface": "POST /puzzles domain rejection (AMBIGUOUS_SOLUTION)",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 501
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code AMBIGUOUS_SOLUTION when duplicate clue numbers appear in an XWord Info puzzle. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.xwordinfo.clueCountMismatch",
+    "platform": "server",
+    "text": "the clue count does not match the grid's word runs",
+    "kind": "error",
+    "surface": "POST /puzzles XWord Info validation",
+    "source": {
+      "file": "apps/api/src/puzzles/ingest.ts",
+      "line": 510
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when XWord Info clue counts disagree with derived grid runs. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.mustBeObject",
+    "platform": "server",
+    "text": "puzzle must be a JSON object",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian validation",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 154
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when Guardian document is not a JSON object. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.invalidDimensions",
+    "platform": "server",
+    "text": "dimensions must carry positive integer rows and cols",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian validation",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 166
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when Guardian dimensions are invalid. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.entriesMustBeArray",
+    "platform": "server",
+    "text": "entries must be an array",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian validation",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 179
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when Guardian entries is not an array. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.malformedEntry",
+    "platform": "server",
+    "text": "entry at index ${i} is not a well-formed Guardian entry",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian validation",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 187
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when a Guardian entry fails structural validation. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [
+      {
+        "name": "i",
+        "example": "3",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.solutionUnavailable",
+    "platform": "server",
+    "text": "the document declares no solution available",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian domain rejection (SOLUTION_MISSING)",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 199
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code SOLUTION_MISSING when Guardian solutionAvailable === false (common on brand-new prize crosswords). Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.entryMissingSolution",
+    "platform": "server",
+    "text": "an entry carries no solution",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian domain rejection (SOLUTION_MISSING)",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 204
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code SOLUTION_MISSING when a Guardian entry lacks its solution string. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.solutionLengthMismatch",
+    "platform": "server",
+    "text": "an entry's solution length differs from its declared length",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian validation",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 213
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when a Guardian entry solution length disagrees with length. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.crossingDisagreement",
+    "platform": "server",
+    "text": "two entries disagree on a shared cell's letter",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian validation",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 232
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when two crossing Guardian entries specify different letters for one cell. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.ambiguousSlot",
+    "platform": "server",
+    "text": "a direction lists more than one entry for a single slot",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian domain rejection (AMBIGUOUS_SOLUTION)",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 251
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code AMBIGUOUS_SOLUTION when two Guardian entries share start cell and direction. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.missingGroupHead",
+    "platform": "server",
+    "text": "a grouped entry references a head entry not in the document",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian validation",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 263
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when a grouped Guardian entry points to a non-existent headId. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.guardian.entriesMismatchRuns",
+    "platform": "server",
+    "text": "the entries do not match the grid's word runs",
+    "kind": "error",
+    "surface": "POST /puzzles Guardian validation",
+    "source": {
+      "file": "apps/api/src/puzzles/guardian.ts",
+      "line": 276
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/guardian.ts:298",
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when Guardian entries do not match the grid-derived word runs. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.unrecognizedEncoding",
+    "platform": "server",
+    "text": "the blob is not a recognized encoding",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 126
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/amuselabs.ts:255",
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when PuzzleMe rawc blob is neither valid base64 nor dotted scramble. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.keylessScrambled",
+    "platform": "server",
+    "text": "the blob is base64 but not JSON: a keyless-scrambled blob cannot be decoded deterministically and is not supported",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 133
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/amuselabs.ts:255",
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when PuzzleMe rawc uses external-key scrambling (variant 3). Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.nonHexKeyTail",
+    "platform": "server",
+    "text": "the blob's embedded key tail is not hexadecimal",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 146
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/amuselabs.ts:255",
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when dotted PuzzleMe blob has a non-hex tail. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.unscrambleNotJson",
+    "platform": "server",
+    "text": "the blob's embedded-key unscramble does not yield JSON",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 157
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/amuselabs.ts:255",
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when unscrambled PuzzleMe blob is not valid JSON. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.mustBeString",
+    "platform": "server",
+    "text": "an amuselabs document must be the encoded blob string",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 249
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when amuselabs document is not a string. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.mustDecodeToObject",
+    "platform": "server",
+    "text": "the blob must decode to a JSON object",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 260
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when decoded PuzzleMe JSON is not an object. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.invalidDimensions",
+    "platform": "server",
+    "text": "the document must carry positive integer w and h",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 269
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when PuzzleMe w/h are not positive integers. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.invalidBox",
+    "platform": "server",
+    "text": "box must be ${cols} columns of ${rows} string cells",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 293
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when PuzzleMe column-major box shape is invalid. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [
+      {
+        "name": "cols",
+        "example": "15",
+        "type": "number"
+      },
+      {
+        "name": "rows",
+        "example": "15",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "plural-by-s"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.placedWordsMustBeArray",
+    "platform": "server",
+    "text": "placedWords must be an array",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 301
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when PuzzleMe placedWords is not an array. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.malformedPlacedWord",
+    "platform": "server",
+    "text": "placed word at index ${i} is not a well-formed entry",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 309
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when a PuzzleMe placedWords entry is malformed. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [
+      {
+        "name": "i",
+        "example": "0",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.invalidCellInfos",
+    "platform": "server",
+    "text": "cellInfos must be an array of cell objects with in-grid circled cells",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 320
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when PuzzleMe cellInfos circle overlay is malformed. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.solutionMissing",
+    "platform": "server",
+    "text": "the document carries no complete solution grid",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs domain rejection (SOLUTION_MISSING)",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 349
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code SOLUTION_MISSING when any playable PuzzleMe box cell is empty. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.ambiguousSlot",
+    "platform": "server",
+    "text": "a direction lists more than one placed word for a single slot",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs domain rejection (AMBIGUOUS_SOLUTION)",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 365
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code AMBIGUOUS_SOLUTION when two PuzzleMe placedWords share start cell and direction. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.amuselabs.placedWordsMismatchRuns",
+    "platform": "server",
+    "text": "the placed words do not match the grid's word runs",
+    "kind": "error",
+    "surface": "POST /puzzles AmuseLabs validation",
+    "source": {
+      "file": "apps/api/src/puzzles/amuselabs.ts",
+      "line": 377
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/amuselabs.ts:399",
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when PuzzleMe placedWords do not match the grid's derived word runs. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.mustBeObject",
+    "platform": "server",
+    "text": "puzzle must be a JSON object",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 201
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when NYT v6 document is not a JSON object. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.emptyBody",
+    "platform": "server",
+    "text": "body must be a non-empty array",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 207
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when NYT v6 body is missing or empty. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.multiBodyUnsupported",
+    "platform": "server",
+    "text": "multi-body documents (acrostics and variety puzzles) are not supported",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 214
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when NYT v6 document has multiple body grids (acrostics/variety). Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.body0MustBeObject",
+    "platform": "server",
+    "text": "body[0] must be a JSON object",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 221
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when NYT v6 body[0] is not a JSON object. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.invalidDimensions",
+    "platform": "server",
+    "text": "dimensions must carry positive integer width and height",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 231
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when NYT v6 dimensions.width/height are invalid. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.invalidCellsArray",
+    "platform": "server",
+    "text": "cells must be an array of ${cellCount} entries",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 247
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when NYT v6 cells array length is invalid. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [
+      {
+        "name": "cellCount",
+        "example": "225",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "plural-by-s"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.invalidCellObject",
+    "platform": "server",
+    "text": "every cell must be a block or a cell object",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 259
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when an NYT v6 cell is neither null nor an object. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.cluesMustBeArray",
+    "platform": "server",
+    "text": "clues must be an array",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 267
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when NYT v6 clues is not an array. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.malformedClue",
+    "platform": "server",
+    "text": "clue at index ${i} is not a well-formed v6 clue entry",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 275
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when an NYT v6 clue entry fails structural validation. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [
+      {
+        "name": "i",
+        "example": "4",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["server-verbatim", "word-order"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.solutionMissing",
+    "platform": "server",
+    "text": "a playable cell carries no answer (a stripped or unauthenticated payload)",
+    "kind": "error",
+    "surface": "POST /puzzles NYT domain rejection (SOLUTION_MISSING)",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 290
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code SOLUTION_MISSING when an NYT v6 playable cell omits answer (common when user is not signed in to NYT Games). Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.ambiguousSlot",
+    "platform": "server",
+    "text": "a direction lists more than one clue for a single slot",
+    "kind": "error",
+    "surface": "POST /puzzles NYT domain rejection (AMBIGUOUS_SOLUTION)",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 324
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code AMBIGUOUS_SOLUTION when two NYT v6 clues share direction and start cell. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.ingest.nyt.cluesMismatchRuns",
+    "platform": "server",
+    "text": "the clues do not match the grid's word runs",
+    "kind": "error",
+    "surface": "POST /puzzles NYT validation",
+    "source": {
+      "file": "apps/api/src/puzzles/nyt.ts",
+      "line": 334
+    },
+    "usedAt": [
+      "apps/api/src/puzzles/nyt.ts:367",
+      "apps/api/src/puzzles/routes.ts:84",
+      "apps/extension/src/api.ts:61",
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Returned with code VALIDATION when NYT v6 clues do not match derived grid word runs cell-for-cell. Displayed VERBATIM to users in the browser extension popup (apps/extension/src/popup.ts:260) and page pill tooltip (apps/extension/src/pill/logic.ts:74) as `${code}: ${message}`. Web (CreateGame.tsx:35) maps the error code to its own sentence; iOS and Android do not call POST /puzzles.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.games.error.removedFromGame",
+    "platform": "server",
+    "text": "removed from this game",
+    "kind": "error",
+    "surface": "POST /games/join & POST /games/{id}/join 403 DENIED",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 628
+    },
+    "usedAt": [
+      "apps/api/src/games/routes.ts:628",
+      "apps/api/src/games/routes.ts:674",
+      "apps/web/src/LiveApp.tsx:250"
+    ],
+    "context": "CRITICAL I18N HAZARD: Not displayed verbatim, but apps/web/src/LiveApp.tsx:250 parses `message.includes(\"removed\")` on DENIED to distinguish a denylisted/kicked user ('You've been removed from this game.') from a wrong invite code ('That invite link isn't valid anymore.'). Translating this message server-side without adding a separate error code would break web client error classification! iOS and Android key on error code DENIED only.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "server.http.error.rateLimited",
+    "platform": "server",
+    "text": "too many requests; slow down",
+    "kind": "error",
+    "surface": "REST rate limiter 429 RATE_LIMITED",
+    "source": {
+      "file": "apps/api/src/http/rate-limit.ts",
+      "line": 96
+    },
+    "usedAt": [
+      "apps/api/src/games/routes.ts:349",
+      "apps/api/src/identity/me.ts:88"
+    ],
+    "context": "Returned with code RATE_LIMITED on join-by-code and PATCH /me endpoints. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.bodyMustBeJson",
+    "platform": "server",
+    "text": "request body must be JSON",
+    "kind": "error",
+    "surface": "PATCH /me 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 108
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:108"],
+    "context": "Returned with code VALIDATION on malformed JSON to PATCH /me. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.bodyMustBeObject",
+    "platform": "server",
+    "text": "request body must be a JSON object",
+    "kind": "error",
+    "surface": "PATCH /me 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 111
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:111"],
+    "context": "Returned with code VALIDATION when PATCH /me body is not an object. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.provideField",
+    "platform": "server",
+    "text": "provide displayName or reactionSet",
+    "kind": "error",
+    "surface": "PATCH /me 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 118
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:118"],
+    "context": "Returned with code VALIDATION when PATCH /me carries neither field. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.displayNameMustBeString",
+    "platform": "server",
+    "text": "displayName must be a string",
+    "kind": "error",
+    "surface": "PATCH /me 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 128
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:128"],
+    "context": "Returned with code VALIDATION when PATCH /me displayName is not a string. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.reactionSetInvalidType",
+    "platform": "server",
+    "text": "reactionSet must be null or an array of strings",
+    "kind": "error",
+    "surface": "PATCH /me 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 171
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:139"],
+    "context": "Returned with code VALIDATION when PATCH /me reactionSet has wrong JSON type. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.nameRequired",
+    "platform": "server",
+    "text": "a display name is required",
+    "kind": "error",
+    "surface": "PATCH /me 422 NAME_REQUIRED",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 185
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:132"],
+    "context": "Returned with code NAME_REQUIRED when canonical display name is empty. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.nameTooLong",
+    "platform": "server",
+    "text": "display name is too long",
+    "kind": "error",
+    "surface": "PATCH /me 422 NAME_TOO_LONG",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 187
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:132"],
+    "context": "Returned with code NAME_TOO_LONG when display name exceeds 40 graphemes. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.nameInvalid",
+    "platform": "server",
+    "text": "display name has characters that are not allowed",
+    "kind": "error",
+    "surface": "PATCH /me 422 NAME_INVALID",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 189
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:132"],
+    "context": "Returned with code NAME_INVALID when display name contains disallowed control/bidi/lone-ZW scalars. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.reactionSetLength",
+    "platform": "server",
+    "text": "a reaction set must have exactly five emoji",
+    "kind": "error",
+    "surface": "PATCH /me 422 REACTION_SET_LENGTH",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 200
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:142"],
+    "context": "Returned with code REACTION_SET_LENGTH when reactionSet length !== 5. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.reactionSetInvalid",
+    "platform": "server",
+    "text": "each reaction must be a single emoji",
+    "kind": "error",
+    "surface": "PATCH /me 422 REACTION_SET_INVALID",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 202
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:142"],
+    "context": "Returned with code REACTION_SET_INVALID when a reactionSet entry is not one RGI emoji within 32 UTF-8 bytes. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.me.error.reactionSetDuplicate",
+    "platform": "server",
+    "text": "reaction emoji must be distinct",
+    "kind": "error",
+    "surface": "PATCH /me 422 REACTION_SET_DUPLICATE",
+    "source": {
+      "file": "apps/api/src/identity/me.ts",
+      "line": 204
+    },
+    "usedAt": ["apps/api/src/identity/me.ts:142"],
+    "context": "Returned with code REACTION_SET_DUPLICATE when reactionSet contains duplicates. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.puzzles.error.invalidBeforeCursor",
+    "platform": "server",
+    "text": "before must be an ISO 8601 timestamp",
+    "kind": "error",
+    "surface": "GET /puzzles 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/puzzles/routes.ts",
+      "line": 162
+    },
+    "usedAt": ["apps/api/src/puzzles/routes.ts:162"],
+    "context": "Returned with code VALIDATION when GET /puzzles ?before= cursor is unparseable. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.createRequiresFullAccount",
+    "platform": "server",
+    "text": "creating a game requires a full account",
+    "kind": "error",
+    "surface": "POST /games 403 FULL_ACCOUNT_REQUIRED",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 364
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:364"],
+    "context": "Returned with code FULL_ACCOUNT_REQUIRED when an anonymous user calls POST /games. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.bodyMustBeJson",
+    "platform": "server",
+    "text": "request body must be JSON",
+    "kind": "error",
+    "surface": "Games REST endpoints 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 372
+    },
+    "usedAt": [
+      "apps/api/src/games/routes.ts:372",
+      "apps/api/src/games/routes.ts:602",
+      "apps/api/src/games/routes.ts:646",
+      "apps/api/src/games/routes.ts:940",
+      "apps/api/src/games/routes.ts:1098"
+    ],
+    "context": "Returned with code VALIDATION across game mutation routes when JSON parsing fails. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.puzzleIdRequired",
+    "platform": "server",
+    "text": "puzzleId is required",
+    "kind": "error",
+    "surface": "POST /games 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 376
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:376"],
+    "context": "Returned with code VALIDATION when POST /games omits or sends non-UUID puzzleId. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.nameMustBeString",
+    "platform": "server",
+    "text": "name must be a string",
+    "kind": "error",
+    "surface": "POST /games 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 381
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:381"],
+    "context": "Returned with code VALIDATION when POST /games name is present and not a string. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.noSuchPuzzle",
+    "platform": "server",
+    "text": "no such puzzle",
+    "kind": "error",
+    "surface": "POST /games 404 PUZZLE_NOT_FOUND",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 390
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:390"],
+    "context": "Returned with code PUZZLE_NOT_FOUND when puzzleId does not exist. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.invalidBeforeCursor",
+    "platform": "server",
+    "text": "before must be an ISO 8601 timestamp",
+    "kind": "error",
+    "surface": "GET /games 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 441
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:441"],
+    "context": "Returned with code VALIDATION when GET /games ?before= cursor is unparseable. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.codeRequired",
+    "platform": "server",
+    "text": "code is required",
+    "kind": "error",
+    "surface": "POST /games/join & POST /games/{id}/join 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 606
+    },
+    "usedAt": [
+      "apps/api/src/games/routes.ts:606",
+      "apps/api/src/games/routes.ts:650"
+    ],
+    "context": "Returned with code VALIDATION when join request omits invite code string. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.noGameWithCode",
+    "platform": "server",
+    "text": "no game with that code",
+    "kind": "error",
+    "surface": "POST /games/join 404 GAME_NOT_FOUND",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 617
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:617"],
+    "context": "Returned with code GAME_NOT_FOUND when invite code matches no game. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.noSuchGame",
+    "platform": "server",
+    "text": "no such game",
+    "kind": "error",
+    "surface": "Games REST endpoints 404 GAME_NOT_FOUND",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 639
+    },
+    "usedAt": [
+      "apps/api/src/games/routes.ts:639",
+      "apps/api/src/games/routes.ts:659",
+      "apps/api/src/games/routes.ts:684",
+      "apps/api/src/games/routes.ts:710",
+      "apps/api/src/games/routes.ts:789",
+      "apps/api/src/games/routes.ts:825",
+      "apps/api/src/games/routes.ts:849",
+      "apps/api/src/games/routes.ts:919",
+      "apps/api/src/games/routes.ts:948",
+      "apps/api/src/games/routes.ts:984",
+      "apps/api/src/games/routes.ts:994",
+      "apps/api/src/games/routes.ts:1056",
+      "apps/api/src/games/routes.ts:1059",
+      "apps/api/src/games/routes.ts:1092",
+      "apps/api/src/games/routes.ts:1117",
+      "apps/api/src/games/routes.ts:1162"
+    ],
+    "context": "Returned with code GAME_NOT_FOUND across game-scoped routes when gameId is non-UUID or unknown. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.invalidInviteCode",
+    "platform": "server",
+    "text": "invalid invite code",
+    "kind": "error",
+    "surface": "POST /games/{id}/join 403 DENIED",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 664
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:664"],
+    "context": "Returned with code DENIED when invite code does not match the game's code. Note apps/web/src/LiveApp.tsx:250 distinguishes this from denylist rejection by checking !message.includes('removed'). Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.notMember",
+    "platform": "server",
+    "text": "not a member of this game",
+    "kind": "error",
+    "surface": "Games REST endpoints 403 NOT_PARTICIPANT",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 737
+    },
+    "usedAt": [
+      "apps/api/src/games/routes.ts:737",
+      "apps/api/src/games/routes.ts:803",
+      "apps/api/src/games/routes.ts:859",
+      "apps/api/src/games/routes.ts:950",
+      "apps/api/src/games/routes.ts:996",
+      "apps/api/src/games/routes.ts:1061",
+      "apps/api/src/games/routes.ts:1119"
+    ],
+    "context": "Returned with code NOT_PARTICIPANT when authenticated caller is not a member of the game. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.noSuchCompletedGame",
+    "platform": "server",
+    "text": "no such completed game",
+    "kind": "error",
+    "surface": "GET /games/{id}/analysis & POST /games/{id}/share 404 GAME_NOT_FOUND",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 817
+    },
+    "usedAt": [
+      "apps/api/src/games/routes.ts:817",
+      "apps/api/src/games/routes.ts:871"
+    ],
+    "context": "Returned with code GAME_NOT_FOUND when requesting analysis or minting a share link for an incomplete game. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.couldNotMintShareLink",
+    "platform": "server",
+    "text": "could not mint a share link",
+    "kind": "error",
+    "surface": "POST /games/{id}/share 500 INTERNAL",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 898
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:898"],
+    "context": "Defensive INTERNAL error if active share token row cannot be read back after insert. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.solverRequiresFullAccount",
+    "platform": "server",
+    "text": "joining as a solver requires a full account",
+    "kind": "error",
+    "surface": "POST /games/{id}/role 403 FULL_ACCOUNT_REQUIRED",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 929
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:929"],
+    "context": "Returned with code FULL_ACCOUNT_REQUIRED when an anonymous guest requests solver upgrade. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.onlySolverUpgrade",
+    "platform": "server",
+    "text": "only an upgrade to solver is supported",
+    "kind": "error",
+    "surface": "POST /games/{id}/role 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 944
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:944"],
+    "context": "Returned with code VALIDATION when POST /games/{id}/role requests a role other than 'solver'. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.targetNotMember",
+    "platform": "server",
+    "text": "that user is not a member of this game",
+    "kind": "error",
+    "surface": "DELETE /games/{id}/members/{userId} 403 NOT_PARTICIPANT",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 989
+    },
+    "usedAt": [
+      "apps/api/src/games/routes.ts:989",
+      "apps/api/src/games/routes.ts:1020"
+    ],
+    "context": "Returned with code NOT_PARTICIPANT when kick target is not a member of the game. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.onlyHostCanKick",
+    "platform": "server",
+    "text": "only the host can remove members",
+    "kind": "error",
+    "surface": "DELETE /games/{id}/members/{userId} 403 FORBIDDEN",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 999
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:999"],
+    "context": "Returned with code FORBIDDEN when a non-host calls kick. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.hostCannotSelfKick",
+    "platform": "server",
+    "text": "the host cannot remove themselves",
+    "kind": "error",
+    "surface": "DELETE /games/{id}/members/{userId} 403 FORBIDDEN",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 1003
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:1003"],
+    "context": "Returned with code FORBIDDEN when a host attempts to kick themselves. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.onlyHostCanAbandon",
+    "platform": "server",
+    "text": "only the host can abandon the game",
+    "kind": "error",
+    "surface": "POST /games/{id}/abandon 403 FORBIDDEN",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 1064
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:1064"],
+    "context": "Returned with code FORBIDDEN when a non-host calls abandon. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.sessionUnreachableForAbandon",
+    "platform": "server",
+    "text": "could not reach the session service to abandon the game",
+    "kind": "error",
+    "surface": "POST /games/{id}/abandon 500 INTERNAL",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 1075
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:1075"],
+    "context": "Returned with code INTERNAL when internal session notify fails during abandon. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.liveActivityTokenRequired",
+    "platform": "server",
+    "text": "token is required",
+    "kind": "error",
+    "surface": "POST /games/{id}/live-activity-tokens 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 1102
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:1102"],
+    "context": "Returned with code VALIDATION when Live Activity token registration omits token. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.games.error.liveActivityInvalidEnvironment",
+    "platform": "server",
+    "text": "environment must be 'sandbox' or 'production'",
+    "kind": "error",
+    "surface": "POST /games/{id}/live-activity-tokens 400 VALIDATION",
+    "source": {
+      "file": "apps/api/src/games/routes.ts",
+      "line": 1109
+    },
+    "usedAt": ["apps/api/src/games/routes.ts:1109"],
+    "context": "Returned with code VALIDATION when Live Activity environment is invalid. Not displayed verbatim by any current client: web, iOS, and Android all map error codes to client-owned copy (and the extension only calls POST /puzzles). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.error.gameNotOngoing",
+    "platform": "server",
+    "text": "the game is no longer ongoing",
+    "kind": "error",
+    "surface": "WebSocket error frame (GAME_NOT_ONGOING)",
+    "source": {
+      "file": "apps/session/src/actor.ts",
+      "line": 89
+    },
+    "usedAt": ["apps/session/src/actor.ts:593"],
+    "context": "WebSocket non-fatal error message for GAME_NOT_ONGOING. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.error.invalidCell",
+    "platform": "server",
+    "text": "cell is out of range or a black square",
+    "kind": "error",
+    "surface": "WebSocket error frame (INVALID_CELL)",
+    "source": {
+      "file": "apps/session/src/actor.ts",
+      "line": 90
+    },
+    "usedAt": ["apps/session/src/actor.ts:593"],
+    "context": "WebSocket non-fatal error message for INVALID_CELL. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.error.invalidValue",
+    "platform": "server",
+    "text": "value must match ^[A-Z0-9]{1,10}$ after normalization",
+    "kind": "error",
+    "surface": "WebSocket error frame (INVALID_VALUE)",
+    "source": {
+      "file": "apps/session/src/actor.ts",
+      "line": 91
+    },
+    "usedAt": ["apps/session/src/actor.ts:593"],
+    "context": "WebSocket non-fatal error message for INVALID_VALUE. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.error.gridNotFull",
+    "platform": "server",
+    "text": "the grid must be full before a check",
+    "kind": "error",
+    "surface": "WebSocket error frame (GRID_NOT_FULL)",
+    "source": {
+      "file": "apps/session/src/actor.ts",
+      "line": 92
+    },
+    "usedAt": ["apps/session/src/actor.ts:593"],
+    "context": "WebSocket non-fatal error message for GRID_NOT_FULL. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.error.votePending",
+    "platform": "server",
+    "text": "a check vote is already open",
+    "kind": "error",
+    "surface": "WebSocket error frame (VOTE_PENDING)",
+    "source": {
+      "file": "apps/session/src/actor.ts",
+      "line": 93
+    },
+    "usedAt": ["apps/session/src/actor.ts:593"],
+    "context": "WebSocket non-fatal error message for VOTE_PENDING. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.error.noVoteOpen",
+    "platform": "server",
+    "text": "no matching open check vote",
+    "kind": "error",
+    "surface": "WebSocket error frame (NO_VOTE_OPEN)",
+    "source": {
+      "file": "apps/session/src/actor.ts",
+      "line": 94
+    },
+    "usedAt": ["apps/session/src/actor.ts:593"],
+    "context": "WebSocket non-fatal error message for NO_VOTE_OPEN. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.error.notElector",
+    "platform": "server",
+    "text": "you are not an elector on this vote",
+    "kind": "error",
+    "surface": "WebSocket error frame (NOT_ELECTOR)",
+    "source": {
+      "file": "apps/session/src/actor.ts",
+      "line": 95
+    },
+    "usedAt": ["apps/session/src/actor.ts:593"],
+    "context": "WebSocket non-fatal error message for NOT_ELECTOR. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.error.alreadyVoted",
+    "platform": "server",
+    "text": "you have already voted on this check",
+    "kind": "error",
+    "surface": "WebSocket error frame (ALREADY_VOTED)",
+    "source": {
+      "file": "apps/session/src/actor.ts",
+      "line": 96
+    },
+    "usedAt": ["apps/session/src/actor.ts:593"],
+    "context": "WebSocket non-fatal error message for ALREADY_VOTED. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.error.spectatorForbidden",
+    "platform": "server",
+    "text": "spectators cannot mutate the board",
+    "kind": "error",
+    "surface": "WebSocket error frame (ROLE_FORBIDDEN)",
+    "source": {
+      "file": "apps/session/src/actor.ts",
+      "line": 545
+    },
+    "usedAt": ["apps/session/src/actor.ts:545"],
+    "context": "WebSocket non-fatal error message for ROLE_FORBIDDEN when a spectator sends a mutation. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.handshake.firstFrameMustBeHello",
+    "platform": "server",
+    "text": "the first frame must be `hello`",
+    "kind": "error",
+    "surface": "WebSocket handshake fatal error (UNAUTHORIZED)",
+    "source": {
+      "file": "apps/session/src/handshake.ts",
+      "line": 57
+    },
+    "usedAt": ["apps/session/src/server.ts:542"],
+    "context": "WebSocket fatal handshake error when first frame is not hello. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.handshake.unsupportedVersion",
+    "platform": "server",
+    "text": "unsupported protocol version; this server supports version 1",
+    "kind": "error",
+    "surface": "WebSocket handshake fatal error (PROTOCOL_VERSION_UNSUPPORTED)",
+    "source": {
+      "file": "apps/session/src/handshake.ts",
+      "line": 64
+    },
+    "usedAt": ["apps/session/src/server.ts:542"],
+    "context": "WebSocket fatal handshake error when client protocolVersion is unsupported. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.handshake.tokenRejected",
+    "platform": "server",
+    "text": "token rejected: ${verified.reason}",
+    "kind": "error",
+    "surface": "WebSocket handshake fatal error (UNAUTHORIZED)",
+    "source": {
+      "file": "apps/session/src/handshake.ts",
+      "line": 70
+    },
+    "usedAt": ["apps/session/src/server.ts:542"],
+    "context": "WebSocket fatal handshake error interpolating AuthFailureReason from packages/auth/src/port.ts:45-51. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [
+      {
+        "name": "reason",
+        "example": "expired",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["concatenation"],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.handshake.noGameWithId",
+    "platform": "server",
+    "text": "no game with that id",
+    "kind": "error",
+    "surface": "WebSocket handshake fatal error (GAME_NOT_FOUND)",
+    "source": {
+      "file": "apps/session/src/handshake.ts",
+      "line": 76
+    },
+    "usedAt": ["apps/session/src/server.ts:542"],
+    "context": "WebSocket fatal handshake error when gameId does not exist. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.handshake.onDenylist",
+    "platform": "server",
+    "text": "you are on this game's denylist",
+    "kind": "error",
+    "surface": "WebSocket handshake fatal error (DENIED)",
+    "source": {
+      "file": "apps/session/src/handshake.ts",
+      "line": 80
+    },
+    "usedAt": ["apps/session/src/server.ts:542"],
+    "context": "WebSocket fatal handshake error when connecting user is denylisted. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.handshake.notMember",
+    "platform": "server",
+    "text": "you are not a member of this game",
+    "kind": "error",
+    "surface": "WebSocket handshake fatal error (NOT_PARTICIPANT)",
+    "source": {
+      "file": "apps/session/src/handshake.ts",
+      "line": 85
+    },
+    "usedAt": ["apps/session/src/server.ts:542"],
+    "context": "WebSocket fatal handshake error when connecting user has no membership row. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.kicked.removedFromGame",
+    "platform": "server",
+    "text": "removed from this game",
+    "kind": "status",
+    "surface": "WebSocket kicked frame reason",
+    "source": {
+      "file": "apps/session/src/internal.ts",
+      "line": 72
+    },
+    "usedAt": ["apps/session/src/actor.ts:432"],
+    "context": "Sent as kicked.reason when a live socket is disconnected after host kick. All clients ignore kicked.reason and show client-owned copy (e.g. iOS/Android RoomTerminal.kickedNotice: 'The host removed you from this room').",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs"],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.session.kicked.noLongerMember",
+    "platform": "server",
+    "text": "no longer a member",
+    "kind": "status",
+    "surface": "WebSocket kicked frame reason",
+    "source": {
+      "file": "apps/session/src/internal.ts",
+      "line": 76
+    },
+    "usedAt": ["apps/session/src/actor.ts:432"],
+    "context": "Sent as kicked.reason when a live socket's membership row is gone on re-verify. All clients ignore kicked.reason and show client-owned copy.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "server.protocol.error.unknownClientMessageType",
+    "platform": "server",
+    "text": "unknown client message type \"${type}\"",
+    "kind": "error",
+    "surface": "WebSocket error frame (UNKNOWN_TYPE)",
+    "source": {
+      "file": "packages/protocol/src/codec.ts",
+      "line": 418
+    },
+    "usedAt": ["apps/session/src/server.ts:600"],
+    "context": "Returned in WebSocket error.message when the session receives an unrecognized client message type. Sent over WebSocket in error/kicked frame. Not displayed verbatim by any current client: web (gameStore.ts), iOS (GameStore.swift), and Android (GameStore.kt) key on frame code/type and never render error.message or kicked.reason verbatim (iOS/Android store lastRejection on GameStore without rendering its message). Recorded for exhaustive server-copy audit.",
+    "placeholders": [
+      {
+        "name": "type",
+        "example": "foo",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["word-order"],
+    "confidence": "uncertain"
+  }
+]
