@@ -8,19 +8,10 @@ export interface Paint {
   readonly name: string;
 }
 const { paint } = words;
-/** What a maker paints a puzzle's squares with. It is kept in the puzzle, and is no token of the page. */
-const ANY: readonly Paint[] = [
-  { color: "#ffc9a3", name: paint.peach },
-  { color: "#f7c65b", name: paint.gold },
-  { color: "#f08a3c", name: paint.orange },
-  { color: "#e8604c", name: paint.coral },
-  { color: "#f6afc0", name: paint.pink },
-  { color: "#7cc5cc", name: paint.blue },
-  { color: "#8cbf4a", name: paint.green },
-  { color: "#fff3df", name: paint.cream },
-  { color: "#1d1b18", name: paint.ink },
-];
-export const FIRST_PAINT = ANY[0]!.color;
+const ANY: readonly Paint[] = (
+  Object.keys(Looks.PAINTS) as readonly Looks.PaintName[]
+).map((name) => ({ color: Looks.PAINTS[name], name: paint[name] }));
+export const FIRST_PAINT: string = Looks.PAINTS.peach;
 /** Two rows of them, with the picker and the eraser. */
 const MOST = 14;
 

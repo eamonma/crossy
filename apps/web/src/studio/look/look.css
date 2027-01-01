@@ -1051,7 +1051,7 @@ button.sl-thing {
 }
 /* A field of 16px is not zoomed into by a phone. */
 .sl-step[data-stacked] input:not([type="range"]) {
-  font-size: 16px;
+  font-size: var(--text-body);
 }
 /* A phone's system keyboard is up: the field has what it leaves, under a strip of the grid. */
 .st-editor[data-typing] .sl-step[data-stacked] {
