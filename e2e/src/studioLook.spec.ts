@@ -141,7 +141,12 @@ test("a puzzle is dressed from nothing, published, and read back", async () => {
   expect(before.art).toHaveLength(1);
   // INV-6: what comes after the first board is told to nobody, nor that anything does.
   expect(before.ending).toBe(404);
-  expect(before.view).not.toMatch(/TEA"|bee|open|boards|ending|ffc9a3/i);
+  // An id is made of hexadecimal, which can spell a bee.
+  const said = before.view.replace(
+    /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g,
+    "id",
+  );
+  expect(said).not.toMatch(/TEA"|bee|open|boards|ending|ffc9a3/i);
   await expect(first.page.locator("canvas[data-drawn]")).toBeVisible();
   await first.page.locator("[data-testid=grid]").focus();
   await first.page.evaluate((letters) => {
