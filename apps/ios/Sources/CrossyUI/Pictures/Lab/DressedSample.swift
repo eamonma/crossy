@@ -25,16 +25,7 @@
         public var id: String { rawValue }
 
         /// The launch line the room opens with: with one letter to go, or solved by others before you came.
-        public func arguments(solved: Bool) -> [String] {
-            ["-demoRoom", "-demoDressed", rawValue] + (solved ? ["-demoDressedSolved"] : [])
-        }
-
-        /// The sample a launch line names.
-        public static func requested(_ arguments: [String]) -> DressedSample? {
-            guard let index = arguments.firstIndex(of: "-demoDressed"), arguments.indices.contains(index + 1)
-            else { return nil }
-            return DressedSample(rawValue: arguments[index + 1])
-        }
+        public func arguments(solved: Bool) -> [String] { EndingSamples.arguments(rawValue, solved: solved) }
 
         // MARK: - The puzzle
 
@@ -49,19 +40,9 @@
             return (0..<25).map { r in String((0..<25).map { letter(r, $0) }) }
         }
 
-        public var solution: [Int: String] {
-            lines.joined().enumerated().reduce(into: [:]) { if $1.element != "#" { $0[$1.offset] = "\($1.element)" } }
-        }
-
         public var clues: (across: [Int: String], down: [Int: String]) {
             self == .large ? ([:], [:]) : (Self.across, Self.down)
         }
-
-        public var blocks: Set<Int> {
-            Set(lines.joined().enumerated().filter { $0.element == "#" }.map(\.offset))
-        }
-
-        var puzzle: GridPuzzle { GridPuzzle(rows: lines.count, cols: lines[0].count, blocks: blocks) }
 
         // MARK: - What it is told as
 

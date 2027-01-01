@@ -1,16 +1,57 @@
-// The lab's dressed puzzles as rooms that three people solved but for the last square (debug builds only), so that
-// whoever opens one types a letter and sees the ending, and then the real finish in everybody's colors.
+// The lab's puzzles that end with something, as rooms that three people solved but for the last square (debug builds
+// only), so that whoever opens one types a letter and sees the ending, and then the real finish in everybody's colors.
 
 #if DEBUG
     import CrossyProtocol
     import Foundation
 
-    extension DressedSample {
-        private static let people = [
+    /// A solved puzzle and what it ends with, as the server would tell it.
+    public protocol EndingSample: Sendable {
+        var rawValue: String { get }
+        /// The solved grid, a letter for each square and `#` for a black one.
+        var lines: [String] { get }
+        var clues: (across: [Int: String], down: [Int: String]) { get }
+        /// `ClientPuzzle.art`.
+        var art: SentJSON? { get }
+        /// The answer of `GET /games/{id}/ending`.
+        var ending: Data { get }
+        /// The bytes of a picture that this puzzle names.
+        func picture(_ hash: String) -> Data?
+    }
+
+    extension DressedSample: EndingSample {}
+
+    public enum EndingSamples {
+        /// The one a launch line names, of either kind.
+        public static func requested(_ arguments: [String]) -> (any EndingSample)? {
+            guard let index = arguments.firstIndex(of: "-demoDressed"), arguments.indices.contains(index + 1)
+            else { return nil }
+            let name = arguments[index + 1]
+            return DressedSample(rawValue: name) ?? ShowSample(rawValue: name)
+        }
+        /// The launch line its room opens with: with one letter to go, or solved by others before you came.
+        static func arguments(_ name: String, solved: Bool) -> [String] {
+            ["-demoRoom", "-demoDressed", name] + (solved ? ["-demoDressedSolved"] : [])
+        }
+        /// Plays it again, for a launch line that cannot press the row.
+        @MainActor
+        public static func replay(_ ending: PuzzleEnding) { ending.replay() }
+
+        static let people = [
             EndgameMember(userId: "you", name: "You", wireColor: "#6F66D4"),
             EndgameMember(userId: "bee", name: "Bee", wireColor: "#17917F"),
             EndgameMember(userId: "ada", name: "Ada", wireColor: "#DE5722"),
         ]
+    }
+
+    extension EndingSample {
+        public var solution: [Int: String] {
+            lines.joined().enumerated().reduce(into: [:]) { if $1.element != "#" { $0[$1.offset] = "\($1.element)" } }
+        }
+        public var blocks: Set<Int> {
+            Set(lines.joined().enumerated().filter { $0.element == "#" }.map(\.offset))
+        }
+        var puzzle: GridPuzzle { GridPuzzle(rows: lines.count, cols: lines[0].count, blocks: blocks) }
 
         /// The square that is left, the last of the grid.
         public var lastSquare: Int { solution.keys.max() ?? 0 }
@@ -22,7 +63,7 @@
             // Each to a corner of the board, and a square every two seconds.
             func solver(_ cell: Int) -> String {
                 let (row, column) = (cell / puzzle.cols * 3 / puzzle.rows, cell % puzzle.cols * 2 / puzzle.cols)
-                return cell == lastSquare ? "you" : Self.people[(row + column) % 3].userId
+                return cell == lastSquare ? "you" : EndingSamples.people[(row + column) % 3].userId
             }
             let events = solution.keys.sorted().enumerated().map { i, cell in
                 EndgameKeystroke(
@@ -31,7 +72,7 @@
             }
             let seconds = events.last?.atSeconds ?? 0
             return EndgameFixture(
-                key: rawValue, note: "", name: "A dressed puzzle", puzzle: puzzle, words: words, members: Self.people,
+                key: rawValue, note: "", name: "A dressed puzzle", puzzle: puzzle, words: words, members: EndingSamples.people,
                 keystrokes: EndgameKeystrokes(durationSeconds: seconds, events: events, rows: []), picks: [],
                 letters: solution, wallSeconds: seconds, sittingCount: 1)
         }
@@ -73,9 +114,6 @@
             pictures.lay(art, on: puzzle)
             return pictures
         }
-        /// Plays it again, for a launch line that cannot press the row.
-        @MainActor
-        public static func replay(_ ending: PuzzleEnding) { ending.replay() }
         @MainActor
         public var puzzleEnding: PuzzleEnding {
             PuzzleEnding(source: .init(

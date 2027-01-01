@@ -80,7 +80,8 @@
 //    -demoPicture <name>    a made-up picture on the board (PictureLab, debug only): rings,
 //                           leaves or night
 //    -demoDressed <name>    a dressed puzzle with one letter to go (DressedSample, debug only):
-//                           current, windowBox, lanterns, quilt, large or moonrise. Type the
+//                           current, windowBox, lanterns, quilt, large or moonrise, or one that
+//                           ends with a show (ShowSample): goose, pirates, clocks, bees... Type the
 //                           letter, or add -i2dComplete, and it ends as its maker had it;
 //                           -demoDressedSolved opens it solved, as for somebody who came later;
 //                           -demoDressedReplay <s> plays the ending again after that long, and
@@ -192,7 +193,7 @@ final class DemoRoom {
         let size = DemoFixture.requestedBoardSize(arguments)
         // -demoEndgame (EndgameDemo.swift): one of the endgame lab's synthetic rooms, finished.
         #if DEBUG
-            let dressed = DressedSample.requested(arguments)
+            let dressed = EndingSamples.requested(arguments)
             let endgameRoom = dressed?.room ?? DemoFixture.requestedEndgameRoom(arguments)
             let isLive = dressed != nil && !arguments.contains("-demoDressedSolved")
         #else
@@ -304,7 +305,7 @@ final class DemoRoom {
         }
 
         #if DEBUG
-            if let dressed = DressedSample.requested(arguments), store.status == .ongoing {
+            if let dressed = EndingSamples.requested(arguments), store.status == .ongoing {
                 selection.jump(to: GridSelection(cell: dressed.lastSquare, isAcross: true))
                 if !arguments.contains("-i2dComplete") { Task { await finishWhenSolved() } }
             }
@@ -313,7 +314,7 @@ final class DemoRoom {
             {
                 Task {
                     try? await Task.sleep(for: .seconds(seconds))
-                    DressedSample.replay(ending)
+                    EndingSamples.replay(ending)
                 }
             }
             if arguments.contains("-demoDressedSay") {
