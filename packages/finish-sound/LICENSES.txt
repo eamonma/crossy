@@ -1,0 +1,17 @@
+The sounds in this package, and where they are from.
+
+The piece is Crossy's own: the chords, the notes a puzzle plays, how they are played and the room they are
+played in (scripts/render.ts). It is called Goodnight.
+
+Each key that is struck in it is one recorded note of a Steinway B, tuned to the note where that key was not
+recorded:
+
+  library   Versilian Community Sample Library (VCSL), by Versilian Studios LLC
+  from      https://github.com/sgossner/VCSL
+  commit    7f9e4b50cf48d03092cbcb8091c77bc67cd81409
+  folder    Chordophones/Zithers/Grand Piano, Steinway B/Sus
+  files     the thirteen in scripts/recordings.lock.json, each with its SHA-256
+  license   CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+
+The library's LICENSE at that commit is the whole text of CC0 1.0, and its README says "no royalties, no credit,
+no special terms". It is named here so that it can be found. The recordings themselves are not in this repository.

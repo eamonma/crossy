@@ -16,7 +16,7 @@ const CUTS_A_NAME =
 const FIRST_NAME =
   /\b(function|func|fun) first(Name|Word)\b|\bfirst(Name|Word) = \(/;
 /** Looks for a person's name inside a clue, word by word, and shows nobody the words. */
-const LOOKS_FOR_NAMES = "apps/slop/src/shown.ts";
+const LOOKS_FOR_NAMES = "packages/slop/src/given.ts";
 /** The back of a solved puzzle, which is an inch wide: where whole names do not go in, everyone's last word becomes
  * an initial, "Maya C.", before any name is cut (design/crews/LONG-PLAYER.md). Nobody is said by their first. */
 const SAYS_INITIALS = [

@@ -1,6 +1,6 @@
 // The Slop suites' shared setup. For tests only: no route imports it. The app is driven in-process over a
 // throwaway Postgres where its pool runs as the `crossy_api` role. The maker is a fake that writes its own
-// three tables through a pool of its own that runs as `crossy_slop`, as the real one does, so a missing
+// tables through a pool of its own that runs as `crossy_slop`, as the real one does, so a missing
 // grant on either side fails a test. A third pool, as the owner of the database, writes what the session
 // would, looks at rows, and holds a lock when a race has to be run in one order. The clock is moved by
 // hand.
@@ -133,6 +133,8 @@ export interface Harness {
       why: "refused" | "noCrossword" | "unfinished",
       more?: Record<string, unknown>,
     ): Promise<void>;
+    /** Take up the ending of a puzzle that is a game, or finish it with a show. */
+    stage(askId: string, show: object | null): Promise<void>;
     /** Write down a call to the model, at its price, now or then. Null is one from before prices. */
     call(
       askId: string,
@@ -332,6 +334,18 @@ export async function startHarness(
           finished_at: nowText(),
           ...more,
         }),
+      async stage(askId, show) {
+        await slop.query(
+          `insert into slop_endings (puzzle_id, ask_id, show, finished_at, work)
+           select puzzle_id, ask_id, $2::jsonb, $3::timestamptz, '{"ideas": ["QUOKKA"]}' from slop_asks where ask_id = $1
+           on conflict (puzzle_id) do update set show = excluded.show, finished_at = excluded.finished_at`,
+          [
+            askId,
+            show === null ? null : JSON.stringify(show),
+            show === null ? null : nowText(),
+          ],
+        );
+      },
       async call(askId, usd, { at = clock.now, tokens = [100, 10] } = {}) {
         await slop.query(
           `insert into slop_calls (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd, at)

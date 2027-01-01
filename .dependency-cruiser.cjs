@@ -129,6 +129,34 @@ module.exports = {
       to: { path: "^(packages/boards/src/looks/|@crossy/boards/looks$)" },
     },
     {
+      name: "stage-is-pure",
+      comment:
+        "packages/stage is the show a board puts on once its puzzle is solved (PROTOCOL.md section 12): what " +
+        "is left of one somebody wrote, and where everything is at a given millisecond. It is told the time and " +
+        "has no clock, no randomness and no page. It takes the contract's types and the boards' small path " +
+        "language, and nothing else, as boards-is-pure.",
+      severity: "error",
+      from: {
+        path: "^packages/stage/src",
+        pathNot: "\\.test(-util)?\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(packages/stage/src|packages/protocol/src/stage\\.ts|packages/boards/src/paths\\.ts|@crossy/(protocol/stage|boards/paths)$)",
+      },
+    },
+    {
+      name: "finish-sound-is-pure",
+      comment:
+        "packages/finish-sound is which notes a finished puzzle plays (vectors/finish-sound). It imports " +
+        "nothing outside itself: no clock, no audio, no page, and no type with a letter in it (INV-6), so " +
+        "every app reads the same notes and plays them its own way. INV-9's posture. Test files may import " +
+        "vitest and node builtins.",
+      severity: "error",
+      from: { path: "^packages/finish-sound/src", pathNot: "\\.test\\.ts$" },
+      to: { pathNot: "^packages/finish-sound/src" },
+    },
+    {
       name: "fill-is-pure",
       comment:
         "packages/fill is autofill's search (design/studio/ARCHITECTURE.md section 10): it knows " +
@@ -261,7 +289,7 @@ module.exports = {
         "packages/slop makes a puzzle from a few typed words (design/slop/ARCHITECTURE.md section 2). " +
         "The model, the threads, the words, the clock and the seed are handed to its steps, so a " +
         "service can save after each and a test can run the whole with no model. Only src/node, which " +
-        "opens files and threads, may use node builtins, and no step imports it. Test files and the " +
+        "opens files and threads and draws stills, may use node builtins, and no step imports it. Test files and the " +
         "command in scripts may import more.",
       severity: "error",
       from: {
@@ -270,7 +298,7 @@ module.exports = {
       },
       to: {
         pathNot:
-          "^(packages/slop/src/(?!node/)|packages/(clues|definitions|fill|protocol|studio)/src/(?!pack\\.|local\\.)|@crossy/(clues|definitions|fill|protocol(/studio)?|studio)$)",
+          "^(packages/slop/src/(?!node/)|packages/(clues|definitions|fill|protocol|stage|studio)/src/(?!pack\\.|local\\.)|@crossy/(clues|definitions|fill|protocol(/stage|/studio)?|stage|studio)$)",
       },
     },
     {

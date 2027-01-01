@@ -22,9 +22,10 @@ ENV PORT=8080
 WORKDIR /app
 COPY --from=build --chown=node:node /prod/slop ./
 USER node
-# Reads both files whole, as the maker does at its start, so an image without one is never made.
+# Reads both files whole, as the maker does at its start, and draws a picture, as it does for an ending, so an
+# image that cannot is never made.
 RUN node --import tsx --input-type=module -e \
-  'const { readWordStore } = await import("@crossy/slop/node"); await readWordStore();'
+  'const { pngOf, readWordStore } = await import("@crossy/slop/node"); await readWordStore(); await pngOf("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"9\" height=\"9\"/>");'
 EXPOSE 8080
 # tsx as a loader and not as a command: that would be a second process, holding memory to pass on a signal.
 CMD ["node", "--import", "tsx", "src/main.ts"]

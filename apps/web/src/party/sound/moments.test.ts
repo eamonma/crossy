@@ -1,6 +1,7 @@
 // The room as the TV's speaker hears it: a real store fed the wire's messages, read by watchRoom.
 import type { Board, Participant, ServerMessage } from "@crossy/protocol";
 import { describe, expect, it } from "vitest";
+import { readNotes } from "@crossy/finish-sound";
 import { boardById } from "../../domain/boards";
 import { GameStore } from "../../store/gameStore";
 import type { TvPhase } from "../tv/phase";
@@ -282,16 +283,28 @@ describe("sound knows only what the screen shows", () => {
     r.setPhase("finish");
     expect(r.kinds().at(-1)).toBe("finish");
   });
+
+  it("the finish carries what the black squares on the screen play, whatever the letters", () => {
+    const notes = (value: string) => {
+      const r = room();
+      for (const c of OPEN) r.set(c, value, "ada");
+      r.setPhase("finish");
+      return r.heard.at(-1)?.m;
+    };
+    expect(notes("A")).toEqual({ k: "finish", notes: readNotes(puzzle) });
+    expect(notes("Z")).toEqual(notes("A"));
+  });
 });
 
 describe("the room's quiet", () => {
+  const finish = { k: "finish", notes: readNotes(puzzle) };
   it("a stall and the letter that ends it make no sound; the finish does", () => {
-    expect(phaseMoment("solving", "stall")).toBeNull();
-    expect(phaseMoment("vote", "stall")).toBeNull();
-    expect(phaseMoment("stall", "solving")).toBeNull();
-    expect(phaseMoment("stall", "vote")).toBeNull();
-    expect(phaseMoment("stall", "finish")).toEqual({ k: "finish" });
-    expect(phaseMoment("solving", "finish")).toEqual({ k: "finish" });
+    expect(phaseMoment("solving", "stall", puzzle)).toBeNull();
+    expect(phaseMoment("vote", "stall", puzzle)).toBeNull();
+    expect(phaseMoment("stall", "solving", puzzle)).toBeNull();
+    expect(phaseMoment("stall", "vote", puzzle)).toBeNull();
+    expect(phaseMoment("stall", "finish", puzzle)).toEqual(finish);
+    expect(phaseMoment("solving", "finish", puzzle)).toEqual(finish);
   });
 
   it("a room that stalls and wakes again hears only its letters", () => {
@@ -312,8 +325,8 @@ describe("the room's quiet", () => {
       ["stall", "stall"],
       ["stall", "finish"],
     ] as const)
-      expect(phaseMoment(a, b), `${a} to ${b}`).toEqual(
-        b === "finish" ? { k: "finish" } : null,
+      expect(phaseMoment(a, b, puzzle), `${a} to ${b}`).toEqual(
+        b === "finish" ? finish : null,
       );
   });
 });

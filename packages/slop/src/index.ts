@@ -7,8 +7,12 @@ export type {
   ModelCall,
   ModelPort,
   ModelReply,
+  Picture,
+  StillsPort,
   Tools,
   WordsPort,
 } from "./ports";
-export { NEW_WORK, ran, spent, STEPS } from "./work";
+export { unsaid } from "./given";
+export { ENDING_STEPS, NEW_WORK, ran, spent, STEPS } from "./work";
 export type * from "./work";
+export * from "./ending/index";

@@ -6,8 +6,9 @@
 // as off, and `on` never rejects, so `GET /me` can await it: at worst it waits ANSWER_WAIT_MS, and
 // after one such wait nobody waits again for PAUSE_MS.
 //
-// `deluxe` comes in the same request and is no feature. For it "off" and "no answer" are two things, since
-// a plan that was given holds through the second (plans/plan.ts).
+// Two flags come in the same request and are no features, so no client is ever told of them. `deluxe` is a
+// plan. For it "off" and "no answer" are two things, since a plan that was given holds through the second
+// (plans/plan.ts). `stage-slop-endings` is off on both, as a feature is.
 //
 // PostHog evaluates the flag. That needs the project token alone, the POSTHOG_TOKEN the analytics
 // adapter already reads. Evaluating here instead (posthog-node's local evaluation) would need a
@@ -30,7 +31,9 @@ const SWEEP_THRESHOLD = 10_000;
 
 /** The flag that puts an account on Deluxe (PROTOCOL.md section 12f). */
 const DELUXE = "deluxe";
-const KEYS: readonly string[] = [...FEATURES, DELUXE];
+/** The flag that has Slop stage an ending for each puzzle the person asks for (PROTOCOL.md section 12e). */
+const STAGES_ENDINGS = "stage-slop-endings";
+const KEYS: readonly string[] = [...FEATURES, DELUXE, STAGES_ENDINGS];
 
 /** The port the service consumes. */
 export interface FeatureFlags {
@@ -38,6 +41,8 @@ export interface FeatureFlags {
   on(userId: string): Promise<readonly Feature[]>;
   /** Whether `deluxe` is on for this user, or null when PostHog did not say. Never rejects. */
   deluxe(userId: string): Promise<boolean | null>;
+  /** Whether `stage-slop-endings` is on for this user. Never rejects; false when in doubt. */
+  stagesEndings(userId: string): Promise<boolean>;
 }
 
 /** What the adapter asks PostHog. Tests inject a fake of this shape. */
@@ -80,12 +85,14 @@ export function createNoopFeatureFlags(): FeatureFlags {
   return {
     on: () => Promise.resolve([]),
     deluxe: () => Promise.resolve(null),
+    stagesEndings: () => Promise.resolve(false),
   };
 }
 
 interface Answer {
   readonly features: readonly Feature[];
   readonly deluxe: boolean | null;
+  readonly stagesEndings: boolean;
 }
 
 /** The live adapter. `createClient` is injectable for tests; the default builds the SDK client. */
@@ -124,6 +131,7 @@ export function createPosthogFeatureFlags(
       features: FEATURES.filter((feature) => flags[feature] === true),
       // One that was deleted or switched off in PostHog is not there at all, and is off.
       deluxe: flags[DELUXE] === true ? true : partial ? null : false,
+      stagesEndings: flags[STAGES_ENDINGS] === true,
     };
     const now = Date.now();
     if (answers.size > SWEEP_THRESHOLD) {
@@ -167,6 +175,8 @@ export function createPosthogFeatureFlags(
   return {
     on: async (userId) => (await known(userId))?.features ?? [],
     deluxe: async (userId) => (await known(userId))?.deluxe ?? null,
+    stagesEndings: async (userId) =>
+      (await known(userId))?.stagesEndings ?? false,
   };
 }
 

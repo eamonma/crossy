@@ -200,9 +200,6 @@ importers:
       '@anthropic-ai/sdk':
         specifier: 1.24.0
         version: 1.24.0(zod@3.25.76)
-      '@crossy/definitions':
-        specifier: workspace:*
-        version: link:../../packages/definitions
       '@crossy/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -261,6 +258,9 @@ importers:
       '@crossy/fill':
         specifier: workspace:*
         version: link:../../packages/fill
+      '@crossy/finish-sound':
+        specifier: workspace:*
+        version: link:../../packages/finish-sound
       '@crossy/icons':
         specifier: workspace:*
         version: link:../../packages/icons
@@ -612,6 +612,21 @@ importers:
         specifier: ^3.0.0
         version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
 
+  packages/finish-sound:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.0
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
+
   packages/icons:
     devDependencies:
       '@types/node':
@@ -687,12 +702,37 @@ importers:
       '@crossy/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@crossy/stage':
+        specifier: workspace:*
+        version: link:../stage
       '@crossy/studio':
         specifier: workspace:*
         version: link:../studio
+      '@resvg/resvg-js':
+        specifier: ^2.6.2
+        version: 2.6.2
       tsx:
         specifier: ^4.19.0
         version: 4.23.0
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
+
+  packages/stage:
+    dependencies:
+      '@crossy/boards':
+        specifier: workspace:*
+        version: link:../boards
+      '@crossy/protocol':
+        specifier: workspace:*
+        version: link:../protocol
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -5405,18 +5445,6 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.21.0:
-    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
   ws@8.23.4:
     resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
@@ -8456,7 +8484,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.21.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -9906,8 +9934,6 @@ snapshots:
       strip-ansi: 7.2.0
 
   wrappy@1.0.2: {}
-
-  ws@8.21.0: {}
 
   ws@8.23.4: {}
 

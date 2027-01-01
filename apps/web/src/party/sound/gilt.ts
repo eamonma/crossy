@@ -3,9 +3,9 @@
 // Gilt porcelain is porcelain with a gold edge, and that is the whole idea. Everything frequent is
 // a thing on screen making the sound it would make if you could touch it: one glazed tile struck
 // by a hand for letters, a cup set on its saucer for an arrival, a spoon on a cup to call a vote, a
-// knock of unglazed clay for a check mark. The rare moments that mark something done are a short
-// tune on one gold bell: the finish rises and lands home, a passed vote steps down three notes,
-// the letter that ends a stall lifts three.
+// knock of unglazed clay for a check mark. A vote that passes is a short tune on one gold bell, which
+// steps down three notes. The finish is not Gilt's: every screen plays one piece for it, and the TV's
+// player has that from ../../finishSound.
 //
 // One key. Everything that rings sits on the bell's scale, C D E G A (C major less its two half
 // steps), so any two sounds that overlap agree: the vote is called on G and answered G E C,
@@ -56,12 +56,9 @@ export const SOUND_NAMES = [
   "blink",
   "cup",
   "bisque",
-  "bell_g4",
   "bell_c5",
   "bell_e5",
   "bell_g5",
-  "bell_c6",
-  "swell",
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -412,37 +409,12 @@ function bell(sr: number, note: number, seed: number): Stereo {
   return { l: side(1, seed), r: side(-1, seed + 1) };
 }
 
-/** The bowl made to sing before it is struck: a rim rubbed faster and faster, the gold's own C
- * rising out of nothing. It carries the finish's lift-off, pitched and steady, with no rush of
- * noise. */
-function swell(sr: number, seconds: number): Stereo {
-  const f0 = midi(72);
-  const side = (ear: number): Mono => {
-    const out = blank(sr, seconds + 3.6);
-    const n = Math.floor(seconds * sr);
-    for (const [ratio, a, beat] of [
-      [0.5, 0.35, 0.6],
-      [1, 1, 1.1],
-      [2, 0.42, 1.7],
-      [3, 0.2, 2.3],
-    ] as const) {
-      for (const [df, g] of glow(beat, ear)) {
-        const w = (Math.PI * 2 * (f0 * ratio + df)) / sr;
-        for (let i = 0; i < out.length; i++) {
-          // Up as the cube of the time, so most of the growth comes last; then let go.
-          const x = i / n;
-          const env =
-            i < n ? x * x * x : Math.exp((-6.908 * (i - n)) / sr / 3.2);
-          out[i] = (out[i] as number) + a * g * env * Math.sin(w * i);
-        }
-      }
-    }
-    return out;
-  };
-  return { l: side(1), r: side(-1) };
-}
-
-const NOTES = { g4: 67, c5: 72, e5: 76, g5: 79, c6: 84 } as const;
+/** Each note of the bell, and the seed it was first built with. */
+const NOTES = {
+  c5: { note: 72, seed: 42 },
+  e5: { note: 76, seed: 44 },
+  g5: { note: 79, seed: 46 },
+} as const;
 type Note = keyof typeof NOTES;
 
 // ---- Building -----------------------------------------------------------------------------
@@ -518,10 +490,8 @@ export function buildSound(sr: number, name: SoundName): Sound {
     );
   const note = /^bell_([a-g]\d)$/.exec(name);
   if (note) {
-    const key = note[1] as Note;
-    // Seeds 40, 42, 44 ... in the notes' order, as the prototype numbered them.
-    const seed = 40 + 2 * Object.keys(NOTES).indexOf(key);
-    return done(bell(sr, NOTES[key], seed));
+    const { note: pitch, seed } = NOTES[note[1] as Note];
+    return done(bell(sr, pitch, seed));
   }
   switch (name) {
     case "bloom":
@@ -587,8 +557,6 @@ export function buildSound(sr: number, name: SoundName): Sound {
       );
       return done(out);
     }
-    case "swell":
-      return done(swell(sr, 0.95));
     default:
       throw new Error(`no recipe for ${name}`);
   }
@@ -606,7 +574,7 @@ export function buildGilt(sr: number): Record<SoundName, Sound> {
 /** One sound to play: when (seconds on the audio clock), how loud (decibels against the sound as
  * built), and the rest of the prototype mixer's options. */
 export interface Play {
-  name: SoundName;
+  name: SoundName | "finish";
   at: number;
   db: number;
   rate?: number;
@@ -672,18 +640,9 @@ function phrase(
   }));
 }
 
-// The finish: G C E, a held G; E G, and home on the high C with the middle C under it. The climb
-// gets louder as it goes; the passing notes are damped so only the home chord is left ringing.
-const FINISH: readonly Step[] = [
-  ["g4", 0, -6, 0.5],
-  ["c5", 0.12, -5, 0.5],
-  ["e5", 0.24, -4.5, 0.5],
-  ["g5", 0.36, -2.5, 0.62],
-  ["e5", 0.72, -6, 0.3],
-  ["g5", 0.84, -4, 0.3],
-  ["c6", 0.96, 0],
-  ["c5", 0.965, -3],
-];
+/** The finish against the TV's other sounds. It is as loud over its loudest three seconds as the bell's tune that it
+ * took the place of, and its peak stays under the speaker's safety curve at the volume the TV plays at. */
+const FINISH_DB = 2.1;
 
 // The vote carried: down to home, not up to a cheer. The check's marks land under it, and a
 // bright rise there would sound like praise while it marks squares.
@@ -833,10 +792,8 @@ export function cues(m: Moment, at: number, x: CueCtx): Play[] {
         },
       ];
     case "finish":
-      return [
-        { name: "swell", at, db: -15, room: -10 },
-        ...phrase(at + 0.02, FINISH, { db: -5, room: -8 }),
-      ];
+      // One sound, made as the room finishes (player.ts), with its own room already in it.
+      return [{ name: "finish", at, db: FINISH_DB }];
   }
 }
 

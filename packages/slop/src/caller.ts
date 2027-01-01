@@ -8,7 +8,7 @@ import { halt } from "./halt";
 import type { ModelCall, Tools } from "./ports";
 import { readReply } from "./reply";
 import type { Reply } from "./reply";
-import type { CallRecord, Step } from "./work";
+import type { CallRecord } from "./work";
 
 export interface Caller {
   (call: ModelCall): Promise<Reply>;
@@ -24,7 +24,7 @@ interface Held {
 }
 
 export function callerFor(
-  step: Step,
+  step: CallRecord["step"],
   tools: Pick<Tools, "model" | "clock" | "limits">,
   before: { readonly usd: number; readonly ms: number },
 ): { call: Caller; records: CallRecord[] } {

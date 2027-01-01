@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./boards": "./src/boards.ts",
+    "./stage": "./src/stage.ts",
     "./studio": "./src/studio/index.ts"
   },
   "scripts": {

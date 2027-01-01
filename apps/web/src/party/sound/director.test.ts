@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Director } from "./director";
 import type { Moment } from "./moments";
 
+const FINISH: Moment = { k: "finish", notes: [] };
 const key: Moment = {
   k: "key",
   i: 0,
@@ -34,6 +35,17 @@ describe("Director", () => {
     const d = new Director();
     d.cues(key, 5);
     expect(d.cues({ k: "votePass" }, 5).length).toBeGreaterThan(0);
-    expect(d.cues({ k: "finish" }, 5).length).toBeGreaterThan(0);
+    expect(d.cues(FINISH, 5).length).toBeGreaterThan(0);
+  });
+
+  it("nothing sounds over the finish until it has rung out, somebody coming in included", () => {
+    const d = new Director();
+    const arrive: Moment = { k: "arrive", order: 1, blink: true };
+    expect(d.cues(FINISH, 5)).toHaveLength(1);
+    for (const at of [5.1, 6.66, 10.1]) {
+      expect(d.cues(arrive, at)).toEqual([]);
+      expect(d.cues(key, at)).toEqual([]);
+    }
+    expect(d.cues(arrive, 10.3).length).toBeGreaterThan(0);
   });
 });

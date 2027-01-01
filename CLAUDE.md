@@ -113,4 +113,6 @@ design work, add a new `docs/design/brand-log/YYYY-MM-DD-<slug>.md` (never edit
 - Test names cite the invariant they defend (`INV-n`) so coverage is greppable.
 - `vectors/` and `packages/protocol` are shared normative ground: small, focused PRs
   reviewed against `PROTOCOL.md`. Vectors are written before implementations.
+- A feature flag's name has a verb and says what happens when it is on (`stage-slop-endings`), never
+  what it turns off (ANALYTICS.md, "Feature flags").
 - No build orchestrator (turbo/nx) until it hurts. Plain pnpm workspaces.
