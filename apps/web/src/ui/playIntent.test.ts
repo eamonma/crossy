@@ -3,7 +3,6 @@
 // refresh does not re-fire; an unknown id degrades to a message, never a blank screen.
 import { describe, expect, it } from "vitest";
 import type { PuzzleSummary } from "./homeData";
-import type { Resource } from "./useResource";
 import { resolvePlayIntent, strippedPlaySearch } from "./playIntent";
 
 function puzzle(puzzleId: string): PuzzleSummary {
@@ -19,38 +18,45 @@ function puzzle(puzzleId: string): PuzzleSummary {
   };
 }
 
-const ready = (puzzles: PuzzleSummary[]): Resource<PuzzleSummary[]> => ({
-  phase: "ready",
-  data: puzzles,
-});
+const library = (
+  puzzles: PuzzleSummary[],
+  rest: "loading" | "failed" | "done" = "done",
+) => ({ puzzles, rest });
 
 describe("resolvePlayIntent (the intent opens the flow, the click creates the game)", () => {
   it("preselects the library puzzle for the intent id; resolution is pure, no server call", () => {
     const target = puzzle("p-1");
-    const resolved = resolvePlayIntent("p-1", ready([puzzle("p-0"), target]));
+    const resolved = resolvePlayIntent("p-1", library([puzzle("p-0"), target]));
     // The panel renders this puzzle preselected with the existing New game button; the one
     // POST /games stays behind that explicit click, so a drive-by GET mints nothing.
     expect(resolved).toEqual({ kind: "found", puzzle: target });
   });
 
   it("resolves an unknown or foreign id to the inline message, never a blank screen", () => {
-    expect(resolvePlayIntent("p-9", ready([puzzle("p-1")]))).toEqual({
+    expect(resolvePlayIntent("p-9", library([puzzle("p-1")]))).toEqual({
       kind: "unknown",
     });
-    expect(resolvePlayIntent("p-9", ready([]))).toEqual({ kind: "unknown" });
+    expect(resolvePlayIntent("p-9", library([]))).toEqual({ kind: "unknown" });
   });
 
-  it("stays pending while the library read is in flight or errored", () => {
-    expect(resolvePlayIntent("p-1", { phase: "loading" })).toEqual({
-      kind: "pending",
-    });
-    expect(resolvePlayIntent("p-1", { phase: "error" })).toEqual({
-      kind: "pending",
-    });
+  it("stays pending until every page has been read, and is found as soon as it comes", () => {
+    const first = puzzle("p-1");
+    for (const rest of ["loading", "failed"] as const) {
+      expect(resolvePlayIntent("p-1", library([], rest))).toEqual({
+        kind: "pending",
+      });
+      expect(resolvePlayIntent("p-9", library([first], rest))).toEqual({
+        kind: "pending",
+      });
+      expect(resolvePlayIntent("p-1", library([first], rest))).toEqual({
+        kind: "found",
+        puzzle: first,
+      });
+    }
   });
 
   it("resolves to none without an intent, so a plain library visit is untouched", () => {
-    expect(resolvePlayIntent(null, ready([puzzle("p-1")]))).toEqual({
+    expect(resolvePlayIntent(null, library([puzzle("p-1")]))).toEqual({
       kind: "none",
     });
   });

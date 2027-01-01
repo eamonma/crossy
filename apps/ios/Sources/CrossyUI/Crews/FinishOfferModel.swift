@@ -54,8 +54,8 @@ final class FinishOfferModel {
         case invitation(CrewInvitation)
         /// People who are not a crew yet.
         case make
-        /// A crew, and those of the room who could be added to it.
-        case crew(CrewBrief, toAdd: [NextGame.Person])
+        /// A crew, and those of the room who could be added to it. `makes`: making another is their last choice.
+        case crew(CrewBrief, toAdd: [NextGame.Person], makes: Bool)
         /// People who are neither a crew nor nearly one, and yet are not asked to make one: they share a crew, or
         /// it is not known whether they do. `makes`: making another is their second choice.
         case again(makes: Bool)
@@ -169,13 +169,7 @@ final class FinishOfferModel {
         if let card = crews.placement?.card, let row = crews.rows[card] { return .invitation(row) }
         // To offer a crew before it is known which ones there are could be to offer a second of the same.
         guard known(room) != nil else { return nil }
-        if let (crew, near) = near(room) {
-            let extra = near.fits ? room.solvers.filter { near.extra.contains($0.userId) } : []
-            return .crew(
-                crew, toAdd: extra.filter { !refused.contains($0.userId) && !asked.contains($0.userId) })
-        }
         let others = room.solvers.filter { $0.userId != you }
-        guard !others.isEmpty, others.count < room.solvers.count else { return nil }
         // One of them has asked the reader into a crew already. To offer a crew of the same people here
         // would be a second answer to one question.
         let isAsked = crews.rows.values.contains { row in
@@ -184,6 +178,14 @@ final class FinishOfferModel {
             else { return false }
             return others.contains { $0.userId == by.userId }
         }
+        if let (crew, near) = near(room) {
+            let extra = near.fits ? room.solvers.filter { near.extra.contains($0.userId) } : []
+            let toAdd = extra.filter { !refused.contains($0.userId) && !asked.contains($0.userId) }
+            // Some of a larger crew may want one of their own, though not of a puzzle that is that crew's already.
+            let isSomeOfIt = room.crew == nil && !near.missing.isEmpty
+            return .crew(crew, toAdd: toAdd, makes: !toAdd.isEmpty || (isSomeOfIt && !isAsked))
+        }
+        guard !others.isEmpty, others.count < room.solvers.count else { return nil }
         if case .failed = crews.crews { return .again(makes: false) }
         let isShared = crews.known.contains { crew in
             crew.people.contains { person in !person.asked && others.contains { $0.userId == person.userId } }
@@ -277,7 +279,7 @@ final class FinishOfferModel {
             let others = room.solvers.map(\.userId).filter { $0 != you }
             return CrewSaid(words.title(names: CrewWords.people(others, called(room.solvers))))
         case .again: return CrewSaid(words.again)
-        case .crew(let crew, let toAdd):
+        case .crew(let crew, let toAdd, _):
             let name = CrewWords.name(crew, you: you)
             let isAlone = crew.name == nil && crew.people.count < 2
             guard !toAdd.isEmpty else {
@@ -301,7 +303,7 @@ final class FinishOfferModel {
         case .invitation: return nil
         case .make: return Copy.crews.finish.keep
         case .again: return Copy.crews.finish.next
-        case .crew(_, let toAdd):
+        case .crew(_, let toAdd, _):
             guard !toAdd.isEmpty else { return Copy.crews.finish.next }
             return Copy.crews.finish.addPeople(
                 names: CrewWords.people(toAdd.map(\.userId), called(toAdd)), count: toAdd.count)
@@ -347,7 +349,7 @@ final class FinishOfferModel {
         hasLeft = true
         let after = NextGame.Finished(
             gameId: room.gameId, people: room.people, puzzle: room.puzzle, crewId: room.crew?.crewId)
-        guard case .crew(let crew, _) = offer, let near = near(room)?.near else {
+        guard case .crew(let crew, _, _) = offer, let near = near(room)?.near else {
             return NextGame(crewId: nil, after: after)
         }
         // Exactly this crew solved a puzzle in a room of no crew, so the puzzle is one of theirs, unless the reader
@@ -413,7 +415,7 @@ final class MakeCrewModel {
     }
 
     /// The reader's crew that these people are, or nearly are.
-    private var near: (name: String, isSame: Bool)? {
+    private var near: (name: String, hasAll: Bool, isSame: Bool)? {
         let found = nearestCrew(
             you: crews.you, people: staying.map { RoomPerson(userId: $0.userId, role: $0.role) },
             roomCrewId: nil, crews: crews.known.map(\.brief))
@@ -421,12 +423,12 @@ final class MakeCrewModel {
         // A crew with somebody still to answer has these people and another, so it is only nearly this one.
         let isSame =
             found.missing.isEmpty && found.extra.isEmpty && crew.people.count == staying.count
-        return (CrewWords.name(crew.brief, you: crews.you), isSame)
+        return (CrewWords.name(crew.brief, you: crews.you), found.extra.isEmpty, isSame)
     }
 
     var line: String? {
         near.map {
-            $0.isSame
+            $0.hasAll
                 ? Copy.crews.finish.name.same(crew: $0.name) : Copy.crews.finish.name.near(crew: $0.name)
         }
     }

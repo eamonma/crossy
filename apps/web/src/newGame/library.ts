@@ -1,5 +1,5 @@
-// The puzzles New game chooses from: every one the reader has, what has become of each, and the order
-// somebody would want them in. GET /puzzles sends 50, or up to 100 when asked, and pages by `createdAt`
+// Every puzzle the reader has, read a page at a time, and for New game what has become of each and the
+// order somebody would want them in. GET /puzzles sends 50, or up to 100 when asked, and pages by `createdAt`
 // (PROTOCOL.md section 12), so a long library is read to its end here.
 import { Copy } from "@crossy/copy/web";
 import { puzzleName } from "../crews/words";

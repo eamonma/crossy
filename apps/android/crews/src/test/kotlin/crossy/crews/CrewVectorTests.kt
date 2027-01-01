@@ -122,7 +122,7 @@ class CrewVectorTests {
     // MARK: - nearest.json
 
     @TestFactory
-    fun whichCrewAFinishIs_PROTOCOL12d() = run(cases("nearest.json", "nearest", setOf("nearest")), 28) { c ->
+    fun whichCrewAFinishIs_PROTOCOL12d() = run(cases("nearest.json", "nearest", setOf("nearest")), 34) { c ->
         val given = c.inside("given").also { it.only("you", "people", "crews", "roomCrewId") }
         val people = given.each("people").map {
             it.only("userId", "role")

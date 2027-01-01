@@ -21,8 +21,8 @@ import { PanelError } from "./PanelError";
 import { Silhouette } from "./Silhouette";
 import { ErrorLine } from "./ErrorLine";
 import { QuietAlcove } from "./arrivals/QuietAlcove";
-import { useResource } from "./useResource";
 import type { Resource } from "./useResource";
+import { usePuzzles } from "../newGame/usePuzzles";
 import { resolvePlayIntent, strippedPlaySearch } from "./playIntent";
 import {
   readRoomsShelf,
@@ -33,7 +33,6 @@ import {
 import {
   ROOMS_PAGE,
   featureLabels,
-  fetchPuzzles,
   gameTitle,
   geometry,
   canCopyInvite,
@@ -680,10 +679,8 @@ function PuzzlesPanel({
   // The intent is consumed into state at mount and the `?play=` param is stripped below, so a
   // refresh or a copied address never reopens the flow; dismissing it clears the state copy.
   const [intent, setIntent] = useState(playIntent);
-  const [state, reload] = useResource<PuzzleSummary[]>(
-    () => fetchPuzzles(apiBase, bearer),
-    [apiBase, bearer],
-  );
+  const library = usePuzzles(apiBase, bearer);
+  const { phase, puzzles, rest, retry } = library;
 
   useEffect(() => {
     const cleaned = strippedPlaySearch(window.location.search);
@@ -695,22 +692,21 @@ function PuzzlesPanel({
     );
   }, []);
 
-  const resolution = resolvePlayIntent(intent, state);
+  const resolution = resolvePlayIntent(intent, library);
 
   // Remember the library's size for the next first load, zero included.
   useEffect(() => {
-    if (state.phase === "ready")
-      writeSkeletonCount("puzzles", state.data.length);
-  }, [state]);
+    if (phase === "ready") writeSkeletonCount("puzzles", puzzles.length);
+  }, [phase, puzzles]);
 
   return (
     <PanelShell title={Copy.shell.nav.puzzles} subtitle={Copy.puzzles.hint}>
-      {state.phase === "loading" && <PuzzlesLoading />}
-      {state.phase === "error" && (
+      {phase === "loading" && <PuzzlesLoading />}
+      {phase === "error" && (
         <PanelError
           label={Copy.puzzles.loadFailed}
           retryLabel={Copy.puzzles.retry}
-          onRetry={reload}
+          onRetry={retry}
         />
       )}
       {resolution.kind === "found" && (
@@ -723,16 +719,24 @@ function PuzzlesPanel({
       {resolution.kind === "unknown" && (
         <PlayIntentMiss onDismiss={() => setIntent(null)} />
       )}
-      {state.phase === "ready" &&
-        (state.data.length === 0 ? (
+      {phase === "ready" &&
+        (puzzles.length === 0 ? (
           <PanelEmpty
             sentence={Copy.puzzles.empty}
             actionLabel={Copy.shell.nav.newGame}
             onAction={onCreate}
           />
         ) : (
-          <PuzzlesLibrary puzzles={state.data} onNewGame={onNewGame} />
+          <PuzzlesLibrary puzzles={puzzles} onNewGame={onNewGame} />
         ))}
+      {phase === "ready" && rest === "failed" && (
+        <div className="flex flex-col items-start gap-2 px-4 pb-4">
+          <ErrorLine>{Copy.create.restFailed}</ErrorLine>
+          <Button variant="secondary" size="sm" onClick={retry}>
+            {Copy.puzzles.retry}
+          </Button>
+        </div>
+      )}
     </PanelShell>
   );
 }

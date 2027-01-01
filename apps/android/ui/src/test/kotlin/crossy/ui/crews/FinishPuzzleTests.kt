@@ -114,11 +114,22 @@ class FinishPuzzleTests {
         val model = open(sun)
         val room = room("maya", "theo")
         val offer = model.offer(room)!!
+        assertEquals(FinishOffer.OfCrew(sun.brief, emptyList(), makes = true), offer)
+        assertEquals(Copy.crews.finish.againWith(crew = "Sunday crew"), model.said(offer, room).title)
+        assertEquals("sun", model.next(offer, room).crewId)
+        runCurrent()
+        assertEquals(emptyList<String>(), server.calls("add"), "two of five are not the crew, so nothing joins by itself")
+    }
+
+    /** With people of no crew beside them they are not that crew, and still have one. */
+    @Test
+    fun `people who share a crew are not asked to make one with others beside them`() = runTest {
+        val model = open(sun)
+        val room = room("maya", "theo", "oskar", "june")
+        val offer = model.offer(room)!!
         assertEquals(FinishOffer.Again(makes = true), offer)
         assertEquals(Copy.crews.finish.again, model.said(offer, room).title)
         assertNull(model.next(offer, room).crewId)
-        runCurrent()
-        assertEquals(emptyList<String>(), server.calls("add"), "two of five are not the crew, so nothing joins by itself")
     }
 
     @Test
@@ -126,7 +137,7 @@ class FinishPuzzleTests {
         val model = open(sun)
         val room = room("maya", "theo", joinedAt = mapOf("maya" to "2026-12-22T20:30:00.000Z"))
         assertNull(model.puzzleOffer(room))
-        assertEquals(FinishOffer.Again(makes = true), model.offer(room))
+        assertEquals(FinishOffer.OfCrew(sun.brief, emptyList(), makes = true), model.offer(room))
     }
 
     @Test

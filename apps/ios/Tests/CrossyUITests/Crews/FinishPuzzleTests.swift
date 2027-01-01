@@ -158,11 +158,21 @@ final class FinishPuzzleTests: XCTestCase {
         let model = await open([sun])
         let room = room(["maya", "theo"])
         let next = try nextRow(model, room)
-        XCTAssertEqual(next.title, Copy.crews.finish.again)
+        XCTAssertEqual(next.title, Copy.crews.finish.againWith(crew: "Sunday crew"))
         XCTAssertEqual(next.choices.map(\.press), [.next, .make])
         XCTAssertEqual(next.choices.last?.title, Copy.crews.finish.newCrew)
-        XCTAssertEqual(model.next(next.offer, at: room).crewId, nil)
+        XCTAssertEqual(model.next(next.offer, at: room).crewId, "sun")
         XCTAssertEqual(server.calls("add"), [], "two of five are not the crew, so nothing joins by itself")
+    }
+
+    /// With people of no crew beside them they are not that crew, and still have one.
+    func test_peopleWhoShareACrew_withOthersBesideThem_areNotAskedToMakeOne() async throws {
+        let model = await open([sun])
+        let room = room(["maya", "theo", "oskar", "june"])
+        let next = try nextRow(model, room)
+        XCTAssertEqual(next.title, Copy.crews.finish.again)
+        XCTAssertEqual(next.choices.map(\.press), [.next, .make])
+        XCTAssertNil(model.next(next.offer, at: room).crewId)
     }
 
     /// Somebody who came to look afterwards shares the crew all the same.
