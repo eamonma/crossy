@@ -230,7 +230,9 @@ for (const size of ["desk", "phone"] as const)
       // Where a press reaches it, on every size.
       await skip(cy.page).click({ trial: true });
       await pauseFor(900, "the replay, for a still");
-      expect(await colourAt(cy.page, ".er-board", 0.1, 0.99)).toEqual(WATER);
+      expect(await colourAt(cy.page, ".ending[data-shown]", 0.1, 0.99)).toEqual(
+        WATER,
+      );
       await still(cy.page, `${name}-7-replay`);
       await expect(finished(cy.page)).not.toHaveAttribute("data-ending", {
         timeout: 20_000,
@@ -315,7 +317,7 @@ for (const dark of [false, true])
     await leave(ada);
   });
 
-test("a slow line does not hold the finish: and the ending can be asked for afterwards", async () => {
+test("a slow line does not hold the finish, and the ending can be asked for afterwards", async () => {
   const game = await room();
   const ada = await sit(game, game.hostToken, { slow: 4000 });
   await almost(ada.page);
