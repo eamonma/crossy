@@ -211,6 +211,61 @@ final class BoardLimitsTests: XCTestCase {
         }
     }
 
+    // MARK: - A window of another size
+
+    private func boardWindow(_ width: CGFloat, _ height: CGFloat) -> BoardWindow {
+        let layout = SolveLayout.make(
+            screen: CGSize(width: width, height: height), safeArea: SolveSafeArea(top: 74, bottom: 20))
+        let drawing = layout.boardDrawing
+        return BoardWindow(viewport: drawing.size, occlusion: layout.gridOcclusion(rows: 15, cols: 15, in: drawing))
+    }
+
+    private func limits(_ window: BoardWindow, _ reach: BoardReach) -> BoardLimits {
+        limits(15, window.viewport, window.occlusion, reach)
+    }
+
+    private func refitted(
+        _ camera: GridCamera, from was: BoardWindow, in next: BoardWindow, reach: BoardReach = .none,
+        isHeld: Bool = false
+    ) -> GridCamera {
+        next.refitted(camera, from: was, rows: 15, cols: 15, reach: reach, isHeld: isHeld)
+    }
+
+    /// Turned on its side and back, or dragged wide and narrow: the whole board is in the window each time.
+    func test_aBoardAtRestIsAtRestInAWindowOfAnotherSize_andWhenItTurnsBack() {
+        let sizes: [(CGFloat, CGFloat)] = [(834, 1210), (1210, 834), (1376, 1032), (605, 834), (390, 844)]
+        for reach in [BoardReach.none, near, far] {
+            for a in sizes {
+                for b in sizes where a != b {
+                    let (first, second) = (boardWindow(a.0, a.1), boardWindow(b.0, b.1))
+                    let there = refitted(limits(first, reach).opening, from: first, in: second, reach: reach)
+                    same(there, limits(second, reach).opening, "\(a) to \(b)")
+                    same(refitted(there, from: second, in: first, reach: reach), limits(first, reach).opening, "and back")
+                }
+            }
+        }
+    }
+
+    func test_aBoardCloseUpKeepsItsZoomInAWindowOfAnotherSize_andLeavesNoGap() {
+        let (up, side) = (boardWindow(834, 1210), boardWindow(1210, 834))
+        let close = limits(up, .none).pinched(limits(up, .none).opening, by: 2, from: .zero, to: .zero)
+        let there = refitted(close, from: up, in: side)
+        XCTAssertEqual(there.scale, close.scale, accuracy: 1e-9)
+        same(there, limits(side, .none).clamped(there), "held to the new window")
+    }
+
+    func test_whatStandsOverTheBoardMovesNoBoardUnderAFinger_andAnotherSizeDoes() {
+        let was = boardWindow(390, 844)
+        let covered = BoardWindow(
+            viewport: was.viewport,
+            occlusion: GridOcclusion(top: was.occlusion.top + 40, bottom: was.occlusion.bottom))
+        let camera = limits(was, .none).opening
+        same(refitted(camera, from: was, in: covered, isHeld: true), camera, "held")
+        same(refitted(camera, from: was, in: covered), limits(covered, .none).opening, "let go")
+        let side = boardWindow(844, 390)
+        same(refitted(camera, from: was, in: side, isHeld: true), limits(side, .none).opening, "another size")
+    }
+
     func test_theDrawingEndsWithTheKeys_andWhatAFingerMayPressWithTheWindow_L4() {
         each { layout, size, viewport, hidden in
             XCTAssertEqual(layout.boardDrawing.minY, 0)
