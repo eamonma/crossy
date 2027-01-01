@@ -59,7 +59,7 @@ public struct PuzzlesScreen: View {
     /// Asking Slop for a puzzle, or the way back to one being made (PROTOCOL.md section 12e).
     private let slop: SlopOnPuzzles?
     /// Adding puzzles from files.
-    private let files: PuzzleFilesModel?
+    private let files: FilesOnPuzzles?
     /// To the Studio, for an account that has it (design/studio/PHONE.md). Nil draws nothing.
     private let onStudio: (() -> Void)?
 
@@ -98,7 +98,7 @@ public struct PuzzlesScreen: View {
         listShapes: ListShapeStore = ListShapeStore(),
         crews: CrewsOnPuzzles? = nil,
         slop: SlopOnPuzzles? = nil,
-        files: PuzzleFilesModel? = nil,
+        files: FilesOnPuzzles? = nil,
         onStudio: (() -> Void)? = nil
     ) {
         self.onStudio = onStudio
@@ -126,7 +126,7 @@ public struct PuzzlesScreen: View {
                         if let slop, slop.slop.hasRow { SlopRow(on: slop) }
                     #endif
 
-                    if let files {
+                    if let files = files?.files {
                         OpenFileRow(files: files) { isChoosingFile = true }
                         if let news = files.news { FileNewsCard(news: news, files: files) }
                     }
@@ -175,7 +175,7 @@ public struct PuzzlesScreen: View {
             .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
             .task { await read(proxy) }
             .onChange(of: toShow) { _, asked in if asked != nil { Task { await read(proxy) } } }
-            .modifier(PuzzleFileChooser(files: files, isUp: $isChoosingFile))
+            .modifier(PuzzleFileChooser(on: files, isUp: $isChoosingFile))
             .sheet(item: $choosing, onDismiss: openStarted) { puzzle in
                 if let crews {
                     NewGameSheet(puzzle: puzzle, crews: crews.model, next: crews.next) { gameId, isForCrew in

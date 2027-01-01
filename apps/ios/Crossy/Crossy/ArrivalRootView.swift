@@ -673,7 +673,7 @@ struct ArrivalRootView: View {
             slop: SlopOnPuzzles(
                 slop: model.slop, onAsk: { place.take(.askSlop) }, onRoom: { place.take(.wait($0)) },
                 onGame: { place.take(.roomOnPuzzles($0)) }),
-            files: model.files,
+            files: FilesOnPuzzles(files: model.files, onSettled: filesSettled),
             onStudio: toStudio)
     }
 
@@ -1239,7 +1239,8 @@ private struct FilesWatch: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: model.isSignedIn, initial: true) { _, signedIn in
-                model.files.onSettled = onSettled
+                // For those that were left from before. Another window may have files on their way.
+                model.files.onSettled = model.files.onSettled ?? onSettled
                 let waited = !model.files.waiting.isEmpty
                 model.files.account(isSignedIn: signedIn, userId: model.session.userId)
                 if signedIn, waited { onAdding() }
@@ -1247,7 +1248,7 @@ private struct FilesWatch: ViewModifier {
             .onChange(of: pending.urls, initial: true) { _, urls in
                 guard !urls.isEmpty else { return }
                 pending.urls = []
-                model.files.open(urls)
+                model.files.open(urls, onSettled: onSettled)
                 if model.isSignedIn { onAdding() }
             }
     }

@@ -67,7 +67,8 @@ public final class PuzzleFilesModel {
     private var isSignedIn: Bool?
     private var userId: String?
 
-    /// Called once the last of the files opened together has been answered.
+    /// Called once the last of the files opened together has been answered: by the window that opened the last of
+    /// them, where an iPad has several.
     @ObservationIgnored public var onSettled: ((FileNews) -> Void)?
     @ObservationIgnored private var isSettled = true
     @ObservationIgnored private var reads: [UUID: Task<Void, Never>] = [:]
@@ -116,7 +117,8 @@ public final class PuzzleFilesModel {
 
     // MARK: - What somebody does
 
-    public func open(_ urls: [URL]) {
+    public func open(_ urls: [URL], onSettled: @escaping (FileNews) -> Void) {
+        self.onSettled = onSettled
         startOver()
         for url in urls {
             let one = Opened(id: UUID(), name: url.lastPathComponent, stage: .reading)

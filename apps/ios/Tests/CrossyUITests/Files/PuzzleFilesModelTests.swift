@@ -78,7 +78,7 @@ final class PuzzleFilesModelTests: XCTestCase {
 
     func test_oneFile_isAdded_isNotSpokenOf_andIsNotKept() async {
         let model = model()
-        model.open(urls("a.ipuz"))
+        model.open(urls("a.ipuz")) { self.settled.append($0) }
         await waitForFiles()
         XCTAssertEqual(settled[0].puzzleIds, ["puzzle a.ipuz"])
         XCTAssertNil(model.news)
@@ -89,7 +89,7 @@ final class PuzzleFilesModelTests: XCTestCase {
     func test_oneBadFileNeverStopsTheOthers() async {
         server.refuse("b.ipuz", .server(.diagramless))
         let model = model()
-        model.open(urls("big.puz", "b.ipuz", "c.ipuz"))
+        model.open(urls("big.puz", "b.ipuz", "c.ipuz")) { self.settled.append($0) }
         await waitForFiles()
         XCTAssertEqual(settled[0].puzzleIds, ["puzzle c.ipuz"])
         XCTAssertEqual(model.news?.lines.map(\.file), ["big.puz", "b.ipuz"])
@@ -101,7 +101,7 @@ final class PuzzleFilesModelTests: XCTestCase {
 
     func test_aFileThatHasToBeFetched_holdsUpNoneOfTheOthers() async {
         let model = model()
-        model.open(urls("far.ipuz", "b.ipuz"))
+        model.open(urls("far.ipuz", "b.ipuz")) { self.settled.append($0) }
         await waitForUI("the one that is here to be added") { model.adding == .init(number: 2, count: 2) }
         XCTAssertTrue(settled.isEmpty)
         await waitForUI("the far one to be asked for") { elsewhere.isAsked(for: "far.ipuz") }
@@ -110,11 +110,19 @@ final class PuzzleFilesModelTests: XCTestCase {
         XCTAssertEqual(settled[0].puzzleIds, ["puzzle far.ipuz", "puzzle b.ipuz"], "in the order they were opened")
     }
 
+    func test_whatBecameOfFiles_isToldWhereTheyWereOpened() async {
+        let model = model()
+        var told: [FileNews] = []
+        model.open(urls("a.ipuz")) { told.append($0) }
+        await waitForUI("the files to be answered") { told.count == 1 }
+        XCTAssertTrue(settled.isEmpty)
+    }
+
     func test_filesOpenedOneByOne_areOneLot() async {
         server.hold()
         let model = model()
-        model.open(urls("a.ipuz"))
-        model.open(urls("b.ipuz"))
+        model.open(urls("a.ipuz")) { self.settled.append($0) }
+        model.open(urls("b.ipuz")) { self.settled.append($0) }
         XCTAssertEqual(model.adding, .init(number: 1, count: 2))
         await waitForUI("the file to be sent") { !server.sent.isEmpty }
         server.letGo()
@@ -126,7 +134,7 @@ final class PuzzleFilesModelTests: XCTestCase {
 
     func test_stopped_whatWasAddedStays_andTheRestIsLetGo() async {
         let model = model()
-        model.open(urls("a.ipuz", "far.ipuz"))
+        model.open(urls("a.ipuz", "far.ipuz")) { self.settled.append($0) }
         await waitForUI("the first to be added") { model.adding == .init(number: 2, count: 2) }
         model.stop()
         await waitForFiles()
@@ -138,12 +146,12 @@ final class PuzzleFilesModelTests: XCTestCase {
     func test_stoppedWithNothingAdded_saysNothing() async {
         server.hold()
         let model = model()
-        model.open(urls("a.ipuz"))
+        model.open(urls("a.ipuz")) { self.settled.append($0) }
         await waitForUI("the file to be sent") { !server.sent.isEmpty }
         model.stop()
         XCTAssertNil(model.adding)
         server.letGo()
-        model.open(urls("b.ipuz"))
+        model.open(urls("b.ipuz")) { self.settled.append($0) }
         await waitForFiles()
         XCTAssertEqual(settled[0].puzzleIds, ["puzzle b.ipuz"])
     }
@@ -153,7 +161,7 @@ final class PuzzleFilesModelTests: XCTestCase {
     func test_aFileTheNetworkFailed_isKept_andIsSentAgain() async {
         server.refuse("a.ipuz", .offline)
         let model = model()
-        model.open(urls("a.ipuz"))
+        model.open(urls("a.ipuz")) { self.settled.append($0) }
         await waitForFiles()
         XCTAssertEqual(model.news?.lines.map(\.says), [Copy.common.errors.network])
         XCTAssertEqual(model.news?.canTryAgain, true)
@@ -170,7 +178,7 @@ final class PuzzleFilesModelTests: XCTestCase {
     func test_closingWhatWasSaid_letsGoOfWhatTheNetworkFailed() async {
         server.refuse("a.ipuz", .offline)
         let model = model()
-        model.open(urls("a.ipuz"))
+        model.open(urls("a.ipuz")) { self.settled.append($0) }
         await waitForFiles()
         model.close()
         await waitForShelf([])
@@ -179,7 +187,7 @@ final class PuzzleFilesModelTests: XCTestCase {
     func test_anAppClosedHalfway_sendsTheFileWhenItIsOpenedAgain() async {
         server.hold()
         let closed = model()
-        closed.open(urls("a.ipuz"))
+        closed.open(urls("a.ipuz")) { self.settled.append($0) }
         await waitForShelf(["a.ipuz"])
 
         let reopened = model()
@@ -193,7 +201,7 @@ final class PuzzleFilesModelTests: XCTestCase {
 
     func test_signedOut_aFileWaitsForTheSignIn() async {
         let model = model(signedInAs: nil)
-        model.open(urls("a.ipuz"))
+        model.open(urls("a.ipuz")) { self.settled.append($0) }
         XCTAssertEqual(model.waiting, ["a.ipuz"])
         XCTAssertNil(model.adding)
         await waitForShelf(["a.ipuz"])
@@ -206,7 +214,7 @@ final class PuzzleFilesModelTests: XCTestCase {
     }
 
     func test_signedOut_aFileWaitsThroughAClosedAppToo() async {
-        model(signedInAs: nil).open(urls("a.ipuz"))
+        model(signedInAs: nil).open(urls("a.ipuz")) { self.settled.append($0) }
         await waitForShelf(["a.ipuz"])
         let reopened = model(signedInAs: nil)
         XCTAssertEqual(reopened.waiting, ["a.ipuz"])
@@ -218,7 +226,7 @@ final class PuzzleFilesModelTests: XCTestCase {
     func test_aSignInThatEndsUnderAFile_keepsIt() async {
         server.refuse("a.ipuz", .server(.unauthorized))
         let model = model()
-        model.open(urls("a.ipuz"))
+        model.open(urls("a.ipuz")) { self.settled.append($0) }
         await waitForFiles()
         model.account(isSignedIn: false, userId: nil)
         XCTAssertEqual(model.waiting, ["a.ipuz"])
@@ -231,7 +239,7 @@ final class PuzzleFilesModelTests: XCTestCase {
     func test_onePersonsFile_neverGoesIntoAnothersPuzzles() async {
         server.refuse("a.ipuz", .offline)
         let model = model(signedInAs: "ana")
-        model.open(urls("a.ipuz"))
+        model.open(urls("a.ipuz")) { self.settled.append($0) }
         await waitForFiles()
         model.account(isSignedIn: false, userId: nil)
         server.refuse("a.ipuz", nil)
@@ -244,7 +252,7 @@ final class PuzzleFilesModelTests: XCTestCase {
     /// Not even one that was still on its way to the phone as they signed out.
     func test_aFileThatComesAfterItsPersonHasGone_isStillTheirs() async {
         let model = model(signedInAs: "ana")
-        model.open(urls("far.ipuz"))
+        model.open(urls("far.ipuz")) { self.settled.append($0) }
         await waitForUI("the far one to be asked for") { elsewhere.isAsked(for: "far.ipuz") }
         model.account(isSignedIn: false, userId: nil)
         elsewhere.bring("far.ipuz")
@@ -257,7 +265,7 @@ final class PuzzleFilesModelTests: XCTestCase {
     func test_whatWasSaidToOnePerson_isNotThereForTheNext() async {
         server.refuse("a.ipuz", .server(.diagramless))
         let model = model()
-        model.open(urls("a.ipuz"))
+        model.open(urls("a.ipuz")) { self.settled.append($0) }
         await waitForFiles()
         model.account(isSignedIn: false, userId: nil)
         XCTAssertNil(model.news)

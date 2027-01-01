@@ -6,6 +6,17 @@ import CrossyDesign
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// What Puzzles needs to open files, and who is told what became of them.
+public struct FilesOnPuzzles {
+    let files: PuzzleFilesModel
+    let onSettled: (FileNews) -> Void
+
+    public init(files: PuzzleFilesModel, onSettled: @escaping (FileNews) -> Void) {
+        self.files = files
+        self.onSettled = onSettled
+    }
+}
+
 struct OpenFileRow: View {
     let files: PuzzleFilesModel
     let onOpen: () -> Void
@@ -55,7 +66,7 @@ struct OpenFileRow: View {
 
 /// The phone's own file chooser. It offers every puzzle file, whichever app on the phone named the kind first.
 struct PuzzleFileChooser: ViewModifier {
-    let files: PuzzleFilesModel?
+    let on: FilesOnPuzzles?
     @Binding var isUp: Bool
 
     private static let kinds: [UTType] =
@@ -63,9 +74,10 @@ struct PuzzleFileChooser: ViewModifier {
 
     func body(content: Content) -> some View {
         content.fileImporter(isPresented: $isUp, allowedContentTypes: Self.kinds, allowsMultipleSelection: true) { chosen in
+            guard let on else { return }
             switch chosen {
-            case .success(let urls): files?.open(urls)
-            case .failure: files?.couldNotChoose()
+            case .success(let urls): on.files.open(urls, onSettled: on.onSettled)
+            case .failure: on.files.couldNotChoose()
             }
         }
     }
