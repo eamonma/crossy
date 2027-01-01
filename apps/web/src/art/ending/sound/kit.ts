@@ -436,7 +436,7 @@ export const KIT: Readonly<Record<StageSound, Recipe>> = {
     level: -25,
     room: -8,
     make(sr, hz) {
-      const level = swell(2.6, 0.75, 1.5);
+      const level = swell(2.6, 0.45, 1.6);
       const side = (by: number): Mono => {
         const bow = (f: number, much: number) =>
           voice(

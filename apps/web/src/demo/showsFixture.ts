@@ -2,7 +2,7 @@
 // each and staged how it ends, alone. `packages/stage` has read them, and they are kept as a server would keep them.
 // Nothing that people solve on reads this.
 import type { Solved } from "./boardsFixture";
-import kept from "./shows.json";
+import kept from "./shows.json" with { type: "json" };
 
 export interface Staged {
   readonly title: string;
