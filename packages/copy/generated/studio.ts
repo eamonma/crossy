@@ -4590,6 +4590,11 @@ export const studioLook = {
      */
     skip: "Skip",
     /**
+     * Drawings outside the grid show when the puzzle is solved.
+     * Note: Under the board in the preview, before the ending. A room gives the board its whole width while people solve, so there is seldom room above it.
+     */
+    outside: "Drawings outside the grid show when the puzzle is solved.",
+    /**
      * Nothing happens once this puzzle is solved.
      * Note: Under the board in the preview of a puzzle with no ending.
      */

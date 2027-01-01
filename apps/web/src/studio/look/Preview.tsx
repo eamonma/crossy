@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { BoardArtProvider } from "../../art/BoardArt";
 import { EndingProvider, useEndingShow } from "../../art/ending/EndingProvider";
 import type { EndingShow } from "../../art/ending/show";
+import { pastOf } from "../../art/ending/stripPlay";
 import { StripLayer } from "../../art/ending/StripLayer";
 import { usePlainGrid } from "../../art/plainGrid";
 import type { Puzzle } from "../../domain/types";
@@ -127,6 +128,11 @@ export function Preview({
   const { cols, rows } = board.puzzle;
   const [top, right, bottom, left] = scene.past;
   const [across, down] = [cols + left + right, rows + top + bottom];
+  /** More than a line of what people solve on is outside the grid. */
+  const outside = pastOf(
+    { ...scene.strip, boards: scene.strip.boards.slice(0, 1) },
+    board.puzzle,
+  ).some((squares) => squares > 0.5);
   return createPortal(
     <div
       ref={box}
@@ -221,6 +227,12 @@ export function Preview({
         </div>
       </div>
       <footer>
+        {outside && !plain && (
+          // It keeps its place once it is said, so that the board does not move as the ending begins.
+          <p className="sl-hint" data-said={solved}>
+            {words.preview.outside}
+          </p>
+        )}
         {ending === null ? (
           <p className="sl-hint">{words.preview.nothing}</p>
         ) : (

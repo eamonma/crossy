@@ -360,6 +360,20 @@ describe("Review", () => {
 });
 
 describe("the preview", () => {
+  it("says when a room shows what stands outside the grid, and only where something does", async () => {
+    const line = "Drawings outside the grid show when the puzzle is solved.";
+    await inLook({ look: Looks.dress(undefined, "window-box") });
+    await press("button", "Preview");
+    const box = document.querySelector<HTMLElement>(".sl-preview")!;
+    expect(box.textContent).toContain(line);
+    await key("Escape", box);
+    await press("radio", "Current");
+    await press("button", "Preview");
+    expect(document.querySelector(".sl-preview")!.textContent).not.toContain(
+      line,
+    );
+  });
+
   it("is a page of its own, and Escape leaves it", async () => {
     await inLook({ look: Looks.dress(undefined, "current") });
     await press("button", "Preview");
