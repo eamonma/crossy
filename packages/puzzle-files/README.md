@@ -12,7 +12,10 @@ Studio, so a stranger's bytes are parsed and checked in one place.
   and their own word on the squares.
 - **`PuzzleFile`** is the file in plain terms: squares, entries with their clues, and the lines of text. What
   the file had that this type does not hold is in `beyond`, by the names of `LEFT_OUT`.
-- **`parseClueRuns`**, `decodeEntities` and `prose.ts` read the markup that clues, notes and names may have.
+- **`writePuz(file)`** and **`writeIpuz(file)`** give the bytes and the text back. `lostInPuz` says what a .puz
+  has no place for, and `fitsPuz` whether the grid can be one at all. What a format can carry comes back the
+  same (`laws.test.ts`).
+- **`parseClueRuns`**, `writeClueRuns`, `decodeEntities` and `prose.ts` read the markup that clues, notes and names may have.
   Every format the API takes uses them.
 
 `PROTOCOL.md` section 12 ("Puzzle files") says what the API makes of a file, and `vectors/puzzle-files/` pins
