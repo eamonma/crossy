@@ -96,7 +96,8 @@ final class ShowSpeakerTests: XCTestCase {
 
     func test_oneThatCameHomeRingsOut_andThenTheEngineIsLetGo() async throws {
         await play(show())
-        _ = try heard(3.1)
+        // Its chord has begun.
+        _ = try heard(show().length / 1000 + 0.1)
         speaker.end(rings: true)
         // Longer than a fade takes, and heard all the while.
         for _ in 0..<15 {
