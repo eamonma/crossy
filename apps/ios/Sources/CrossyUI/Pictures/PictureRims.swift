@@ -71,6 +71,17 @@ enum PictureRims {
         return Path(path)
     }
 
+    /// What a square holds, set as the board sets it, about the square's corner.
+    static func letter(_ value: String, weight: Int) -> CGPath {
+        let all = CGMutablePath()
+        for line in SquareText.lines(value, side: GridModule.unit, centre: SquareText.boardCentre(origin: .zero)) {
+            all.addPath(
+                outline(Line(text: line.text, size: line.size, weight: weight, tracking: line.tracking)),
+                transform: CGAffineTransform(translationX: line.at.x + line.tracking / 2, y: line.at.y))
+        }
+        return all
+    }
+
     private static func systemFont(_ size: CGFloat, weight: Int) -> CTFont {
         #if canImport(UIKit)
             let weights: (UIFont.Weight, UIFont.Weight, UIFont.Weight, UIFont.Weight) = (

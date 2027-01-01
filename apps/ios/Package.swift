@@ -101,7 +101,7 @@ let package = Package(
             // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
             // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyBoards"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyBoards", "CrossyStage"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),

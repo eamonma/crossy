@@ -955,6 +955,15 @@ extension CrossyGridView {
             lineWidth: GridModule.frameStroke)
     }
 
+    /// The squares as they were solved on, with what was drawn on them and nothing written: what an ending's picture
+    /// lies on (Ending/).
+    nonisolated static func drawSolved(
+        _ puzzle: GridPuzzle, _ art: BoardArt?, _ ground: GridGround, scale: CGFloat, _ context: inout GraphicsContext
+    ) {
+        let art = art ?? BoardArt(pictures: [], squares: PictureSquares(puzzle), veil: 0)
+        drawPictures(art, puzzle, 0..<0, ground.board, scale: scale, letters: 1, &context)
+    }
+
     /// The bare squares, the maker's pictures over them, and over the open ones their own colour: a veil only as
     /// strong as a letter needs (PictureVeil), and a rim round what is written (PictureRims). A square with
     /// anything of its own on it is painted over all of this, solid.

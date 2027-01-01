@@ -177,13 +177,7 @@ struct DrawnPainter: Sendable {
         case .drawing(let drawing):
             ShapePainter.paint(drawing, at: at.state, in: ground.colors(at.colors), on: frame, context)
         case .image(let image):
-            // An image's own axis points up.
-            context.saveGState()
-            context.translateBy(x: frame.minX, y: frame.maxY)
-            context.scaleBy(x: 1, y: -1)
-            context.interpolationQuality = .high
-            context.draw(image, in: CGRect(origin: .zero, size: frame.size))
-            context.restoreGState()
+            context.lay(image, in: frame)
         }
         if solid < 1 { context.endTransparencyLayer() }
     }
@@ -202,6 +196,18 @@ struct DrawnPainter: Sendable {
             }
         }
         return path
+    }
+}
+
+extension CGContext {
+    /// An image's own axis points up, and a board's down.
+    func lay(_ image: CGImage, in frame: CGRect) {
+        saveGState()
+        translateBy(x: frame.minX, y: frame.maxY)
+        scaleBy(x: 1, y: -1)
+        interpolationQuality = .high
+        draw(image, in: CGRect(origin: .zero, size: frame.size))
+        restoreGState()
     }
 }
 
