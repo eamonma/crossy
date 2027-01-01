@@ -109,53 +109,23 @@
 /* Switch. When on, typing skips squares that already hold a letter. */
 "settings.solving.skipFilled.title" = "Skip filled squares";
 
-/* Explanation under the Skip filled squares switch when it is on. */
-"settings.solving.skipFilled.on" = "Typing moves to the next empty square in the word.";
-
-/* Explanation under the Skip filled squares switch when it is off. */
-"settings.solving.skipFilled.off" = "Typing moves to the next square, filled or not.";
-
 /* Label of a two-option control choosing where the cursor goes after the last square of a word. */
 "settings.solving.endOfWord.title" = "At the end of a word";
 
 /* Option. After the last square, the cursor returns to the first empty square of the same word. */
 "settings.solving.endOfWord.firstBlank" = "Back to first blank";
 
-/* Explanation shown when Back to first blank is selected. */
-"settings.solving.endOfWord.firstBlankExplanation" = "Goes back to the word's first empty square. If the word is full, the cursor stays put.";
-
 /* Option. After the last square, the cursor moves on to the next clue. */
 "settings.solving.endOfWord.nextClue" = "Next clue";
-
-/* Explanation shown when Next clue is selected. */
-"settings.solving.endOfWord.nextClueExplanation" = "Goes on to the next unfinished clue, even if this word still has blanks.";
 
 /* Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked. */
 "settings.solving.skipFinished.title" = "Skip finished clues";
 
-/* Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word. */
-"settings.solving.skipFinished.on" = "Moving on skips clues that are already full.";
-
-/* Explanation under the Skip finished clues switch when it is off. */
-"settings.solving.skipFinished.off" = "Moving on stops at every clue, full or not.";
-
 /* Switch. Backspace is the key name. */
 "settings.solving.backspace.title" = "Backspace into previous word";
 
-/* Explanation under the Backspace switch when it is on. */
-"settings.solving.backspace.on" = "From an empty first square, Backspace jumps to the end of the previous clue and clears that square.";
-
-/* Explanation under the Backspace switch when it is off. */
-"settings.solving.backspace.off" = "Backspace stops at the start of the word.";
-
 /* Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down. */
-"settings.solving.space.title" = "Space switches direction";
-
-/* Explanation under the Space switch when it is on. */
-"settings.solving.space.on" = "On a hardware keyboard, Space switches between across and down. The square keeps its letter.";
-
-/* Explanation under the Space switch when it is off. */
-"settings.solving.space.off" = "On a hardware keyboard, Space clears the square and moves to the next one.";
+"settings.solving.space.title" = "Space bar switches direction";
 
 /* Button that replays the animated diagram of the cursor's route. */
 "settings.solving.replay" = "Replay";
@@ -205,9 +175,6 @@
 /* Result of a test swipe that was too slanted to count. preset is Relaxed, Standard or Precise. */
 "settings.solving.swipe.verdict.tooDiagonal" = "Too diagonal for %1$@.";
 
-/* Explanation under the swipe sensitivity section. */
-"settings.solving.swipe.footer" = "How long and how straight a swipe has to be to change the clue or the direction. A quick flick can count even when it's short.";
-
 /* Section title for how the grid marks cursors and words. */
 "settings.solving.board.title" = "Board";
 
@@ -226,14 +193,11 @@
 /* Switch. When on, cursors and the current word are drawn as outlines instead of tints. */
 "settings.solving.board.outline.title" = "Outline cursors and words";
 
-/* Explanation under the outline switch when it is on. */
-"settings.solving.board.outline.on" = "Your square and word are outlined in your colour, and friends' cursors in theirs.";
-
-/* Explanation under the outline switch when it is off. */
-"settings.solving.board.outline.off" = "Your square and word are tinted in your colour.";
-
 /* Explanation under the outline switch when the iOS Increase Contrast setting forces it on. Use the name of the Increase Contrast setting from the iOS Settings app in this language. */
 "settings.solving.board.outline.heldBySystem" = "On because Increase Contrast is on in iOS Settings.";
+
+/* Explanation under the outline switch when the iOS setting Differentiate Without Color forces it on. Keep the setting's name as iOS has it. */
+"settings.solving.board.outline.heldWithoutColor" = "On because Differentiate Without Color is on in iOS Settings.";
 
 /* Switch on the Settings screen. Live Activity is the iOS feature's own name, as the iOS Settings app shows it in this language. When on, a room you leave keeps showing on the Lock Screen and in the Dynamic Island. */
 "settings.liveActivity.title" = "Live Activity";
@@ -259,9 +223,6 @@
 "settings.appIcon.name#windfall" = "Windfall";
 "settings.appIcon.name#onsen" = "Onsen";
 "settings.appIcon.name#other" = "";
-
-/* Under the icons on the App icon page. The choice is stored on this device, not the account. Use the Home Screen's name from iOS in this language. */
-"settings.appIcon.footer" = "Changes the icon on this device only.";
 
 /* Shown under the icons when iOS refused to change the app icon. The previous icon stays. */
 "settings.appIcon.error" = "Couldn't change the icon. Try again.";
@@ -326,20 +287,8 @@
 /* Button that closes the question and keeps Straw and Umber listed. */
 "settings.appearance.hideHidden.cancel" = "Cancel";
 
-/* Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies. */
-"settings.appearance.colorsFooter" = "Saved on this device only. System follows your device's light or dark setting.";
-
 /* Switch. The sound is a short piano piece. Turning the switch on plays it once. */
 "settings.sound.finish.title" = "Play a sound when you finish a puzzle";
-
-/* Explanation under the switch when it is on. TV means a television or other big screen that shows the room. */
-"settings.sound.finish.on" = "Every puzzle has its own short piano tune, read from its black squares. Some endings have their own sounds instead. With a TV in the room, only the TV plays.";
-
-/* Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed. */
-"settings.sound.finish.off" = "Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares, or the sounds of its own ending.";
-
-/* Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android. */
-"settings.sound.deviceFooter" = "Saved on this device only. You won't hear anything while the device is on silent.";
 
 /* Title of the Account page and of its row and section in Settings. */
 "settings.account.title" = "Account";

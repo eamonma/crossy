@@ -39,19 +39,13 @@ export function SoundSection() {
   };
 
   return (
-    <Section id="sound" title={COPY.title} footer={COPY.footer}>
+    <Section id="sound" title={COPY.title}>
       <SettingRow
         label={COPY.finish.title}
         labelId="sound-finish-label"
-        description={
-          <span id="sound-finish-explanation">
-            {on ? COPY.finish.on : COPY.finish.off}
-          </span>
-        }
         control={
           <Switch
             aria-labelledby="sound-finish-label"
-            aria-describedby="sound-finish-explanation"
             checked={on}
             onCheckedChange={change}
           />

@@ -49,10 +49,7 @@ class CopyCatalogTests {
         assertEquals("Saved on this device only.", Copy.settings.solving.footer)
         assertEquals("Couldn't load Settings.", Copy.settings.loadError.message)
         assertEquals("Delete account…", Copy.settings.account.delete)
-        assertEquals(
-            "Your square and word are outlined in your colour, and friends' cursors in theirs.",
-            Copy.settings.solving.board.outline.on,
-        )
+        assertEquals("Space bar switches direction", Copy.settings.solving.space.title)
     }
 
     @Test

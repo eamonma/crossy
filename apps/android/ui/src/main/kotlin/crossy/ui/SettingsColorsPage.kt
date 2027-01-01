@@ -84,7 +84,6 @@ internal fun SettingsColorsPage(
         SettingsGroup(
             g,
             header = Copy.settings.appearance.mode,
-            footer = { SettingsFooter(Copy.settings.appearance.colorsFooter, g) },
         ) {
             Box(Modifier.padding(12.dp)) {
                 SettingsSegments(

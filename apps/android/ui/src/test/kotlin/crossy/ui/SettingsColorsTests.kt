@@ -103,7 +103,6 @@ class SettingsColorsTests {
         compose.onNode(hasText(Copy.settings.appearance.dark) and isSelectable()).performClick()
         compose.waitForIdle()
         assertEquals(AppearanceMode.DARK, colours.choice.mode)
-        compose.onNodeWithText(Copy.settings.appearance.colorsFooter).assertExists()
     }
 
     @Test

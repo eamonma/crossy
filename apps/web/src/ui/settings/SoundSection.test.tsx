@@ -36,12 +36,12 @@ afterEach(async () => {
 });
 
 describe("Sound in Settings", () => {
-  it("starts off, named for what it does, and says so", async () => {
+  it("starts off, named for what it does, and says no more", async () => {
     await mount();
     expect(toggle().getAttribute("aria-checked")).toBe("false");
     const named = toggle().getAttribute("aria-labelledby")!;
     expect(host.querySelector(`#${named}`)!.textContent).toBe(C.finish.title);
-    expect(host.textContent).toContain(C.finish.off);
+    expect(host.textContent).toBe(`${C.title}${C.finish.title}`);
     expect(playPiece).not.toHaveBeenCalled();
   });
 
@@ -55,7 +55,6 @@ describe("Sound in Settings", () => {
       0.5,
     );
     expect(localStorage.getItem(FINISH_SOUND_KEY)).toBe("on");
-    expect(host.textContent).toContain(C.finish.on);
     await press();
     expect(stop).toHaveBeenCalledTimes(1);
     expect(playPiece).toHaveBeenCalledTimes(1);

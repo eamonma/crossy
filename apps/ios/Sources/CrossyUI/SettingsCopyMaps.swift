@@ -66,37 +66,6 @@ extension ArrivalCopy {
 
     // MARK: - Solving
 
-    /// The Skip filled squares switch's explanation, which follows its value.
-    public static func settingsSkipFilledExplanation(on: Bool) -> String {
-        on ? Copy.settings.solving.skipFilled.on : Copy.settings.solving.skipFilled.off
-    }
-
-    /// The selected end-of-word option's explanation.
-    public static func settingsEndOfWordExplanation(nextClue: Bool) -> String {
-        nextClue
-            ? Copy.settings.solving.endOfWord.nextClueExplanation
-            : Copy.settings.solving.endOfWord.firstBlankExplanation
-    }
-
-    /// The Backspace switch's explanation, which follows its value.
-    public static func settingsBackspaceExplanation(on: Bool) -> String {
-        on ? Copy.settings.solving.backspace.on : Copy.settings.solving.backspace.off
-    }
-
-    /// The Space switch's explanation, which follows its value. iOS's copy names the
-    /// hardware keyboard: the on-screen keys have no Space.
-    public static func settingsSpaceExplanation(switchesDirection: Bool) -> String {
-        switchesDirection ? Copy.settings.solving.space.on : Copy.settings.solving.space.off
-    }
-
-    /// The outline switch's explanation, which follows the board's effective marks.
-    /// `heldBySystem` (Increase Contrast is on) reads as held whatever was stored, so the
-    /// screen never shows an off switch the board is ignoring.
-    public static func settingsOutlineMarksExplanation(on: Bool, heldBySystem: Bool) -> String {
-        if heldBySystem { return Copy.settings.solving.board.outline.heldBySystem }
-        return on ? Copy.settings.solving.board.outline.on : Copy.settings.solving.board.outline.off
-    }
-
     /// A swipe-sensitivity preset's name (touch platforms only; shared with Android).
     public static func settingsSwipePresetName(_ preset: SwipeSensitivity) -> String {
         switch preset {

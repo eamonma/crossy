@@ -89,21 +89,7 @@ class SettingsCopyLogicTests {
         assertEquals(Copy.settings.reactions.error.unknown, ArrivalCopy.reactionSetError("BARRED"))
     }
 
-    // Solving: each explanation follows its value.
-
-    @Test
-    fun eachExplanationFollowsItsValue_settingsCOPY() {
-        assertEquals(Copy.settings.solving.skipFilled.on, ArrivalCopy.settingsSkipFilledExplanation(true))
-        assertEquals(Copy.settings.solving.skipFilled.off, ArrivalCopy.settingsSkipFilledExplanation(false))
-        assertEquals(Copy.settings.solving.endOfWord.nextClueExplanation, ArrivalCopy.settingsEndOfWordExplanation(nextClue = true))
-        assertEquals(Copy.settings.solving.endOfWord.firstBlankExplanation, ArrivalCopy.settingsEndOfWordExplanation(nextClue = false))
-        assertEquals(Copy.settings.solving.backspace.on, ArrivalCopy.settingsBackspaceExplanation(on = true))
-        assertEquals(Copy.settings.solving.backspace.off, ArrivalCopy.settingsBackspaceExplanation(on = false))
-        assertEquals(Copy.settings.solving.space.on, ArrivalCopy.settingsSpaceExplanation(switchesDirection = true))
-        assertEquals(Copy.settings.solving.space.off, ArrivalCopy.settingsSpaceExplanation(switchesDirection = false))
-        assertEquals(Copy.settings.solving.board.outline.on, ArrivalCopy.settingsOutlineMarksExplanation(on = true))
-        assertEquals(Copy.settings.solving.board.outline.off, ArrivalCopy.settingsOutlineMarksExplanation(on = false))
-    }
+    // Solving.
 
     @Test
     fun eachPresetReadsItsName_settingsCOPY() {

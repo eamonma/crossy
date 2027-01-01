@@ -30,8 +30,9 @@ export interface SwitchSetting extends Common {
   readonly kind: "switch";
   readonly copy: {
     readonly title: string;
-    readonly on: string;
-    readonly off: string;
+    /** A line under a title that is not enough by itself, for each value. */
+    readonly on?: string;
+    readonly off?: string;
   };
   readonly read: (prefs: NavPrefs) => boolean;
   readonly write: (prefs: NavPrefs, on: boolean) => NavPrefs;
@@ -42,7 +43,6 @@ export interface SwitchSetting extends Common {
 export interface ChoiceOption {
   readonly value: string;
   readonly label: string;
-  readonly explanation?: string;
 }
 
 export interface ChoiceSetting extends Common {
@@ -81,16 +81,17 @@ export const SOLVING_GROUPS: readonly SolvingGroup[] = [
 function flag(
   entry: Omit<SwitchSetting, "kind" | "encode" | "decode" | "copy"> & {
     readonly copyKey: string;
+    /** The title has a line under it. */
+    readonly explained?: true;
   },
 ): SwitchSetting {
-  const { copyKey, ...rest } = entry;
+  const { copyKey, explained, ...rest } = entry;
   return {
     ...rest,
     kind: "switch",
     copy: {
       title: `${copyKey}.title`,
-      on: `${copyKey}.on`,
-      off: `${copyKey}.off`,
+      ...(explained && { on: `${copyKey}.on`, off: `${copyKey}.off` }),
     },
     encode: (on) => (on ? "1" : "0"),
     decode: (raw) => (raw === "1" ? true : raw === "0" ? false : undefined),
@@ -117,13 +118,8 @@ export const SOLVING_SETTINGS: readonly SolvingSetting[] = [
       {
         value: "firstBlank",
         label: "settings.solving.endOfWord.firstBlank",
-        explanation: "settings.solving.endOfWord.firstBlankExplanation",
       },
-      {
-        value: "nextClue",
-        label: "settings.solving.endOfWord.nextClue",
-        explanation: "settings.solving.endOfWord.nextClueExplanation",
-      },
+      { value: "nextClue", label: "settings.solving.endOfWord.nextClue" },
     ],
     storedKey: "crossy:nav:end-of-word",
     replays: "route",
@@ -144,11 +140,7 @@ export const SOLVING_SETTINGS: readonly SolvingSetting[] = [
     id: "spaceSwitchesDirection",
     kind: "switch",
     group: "withinWord",
-    copy: {
-      title: "settings.solving.space.title",
-      on: "settings.solving.space.on",
-      off: "settings.solving.space.off",
-    },
+    copy: { title: "settings.solving.space.title" },
     storedKey: "crossy:nav:space",
     replays: null,
     read: (p) => p.space === "switch-direction",
@@ -186,6 +178,7 @@ export const SOLVING_SETTINGS: readonly SolvingSetting[] = [
     id: "makeRoom",
     group: "board",
     copyKey: "settings.solving.board.makeRoom",
+    explained: true,
     storedKey: "crossy:nav:make-room",
     // The switch moves its picture itself; Replay plays what it cannot show, landing on the clue.
     replays: null,

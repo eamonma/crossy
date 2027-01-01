@@ -85,38 +85,18 @@
     <string name="settings_solving_group_touch">Touch</string>
     <!-- Switch. When on, typing skips squares that already hold a letter. -->
     <string name="settings_solving_skip_filled_title">Skip filled squares</string>
-    <!-- Explanation under the Skip filled squares switch when it is on. -->
-    <string name="settings_solving_skip_filled_on">Typing moves to the next empty square in the word.</string>
-    <!-- Explanation under the Skip filled squares switch when it is off. -->
-    <string name="settings_solving_skip_filled_off">Typing moves to the next square, filled or not.</string>
     <!-- Label of a two-option control choosing where the cursor goes after the last square of a word. -->
     <string name="settings_solving_end_of_word_title">At the end of a word</string>
     <!-- Option. After the last square, the cursor returns to the first empty square of the same word. -->
     <string name="settings_solving_end_of_word_first_blank">Back to first blank</string>
-    <!-- Explanation shown when Back to first blank is selected. -->
-    <string name="settings_solving_end_of_word_first_blank_explanation">Goes back to the word\'s first empty square. If the word is full, the cursor stays put.</string>
     <!-- Option. After the last square, the cursor moves on to the next clue. -->
     <string name="settings_solving_end_of_word_next_clue">Next clue</string>
-    <!-- Explanation shown when Next clue is selected. -->
-    <string name="settings_solving_end_of_word_next_clue_explanation">Goes on to the next unfinished clue, even if this word still has blanks.</string>
     <!-- Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked. -->
     <string name="settings_solving_skip_finished_title">Skip finished clues</string>
-    <!-- Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word. -->
-    <string name="settings_solving_skip_finished_on">Moving on skips clues that are already full.</string>
-    <!-- Explanation under the Skip finished clues switch when it is off. -->
-    <string name="settings_solving_skip_finished_off">Moving on stops at every clue, full or not.</string>
     <!-- Switch. Backspace is the key name. -->
     <string name="settings_solving_backspace_title">Backspace into previous word</string>
-    <!-- Explanation under the Backspace switch when it is on. -->
-    <string name="settings_solving_backspace_on">From an empty first square, Backspace jumps to the end of the previous clue and clears that square.</string>
-    <!-- Explanation under the Backspace switch when it is off. -->
-    <string name="settings_solving_backspace_off">Backspace stops at the start of the word.</string>
     <!-- Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down. -->
-    <string name="settings_solving_space_title">Space switches direction</string>
-    <!-- Explanation under the Space switch when it is on. -->
-    <string name="settings_solving_space_on">On a hardware keyboard, Space switches between across and down. The square keeps its letter.</string>
-    <!-- Explanation under the Space switch when it is off. -->
-    <string name="settings_solving_space_off">On a hardware keyboard, Space clears the square and moves to the next one.</string>
+    <string name="settings_solving_space_title">Space bar switches direction</string>
     <!-- Button that replays the animated diagram of the cursor's route. -->
     <string name="settings_solving_replay">Replay</string>
     <!-- Footer of the Solving page. The settings are stored locally, not on the account. -->
@@ -149,8 +129,6 @@
     <string name="settings_solving_swipe_verdict_too_short">Too short for %1$s.</string>
     <!-- Result of a test swipe that was too slanted to count. preset is Relaxed, Standard or Precise. -->
     <string name="settings_solving_swipe_verdict_too_diagonal">Too diagonal for %1$s.</string>
-    <!-- Explanation under the swipe sensitivity section. -->
-    <string name="settings_solving_swipe_footer">How long and how straight a swipe has to be to change the clue or the direction. A quick flick can count even when it\'s short.</string>
     <!-- Section title for how the grid marks cursors and words. -->
     <string name="settings_solving_board_title">Board</string>
     <!-- Switch. A cross-reference is a clue that names another clue, such as See 5-Down. -->
@@ -163,10 +141,6 @@
     <string name="settings_solving_board_make_room_clue">See 5-Down</string>
     <!-- Switch. When on, cursors and the current word are drawn as outlines instead of tints. -->
     <string name="settings_solving_board_outline_title">Outline cursors and words</string>
-    <!-- Explanation under the outline switch when it is on. -->
-    <string name="settings_solving_board_outline_on">Your square and word are outlined in your colour, and friends\' cursors in theirs.</string>
-    <!-- Explanation under the outline switch when it is off. -->
-    <string name="settings_solving_board_outline_off">Your square and word are tinted in your colour.</string>
     <!-- Switch on the Settings screen. Live Updates is the Android feature's own name, as Android's settings show it in this language. When on, a room you leave keeps showing in the notifications and on the lock screen, and before Android 16 as an ordinary notification. -->
     <string name="settings_live_update_title">Live Updates</string>
     <!-- Explanation under the Live Updates switch. The solve is the crossword the person is solving with their room. -->
@@ -213,16 +187,8 @@
     <string name="settings_appearance_hide_hidden_confirm">Hide</string>
     <!-- Button that closes the question and keeps Straw and Umber listed. -->
     <string name="settings_appearance_hide_hidden_cancel">Cancel</string>
-    <!-- Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies. -->
-    <string name="settings_appearance_colors_footer">Saved on this device only. System follows your device\'s light or dark setting.</string>
     <!-- Switch. The sound is a short piano piece. Turning the switch on plays it once. -->
     <string name="settings_sound_finish_title">Play a sound when you finish a puzzle</string>
-    <!-- Explanation under the switch when it is on. TV means a television or other big screen that shows the room. -->
-    <string name="settings_sound_finish_on">Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.</string>
-    <!-- Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed. -->
-    <string name="settings_sound_finish_off">Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.</string>
-    <!-- Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android. -->
-    <string name="settings_sound_device_footer">Saved on this device only. You won\'t hear anything while the device is on silent.</string>
     <!-- Title of the Account page and of its row and section in Settings. -->
     <string name="settings_account_title">Account</string>
     <!-- Line naming how the person signed in. Discord, Apple and Hisbaan are brand names; email is the generic sign-in by email code. -->

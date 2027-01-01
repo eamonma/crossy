@@ -12,11 +12,11 @@
 //    hand.
 // 4. Board: the picture of the board making room (MakeRoomPictureView), then Make room for
 //    cross-references and Outline cursors and words. When iOS Increase Contrast holds the board
-//    outlined, the switch reads on, is disabled, and its explanation says why. The page's
+//    outlined, the switch reads on, is disabled, and a line says why. The page's
 //    scope footer closes this last section.
 //
-// A switch is its title over the explanation that follows its value; a choice is its
-// title over the segments, with the selected option's explanation beneath.
+// A switch is its title, with a line under it only where the title is not enough; a choice is its
+// title over the segments.
 //
 // Motion: still until touched. At rest each demo is the finished diagram. Changing a
 // setting whose registry entry names a demo plays that demo once, about 640 ms a step,
@@ -80,9 +80,7 @@ struct SettingsSolvingPage: View {
                     Text(verbatim: Self.text(group.title))
                         .foregroundStyle(g.explanation)
                 } footer: {
-                    if let footer = group.footer {
-                        SettingsFooter(text: Self.text(footer), g: g)
-                    } else if group.id == groups.last?.id {
+                    if group.id == groups.last?.id {
                         SettingsFooter(text: Copy.settings.solving.footer, g: g)
                     }
                 }
@@ -117,18 +115,17 @@ struct SettingsSolvingPage: View {
                 if let demo = entry.replays { play(demo) }
             })
         let on = isOn.wrappedValue
-        let explanation =
-            entry.heldBySystem
-            ? hold.explanation(on: boardMarks == .outlined)
-            : Self.text((on ? entry.copy["on"] : entry.copy["off"]) ?? "")
+        let line = held ? hold.reason : (on ? entry.copy["on"] : entry.copy["off"]).map(Self.text)
         return Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: Self.text(entry.copy["title"] ?? ""))
                     .foregroundStyle(g.ink)
-                Text(verbatim: explanation)
-                    .font(.footnote)
-                    .foregroundStyle(g.explanation)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let line {
+                    Text(verbatim: line)
+                        .font(.footnote)
+                        .foregroundStyle(g.explanation)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .toggleStyle(.ink)
@@ -149,7 +146,6 @@ struct SettingsSolvingPage: View {
                 if let demo = entry.replays { play(demo) }
             })
         let title = Self.text(entry.copy["title"] ?? "")
-        let explanation = options.first { $0.value == selection.wrappedValue }?.explanation
         return VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: title)
                 .foregroundStyle(g.ink)
@@ -169,13 +165,6 @@ struct SettingsSolvingPage: View {
                 selection: selection, reservesMarks: marksFromPad, g: g
             )
             .padding(.top, 8)
-            if let explanation {
-                Text(verbatim: Self.text(explanation))
-                    .font(.footnote)
-                    .foregroundStyle(g.explanation)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
-            }
         }
     }
 

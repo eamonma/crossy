@@ -43,13 +43,12 @@ final class SolvingSettingsRegistryTests: XCTestCase {
         return all.filter { ($0["platforms"] as? [String] ?? []).contains("ios") }
     }
 
-    func test_groups_matchTheManifest_inOrder_withTitlesDemosAndFooters() throws {
+    func test_groups_matchTheManifest_inOrder_withTitlesAndDemos() throws {
         let groups = try onIOS(manifest()["groups"])
         XCTAssertEqual(SolvingSettingsRegistry.groups.map(\.id), groups.map { $0["id"] as? String })
         for (entry, m) in zip(SolvingSettingsRegistry.groups, groups) {
             XCTAssertEqual(entry.title, m["title"] as? String, entry.id)
             XCTAssertEqual(entry.demo?.rawValue, m["demo"] as? String, entry.id)
-            XCTAssertEqual(entry.footer, m["footer"] as? String, entry.id)
         }
     }
 
@@ -83,7 +82,6 @@ final class SolvingSettingsRegistryTests: XCTestCase {
                 let want = try XCTUnwrap(m["options"] as? [[String: String]], id)
                 XCTAssertEqual(options.map(\.value), want.map { $0["value"] }, id)
                 XCTAssertEqual(options.map(\.label), want.map { $0["label"] }, id)
-                XCTAssertEqual(options.map(\.explanation), want.map { $0["explanation"] }, id)
             }
         }
     }
@@ -139,11 +137,11 @@ final class SolvingSettingsRegistryTests: XCTestCase {
     }
 
     func test_everyCopyKey_resolvesInTheSettingsTable() {
-        var keys = SolvingSettingsRegistry.groups.flatMap { [$0.title] + ($0.footer.map { [$0] } ?? []) }
+        var keys = SolvingSettingsRegistry.groups.map(\.title)
         for entry in SolvingSettingsRegistry.all {
             keys += entry.copy.values
             if case .choice(let options) = entry.kind {
-                keys += options.flatMap { [$0.label] + ($0.explanation.map { [$0] } ?? []) }
+                keys += options.map(\.label)
             }
         }
         for key in keys {
