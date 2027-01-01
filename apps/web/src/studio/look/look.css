@@ -1,0 +1,1096 @@
+/* The Look step: looks and what is on the board at the left, the strip along the foot, what is picked at the right.
+   On a phone they are one under another, with the grid and its boards always in sight. Class names start with sl-.
+   Tokens only, but for what shows a color that a maker chose. */
+.sl-step {
+  display: grid;
+  grid-template:
+    "left center right" minmax(0, 1fr)
+    "foot foot foot" auto / 19rem minmax(0, 1fr) 17rem;
+  height: 100%;
+  /* What is between two boards: the petals' color, as far from the page by day as by night. */
+  --sl-between: #f3c9b6;
+  --sl-bar: #e0906c;
+}
+[data-theme="dark"] .sl-step {
+  --sl-between: #6b3a2b;
+  --sl-bar: #b8664a;
+}
+/* The two sides are one thing on a phone. */
+.sl-sides {
+  display: contents;
+}
+.sl-left,
+.sl-right {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-panel);
+}
+.sl-left {
+  grid-area: left;
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-5);
+  padding: var(--spacing-4);
+  border-right: 1px solid var(--color-border);
+}
+.sl-right {
+  grid-area: right;
+  border-left: 1px solid var(--color-border);
+}
+.sl-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+
+/* ---- The grid ---- */
+.sl-center {
+  position: relative;
+  grid-area: center;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--spacing-4) var(--spacing-4) 0;
+}
+.sl-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.sl-stage[data-mode="paint"] {
+  cursor: crosshair;
+  touch-action: none;
+}
+.sl-grid.sl-grid {
+  position: absolute;
+  outline: none;
+}
+.sl-letters,
+.sl-letters > .board {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sl-letters {
+  position: relative;
+  pointer-events: none;
+}
+/* The square's own color holds under every letter (art/drawn/hold.ts), so none needs a rim of it. */
+.sl-letters [data-over-art] :is(.cell-letter, text.cell-mark) {
+  stroke: none;
+}
+.sl-grid:focus-visible .board-frame {
+  stroke: var(--color-focus-ring);
+}
+.sl-cursor {
+  position: absolute;
+  visibility: hidden;
+  box-shadow:
+    inset 0 0 0 2px var(--color-focus-ring),
+    inset 0 0 0 3px var(--color-panel);
+  pointer-events: none;
+}
+.sl-grid:focus-visible > .sl-cursor {
+  visibility: visible;
+}
+/* What the letters spell, under the board. */
+.sl-line {
+  flex: none;
+  height: 2.5rem;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.14em;
+  line-height: 2.5rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- The outline of what is picked ---- */
+.sl-handles {
+  position: absolute;
+  pointer-events: none;
+}
+.sl-outline,
+.sl-corner {
+  position: absolute;
+  padding: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+.sl-outline {
+  inset: 0;
+  border: 2px solid var(--color-solid);
+  background: none;
+  cursor: move;
+  outline: none;
+}
+.sl-outline:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+.sl-corner {
+  width: 32px;
+  height: 32px;
+  translate: -50% -50%;
+}
+.sl-corner::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 2px solid var(--color-solid);
+  border-radius: 50%;
+  background: var(--color-panel);
+}
+.sl-corner[data-corner="nw"] {
+  inset: 0 auto auto 0;
+  cursor: nwse-resize;
+}
+.sl-corner[data-corner="ne"] {
+  inset: 0 auto auto 100%;
+  cursor: nesw-resize;
+}
+.sl-corner[data-corner="se"] {
+  inset: 100% auto auto 100%;
+  cursor: nwse-resize;
+}
+.sl-corner[data-corner="sw"] {
+  inset: 100% auto auto 0;
+  cursor: nesw-resize;
+}
+.sl-caught {
+  position: absolute;
+  background: var(--color-focus-ring);
+}
+.sl-caught[data-way="down"] {
+  inset: -100vh auto -100vh auto;
+  width: 1px;
+}
+.sl-caught[data-way="across"] {
+  inset: auto -100vw auto -100vw;
+  height: 1px;
+}
+
+/* ---- The looks ---- */
+.sl-still {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sl-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-3) var(--spacing-2);
+}
+.sl-card {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: 1.25rem;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+}
+.sl-card-board {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: var(--radius-3);
+  background: var(--color-background);
+  box-shadow: 0 0 0 1px var(--color-border);
+  transition:
+    box-shadow var(--duration-fast) var(--ease-standard),
+    scale 160ms var(--ease-out);
+}
+.sl-card:active .sl-card-board {
+  scale: 0.97;
+}
+.sl-card > span:last-child {
+  margin-inline: -4px;
+  white-space: nowrap;
+}
+.sl-card[aria-checked="true"] {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+.sl-card[aria-checked="true"] .sl-card-board {
+  box-shadow:
+    0 0 0 2px var(--color-panel),
+    0 0 0 4px var(--color-solid);
+}
+.sl-card:focus-visible .sl-card-board {
+  box-shadow:
+    0 0 0 2px var(--color-panel),
+    0 0 0 5px var(--color-focus-ring);
+}
+@media (hover: hover) {
+  .sl-card:hover {
+    color: var(--color-text);
+  }
+}
+.sl-worn {
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-3);
+}
+.sl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+}
+.sl-chips button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+.sl-chips button::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.sl-chips button:is([aria-checked="true"], [aria-pressed="true"]) {
+  background: var(--color-fill-quiet);
+  box-shadow: inset 0 0 0 1.5px var(--color-text);
+  color: var(--color-text);
+}
+.sl-chips b {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+:is(.sl-chips, .sl-paints, .sl-ends) button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- What is on a board ---- */
+.sl-things h2,
+.sl-panel h2 {
+  margin: 0;
+  font-size: var(--text-ui);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.5rem;
+}
+.sl-panel h2 {
+  font-size: var(--text-body);
+}
+.sl-things > ul {
+  margin: var(--spacing-1) calc(-1 * var(--spacing-2)) var(--spacing-3);
+  padding: 0;
+  list-style: none;
+}
+.sl-things li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding-right: var(--spacing-1);
+  border-radius: var(--radius-4);
+}
+.sl-things li[data-picked] {
+  background: var(--color-fill-quiet);
+  box-shadow: inset 0 0 0 1.5px var(--color-solid);
+}
+.sl-things li[data-lifted] {
+  z-index: 1;
+  background: var(--color-panel);
+  box-shadow: var(--shadow-lg);
+}
+.sl-things li[data-off] .sl-thing > * {
+  opacity: 0.55;
+}
+.sl-thing {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-4);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-ui);
+  line-height: 1.125rem;
+  text-align: left;
+  outline: none;
+}
+button.sl-thing {
+  cursor: pointer;
+}
+.sl-thing:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
+}
+.sl-thing > span:last-child,
+.sl-thing i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sl-thing i {
+  display: block;
+  color: var(--color-text-accent);
+  font-size: var(--text-caption);
+  font-style: normal;
+}
+.sl-thumb {
+  flex: none;
+  overflow: hidden;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-2);
+  background: var(--color-background);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+.sl-thumb-letters {
+  display: grid;
+  place-items: center;
+  font-size: var(--text-lead);
+}
+.sl-thumb-letters[data-lit] {
+  background: var(--cell-current);
+}
+.sl-adds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-2);
+}
+.sl-adds > button {
+  justify-content: flex-start;
+  padding: 0 10px;
+}
+
+/* ---- What can be changed about it ---- */
+.sl-panel > header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 52px;
+  padding: var(--spacing-2) var(--spacing-3) 0 var(--spacing-4);
+}
+.sl-panel > header > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.sl-panel > header > input {
+  margin-left: calc(-1 * var(--spacing-2));
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+}
+.sl-panel > header > input:not(:focus)::placeholder {
+  color: var(--color-text);
+}
+.sl-panel > header > input:hover {
+  border-color: var(--color-border);
+}
+.sl-panel > header > span {
+  display: flex;
+  flex: none;
+}
+.sl-panel > div {
+  display: grid;
+  gap: var(--spacing-5);
+  padding: var(--spacing-2) var(--spacing-4) var(--spacing-5);
+}
+.sl-panel > div > button[data-variant="quietLink"] {
+  justify-self: start;
+}
+.sl-close {
+  display: none;
+}
+.sl-field {
+  display: grid;
+  gap: var(--spacing-2);
+  font-size: var(--text-ui);
+}
+.sl-field > label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  line-height: 1.25rem;
+}
+.sl-field i {
+  color: var(--color-text);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.sl-field em {
+  color: var(--color-text-muted);
+  font-style: normal;
+}
+.sl-field em:empty {
+  display: none;
+}
+.sl-field [aria-invalid="true"] + em {
+  color: var(--color-danger-text);
+}
+.sl-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-ui);
+}
+.sl-ends {
+  display: flex;
+  justify-content: space-between;
+}
+.sl-ends button {
+  position: relative;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.sl-ends button::after {
+  content: "";
+  position: absolute;
+  inset: -8px -8px 0;
+}
+.sl-ends button[aria-pressed="true"] {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+.sl-range {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+.sl-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--color-text) var(--at),
+    var(--color-sand-6) var(--at)
+  );
+}
+.sl-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--color-text) var(--at),
+    var(--color-sand-6) var(--at)
+  );
+}
+.sl-range::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: white;
+  box-shadow: var(--shadow-sm);
+  appearance: none;
+}
+.sl-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: white;
+  box-shadow: var(--shadow-sm);
+}
+.sl-range:focus-visible {
+  border-radius: var(--radius-3);
+  outline: 2px solid var(--color-focus-ring);
+}
+.sl-paints {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+.sl-paints > * {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-3);
+  cursor: pointer;
+}
+.sl-paints > :is([aria-checked="true"], [data-on]) {
+  box-shadow:
+    0 0 0 2px var(--color-panel),
+    0 0 0 4px var(--color-text);
+}
+.sl-any {
+  background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+}
+.sl-any:focus-within {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.sl-any input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.sl-eraser {
+  background: linear-gradient(
+    135deg,
+    white calc(50% - 1px),
+    var(--color-danger-text) calc(50% - 1px) calc(50% + 1px),
+    white calc(50% + 1px)
+  );
+}
+.sl-differs {
+  display: grid;
+  gap: var(--spacing-3);
+  padding-top: var(--spacing-4);
+  border-top: 1px solid var(--color-border);
+}
+.sl-differs h3 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+  font-weight: var(--font-weight-regular);
+}
+.sl-differs ul {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sl-differs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--spacing-3);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+.sl-differs li > span {
+  flex: 1 0 100%;
+}
+.sl-differs li > button {
+  font-size: var(--text-ui);
+}
+
+/* One line for each change: its name, and when in the time it is. */
+.sl-each {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sl-each li > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px var(--spacing-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 0 7px;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  text-align: left;
+  cursor: pointer;
+}
+.sl-each li > button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.sl-each li > button > span {
+  overflow-wrap: anywhere;
+}
+.sl-each li > button > svg {
+  color: var(--color-text-muted);
+  transition: rotate var(--duration-fast) var(--ease-standard);
+}
+.sl-each li[data-open] > button > svg {
+  rotate: 180deg;
+}
+.sl-each li > button > i {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-fill-quiet);
+}
+.sl-each li > button b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 4px;
+  border-radius: 3px;
+  background: var(--sl-bar);
+}
+.sl-each li > div {
+  display: grid;
+  gap: var(--spacing-2);
+  padding-bottom: var(--spacing-3);
+}
+.sl-each p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+.sl-span {
+  position: relative;
+  height: 28px;
+  margin: 0 6px;
+  border-radius: var(--radius-3);
+  background: var(--color-fill-quiet);
+}
+.sl-span > * {
+  position: absolute;
+  outline: none;
+  touch-action: none;
+}
+.sl-span > div {
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-3);
+  background: var(--sl-between);
+  cursor: grab;
+}
+.sl-span > span {
+  top: -6px;
+  bottom: -6px;
+  width: 24px;
+  margin-left: -12px;
+  cursor: ew-resize;
+}
+.sl-span > span::after {
+  content: "";
+  position: absolute;
+  inset: 12px 10px;
+  border-radius: 2px;
+  background: var(--color-text);
+  opacity: 0.6;
+}
+.sl-span > :focus-visible {
+  border-radius: var(--radius-3);
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+
+/* ---- The strip of boards ---- */
+.sl-foot {
+  display: grid;
+  grid-area: foot;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-panel);
+}
+.sl-foot > button:first-child {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.sl-strip {
+  overflow: auto hidden;
+  margin: -6px;
+  padding: 6px;
+  scrollbar-width: none;
+}
+.sl-strip > div {
+  position: relative;
+  height: calc(var(--thumb) + 22px);
+}
+.sl-board,
+.sl-gap {
+  position: absolute;
+  top: 0;
+  transition:
+    left 260ms var(--ease-out),
+    width 260ms var(--ease-out);
+}
+.sl-strip[data-moving] :is(.sl-board, .sl-gap) {
+  transition: none;
+}
+.sl-board {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: var(--thumb);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: 1rem;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  touch-action: pan-x;
+}
+.sl-board > span:first-child {
+  display: block;
+  overflow: hidden;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: var(--radius-3);
+  background: var(--color-background);
+  box-shadow: 0 0 0 1px var(--color-border);
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+.sl-board[aria-pressed="true"] {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+.sl-board[aria-pressed="true"] > span:first-child {
+  box-shadow:
+    0 0 0 2px var(--color-panel),
+    0 0 0 4px var(--color-solid);
+}
+.sl-board:focus-visible > span:first-child {
+  box-shadow:
+    0 0 0 2px var(--color-panel),
+    0 0 0 5px var(--color-focus-ring);
+}
+.sl-board[data-lifted] {
+  z-index: 3;
+  transition: none;
+}
+.sl-board[data-lifted] > span:first-child {
+  box-shadow: var(--shadow-lg);
+}
+.sl-board > i {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 5px;
+  border-radius: var(--radius-2);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--text-caption);
+  font-style: normal;
+}
+.sl-gap {
+  height: var(--thumb);
+}
+.sl-gap > button:first-child {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  height: 44px;
+  margin-top: calc((var(--thumb) - 44px) / 2);
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sl-between);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-ui);
+  line-height: 1.0625rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+}
+.sl-gap > button:first-child i {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.sl-gap[data-none] > button:first-child {
+  background: var(--color-fill-quiet);
+  color: var(--color-text-muted);
+}
+.sl-gap[data-on] > button:first-child {
+  box-shadow: inset 0 0 0 2px var(--color-text);
+}
+.sl-gap > button:first-child:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+.sl-gap-edge {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: -8px;
+  bottom: 8px;
+  width: 20px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.sl-gap-edge::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 9px);
+  left: 6px;
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--color-text);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+.sl-gap-edge:hover::after,
+.sl-gap[data-on] .sl-gap-edge::after {
+  opacity: 0.7;
+}
+.sl-gap-add {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--thumb) / 2 + 12px);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-text);
+  color: var(--color-background);
+  cursor: pointer;
+  translate: -50% 0;
+}
+/* Clear of the words, where they reach the middle. */
+.sl-gap[data-narrow] .sl-gap-add {
+  left: calc(100% - 24px);
+}
+.sl-gap-add::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+.sl-gap-add:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.sl-head {
+  position: absolute;
+  z-index: 2;
+  top: -3px;
+  left: -1px;
+  width: 2px;
+  height: calc(var(--thumb) + 6px);
+  border-radius: 1px;
+  background: var(--color-text);
+  box-shadow: 0 0 0 1px var(--color-panel);
+  pointer-events: none;
+}
+
+/* ---- What a room shows ---- */
+.sl-preview {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--color-background);
+  outline: none;
+}
+.sl-preview > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-3) var(--spacing-4);
+}
+.sl-preview-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+/* As large as the page allows with what stands over the grid. */
+.sl-preview-board {
+  width: min(100cqw - 2 * var(--spacing-4), 96cqh * var(--aspect));
+  padding-bottom: var(--spacing-2);
+}
+.sl-preview-board > div {
+  position: relative;
+}
+.sl-preview-board::before {
+  content: "";
+  display: block;
+  padding-top: var(--over);
+}
+.sl-preview-board > div > .board {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sl-preview > footer {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  padding: var(--spacing-3) var(--spacing-4)
+    max(var(--spacing-3), env(safe-area-inset-bottom));
+}
+
+/* ---- A phone: the grid and its boards stay, and the rest goes under them ---- */
+.sl-step[data-stacked] {
+  display: flex;
+  flex-direction: column;
+}
+.sl-step[data-stacked] > .sl-center {
+  flex: none;
+  height: min(44dvh, 104vw);
+  padding: var(--spacing-2) var(--spacing-2) 0;
+}
+.sl-step[data-stacked] .sl-line {
+  height: 1.75rem;
+  line-height: 1.75rem;
+}
+/* No line, and the grid has its room. */
+.sl-step[data-stacked] .sl-line:empty {
+  height: var(--spacing-2);
+}
+.sl-step[data-stacked] .st-phone-tabs {
+  position: relative;
+  flex: none;
+  height: 48px;
+}
+.sl-step[data-stacked] .sl-foot {
+  gap: var(--spacing-3);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-top: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.sl-step[data-stacked] .sl-foot > button:last-child {
+  width: 44px;
+  padding: 0;
+}
+.sl-step[data-stacked] .sl-foot > button:last-child > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sl-step[data-stacked] .sl-gap > button:first-child {
+  font-size: var(--text-caption);
+}
+.sl-step[data-stacked] .sl-sides {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-panel);
+}
+.sl-step[data-stacked] :is(.sl-left, .sl-right) {
+  overflow: visible;
+  border: 0;
+}
+.sl-step[data-stacked] .sl-card {
+  font-size: var(--text-ui);
+}
+/* Three of them on a phone, and more in a wider window. */
+.sl-step[data-stacked] .sl-cards {
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+}
+/* What is picked is worked on right under the boards, and closed to go back to all of them. */
+.sl-step[data-stacked]:is([data-picked], [data-between]) .sl-left {
+  display: none;
+}
+.sl-step[data-stacked][data-picked] .sl-close {
+  position: absolute;
+  top: 15px;
+  right: 10px;
+  display: inline-flex;
+}
+.sl-step[data-stacked][data-picked] .sl-panel > header {
+  padding-right: 48px;
+}
+/* A field of 16px is not zoomed into by a phone. */
+.sl-step[data-stacked] input:not([type="range"]) {
+  font-size: 16px;
+}
+/* A phone's system keyboard is up: the field has what it leaves, under a strip of the grid. */
+.st-editor[data-typing] .sl-step[data-stacked] {
+  & > .sl-center {
+    height: 45%;
+  }
+  & > :is(.sl-foot, .st-phone-tabs) {
+    display: none;
+  }
+}
+/* On its side: the grid at the left, and the rest beside. */
+@media (max-height: 500px) and (pointer: coarse) {
+  .sl-step[data-stacked] {
+    display: grid;
+    grid-template:
+      "center tabs" 48px
+      "center foot" auto
+      "center sides" minmax(0, 1fr) / 46% minmax(0, 1fr);
+  }
+  .sl-step[data-stacked] > .sl-center {
+    height: auto;
+  }
+  .sl-step[data-stacked] .sl-sides {
+    grid-area: sides;
+  }
+  .sl-step[data-stacked] .st-phone-tabs {
+    grid-area: tabs;
+  }
+}
+@media (max-width: 64rem) {
+  .sl-step:not([data-stacked]) {
+    grid-template-columns: 15.5rem minmax(0, 1fr) 15rem;
+  }
+  .sl-adds {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl-card-board,
+  .sl-board,
+  .sl-gap {
+    transition: none;
+  }
+}
