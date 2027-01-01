@@ -153,6 +153,8 @@ dependencies {
     implementation(project(":ui"))
     // The crews lab makes a puzzle up out of a pattern.
     debugImplementation(project(":slop"))
+    // The hands bench writes letters by nobody's hand.
+    debugImplementation(project(":hand"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
