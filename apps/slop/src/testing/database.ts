@@ -29,6 +29,15 @@ export interface Job {
   readonly work: Record<string, unknown> | null;
 }
 
+export interface Ending {
+  readonly ask_id: string;
+  readonly leased_until: Date | null;
+  readonly tries_by_step: Record<string, number>;
+  readonly finished_at: Date | null;
+  readonly show: { readonly events: readonly { turn: number }[] } | null;
+  readonly work: Record<string, unknown> | null;
+}
+
 /** What the API has a grant on, but for the finished puzzle, as one text to look for a secret in. */
 export const readable = (job: Job): string =>
   JSON.stringify({ ...job, work: undefined, document: undefined });
@@ -41,6 +50,12 @@ export interface Database {
   rows<T extends QueryResultRow>(sql: string, values?: unknown[]): Promise<T[]>;
   /** Somebody new asks, `ago` milliseconds ago. */
   ask(more?: Partial<Asked> & { readonly ago?: number }): Promise<string>;
+  /** What the API does with a puzzle that is done, `ago` milliseconds ago. Its id in the asker's library. */
+  land(
+    askId: string,
+    more?: { readonly stages?: boolean; readonly ago?: number },
+  ): Promise<string>;
+  ending(puzzleId: string): Promise<Ending | undefined>;
   end(askId: string, how?: "stopped" | "failed", ago?: number): Promise<void>;
   /** What deleting an account does here. */
   erase(askId: string): Promise<void>;
@@ -101,6 +116,24 @@ export async function startDatabase(): Promise<Database> {
       );
       return row!.ask_id;
     },
+    async land(askId, { stages = true, ago = 0 } = {}) {
+      const [puzzle] = await rows<{ puzzle_id: string }>(
+        "insert into puzzles (data, made_by) values ('{}', 'slop') returning puzzle_id",
+      );
+      await rows(
+        `update slop_asks set ended_how = 'landed', puzzle_id = $2, stages_ending = $3,
+                ended_at = clock_timestamp() - $4 * interval '1 millisecond' where ask_id = $1`,
+        [askId, puzzle!.puzzle_id, stages, ago],
+      );
+      return puzzle!.puzzle_id;
+    },
+    async ending(puzzleId) {
+      const [ending] = await rows<Ending & QueryResultRow>(
+        "select * from slop_endings where puzzle_id = $1",
+        [puzzleId],
+      );
+      return ending;
+    },
     async end(askId, how = "stopped", ago = 0) {
       await rows(
         `update slop_asks set ended_how = $2, ended_at = now() - $3 * interval '1 millisecond'
@@ -132,10 +165,15 @@ export async function startDatabase(): Promise<Database> {
         "update slop_jobs set leased_until = leased_until - $2 * interval '1 millisecond' where ask_id = $1",
         [askId, ms],
       );
+      await rows(
+        "update slop_endings set leased_until = leased_until - $2 * interval '1 millisecond' where ask_id = $1",
+        [askId, ms],
+      );
     },
     async clear() {
       await rows("delete from slop_rooms");
       await rows("delete from slop_calls");
+      await rows("delete from slop_endings");
       await rows("delete from slop_maker");
     },
     async stop() {

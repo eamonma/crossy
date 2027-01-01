@@ -1,8 +1,9 @@
 // Where the maker is put together and started. The one place that reads the environment.
 import { Pool } from "pg";
 import { SLOP_LIMITS } from "@crossy/protocol";
-import { openBuilder, readWordStore } from "@crossy/slop/node";
+import { openBuilder, readWordStore, stills } from "@crossy/slop/node";
 import { NotSet, readConfig } from "./config";
+import { openEndings } from "./endings";
 import { startHealth } from "./health";
 import { fault, note } from "./log";
 import { startMaker } from "./maker";
@@ -50,11 +51,13 @@ async function main(): Promise<void> {
   );
   // Told to stop while the words were being read.
   if (isEnding) return;
-  maker = startMaker(openTables(pool), {
+  const { puzzleUsd, endingUsd } = SLOP_LIMITS;
+  maker = startMaker(openTables(pool), openEndings(pool), {
     model: openModel(config),
     grids,
     words,
-    settings: { models: config.models, puzzleUsd: SLOP_LIMITS.puzzleUsd },
+    stills,
+    settings: { models: config.models, puzzleUsd, endingUsd },
   });
   note("started", { port: config.port });
 }

@@ -1,0 +1,31 @@
+[
+  {
+    "name": "what is heard, in order, and the chord when the show is over",
+    "given": {
+      "props": [],
+      "events": [
+        { "at": 1, "for": 0, "sound": "bell", "note": 84 },
+        {
+          "at": 1.5,
+          "for": 0.5,
+          "who": ["letters"],
+          "turn": 4,
+          "sound": "whoosh"
+        },
+        { "at": 2, "for": 1, "dark": 1 }
+      ],
+      "home": 3,
+      "still": 3
+    },
+    "then": [
+      { "at": 1000, "sound": "bell", "note": 84 },
+      { "at": 1500, "sound": "whoosh", "note": null },
+      { "at": 3900, "sound": "home", "note": null }
+    ]
+  },
+  {
+    "name": "a show with no sound of its own ends on the chord",
+    "given": { "props": [], "events": [], "home": 2, "still": 2 },
+    "then": [{ "at": 2900, "sound": "home" }]
+  }
+]

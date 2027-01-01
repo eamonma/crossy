@@ -8,7 +8,7 @@
 import { createServer } from "node:http";
 import { setTimeout as pause } from "node:timers/promises";
 import { openBrain, taskOf } from "../src/testing/brain";
-import { startMessagesServer } from "../src/testing/messagesServer";
+import { askedIn, startMessagesServer } from "../src/testing/messagesServer";
 
 const brain = openBrain();
 const pauseMs = Number(process.env["PAUSE_MS"] ?? "0");
@@ -25,7 +25,7 @@ if (process.env["HOLD_PORT"] !== undefined)
 
 const server = await startMessagesServer(
   async ({ system, messages }) => {
-    const said = { system: system[0]!.text, user: messages[0]!.content };
+    const said = { system: system[0]!.text, user: askedIn({ messages }) };
     await pause(pauseMs);
     if (taskOf(said) === held) await gone;
     return { text: JSON.stringify(brain(said)) };

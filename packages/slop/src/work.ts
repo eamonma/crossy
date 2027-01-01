@@ -130,13 +130,17 @@ export interface SentBack {
   readonly why: readonly string[];
 }
 
+/** How an ending is made, once the puzzle is done (design/slop/ARCHITECTURE.md section 2a). */
+export const ENDING_STEPS = ["ideas", "stage", "again"] as const;
+export type EndingStep = (typeof ENDING_STEPS)[number];
+
 /** What one model call is for. */
 export type Task =
-  "words" | "pick" | "write" | "fix" | "verify" | "cold" | "half";
+  "words" | "pick" | "write" | "fix" | "verify" | "cold" | "half" | EndingStep;
 
 /** One model call, with no text in it. */
 export interface CallRecord {
-  readonly step: Step;
+  readonly step: Step | EndingStep;
   readonly task: Task;
   readonly model: "main" | "small";
   readonly tokensIn: number;

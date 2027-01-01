@@ -10,14 +10,17 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "make": "tsx scripts/make.ts"
+    "make": "tsx scripts/make.ts",
+    "stage": "tsx scripts/stage.ts"
   },
   "dependencies": {
     "@crossy/clues": "workspace:*",
     "@crossy/definitions": "workspace:*",
     "@crossy/fill": "workspace:*",
     "@crossy/protocol": "workspace:*",
+    "@crossy/stage": "workspace:*",
     "@crossy/studio": "workspace:*",
+    "@resvg/resvg-js": "^2.6.2",
     "tsx": "^4.19.0"
   },
   "devDependencies": {

@@ -65,6 +65,7 @@ renders as one column (below).
 | Make room for cross-refs | This device / browser      | `board.makeRoom` / `crossy:nav:make-room`, default on               |
 | Outline cursors, words   | This device (touch only)   | UserDefaults / SharedPreferences `board.outlinedMarks`, default off |
 | Theme (web)              | This browser               | localStorage, now tri-state                                         |
+| Sound of a finish (web)  | This browser               | localStorage `crossy:finish-sound`, default off                     |
 | Live Activity (iOS)      | This device                | UserDefaults `liveActivity.enabled`, default on                     |
 | Live Updates (Android)   | This device                | `crossy.liveRoom.settings`, `wanted`, default on                    |
 
@@ -359,7 +360,7 @@ A pushed page titled "Account".
 ## Web: one column
 
 `/settings` renders the whole tree as one scrolling column (max width about 38rem) with a
-plain section index beside it on wide screens: Profile, Plan, Reactions, Solving, Appearance,
+plain section index beside it on wide screens: Profile, Plan, Reactions, Solving, Appearance, Sound,
 Keyboard, Account, then Privacy · Terms. Each section is a heading plus rows in the page grammar
 (label and explanation left, control right, the dashed rule between rows).
 
@@ -386,6 +387,9 @@ above the column and scrolls away with it.
   rule, same still-until-touched motion and `prefers-reduced-motion` behavior), then Board. No Touch
   section.
 - Appearance: System / Light / Dark segmented control.
+- Sound: one switch, Play a sound when a puzzle is finished, off until somebody turns it on
+  (`design/post-game/ENDGAME.md` section 5.11). Turning it on plays the piece once, softly: people hear what
+  they turned on, and a browser wants a press before it lets a page sound.
 - Account: Sign out and Delete account rows, as above.
 - Signed out: Solving and Appearance still render (both local); the rest is replaced by
   "You're signed out."

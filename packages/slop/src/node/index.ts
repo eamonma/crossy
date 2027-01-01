@@ -2,3 +2,4 @@
 // grids on. A service takes these beside the steps.
 export { openBuilder, type Builder } from "./builder";
 export { readWordStore, type WordStore } from "./wordStore";
+export { pngOf, stills } from "./stills";

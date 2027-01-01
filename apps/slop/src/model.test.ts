@@ -93,6 +93,39 @@ describe("a call to the model", () => {
     expect(closed).toHaveLength(objects.length);
   });
 
+  it("sends a picture before what is asked of it, and gives a show the longest answer there is", async () => {
+    const { model, server } = await against({ text: "{}" });
+    const call: ModelCall = {
+      ...{ ...CALL, task: "again", effort: "medium" },
+      pictures: [{ png: "c3RpbGxz" }],
+    };
+    await model.ask(call, NEVER);
+    expect(server.sent[0]!.messages).toEqual([
+      {
+        role: "user",
+        content: [
+          {
+            type: "image",
+            source: {
+              type: "base64",
+              media_type: "image/png",
+              data: "c3RpbGxz",
+            },
+          },
+          { type: "text", text: "PIGEON" },
+        ],
+      },
+    ]);
+    expect(server.sent[0]!.max_tokens).toBe(24_000);
+    // A picture is counted as the most one can be, and not by its bytes.
+    const plain = { ...CALL, task: "again" } as const;
+    expect(model.most(call) - model.most(plain)).toBeCloseTo(
+      (5_000 * 5) / 1e6,
+      10,
+    );
+    expect(model.most(plain)).toBeGreaterThan((24_000 * 20) / 1e6);
+  });
+
   it("is priced by what was read, cached and written, at the prices set for that model", async () => {
     const usage = {
       input_tokens: 1000,

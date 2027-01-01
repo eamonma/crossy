@@ -1,9 +1,13 @@
 // The party TV's sound, mounted: reads the room (moments.ts), plays Gilt (player.ts) and keeps the
 // browser's rules. Sound starts only from a gesture: the first key or click anywhere on the screen
-// opens the audio, and before it nothing plays and nothing says so. A hidden tab is silent. It
-// consumes no key: the screen's row of controls (tv/Footlights.tsx) reads them.
+// opens the audio, and before it nothing plays and nothing says so. The same gesture brings the files of the
+// finish's piece, all of them and whatever the puzzle, so nothing of how near it is can be told from them. A
+// hidden tab is silent. It consumes no key: the screen's row of controls (tv/Footlights.tsx) reads them.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useEndingShow } from "../../art/ending/EndingProvider";
 import type { Puzzle } from "../../domain/types";
+import { bringPiece } from "../../finishSound/piece";
+import type { PieceFiles } from "../../finishSound/piece";
 import type { GameStore } from "../../store/gameStore";
 import type { TvPhase } from "../tv/phase";
 import { loadSounds } from "./build";
@@ -15,6 +19,17 @@ import { readSoundPref, writeSoundPref } from "./soundPref";
 interface Audio {
   ctx: AudioContext;
   player: Player | null;
+  /** The finish's files, on their way or here. Null where they did not come: the next gesture asks again. */
+  piece: Promise<PieceFiles> | null;
+}
+
+function bringFinish(a: Audio): void {
+  if (a.piece !== null) return;
+  a.piece = bringPiece(a.ctx);
+  a.piece.then(
+    (piece) => a.player?.bring(piece),
+    () => (a.piece = null),
+  );
 }
 
 /** Smoke-test hook, as LiveApp's `__crossy`: the end-to-end check listens to the player here. */
@@ -42,16 +57,21 @@ export function usePartySound(
     let a = audio.current;
     if (a === null) {
       const ctx = new AudioContext({ latencyHint: "interactive" });
-      const made: Audio = { ctx, player: null };
+      const made: Audio = { ctx, player: null, piece: null };
       audio.current = a = made;
       void loadSounds(ctx.sampleRate).then((sounds) => {
         if (audio.current !== made) return;
         made.player = new Player(ctx, sounds);
         made.player.setMuted(!live.current.on);
+        void made.piece?.then(
+          (piece) => made.player?.bring(piece),
+          () => {},
+        );
         expose(made.player);
         if (live.current.on && !document.hidden) made.player.greet();
       });
     }
+    bringFinish(a);
     if (a.ctx.state !== "running") void a.ctx.resume().catch(() => {});
   }, []);
 
@@ -88,6 +108,7 @@ export function usePartySound(
     [],
   );
 
+  const ending = useEndingShow();
   const watch = useRef<RoomWatch | null>(null);
   useEffect(() => {
     const w = watchRoom(
@@ -107,6 +128,8 @@ export function usePartySound(
           a.ctx.state !== "running"
         )
           return;
+        // What the puzzle ended with was heard here, and is the room's finish.
+        if (m.k === "finish" && ending?.view().heard === true) return;
         a.player.moment(m, delay);
       },
     );
@@ -115,7 +138,7 @@ export function usePartySound(
       w.stop();
       watch.current = null;
     };
-  }, [store, puzzle]);
+  }, [store, puzzle, ending]);
 
   const before = useRef(phase);
   useEffect(() => {
