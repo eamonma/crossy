@@ -116,6 +116,19 @@ module.exports = {
       to: { path: "^packages/boards/src/looks/" },
     },
     {
+      name: "a-look-stays-with-whoever-makes-puzzles",
+      comment:
+        "The same for the apps: the API may draw one, and a lab page, which makes its own puzzles. A page that " +
+        "people solve on is sent the shapes, and would tell how a board ends if it could draw the rest (INV-6).",
+      severity: "error",
+      from: {
+        path: "^(apps|packages)/",
+        pathNot:
+          "^(apps/api/|apps/web/src/demo/|packages/boards/)|\\.test(-util)?\\.ts$",
+      },
+      to: { path: "^(packages/boards/src/looks/|@crossy/boards/looks$)" },
+    },
+    {
       name: "fill-is-pure",
       comment:
         "packages/fill is autofill's search (design/studio/ARCHITECTURE.md section 10): it knows " +

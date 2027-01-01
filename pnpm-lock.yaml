@@ -41,6 +41,9 @@ importers:
       '@crossy/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@crossy/boards':
+        specifier: workspace:*
+        version: link:../../packages/boards
       '@crossy/copy':
         specifier: workspace:*
         version: link:../../packages/copy
