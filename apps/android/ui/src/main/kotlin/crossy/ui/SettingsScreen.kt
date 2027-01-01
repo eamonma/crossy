@@ -3,7 +3,7 @@
 //
 //   Profile                    puck + name ("Add your name"; "Guest" for a guest)
 //   Reactions, Solving, Colours the five emoji trailing; Solving bare; the theme painting now
-//   Play a sound when a puzzle is finished   a switch in place (finishsound/FinishSoundSection)
+//   Play a sound when you finish a puzzle   a switch in place (finishsound/FinishSoundSection)
 //   Account                    the provider trailing, or "Guest"
 //   Privacy, Terms             Custom Tabs (the composition root opens them)
 //   Crossy 0.1.0 (1)           the version footer

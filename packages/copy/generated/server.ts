@@ -532,10 +532,10 @@ export const share = {
      */
     tabTitle: (args: { title: string }): string => args.title + " · Crossy",
     /**
-     * {title} as a record half out of its sleeve. The sleeve is the finished grid, each square in the color of whoever filled it, and the line on the record has the same colors in the order they went in. No letters.
+     * {title} as a record half out of its sleeve. The sleeve is the finished grid, each square in the colour of whoever filled it, and the line on the record has the same colours in the order they went in. No letters.
      * Note: The spoken description of the picture, in a share link's preview and at the top of its page. On the page the names follow as text. title is the puzzle's title or the untitled line.
      */
-    imageAlt: (args: { title: string }): string => args.title + " as a record half out of its sleeve. The sleeve is the finished grid, each square in the color of whoever filled it, and the line on the record has the same colors in the order they went in. No letters.",
+    imageAlt: (args: { title: string }): string => args.title + " as a record half out of its sleeve. The sleeve is the finished grid, each square in the colour of whoever filled it, and the line on the record has the same colours in the order they went in. No letters.",
     /**
      * Open Crossy
      * Note: Link at the foot of a share link's page, and under the explanation when the link no longer works. It opens Crossy on the web. Crossy is the app's name.

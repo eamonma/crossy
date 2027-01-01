@@ -59,7 +59,7 @@ messages:
     text: Crossy needs permission to reach its servers to sign you in.
     note: Shown in the popup when the person declined the browser's request to let the extension reach Crossy's servers, which signing in needs.
   browserExtension.popup.signIn.finishInWindow:
-    text: Finish signing in in the window that opened, then reopen this popup.
+    text: Finish signing in with the window that opened, then reopen this popup.
     note: Shown in the popup while sign-in continues in a window the browser opened. The popup is the small panel the extension's toolbar button opens.
   browserExtension.popup.signIn.finishInTab:
     text: Enter the code from your email in the tab that opened.
@@ -174,7 +174,7 @@ messages:
     text: Saved.
     note: Confirmation after Save.
   browserExtension.options.advanced.savedWithoutAccess:
-    text: Saved, but a host permission was declined; you will be asked again on use.
+    text: Saved, but you didn't allow access to a host. Crossy asks again the next time.
     note: Confirmation after Save when the person declined the browser's request to reach the new addresses. The browser asks again when the extension next needs them.
   browserExtension.options.advanced.wasReset:
     text: Reset to production defaults.

@@ -63,7 +63,7 @@ describe("a board beside the one before", () => {
     const all = differencesOf(look, 1, thing(look, "river"), grid);
     expect(all.map(({ word }) => word)).toEqual(["Red", "Flooded", "Fainter"]);
     expect(sayDifferences(all)).toBe("Red, flooded, fainter");
-    expect(all[0]!.same).toBe("Same color as While solving");
+    expect(all[0]!.same).toBe("Same colour as While solving");
     const same = all.reduce((now, one) => one.undo(now), look);
     expect(differencesOf(same, 1, thing(same, "river"), grid)).toEqual([]);
   });

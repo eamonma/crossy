@@ -50,7 +50,7 @@ messages:
     platforms: [web, ios, android, extension]
     note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, changing a crew, or adding a crossword from the browser extension.
   common.errors.fullAccountRequired:
-    text: This needs a signed-in account.
+    text: Guests can't do that. Sign in first.
     platforms: [ios, android, extension]
     note: Shown when a guest tried something only a full account can do, such as adding a crossword from the browser extension. Guests can watch a game but not start one.
   common.errors.unknown:

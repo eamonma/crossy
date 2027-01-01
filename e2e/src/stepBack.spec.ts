@@ -278,7 +278,7 @@ test("a full crew is told why there is nothing to take, and a finished room keep
   await stepBack(full);
   await people(full).first().click();
   await expect(line(full)).toContainText(
-    "Every colour is taken until somebody leaves Tuesday crew",
+    "Every colour is taken until someone leaves Tuesday crew",
   );
   await expect(free(full)).toHaveCount(0);
 

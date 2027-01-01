@@ -24,7 +24,7 @@
     errors: {
       network: "Couldn't reach Crossy. Check your connection and try again.",
       unauthorized: "Your sign-in expired. Sign in again.",
-      fullAccountRequired: "This needs a signed-in account.",
+      fullAccountRequired: "Guests can't do that. Sign in first.",
       unknown: "Something went wrong. Try again."
     },
     someone: "Someone"

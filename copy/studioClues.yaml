@@ -422,7 +422,7 @@ messages:
     platforms: [web]
     note: Shown over the saved clues.
   studioClues.saved.unavailable:
-    text: This browser does not keep saved clues. They last until you close this page.
+    text: This browser can't keep saved clues once you close this page.
     platforms: [web]
     note: Shown over the saved clues, such as in a private window.
 
@@ -509,7 +509,7 @@ messages:
     platforms: [web]
     note: Warning beside a clue.
   studioClues.warning.containsAnswer.spelled:
-    text: The clue’s words spell out the answer.
+    text: The clue's words spell out the answer.
     platforms: [web]
     note: Warning beside a clue whose letters, read across its words, hold the answer.
   studioClues.warning.sameClue:

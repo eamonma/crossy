@@ -219,25 +219,25 @@ describe("a look", () => {
 describe("squares colored by hand", () => {
   it("take the picked color from the keyboard, say so, and lose it again", async () => {
     await inLook();
-    await press("button", "Color squares");
+    await press("button", "Colour squares");
     expect(square()).toBe("1, C");
     await key("Enter");
     expect(own(0)["made1/open/0/0"]).toBe("#ffc9a3");
-    expect(square()).toBe("1, C, colored Peach");
+    expect(square()).toBe("1, C, coloured Peach");
     await key("ArrowRight");
     await key("ArrowDown");
     await press("radio", "Ink");
     await key(" ");
-    expect(square()).toBe("black square, colored Ink");
+    expect(square()).toBe("black square, coloured Ink");
     expect(own(0)["made1/black/1/1"]).toBe("#1d1b18");
     await key(" ");
     expect(own(0)["made1/black/1/1"]).toBeUndefined();
   });
   it("say on the board people solve that color there is faint", async () => {
     await inLook();
-    await press("button", "Color squares");
+    await press("button", "Colour squares");
     expect(document.querySelector(".sl-right")!.textContent).toContain(
-      "While people solve, color on open squares stays this faint",
+      "While people solve, colour on open squares stays this faint",
     );
   });
 });
@@ -306,7 +306,7 @@ describe("the boards", () => {
     await inLook({ look: Looks.recolor(river, 1, "red") });
     await press("button", "Solved");
     await press("button", /^CurrentRed, flooded$/);
-    await press("button", "Same color as While solving");
+    await press("button", "Same colour as While solving");
     expect(look()).toEqual(river);
   });
   it("show the one that Undo changed", async () => {

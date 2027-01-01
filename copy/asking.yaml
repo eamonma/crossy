@@ -52,7 +52,7 @@ messages:
     platforms: [web]
     note: In the list of keyboard shortcuts, the name of the key that opens the menu of the clue the cursor is on.
   asking.crews.note:
-    text: Whomever you ask can join the room.
+    text: Anyone you ask can join the room.
     note: One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link.
 
   # What the person who asked reads

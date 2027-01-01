@@ -101,7 +101,7 @@ final class YourColourTests: XCTestCase {
         server.answers = [.taken(RoomColour(slot: 3, free: [2]))]
         await take(m, 9)
         XCTAssertEqual(slot, 3)
-        XCTAssertEqual(said(m), "Somebody else has sky blue now")
+        XCTAssertEqual(said(m), "Someone else has sky blue now")
         XCTAssertEqual(m.free, [2])
         XCTAssertEqual(server.asked, 1, "its own answer is enough")
     }
@@ -112,7 +112,7 @@ final class YourColourTests: XCTestCase {
         await m.open()
         await take(m, 9)
         XCTAssertEqual(slot, 3)
-        XCTAssertEqual(said(m), "Your colour did not change. Try again.")
+        XCTAssertEqual(said(m), "Couldn't change your colour. Try again.")
         XCTAssertEqual(m.free.sorted(), [2, 9])
     }
 
@@ -125,7 +125,7 @@ final class YourColourTests: XCTestCase {
         server.asks = [RoomColour(slot: 3, free: [])]
         let full = model(crew: crew(12))
         await full.open()
-        XCTAssertEqual(said(full), "Every colour is taken until somebody leaves Tuesday crew")
+        XCTAssertEqual(said(full), "Every colour is taken until someone leaves Tuesday crew")
 
         server.asks = [RoomColour(slot: 3, free: [])]
         let byLink = model()

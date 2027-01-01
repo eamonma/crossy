@@ -14,7 +14,7 @@
     <!-- Label of the Create button while the game is being created. -->
     <string name="create_creating">Creating…</string>
     <!-- Shown when a guest tried to start a game. Guests can watch a game but not start one. -->
-    <string name="create_error_full_account_required">Starting a game needs a signed-in account.</string>
+    <string name="create_error_full_account_required">Sign in to start a game.</string>
     <!-- Shown when starting a game failed because the person's sign-in expired. -->
     <string name="create_error_unauthorized">Your sign-in expired. Sign in again, then start the game.</string>
     <!-- Shown when the puzzle was deleted before the game could start, under the puzzle in the apps' library and over Start game on web. -->

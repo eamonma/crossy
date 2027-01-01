@@ -52,7 +52,7 @@
     <!-- The hardest of three levels of difficulty for a puzzle. -->
     <string name="slop_ask_hard">Hard</string>
     <!-- Under the switch Show the prompt to friends while the switch is off, so while the words are private. -->
-    <string name="slop_ask_keep_on">Friends see the puzzle\'s title and never see the words.</string>
+    <string name="slop_ask_keep_on">Friends see the puzzle\'s title, never your words.</string>
     <!-- Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters. -->
     <string name="slop_ask_make">Make the puzzle</string>
     <!-- The button Make the puzzle, once pressed, until the waiting room opens. -->

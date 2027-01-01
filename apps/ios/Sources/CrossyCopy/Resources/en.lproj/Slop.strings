@@ -76,7 +76,7 @@
 "slop.ask.hard" = "Hard";
 
 /* Under the switch Show the prompt to friends while the switch is off, so while the words are private. */
-"slop.ask.keepOn" = "Friends see the puzzle's title and never see the words.";
+"slop.ask.keepOn" = "Friends see the puzzle's title, never your words.";
 
 /* Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters. */
 "slop.ask.make" = "Make the puzzle";
