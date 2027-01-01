@@ -142,6 +142,16 @@ const INTERNAL_PRESENCE_PATH = "/internal/games/presence";
 /** An ask about a clue, for the room and for the person's phones (DESIGN.md section 6, D45). Same. */
 const INTERNAL_ASKED_PATH = /^\/internal\/games\/([^/]+)\/asked$/;
 
+/** An account has gone, so its hands can (DESIGN.md §8, D54). Same. */
+const INTERNAL_SWEEP_HANDS_PATH = "/internal/hands/sweep";
+
+/**
+ * How often the hands of accounts that have gone are swept (D54). An account that goes asks for a sweep
+ * itself, so this is for when that did not arrive and for what was written in the meantime. Ten minutes is
+ * soon enough for a promise that they go, and a sweep with nobody to erase is a few milliseconds.
+ */
+const SWEEP_HANDS_INTERVAL_MS = 10 * 60_000;
+
 /** An invitation for the API to have sent to a person's phones (DESIGN.md section 6, D39). Same. */
 const INTERNAL_PUSH_PATH = "/internal/push/invitation";
 
@@ -240,6 +250,8 @@ export interface SessionServerConfig {
   readonly passivateAfterMs?: number;
   /** Sweep cadence for passivation; defaults to 60 s. Tests inject a small value. */
   readonly passivateSweepIntervalMs?: number;
+  /** How often the hand sweep runs (D54); tests shorten it. */
+  readonly sweepHandsIntervalMs?: number;
   /**
    * The Live Activity push emitter (PROTOCOL.md "Live Activity push"). When present it is passed to
    * every actor and fed at the presence sites; when omitted the whole channel is inert and the
@@ -348,6 +360,31 @@ export function createSessionServer(
   }, config.passivateSweepIntervalMs ?? PASSIVATE_SWEEP_INTERVAL_MS);
   sweepTimer.unref?.();
 
+  // The hand sweep (DESIGN.md §8; D54): now, when an account has gone, and every so often. One at a time,
+  // and never anybody's to wait for. It logs no person and no number.
+  let handSweeps = Promise.resolve();
+  const sweepHands = (): void => {
+    handSweeps = handSweeps.then(async () => {
+      try {
+        for (const actor of await registry.sweepHands()) {
+          const members = await loadMembers(config.pool, actor.gameId);
+          actor.resync(boardFromMembers(members, actor));
+        }
+      } catch (error) {
+        console.error(
+          "hand sweep fault:",
+          error instanceof Error ? error.message : error,
+        );
+      }
+    });
+  };
+  sweepHands();
+  const handTimer = setInterval(
+    sweepHands,
+    config.sweepHandsIntervalMs ?? SWEEP_HANDS_INTERVAL_MS,
+  );
+  handTimer.unref?.();
+
   // The internal endpoint is served on the public `port` only when no separate
   // `internalPort` is configured. In a Railway deploy `internalPort` is set, so the public
   // WS domain returns 404 for `/internal` and only the private port answers it.
@@ -395,6 +432,21 @@ export function createSessionServer(
           registry,
           internalBearer: config.internalBearer,
         }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
+        return;
+      }
+      if (req.method === "POST" && path === INTERNAL_SWEEP_HANDS_PATH) {
+        if (!serveInternal) {
+          sendJson(res, 404, { error: "NOT_FOUND" });
+          return;
+        }
+        // It says that an account has gone and not whose: the sweep finds that out from the rows.
+        void readAuthorized(req, res, config.internalBearer)
+          .then((allowed) => {
+            if (allowed === null) return;
+            sweepHands();
+            sendJson(res, 200, { ok: true });
+          })
+          .catch(() => sendJson(res, 500, { error: "INTERNAL" }));
         return;
       }
       const askedMatch =
@@ -489,6 +541,7 @@ export function createSessionServer(
   async function drain(): Promise<void> {
     draining = true;
     clearInterval(sweepTimer);
+    clearInterval(handTimer);
     clearGraceTimers();
     // Stop the listeners from accepting new sockets; existing ones stay up for the flush.
     httpServer.close();
@@ -533,6 +586,7 @@ export function createSessionServer(
           drain,
           close: () => {
             clearInterval(sweepTimer);
+            clearInterval(handTimer);
             clearGraceTimers();
             return closeServer(httpServer, wss, internalHttpServer);
           },
