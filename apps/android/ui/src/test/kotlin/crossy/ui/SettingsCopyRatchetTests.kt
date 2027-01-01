@@ -39,9 +39,7 @@ class SettingsCopyRatchetTests {
      *  keys. A wording constant there would dodge the literal scan above, so nothing else is allowed. */
     private val arrivalMappings = setOf(
         "displayNameError", "reactionSetError", "deleteFailure",
-        "settingsProviderRowValue", "settingsSignedInLine",
-        "settingsSkipFilledExplanation", "settingsEndOfWordExplanation", "settingsBackspaceExplanation",
-        "settingsOutlineMarksExplanation", "settingsSpaceExplanation", "settingsSwipePresetName", "swipePadVerdictLine",
+        "settingsProviderRowValue", "settingsSignedInLine", "settingsSwipePresetName", "swipePadVerdictLine",
     )
 
     @Test
