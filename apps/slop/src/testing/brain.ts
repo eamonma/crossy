@@ -6,7 +6,7 @@ import type { ModelCall } from "@crossy/slop";
 export type Said = { readonly system: string; readonly user: string };
 
 /** Which call it is, by how its instructions open. */
-export function taskOf({ system }: Said): ModelCall["task"] {
+export function taskOf({ system, user }: Said): ModelCall["task"] {
   const opens: readonly (readonly [string, ModelCall["task"]])[] = [
     ["A person typed a few words", "words"],
     ["You read the answers", "pick"],
@@ -15,10 +15,14 @@ export function taskOf({ system }: Said): ModelCall["task"] {
     ["You check the clues", "verify"],
     ["You solve crossword clues one at a time, with no grid", "cold"],
     ["You solve crossword clues one at a time", "half"],
+    ["A group of friends has just solved", "ideas"],
+    ["You direct a crossword board", "stage"],
   ];
   const found = opens.find(([start]) => system.startsWith(start));
   if (found === undefined) throw new Error("a call nobody knows");
-  return found[1];
+  return found[1] === "stage" && user.includes("YOU STAGED IT LIKE THIS")
+    ? "again"
+    : found[1];
 }
 
 export const TITLE = "Field Work";
@@ -47,6 +51,21 @@ const THEME = [
   "weather vane",
   "vegetable patch",
 ];
+
+/** An idea that says nothing of the board, and the two shows of it. They are told apart by where they turn to. */
+const IDEA_FOR_AN_END = {
+  name: "All Turn Round",
+  because: "nothing in particular",
+  happens: "Every letter turns round and back.",
+  spells: "",
+};
+export const TURNS = { stage: 90, again: 180 } as const;
+const showOf = (turn: number): object => ({
+  props: [],
+  events: [1, 2, 3, 4].map((at) => ({ at, for: 0.5, who: "letters", turn })),
+  home: 5,
+  still: 4.8,
+});
 
 export interface Brain {
   (said: Said): object;
@@ -105,6 +124,11 @@ export function openBrain(): Brain {
         return solve(user, 0);
       case "half":
         return solve(user, 1);
+      case "ideas":
+        return { payoffs: [IDEA_FOR_AN_END] };
+      case "stage":
+      case "again":
+        return showOf(TURNS[taskOf(said) as keyof typeof TURNS]);
     }
   };
 }

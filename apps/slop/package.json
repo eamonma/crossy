@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.24.0",
-    "@crossy/definitions": "workspace:*",
     "@crossy/protocol": "workspace:*",
     "@crossy/slop": "workspace:*",
     "pg": "^8.13.0",

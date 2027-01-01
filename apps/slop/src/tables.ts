@@ -1,37 +1,21 @@
-// The maker's three tables, and how a job is held (design/slop/ARCHITECTURE.md sections 1 and 5). The row
-// in `slop_jobs` is the claim, and `leased_until` is the hold on it: a time only its holder set, so a
-// write that names it is refused to anyone whose lease has run out or been taken over. Every time here is
-// the database's, so two machines cannot disagree about one.
+// The maker's tables but for the endings (endings.ts), and how a puzzle being made is held (lease.ts;
+// design/slop/ARCHITECTURE.md sections 1 and 5). Every time here is the database's, so two machines cannot
+// disagree about one.
 //
 // The role reads `slop_asks` and nothing else that is not its own (INV-7).
 import type { Pool, QueryResultRow } from "pg";
 import type { Asked, CallRecord, Failure, Step, Work } from "@crossy/slop";
 import { NEW_WORK, spent } from "@crossy/slop";
 import { SLOP_LIMITS } from "@crossy/protocol";
+import { holdLease, IS_FREE, json, LEASE } from "./lease";
 import type { Shown, State } from "./shown";
-import { reached } from "./spending";
+import { COST, DAY_AGO, MONTH, reached } from "./spending";
 import type { SpendingCode } from "./spending";
 
-const LEASE = "clock_timestamp() + interval '20 seconds'";
 /** A whole puzzle. An ask older than this fails, taken up or not. */
 export const PUZZLE_MS = 3 * 60_000;
 const TOO_OLD = `a.asked_at <= clock_timestamp() - interval '${PUZZLE_MS} milliseconds'`;
-const IS_FREE =
-  "(j.leased_until is null or j.leased_until <= clock_timestamp())";
 const KEPT = "interval '1 day'";
-
-/** What a call counts for, as the API counts it. */
-const COST = `coalesce(usd, (tokens_in * ${SLOP_LIMITS.unpricedUsd.in}
-  + tokens_out * ${SLOP_LIMITS.unpricedUsd.out}) / 1000000)`;
-const DAY_AGO = `clock_timestamp() - interval '${SLOP_LIMITS.dayMs} milliseconds'`;
-/** The first moment of this month, UTC. */
-const MONTH = "date_trunc('month', clock_timestamp(), 'UTC')";
-
-/** As the database takes it: jsonb has no place for a null character or half of a pair. */
-const json = (value: unknown): string =>
-  JSON.stringify(value, (_, one: unknown) =>
-    typeof one === "string" ? one.replaceAll("\0", "").toWellFormed() : one,
-  );
 
 export interface Try {
   readonly n: number;
@@ -276,150 +260,50 @@ function hold(
   >,
 ): Held {
   const { askId } = facts;
-  const over = new AbortController();
-  /** What `leased_until` was last set to. Null once it is lost or given back. */
-  let lease: string | null = claimed;
-  let turn: Promise<unknown> = Promise.resolve();
-
-  /** One at a time, since each write changes the lease that the next one has to name. */
-  const inTurn = <T>(act: () => Promise<T>): Promise<T> => {
-    const mine = turn.then(act);
-    turn = mine.catch(() => {});
-    return mine;
-  };
-  /** `sets` may use $3 and on. False when the lease is lost, or the ask has ended and that matters. */
-  const change = async (
-    sets: readonly string[],
-    values: readonly unknown[],
+  const lease = holdLease<Step>(
+    pool,
     {
-      whileRunning = true,
-      until = LEASE,
-    }: { readonly whileRunning?: boolean; readonly until?: string } = {},
-  ): Promise<boolean> => {
-    if (lease === null || (whileRunning && over.signal.aborted)) return false;
-    const { rows } = await pool.query<{ lease: string | null; ended: boolean }>(
-      `update slop_jobs j set ${[`leased_until = ${until}`, ...sets].join(", ")}
-        where j.ask_id = $1 and j.leased_until = $2::timestamptz and j.leased_until > clock_timestamp()
-          ${whileRunning ? "and exists (select 1 from slop_asks a where a.ask_id = j.ask_id and a.ended_at is null)" : ""}
-       returning j.leased_until::text as lease,
-         exists (select 1 from slop_asks a where a.ask_id = j.ask_id and a.ended_at is not null) as ended`,
-      [askId, lease, ...values],
-    );
-    const [row] = rows;
-    if (row !== undefined) {
-      lease = row.lease;
-      if (row.ended || lease === null) over.abort();
-      return true;
-    }
-    // Either the ask has ended, and the lease is still held, or the lease is another's.
-    if (whileRunning) await change([], [], { whileRunning: false });
-    else lease = null;
-    over.abort();
-    return false;
-  };
-
+      table: "slop_jobs",
+      key: "ask_id",
+      id: askId,
+      wanted:
+        "exists (select 1 from slop_asks a where a.ask_id = j.ask_id and a.ended_at is null)",
+      fresh: NEW_WORK,
+    },
+    claimed,
+  );
+  const { inTurn, change } = lease;
   return {
     ...facts,
-    over: over.signal,
-    renew: () =>
-      inTurn(async () => {
-        await change([], [], { whileRunning: false });
-      }),
-    begin: (step, tries) =>
-      inTurn(() => change(["tries_by_step = $3"], [json({ [step]: tries })])),
+    over: lease.over,
+    renew: lease.renew,
+    begin: lease.begin,
+    paid: lease.paid,
+    release: lease.release,
     addTries: (tries) =>
       inTurn(() =>
         change(["patterns = j.patterns || $3::jsonb"], [json(tries)]),
       ),
     save: ({ work, end, ...shown }) => {
       const isOver = end.state === "done" || end.state === "failed";
-      const columns: Record<string, unknown> = {
-        ...shown,
-        mask: shown.mask === null ? null : json(shown.mask),
-        work: json(work),
-        tries_by_step: "{}",
-        state: end.state,
-        failed: end.state === "failed" ? end.failed : null,
-        document: end.state === "done" ? json(end.document) : null,
-      };
-      return inTurn(() =>
-        change(
-          [
-            ...Object.keys(columns).map((name, i) => `${name} = $${i + 3}`),
-            ...(isOver ? ["finished_at = clock_timestamp()"] : []),
-          ],
-          Object.values(columns),
-          isOver ? { until: "null" } : {},
-        ),
+      return lease.save(
+        {
+          ...shown,
+          mask: shown.mask === null ? null : json(shown.mask),
+          work: json(work),
+          state: end.state,
+          failed: end.state === "failed" ? end.failed : null,
+          document: end.state === "done" ? json(end.document) : null,
+        },
+        isOver,
       );
     },
     pay: (step, model, most) =>
-      inTurn(async () => {
-        const { rows } = await pool.query<{
-          lease: string | null;
-          id: string | null;
-        }>(
-          `with held as (
-             update slop_jobs j set leased_until = ${LEASE}
-              where j.ask_id = $1 and j.leased_until = $2::timestamptz and j.leased_until > clock_timestamp()
-                and exists (select 1 from slop_asks a where a.ask_id = j.ask_id and a.ended_at is null)
-             returning leased_until),
-           begun as (
-             insert into slop_calls
-               (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd)
-             select $1, $3, $4, 0, 0, 0, 0, 'begun', $5::numeric from held
-              where (select coalesce(sum(${COST}), 0) from slop_calls where at >= ${MONTH})
-                    + $5::numeric <= ${SLOP_LIMITS.monthStopUsd}
-             returning call_id)
-           select (select leased_until::text from held) as lease, (select call_id::text from begun) as id`,
-          [askId, lease, step, model, most],
-        );
-        const { lease: held, id } = rows[0]!;
-        if (held === null) {
-          // The lease is lost or the ask has ended, and this says which to whoever listens.
-          await change([], []);
-          return "over";
-        }
-        lease = held;
-        return id === null ? "monthFull" : { id };
-      }),
-    paid: (id, call) =>
-      inTurn(async () => {
-        const { rows } = await pool.query<{ lease: string }>(
-          `with corrected as (
-             update slop_calls
-                set tokens_in = $3, tokens_out = $4, tokens_cached = $5, ms = $6, ended = $7, usd = $8
-              where call_id = $9),
-           held as (
-             update slop_jobs set leased_until = ${LEASE},
-                    work = jsonb_set(coalesce(work, $10), '{calls}', coalesce(work, $10) -> 'calls' || $11)
-              where ask_id = $1 and leased_until = $2::timestamptz and leased_until > clock_timestamp()
-             returning leased_until)
-           select leased_until::text as lease from held`,
-          [
-            askId,
-            lease,
-            call.tokensIn,
-            call.tokensOut,
-            call.tokensCached,
-            call.ms,
-            call.ended,
-            call.usd,
-            id,
-            json(NEW_WORK),
-            json(call),
-          ],
-        );
-        lease = rows[0]?.lease ?? null;
-        if (lease === null) over.abort();
-      }),
-    release: (tries) =>
-      inTurn(async () => {
-        await change(
-          tries === undefined ? [] : ["tries_by_step = $3"],
-          tries === undefined ? [] : [json(tries)],
-          { whileRunning: false, until: "null" },
-        );
-      }),
+      lease.pay(
+        { askId, step, model, most },
+        `(select coalesce(sum(${COST}), 0) from slop_calls where at >= ${MONTH})
+           + $5::numeric <= ${SLOP_LIMITS.monthStopUsd}`,
+        "monthFull",
+      ),
   };
 }

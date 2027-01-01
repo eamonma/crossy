@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readPrinted } from "./claudePrint";
-import { readOptions, Unusable } from "./options";
+import { lastOf, readPrinted } from "./claudePrint";
+import { readOptions, readStageOptions, Unusable } from "./options";
 
 const ENV = { SLOP_MODEL: "big", SLOP_SMALL_MODEL: "little" };
 const AT = { cwd: "/home/me/elsewhere", repository: "/home/me/crossy" };
@@ -52,6 +52,34 @@ describe("what the command was asked for", () => {
   });
 });
 
+describe("what slop:stage was asked for", () => {
+  const stage = (...args: string[]) =>
+    readStageOptions(["ham law", ...args], { SLOP_MODEL: "big" }, AT);
+  it("is read, and a folder stands for the work in it", () => {
+    expect(stage("--from", "made", "--out", "ending")).toMatchObject({
+      words: "ham law",
+      kept: false,
+      from: "/home/me/elsewhere/made/work.json",
+      out: "/home/me/elsewhere/ending",
+      model: "big",
+    });
+    expect(
+      stage("--from", "a/work.json", "--kept", "--out", "b"),
+    ).toMatchObject({ kept: true, from: "/home/me/elsewhere/a/work.json" });
+  });
+  it("INV-6: never writes an answer into the repository", () => {
+    expect(() => stage("--from", "a", "--out", "/home/me/crossy/a")).toThrow(
+      Unusable,
+    );
+  });
+  it("says what is missing", () => {
+    expect(() => stage("--out", "b")).toThrow(/--from/);
+    expect(() =>
+      readStageOptions(["a", "--from", "a", "--out", "b"], {}, AT),
+    ).toThrow(/^SLOP_MODEL is not set/);
+  });
+});
+
 describe("what `claude -p` printed", () => {
   const said = {
     result: '{"a":1}',
@@ -73,6 +101,13 @@ describe("what `claude -p` printed", () => {
       tokensOut: 9,
       usd: 0.02,
     });
+  });
+  it("is the last line of a stream, which is what takes a picture", () => {
+    const line = JSON.stringify({ type: "result", ...said });
+    expect(readPrinted(lastOf(`{"type":"system"}\n${line}\n`)).text).toBe(
+      '{"a":1}',
+    );
+    expect(readPrinted(lastOf("Killed")).ended).toBe("dropped");
   });
   it("a refusal is one, and an error, a cut or nonsense is worth another try", () => {
     const ended = (more: object) =>

@@ -2,7 +2,7 @@
 // the role having no other grant is what INV-7 rests on, so every statement here is run by it.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { NEW_WORK } from "@crossy/slop";
-import type { CallRecord, Work } from "@crossy/slop";
+import type { CallRecord, Step, Work } from "@crossy/slop";
 import { openTables } from "./tables";
 import type { Held, Saved, Tables } from "./tables";
 import { startDatabase } from "./testing/database";
@@ -51,7 +51,7 @@ const taken = async (more?: Parameters<Database["ask"]>[0]) => {
 };
 /** A call, written down before it is made and corrected after. */
 const paid = async (held: Held, call: CallRecord): Promise<void> => {
-  const written = await held.pay(call.step, "writer", 0.5);
+  const written = await held.pay(call.step as Step, "writer", 0.5);
   if (typeof written !== "string") await held.paid(written.id, call);
 };
 /** Everything a holder can write. */

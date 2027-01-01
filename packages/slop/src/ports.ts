@@ -1,6 +1,7 @@
 // What the steps are handed: the model, the builder's threads, the words, a clock and a seed. Nothing here
 // names a company or a model (design/slop/ARCHITECTURE.md section 1).
 import type { DefinitionSource } from "@crossy/definitions";
+import type { Show } from "@crossy/protocol/stage";
 import type { GridSearch } from "./grids";
 import type { CallRecord, Task } from "./work";
 
@@ -11,6 +12,13 @@ export interface ModelCall {
   readonly effort: "low" | "medium" | "high";
   readonly system: string;
   readonly user: string;
+  /** What it is shown beside the message, before it. */
+  readonly pictures?: readonly Picture[];
+}
+
+/** A PNG, in base64. */
+export interface Picture {
+  readonly png: string;
 }
 
 export interface ModelReply extends Pick<
@@ -37,6 +45,11 @@ export interface GridPort {
   ): Promise<
     readonly { readonly set: number; readonly rows: readonly string[] }[]
   >;
+}
+
+export interface StillsPort {
+  /** A show in stills on one sheet, with the time of each. Never rejects: null for none. */
+  draw(show: Show, rows: readonly string[]): Promise<Picture | null>;
 }
 
 export interface WordsPort {
