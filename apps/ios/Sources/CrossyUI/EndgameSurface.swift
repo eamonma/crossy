@@ -783,17 +783,13 @@ public struct EndgameSurface: View {
     /// The record's space in a room laid out by SolveLayout: the clue slot and the deck, the
     /// space the keyboard left, from the slot's top to the verb row's floor.
     public static func bay(in layout: SolveLayout) -> CGRect {
-        layout.clueSlot.union(layout.verbRow)
+        layout.bay
     }
 
     /// The page in a room laid out by SolveLayout: under the board band, the full width, to the
     /// screen's bottom edge, with the home indicator's band at its foot.
     public static func page(in layout: SolveLayout) -> EndgamePageFrame {
-        let top = layout.gridViewport.maxY
-        return EndgamePageFrame(
-            frame: CGRect(
-                x: 0, y: top, width: layout.screen.width, height: max(0, layout.screen.height - top)),
-            safeBottom: max(0, layout.safeArea.bottom))
+        EndgamePageFrame(frame: layout.story, safeBottom: max(0, layout.safeArea.bottom))
     }
 
     private var isListData: Bool {

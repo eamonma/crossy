@@ -9620,7 +9620,7 @@ export const solve = {
     keyboard: "On-screen keyboard",
     /**
      * Show keys
-     * Note: Spoken label of the button in the room's bar that puts the on-screen keys under the board, on a tablet or a laptop with a touchscreen. The keys are hidden.
+     * Note: Spoken label of the button in the room's bar that puts the on-screen keys under the board, on a tablet or a laptop with a touchscreen. On an iPad it is beside the keys. The keys are hidden.
      */
     show: "Show keys",
     /**

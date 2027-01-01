@@ -34,6 +34,16 @@ final class HardwareKeyMapTests: XCTestCase {
         XCTAssertEqual(action(.character("z")), .deck(.letter("Z")))
     }
 
+    /// What says that a keyboard is being typed on (Keys/LetterKeys.swift).
+    func test_aLetterOrADigitIsALetter_andNothingElseIs() {
+        XCTAssertEqual(action(.character("a"))?.isLetter, true)
+        XCTAssertEqual(action(.character("7"))?.isLetter, true)
+        XCTAssertEqual(action(.character("A"), shift: true)?.isLetter, true)
+        for key in [HardwareKey.backspace, .leftArrow, .tab, .space, .escape, .character(".")] {
+            XCTAssertEqual(action(key)?.isLetter, false, "\(key)")
+        }
+    }
+
     // MARK: - Pencil (D33): `.` toggles, Shift inverts the mode for one letter
 
     func test_period_togglesPencil_D33() {
