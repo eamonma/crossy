@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.RectF
 import crossy.ui.GridGround
 import crossy.ui.GridModule
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sqrt
 
@@ -36,8 +37,21 @@ internal class BoardSheets private constructor(private val sheets: List<Sheet>, 
 
         /** The coarse one alone, which is there as soon as the board is. */
         fun first(board: DressedBoard, ground: GridGround, held: FloatArray): BoardSheets {
-            val frame = board.squares.bounds
+            val frame = frame(board)
             return BoardSheets(listOf(sheet(board, frame, points(frame, COARSE_POINTS, COARSE_PIXELS), ground, held)), frame)
+        }
+
+        /** The grid, and as far as anything passes it, to whole squares: they are whole pixels at any size, so that a
+         *  square's edge is a pixel's. */
+        private fun frame(board: DressedBoard): RectF {
+            fun whole(reach: Float) = ceil(reach / GridModule.UNIT) * GridModule.UNIT
+            val (left, top, right, bottom) = board.reach
+            return RectF(board.squares.bounds).apply {
+                this.left -= whole(left)
+                this.top -= whole(top)
+                this.right += whole(right)
+                this.bottom += whole(bottom)
+            }
         }
 
         private fun sheet(board: DressedBoard, frame: RectF, points: Int, ground: GridGround, held: FloatArray) =

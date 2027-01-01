@@ -12,6 +12,7 @@ class RoomDressing(
     val askEnding: (suspend () -> JsonElement?)?,
     /** This person leaves pictures out, on this device. */
     val isPlain: Boolean = false,
+    val onPlain: (Boolean) -> Unit = {},
 ) {
     companion object {
         /** The demo room and previews: a drawing comes with its puzzle, and nothing else does. */

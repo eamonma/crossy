@@ -31,6 +31,9 @@ internal class DressedBoard(val squares: BoardSquares, layers: List<ArtLayer>, p
 
     val isEmpty: Boolean get() = things.isEmpty()
 
+    /** How far all that is there goes past the grid. */
+    val reach: BoardReach = BoardReach.of(moment.things.map { it.frame }, squares.bounds)
+
     /** Anything on it is a drawing, or keeps to some squares, so each square holds back by itself ([SquareNeed]). A
      *  maker's pictures alone, each laid as it is, have one veil ([PictureVeil]). */
     val isDrawn: Boolean = layers.any { it is ArtLayer.Drawn || it.on != null || it.strength != null }
