@@ -187,3 +187,24 @@ struct BoardLimits: Equatable {
         isResting(camera) ? next.opening : next.clamped(camera)
     }
 }
+
+/// Where the board's own space is on the screen: its viewport, and how much of that something stands over.
+struct BoardWindow: Equatable {
+    let viewport: CGSize
+    let occlusion: GridOcclusion
+
+    /// The camera in this window, from where it was in the one before: a board at rest is at rest, and one somebody
+    /// has zoomed keeps its zoom and moves as little as it can. `isHeld`: a finger has the board, and what
+    /// stands over it then moves nothing.
+    func refitted(
+        _ camera: GridCamera, from was: BoardWindow, rows: Int, cols: Int, reach: BoardReach, isHeld: Bool
+    ) -> GridCamera {
+        guard viewport != was.viewport || !isHeld else { return camera }
+        let before = was.limits(rows: rows, cols: cols, reach: reach)
+        return before.landing(camera, in: limits(rows: rows, cols: cols, reach: reach))
+    }
+
+    private func limits(rows: Int, cols: Int, reach: BoardReach) -> BoardLimits {
+        BoardLimits(viewport: viewport, rows: rows, cols: cols, occlusion: occlusion, reach: reach)
+    }
+}

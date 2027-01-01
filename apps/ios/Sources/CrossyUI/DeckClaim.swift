@@ -24,6 +24,8 @@ public struct DeckClaimRoom: Equatable, Sendable {
     public var opening: Bool
     public var status: RoomStatus
     public var spectating: Bool
+    /// A wide window may have put its letters away (Keys/LetterKeys.swift).
+    public var hasLetters: Bool
     /// A system sheet of the room's own stands (the facts sheet).
     public var sheetPresented: Bool
     /// VoiceOver is running. It finds what is under a finger by asking each window in
@@ -31,11 +33,13 @@ public struct DeckClaimRoom: Equatable, Sendable {
     public var voiceOverRunning: Bool
 
     public init(
-        opening: Bool, status: RoomStatus, spectating: Bool, sheetPresented: Bool, voiceOverRunning: Bool = false
+        opening: Bool, status: RoomStatus, spectating: Bool, hasLetters: Bool = true, sheetPresented: Bool,
+        voiceOverRunning: Bool = false
     ) {
         self.opening = opening
         self.status = status
         self.spectating = spectating
+        self.hasLetters = hasLetters
         self.sheetPresented = sheetPresented
         self.voiceOverRunning = voiceOverRunning
     }
@@ -43,7 +47,7 @@ public struct DeckClaimRoom: Equatable, Sendable {
     /// The letter rows are drawn: a settled, ongoing room with a seat. Covered by the
     /// clue list, or turned into a vote's two keys, is still standing.
     public var deckStands: Bool {
-        !opening && status == .ongoing && !spectating
+        !opening && status == .ongoing && !spectating && hasLetters
     }
 
     /// A hardware keyboard reaches the board: seated, the board up, nothing modal on top
