@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { schibstedAdvances } from "../../grid/parts/schibsted.test-util";
 import type { KilnFrame, KilnTile } from "./fired";
-import { KilnPainter } from "./kilnDraw";
+import { KilnPainter, paintFrom } from "./kilnDraw";
 import type { Paint, TileStills } from "./kilnDraw";
 
 /** The square's side in the test's canvas, device px. */
@@ -170,4 +170,35 @@ describe("R24 the kiln sets a rebus on the ladder", () => {
         }
     });
   }
+});
+
+describe("the board's paint", () => {
+  it("is read from the board's own tokens, with one change to the page for all of it", () => {
+    const board = document.createElement("div");
+    for (const [name, color] of [
+      ["--cell-default", "rgb(1, 2, 3)"],
+      ["--stroke", "rgb(4, 5, 6)"],
+      ["--letter", "rgb(7, 8, 9)"],
+    ] as const)
+      board.style.setProperty(name, color);
+    document.body.append(board);
+    let put = 0;
+    const append = board.append.bind(board);
+    board.append = (...nodes) => {
+      put += 1;
+      append(...nodes);
+    };
+    const paint = paintFrom(board);
+    expect(put).toBe(1);
+    expect(board.childNodes).toHaveLength(0);
+    expect(paint).toMatchObject({
+      cellFill: "rgb(1, 2, 3)",
+      stroke: "rgb(4, 5, 6)",
+      letterInk: "rgb(7, 8, 9)",
+      // A board that says no color for its frame has its lines' own.
+      frameInk: "rgb(4, 5, 6)",
+      blockFill: "black",
+    });
+    board.remove();
+  });
 });
