@@ -1,0 +1,1661 @@
+[
+  {
+    "name": "a show that says nothing is the finished board",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": { "props": [], "events": [], "home": 3 }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 0,
+          "board": { "x": 0, "y": 0, "turn": 0, "size": 1 },
+          "dark": null,
+          "cells": {},
+          "letters": {
+            "0": {
+              "at": { "x": 0.5, "y": 0.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "ink": { "day": null, "night": null },
+              "paper": null
+            },
+            "1": { "at": { "x": 1.5, "y": 0.5, "turn": 0, "size": 1 } },
+            "8": { "at": { "x": 2.5, "y": 2.5, "turn": 0, "size": 1 } }
+          },
+          "squares": {
+            "4": {
+              "at": { "x": 1.5, "y": 1.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "color": null,
+              "round": 0,
+              "eyes": null
+            }
+          },
+          "props": {},
+          "over": [
+            "letter 0",
+            "letter 1",
+            "letter 2",
+            "letter 3",
+            "square 4",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8"
+          ]
+        },
+        {
+          "ms": 2000,
+          "board": { "x": 0, "y": 0, "turn": 0, "size": 1 },
+          "dark": null,
+          "cells": {},
+          "letters": {
+            "0": {
+              "at": { "x": 0.5, "y": 0.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "ink": { "day": null, "night": null },
+              "paper": null
+            },
+            "1": { "at": { "x": 1.5, "y": 0.5, "turn": 0, "size": 1 } },
+            "8": { "at": { "x": 2.5, "y": 2.5, "turn": 0, "size": 1 } }
+          },
+          "squares": {
+            "4": {
+              "at": { "x": 1.5, "y": 1.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "color": null,
+              "round": 0,
+              "eyes": null
+            }
+          },
+          "props": {}
+        },
+        {
+          "ms": 9000,
+          "board": { "x": 0, "y": 0, "turn": 0, "size": 1 },
+          "dark": null,
+          "cells": {},
+          "letters": {
+            "0": {
+              "at": { "x": 0.5, "y": 0.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "ink": { "day": null, "night": null },
+              "paper": null
+            },
+            "1": { "at": { "x": 1.5, "y": 0.5, "turn": 0, "size": 1 } },
+            "8": { "at": { "x": 2.5, "y": 2.5, "turn": 0, "size": 1 } }
+          },
+          "squares": {
+            "4": {
+              "at": { "x": 1.5, "y": 1.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "color": null,
+              "round": 0,
+              "eyes": null
+            }
+          },
+          "props": {}
+        }
+      ]
+    }
+  },
+  {
+    "name": "a letter goes, and what it changed holds until it is changed again",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "to": [2, 1],
+            "ease": "even"
+          },
+          {
+            "at": 3,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "by": [0, 1],
+            "ease": "even"
+          }
+        ],
+        "home": 6
+      }
+    },
+    "then": {
+      "length": 6900,
+      "still": 6000,
+      "at": [
+        {
+          "ms": 1000,
+          "letters": {
+            "0": { "at": { "x": 0.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 1.5, "y": 1, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 2.5, "y": 1.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2900,
+          "letters": {
+            "0": { "at": { "x": 2.5, "y": 1.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 3250,
+          "letters": {
+            "0": { "at": { "x": 2.5, "y": 1.75, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 6000,
+          "letters": {
+            "0": { "at": { "x": 2.5, "y": 2.5, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "the ease glide",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "to": [10, 0],
+            "ease": "glide"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1250,
+          "letters": {
+            "0": { "at": { "x": 1.125, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 5.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 10.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "the ease even",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "to": [10, 0],
+            "ease": "even"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1250,
+          "letters": {
+            "0": { "at": { "x": 3.0, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 5.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 10.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "the ease settle",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "to": [10, 0],
+            "ease": "settle"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1250,
+          "letters": {
+            "0": { "at": { "x": 6.28125, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 9.25, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 10.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "the ease past",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "to": [10, 0],
+            "ease": "past"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1250,
+          "letters": {
+            "0": { "at": { "x": 8.67187, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 11.375, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 10.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "the ease rush",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "to": [10, 0],
+            "ease": "rush"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1250,
+          "letters": {
+            "0": { "at": { "x": 0.65625, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 1.75, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 10.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "the ease fall",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "to": [10, 0],
+            "ease": "fall"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1250,
+          "letters": {
+            "0": { "at": { "x": 5.22656, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 8.15625, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 10.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "an event with no ease glides, and one that takes no time is there at once",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 1, "for": 1, "who": ["letter 0 0"], "to": [10, 0] },
+          { "at": 2, "for": 0, "who": ["letter 0 0"], "turn": 90 }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1250,
+          "letters": {
+            "0": { "at": { "x": 1.125, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        { "ms": 1999, "letters": { "0": { "at": { "turn": 0 } } } },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 10.5, "y": 0.5, "turn": 90, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a hop that another begins in comes down all the same",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "hop": 1,
+            "ease": "even"
+          },
+          {
+            "at": 1.5,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "by": [2, 0],
+            "ease": "even"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 0.5, "y": -0.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1750,
+          "letters": {
+            "0": { "at": { "x": 1, "y": -0.20711, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "two that overlap run into each other",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 0,
+            "for": 2,
+            "who": ["letter 0 0"],
+            "size": 3,
+            "ease": "even"
+          },
+          {
+            "at": 1,
+            "for": 2,
+            "who": ["letter 0 0"],
+            "size": 1,
+            "ease": "even"
+          }
+        ],
+        "home": 4
+      }
+    },
+    "then": {
+      "length": 4900,
+      "still": 4000,
+      "at": [
+        { "ms": 1000, "letters": { "0": { "at": { "size": 2 } } } },
+        { "ms": 1500, "letters": { "0": { "at": { "size": 2.125 } } } },
+        { "ms": 2500, "letters": { "0": { "at": { "size": 1.5 } } } },
+        { "ms": 3000, "letters": { "0": { "at": { "size": 1 } } } }
+      ]
+    }
+  },
+  {
+    "name": "a hop goes up and comes down, on its way or where it stands",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 0 0"],
+            "to": [2, 0],
+            "hop": 1,
+            "ease": "even"
+          },
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 2 2"],
+            "hop": 0.5,
+            "ease": "even"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 1.5, "y": -0.5, "turn": 0, "size": 1 } },
+            "8": { "at": { "x": 2.5, "y": 2, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1250,
+          "letters": {
+            "8": { "at": { "x": 2.5, "y": 2.14645, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 2.5, "y": 0.5, "turn": 0, "size": 1 } },
+            "8": { "at": { "x": 2.5, "y": 2.5, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "an answer comes one after another and lines up",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letters of COW"],
+            "to": [0, 1],
+            "row": 1.5,
+            "each": 0.5,
+            "ease": "even"
+          }
+        ],
+        "home": 4
+      }
+    },
+    "then": {
+      "length": 4900,
+      "still": 4000,
+      "at": [
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "at": { "x": 0.5, "y": 1, "turn": 0, "size": 1 } },
+            "3": { "at": { "x": 0.5, "y": 1.5, "turn": 0, "size": 1 } },
+            "6": { "at": { "x": 0.5, "y": 2.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 0.5, "y": 1.5, "turn": 0, "size": 1 } },
+            "3": { "at": { "x": 1.25, "y": 1.5, "turn": 0, "size": 1 } },
+            "6": { "at": { "x": 0.5, "y": 2.5, "turn": 0, "size": 1 } }
+          }
+        },
+        {
+          "ms": 3000,
+          "letters": {
+            "0": { "at": { "x": 0.5, "y": 1.5, "turn": 0, "size": 1 } },
+            "3": { "at": { "x": 2, "y": 1.5, "turn": 0, "size": 1 } },
+            "6": { "at": { "x": 3.5, "y": 1.5, "turn": 0, "size": 1 } }
+          },
+          "over": [
+            "letter 1",
+            "letter 2",
+            "square 4",
+            "letter 5",
+            "letter 7",
+            "letter 8",
+            "letter 0",
+            "letter 3",
+            "letter 6"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "all, a row, a column, a list, and somebody who is not there",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 0, "for": 0, "who": ["letters"], "see": 0.5 },
+          { "at": 0, "for": 0, "who": ["letters in row 2"], "see": 0.25 },
+          { "at": 0, "for": 0, "who": ["letters in column 2"], "turn": 10 },
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["squares in row 1", "letter 0 1"],
+            "size": 2
+          },
+          {
+            "at": 0,
+            "for": 0,
+            "who": [
+              "letter 1 1",
+              "letter 7 7",
+              "letters of DOG",
+              "prop 3",
+              "letter 0 0"
+            ],
+            "turn": 5
+          }
+        ],
+        "home": 1
+      }
+    },
+    "then": {
+      "length": 1900,
+      "still": 1000,
+      "at": [
+        {
+          "ms": 500,
+          "letters": {
+            "0": { "see": 0.5, "at": { "turn": 5, "size": 1 } },
+            "1": { "see": 0.5, "at": { "turn": 0, "size": 2 } },
+            "2": { "see": 0.5, "at": { "turn": 10 } },
+            "5": { "see": 0.5, "at": { "turn": 10 } },
+            "8": { "see": 0.25, "at": { "turn": 10 } },
+            "6": { "see": 0.25, "at": { "turn": 0 } }
+          },
+          "squares": { "4": { "at": { "size": 2, "turn": 0 } } }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a swing turns them all about one place, as one",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letters of CAT"],
+            "swing": 90,
+            "pivot": "letter 0 0",
+            "ease": "even"
+          },
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letters of WIN"],
+            "swing": 180,
+            "pivot": [1, 1],
+            "ease": "even"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 2000,
+          "letters": {
+            "0": { "at": { "x": 0.5, "y": 0.5, "turn": 90, "size": 1 } },
+            "1": { "at": { "x": 0.5, "y": 1.5, "turn": 90, "size": 1 } },
+            "2": { "at": { "x": 0.5, "y": 2.5, "turn": 90, "size": 1 } },
+            "6": { "at": { "x": 2.5, "y": 0.5, "turn": 180, "size": 1 } },
+            "7": { "at": { "x": 1.5, "y": 0.5, "turn": 180, "size": 1 } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "1": { "at": { "x": 1.20711, "y": 1.20711, "turn": 45, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a swing with no pivot is about the first",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 0, "for": 0, "who": ["letters of CAT"], "swing": -90 }
+        ],
+        "home": 1
+      }
+    },
+    "then": {
+      "length": 1900,
+      "still": 1000,
+      "at": [
+        {
+          "ms": 500,
+          "letters": {
+            "0": { "at": { "x": 0.5, "y": 0.5, "turn": -90, "size": 1 } },
+            "2": { "at": { "x": 0.5, "y": -1.5, "turn": -90, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a shake trembles and dies away, each by its own number",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 1, "for": 0.2, "who": ["letter 0 0", "board"], "shake": 0.2 }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1100,
+          "letters": {
+            "0": { "at": { "x": 0.44687, "y": 0.4707, "turn": 0, "size": 1 } },
+            "1": { "at": { "x": 1.5, "y": 0.5, "turn": 0, "size": 1 } }
+          },
+          "board": { "x": 0.07527, "y": -0.07716, "turn": 0, "size": 1 }
+        },
+        {
+          "ms": 1200,
+          "letters": {
+            "0": { "at": { "x": 0.5, "y": 0.5, "turn": 0, "size": 1 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a prop is not there until it is seen, and goes with the rest",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [
+          {
+            "id": "prop 0",
+            "at": [1, 1],
+            "shapes": [{ "path": "M0 0 L1 0 L1 1 Z", "color": "#e0733d" }]
+          },
+          {
+            "id": "prop 1",
+            "at": [2, 2],
+            "shapes": [{ "path": "M0 0 L1 1", "color": "#333333", "line": 0.2 }]
+          }
+        ],
+        "events": [
+          { "at": 1, "for": 1, "who": ["prop 0"], "see": 1, "ease": "even" },
+          { "at": 2, "for": 1, "who": ["prop 0"], "to": [3, 1], "ease": "even" }
+        ],
+        "home": 4
+      }
+    },
+    "then": {
+      "length": 4900,
+      "still": 4000,
+      "at": [
+        { "ms": 500, "props": { "0": null, "1": null } },
+        {
+          "ms": 1500,
+          "props": {
+            "0": { "at": { "x": 1, "y": 1, "turn": 0, "size": 1 }, "see": 0.5 },
+            "1": null
+          }
+        },
+        {
+          "ms": 3000,
+          "props": {
+            "0": { "at": { "x": 3, "y": 1, "turn": 0, "size": 1 }, "see": 1 }
+          },
+          "over": [
+            "letter 0",
+            "letter 1",
+            "letter 2",
+            "letter 3",
+            "square 4",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8",
+            "prop 0"
+          ]
+        },
+        {
+          "ms": 4400,
+          "props": {
+            "0": { "at": { "x": 2, "y": 1, "turn": 0, "size": 1 }, "see": 0.5 }
+          }
+        },
+        { "ms": 4800, "props": { "0": null } }
+      ]
+    }
+  },
+  {
+    "name": "everything goes back by itself from home, whatever the show says",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [
+          {
+            "id": "prop 0",
+            "at": [1, 1],
+            "shapes": [{ "path": "M0 0 L1 0 L1 1 Z", "color": "#e0733d" }]
+          },
+          {
+            "id": "prop 1",
+            "at": [2, 2],
+            "shapes": [{ "path": "M0 0 L1 1", "color": "#333333", "line": 0.2 }]
+          }
+        ],
+        "events": [
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["letter 0 0"],
+            "to": [4, 2],
+            "turn": 720,
+            "size": 3,
+            "see": 0,
+            "color": "#d8352a"
+          },
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["letters of WIN"],
+            "swing": 90,
+            "pivot": [0, 0],
+            "paper": 1,
+            "glow": 1
+          },
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["square 1 1"],
+            "to": [0, 0],
+            "eyes": 1.3,
+            "color": "#36a07a",
+            "look": [9, 9]
+          },
+          { "at": 0, "for": 0, "who": ["cells"], "color": "#1d4e89" },
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["board"],
+            "by": [1, 1],
+            "turn": 45,
+            "size": 0.5
+          },
+          { "at": 0, "for": 0.2, "dark": 1 },
+          { "at": 0, "for": 0, "torch": [1, 1, 2] },
+          { "at": 1.5, "for": 3, "who": ["letters"], "shake": 1 },
+          { "at": 1.9, "for": 4, "who": ["letters"], "to": [9, 9] }
+        ],
+        "home": 2
+      }
+    },
+    "then": {
+      "length": 2900,
+      "still": 2000,
+      "at": [
+        {
+          "ms": 2400,
+          "letters": { "0": { "see": 0.5, "at": { "turn": 360, "size": 2 } } },
+          "board": { "x": 0.5, "y": 0.5, "turn": 22.5, "size": 0.75 }
+        },
+        {
+          "ms": 2800,
+          "board": { "x": 0, "y": 0, "turn": 0, "size": 1 },
+          "dark": null,
+          "cells": {},
+          "letters": {
+            "0": {
+              "at": { "x": 0.5, "y": 0.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "ink": { "day": null, "night": null },
+              "paper": null
+            },
+            "1": { "at": { "x": 1.5, "y": 0.5, "turn": 0, "size": 1 } },
+            "8": { "at": { "x": 2.5, "y": 2.5, "turn": 0, "size": 1 } }
+          },
+          "squares": {
+            "4": {
+              "at": { "x": 1.5, "y": 1.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "color": null,
+              "round": 0,
+              "eyes": null
+            }
+          },
+          "props": {},
+          "over": [
+            "letter 0",
+            "letter 1",
+            "letter 2",
+            "letter 3",
+            "square 4",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8"
+          ]
+        },
+        {
+          "ms": 2900,
+          "board": { "x": 0, "y": 0, "turn": 0, "size": 1 },
+          "dark": null,
+          "cells": {},
+          "letters": {
+            "0": {
+              "at": { "x": 0.5, "y": 0.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "ink": { "day": null, "night": null },
+              "paper": null
+            },
+            "1": { "at": { "x": 1.5, "y": 0.5, "turn": 0, "size": 1 } },
+            "8": { "at": { "x": 2.5, "y": 2.5, "turn": 0, "size": 1 } }
+          },
+          "squares": {
+            "4": {
+              "at": { "x": 1.5, "y": 1.5, "turn": 0, "size": 1 },
+              "see": 1,
+              "color": null,
+              "round": 0,
+              "eyes": null
+            }
+          },
+          "props": {},
+          "over": [
+            "letter 0",
+            "letter 1",
+            "letter 2",
+            "letter 3",
+            "square 4",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "the lights go down and a torch goes round",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 1, "for": 1, "dark": 1 },
+          { "at": 2, "for": 1, "torch": [0, 0, 2], "ease": "even" },
+          { "at": 4, "for": 1, "torch": [2, 1, 3], "ease": "even" }
+        ],
+        "home": 6
+      }
+    },
+    "then": {
+      "length": 6900,
+      "still": 6000,
+      "at": [
+        { "ms": 1000, "dark": null },
+        {
+          "ms": 1500,
+          "dark": { "see": 0.5, "torch": null },
+          "over": [
+            "letter 0",
+            "letter 1",
+            "letter 2",
+            "letter 3",
+            "square 4",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8",
+            "dark"
+          ]
+        },
+        {
+          "ms": 3000,
+          "dark": { "see": 1, "torch": { "x": 0.5, "y": 0.5, "wide": 2 } }
+        },
+        {
+          "ms": 4150,
+          "dark": { "torch": { "x": 0.8, "y": 0.65, "wide": 2.5 } }
+        },
+        { "ms": 5000, "dark": { "torch": { "x": 2.5, "y": 1.5, "wide": 3 } } },
+        { "ms": 6300, "dark": { "see": 0.5 } },
+        { "ms": 6600, "dark": null }
+      ]
+    }
+  },
+  {
+    "name": "the lights never flash: a change takes its time, and one too soon is passed over",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 1, "for": 0.2, "dark": 1 },
+          { "at": 1.2, "for": 0.2, "dark": 0 },
+          { "at": 1.3, "for": 0.2, "dark": 0.5 },
+          { "at": 1.4, "for": 0.2, "dark": 0 }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        { "ms": 1300, "dark": { "see": 1 } },
+        { "ms": 1500, "dark": { "see": 0.5 } },
+        { "ms": 1600, "dark": null }
+      ]
+    }
+  },
+  {
+    "name": "a square wakes, grows round and looks",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 0,
+            "for": 1,
+            "who": ["square 1 1"],
+            "eyes": 1,
+            "ease": "even"
+          },
+          { "at": 0.5, "for": 0, "who": ["square 1 1"], "look": [2, 2] },
+          { "at": 1, "for": 0, "who": ["square 1 1"], "look": "letter 0 0" },
+          { "at": 1.2, "for": 0.2, "who": ["square 1 1"], "eyes": 1.3 }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        { "ms": 0, "squares": { "4": { "eyes": null, "round": 0 } } },
+        {
+          "ms": 250,
+          "squares": {
+            "4": {
+              "eyes": { "open": 0.25, "wide": 1, "look": [0, 0] },
+              "round": 0.05
+            }
+          },
+          "over": [
+            "letter 0",
+            "letter 1",
+            "letter 2",
+            "letter 3",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8",
+            "square 4"
+          ]
+        },
+        {
+          "ms": 800,
+          "squares": {
+            "4": {
+              "eyes": {
+                "open": 0.8,
+                "wide": 1,
+                "look": [0.7071067811865475, 0.7071067811865475]
+              },
+              "round": 0.16
+            }
+          }
+        },
+        {
+          "ms": 1000,
+          "squares": {
+            "4": {
+              "eyes": {
+                "open": 1,
+                "look": [-0.7071067811865475, -0.7071067811865475]
+              }
+            }
+          }
+        },
+        {
+          "ms": 2000,
+          "squares": {
+            "4": { "eyes": { "open": 1.3, "wide": 1.3 }, "round": 0.2 }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "it blinks",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [{ "at": 0, "for": 0, "who": ["square 1 1"], "eyes": 1 }],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        { "ms": 452, "squares": { "4": { "eyes": { "open": 0.1 } } } },
+        { "ms": 600, "squares": { "4": { "eyes": { "open": 1 } } } }
+      ]
+    }
+  },
+  {
+    "name": "a look follows whoever it is at",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["square 1 1"],
+            "eyes": 1,
+            "look": "letter 1 2"
+          },
+          {
+            "at": 1,
+            "for": 1,
+            "who": ["letter 1 2"],
+            "to": [1, 5],
+            "ease": "even"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        { "ms": 700, "squares": { "4": { "eyes": { "look": [1, 0] } } } },
+        { "ms": 2000, "squares": { "4": { "eyes": { "look": [0, 1] } } } }
+      ]
+    }
+  },
+  {
+    "name": "a square that has left its place is rounded with its eyes shut",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["square 1 1"],
+            "by": [1, 0],
+            "color": "#36a07a"
+          }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1000,
+          "squares": {
+            "4": { "eyes": null, "round": 0.12, "color": "#36a07a" }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a letter's color is its own ink where it cannot be read",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 0, "for": 0, "who": ["letter 0 0"], "color": "#ffd766" },
+          { "at": 0, "for": 0, "who": ["letter 0 1"], "color": "#1d2a4d" },
+          { "at": 0, "for": 0, "who": ["letter 0 2"], "color": "#d08a1e" }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1000,
+          "letters": {
+            "0": { "ink": { "day": null, "night": "#ffd766" } },
+            "1": { "ink": { "day": "#1d2a4d", "night": null } },
+            "2": { "ink": { "day": "#d08a1e", "night": "#d08a1e" } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a letter on colored paper can be read on it",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 0, "for": 0, "who": ["cells of CAT"], "color": "#1d4e89" },
+          { "at": 0, "for": 0, "who": ["cell 2 2"], "color": "#fff2c0" },
+          { "at": 0, "for": 0, "who": ["letter 0 1"], "color": "#ffd766" },
+          { "at": 0, "for": 0, "who": ["letter 0 2"], "color": "#14657a" },
+          { "at": 1, "for": 0, "who": ["letter 0 0"], "to": [0, 1] }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 500,
+          "cells": {
+            "0": "#1d4e89",
+            "1": "#1d4e89",
+            "2": "#1d4e89",
+            "8": "#fff2c0"
+          },
+          "letters": {
+            "0": { "ink": { "day": "#f1eee6", "night": "#f1eee6" } },
+            "1": { "ink": { "day": "#ffd766", "night": "#ffd766" } },
+            "2": { "ink": { "day": "#f1eee6", "night": "#f1eee6" } },
+            "8": { "ink": { "day": "#1c1a17", "night": "#1c1a17" } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": { "0": { "ink": { "day": null, "night": null } } }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a letter that glows is over the dark, and can be read there and in the torch",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 0, "for": 0, "who": ["letter 0 0"], "glow": 1 },
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["letter 0 1"],
+            "glow": 1,
+            "color": "#1d2a4d"
+          },
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["letter 0 2"],
+            "glow": 1,
+            "color": "#d08a1e"
+          },
+          { "at": 1, "for": 0.2, "dark": 1 },
+          { "at": 2, "for": 0, "torch": [0, 0, 0.9] }
+        ],
+        "home": 4
+      }
+    },
+    "then": {
+      "length": 4900,
+      "still": 4000,
+      "at": [
+        {
+          "ms": 500,
+          "letters": {
+            "0": { "ink": { "day": null, "night": "#ffd766" } },
+            "1": { "ink": { "day": "#1d2a4d", "night": null } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "0": { "ink": { "day": "#ffd766", "night": "#ffd766" } },
+            "1": { "ink": { "day": "#f1eee6", "night": "#f1eee6" } },
+            "2": { "ink": { "day": "#d08a1e", "night": "#d08a1e" } }
+          },
+          "over": [
+            "letter 3",
+            "square 4",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8",
+            "dark",
+            "letter 0",
+            "letter 1",
+            "letter 2"
+          ]
+        },
+        {
+          "ms": 2500,
+          "letters": {
+            "0": { "ink": { "day": null, "night": "#ffd766" } },
+            "1": { "ink": { "day": "#f1eee6", "night": "#f1eee6" } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a letter over a black square can be read on it, until the square goes",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 0, "for": 0, "who": ["letter 0 0"], "to": [1, 1] },
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["letter 0 1"],
+            "to": [1, 1],
+            "color": "#d8352a"
+          },
+          { "at": 1, "for": 0, "who": ["square 1 1"], "by": [1, 0] }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 500,
+          "letters": {
+            "0": { "ink": { "day": "#f1eee6", "night": "#f1eee6" } },
+            "1": { "ink": { "day": "#d8352a", "night": "#d8352a" } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": { "0": { "ink": { "day": null, "night": null } } }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a torch that is off opens where it is next wanted, and one that is on goes there",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 0, "for": 0.2, "dark": 1 },
+          { "at": 1, "for": 1, "torch": [0, 0, 2], "ease": "even" },
+          { "at": 2, "for": 0.2, "torch": [0, 0, 0], "ease": "even" },
+          { "at": 3, "for": 1, "torch": [2, 2, 2] }
+        ],
+        "home": 5
+      }
+    },
+    "then": {
+      "length": 5900,
+      "still": 5000,
+      "at": [
+        { "ms": 1150, "dark": { "torch": { "x": 0.5, "y": 0.5, "wide": 1 } } },
+        { "ms": 2500, "dark": { "torch": null } },
+        { "ms": 3150, "dark": { "torch": { "x": 2.5, "y": 2.5, "wide": 1 } } }
+      ]
+    }
+  },
+  {
+    "name": "a letter that glowed is in its own ink again by half of the way back",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 0, "for": 0, "who": ["letter 0 0"], "glow": 1 },
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["letter 0 1"],
+            "glow": 1,
+            "color": "#d08a1e"
+          }
+        ],
+        "home": 2
+      }
+    },
+    "then": {
+      "length": 2900,
+      "still": 2000,
+      "at": [
+        {
+          "ms": 2300,
+          "letters": {
+            "0": { "ink": { "day": null, "night": "#ffd766" } },
+            "1": { "ink": { "day": "#d08a1e", "night": "#d08a1e" } }
+          }
+        },
+        {
+          "ms": 2500,
+          "letters": {
+            "0": { "ink": { "day": null, "night": null } },
+            "1": { "ink": { "day": null, "night": null } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a letter cut out of a magazine",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["letter 0 0", "letter 2 2"],
+            "paper": 1
+          },
+          { "at": 0, "for": 0, "who": ["letter 0 1"], "paper": 0.4 }
+        ],
+        "home": 3
+      }
+    },
+    "then": {
+      "length": 3900,
+      "still": 3000,
+      "at": [
+        {
+          "ms": 1000,
+          "letters": {
+            "0": {
+              "ink": { "day": "#391019", "night": "#391019" },
+              "paper": {
+                "color": "#f0a8b8",
+                "face": "tall",
+                "corners": [
+                  [-0.42706, -0.52118],
+                  [0.46471, -0.38941],
+                  [0.43647, 0.50235],
+                  [-0.51176, 0.47412]
+                ]
+              }
+            },
+            "1": { "paper": null },
+            "8": {
+              "ink": { "day": "#f8e7b8", "night": "#f8e7b8" },
+              "paper": { "color": "#1d2a4d", "face": "italic" }
+            }
+          },
+          "over": [
+            "letter 1",
+            "letter 2",
+            "letter 3",
+            "square 4",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 0",
+            "letter 8"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "what left its place last lies highest",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 1, "for": 0, "who": ["letter 2 2"], "size": 2 },
+          { "at": 2, "for": 0, "who": ["letter 0 1"], "to": [2, 2] },
+          { "at": 3, "for": 0, "who": ["letter 2 2"], "size": 3 }
+        ],
+        "home": 5
+      }
+    },
+    "then": {
+      "length": 5900,
+      "still": 5000,
+      "at": [
+        {
+          "ms": 1500,
+          "over": [
+            "letter 0",
+            "letter 1",
+            "letter 2",
+            "letter 3",
+            "square 4",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8"
+          ]
+        },
+        {
+          "ms": 3500,
+          "over": [
+            "letter 0",
+            "letter 2",
+            "letter 3",
+            "square 4",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8",
+            "letter 1"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "what is not seen, or has no size, is not painted",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          { "at": 0, "for": 0, "who": ["letter 0 0"], "see": 0 },
+          { "at": 0, "for": 0, "who": ["square 1 1"], "size": 0 }
+        ],
+        "home": 2
+      }
+    },
+    "then": {
+      "length": 2900,
+      "still": 2000,
+      "at": [
+        {
+          "ms": 1000,
+          "letters": { "0": null },
+          "squares": { "4": null },
+          "over": [
+            "letter 1",
+            "letter 2",
+            "letter 3",
+            "letter 5",
+            "letter 6",
+            "letter 7",
+            "letter 8"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "the moment that stands for the show",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": { "props": [], "events": [], "home": 5, "still": 3.5 }
+    },
+    "then": { "length": 5900, "still": 3500, "at": [{ "ms": 0 }] }
+  }
+]
