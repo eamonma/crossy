@@ -5908,6 +5908,11 @@ export const studioVersions = {
    */
   size: "The grid is another size now.",
   /**
+   * The look is different now.
+   * Note: When the puzzle is dressed in another way than the version: its drawings, its colored squares or its ending. Look is a step of making a puzzle.
+   */
+  look: "The look is different now.",
+  /**
    * {count, plural, one {# clue is different} other {# clues are different}} now:
    * Note: Over the list of clues that differ.
    */

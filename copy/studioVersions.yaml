@@ -100,6 +100,9 @@ messages:
   studioVersions.size:
     text: "The grid is another size now."
     note: "When the grid's size has changed since the version."
+  studioVersions.look:
+    text: "The look is different now."
+    note: "When the puzzle is dressed in another way than the version: its drawings, its colored squares or its ending. Look is a step of making a puzzle."
   studioVersions.clues:
     text: "{count, plural, one {# clue is different} other {# clues are different}} now:"
     args: { count: number }
