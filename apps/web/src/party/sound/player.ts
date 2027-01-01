@@ -2,10 +2,12 @@
 // (a dry path and a small room into one stereo bus, then a soft safety curve and no compressor, so
 // a quiet sound stays exactly as quiet as it was set). Works on a live AudioContext and on an
 // OfflineAudioContext, which is how its renders are checked against the prototype's.
+import { delayOf } from "../../art/ending/sound/outlet";
+import type { Cue, Cued, Outlet } from "../../art/ending/sound/outlet";
 import { mixed } from "../../finishSound/piece";
 import type { PieceFiles } from "../../finishSound/piece";
-import { isStereo, roomResponse } from "./dsp";
-import type { Sound } from "./dsp";
+import { isStereo, roomResponse } from "../../sound/dsp";
+import type { Sound } from "../../sound/dsp";
 import { Director } from "./director";
 import { SPACE } from "./gilt";
 import type { Play, SoundName } from "./gilt";
@@ -21,12 +23,6 @@ export interface Scheduled {
   readonly name: string;
   readonly at: number;
   readonly moment: MomentKind | "greet" | "show";
-}
-
-/** A sound that was handed to the audio clock, for whoever may have to take it back. */
-export interface Cue {
-  /** Gone in so many seconds, or never begun. */
-  fade(seconds: number): void;
 }
 
 const dbToGain = (d: number): number => 10 ** (d / 20);
@@ -47,7 +43,7 @@ function safetyCurve(): Float32Array<ArrayBuffer> {
   return curve;
 }
 
-export class Player {
+export class Player implements Outlet {
   readonly ctx: BaseAudioContext;
   /** Voices sounding at once before new ones are dropped. An offline render lifts it. */
   maxVoices = 90;
@@ -67,11 +63,10 @@ export class Player {
   private level: number;
   private muted = false;
 
-  /** `volume` is the prototype's slider, 0 to 1; 0.8 is where it sat. The website's has none of Gilt's sounds and
-   * is never asked for a moment. */
+  /** `volume` is the prototype's slider, 0 to 1; 0.8 is where it sat. */
   constructor(
     ctx: BaseAudioContext,
-    sounds: Partial<Record<SoundName, Sound>>,
+    sounds: Record<SoundName, Sound>,
     volume = 0.8,
   ) {
     this.ctx = ctx;
@@ -107,28 +102,17 @@ export class Player {
     return () => this.listeners.delete(listener);
   }
 
-  /** One more sound that it can play, by a name of its own: a show's (art/ending/sound). */
-  add(name: string, sound: Sound | AudioBuffer): void {
-    const isMade = sound instanceof Float32Array || "l" in sound;
-    this.buffers.set(name, isMade ? this.buffer(sound) : sound);
+  // A show's sounds (art/ending/sound), by names of their own.
+  add(name: string, sound: Sound): void {
+    this.buffers.set(name, this.buffer(sound));
   }
   has(name: string): boolean {
     return this.buffers.has(name);
   }
-  /** How long after it is played a sound is heard, in seconds, as far as the browser says. */
   get delay(): number {
-    return "outputLatency" in this.ctx
-      ? Number(this.ctx.outputLatency) || 0
-      : 0;
+    return delayOf(this.ctx);
   }
-  /** Play one that was added, `in` so many seconds. Null where it is not to be heard, or is not here yet. */
-  cue({
-    in: wait,
-    ...p
-  }: Pick<Play, "db" | "room"> & {
-    readonly name: string;
-    readonly in: number;
-  }): Cue | null {
+  cue({ in: wait, ...p }: Cued): Cue | null {
     if (this.muted || this.ctx.state !== "running") return null;
     return this.play({ ...p, at: this.ctx.currentTime + wait }, "show");
   }

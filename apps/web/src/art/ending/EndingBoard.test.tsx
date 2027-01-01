@@ -424,6 +424,11 @@ describe("a show on the board (PROTOCOL.md section 12, 'A show')", () => {
     recordCanvases();
     const opened = vi.fn();
     const fetched = vi.fn(() => Promise.reject(new Error("no line")));
+    const node = () => ({
+      gain: { value: 1, setTargetAtTime: () => {} },
+      connect: (to: unknown) => to,
+      disconnect: () => {},
+    });
     vi.stubGlobal(
       "AudioContext",
       class {
@@ -432,6 +437,10 @@ describe("a show on the board (PROTOCOL.md section 12, 'A show')", () => {
         }
         resume = () => Promise.resolve();
         suspend = () => Promise.resolve();
+        sampleRate = 8000;
+        createBuffer = () => ({ copyToChannel: () => {} });
+        createConvolver = () => node();
+        createGain = () => node();
       },
     );
     vi.stubGlobal("fetch", fetched);

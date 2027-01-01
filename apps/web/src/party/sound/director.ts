@@ -3,7 +3,7 @@
 // the last letter. Once the room has finished, nothing sounds over the piece until it has rung out. Pure; the
 // player owns the clock and hands it `at`, seconds on the audio clock.
 import { LASTS } from "@crossy/finish-sound";
-import { rng } from "./dsp";
+import { rng } from "../../sound/dsp";
 import { cues, freshHand, greet } from "./gilt";
 import type { CueCtx, Play } from "./gilt";
 import type { Moment } from "./moments";

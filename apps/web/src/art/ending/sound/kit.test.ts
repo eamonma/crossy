@@ -2,7 +2,7 @@
 // pitch that was asked for. What they sound like is for ears.
 import { STAGE_SOUNDS } from "@crossy/protocol/stage";
 import { describe, expect, it } from "vitest";
-import { channels, loudestRms, midi, peakOf } from "../../../party/sound/dsp";
+import { channels, loudestRms, midi, peakOf } from "../../../sound/dsp";
 import { KIT, makeSound } from "./kit";
 
 const SR = 24_000;

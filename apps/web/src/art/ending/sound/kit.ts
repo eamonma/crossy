@@ -1,5 +1,5 @@
 // What the fourteen sounds of a show sound like (vectors/stage/README.md, "Sounds"), each made from arithmetic with
-// the party TV's own tools (party/sound/dsp.ts): a struck thing from its modes, a breath from filtered noise. Pure, so
+// the tools the party TV's are made with (sound/dsp.ts): a struck thing from its modes, a breath from filtered noise. Pure, so
 // a browser, a worker and a test make the same. Change one only by ear and by measurement.
 //
 // They belong to one small theater of wood, paper and string, and lie under the picture and not over it. The honk
@@ -18,8 +18,8 @@ import {
   puff,
   ring,
   rng,
-} from "../../../party/sound/dsp";
-import type { Mono, Partial, Sound } from "../../../party/sound/dsp";
+} from "../../../sound/dsp";
+import type { Mono, Partial, Sound } from "../../../sound/dsp";
 
 const TAU = 2 * Math.PI;
 type Random = () => number;

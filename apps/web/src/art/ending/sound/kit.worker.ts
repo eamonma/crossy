@@ -1,6 +1,6 @@
 // The sounds of a show, made off the main thread, where a slow phone would hold up the picture for a third of a second.
 import type { StageSound } from "@crossy/protocol/stage";
-import { channels } from "../../../party/sound/dsp";
+import { channels } from "../../../sound/dsp";
 import { makeSound } from "./kit";
 
 export interface Ask {

@@ -2,7 +2,7 @@
 // when, and that off means silent. The sound itself is checked in a browser against the
 // prototype's render.
 import { describe, expect, it } from "vitest";
-import { blank } from "./dsp";
+import { blank } from "../../sound/dsp";
 import { SOUND_NAMES } from "./gilt";
 import type { SoundName } from "./gilt";
 import type { PieceFiles } from "../../finishSound/piece";
@@ -119,7 +119,7 @@ describe("Player", () => {
 
   it("plays a show's own sounds by name through the same room, and takes one back", () => {
     const { ctx, started } = fakeContext(2);
-    const player = new Player(ctx, {});
+    const player = new Player(ctx, sounds);
     const heard: Scheduled[] = [];
     player.subscribe((one) => heard.push(one));
     expect(player.cue({ name: "show bell 84", in: 0.1, db: 0 })).toBeNull();

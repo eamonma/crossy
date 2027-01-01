@@ -25,8 +25,17 @@
 // speakers, with the tile, the cup and the clay retuned as the sound study tunes them; a sound
 // built here matches the study's to the sample. Pure: `buildGilt` turns a sample rate into sounds,
 // `cues` turns a moment into what to play when.
-import { blank, filter, finish, midi, mixInto, puff, ring, rng } from "./dsp";
-import type { Mono, Partial, Sound, Stereo } from "./dsp";
+import {
+  blank,
+  filter,
+  finish,
+  midi,
+  mixInto,
+  puff,
+  ring,
+  rng,
+} from "../../sound/dsp";
+import type { Mono, Partial, Sound, Stereo } from "../../sound/dsp";
 import type { Moment } from "./moments";
 
 export const SOUND_NAMES = [

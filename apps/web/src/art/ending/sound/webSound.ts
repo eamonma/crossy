@@ -8,8 +8,8 @@
 // tells nothing by it (INV-6). Where it still may not sound, the show is silent and nothing is said of it.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { holdSpeaker, readySpeaker } from "../../../finishSound/speaker";
-import type { Player } from "../../../party/sound/player";
 import { useEnding } from "../EndingProvider";
+import { WebOutlet } from "./outlet";
 import { useShowSound } from "./useShowSound";
 
 export const ENDING_SOUND_KEY = "crossy:ending-sound";
@@ -58,7 +58,7 @@ export function useEndingSound(tvInRoom: boolean): void {
   const on = use(isOn, false) && !tvInRoom;
   const { shows, staged } = useEnding();
   const isPlaying = shows === "playing" && staged !== null && !staged.held;
-  const [player, setPlayer] = useState<Player | null>(null);
+  const [outlet, setOutlet] = useState<WebOutlet | null>(null);
 
   useEffect(() => {
     isTvs = tvInRoom;
@@ -95,32 +95,29 @@ export function useEndingSound(tvInRoom: boolean): void {
   const isAwake = on && staged !== null && !hasRung;
   useEffect(() => {
     if (!isAwake) return;
-    let held = document.hidden ? null : holdSpeaker();
-    let made: Player | null = null;
-    let gone = false;
-    void import("../../../party/sound/player").then(
-      ({ Player }) => {
-        if (gone || held === null) return;
-        made = new Player(held.ctx, {});
-        setPlayer(made);
-      },
-      () => {},
-    );
-    const onSeen = (): void => {
-      if (document.hidden) {
-        made?.cut();
-        held?.letGo();
-        held = null;
-      } else held ??= holdSpeaker();
+    // A page that is hidden is silent, and what sounded does not go on from its middle when it is seen again.
+    let held: ReturnType<typeof holdSpeaker> = null;
+    let made: WebOutlet | null = null;
+    const end = (): void => {
+      made?.close();
+      held?.letGo();
+      held = made = null;
+      setOutlet(null);
     };
+    const onSeen = (): void => {
+      if (document.hidden) return end();
+      if (held !== null) return;
+      held = holdSpeaker();
+      if (held === null) return;
+      made = new WebOutlet(held.ctx);
+      setOutlet(made);
+    };
+    onSeen();
     document.addEventListener("visibilitychange", onSeen);
     return () => {
-      gone = true;
       document.removeEventListener("visibilitychange", onSeen);
-      made?.setMuted(true);
-      held?.letGo();
-      setPlayer(null);
+      end();
     };
   }, [isAwake]);
-  useShowSound(player);
+  useShowSound(outlet);
 }
