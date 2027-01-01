@@ -46,6 +46,7 @@ let package = Package(
         .library(name: "CrossyStage", targets: ["CrossyStage"]),
         .library(name: "CrossyShowSound", targets: ["CrossyShowSound"]),
         .library(name: "CrossyHand", targets: ["CrossyHand"]),
+        .library(name: "CrossyPen", targets: ["CrossyPen"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -105,7 +106,7 @@ let package = Package(
             // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
             // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyStage", "CrossyShowSound", "CrossyHand"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyStage", "CrossyShowSound", "CrossyHand", "CrossyPen"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
@@ -163,6 +164,11 @@ let package = Package(
         // fill, whole or up to a moment. The twin of packages/hand, pinned by vectors/hand. Writing/ leaves out the points
         // nobody can see, and nothing that reads or draws a letter uses it.
         .target(name: "CrossyHand"),
+        // domain: writing with a pen, pure: what it draws cut into letters, what was rubbed out, and how two readings of a
+        // letter are settled. Its ports are a reader of letters and somebody's own letters. It is apart from CrossyHand
+        // because every platform draws a hand and only an iPad reads one. It knows no room, no store and no wire.
+        .target(name: "CrossyPen", dependencies: ["CrossyHand"]),
+        .testTarget(name: "CrossyPenTests", dependencies: ["CrossyPen", "CrossyHand"]),
         // The vectors/hand reader, by path as below, and the thinning's own tests.
         .testTarget(name: "CrossyHandTests", dependencies: ["CrossyHand"]),
         // The vectors/long-player reader, located from the checkout via #filePath like VectorRunnerTests.
@@ -213,6 +219,6 @@ let package = Package(
         // pattern); the shipping CrossyUI target still may not import it (AD-2).
         .testTarget(
             name: "CrossyUITests",
-            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyHand"]),
+            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyHand", "CrossyPen"]),
     ]
 )
