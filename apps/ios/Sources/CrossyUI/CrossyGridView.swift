@@ -114,6 +114,8 @@ public struct CrossyGridView: View {
     /// The reach the camera is held to: the board's own, or while it goes from one to another both.
     @State private var heldReach = BoardReach.none
     @State private var landingReach: BoardReach?
+    /// A pen on the board (Pen/). Nil where there is none.
+    private var pen: PenOnBoard?
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -241,6 +243,13 @@ public struct CrossyGridView: View {
         return view
     }
 
+    /// The same board, with a pen on it.
+    func written(by pen: PenOnBoard?) -> CrossyGridView {
+        var view = self
+        view.pen = pen
+        return view
+    }
+
     /// The same board, with a menu for a held square.
     func holding(_ hold: BoardHold?) -> CrossyGridView {
         var view = self
@@ -290,7 +299,8 @@ public struct CrossyGridView: View {
                     leastLine: HandPaint.least(square: drawn.scale * GridModule.unit))
             // An open rebus entry previews in its square (design/solve/REBUS.md R7).
             let frame: GridFrame =
-                rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored
+                (rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored)
+                .covering(pen?.pen.covered ?? [])
             // A finished board has colours of its own, and a bare one may turn out to be finished.
             var art =
                 isBare || store.status == .completed && !finishWaits
@@ -479,8 +489,8 @@ public struct CrossyGridView: View {
                         moving = moving || Self.isMove(value.second?.translation)
                     }
                     .onChanged { value in
-                        // The held finger is on its way to an item of the menu.
-                        guard !menuIsUp else { return }
+                        // The held finger is on its way to an item of the menu, and the pen's hand moves nothing.
+                        guard !menuIsUp, !penHasTheBoard else { return }
                         if let magnify = value.first, takesPinch(magnify.magnification, camera: camera, limits: limits) {
                             around?.model.pinch(magnify.magnification)
                             return
@@ -517,7 +527,7 @@ public struct CrossyGridView: View {
                         pinchStartCentroid = nil
                         pinchOwner = nil
                         around?.model.release()
-                        guard owner != .around, picture == nil else { return }
+                        guard owner != .around, picture == nil, !penHasTheBoard else { return }
                         // A drag the camera spent is a pan; only a one-finger drag
                         // the clamp held inert (the board fits the viewport) reads
                         // as a swipe, so pan and swipe never double-fire. A pinch
@@ -642,6 +652,16 @@ public struct CrossyGridView: View {
                     )
                     .padding(.bottom, occlusion.bottom)
             }
+            .overlay {
+                if let pen {
+                    // layer: letter, pencilLetter
+                    PenLayer(
+                        on: pen, puzzle: puzzle, camera: drawn,
+                        window: CGRect(
+                            x: 0, y: occlusion.top, width: viewport.width, height: occlusion.windowHeight(of: viewport)),
+                        ground: ground, isNear: picture == nil && canPress(camera))
+                }
+            }
             // The rebus lens (design/solve/REBUS.md R6): above every touch surface of the
             // board, so a tap on it keeps the entry (R18) and never reaches the grid.
             .overlay {
@@ -692,6 +712,8 @@ public struct CrossyGridView: View {
     /// A tap: on the board at its own size a square; away from it whoever is under the finger, and
     /// anywhere else the way back. The squares are too small there to aim at, so none is chosen.
     private func tapped(_ point: CGPoint, camera: GridCamera, picture: AroundPicture?, limits: BoardLimits) {
+        // The pen's own press comes another way (PenLayer).
+        guard !penHasTheBoard else { return }
         if let around, let picture, around.model.isOpen {
             around.press(point, in: picture)
             return
@@ -706,6 +728,9 @@ public struct CrossyGridView: View {
         else { return }
         onPlaceCursor(cell)
     }
+
+    /// The pen writes and presses, and the hand that holds it may rest here. Neither moves the board.
+    private var penHasTheBoard: Bool { pen?.writes == true && pen?.pen.hasTheBoard() == true }
 
     /// Whether this pinch is the stepping back's, asked once, as it begins to go one way.
     private func takesPinch(_ magnification: CGFloat, camera: GridCamera, limits: BoardLimits) -> Bool {

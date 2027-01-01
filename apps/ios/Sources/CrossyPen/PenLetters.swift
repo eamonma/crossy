@@ -34,8 +34,9 @@ public struct PenLetters: Equatable, Sendable {
     /// The pen is up this long and the letter is finished. Inside a letter one person was up 0.09 s as a rule, and 0.4 once
     /// in 133 times.
     public static let pause = 0.42
-    /// And this long and they are not in the middle of a word.
-    public static let rest = pause + 0.3
+    /// And this long and they are not in the middle of a word. The board may change size then, and a line that is begun
+    /// while it does is bent, so it is well past the time between two letters.
+    public static let rest = 1.2
 
     public let grid: PenGrid
     /// The letter under way.

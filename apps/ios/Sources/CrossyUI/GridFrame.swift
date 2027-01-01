@@ -129,6 +129,15 @@ public struct GridFrame: Equatable, Sendable {
         return frame
     }
 
+    /// This frame with these squares' letters out of sight, under what a pen is writing there (Pen/). The squares are as
+    /// they were.
+    func covering(_ cells: Set<Int>) -> GridFrame {
+        guard !cells.isEmpty else { return self }
+        var frame = self
+        for cell in cells { (frame.values[cell], frame.hands[cell]) = (nil, nil) }
+        return frame
+    }
+
     /// The background level for one cell, per the pinned precedence (CellFill).
     public func fill(_ cell: Int) -> CellFill {
         CellFill.resolve(

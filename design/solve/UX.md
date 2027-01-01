@@ -426,10 +426,36 @@ keys always, with a hardware keyboard attached too.
 | The keys button                                            | the other way, and that holds until a keyboard comes or goes          |
 | VoiceOver is on and no keyboard is attached                | shown, whatever the pen did; a press of the button holds here as well |
 
-Nothing sends the pen's two events yet. Somebody watching, a room its host ended and a finished room
+The pen's event is sent at its first rest, 1.2 s after it goes up, so that the board is never another
+size under it. Somebody watching, a room its host ended and a finished room
 have no keys. While the keys are away the room publishes no keyboard frame, and a check vote is
 answered on the small pair in the clue bar. The web's rule is `FRAME.md` W8: a browser cannot tell
 whether a keyboard is attached.
+
+### The Pencil
+
+On an iPad with iPadOS 27 the Apple Pencil writes on the board in both layouts (`CrossyUI/Pen/`, over
+`CrossyPen`). Before iPadOS 27, on an iPhone and in a narrow window it does what a finger does.
+
+- **A finger never writes, and the pen never moves the board.** Once the pen has written, a hand may
+  rest on the board, and the board's own gestures are off. A fingertip puts the pen away: it chooses
+  its square and the letters come back.
+- **A letter is its writer's alone until it has been read.** Its lines stand in the square over
+  whatever is there, and nothing is sent. It is finished when the pen has been up 0.42 s or is writing
+  in another square. Then it goes as a key's letter does, with its hand, and the cursor stays with the
+  pen. It is a guess if guesses were on when it was written, and in an open rebus it is the next letter.
+- **Scribbling out** clears every square with a fair part of the scribble in it.
+- **A doubt is the writer's.** What the letter was read as stands small in the corner. A press on any
+  handwritten square shows what it was read as, and the writer has the other likely letters beside it.
+  Choosing one sends the same hand with another letter.
+- **A friend's letter that arrives in the square being written** is written over, as it would be by a
+  letter typed then.
+- **Caught half way.** With the connection lost a letter waits in the room as a typed one does. If the
+  app goes out of sight first, a letter not yet read is kept and read on return, unless a friend has
+  written in its square since: theirs stands, and the lines fade. In a room that ends they fade too.
+
+A hand is drawn where the letter would be: in its writer's colour, deepened only where the square under
+it asks for it, and in the board's ink for your own and on a finished board. A guess is graphite.
 
 ## Removed
 

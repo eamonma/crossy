@@ -91,6 +91,12 @@
 //                           pencil SH on 1-Across, Bee pencils N and D after her
 //                           SOU; pencil mode is left on (default) or off.
 //                           Composes with -i2dComplete (the solved board is ink)
+//    -demoHands [full]      the friends' letters are handwritten, by nobody; full fills the
+//                           board with them
+//    -demoPen GLASS         you write these letters along your word, where the Pencil's
+//                           lines go in (a wide window on an iPad that reads); with
+//                           -demoPenRubs the first is then scribbled out, and with
+//                           -penIsFinger (debug only) a finger is the Pencil
 //    Check-vote scripts (Wave 15.10; every beat is a delivered wire event, so the
 //    store's §7 seq gate, the beat callbacks, and the whole card ceremony run the
 //    production path — the loopback swallows the local castCheckVote, so scripted
@@ -410,6 +416,36 @@ final class DemoRoom {
                             commandId: "demo-pencil-\(cell)", at: DemoFixture.isoNow(),
                             pencil: true)))
             }
+        }
+
+        if let index = arguments.firstIndex(of: "-demoHands") {
+            let isFull = arguments.indices.contains(index + 1) && arguments[index + 1] == "full"
+            let friends = store.participants.map(\.userId).filter { $0 != store.selfUserId }
+            var seq = store.seq
+            for cell in 0..<puzzle.cellCount where !puzzle.blocks.contains(cell) {
+                let (held, by) = (store.cells[cell], friends[cell / 3 % friends.count])
+                guard isFull || (held?.v != nil && held?.by != store.selfUserId),
+                    let letter = (held?.v ?? solution[cell] ?? "A").first
+                else { continue }
+                seq += 1
+                await transport.deliver(
+                    .cellSet(
+                        CellSetMessage(
+                            seq: seq, cell: cell, value: String(letter), by: by, commandId: "demo-hand-\(cell)",
+                            at: DemoFixture.isoNow(), hand: MadeUpHand.text(letter, seed: UInt64(cell % 7 + 1)))))
+            }
+            await transport.goOn(from: seq)
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+
+        if let index = arguments.firstIndex(of: "-demoPen"), arguments.indices.contains(index + 1) {
+            let here = selection.selection
+            let word = clues.clue(at: here.cell, isAcross: here.isAcross)?.cells ?? []
+            let letters = Array(arguments[index + 1])
+            try? await Task.sleep(for: .seconds(2))
+            var script: [(letter: Character?, cell: Int)] = zip(letters, word).map { ($0, $1) }
+            if arguments.contains("-demoPenRubs"), let first = word.first { script.append((nil, first)) }
+            chrome.scriptPen(script)
         }
 
         if let index = arguments.firstIndex(of: "-demoRebus") {
@@ -1592,6 +1628,9 @@ actor LoopbackTransport: Transport {
         deliveries.yield(message)
     }
 
+    /// The room's count after scripted events of its own, so that an echo is the next.
+    func goOn(from seq: Int) { self.seq = seq }
+
     func send(_ message: ClientMessage) async {
         switch message {
         case .placeLetter(let place):
@@ -1606,7 +1645,7 @@ actor LoopbackTransport: Transport {
                     CellSetMessage(
                         seq: seq, cell: place.cell, value: place.value,
                         by: selfUserId, commandId: place.commandId, at: Self.now(),
-                        firstFillAt: establishing, pencil: place.pencil)))
+                        firstFillAt: establishing, pencil: place.pencil, hand: place.hand)))
         case .clearCell(let clear):
             seq += 1
             deliveries.yield(

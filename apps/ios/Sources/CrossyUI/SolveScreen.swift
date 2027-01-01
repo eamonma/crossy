@@ -272,6 +272,8 @@ public struct SolveScreen: View {
     /// Whether the letter keys are on the screen, for a layout that can do without them (Keys/).
     /// Born knowing of a keyboard, so that a room never opens with letters and then drops them.
     @State private var letterKeys = LetterKeys(isKeyboardAttached: HardwareKeyboards.isAttached)
+    /// The Pencil on the board (Pen/).
+    @State private var pen: BoardPen
     /// The window the room is in has a layout of its own.
     @State private var isWide = false
 
@@ -350,7 +352,10 @@ public struct SolveScreen: View {
         _fan = State(
             initialValue: ReactionFanModel(
                 emojis: reactionSets?.slots ?? ReactionPolicy.defaultSet))
-        _model = State(initialValue: model ?? SelectionModel(store: store, puzzle: puzzle))
+        let selection = model ?? SelectionModel(store: store, puzzle: puzzle)
+        _model = State(initialValue: selection)
+        _pen = State(
+            initialValue: BoardPen(room: .init(store), selection: selection, reader: { PencilReading.reader() }))
         _chrome = State(initialValue: chrome ?? RoomChromeModel())
         // A composition root that also drives the island snapshot passes the SAME cache it
         // hands `.solveActivity`, so the island writer reads the very images the room already
@@ -384,7 +389,7 @@ public struct SolveScreen: View {
     /// The room: its layers and chrome (`roomBase`), then its observers in three small
     /// groups, so no one expression asks the type checker for the whole chain at once.
     private var room: some View {
-        roomLifecycle(askObservers(flareObservers(aroundObservers(roomObservers(roomBase)))))
+        roomLifecycle(penObservers(askObservers(flareObservers(aroundObservers(roomObservers(roomBase))))))
     }
 
     private var roomBase: some View {
@@ -504,7 +509,11 @@ public struct SolveScreen: View {
                     showsShare: ClusterPresence.showsShare(
                         sync: barSync, seeded: chrome.seeded),
                     hasShare: shareable != nil,
-                    onBack: onBack,
+                    onBack: {
+                        // A letter under way is read while the room is on its way out.
+                        pen.finish()
+                        onBack()
+                    },
                     // The endgame's record takes the clue slot's space, so its room reaches
                     // the clue list from the bar (18.5.4); nil everywhere else.
                     onOpenClueList: EndgameClueList.standsInBar(postGame)
@@ -968,7 +977,55 @@ public struct SolveScreen: View {
         act()
     }
 
-    private func tellKeys(_ event: LetterKeys.Event) { letterKeys = letterKeys.after(event) }
+    private func tellKeys(_ event: LetterKeys.Event) {
+        let next = letterKeys.after(event)
+        if next != letterKeys { letterKeys = next }
+    }
+
+    // MARK: - The Pencil (Pen/)
+
+    /// It writes in a wide window, on an iPad that reads, for somebody who may type.
+    private var penWrites: Bool {
+        isWide && PencilReading.isHere && !opening && keepsTheSlot && pen.room.mayWrite()
+    }
+
+    private var penOnBoard: PenOnBoard {
+        PenOnBoard(pen: pen, writes: penWrites) { cell in
+            dismissTransients()
+            actInRoom()
+            model.tap(cell: cell)
+            tellKeys(.fingerOnBoard)
+        }
+    }
+
+    private func penObservers(_ content: some View) -> some View {
+        content
+            .onAppear {
+                pen.onDown = {
+                    goOnFromMessage()
+                    dismissTransients()
+                    around.close()
+                    actInRoom()
+                }
+                // Not under the pen: the board takes the keys' room, and is another size.
+                pen.onRest = { tellKeys(.penWrites) }
+            }
+            .onDisappear { pen.finish() }
+            .onChange(of: store.status) { _, status in if status != .ongoing { pen.stop() } }
+            .onChange(of: store.sync) { _, sync in if sync == .live, scenePhase == .active { pen.returns() } }
+            .onChange(of: isWide) { _, isWide in
+                pen.finish()
+                if !isWide { pen.putAway() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                switch phase {
+                case .active: pen.returns()
+                case .background: pen.leaves()
+                default: pen.finish()
+                }
+            }
+            .onChange(of: chrome.penRequest) { _, _ in pen.rehearse(chrome.penScript) }
+    }
 
     /// The window has a layout, and the room is not yet its story, which is the same in both.
     private var canChangeLayout: Bool { isWide && !postGame.showsEndgame }
@@ -1184,9 +1241,14 @@ public struct SolveScreen: View {
                 dismissTransients()
                 actInRoom()
                 model.tap(cell: cell)
+                if isWide {
+                    pen.ask(cell)
+                    tellKeys(.fingerOnBoard)
+                }
             }
         )
         .holding(boardHold)
+        .written(by: penOnBoard)
         .upInTheBar(isUpInTheBar)
         // The stage comes up over this board by a fade, so a room opened finished keeps it bare under there:
         // its letters in ink would show through before their colours.

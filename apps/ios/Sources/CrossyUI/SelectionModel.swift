@@ -42,8 +42,8 @@ public final class SelectionModel {
     /// A square's rendered value (INV-10's composite), nil when it is empty.
     @ObservationIgnored private let renderValue: (Int) -> String?
     @ObservationIgnored private let isFrozen: () -> Bool
-    /// Places a value: the cell, the value, and whether it is pencil (D33).
-    @ObservationIgnored private let sendPlace: (Int, String, Bool) -> Void
+    /// Places a value: the cell, the value, whether it is pencil (D33), and the hand it was written in (D54).
+    @ObservationIgnored private let sendPlace: (Int, String, Bool, String?) -> Void
     @ObservationIgnored private let sendClear: (Int) -> Void
     /// The person's navigation settings, read fresh on every keystroke so a change in
     /// Settings applies live to the open room (personal-settings slice 1). It arrives as
@@ -54,7 +54,7 @@ public final class SelectionModel {
         puzzle: GridPuzzle,
         renderValue: @escaping (Int) -> String?,
         isFrozen: @escaping () -> Bool,
-        sendPlace: @escaping (Int, String, Bool) -> Void,
+        sendPlace: @escaping (Int, String, Bool, String?) -> Void,
         sendClear: @escaping (Int) -> Void,
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default }
     ) {
@@ -80,7 +80,7 @@ public final class SelectionModel {
             puzzle: puzzle,
             renderValue: { store.renderValue($0) },
             isFrozen: { store.status != .ongoing },
-            sendPlace: { store.placeLetter(cell: $0, value: $1, pencil: $2) },
+            sendPlace: { store.placeLetter(cell: $0, value: $1, pencil: $2, hand: $3) },
             sendClear: { store.clearCell(cell: $0) },
             navigationPrefs: navigationPrefs)
     }
@@ -200,6 +200,27 @@ public final class SelectionModel {
         isPencilOn.toggle()
     }
 
+    // MARK: - By hand (Pen/)
+
+    /// A letter written in a square, in its hand. It is a letter as a key's is: a frozen room takes none, and in the
+    /// square of an open rebus entry it is the entry's next letter and has no hand, since a hand is of one letter. The
+    /// cursor stays where the pen is. `isGuess` is the mode the letter was written in, the room's own where nil (D33).
+    public func write(cell: Int, value: Character, hand: String?, isGuess: Bool? = nil) {
+        guard !isFrozen(), cell >= 0, cell < puzzle.cellCount, !puzzle.blocks.contains(cell) else { return }
+        if let entry = rebus, entry.cell == cell {
+            press(.letter(value), in: entry)
+        } else {
+            sendPlace(cell, String(value), isGuess ?? isPencilOn, hand)
+        }
+    }
+
+    /// A square scribbled out: what is in it goes, and an entry open on it closes unwritten.
+    public func rubOut(cell: Int) {
+        guard !isFrozen() else { return }
+        if rebus?.cell == cell { rebus = nil }
+        if renderValue(cell) != nil { sendClear(cell) }
+    }
+
     // MARK: - The rebus entry
 
     /// The Rebus key, Escape or Insert (R1, R3): open an entry on the cursor's square,
@@ -253,7 +274,7 @@ public final class SelectionModel {
         rebus = nil
         guard !isFrozen(), let write = entry.write else { return }
         rebusWrites += 1
-        sendPlace(write.cell, write.value, isPencilOn)
+        sendPlace(write.cell, write.value, isPencilOn, nil)
     }
 
     // MARK: - Plumbing
@@ -273,7 +294,7 @@ public final class SelectionModel {
         for mutation in effect.mutations {
             switch mutation {
             case .place(let cell, let value):
-                sendPlace(cell, value, pencil)
+                sendPlace(cell, value, pencil, nil)
             case .clear(let cell):
                 sendClear(cell)
             }
