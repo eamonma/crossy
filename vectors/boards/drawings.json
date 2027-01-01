@@ -1,0 +1,1049 @@
+[
+  {
+    "name": "a filled path, in the first color",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0
+          }
+        ]
+      },
+      "state": 0,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "marks are painted in order, each in its color",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "color": 2
+          },
+          {
+            "path": 1,
+            "color": 1,
+            "line": 6
+          }
+        ]
+      },
+      "state": 0,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#00ff00",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 1,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#f0e0d0",
+        "see": 1,
+        "inside": [],
+        "line": 6
+      }
+    ]
+  },
+  {
+    "name": "a line with its ends cut off",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 1,
+            "line": 6,
+            "cut": true
+          }
+        ]
+      },
+      "state": 0,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 1,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": [],
+        "line": 6,
+        "cut": true
+      }
+    ]
+  },
+  {
+    "name": "a mark at three places: moved, turned, and larger",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "at": [
+              [10, 20],
+              [300, 0, 90],
+              [0, 0, -45, 2]
+            ]
+          }
+        ]
+      },
+      "state": 0,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 10, 20],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 0,
+        "m": [0.0, 1.0, -1.0, 0.0, 300, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 0,
+        "m": [1.4142, -1.4142, 1.4142, 1.4142, 0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves evenly, 0 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 200],
+            "y": 40,
+            "turn": [0, 90],
+            "size": [1, 3],
+            "see": [0.2, 1]
+          }
+        ]
+      },
+      "state": 0,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 40],
+        "color": "#102030",
+        "see": 0.2,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves evenly, 0.25 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 200],
+            "y": 40,
+            "turn": [0, 90],
+            "size": [1, 3],
+            "see": [0.2, 1]
+          }
+        ]
+      },
+      "state": 0.25,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.3858, 0.574, -0.574, 1.3858, 50.0, 40],
+        "color": "#102030",
+        "see": 0.4,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves evenly, 0.5 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 200],
+            "y": 40,
+            "turn": [0, 90],
+            "size": [1, 3],
+            "see": [0.2, 1]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.4142, 1.4142, -1.4142, 1.4142, 100.0, 40],
+        "color": "#102030",
+        "see": 0.6,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves evenly, 1 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 200],
+            "y": 40,
+            "turn": [0, 90],
+            "size": [1, 3],
+            "see": [0.2, 1]
+          }
+        ]
+      },
+      "state": 1,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [0.0, 3.0, -3.0, 0.0, 200, 40],
+        "color": "#102030",
+        "see": 1.0,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves by `gentle`, 0.25 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [100, 300],
+            "ease": "gentle"
+          }
+        ]
+      },
+      "state": 0.25,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 112.5, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves by `gentle`, 0.75 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [100, 300],
+            "ease": "gentle"
+          }
+        ]
+      },
+      "state": 0.75,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 287.5, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves by `settle`, 0.25 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [100, 300],
+            "ease": "settle"
+          }
+        ]
+      },
+      "state": 0.25,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 215.625, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves by `settle`, 0.75 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [100, 300],
+            "ease": "settle"
+          }
+        ]
+      },
+      "state": 0.75,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 296.875, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves by `past`, 0.25 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [100, 300],
+            "ease": "past"
+          }
+        ]
+      },
+      "state": 0.25,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 255.0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark that moves by `past`, 0.75 of the way",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [100, 300],
+            "ease": "past"
+          }
+        ]
+      },
+      "state": 0.75,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 310.0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "`past` goes on beyond the last value as it was going",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 0, 100],
+            "ease": "past"
+          }
+        ]
+      },
+      "state": 0.6,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 114.08, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a list of values is passed through, evenly spaced",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 100, 40, 40]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 70, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark moves in its own part of the way, 0.1",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 100],
+            "when": [0.2, 0.6]
+          }
+        ]
+      },
+      "state": 0.1,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark moves in its own part of the way, 0.4",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 100],
+            "when": [0.2, 0.6]
+          }
+        ]
+      },
+      "state": 0.4,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 50.0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark moves in its own part of the way, 0.9",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 100],
+            "when": [0.2, 0.6]
+          }
+        ]
+      },
+      "state": 0.9,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 100, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "each place in its turn",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "turn": [0, 90],
+            "when": [0, 0.5],
+            "at": [
+              [0, 0],
+              [100, 0, 0, 1, 0.25],
+              [200, 0, 0, 1, 0.5]
+            ]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [0.0, 1.0, -1.0, 0.0, 0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 0,
+        "m": [0.7071, 0.7071, -0.7071, 0.7071, 100, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 200, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a move that takes no time has happened from its moment on",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 100],
+            "when": [0.5, 0.5]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 100, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "and not before",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "x": [0, 100],
+            "when": [0.5, 0.5]
+          }
+        ]
+      },
+      "state": 0.49,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a color on its way to another is their mix",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "color": [0, 1]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#808080",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a color never goes past the last",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "color": [0, 1],
+            "ease": "past"
+          }
+        ]
+      },
+      "state": 0.8,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#f0e0d0",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a line that grows, and is nothing until it is wider than 0",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 1,
+            "line": [-20, 20]
+          },
+          {
+            "path": 1,
+            "color": 1,
+            "line": [0, 20]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 1,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#f0e0d0",
+        "see": 1,
+        "inside": [],
+        "line": 10
+      }
+    ]
+  },
+  {
+    "name": "what cannot be seen is left out",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 0,
+            "see": 0
+          },
+          {
+            "path": 0,
+            "size": [0, 1]
+          },
+          {
+            "path": 0,
+            "color": 9
+          },
+          {
+            "path": 1,
+            "line": 0
+          },
+          {
+            "glow": 0
+          }
+        ]
+      },
+      "state": 0,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": []
+  },
+  {
+    "name": "soft light",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "glow": 80,
+            "color": 1,
+            "see": [0, 1],
+            "size": [1, 2],
+            "at": [[50, 60]]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "glow": 80,
+        "m": [1.5, 0.0, 0.0, 1.5, 50, 60],
+        "color": "#f0e0d0",
+        "see": 0.5,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a group moves what is in it, each with its own",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "at": [[100, 100, 90]],
+            "x": [0, 20],
+            "size": 2,
+            "see": 0.5,
+            "marks": [
+              {
+                "path": 0,
+                "y": 5
+              },
+              {
+                "path": 0,
+                "color": 1,
+                "see": 0.5,
+                "turn": [0, 30]
+              }
+            ]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [0.0, 2.0, -2.0, 0.0, 90.0, 110.0],
+        "color": "#102030",
+        "see": 0.5,
+        "inside": []
+      },
+      {
+        "path": 0,
+        "m": [-0.5176, 1.9319, -1.9319, -0.5176, 100.0, 110.0],
+        "color": "#f0e0d0",
+        "see": 0.25,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a group at two places is drawn whole at the first, then at the second",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "at": [
+              [0, 0],
+              [200, 0]
+            ],
+            "marks": [
+              {
+                "path": 0
+              },
+              {
+                "path": 1,
+                "line": 4
+              }
+            ]
+          }
+        ]
+      },
+      "state": 0,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 1,
+        "m": [1.0, 0.0, 0.0, 1.0, 0, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": [],
+        "line": 4
+      },
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 200, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 1,
+        "m": [1.0, 0.0, 0.0, 1.0, 200, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": [],
+        "line": 4
+      }
+    ]
+  },
+  {
+    "name": "a place's turn is the turn of all that is drawn there, however deep",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "when": [0, 0.5],
+            "x": [0, 10],
+            "at": [
+              [0, 0],
+              [200, 0, 0, 1, 0.5]
+            ],
+            "marks": [
+              {
+                "path": 0,
+                "when": [0, 0.5],
+                "y": [0, 40],
+                "at": [
+                  [0, 0],
+                  [0, 100, 0, 1, 0.25]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 10, 40],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 10, 120],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 200, 0],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      },
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 200, 100],
+        "color": "#102030",
+        "see": 1,
+        "inside": []
+      }
+    ]
+  },
+  {
+    "name": "a mark moves inside what it is cut by, which stays where its place is",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "path": 1,
+            "line": 4,
+            "in": 0,
+            "at": [[100, 200, 90]],
+            "turn": [0, 90]
+          }
+        ]
+      },
+      "state": 0.5,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 1,
+        "m": [-0.7071, 0.7071, -0.7071, -0.7071, 100.0, 200.0],
+        "color": "#102030",
+        "see": 1,
+        "inside": [
+          {
+            "path": 0,
+            "m": [0.0, 1.0, -1.0, 0.0, 100, 200]
+          }
+        ],
+        "line": 4
+      }
+    ]
+  },
+  {
+    "name": "cut by a group and by its own, the outermost first",
+    "given": {
+      "drawing": {
+        "box": [0, 0, 500, 500],
+        "paths": ["M0 0 L100 0 L100 100 L0 100 Z", "M-50 0 L50 0"],
+        "marks": [
+          {
+            "in": 0,
+            "x": 30,
+            "marks": [
+              {
+                "path": 0,
+                "in": 1,
+                "at": [[7, 0]],
+                "y": 9
+              }
+            ]
+          }
+        ]
+      },
+      "state": 0,
+      "colors": ["#102030", "#f0e0d0", "#00ff00"]
+    },
+    "then": [
+      {
+        "path": 0,
+        "m": [1.0, 0.0, 0.0, 1.0, 37.0, 9.0],
+        "color": "#102030",
+        "see": 1,
+        "inside": [
+          {
+            "path": 0,
+            "m": [1.0, 0.0, 0.0, 1.0, 0, 0]
+          },
+          {
+            "path": 1,
+            "m": [1.0, 0.0, 0.0, 1.0, 37, 0]
+          }
+        ]
+      }
+    ]
+  }
+]

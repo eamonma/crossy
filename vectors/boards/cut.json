@@ -1,0 +1,1581 @@
+[
+  {
+    "name": "INV-6: the flood, its color and its moment are not on the first board",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "the flood at the end",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "color": 1,
+                  "line": [0, 400],
+                  "ease": "gentle"
+                },
+                {
+                  "path": 0,
+                  "color": 0
+                }
+              ]
+            },
+            "ms": 4600
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "the flood at the end": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "things": {
+              "the flood at the end": {
+                "state": 1
+              }
+            },
+            "lit": {
+              "cells": [5, 6, 8],
+              "line": "SEA"
+            }
+          }
+        ]
+      },
+      "others": [
+        {
+          "things": [
+            {
+              "id": "the flood at the end",
+              "drawing": {
+                "box": [0, 0, 500, 500],
+                "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+                "marks": [
+                  {
+                    "path": 0,
+                    "color": 1,
+                    "line": [0, 400],
+                    "ease": "gentle"
+                  },
+                  {
+                    "path": 0,
+                    "color": 0
+                  }
+                ]
+              },
+              "ms": 4600
+            }
+          ],
+          "boards": [
+            {
+              "things": {
+                "the flood at the end": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": {
+                    "day": ["#14657a", "#d8efea"],
+                    "night": ["#0f4b60", "#123744"]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "things": [
+            {
+              "id": "the flood at the end",
+              "drawing": {
+                "box": [0, 0, 500, 500],
+                "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+                "marks": [
+                  {
+                    "path": 0,
+                    "color": 1,
+                    "line": [0, 400],
+                    "ease": "gentle"
+                  },
+                  {
+                    "path": 0,
+                    "color": 0
+                  }
+                ]
+              },
+              "ms": 4600
+            }
+          ],
+          "boards": [
+            {
+              "things": {
+                "the flood at the end": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": {
+                    "day": ["#14657a", "#d8efea"],
+                    "night": ["#0f4b60", "#123744"]
+                  }
+                }
+              }
+            },
+            {}
+          ]
+        },
+        {
+          "things": [
+            {
+              "id": "x",
+              "drawing": {
+                "box": [0, 0, 500, 500],
+                "paths": [
+                  "M0 0 L100 0 L100 100 L0 100 Z",
+                  "M200 0 L300 0 L300 500 L200 500 Z",
+                  "M0 0 L100 0 L100 100 L0 100 Z"
+                ],
+                "marks": [
+                  {
+                    "glow": 90,
+                    "size": [0, 1],
+                    "color": 1
+                  },
+                  {
+                    "path": 1,
+                    "color": 1,
+                    "see": [0, 0, 1]
+                  },
+                  {
+                    "path": 1
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p",
+              "picture": "abababababababababababababababababababababababababababababababab"
+            }
+          ],
+          "boards": [
+            {
+              "things": {
+                "x": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": {
+                    "day": ["#14657a", "#d8efea"],
+                    "night": ["#0f4b60", "#123744"]
+                  }
+                }
+              }
+            },
+            {
+              "things": {
+                "p": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": null
+                }
+              },
+              "dark": {
+                "to": 1
+              }
+            },
+            {
+              "hold": 900
+            }
+          ]
+        },
+        {
+          "things": [
+            {
+              "id": "p",
+              "picture": "abababababababababababababababababababababababababababababababab"
+            },
+            {
+              "id": "r",
+              "drawing": {
+                "box": [0, 0, 500, 500],
+                "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+                "marks": [
+                  {
+                    "path": 0,
+                    "color": 1,
+                    "line": [0, 400],
+                    "ease": "gentle"
+                  },
+                  {
+                    "path": 0,
+                    "color": 0
+                  }
+                ]
+              },
+              "over": "dark"
+            }
+          ],
+          "boards": [
+            {
+              "things": {
+                "r": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": {
+                    "day": ["#14657a", "#d8efea", "#abcdef"],
+                    "night": ["#0f4b60", "#123744", "#fedcba"]
+                  }
+                }
+              },
+              "dark": {
+                "to": 1
+              }
+            },
+            {
+              "things": {
+                "p": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": null
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "art": [
+        {
+          "drawing": {
+            "box": [200, 0, 100, 500],
+            "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+            "marks": [
+              {
+                "path": 0,
+                "color": null,
+                "line": null,
+                "when": null,
+                "ease": null
+              }
+            ]
+          },
+          "colors": {
+            "day": ["#14657a"],
+            "night": ["#0f4b60"]
+          },
+          "alt": null,
+          "frame": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 5
+          },
+          "on": null,
+          "strength": null,
+          "over": null,
+          "id": null
+        }
+      ],
+      "ending": {
+        "things": [
+          {
+            "id": "a",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "color": 1,
+                  "line": [0, 400],
+                  "ease": "gentle"
+                },
+                {
+                  "path": 0,
+                  "color": 0
+                }
+              ]
+            },
+            "ms": null
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "a": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 5500,
+            "hold": 0,
+            "things": {
+              "a": {
+                "state": 1,
+                "moves": [0, 0.8364]
+              }
+            },
+            "lit": {
+              "cells": [5, 6, 8],
+              "line": "SEA",
+              "when": [0.8364, 1]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "INV-6: nothing on the first board is nothing, and not an empty list",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "the flood at the end",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "color": 1,
+                  "line": [0, 400],
+                  "ease": "gentle"
+                },
+                {
+                  "path": 0,
+                  "color": 0
+                }
+              ]
+            },
+            "ms": 4600
+          }
+        ],
+        "boards": [
+          {},
+          {
+            "things": {
+              "the flood at the end": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "others": [
+        {
+          "things": [],
+          "boards": [{}, {}]
+        }
+      ]
+    },
+    "then": {
+      "art": null,
+      "ending": {
+        "things": [
+          {
+            "id": "a"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "nothing that comes later is no ending",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "the flood at the end",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "color": 1,
+                  "line": [0, 400],
+                  "ease": "gentle"
+                },
+                {
+                  "path": 0,
+                  "color": 0
+                }
+              ]
+            },
+            "ms": 4600
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "the flood at the end": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 2000,
+            "hold": 100,
+            "things": {
+              "the flood at the end": {
+                "strength": 1
+              }
+            }
+          }
+        ]
+      },
+      "others": []
+    },
+    "then": {
+      "art": [
+        {
+          "drawing": {
+            "box": [200, 0, 100, 500],
+            "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+            "marks": [
+              {
+                "path": 0,
+                "color": null,
+                "line": null,
+                "when": null,
+                "ease": null
+              }
+            ]
+          },
+          "colors": {
+            "day": ["#14657a"],
+            "night": ["#0f4b60"]
+          },
+          "alt": null,
+          "frame": {
+            "x": 2,
+            "y": 0,
+            "w": 1,
+            "h": 5
+          },
+          "on": null,
+          "strength": null,
+          "over": null,
+          "id": null
+        }
+      ],
+      "ending": null
+    }
+  },
+  {
+    "name": "INV-6: how large a thing will be is not to be read from its path",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "t",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "at": [[100, 200]],
+                  "size": [0.5, 1],
+                  "turn": [90, 0],
+                  "y": 10
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "t": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "things": {
+              "t": {
+                "state": 1
+              }
+            }
+          }
+        ]
+      },
+      "others": [
+        {
+          "things": [
+            {
+              "id": "t",
+              "drawing": {
+                "box": [0, 0, 500, 500],
+                "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+                "marks": [
+                  {
+                    "path": 0,
+                    "at": [[100, 200]],
+                    "size": [0.5, 3],
+                    "turn": [90, 0],
+                    "y": 10
+                  }
+                ]
+              }
+            }
+          ],
+          "boards": [
+            {
+              "things": {
+                "t": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": {
+                    "day": ["#14657a", "#d8efea"],
+                    "night": ["#0f4b60", "#123744"]
+                  }
+                }
+              }
+            },
+            {
+              "ms": 1000,
+              "things": {
+                "t": {
+                  "state": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "things": [
+            {
+              "id": "t",
+              "drawing": {
+                "box": [0, 0, 500, 500],
+                "paths": ["M0 0 L200 0 L200 200 L0 200 Z"],
+                "marks": [
+                  {
+                    "path": 0,
+                    "at": [[100, 200]],
+                    "size": [0.25, 1],
+                    "turn": [90, 0],
+                    "y": 10
+                  }
+                ]
+              }
+            }
+          ],
+          "boards": [
+            {
+              "things": {
+                "t": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": {
+                    "day": ["#14657a", "#d8efea"],
+                    "night": ["#0f4b60", "#123744"]
+                  }
+                }
+              }
+            },
+            {
+              "ms": 1000,
+              "things": {
+                "t": {
+                  "state": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "things": [
+            {
+              "id": "t",
+              "drawing": {
+                "box": [0, 0, 500, 500],
+                "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+                "marks": [
+                  {
+                    "path": 0,
+                    "at": [[100, 200]],
+                    "size": 0.5,
+                    "turn": [90, 0],
+                    "y": 10
+                  }
+                ]
+              }
+            }
+          ],
+          "boards": [
+            {
+              "things": {
+                "t": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": {
+                    "day": ["#14657a", "#d8efea"],
+                    "night": ["#0f4b60", "#123744"]
+                  }
+                }
+              }
+            },
+            {
+              "ms": 1000
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "art": [
+        {
+          "drawing": {
+            "box": [50, 210, 50, 50],
+            "paths": ["M0 0 L50 0 L50 50 L0 50 Z"],
+            "marks": [
+              {
+                "path": 0,
+                "at": [[100, 210, 90]],
+                "size": null,
+                "turn": null,
+                "y": null
+              }
+            ]
+          },
+          "frame": {
+            "x": 0.5,
+            "y": 2.1,
+            "w": 0.5,
+            "h": 0.5
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "INV-6: what waits outside its box, or outside what it is cut by, is not said to be there",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "t",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "x": [600, 0]
+                },
+                {
+                  "path": 0,
+                  "in": 0,
+                  "y": [-150, 0]
+                },
+                {
+                  "path": 0,
+                  "at": [
+                    [0, 0],
+                    [900, 0],
+                    [300, 300]
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "t": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "things": {
+              "t": {
+                "state": 1
+              }
+            }
+          }
+        ]
+      },
+      "others": []
+    },
+    "then": {
+      "art": [
+        {
+          "drawing": {
+            "box": [0, 0, 400, 400],
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0,
+                "at": [
+                  [0, 0],
+                  [300, 300]
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "INV-6: a thing none of which can be seen yet is not a layer",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "t",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "see": [0, 1]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "t": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                },
+                "alt": "A whale"
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "things": {
+              "t": {
+                "state": 1
+              }
+            }
+          }
+        ]
+      },
+      "others": []
+    },
+    "then": {
+      "art": null,
+      "ending": {
+        "things": [
+          {
+            "id": "a"
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "a": {
+                "alt": "A whale"
+              }
+            }
+          },
+          {
+            "ms": 1000
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a first board part of the way is drawn as it is there",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "t",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "x": [0, 200],
+                  "color": [0, 1],
+                  "see": [0, 1]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "t": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#000000", "#ffffff", "#ff0000"],
+                  "night": ["#101010", "#303030", "#00ff00"]
+                },
+                "state": 0.5,
+                "strength": 0.8
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "things": {
+              "t": {
+                "state": 1
+              }
+            }
+          }
+        ]
+      },
+      "others": []
+    },
+    "then": {
+      "art": [
+        {
+          "drawing": {
+            "box": [100, 0, 100, 100],
+            "marks": [
+              {
+                "path": 0,
+                "at": [[100, 0]],
+                "see": 0.5
+              }
+            ]
+          },
+          "colors": {
+            "day": ["#808080"],
+            "night": ["#202020"]
+          },
+          "strength": 0.8
+        }
+      ]
+    }
+  },
+  {
+    "name": "colors are counted anew, in the order they are met",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "t",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": [
+                "M0 0 L100 0 L100 100 L0 100 Z",
+                "M0 0 L200 0 L200 200 L0 200 Z"
+              ],
+              "marks": [
+                {
+                  "path": 1,
+                  "color": 2
+                },
+                {
+                  "path": 1,
+                  "color": 0
+                },
+                {
+                  "path": 1,
+                  "color": 2
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "t": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#000000", "#ffffff", "#ff0000"],
+                  "night": ["#101010", "#303030", "#00ff00"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "things": {
+              "t": {
+                "state": 1
+              }
+            },
+            "dark": {
+              "to": 1
+            }
+          }
+        ]
+      },
+      "others": []
+    },
+    "then": {
+      "art": [
+        {
+          "drawing": {
+            "paths": ["M0 0 L200 0 L200 200 L0 200 Z"],
+            "marks": [
+              {
+                "path": 0,
+                "color": null
+              },
+              {
+                "path": 0,
+                "color": 1
+              },
+              {
+                "path": 0,
+                "color": null
+              }
+            ]
+          },
+          "colors": {
+            "day": ["#ff0000", "#000000"],
+            "night": ["#00ff00", "#101010"]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "places that are not as far on are written out one by one",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "t",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+              "marks": [
+                {
+                  "at": [
+                    [0, 0],
+                    [200, 0, 0, 1, 0.25]
+                  ],
+                  "x": [0, 100],
+                  "when": [0, 0.5],
+                  "marks": [
+                    {
+                      "path": 0,
+                      "y": 50
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "t": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                },
+                "state": 0.5
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "things": {
+              "t": {
+                "state": 1
+              }
+            }
+          }
+        ]
+      },
+      "others": []
+    },
+    "then": {
+      "art": [
+        {
+          "drawing": {
+            "marks": [
+              {
+                "at": null,
+                "marks": [
+                  {
+                    "path": 0,
+                    "at": [[100, 50]]
+                  }
+                ]
+              },
+              {
+                "at": [[200, 0]],
+                "marks": [
+                  {
+                    "path": 0,
+                    "at": [[50, 50]]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "INV-6: that what is at two places will part is not said",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "t",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+              "marks": [
+                {
+                  "at": [
+                    [0, 0],
+                    [200, 0, 0, 1, 0.5]
+                  ],
+                  "marks": [
+                    {
+                      "path": 0,
+                      "see": [0.5, 1],
+                      "when": [0, 0.5],
+                      "y": [0, 300]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "t": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "things": {
+              "t": {
+                "state": 1
+              }
+            }
+          }
+        ]
+      },
+      "others": []
+    },
+    "then": {
+      "art": [
+        {
+          "drawing": {
+            "marks": [
+              {
+                "at": [
+                  [0, 0],
+                  [200, 0]
+                ],
+                "marks": [
+                  {
+                    "path": 0,
+                    "see": 0.5,
+                    "at": null
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "INV-6: that a mark's turn would come later is not said, though it never moves",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "t",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "at": [
+                    [0, 0],
+                    [200, 0, 0, 0.5, 0.75]
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "t": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                },
+                "state": 0.5
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "things": {
+              "t": {
+                "state": 1
+              }
+            }
+          }
+        ]
+      },
+      "others": [
+        {
+          "things": [
+            {
+              "id": "t",
+              "drawing": {
+                "box": [0, 0, 500, 500],
+                "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+                "marks": [
+                  {
+                    "path": 0,
+                    "at": [
+                      [0, 0],
+                      [200, 0, 0, 0.5]
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "boards": [
+            {
+              "things": {
+                "t": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "colors": {
+                    "day": ["#14657a", "#d8efea"],
+                    "night": ["#0f4b60", "#123744"]
+                  },
+                  "state": 0.5
+                }
+              }
+            },
+            {
+              "ms": 1000,
+              "things": {
+                "t": {
+                  "state": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "art": [
+        {
+          "drawing": {
+            "paths": ["M0 0 L100 0 L100 100 L0 100 Z"],
+            "marks": [
+              {
+                "path": 0,
+                "at": [
+                  [0, 0],
+                  [200, 0, 0, 0.5]
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "INV-6: a picture that comes later is named only in the ending, and words are those of their board",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "p",
+            "picture": "abababababababababababababababababababababababababababababababab",
+            "on": "open"
+          },
+          {
+            "id": "q",
+            "picture": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "over": "letters"
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "p": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "alt": "A door"
+              }
+            }
+          },
+          {
+            "ms": 1000,
+            "things": {
+              "p": {
+                "alt": "An open door"
+              },
+              "q": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "way": "scatter"
+              }
+            }
+          }
+        ]
+      },
+      "others": [
+        {
+          "things": [
+            {
+              "id": "p",
+              "picture": "abababababababababababababababababababababababababababababababab",
+              "on": "open"
+            }
+          ],
+          "boards": [
+            {
+              "things": {
+                "p": {
+                  "shown": 1,
+                  "frame": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                  },
+                  "alt": "A door"
+                }
+              }
+            },
+            {}
+          ]
+        }
+      ]
+    },
+    "then": {
+      "art": [
+        {
+          "picture": "abababababababababababababababababababababababababababababababab",
+          "alt": "A door",
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "w": 5,
+            "h": 5
+          },
+          "on": "open",
+          "strength": null
+        }
+      ],
+      "ending": {
+        "things": [
+          {
+            "id": "a",
+            "picture": "abababababababababababababababababababababababababababababababab",
+            "on": "open"
+          },
+          {
+            "id": "b",
+            "picture": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+            "over": "letters"
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "a": {
+                "alt": "A door"
+              }
+            }
+          },
+          {
+            "things": {
+              "a": {
+                "alt": "An open door"
+              },
+              "b": {
+                "shown": 1,
+                "way": "scatter",
+                "when": [0, 1]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a thing that is on no board is not sent at all",
+    "given": {
+      "strip": {
+        "things": [
+          {
+            "id": "old",
+            "picture": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+          },
+          {
+            "id": "the flood at the end",
+            "drawing": {
+              "box": [0, 0, 500, 500],
+              "paths": ["M200 0 L300 0 L300 500 L200 500 Z"],
+              "marks": [
+                {
+                  "path": 0,
+                  "color": 1,
+                  "line": [0, 400],
+                  "ease": "gentle"
+                },
+                {
+                  "path": 0,
+                  "color": 0
+                }
+              ]
+            },
+            "ms": 4600
+          }
+        ],
+        "boards": [
+          {
+            "things": {
+              "the flood at the end": {
+                "shown": 1,
+                "frame": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 5,
+                  "h": 5
+                },
+                "colors": {
+                  "day": ["#14657a", "#d8efea"],
+                  "night": ["#0f4b60", "#123744"]
+                }
+              }
+            }
+          },
+          {
+            "things": {
+              "the flood at the end": {
+                "state": 1
+              }
+            }
+          }
+        ]
+      },
+      "others": []
+    },
+    "then": {
+      "ending": {
+        "things": [
+          {
+            "id": "a",
+            "drawing": {
+              "marks": [
+                {
+                  "path": 0,
+                  "color": 1,
+                  "line": [0, 400],
+                  "ease": "gentle"
+                },
+                {
+                  "path": 0,
+                  "color": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]
