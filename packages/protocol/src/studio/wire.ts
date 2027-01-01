@@ -168,9 +168,15 @@ export type PublishErrorCode =
   | "NOT_PLAYABLE_GIVEN"
   | "OVERSIZE_GRID"
   /** No square takes a letter. */
-  | "DEGENERATE_GRID";
+  | "DEGENERATE_GRID"
+  /** The line it is to end with cannot be read in its letters. */
+  | "LOOK_LINE_NOT_IN_GRID"
+  /** The ending takes longer, or draws more, than a room is sent. */
+  | "LOOK_TOO_LONG"
+  | "LOOK_TOO_MUCH";
 
-/** One for each code, with every square or entry it is about, and no letters. */
+/** One for each code, with every square or entry it is about, and no letters. Two boards of a look that end with a line
+ * the grid cannot spell are two. */
 export interface PublishError {
   code: PublishErrorCode;
   squares?: readonly number[];
