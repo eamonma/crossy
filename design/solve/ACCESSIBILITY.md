@@ -334,7 +334,8 @@ names for everyone else, no praise, no exclamation marks. The words live in
   2026-12-13 the same responder also publishes a frame over the deck to the system as the
   keyboard's, through an empty input view (`DeckClaim`, `apps/ios/DESIGN.md` section 4),
   so a Picture in Picture window rests above the deck. The deck itself is unchanged and
-  stays on screen with a hardware keyboard attached, as it did: both type.
+  stays on screen with a hardware keyboard attached, as it did: both type. A layout for a
+  wide window may do without the letters then (`UX.md`, "The keys on a wide window").
 
 ## Smaller items
 

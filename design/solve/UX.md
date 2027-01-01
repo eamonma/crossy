@@ -352,6 +352,46 @@ move when the clue changes.
 - **Opening** (the live room before REST lands) withholds the board and the deck, as
   today.
 
+## A wide window
+
+A window too wide for the phone's column may have a layout of its own, in
+`apps/ios/Sources/CrossyUI/Wide/`. A layout is one pure function from `WideWindow` to
+`WidePlaces`, and a view of what it puts beside the board. The places become the room's
+`SolveLayout`, so the board, the keys, the clue bar and the finish stand where they are told and
+ask nothing about the window. No layout is set yet, so today every room is the phone's.
+
+- **The window decides, never the device.** A layout answers to the window's size and may answer
+  with nothing, which is the phone's room, whole.
+- **L2 holds.** A layout is given no clue, no person and no letter.
+- **It is told whether there are keys, and never why** (`WideWindow.Holds`). `WideFenceTests` fails
+  on a layout that names a keyboard, a pen or a device.
+- **A board at rest is at rest in the next window.** A window turned or made another size opens the
+  board as it would have opened there. A board somebody has zoomed keeps its zoom, and moves only as
+  far as it must (`BoardWindow`).
+
+### The keys on a wide window
+
+`LetterKeys` decides whether the letter keys are on the screen. Each room has one, it is pure, and
+nothing else decides it. `LetterKeysFeed` passes on what the system reports. The phone's room has its
+keys always, with a hardware keyboard attached too.
+
+| What happens                                               | Keys                                                                  |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| The room opens with a hardware keyboard attached           | away                                                                  |
+| The room opens without one                                 | shown                                                                 |
+| A keyboard is attached                                     | away, and an earlier press of the button is forgotten                 |
+| The keyboard is taken off                                  | shown, likewise                                                       |
+| The first letter from a keyboard the system did not report | away, as for a keyboard attached                                      |
+| A pen starts to write                                      | away                                                                  |
+| A finger on the board after the pen                        | shown, unless a keyboard is attached                                  |
+| The keys button                                            | the other way, and that holds until a keyboard comes or goes          |
+| VoiceOver is on and no keyboard is attached                | shown, whatever the pen did; a press of the button holds here as well |
+
+Nothing sends the pen's two events yet. Somebody watching, a room its host ended and a finished room
+have no keys. While the keys are away the room publishes no keyboard frame, and a check vote is
+answered on the small pair in the clue bar. The web's rule is `FRAME.md` W8: a browser cannot tell
+whether a keyboard is attached.
+
 ## Removed
 
 The floating reaction button, the feather above the clue bar, the clue bar's variable
