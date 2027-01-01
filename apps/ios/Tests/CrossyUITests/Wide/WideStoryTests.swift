@@ -42,4 +42,18 @@ final class WideStoryTests: XCTestCase {
             XCTAssertEqual(story.minY, layout.gridViewport.maxY)
         }
     }
+
+    /// It is in the window, whole, and covers none of the board or of the finished board's controls.
+    func test_theWayOutOfAnEndingIsBesideTheBoard_playingAndAskedForAgain() throws {
+        for (w, h) in [(1210, 834), (1376, 1032), (951, 669)] as [(CGFloat, CGFloat)] {
+            let layout = try XCTUnwrap(layout(w, h))
+            let bar = EndgameDock(page: EndgameSurface.page(in: layout)).bar
+            for again in [false, true] {
+                let way = RoomEndingLayer.wayOut(layout, again: again)
+                XCTAssertTrue(CGRect(origin: .zero, size: layout.screen).contains(way), "\(w) \(again)")
+                XCTAssertFalse(way.intersects(layout.gridViewport), "\(w) \(again)")
+            }
+            XCTAssertFalse(RoomEndingLayer.wayOut(layout, again: true).intersects(bar), "\(w)")
+        }
+    }
 }
