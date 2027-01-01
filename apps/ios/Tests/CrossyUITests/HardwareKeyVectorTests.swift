@@ -79,7 +79,7 @@ final class HardwareKeyVectorTests: XCTestCase {
             puzzle: setup.puzzle,
             renderValue: { filled.contains($0) ? "X" : nil },
             isFrozen: { false },
-            sendPlace: { cell, value, _ in
+            sendPlace: { cell, value, _, _ in
                 mutations.append(.place(cell: cell, value: value))
                 filled.insert(cell)
             },

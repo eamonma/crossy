@@ -34,6 +34,8 @@ final class SelectionModelTests: XCTestCase {
         var frozen = false
         var prefs: BoardNavigation.NavigationPrefs = .default
         var places: [(cell: Int, value: String, pencil: Bool)] = []
+        /// The hands that went with them, one for each.
+        var hands: [String?] = []
         var clears: [Int] = []
         var model: SelectionModel!
 
@@ -42,8 +44,9 @@ final class SelectionModelTests: XCTestCase {
                 puzzle: puzzle,
                 renderValue: { [weak self] in self?.values[$0] },
                 isFrozen: { [weak self] in self?.frozen ?? false },
-                sendPlace: { [weak self] cell, value, pencil in
+                sendPlace: { [weak self] cell, value, pencil, hand in
                     self?.places.append((cell, value, pencil))
+                    self?.hands.append(hand)
                     self?.values[cell] = value
                 },
                 sendClear: { [weak self] cell in
@@ -574,5 +577,64 @@ final class SelectionModelTests: XCTestCase {
         harness.model.press(.rebus)
         XCTAssertEqual(harness.places.map(\.value), ["HEART"])
         XCTAssertEqual(harness.places.map(\.pencil), [true])
+    }
+
+    // MARK: - By hand (D54)
+
+    func test_aWrittenLetterGoesInItsHand_andTheCursorStaysWithThePen_D54() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.jump(to: GridSelection(cell: 8, isAcross: false))
+        harness.model.write(cell: 8, value: "Q", hand: "ink")
+        XCTAssertEqual(harness.places.map(\.value), ["Q"])
+        XCTAssertEqual(harness.hands, ["ink"])
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 8, isAcross: false))
+        harness.model.press(.letter("Z"))
+        XCTAssertEqual(harness.hands, ["ink", nil], "a key's letter has none")
+    }
+
+    func test_aWrittenLetterIsAGuessInTheModeItWasWrittenIn_D33() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.togglePencil()
+        harness.model.write(cell: 0, value: "A", hand: nil)
+        harness.model.write(cell: 1, value: "B", hand: nil, isGuess: false)
+        XCTAssertEqual(harness.places.map(\.pencil), [true, false])
+    }
+
+    func test_inTheSquareOfAnOpenRebusAWrittenLetterIsTheEntrysNext_D54() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("T"))
+        harness.model.write(cell: 0, value: "O", hand: "ink")
+        XCTAssertEqual(harness.model.rebus?.letters, "TO")
+        XCTAssertTrue(harness.places.isEmpty)
+        // One that was read late, for a square somewhere else, is that square's, and the entry stands.
+        harness.model.write(cell: 3, value: "L", hand: "ink")
+        XCTAssertEqual(harness.places.map(\.cell), [3])
+        XCTAssertEqual(harness.model.rebus?.letters, "TO")
+    }
+
+    func test_aFrozenBoardAndABlackSquareTakeNoWriting_INV4() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.write(cell: 2, value: "A", hand: nil)
+        harness.model.write(cell: 99, value: "A", hand: nil)
+        harness.filled = [0]
+        harness.frozen = true
+        harness.model.write(cell: 0, value: "A", hand: nil)
+        harness.model.rubOut(cell: 0)
+        XCTAssertTrue(harness.places.isEmpty)
+        XCTAssertTrue(harness.clears.isEmpty)
+    }
+
+    func test_rubbingOutClearsWhatIsThere() {
+        let harness = Harness(puzzle: puzzle)
+        harness.filled = [0]
+        harness.model.rubOut(cell: 0)
+        harness.model.rubOut(cell: 1)
+        XCTAssertEqual(harness.clears, [0])
+        harness.model.press(.rebus)
+        harness.model.press(.letter("T"))
+        harness.model.rubOut(cell: 0)
+        XCTAssertNil(harness.model.rebus)
+        XCTAssertTrue(harness.places.isEmpty)
     }
 }

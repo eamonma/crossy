@@ -24,6 +24,9 @@ struct StagePaint: Equatable {
     let wash: CrossyDesign.RGBColor?
     /// The typist's colour around a wrong letter.
     let ring: CrossyDesign.RGBColor?
+    /// The letter that stands in the finished board, which is in the hand it was written in (D54). One that was
+    /// written over since is in print: what was written then is not the board's to know.
+    var isLast = false
 }
 
 /// The stage's numbers, in units of a 36-unit square (section 4).
@@ -193,7 +196,7 @@ struct StageSnapshot {
 
     var plain: StageSnapshot {
         func strip(_ paint: StagePaint?) -> StagePaint? {
-            paint.map { StagePaint(value: $0.value, wash: nil, ring: nil) }
+            paint.map { StagePaint(value: $0.value, wash: nil, ring: nil, isLast: $0.isLast) }
         }
         return StageSnapshot(
             shown: shown.map(strip), previous: previous.map(strip), changedAt: changedAt, flashes: [:],
@@ -210,11 +213,12 @@ struct StagePainter {
 
     func paint(_ e: EndgameKeystroke?, cell: Int) -> StagePaint? {
         guard let e, let value = e.value else { return nil }
+        let isLast = log.map { $0.standing(cell, $0.count) == e } ?? false
         if e.correct {
             return StagePaint(
-                value: value, wash: colorOf(log?.ownerOf(cell) ?? e.userId), ring: nil)
+                value: value, wash: colorOf(log?.ownerOf(cell) ?? e.userId), ring: nil, isLast: isLast)
         }
-        return StagePaint(value: value, wash: nil, ring: colorOf(e.userId))
+        return StagePaint(value: value, wash: nil, ring: colorOf(e.userId), isLast: isLast)
     }
 
     /// Every square at a whole number of keystrokes landed.
@@ -247,6 +251,7 @@ struct EndgameStageCanvas: View, Equatable {
     let ground: GridGround
     let camera: GridCamera
     let snapshot: StageSnapshot
+    @Environment(\.writtenHands) private var hands
 
     /// A board that has settled is drawn once, however often the page under it moves.
     nonisolated static func == (a: Self, b: Self) -> Bool {
@@ -256,7 +261,7 @@ struct EndgameStageCanvas: View, Equatable {
     var body: some View {
         Canvas { context, size in
             Self.draw(
-                puzzle: puzzle, ground: ground, camera: camera, snapshot: snapshot,
+                puzzle: puzzle, ground: ground, camera: camera, snapshot: snapshot, hands: hands,
                 context: &context, viewport: size)
         }
     }
@@ -267,7 +272,7 @@ struct EndgameStageCanvas: View, Equatable {
     }
 
     static func draw(
-        puzzle: GridPuzzle, ground: GridGround, camera: GridCamera, snapshot: StageSnapshot,
+        puzzle: GridPuzzle, ground: GridGround, camera: GridCamera, snapshot: StageSnapshot, hands: [Int: BoardHand] = [:],
         context: inout GraphicsContext, viewport: CGSize
     ) {
         let board = ground.board
@@ -361,7 +366,7 @@ struct EndgameStageCanvas: View, Equatable {
                     for look in looks {
                         let (glyph, alpha) = Self.ink(cell, light: look.light, ground)
                         drawLetter(
-                            paint, origin: origin, opacity: opacity * alpha * look.weight,
+                            paint, hand: paint.isLast ? hands[cell] : nil, origin: origin, opacity: opacity * alpha * look.weight,
                             ink: Color(rgb: glyph), weight: glyphWeight, letters, &context)
                     }
                 }
@@ -454,7 +459,7 @@ struct EndgameStageCanvas: View, Equatable {
     }
 
     private static func drawLetter(
-        _ paint: StagePaint, origin: CGPoint, opacity: Double, ink: Color, weight: Font.Weight,
+        _ paint: StagePaint, hand: BoardHand?, origin: CGPoint, opacity: Double, ink: Color, weight: Font.Weight,
         _ letters: SquareTextSet, _ context: inout GraphicsContext
     ) {
         guard opacity > 0 else { return }
@@ -467,6 +472,7 @@ struct EndgameStageCanvas: View, Equatable {
                 Path(roundedRect: rect, cornerRadius: StageModule.ringRadius),
                 with: .color(Color(rgb: ring).opacity(opacity)), lineWidth: StageModule.ringStroke)
         }
+        if let hand { return context.drawHand(hand, at: origin, color: ink.opacity(opacity)) }
         // A rebus sets on the type ladder, as on the solve board (design/solve/REBUS.md R24).
         context.drawSquareValue(
             paint.value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),

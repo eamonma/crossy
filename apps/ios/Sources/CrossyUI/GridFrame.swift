@@ -16,6 +16,9 @@ public struct GridFrame: Equatable, Sendable {
     /// store's pencil composite, emptied on a completed board so a solved grid looks
     /// solved. Empty by default, so a frame built without pencil facts draws all ink.
     public private(set) var pencil: Set<Int>
+    /// The cells whose letter is drawn in the hand it was written in (D54), from the store's composite as the letters
+    /// are. A letter with no hand here is printed.
+    public private(set) var hands: [Int: BoardHand]
     /// The square a rebus entry is composing for, which wears a ring (design/solve/REBUS.md
     /// R7). Nil with no entry open.
     public private(set) var composing: Int?
@@ -74,12 +77,14 @@ public struct GridFrame: Equatable, Sendable {
         crossReference: Set<Int> = [],
         checkedWrong: Set<Int> = [],
         pencil: Set<Int> = [],
+        hands: [Int: BoardHand] = [:],
         pencilOn: Bool = false,
         colorInMotionEnabled: Bool = AttributionSwitches.colorInMotionEnabled
     ) {
         self.puzzle = puzzle
         self.values = values
         self.pencil = pencil
+        self.hands = hands
         self.pencilOn = pencilOn
         self.selection = selection
         self.crossReference = crossReference
@@ -115,11 +120,21 @@ public struct GridFrame: Equatable, Sendable {
         var frame = self
         frame.composing = entry.cell
         frame.values[entry.cell] = entry.letters.isEmpty ? nil : entry.letters
+        frame.hands[entry.cell] = nil
         if isPencil {
             frame.pencil.insert(entry.cell)
         } else {
             frame.pencil.remove(entry.cell)
         }
+        return frame
+    }
+
+    /// This frame with these squares' letters out of sight, under what a pen is writing there (Pen/). The squares are as
+    /// they were.
+    func covering(_ cells: Set<Int>) -> GridFrame {
+        guard !cells.isEmpty else { return self }
+        var frame = self
+        for cell in cells { (frame.values[cell], frame.hands[cell]) = (nil, nil) }
         return frame
     }
 

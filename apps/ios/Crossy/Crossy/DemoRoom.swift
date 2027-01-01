@@ -91,6 +91,13 @@
 //                           pencil SH on 1-Across, Bee pencils N and D after her
 //                           SOU; pencil mode is left on (default) or off.
 //                           Composes with -i2dComplete (the solved board is ink)
+//    -demoHands [some]      letters written by hand, by nobody, among typed ones, with
+//                           guesses and wrong marks; full is a board of nothing else, and
+//                           typed is that board in print (HandwrittenRoom.swift)
+//    -demoPen GLASS         you write these letters along your word, where the Pencil's
+//                           lines go in (a wide window on an iPad that reads); with
+//                           -demoPenRubs the first is then scribbled out, and with
+//                           -penIsFinger (debug only) a finger is the Pencil
 //    Check-vote scripts (Wave 15.10; every beat is a delivered wire event, so the
 //    store's §7 seq gate, the beat callbacks, and the whole card ceremony run the
 //    production path — the loopback swallows the local castCheckVote, so scripted
@@ -240,7 +247,11 @@ final class DemoRoom {
         #endif
         clues = DemoFixture.namingClues(
             fixture.clues, mode: DemoFixture.requestedSalience(arguments))
-        transport = LoopbackTransport(welcome: fixture.welcome)
+        let solved = solution
+        let welcome = DemoFixture.requestedHandwriting(arguments).map {
+            DemoFixture.handwritten(fixture.welcome, $0, letters: solved, isPlayed: endgameRoom != nil)
+        }
+        transport = LoopbackTransport(welcome: welcome ?? fixture.welcome)
         selection = SelectionModel(store: store, puzzle: puzzle)
         // Seed the players pill before the first frame, exactly as RealRoom seeds from
         // the REST view: the fixture welcome's board is the demo's roster, so map its
@@ -410,6 +421,16 @@ final class DemoRoom {
                             commandId: "demo-pencil-\(cell)", at: DemoFixture.isoNow(),
                             pencil: true)))
             }
+        }
+
+        if let index = arguments.firstIndex(of: "-demoPen"), arguments.indices.contains(index + 1) {
+            let here = selection.selection
+            let word = clues.clue(at: here.cell, isAcross: here.isAcross)?.cells ?? []
+            let letters = Array(arguments[index + 1])
+            try? await Task.sleep(for: .seconds(2))
+            var script: [(letter: Character?, cell: Int)] = zip(letters, word).map { ($0, $1) }
+            if arguments.contains("-demoPenRubs"), let first = word.first { script.append((nil, first)) }
+            chrome.scriptPen(script)
         }
 
         if let index = arguments.firstIndex(of: "-demoRebus") {
@@ -1606,7 +1627,7 @@ actor LoopbackTransport: Transport {
                     CellSetMessage(
                         seq: seq, cell: place.cell, value: place.value,
                         by: selfUserId, commandId: place.commandId, at: Self.now(),
-                        firstFillAt: establishing, pencil: place.pencil)))
+                        firstFillAt: establishing, pencil: place.pencil, hand: place.hand)))
         case .clearCell(let clear):
             seq += 1
             deliveries.yield(

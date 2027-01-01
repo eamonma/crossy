@@ -331,6 +331,15 @@ public final class GameStore {
         return cells[cell]?.h
     }
 
+    /// Who wrote the composite the user sees for one cell (INV-10), or nil for an empty one. What is not yet
+    /// confirmed is this person's own.
+    public func renderWriter(_ cell: Int) -> String? {
+        for entry in overlay.reversed() where entry.cell == cell {
+            return entry.value == nil ? nil : selfUserId
+        }
+        return cells[cell].flatMap { $0.v == nil ? nil : $0.by }
+    }
+
     /// Filled playable cells: the count the Live Activity carries at frame one, so the
     /// island is born live instead of waiting for the first push (PROTOCOL.md §12a). One
     /// cell per non-nil sequenced value; the optimistic overlay is a render concern

@@ -32,7 +32,9 @@ a deadline.
 
 The app runs on an iPad too, since 2027-01-01: the room has layouts of its own there
 (`design/solve/UX.md`, "A wide window") and so has home ("Rooms (home)" below), and every other
-screen is the phone's, as wide as the window.
+screen is the phone's, as wide as the window. On an iPad with iPadOS 27 the Apple Pencil writes on
+the board ("The Pencil" there). A letter written by hand is drawn in that hand on every iPhone and
+iPad in the room.
 
 **Non-goals for this app's v1**, recorded so nobody quietly builds them: offline solving, widgets beyond the Live Activity, puzzle construction or
 discovery, analytics UI (root DESIGN.md section 1 non-goals apply wholesale). Android

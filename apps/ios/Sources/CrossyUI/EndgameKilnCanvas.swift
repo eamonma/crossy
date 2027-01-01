@@ -407,6 +407,7 @@ struct EndgameKilnCanvas: View {
     var warm: [[CrossyDesign.RGBColor]] = []
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.writtenHands) private var hands
 
     /// Room under the board for a shelf, should the animals need one.
     static let shelf: CGFloat = 1.3
@@ -502,7 +503,12 @@ struct EndgameKilnCanvas: View {
                 g.draw(number(n, g), at: CGPoint(x: -cell * 0.41, y: -cell * 0.41), anchor: .topLeading)
             }
             if let letter = letters[tile.cell] {
-                if letter.count > 1 {
+                if let hand = hands[tile.cell] {
+                    // On the tile as it was on the square (D54).
+                    g.translateBy(x: -cell / 2, y: -cell / 2)
+                    g.scaleBy(x: cell / GridModule.unit, y: cell / GridModule.unit)
+                    g.drawHand(hand, at: .zero, color: tileInk)
+                } else if letter.count > 1 {
                     // A rebus sets on the type ladder (design/solve/REBUS.md R24).
                     g.drawSquareValue(
                         letter, side: cell, centre: CGPoint(x: 0, y: cell * 0.06),

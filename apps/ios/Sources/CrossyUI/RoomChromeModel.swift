@@ -264,6 +264,17 @@ public final class RoomChromeModel {
         deckTouchRequest += 1
     }
 
+    /// Bumped by every scripted piece of writing (the demo's `-demoPen`; evidence only): the room gives its lines to
+    /// the pen the way the Pencil's touches are given.
+    public private(set) var penRequest = 0
+    private(set) var penScript: [PenScript] = []
+
+    /// A word written by nobody, a letter in each of these squares, or a square scribbled out where the letter is nil.
+    public func scriptPen(_ letters: [(letter: Character?, cell: Int)]) {
+        penScript = letters.map { PenScript(letter: $0.letter, cell: $0.cell) }
+        penRequest += 1
+    }
+
     /// The settle walk: the chrome spring's own curve (ChromeSettleCurve), one
     /// application per display frame. iOS awaits real frames through
     /// CADisplayLink; a slept interval is not frame-synced, and its jitter

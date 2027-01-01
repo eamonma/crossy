@@ -25,7 +25,7 @@ final class BoardLayerTests: XCTestCase {
             .components(separatedBy: "\n")
         let paint = try NSRegularExpression(
             pattern:
-                #"^\s*(?:(?!Self)\w+\.(?:fill|stroke|draw|drawSquareValue)|[A-Z]\w*Layer)\("#)
+                #"^\s*(?:(?!Self)\w+\.(?:fill|stroke|draw|drawSquareValue|drawHand)|[A-Z]\w*Layer)\("#)
         var calls = 0
         var named: Set<BoardLayer> = []
         for (index, line) in lines.enumerated() {

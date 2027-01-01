@@ -30,7 +30,7 @@ final class HardwareKeyModelTests: XCTestCase {
                 puzzle: puzzle,
                 renderValue: { [weak self] in self?.values[$0] },
                 isFrozen: { [weak self] in self?.frozen ?? false },
-                sendPlace: { [weak self] cell, value, pencil in
+                sendPlace: { [weak self] cell, value, pencil, _ in
                     self?.places.append((cell, value, pencil))
                     self?.values[cell] = value
                 },
@@ -250,7 +250,7 @@ final class HardwareKeyModelTests: XCTestCase {
             puzzle: strip,
             renderValue: { filled.contains($0) ? "X" : nil },
             isFrozen: { false },
-            sendPlace: { cell, _, _ in filled.insert(cell) },
+            sendPlace: { cell, _, _, _ in filled.insert(cell) },
             sendClear: { cell in
                 clears.append(cell)
                 filled.remove(cell)

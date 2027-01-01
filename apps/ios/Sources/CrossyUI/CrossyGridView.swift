@@ -114,6 +114,8 @@ public struct CrossyGridView: View {
     /// The reach the camera is held to: the board's own, or while it goes from one to another both.
     @State private var heldReach = BoardReach.none
     @State private var landingReach: BoardReach?
+    /// A pen on the board (Pen/). Nil where there is none.
+    private var pen: PenOnBoard?
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -241,6 +243,13 @@ public struct CrossyGridView: View {
         return view
     }
 
+    /// The same board, with a pen on it.
+    func written(by pen: PenOnBoard?) -> CrossyGridView {
+        var view = self
+        view.pen = pen
+        return view
+    }
+
     /// The same board, with a menu for a held square.
     func holding(_ hold: BoardHold?) -> CrossyGridView {
         var view = self
@@ -289,7 +298,8 @@ public struct CrossyGridView: View {
                     crossReference: crossReference, pencilOn: pencilOn)
             // An open rebus entry previews in its square (design/solve/REBUS.md R7).
             let frame: GridFrame =
-                rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored
+                (rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored)
+                .covering(pen?.pen.covered ?? [])
             // A finished board has colours of its own, and a bare one may turn out to be finished.
             var art =
                 isBare || store.status == .completed && !finishWaits
@@ -478,8 +488,8 @@ public struct CrossyGridView: View {
                         moving = moving || Self.isMove(value.second?.translation)
                     }
                     .onChanged { value in
-                        // The held finger is on its way to an item of the menu.
-                        guard !menuIsUp else { return }
+                        // The held finger is on its way to an item of the menu, and the pen's hand moves nothing.
+                        guard !menuIsUp, !penHasTheBoard else { return }
                         if let magnify = value.first, takesPinch(magnify.magnification, camera: camera, limits: limits) {
                             around?.model.pinch(magnify.magnification)
                             return
@@ -516,7 +526,7 @@ public struct CrossyGridView: View {
                         pinchStartCentroid = nil
                         pinchOwner = nil
                         around?.model.release()
-                        guard owner != .around, picture == nil else { return }
+                        guard owner != .around, picture == nil, !penHasTheBoard else { return }
                         // A drag the camera spent is a pan; only a one-finger drag
                         // the clamp held inert (the board fits the viewport) reads
                         // as a swipe, so pan and swipe never double-fire. A pinch
@@ -641,6 +651,16 @@ public struct CrossyGridView: View {
                     )
                     .padding(.bottom, occlusion.bottom)
             }
+            .overlay {
+                if let pen {
+                    // layer: letter, pencilLetter
+                    PenLayer(
+                        on: pen, puzzle: puzzle, camera: drawn,
+                        window: CGRect(
+                            x: 0, y: occlusion.top, width: viewport.width, height: occlusion.windowHeight(of: viewport)),
+                        ground: ground, isNear: picture == nil && canPress(camera))
+                }
+            }
             // The rebus lens (design/solve/REBUS.md R6): above every touch surface of the
             // board, so a tap on it keeps the entry (R18) and never reaches the grid.
             .overlay {
@@ -691,6 +711,8 @@ public struct CrossyGridView: View {
     /// A tap: on the board at its own size a square; away from it whoever is under the finger, and
     /// anywhere else the way back. The squares are too small there to aim at, so none is chosen.
     private func tapped(_ point: CGPoint, camera: GridCamera, picture: AroundPicture?, limits: BoardLimits) {
+        // The pen's own press comes another way (PenLayer).
+        guard !penHasTheBoard else { return }
         if let around, let picture, around.model.isOpen {
             around.press(point, in: picture)
             return
@@ -705,6 +727,9 @@ public struct CrossyGridView: View {
         else { return }
         onPlaceCursor(cell)
     }
+
+    /// The pen writes and presses, and the hand that holds it may rest here. Neither moves the board.
+    private var penHasTheBoard: Bool { pen?.writes == true && pen?.pen.hasTheBoard() == true }
 
     /// Whether this pinch is the stepping back's, asked once, as it begins to go one way.
     private func takesPinch(_ magnification: CGFloat, camera: GridCamera, limits: BoardLimits) -> Bool {
@@ -1212,6 +1237,24 @@ extension CrossyGridView {
         }
         let calledSquares: Set<Int> =
             flareShown ? Set(flare?.marks.squares.map(\.cell) ?? []) : []
+        // A friend's hand is in their colour, as deep as the square under it asks.
+        var handInks: [HandPaint.Pair: CrossyDesign.RGBColor] = [:]
+        func handInk(_ hand: BoardHand, _ cell: Int, _ washed: Bool) -> CrossyDesign.RGBColor {
+            guard let color = hand.color else { return tokens.ink }
+            let fill = frame.fill(cell)
+            var paper = HandPaint.paper(
+                fill, ground: ground, style: style, tint: frame.cursorTint,
+                friend: frame.presence[cell]?.first?.color, level: salience?.level ?? 0)
+            if washed, let flare {
+                paper = paper.mixed(
+                    toward: ground.rosterColor(flare.marks.washColor), amount: FlarePaint.washAlpha)
+            }
+            let pair = HandPaint.Pair(color: color, paper: paper)
+            if let known = handInks[pair] { return known }
+            let ink = HandPaint.color(color, on: paper, ink: tokens.ink)
+            handInks[pair] = ink
+            return ink
+        }
         for row in visible.rows {
             for col in visible.cols {
                 let cell = row * puzzle.cols + col
@@ -1266,27 +1309,32 @@ extension CrossyGridView {
                         : (washed ? washPencil : nil) ?? board.graphite
                     let isLit = light?.lit?.cells.contains(cell) == true
                     let coat = isLit ? light?.coat ?? 0 : 0
-                    if coat > 0, let lit = light?.lit {
-                        // layer: ownerColour
+                    if let hand = frame.hands[cell] {
+                        let ink = isPencil ? pencilInk : handInk(hand, cell, washed)
+                        if coat > 0, let lit = light?.lit {
+                            // layer: ownerColour
+                            context.drawHand(hand, at: origin, color: Color(rgb: lit.ink).opacity(coat))
+                        }
+                        // layer: letter, pencilLetter
+                        context.drawHand(hand, at: origin, color: Color(rgb: ink).opacity(isLit ? 1 - coat : others))
+                    } else {
+                        let shift = GridModule.glyphShift(marks: marks.count, photo: photo != nil)
+                        let weight = Font.Weight(
+                            cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight)
+                        if coat > 0, let lit = light?.lit {
+                            // layer: ownerColour
+                            context.drawSquareValue(
+                                value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
+                                singleShift: shift, narrow: !marks.isEmpty, weight: weight,
+                                color: Color(rgb: lit.ink).opacity(coat))
+                        }
+                        // layer: letter, pencilLetter
                         context.drawSquareValue(
-                            value, side: GridModule.unit,
-                            centre: SquareText.boardCentre(origin: origin),
-                            singleShift: GridModule.glyphShift(marks: marks.count, photo: photo != nil),
-                            narrow: !marks.isEmpty,
-                            weight: Font.Weight(
-                                cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight),
-                            color: Color(rgb: lit.ink).opacity(coat))
+                            value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
+                            singleShift: shift, narrow: !marks.isEmpty, weight: weight,
+                            color: Color(rgb: isPencil ? pencilInk : tokens.ink)
+                                .opacity(isLit ? 1 - coat : others))
                     }
-                    // layer: letter, pencilLetter
-                    context.drawSquareValue(
-                        value, side: GridModule.unit,
-                        centre: SquareText.boardCentre(origin: origin),
-                        singleShift: GridModule.glyphShift(marks: marks.count, photo: photo != nil),
-                        narrow: !marks.isEmpty,
-                        weight: Font.Weight(
-                            cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight),
-                        color: Color(rgb: isPencil ? pencilInk : tokens.ink)
-                            .opacity(isLit ? 1 - coat : others))
                 }
 
                 // A friend's puck steps back with the board (F9). A caller's own square
@@ -1374,13 +1422,18 @@ extension CrossyGridView {
             }
             if let value = frame.values[square.cell] {
                 let isPencil = frame.pencil.contains(square.cell)
-                // layer: calledSquare
-                layer.drawSquareValue(
-                    value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
-                    singleShift: GridModule.glyphShift(marks: 1, photo: false), narrow: true,
-                    weight: Font.Weight(
-                        cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight),
-                    color: glyph)
+                if let hand = frame.hands[square.cell] {
+                    // layer: calledSquare
+                    layer.drawHand(hand, at: origin, color: glyph)
+                } else {
+                    // layer: calledSquare
+                    layer.drawSquareValue(
+                        value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
+                        singleShift: GridModule.glyphShift(marks: 1, photo: false), narrow: true,
+                        weight: Font.Weight(
+                            cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight),
+                        color: glyph)
+                }
                 // layer: calledSquare
                 layer.draw(
                     Text(verbatim: square.initial)
@@ -1590,6 +1643,11 @@ extension CrossyGridView {
                 guard let value = frame.values[cell] else { continue }
                 let origin = GridModule.cellOrigin(cell, cols: puzzle.cols)
                 let marks = frame.presence[cell] ?? []
+                if let hand = frame.hands[cell] {
+                    // layer: ownerColour
+                    context.drawHand(hand, at: origin, color: Color(rgb: color).opacity(intensity))
+                    continue
+                }
                 // layer: ownerColour
                 context.drawSquareValue(
                     value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
@@ -1685,12 +1743,19 @@ extension GridFrame {
     ) {
         var values: [Int: String] = [:]
         var pencil: Set<Int> = []
+        var hands: [Int: BoardHand] = [:]
         // A solved board renders every letter ink (PROTOCOL.md §10, non-normative): the
         // board keeps its flags, the log keeps the record, and the grid looks solved.
         let solved = store.status == .completed
         for cell in 0..<puzzle.cellCount {
             if let value = store.renderValue(cell) { values[cell] = value }
             if !solved, store.renderPencil(cell) { pencil.insert(cell) }
+            if let hand = store.renderHand(cell), let path = HandShapes.shared.path(hand) {
+                let writer = solved ? nil : store.renderWriter(cell)
+                let isOwn = writer == nil || writer == store.selfUserId
+                hands[cell] = BoardHand(
+                    text: hand, path: path, color: isOwn ? nil : writer.map { ground.handColor($0, in: store) })
+            }
         }
         self.init(
             puzzle: puzzle,
@@ -1713,6 +1778,7 @@ extension GridFrame {
             checkedWrong: GridFrame.visibleCheckMarks(
                 store.checkedWrong, overlayCells: Set(store.overlay.map(\.cell))),
             pencil: pencil,
+            hands: hands,
             // Pencil mode means nothing on a finished board: no underline there.
             pencilOn: pencilOn && store.status == .ongoing)
     }
