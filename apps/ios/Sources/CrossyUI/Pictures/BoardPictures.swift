@@ -2,6 +2,7 @@
 // the board"). The board never waits for one: it is the plain grid until they have come, and stays it when they
 // do not. The twin of apps/web/src/art/BoardArt.tsx.
 
+import CrossyBoards
 import CrossyCopy
 import CrossyDesign
 import CrossyProtocol
@@ -24,7 +25,15 @@ public final class BoardPictures {
 
     public init(read: @escaping Read) { self.read = read }
 
-    /// The puzzle has come. The first layer is drawn lowest.
+    /// The puzzle has come, with what was sent to be drawn on it. What cannot be read is passed over.
+    public func lay(_ sent: SentJSON?, on puzzle: GridPuzzle) {
+        let pictures = BoardReading.layers(sent).compactMap { layer -> ArtLayer? in
+            if case .picture(let picture) = layer { picture } else { nil }
+        }
+        lay(pictures, on: puzzle)
+    }
+
+    /// The first layer is drawn lowest.
     public func lay(_ layers: [ArtLayer], on puzzle: GridPuzzle) {
         guard layers != self.layers || puzzle != self.puzzle else { return }
         self.puzzle = puzzle

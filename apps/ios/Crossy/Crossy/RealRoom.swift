@@ -252,7 +252,7 @@ final class RealRoom {
         let mapped = RoomMapping.map(view)
         puzzle = mapped.puzzle
         clues = mapped.clues
-        pictures.lay(view.puzzle.art ?? [], on: mapped.puzzle)
+        pictures.lay(view.puzzle.art, on: mapped.puzzle)
         roomName = RoomFactsContent.roomLabel(
             name: view.name, puzzleTitle: view.puzzleTitle,
             cols: mapped.puzzle.cols, rows: mapped.puzzle.rows)

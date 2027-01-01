@@ -41,6 +41,7 @@ let package = Package(
         .library(name: "CrossySlop", targets: ["CrossySlop"]),
         .library(name: "CrossyFloor", targets: ["CrossyFloor"]),
         .library(name: "CrossyLongPlayer", targets: ["CrossyLongPlayer"]),
+        .library(name: "CrossyBoards", targets: ["CrossyBoards"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -99,7 +100,7 @@ let package = Package(
             // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
             // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyBoards"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
@@ -129,6 +130,12 @@ let package = Package(
         // packages/long-player, pinned by vectors/long-player. Resources/long-player.json is that package's own
         // file, copied whole, and a test holds the copy to it.
         .target(name: "CrossyLongPlayer", resources: [.copy("Resources/long-player.json")]),
+        // domain: a dressed puzzle's boards (PROTOCOL.md §12, "A strip of boards"), pure: what of them can be read,
+        // where everything is at a given millisecond and what a drawing paints, pinned by vectors/boards. It is told
+        // the time and draws nothing. The twin of packages/boards.
+        .target(name: "CrossyBoards", dependencies: ["CrossyProtocol"]),
+        // The vectors/boards reader, by path as above.
+        .testTarget(name: "CrossyBoardsTests", dependencies: ["CrossyBoards", "CrossyProtocol"]),
         // The vectors/long-player reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyLongPlayerTests", dependencies: ["CrossyLongPlayer"]),
         .testTarget(name: "CrossyFloorTests", dependencies: ["CrossyFloor", "CrossyLongPlayer"]),
