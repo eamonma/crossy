@@ -60,11 +60,12 @@ export function restSpeaker(): void {
   if (busy === 0) void speaker?.suspend().catch(() => {});
 }
 
-/** From a press: the speaker is opened, for later. True once it has been allowed to sound. */
-export async function readySpeaker(): Promise<boolean> {
+/** From a press: the speaker is opened, for later. True once it has been allowed to sound. `piece`: the finish's
+ * files are brought too, as they are for whoever has that switched on. */
+export async function readySpeaker(piece = true): Promise<boolean> {
   const ctx = open();
   if (ctx === null) return false;
-  void bring(ctx).catch(() => {});
+  if (piece) void bring(ctx).catch(() => {});
   try {
     await resume(ctx);
   } catch {
@@ -78,6 +79,28 @@ export async function readySpeaker(): Promise<boolean> {
 /** The finish is near: the speaker is woken for it, if it was ever opened. */
 export function wakeSpeaker(): void {
   if (speaker !== null) void resume(speaker).catch(() => {});
+}
+
+/** The one speaker, awake, for somebody else who sounds through it (art/ending/sound/webSound.ts). It stays awake
+ * until they let go. Null where there is none. */
+export function holdSpeaker(): {
+  readonly ctx: AudioContext;
+  letGo(): void;
+} | null {
+  const ctx = open();
+  if (ctx === null) return null;
+  busy += 1;
+  void resume(ctx).catch(() => {});
+  let isHeld = true;
+  return {
+    ctx,
+    letGo() {
+      if (!isHeld) return;
+      isHeld = false;
+      busy -= 1;
+      restSpeaker();
+    },
+  };
 }
 
 const inTime = <T>(coming: Promise<T>, ms: number): Promise<T | null> =>

@@ -4,6 +4,8 @@
 //
 //   look=current | windowBox | lanterns      the strip, made for the grid (boardsFixture.ts)
 //   grid=15 | 25 | 5
+//   show=goose | pirates | clocks | goose2 | pirates2 | clocks2 | bees | beesLean
+//                                            in place of both: a puzzle that ends with a show (showsFixture.ts)
 //   fill=most | half | none                  how much of it is solved
 //   marks=1                                  pencilled letters, squares a check marked wrong, circles and shades
 //   finish=2                                 the last letter lands by itself, so many seconds on
@@ -22,6 +24,8 @@ import type { WsTransport } from "../net/wsTransport";
 import { PartyTv } from "../party/tv/PartyTv";
 import { GRIDS, LOOKS, dressed } from "./boardsFixture";
 import type { GridName, Look, Solved } from "./boardsFixture";
+import { SHOWS } from "./showsFixture";
+import type { ShowName } from "./showsFixture";
 import { createFakeSession, SELF_USER_ID } from "./fakeSession";
 
 /** As the game view would have it. */
@@ -51,16 +55,23 @@ const oneOf = <T extends string>(all: readonly T[], said: string | null): T =>
 export default function BoardsLab({ params }: { params: URLSearchParams }) {
   const look = oneOf(Object.keys(LOOKS) as Look[], params.get("look"));
   const size = oneOf(["15", "25", "5"], params.get("grid"));
+  const show = Object.hasOwn(SHOWS, params.get("show") ?? "")
+    ? SHOWS[params.get("show") as ShowName]
+    : null;
   const fill = oneOf(["most", "half", "none"], params.get("fill"));
   const marks = params.get("marks") === "1";
   const finish = Number(params.get("finish"));
   const room = useMemo(() => {
-    const grid = GRIDS[Number(size) as GridName];
+    const grid = show?.grid ?? GRIDS[Number(size) as GridName];
+    const { art, ending } =
+      show === null
+        ? dressed(look, grid)
+        : { art: undefined, ending: { art: [], show: show.show } };
     const open = grid.letters.flatMap((one, cell) =>
       one === "#" ? [] : [cell],
     );
     const last = open.at(-1)!;
-    const puzzle = puzzleOf(grid, dressed(look, grid).art, marks);
+    const puzzle = puzzleOf(grid, art, marks);
     const there = (cell: number): boolean =>
       fill === "most" ? cell !== last : fill === "half" && cell % 7 < 4;
     const board: Board = {
@@ -77,7 +88,7 @@ export default function BoardsLab({ params }: { params: URLSearchParams }) {
           cell: open[Math.floor(open.length * 0.4)]!,
           direction: "across",
         },
-        { id: "kofi", initial: "K", cell: open.at(-30)!, direction: "down" },
+        { id: "kofi", initial: "K", cell: open.at(-20)!, direction: "down" },
       ],
     };
     const session = createFakeSession(board, {
@@ -90,7 +101,7 @@ export default function BoardsLab({ params }: { params: URLSearchParams }) {
     });
     const { store } = session;
     return {
-      look,
+      ending,
       grid,
       puzzle,
       store,
@@ -103,7 +114,7 @@ export default function BoardsLab({ params }: { params: URLSearchParams }) {
         window.setTimeout(() => session.completeGame(), 240);
       },
     };
-  }, [look, size, fill, marks]);
+  }, [look, size, show, fill, marks]);
   const identity = useMemo(
     () =>
       createMockIdentity({
@@ -137,14 +148,13 @@ export default function BoardsLab({ params }: { params: URLSearchParams }) {
     };
   }, [room, finish]);
 
+  const name = show?.title ?? "Friday five";
   const nobody = () => Promise.resolve(new Response(null, { status: 404 }));
   const inRoom = (children: React.ReactNode) => (
     <BoardArtProvider puzzle={room.puzzle} read={nobody}>
       <EndingProvider
-        key={`${look} ${size}`}
-        ask={() =>
-          Promise.resolve(Response.json(dressed(room.look, room.grid).ending))
-        }
+        key={`${look} ${size} ${show?.title}`}
+        ask={() => Promise.resolve(Response.json(room.ending))}
         read={nobody}
         grid={room.puzzle}
       >
@@ -159,7 +169,7 @@ export default function BoardsLab({ params }: { params: URLSearchParams }) {
         puzzle={room.puzzle}
         gameId="boards-lab"
         code="SECONDBR"
-        name="Friday five"
+        name={name}
       />,
     );
   const ready: Ready = {
@@ -172,7 +182,7 @@ export default function BoardsLab({ params }: { params: URLSearchParams }) {
     role: "solver",
     gameId: "boards-lab",
     code: null,
-    name: "Friday five",
+    name,
     apiBase: "",
     selfId: SELF_USER_ID,
     isAnonymous: false,

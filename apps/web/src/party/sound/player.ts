@@ -2,10 +2,12 @@
 // (a dry path and a small room into one stereo bus, then a soft safety curve and no compressor, so
 // a quiet sound stays exactly as quiet as it was set). Works on a live AudioContext and on an
 // OfflineAudioContext, which is how its renders are checked against the prototype's.
+import { delayOf } from "../../art/ending/sound/outlet";
+import type { Cue, Cued, Outlet } from "../../art/ending/sound/outlet";
 import { mixed } from "../../finishSound/piece";
 import type { PieceFiles } from "../../finishSound/piece";
-import { isStereo, roomResponse } from "./dsp";
-import type { Sound } from "./dsp";
+import { isStereo, roomResponse } from "../../sound/dsp";
+import type { Sound } from "../../sound/dsp";
 import { Director } from "./director";
 import { SPACE } from "./gilt";
 import type { Play, SoundName } from "./gilt";
@@ -18,9 +20,9 @@ const MUTE_S = 0.2;
 
 /** A sound the player scheduled: what, when on the audio clock, and for which moment. */
 export interface Scheduled {
-  readonly name: Play["name"];
+  readonly name: string;
   readonly at: number;
-  readonly moment: MomentKind | "greet";
+  readonly moment: MomentKind | "greet" | "show";
 }
 
 const dbToGain = (d: number): number => 10 ** (d / 20);
@@ -41,18 +43,18 @@ function safetyCurve(): Float32Array<ArrayBuffer> {
   return curve;
 }
 
-export class Player {
+export class Player implements Outlet {
   readonly ctx: BaseAudioContext;
   /** Voices sounding at once before new ones are dropped. An offline render lifts it. */
   maxVoices = 90;
-  private readonly buffers = new Map<Play["name"], AudioBuffer>();
+  private readonly buffers = new Map<string, AudioBuffer>();
   /** What the finish is made of, once it has come. Until then a finish is silent. */
   private piece: PieceFiles | null = null;
   private readonly volume: GainNode;
   private readonly dry: GainNode;
   private readonly room: GainNode;
   private readonly voices = new Set<{
-    name: Play["name"];
+    moment: Scheduled["moment"];
     src: AudioBufferSourceNode;
     start: number;
   }>();
@@ -69,8 +71,7 @@ export class Player {
   ) {
     this.ctx = ctx;
     this.level = volume;
-    for (const [name, s] of Object.entries(sounds) as [SoundName, Sound][])
-      this.buffers.set(name, this.buffer(s));
+    for (const [name, s] of Object.entries(sounds)) this.add(name, s);
 
     const bus = ctx.createGain();
     this.volume = ctx.createGain();
@@ -99,6 +100,21 @@ export class Player {
   subscribe(listener: (s: Scheduled) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  // A show's sounds (art/ending/sound), by names of their own.
+  add(name: string, sound: Sound): void {
+    this.buffers.set(name, this.buffer(sound));
+  }
+  has(name: string): boolean {
+    return this.buffers.has(name);
+  }
+  get delay(): number {
+    return delayOf(this.ctx);
+  }
+  cue({ in: wait, ...p }: Cued): Cue | null {
+    if (this.muted || this.ctx.state !== "running") return null;
+    return this.play({ ...p, at: this.ctx.currentTime + wait }, "show");
   }
 
   /** The finish's files are here. They are the same for every puzzle. */
@@ -131,12 +147,16 @@ export class Player {
     this.applyVolume(0.03);
   }
 
-  /** Drop every voice that has not started yet, and the finish `after` so many seconds though it has: it would
-   * go on from its middle whenever sound came back. Tails already sounding ring out. */
+  /** Drop every voice that has not started yet, and the finish and a show's `after` so many seconds though they have:
+   * they would go on from their middle whenever sound came back. Tails already sounding ring out. */
   cut(after = 0): void {
     const now = this.ctx.currentTime;
     for (const v of this.voices)
-      if (v.start > now + 0.005 || v.name === "finish") {
+      if (
+        v.start > now + 0.005 ||
+        v.moment === "finish" ||
+        v.moment === "show"
+      ) {
         try {
           v.src.stop(v.start > now + 0.005 ? 0 : now + after);
         } catch {
@@ -167,13 +187,16 @@ export class Player {
     return buf;
   }
 
-  private play(p: Play, moment: MomentKind | "greet"): void {
+  private play(
+    p: Omit<Play, "name"> & { readonly name: string },
+    moment: Scheduled["moment"],
+  ): Cue | null {
     const ctx = this.ctx;
     const buffer = this.buffers.get(p.name);
-    if (buffer === undefined) return;
+    if (buffer === undefined) return null;
     const at = Math.max(p.at, ctx.currentTime);
     // A room full of people can ask for a lot at once; past this the new voice is dropped.
-    if (this.voices.size > this.maxVoices) return;
+    if (this.voices.size > this.maxVoices) return null;
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     src.playbackRate.value = p.rate ?? 1;
@@ -205,7 +228,7 @@ export class Player {
       send.gain.value = dbToGain(p.room);
       node.connect(send).connect(this.room);
     }
-    const voice = { name: p.name, src, start: at };
+    const voice = { moment, src, start: at };
     this.voices.add(voice);
     src.onended = () => {
       this.voices.delete(voice);
@@ -213,5 +236,12 @@ export class Player {
     };
     src.start(at);
     for (const l of this.listeners) l({ name: p.name, at, moment });
+    return {
+      fade(seconds) {
+        const now = ctx.currentTime;
+        gain.gain.setTargetAtTime(0, now, seconds / 4);
+        src.stop(Math.max(now, at) + 2 * seconds);
+      },
+    };
   }
 }

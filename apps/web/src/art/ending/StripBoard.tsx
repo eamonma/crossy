@@ -23,7 +23,7 @@ const NOBODY = new Map<number, never>();
 const NOOP = (): void => {};
 /** The places that say nothing while an ending plays (ending.css), so it may be drawn over them. Under a phone's
  * board there is nothing yet either, until the finish begins. */
-const gone = (again: boolean): readonly string[] =>
+export const gone = (again: boolean): readonly string[] =>
   again || window.matchMedia(WIDE).matches
     ? ["band", "tray"]
     : ["band", "tray", "story"];
