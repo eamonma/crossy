@@ -30,7 +30,7 @@ export type {
 } from "./derive";
 export { compile, NotPublishable, publishProblems } from "./publish";
 export type { CompiledPuzzle, PublishProblems } from "./publish";
-export { clueText, isBlank, normalParts, shownClue } from "./clue";
+export { clueText, countOf, isBlank, normalParts, shownClue } from "./clue";
 export { lettersOf } from "./letters";
 export * as Looks from "./look/index";
 export { partnersOf } from "./symmetry";

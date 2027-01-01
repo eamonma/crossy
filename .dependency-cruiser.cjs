@@ -218,7 +218,7 @@ module.exports = {
       severity: "error",
       from: {
         path: "^packages/puzzle-files/src",
-        pathNot: "\\.test\\.ts$",
+        pathNot: "\\.test(-util)?\\.ts$",
       },
       to: {
         pathNot:
@@ -237,6 +237,33 @@ module.exports = {
           "^(packages/(puzzle-files|studio-formats)/|apps/api/src/puzzles/)",
       },
       to: { path: "^(packages/puzzle-files/|@crossy/puzzle-files(/|$))" },
+    },
+    {
+      name: "studio-formats-is-pure",
+      comment:
+        "packages/studio-formats is between puzzle files and a maker's document: itself, the document's " +
+        "rules, what can be said of a clue, and the files. No IO, clock or randomness. Test files may " +
+        "import more.",
+      severity: "error",
+      from: {
+        path: "^packages/studio-formats/src",
+        pathNot: "\\.test(-util)?\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(packages/(studio-formats|studio|clues|puzzle-files|protocol)/src|@crossy/(studio|clues|puzzle-files|protocol(/studio)?)$)",
+      },
+    },
+    {
+      name: "studio-formats-stay-in-the-studio",
+      comment:
+        "INV-S10: only the Studio's screens turn a maker's document into a file or a file into one.",
+      severity: "error",
+      from: {
+        path: "^(apps|packages)/",
+        pathNot: "^(packages/studio-formats/|apps/web/src/studio/)",
+      },
+      to: { path: "^(packages/studio-formats/|@crossy/studio-formats(/|$))" },
     },
     {
       name: "the-desk-is-plain",
