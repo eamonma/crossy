@@ -264,6 +264,9 @@ importers:
       '@crossy/finish-sound':
         specifier: workspace:*
         version: link:../../packages/finish-sound
+      '@crossy/hand':
+        specifier: workspace:*
+        version: link:../../packages/hand
       '@crossy/icons':
         specifier: workspace:*
         version: link:../../packages/icons

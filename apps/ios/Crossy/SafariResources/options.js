@@ -19,7 +19,7 @@
         prompt: "Sign in to add puzzles to your Crossy library.",
         checking: "Checking your Crossy sign-in\u2026",
         needsAccess: "Crossy needs permission to reach its servers to sign you in.",
-        finishInWindow: "Finish signing in in the window that opened, then reopen this popup.",
+        finishInWindow: "Finish signing in with the window that opened, then reopen this popup.",
         finishInTab: "Enter the code from your email in the tab that opened."
       },
       connect: {
@@ -80,7 +80,7 @@
         badApiBase: "The API base override must be an http(s) URL.",
         badAuthBase: "The auth base override must be an http(s) URL.",
         saved: "Saved.",
-        savedWithoutAccess: "Saved, but a host permission was declined; you will be asked again on use.",
+        savedWithoutAccess: "Saved, but you didn't allow access to a host. Crossy asks again the next time.",
         wasReset: "Reset to production defaults."
       }
     }
@@ -91,7 +91,7 @@
     errors: {
       network: "Couldn't reach Crossy. Check your connection and try again.",
       unauthorized: "Your sign-in expired. Sign in again.",
-      fullAccountRequired: "This needs a signed-in account.",
+      fullAccountRequired: "Guests can't do that. Sign in first.",
       unknown: "Something went wrong. Try again."
     },
     someone: "Someone"

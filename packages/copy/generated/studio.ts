@@ -522,10 +522,10 @@ export const studio = {
      */
     title: "This puzzle can’t be read.",
     /**
-     * The puzzle's saved data is damaged, but is still in this browser.
+     * The puzzle's saved data is damaged, but still in this browser.
      * Note: Under that heading.
      */
-    body: "The puzzle’s saved data is damaged, but is still in this browser.",
+    body: "The puzzle’s saved data is damaged, but still in this browser.",
     /**
      * Studio
      * Note: Button that goes to the Studio's first page.
@@ -1920,10 +1920,10 @@ export const studioClues = {
      */
     full: "This device has no room for more saved clues. Clues saved now last until you close this page.",
     /**
-     * This browser does not keep saved clues. They last until you close this page.
+     * This browser can't keep saved clues once you close this page.
      * Note: Shown over the saved clues, such as in a private window.
      */
-    unavailable: "This browser does not keep saved clues. They last until you close this page.",
+    unavailable: "This browser can’t keep saved clues once you close this page.",
   },
   review: {
     /**
@@ -2015,7 +2015,7 @@ export const studioClues = {
        */
       inside: (args: { word: string }): string => "The clue contains “" + args.word + "”, and “" + args.word + "” contains the answer.",
       /**
-       * The clue’s words spell out the answer.
+       * The clue's words spell out the answer.
        * Note: Warning beside a clue whose letters, read across its words, hold the answer.
        */
       spelled: "The clue’s words spell out the answer.",
@@ -3761,10 +3761,10 @@ export const studioLook = {
   },
   colors: {
     /**
-     * Colors
+     * Colours
      * Note: Spoken label of the colors a look comes in.
      */
-    label: "Colors",
+    label: "Colours",
     /**
      * Water
      * Note: The name of a set of colors.
@@ -3863,10 +3863,10 @@ export const studioLook = {
      */
     same: "Both boards are the same.",
     /**
-     * While people solve, color on open squares stays this faint, so that people's own colors can be told apart.
+     * While people solve, colour on open squares stays this faint, so everyone's own colour still shows.
      * Note: Under the first board, when something colors an open square. The grid shows the color as faint as a room will.
      */
-    quiet: "While people solve, color on open squares stays this faint, so that people’s own colors can be told apart.",
+    quiet: "While people solve, colour on open squares stays this faint, so everyone’s own colour still shows.",
     /**
      * {board} is in the grid
      * Note: Read out when another board is opened.
@@ -3880,20 +3880,20 @@ export const studioLook = {
      */
     label: (args: { board: string }): string => "On " + args.board,
     /**
-     * Color squares
+     * Colour squares
      * Note: Button. It begins a set of squares colored by hand.
      */
-    addSquares: "Color squares",
+    addSquares: "Colour squares",
     /**
      * Add drawing
      * Note: Button that opens a menu of drawings.
      */
     addDrawing: "Add drawing",
     /**
-     * A puzzle can have twenty things on its boards at most.
+     * Twenty things is the most a puzzle can have on its boards.
      * Note: Said when nothing more can be added.
      */
-    full: "A puzzle can have twenty things on its boards at most.",
+    full: "Twenty things is the most a puzzle can have on its boards.",
     /**
      * Gone
      * Note: Under the name of something that the board before has and this one does not.
@@ -3983,15 +3983,15 @@ export const studioLook = {
   },
   paint: {
     /**
-     * Color
+     * Colour
      * Note: Spoken label of the colors to paint squares with.
      */
-    label: "Color",
+    label: "Colour",
     /**
-     * {look} color {number}
+     * {look} colour {number}
      * Note: Spoken name of one of the look's own colors. look is its name.
      */
-    own: (args: { look: string; number: number }): string => args.look + " color " + integer.format(args.number),
+    own: (args: { look: string; number: number }): string => args.look + " colour " + integer.format(args.number),
     /**
      * Peach
      * Note: Spoken name of a color to paint squares with.
@@ -4038,30 +4038,30 @@ export const studioLook = {
      */
     ink: "Ink",
     /**
-     * Any color
+     * Any colour
      * Note: Spoken label of the button that opens the browser's own color picker.
      */
-    any: "Any color",
+    any: "Any colour",
     /**
      * Erase
      * Note: Button. Pressed squares lose their color.
      */
     erase: "Erase",
     /**
-     * Press or drag over squares to color them.
+     * Press or drag over squares to colour them.
      * Note: Over the colors.
      */
-    how: "Press or drag over squares to color them.",
+    how: "Press or drag over squares to colour them.",
     /**
-     * Arrow keys go from square to square, and Enter colors one.
+     * Arrow keys go from square to square, and Enter colours one.
      * Note: Read out with that, for the keyboard.
      */
-    howByKeys: "Arrow keys go from square to square, and Enter colors one.",
+    howByKeys: "Arrow keys go from square to square, and Enter colours one.",
     /**
-     * colored {color}
+     * coloured {color}
      * Note: Part of a square's spoken name. color is a name, or the color as #rrggbb.
      */
-    colored: (args: { color: string }): string => "colored " + args.color,
+    colored: (args: { color: string }): string => "coloured " + args.color,
   },
   letters: {
     /**
@@ -4105,12 +4105,12 @@ export const studioLook = {
      */
     missing: (args: { letters: string }): string => "Not enough " + args.letters + " in this grid",
     /**
-     * Letters light once the grid has them. This grid still has empty squares.
+     * Fill in the grid first. Its letters can light up once every square has one.
      * Note: Under the field, in place of that, while the grid is not filled.
      */
-    notYet: "Letters light once the grid has them. This grid still has empty squares.",
+    notYet: "Fill in the grid first. Its letters can light up once every square has one.",
     /**
-     * {letter}’s
+     * {letter}'s
      * Note: One letter of that list, as more than one of them.
      */
     many: (args: { letter: string }): string => args.letter + "’s",
@@ -4147,15 +4147,15 @@ export const studioLook = {
     },
     recolors: {
       /**
-       * {name} changes color
+       * {name} changes colour
        * Note: Something changes color. For a thing that is one.
        */
-      one: (args: { name: string }): string => args.name + " changes color",
+      one: (args: { name: string }): string => args.name + " changes colour",
       /**
-       * {name} change color
+       * {name} change colour
        * Note: Something changes color. For a thing that is many, such as Leaves.
        */
-      many: (args: { name: string }): string => args.name + " change color",
+      many: (args: { name: string }): string => args.name + " change colour",
     },
     turns: {
       /**
@@ -4219,10 +4219,10 @@ export const studioLook = {
      */
     closes: (args: { name: string }): string => args.name + " close",
     /**
-     * {name} color in
+     * {name} colour in
      * Note: Squares take their colors, one after another.
      */
-    squares: (args: { name: string }): string => args.name + " color in",
+    squares: (args: { name: string }): string => args.name + " colour in",
     /**
      * {change} in {color}
      * Note: A change, and the color it ends in: Current floods in red.
@@ -4422,10 +4422,10 @@ export const studioLook = {
      */
     partlyOpen: "Partly open",
     /**
-     * Another color
+     * Another colour
      * Note: Colors with no name of their own.
      */
-    otherColor: "Another color",
+    otherColor: "Another colour",
     /**
      * Moved
      * Note: In another place.
@@ -4491,10 +4491,10 @@ export const studioLook = {
      */
     amount: (args: { board: string }): string => "Same amount as " + args.board,
     /**
-     * Same color as {board}
+     * Same colour as {board}
      * Note: Button beside a difference: this board follows the one before again.
      */
-    color: (args: { board: string }): string => "Same color as " + args.board,
+    color: (args: { board: string }): string => "Same colour as " + args.board,
     /**
      * Same water as {board}
      * Note: Button beside a difference: this board follows the one before again.
@@ -7160,25 +7160,25 @@ export const studioWords = {
     buildReplaces: "Keeps your letters and black squares. Replaces suggestions.",
     cannot: {
       /**
-       * Building works only when the grid is as wide as it is tall.
+       * Building only works when the grid is as wide as it is tall.
        * Note: Why Build a grid is off.
        */
-      notSquare: "Building works only when the grid is as wide as it is tall.",
+      notSquare: "Building only works when the grid is as wide as it is tall.",
       /**
-       * Building works only on a grid with no bars and no missing squares.
+       * Building only works on a grid with no bars and no missing squares.
        * Note: Why Build a grid is off.
        */
-      shape: "Building works only on a grid with no bars and no missing squares.",
+      shape: "Building only works on a grid with no bars and no missing squares.",
       /**
-       * Building works only when no square has a number or more than one letter.
+       * Building only works when no square has a number or more than one letter.
        * Note: Why Build a grid is off.
        */
-      letters: "Building works only when no square has a number or more than one letter.",
+      letters: "Building only works when no square has a number or more than one letter.",
       /**
-       * Building needs every required theme entry to have three letters or more, no digits, and to fit the grid.
+       * Every required theme entry has to fit the grid, with three letters or more and no digits.
        * Note: Why Build a grid is off.
        */
-      themeEntries: "Building needs every required theme entry to have three letters or more, no digits, and to fit the grid.",
+      themeEntries: "Every required theme entry has to fit the grid, with three letters or more and no digits.",
     },
   },
   scores: {

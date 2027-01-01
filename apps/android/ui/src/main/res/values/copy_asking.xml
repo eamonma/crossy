@@ -12,7 +12,7 @@
     <!-- Names the action that opens the menu of a clue without holding, for VoiceOver, TalkBack and the keyboard, and the heading of the list of people from the reader's crews. label is the clue's name, like "36 Down". -->
     <string name="asking_menu_ask">Ask about %1$s</string>
     <!-- One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link. -->
-    <string name="asking_crews_note">Whomever you ask can join the room.</string>
+    <string name="asking_crews_note">Anyone you ask can join the room.</string>
     <!-- One quiet line for the person who asked, for a couple of seconds. The same words whatever becomes of the question, and nothing follows. name is the person asked, label the clue's name, like "36 Down". -->
     <string name="asking_sent">Asked %1$s about %2$s</string>
     <!-- Shown in place of the line that says who was asked, when the reader asked the same person less than a minute ago. name is that person. -->

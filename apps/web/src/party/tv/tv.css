@@ -1312,6 +1312,12 @@
 .tv-sq > span {
   animation: tv-fade 280ms ease-out both;
 }
+/* A handwritten one (ClueLetter.tsx) lies over the whole square, as it does on the board. */
+.tv-sq-hand {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
 /* Pencil (D33): graphite is the only change, as on the board. */
 .tv-sq[data-pencil] {
   color: var(--letter-pencil);

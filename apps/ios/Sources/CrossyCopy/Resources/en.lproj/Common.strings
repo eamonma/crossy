@@ -22,7 +22,7 @@
 "common.errors.unauthorized" = "Your sign-in expired. Sign in again.";
 
 /* Shown when a guest tried something only a full account can do, such as adding a crossword from the browser extension. Guests can watch a game but not start one. */
-"common.errors.fullAccountRequired" = "This needs a signed-in account.";
+"common.errors.fullAccountRequired" = "Guests can't do that. Sign in first.";
 
 /* Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list, opening a room, or adding a crossword from the browser extension. */
 "common.errors.unknown" = "Something went wrong. Try again.";

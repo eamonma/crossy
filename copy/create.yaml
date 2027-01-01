@@ -41,7 +41,7 @@ messages:
     platforms: [web]
     note: Line under the title of the new game page for a guest, above the sign-in buttons.
   create.gate.signedOut:
-    text: Upload a puzzle and share the link. Hosting takes an account.
+    text: Upload a puzzle and share the link. You need an account to host.
     platforms: [web]
     note: Line under the title of the new game page for someone signed out, above the sign-in buttons.
 
@@ -237,7 +237,7 @@ messages:
   # the browser extension, under its Play in Crossy button and in the tooltip of the one on the page.
 
   create.error.fullAccountRequired:
-    text: Starting a game needs a signed-in account.
+    text: Sign in to start a game.
     platforms: [web, ios, android]
     note: Shown when a guest tried to start a game. Guests can watch a game but not start one.
   create.error.unauthorized:
@@ -273,7 +273,7 @@ messages:
     platforms: [web, extension]
     note: Shown when the crossword has a square whose answer cannot be typed.
   create.error.rebusTooLong:
-    text: "One answer is longer than Crossy supports. The cap is {max, plural, one {# character} other {# characters}} per square."
+    text: One square holds too many letters. Crossy allows {max, plural, one {# character} other {# characters}} in a square at most.
     args: { max: number }
     platforms: [web, extension]
     note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
@@ -362,7 +362,7 @@ messages:
     platforms: [web]
     note: 'In "Added without …". Somebody had started solving the puzzle in the file.'
   create.left.shades:
-    text: the different colors of squares
+    text: the different colours of squares
     platforms: [web]
     note: 'In "Added without …". Crossy shades all the colored squares alike.'
   create.left.areas:

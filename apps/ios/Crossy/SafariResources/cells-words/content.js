@@ -136,7 +136,7 @@
     errors: {
       network: "Couldn't reach Crossy. Check your connection and try again.",
       unauthorized: "Your sign-in expired. Sign in again.",
-      fullAccountRequired: "This needs a signed-in account.",
+      fullAccountRequired: "Guests can't do that. Sign in first.",
       unknown: "Something went wrong. Try again."
     },
     someone: "Someone"
@@ -148,9 +148,9 @@
       rebusTooLong: (args) => {
         switch (plural.select(args.max)) {
           case "one":
-            return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " character per square.";
+            return "One square holds too many letters. Crossy allows " + integer.format(args.max) + " character in a square at most.";
           default:
-            return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " characters per square.";
+            return "One square holds too many letters. Crossy allows " + integer.format(args.max) + " characters in a square at most.";
         }
       },
       oversizeGrid: (args) => "The grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", the largest size Crossy supports.",

@@ -161,7 +161,7 @@ final class ScreensModelTests: XCTestCase {
 
         await screens.pair("ABC347")
         // The relist runs after the accepted code, on its own task.
-        for _ in 0..<50 where screens.seats.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        await waitForUI("the paired TV") { !screens.seats.isEmpty }
 
         XCTAssertEqual(screens.seats.map(\.seatId), ["s-1"])
     }

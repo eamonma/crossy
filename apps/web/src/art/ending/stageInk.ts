@@ -154,6 +154,7 @@ export const awayOf = (
     ),
   );
 
+/** `hand` is its path where it was written by hand (grid/hands.tsx). */
 export function paintLetter(
   paint: Paint,
   lie: Lie,
@@ -161,6 +162,7 @@ export function paintLetter(
   value: string,
   away: number,
   colors: StageColors,
+  hand?: string,
 ): void {
   stand(paint, lie, at, UNIT, see);
   const low = paper === null ? LOW * (1 - away) : 0;
@@ -182,8 +184,14 @@ export function paintLetter(
     scrap(0, 0);
     paint.fill();
   }
-  const face = rebusFace(value);
   paint.fillStyle = ink[colors.light] ?? colors.letter;
+  // As it was written, until it is cut out of a magazine.
+  if (hand !== undefined && paper === null) {
+    paint.translate(-HALF, -HALF);
+    paint.fill(new Path2D(hand));
+    return;
+  }
+  const face = rebusFace(value);
   paint.font =
     paper === null
       ? `400 ${face.size}px ${colors.family}`

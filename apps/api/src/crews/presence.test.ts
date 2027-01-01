@@ -2,7 +2,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   PRESENCE_KEPT_MS,
-  PRESENCE_WAIT_MS,
   createHttpRoomPresence,
   unknownPresence,
 } from "./presence";
@@ -76,15 +75,25 @@ describe("who is in a room, asked of the session (D37)", () => {
     expect((await unknownPresence.here(["a"])).get("a")).toBeNull();
   });
 
-  it("waits 300 ms at most, the reading of the answer included", async () => {
+  it("waits 300 ms at most, the reading of the answer included", async ({
+    onTestFinished,
+  }) => {
+    const deadline = new AbortController();
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(deadline.signal);
+    onTestFinished(() => {
+      timeout.mockRestore();
+    });
     const slow = ((_url: unknown, init: RequestInit) =>
       new Promise<Response>((_, reject) => {
         init.signal!.addEventListener("abort", () =>
           reject(init.signal!.reason as Error),
         );
       })) as unknown as typeof fetch;
-    const started = Date.now();
-    expect((await presence(slow).here(["a"])).get("a")).toBeNull();
-    expect(Date.now() - started).toBeLessThan(PRESENCE_WAIT_MS + 700);
+    const answer = presence(slow).here(["a"]);
+    expect(timeout).toHaveBeenCalledWith(300);
+    deadline.abort();
+    expect((await answer).get("a")).toBeNull();
   });
 });

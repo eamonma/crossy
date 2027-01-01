@@ -16,7 +16,7 @@
 "asking.menu.ask" = "Ask about %1$@";
 
 /* One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link. */
-"asking.crews.note" = "Whomever you ask can join the room.";
+"asking.crews.note" = "Anyone you ask can join the room.";
 
 /* One quiet line for the person who asked, for a couple of seconds. The same words whatever becomes of the question, and nothing follows. name is the person asked, label the clue's name, like "36 Down". */
 "asking.sent" = "Asked %1$@ about %2$@";

@@ -120,7 +120,7 @@ messages:
     text: Hard
     note: The hardest of three levels of difficulty for a puzzle.
   slop.ask.keepOn:
-    text: Friends see the puzzle's title and never see the words.
+    text: Friends see the puzzle's title, never your words.
     note: Under the switch Show the prompt to friends while the switch is off, so while the words are private.
   slop.ask.make:
     text: Make the puzzle

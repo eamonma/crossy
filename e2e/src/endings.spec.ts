@@ -10,11 +10,12 @@ import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
+import { midway, skipped } from "./endingClock";
 import { drawFilm } from "./film";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { beenBefore, openRoom, solved } from "./room";
-import { frames, pauseFor, PINNED, staysAt } from "./settle";
+import { pauseFor, PINNED, staysAt } from "./settle";
 import { openTv, showOnTv, tvRoot } from "./tv";
 
 const stills = process.env["CROSSY_STILLS"];
@@ -80,12 +81,14 @@ async function sit(
   token: string,
   {
     size = "desk",
+    manual = false,
     dark = false,
     reduced = false,
     slow = 0,
     more = "",
   }: {
     size?: keyof typeof SIZES;
+    manual?: boolean;
     dark?: boolean;
     reduced?: boolean;
     /** How long its pictures take. */
@@ -100,6 +103,7 @@ async function sit(
     ...(reduced && { reducedMotion: "reduce" as const }),
   });
   const page = await context.newPage();
+  if (manual) await page.clock.install();
   const asked: string[] = [];
   page.on("request", (request) => {
     const { pathname } = new URL(request.url());
@@ -246,20 +250,17 @@ for (const size of ["desk", "phone"] as const)
 test("skipped in the middle, by a press and by Escape, the finish goes on at once", async () => {
   for (const how of ["press", "key"] as const) {
     const game = await room();
-    const ada = await sit(game, game.hostToken);
+    const ada = await sit(game, game.hostToken, { manual: true });
     await almost(ada.page);
-    await lastLetter(ada.page);
+    await midway(ada.page, () => lastLetter(ada.page), 500);
     await plays(ada.page);
-    await frames(ada.page, 30);
     // Letters still being typed start nothing and skip nothing.
     await ada.page.keyboard.type("QZ ");
     await expect(ada.page.locator("[data-playing]")).toHaveCount(0);
     await expect(finished(ada.page)).toHaveAttribute("data-handover", "solve");
     if (how === "press") await skip(ada.page).click();
     else await ada.page.keyboard.press("Escape");
-    await expect(finished(ada.page)).toHaveAttribute("data-handover", "done", {
-      timeout: 1500,
-    });
+    await skipped(ada.page);
     await expect(skip(ada.page)).toHaveCount(0);
     await expect(ada.page.locator("[data-playing]")).toHaveCount(0);
     await still(ada.page, `skipped-by-${how}`);

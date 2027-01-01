@@ -15,6 +15,7 @@ import { lengthOf, readStrip, timed } from "@crossy/boards";
 import { GRIDS, LOOKS } from "../../apps/web/src/demo/boardsFixture";
 import type { Look } from "../../apps/web/src/demo/boardsFixture";
 import { launchBrowser } from "./browser";
+import { midway, skipped } from "./endingClock";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { beenBefore, openRoom } from "./room";
@@ -73,12 +74,14 @@ async function sit(
   token: string,
   {
     size = "desk",
+    manual = false,
     dark = false,
     reduced = false,
     plain = false,
     slow = 0,
   }: {
     size?: keyof typeof SIZES;
+    manual?: boolean;
     dark?: boolean;
     reduced?: boolean;
     plain?: boolean;
@@ -93,6 +96,7 @@ async function sit(
     ...(reduced && { reducedMotion: "reduce" as const }),
   });
   const page = await context.newPage();
+  if (manual) await page.clock.install();
   const asked: string[] = [];
   page.on("request", (request) => {
     const { pathname } = new URL(request.url());
@@ -360,19 +364,20 @@ for (const [over, file, strip] of [
 test("skipped in the middle the colors come at once, and a board that had stepped back is at its place", async () => {
   const strip = LOOKS.windowBox(GRID);
   const game = await room(strip);
-  const ada = await sit(game, game.hostToken, { size: "phone" });
+  const ada = await sit(game, game.hostToken, { size: "phone", manual: true });
   const box = () =>
     ada.page.locator("[data-place=board]").first().boundingBox();
   await almost(ada.page);
   const before = await box();
-  await lastLetter(ada.page);
+  await midway(ada.page, () => lastLetter(ada.page), 1600);
   await expect(playing(ada.page)).toBeVisible();
-  await pauseFor(1600, "until it has stepped back");
+  await playing(ada.page)
+    .locator(".ending-strip")
+    .evaluate(async (strip) => {
+      await Promise.all(strip.getAnimations().map((move) => move.finished));
+    });
   await skip(ada.page).click();
-  // Sooner than the strip would have been over by itself. A busy machine takes a while to fade.
-  await expect(finished(ada.page)).toHaveAttribute("data-handover", "done", {
-    timeout: lasts(strip) - 1600,
-  });
+  await skipped(ada.page);
   await expect(skip(ada.page)).toHaveCount(0);
   expect(await box()).toEqual(before);
   await still(ada.page, "skipped");

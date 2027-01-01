@@ -278,7 +278,7 @@ async function signedIn(
   return context;
 }
 const choice = (page: Page) =>
-  page.getByRole("switch", { name: "Play a sound when a puzzle is finished" });
+  page.getByRole("switch", { name: "Play a sound when you finish a puzzle" });
 
 test("the switch is in Settings, starts off, plays the piece as it goes on, and stays as it was set", async () => {
   const context = await signedIn({ viewport: { width: 1440, height: 900 } });

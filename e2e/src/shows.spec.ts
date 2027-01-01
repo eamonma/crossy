@@ -12,6 +12,7 @@ import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { SHOWS } from "../../apps/web/src/demo/showsFixture";
 import type { Staged } from "../../apps/web/src/demo/showsFixture";
 import { launchBrowser } from "./browser";
+import { midway, skipped } from "./endingClock";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { beenBefore, openRoom } from "./room";
@@ -70,12 +71,14 @@ async function sit(
   token: string,
   {
     size = "desk",
+    manual = false,
     dark = false,
     reduced = false,
     plain = false,
     sounds = {},
   }: {
     size?: keyof typeof SIZES;
+    manual?: boolean;
     dark?: boolean;
     reduced?: boolean;
     plain?: boolean;
@@ -90,6 +93,7 @@ async function sit(
     ...(reduced && { reducedMotion: "reduce" as const }),
   });
   const page = await context.newPage();
+  if (manual) await page.clock.install();
   const asked: string[] = [];
   page.on("request", (request) => {
     const { pathname } = new URL(request.url());
@@ -237,11 +241,10 @@ for (const { name, size, dark } of [
 
 test("skipped in the middle, no square is awake when Crosstopher opens his eyes", async () => {
   const game = await room(SHOWS.goose);
-  const ada = await sit(game, game.hostToken, { size: "phone" });
+  const ada = await sit(game, game.hostToken, { size: "phone", manual: true });
   await almost(ada.page, SHOWS.goose);
-  await lastLetter(ada.page, SHOWS.goose);
+  await midway(ada.page, () => lastLetter(ada.page, SHOWS.goose), 3000);
   await expect(playing(ada.page)).toBeVisible();
-  await pauseFor(3000, "until a square is awake");
   // How much of the show is still seen, when he first has his eyes open.
   const left = ada.page.evaluate(
     () =>
@@ -259,9 +262,7 @@ test("skipped in the middle, no square is awake when Crosstopher opens his eyes"
       }),
   );
   await skip(ada.page).click();
-  await expect(finished(ada.page)).toHaveAttribute("data-handover", "done", {
-    timeout: 1500,
-  });
+  await skipped(ada.page);
   expect(await left).toBe(0);
   await rests(ada.page);
   await leave(ada);

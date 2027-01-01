@@ -6,6 +6,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Show } from "@crossy/protocol/stage";
 import type { Puzzle } from "../../domain/types";
 import { sameLetters } from "../../domain/letters";
+import { useHands } from "../../grid/hands";
 import { CrosswordGrid } from "../../ui/CrosswordGrid";
 import { useTheme } from "../../ui/useTheme";
 import { roomRound } from "../room";
@@ -57,6 +58,7 @@ export function StagedBoard({
   const floor = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
   const { theme, palette } = useTheme();
+  const hands = useHands();
   const [room, setRoom] = useState<Room>(NONE);
   const painting = useRef<StagePainter | null>(null);
   const turns = play.show.events.some(({ who }) => who?.includes("board"));
@@ -64,7 +66,7 @@ export function StagedBoard({
   useLayoutEffect(() => {
     const at = place.current;
     if (at === null || board.current === null) return;
-    const painter = new StagePainter(play, puzzle, letters, {
+    const painter = new StagePainter(play, puzzle, letters, hands, {
       board: board.current,
       floor: floor.current!,
       top: top.current!,
@@ -93,7 +95,7 @@ export function StagedBoard({
       off();
       painter.close();
     };
-  }, [show, play, letters, puzzle, theme, palette, again]);
+  }, [show, play, letters, hands, puzzle, theme, palette, again]);
   // Less motion has no clock that runs, so what it holds is drawn as it begins.
   useLayoutEffect(() => {
     if (playing) painting.current?.draw();

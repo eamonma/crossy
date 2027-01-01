@@ -7,6 +7,7 @@ import { fit } from "../../../art/drawn/fit";
 import { Measure, holdOf } from "../../../art/drawn/hold";
 import { whileSolving } from "../../../art/drawn/quiet";
 import { inDark, paintLetters, paintLight } from "../../../art/ending/letters";
+import { NO_HANDS } from "../../../grid/hands";
 import type { Ground } from "../../../art/ground";
 import type { Scene } from "../scene";
 
@@ -72,6 +73,8 @@ export class MomentPainter {
     const face = {
       cols: squares.cols,
       letters: board.letters,
+      // A maker types.
+      hands: NO_HANDS,
       family,
       box: painter.box,
     };

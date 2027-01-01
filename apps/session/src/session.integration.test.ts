@@ -906,6 +906,11 @@ describe("INV-4: mutations after a terminal state are rejected", () => {
 });
 
 describe("INV-6: solutions never leave the server", () => {
+  const withoutIds = (raw: string) =>
+    raw
+      .replace(/"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"/g, '"id"')
+      .replace(/"Player-[0-9a-f]{4}"/g, '"a name"');
+
   it("carries no solution field in the serialized welcome board (INV-6)", async () => {
     const userId = randomUUID();
     // A distinctive marker embedded in every solution cell; it must not appear on the wire.
@@ -934,7 +939,7 @@ describe("INV-6: solutions never leave the server", () => {
   });
 
   it("tells nobody what the puzzle ends with, or that it ends with anything, in any frame up to the last letter and after (INV-6)", async () => {
-    const userId = randomUUID();
+    const userId = "e4d147fd-fc85-4a36-a5b9-6a919769e4d1";
     const hash = "e4d1".repeat(16);
     const gameId = await seedGame({
       snapshot: {
@@ -957,7 +962,7 @@ describe("INV-6: solutions never leave the server", () => {
     await client.waitForType("gameCompleted");
     const again = await connectAndHello(gameId, userId);
     for (const one of [client, again.client])
-      expect(one.allRaw()).not.toMatch(/e4d1|heron|"ending"/);
+      expect(withoutIds(one.allRaw())).not.toMatch(/e4d1|heron|"ending"/);
     client.close();
     again.client.close();
   });
@@ -1011,10 +1016,8 @@ describe("INV-6: solutions never leave the server", () => {
       const raw = client.allRaw() + again.client.allRaw();
       client.close();
       again.client.close();
-      return raw
-        .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "id")
+      return withoutIds(raw)
         .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "time")
-        .replace(/"Player-[0-9a-f]{4}"/g, '"a name"')
         .replace(/"color":"#[0-9A-Fa-f]{6}"/g, '"color":"theirs"');
     };
     const plain = await said();

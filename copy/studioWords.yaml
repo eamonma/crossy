@@ -763,19 +763,19 @@ messages:
     text: "Keeps your letters and black squares. Replaces suggestions."
     note: "Under Build another grid. A suggestion is a letter or a black square that autofill put in and nobody has accepted. By night a suggested black square is not gray, so do not call it that."
   studioWords.theme.cannot.notSquare:
-    text: "Building works only when the grid is as wide as it is tall."
+    text: Building only works when the grid is as wide as it is tall.
     platforms: [web]
     note: "Why Build a grid is off."
   studioWords.theme.cannot.shape:
-    text: "Building works only on a grid with no bars and no missing squares."
+    text: Building only works on a grid with no bars and no missing squares.
     platforms: [web]
     note: "Why Build a grid is off."
   studioWords.theme.cannot.letters:
-    text: "Building works only when no square has a number or more than one letter."
+    text: Building only works when no square has a number or more than one letter.
     platforms: [web]
     note: "Why Build a grid is off."
   studioWords.theme.cannot.themeEntries:
-    text: "Building needs every required theme entry to have three letters or more, no digits, and to fit the grid."
+    text: Every required theme entry has to fit the grid, with three letters or more and no digits.
     platforms: [web]
     note: "Why Build a grid is off."
 

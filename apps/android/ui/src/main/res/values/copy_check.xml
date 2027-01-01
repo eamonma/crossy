@@ -25,7 +25,7 @@
     <!-- Title of the confirmation for checking the puzzle when the person is the only solver. -->
     <string name="check_confirm_title">Check the puzzle for everyone?</string>
     <!-- Body of the confirmation for checking the puzzle. The room's facts count each check. -->
-    <string name="check_confirm_body">Wrong letters get marked for the whole room. This is recorded.</string>
+    <string name="check_confirm_body">Everyone sees which letters are wrong, and the room counts the check.</string>
     <!-- Button that checks the puzzle. -->
     <string name="check_confirm_action">Check puzzle</string>
     <!-- Button that closes the confirmation without checking. -->

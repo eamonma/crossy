@@ -171,7 +171,7 @@ messages:
     args: { cols: number, rows: number }
     note: Spoken label of the board. cols is its width in squares, rows its height.
   solve.grid.picture:
-    text: There is a picture on the board. Its maker did not describe it.
+    text: There's a picture on the board. Its maker didn't describe the picture.
     platforms: [web, ios]
     note: Spoken after the board's name, never visible, when the puzzle has a picture on its board and no words for it. Where the maker wrote some, those are spoken in place of this.
   solve.plainGrid:
@@ -187,7 +187,7 @@ messages:
     platforms: [web, ios]
     note: Row in the room's menu and in the command menu, and on iPhone at the head of the finished room's clue list, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed.
   solve.ending.picture:
-    text: The puzzle ends with a picture. Its maker did not describe it.
+    text: The puzzle ends with a picture. Its maker didn't describe the picture.
     platforms: [web, ios]
     note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
   solve.ending.show:

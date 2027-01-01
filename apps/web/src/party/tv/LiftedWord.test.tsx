@@ -11,6 +11,7 @@ import { createScreenPlayer } from "../follower/screen";
 import type { ScreenPlayer } from "../follower/screen";
 import { SCREENING } from "../follower/wordScreening";
 import { boardBox } from "./layout";
+import { A_HAND, handsOf } from "../../grid/hands.test-util";
 import { Lifted, LiftedWord } from "./LiftedWord";
 
 (
@@ -141,6 +142,37 @@ describe("Lifted", () => {
     expect(lifted()?.dataset.reduced).toBeDefined();
     render(null, true);
     expect(lifted()).toBeNull();
+  });
+});
+
+describe("D54 a word written by hand", () => {
+  it("rises and holds as it was written, where the TV has the finished answer and no tries", () => {
+    const [first, second] = clue.cells as [number, number];
+    act(() =>
+      root.render(
+        <LiftedWord
+          shown={show(1)}
+          puzzle={puzzle}
+          player={null}
+          finished={{
+            letters: new Map([
+              [first, "A"],
+              [second, "B"],
+            ]),
+            writers: new Map(),
+            hands: handsOf({ [first]: A_HAND }),
+          }}
+          box={boardBox(puzzle.cols, puzzle.rows)}
+          colorOf={() => "gray"}
+          reduced
+        />,
+      ),
+    );
+    const [written, typed] = host.querySelectorAll(".tv-lifted-sq");
+    const hand = written!.querySelector('path[aria-label="A"]')!;
+    expect(hand.getAttribute("fill")).toBe("var(--letter)");
+    expect(written!.querySelector("text[text-anchor]")).toBeNull();
+    expect(typed!.querySelector("text[text-anchor]")!.textContent).toBe("B");
   });
 });
 

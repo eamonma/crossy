@@ -23,6 +23,8 @@ import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
 import { yieldOf } from "./salience";
 import type { BoardSalience } from "./useBoardSalience";
+import { useHands } from "../grid/hands";
+import { HandLetter } from "../grid/parts/HandLetter";
 import { SquareValue } from "../grid/parts/SquareValue";
 import { LETTER_STEP, PLACE } from "../grid/corners";
 import { HOLD_MS, SLOP_PX } from "../grid/gestures";
@@ -349,6 +351,7 @@ export function CrosswordGrid({
 }: Props) {
   const { cols, rows } = puzzle;
   const pictures = useBoardArt();
+  const hands = useHands();
   const art = clear === false ? pictures : null;
   const through = clear !== false || art !== null;
   const drawn = clear === "drawn" || (art !== null && !onlyPictures(art));
@@ -418,10 +421,31 @@ export function CrosswordGrid({
             ? "color-mix(in srgb, var(--letter) calc(var(--linked-pencil) * 100%), var(--letter-pencil))"
             : "var(--letter-pencil)"
           : "var(--letter)";
+    const theirs = lit !== null && lit.cells.has(cell);
+    // What is typed into an open entry is in print, whatever the square holds.
+    const hand = composing ? undefined : hands.get(cell);
     // A single letter steps clear of a friend's puck by `shift`; a rebus narrows its lines to
     // clear the puck instead (REBUS.md R22).
     const letter = (shift: number) => {
       if (value === undefined || value === "" || isBlock) return null;
+      if (hand !== undefined)
+        return (
+          <HandLetter
+            path={hand.path}
+            value={value}
+            left={x + shift}
+            top={y}
+            className="cell-letter"
+            data-letters={cell}
+            // Its writer's colour says whose it is, except where something else is being said (D54): a guess is
+            // graphite, and on a square in somebody's colour every letter is ink.
+            fill={
+              letterInk !== "var(--letter)" || washed || theirs
+                ? letterInk
+                : (hand.color ?? letterInk)
+            }
+          />
+        );
       return (
         <SquareValue
           value={value}
@@ -438,7 +462,6 @@ export function CrosswordGrid({
         />
       );
     };
-    const theirs = lit !== null && lit.cells.has(cell);
     const coat =
       role === "teammate" && here[0] !== undefined
         ? `color-mix(in srgb, ${here[0].color} calc(var(--teammate-coat) * 100%), var(--cell-teammate))`

@@ -578,7 +578,11 @@ test("twelve people and long names stay in their column, and whoever is pressed 
     for (const room of ["twelve", "long"]) {
       const page = await open(`room=${room}`, size);
       await panel(page).getByRole("button", { name: "Everyone" }).click();
-      await panel(page).locator(".ps-row").last().click();
+      const last = panel(page).locator(".ps-others .ps-row").last();
+      await expect(last).toBeVisible();
+      await settle(page);
+      await last.click();
+      await expect(last).toHaveAttribute("aria-pressed", "true");
       await expect(
         panel(page).locator('.ps-row[aria-pressed="true"]'),
       ).toHaveCount(1);
