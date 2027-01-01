@@ -75,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import crossy.design.AttributionSwitches
 import crossy.design.IdentityRoster
@@ -428,6 +429,7 @@ fun RoomScreen(
     // Whether the clue list stands open over the room (the slot's door). The room owns it so a hardware Escape can
     // close it.
     var clueListOpen by remember(puzzle) { mutableStateOf(false) }
+    val clueList = rememberClueListMotion()
     // The reaction fan in the verb row (design/solve/UX.md): the room owns the model so
     // a hardware Escape and a tap away can close it. Re-dressed when the personal five change.
     var fan by remember(reactionEmojis) { mutableStateOf(ReactionFanModel(reactionEmojis)) }
@@ -1351,6 +1353,8 @@ fun RoomScreen(
         val held = native.repeatCount > 0
         if (held && !press.key.repeatsWhenHeld) return native.keyCode in heldKeys
         val action = HardwareKeyMap.action(press, context, held) ?: return false
+        // Typing waits until the list closes.
+        if (clueListOpen && action != HardwareKeyAction.CloseClueList) return false
         heldKeys.add(native.keyCode)
         when (action) {
             HardwareKeyAction.CloseFan -> fan = ReactionFanModel(fan.emojis)
@@ -1901,32 +1905,34 @@ fun RoomScreen(
                     clue = activeClue,
                     ground = ground,
                     maxClueNumber = maxClueNumber,
+                    list = clueList,
                     modifier = Modifier.layoutFrame(solveLayout.clueSlot).graphicsLayer { alpha = arrival.value }
-                        .then(if (pickedMember != null || clueBar.isSaying) Modifier.clearAndSetSemantics {} else Modifier),
+                        .then(if ((pickedMember != null || clueBar.isSaying) && !clueList.isOut) Modifier.clearAndSetSemantics {} else Modifier),
                     // The clue keeps its slot while a rebus entry composes (R8); Rebus is an action on it (R27).
                     accessibilityActions = rebusActions + askActions,
                     acrossRows = ClueBrowser.marked(acrossRows, askMarks),
                     downRows = ClueBrowser.marked(downRows, askMarks),
-                    browserOpen = clueListOpen,
-                    onBrowserOpenChange = { clueListOpen = it },
-                    // A browser jump is the pointer's clueClick (iOS ClueBrowserList.jumpTarget): the clue's
-                    // first cell, its axis set. A move, so an open rebus entry writes first (R13); it relays.
-                    onJump = { row -> moveAway { InputEffect(ClueBrowser.jumpTarget(row)) } },
+                    isOpen = clueListOpen,
+                    onOpenChange = { clueListOpen = it },
+                    // A move, so an open rebus entry writes first (R13); it relays.
+                    onJump = { row -> moveAway { InputEffect(ClueBrowser.landing(row, filled)) } },
+                    asks = ClueRowAsks(
+                        avatars,
+                        onAsk = if (!offersAsking) null else { row ->
+                            askClues.at(row.firstCell, row.isAcross)?.let(::askByName)
+                        },
+                        onDismiss = { row -> askClues.at(row.firstCell, row.isAcross)?.let { asks?.dismiss(it.named) } },
+                        places = roomNotices.places,
+                        gameId = roomNotices.gameId,
+                    ),
                     mark = currentClue?.let { askMarks[it.named] },
-                    avatars = avatars,
-                    onAsk = if (!offersAsking) null else { row ->
-                        askClues.at(row.firstCell, row.isAcross)?.let(::askByName)
-                    },
-                    onDismissAsk = { row -> askClues.at(row.firstCell, row.isAcross)?.let { asks?.dismiss(it.named) } },
                     // It keeps its end of the bar while the list is up, so that the clue's words stay where they are.
                     asked = askedSmall?.let { line ->
                         line.showing?.let { AskTile(it, line.more, asks!!::openLine) }
                     },
-                    isSaying = clueBar.isSaying,
+                    isSaying = clueBar.isSaying && !clueList.isOut,
                     small = clueBar.tile,
                     pair = clueBar.pair,
-                    places = roomNotices.places,
-                    gameId = roomNotices.gameId,
                 )
                 // A menu asked for by name opens from the clue slot.
                 Box(Modifier.layoutFrame(solveLayout.clueSlot)) {
@@ -1949,7 +1955,7 @@ fun RoomScreen(
                 }
                 // What the room has to say, in the bar. Whoever is pressed round the board has the words before it.
                 LaunchedEffect(pickedMember != null) { if (pickedMember != null) goOnFromMessage() }
-                val isAside = pickedMember != null && clueBar.isSmall
+                val isAside = clueList.isOut || pickedMember != null && clueBar.isSmall
                 if (!bare) ClueBarSays(
                     roomNotices.places, roomNotices.gameId, clueBar, solveLayout.slotType, ground, avatars,
                     end = askedSmall?.showing?.let { AskTile(it, askedSmall.more) {}.width(solveLayout.slotType) + AskTile.GAP } ?: 0.dp,
@@ -1968,6 +1974,9 @@ fun RoomScreen(
                 }
                 if (!bare) Box(
                     Modifier
+                        // The clue list comes down over it, and no key is reached through the list.
+                        .zIndex(-1f)
+                        .then(if (clueList.isOut) Modifier.clearAndSetSemantics {} else Modifier)
                         .fillMaxSize()
                         .lettersAway(keyTurn, reduceMotion)
                         .graphicsLayer { translationY = (1f - arrival.value) * solveLayout.deckRise * density }

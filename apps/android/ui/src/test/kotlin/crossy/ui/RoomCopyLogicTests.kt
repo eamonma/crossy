@@ -158,7 +158,7 @@ class RoomCopyLogicTests {
     }
 
     private fun row(number: Int, isAcross: Boolean, current: Boolean = false, dimmed: Boolean = false) =
-        ClueBrowserRow(number, "Steady flame", isAcross, 0, current, isCrossing = false, isDimmed = dimmed, isReferenced = false)
+        ClueBrowserRow(number, "Steady flame", isAcross, cells = listOf(0), current, isCrossing = false, isDimmed = dimmed, isReferenced = false)
 
     @Test
     fun aClueListRowSpeaksItsDirectionAndItsState_copyCatalog() {

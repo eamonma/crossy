@@ -172,13 +172,12 @@ internal fun EndgameClueSheet(
     val downRows = remember(puzzle, current) {
         ClueBrowser.completedRows(puzzle.clues.down, isAcross = false, current?.takeIf { it.direction == Direction.DOWN }?.number)
     }
-    ClueBrowserSheet(
-        acrossRows = acrossRows,
-        downRows = downRows,
+    ClueListSheet(
+        across = acrossRows,
+        down = downRows,
         ground = ground,
         onJump = { row -> onChoose(ClueRef(row.number, if (row.isAcross) Direction.ACROSS else Direction.DOWN)) },
         onDismiss = onDismiss,
-        endgameClues = true,
     )
 }
 
