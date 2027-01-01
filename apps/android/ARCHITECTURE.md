@@ -47,6 +47,7 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 | `:slop`       | domain           | protocol                                             | `CrossySlop`     | yes      |
 | `:floor`      | domain           | kotlinx.ser                                          | `CrossyFloor`    | yes      |
 | `:longplayer` | domain           | kotlinx.ser                                          | none yet         | yes      |
+| `:hand`       | domain           | nothing                                              | `CrossyHand`     | yes      |
 | `:ui`         | adapter          | store, design, party, crews, slop, floor, longplayer | `CrossyUI`       | no       |
 | `:app`        | composition root | everything                                           | app target       | no       |
 
@@ -93,6 +94,10 @@ whole, with a test that holds the copy to it. A match makes nothing for the coll
 every file of `vectors/long-player`. Its numbers are a copy of that package's `long-player.json`, whole, and a
 test holds the copy to it: change the one, copy it to
 `longplayer/src/main/resources/crossy/longplayer/`. Its one dependency reads that file.
+
+`:hand` carries a handwritten letter (`packages/hand/HAND.md`): its bytes, its text and the shape to fill, whole or up
+to a moment. It is the website's `packages/hand` function by function and runs every file of `vectors/hand`. Like
+`:engine` it declares no main dependency, and its guard test holds that.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
