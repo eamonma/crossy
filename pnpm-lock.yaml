@@ -243,6 +243,9 @@ importers:
       '@crossy/air-hockey':
         specifier: workspace:*
         version: link:../../packages/air-hockey
+      '@crossy/boards':
+        specifier: workspace:*
+        version: link:../../packages/boards
       '@crossy/clues':
         specifier: workspace:*
         version: link:../../packages/clues
@@ -394,6 +397,9 @@ importers:
 
   e2e:
     dependencies:
+      '@crossy/boards':
+        specifier: workspace:*
+        version: link:../packages/boards
       '@crossy/db':
         specifier: workspace:*
         version: link:../packages/db

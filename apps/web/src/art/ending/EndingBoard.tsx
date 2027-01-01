@@ -13,15 +13,25 @@ import { viewBoxOf } from "../../grid/units";
 import { CrosswordGrid } from "../../ui/CrosswordGrid";
 import { useTheme } from "../../ui/useTheme";
 import { ArtUnder, measure, useBoardArt } from "../BoardArt";
-import type { BoardArt, Drawn } from "../BoardArt";
+import type { Drawn } from "../BoardArt";
+import type { ReadyPicture } from "../pictures";
+import { roomRound } from "../room";
 import { FULL_VEIL } from "../veil";
 import { useEnding, useEndingShow, useEndingUp } from "./EndingProvider";
 import type { EndingPiece, EndingShow } from "./show";
+import { StripLayer } from "./StripLayer";
 import "./ending.css";
 
 const NOBODY = new Map<number, never>();
 const NOOP = (): void => {};
-const NO_ART: BoardArt = [];
+/** The pictures on the board that was solved. A board that was drawn ends with a strip (StripBoard.tsx). */
+function usePictures(): readonly ReadyPicture[] {
+  const art = useBoardArt();
+  return useMemo(
+    () => (art ?? []).flatMap((layer) => ("image" in layer ? [layer] : [])),
+    [art],
+  );
+}
 
 interface BoardProps {
   readonly puzzle: Puzzle;
@@ -29,12 +39,13 @@ interface BoardProps {
 }
 
 export function EndingPlay(board: BoardProps) {
-  const { shows, again } = useEnding();
+  const { shows, again, strip } = useEnding();
   const playing = shows === "playing" && !again;
   // Once there it stays as it is, and goes with the board it lies on.
   const [came, setCame] = useState(playing);
   if (playing && !came) setCame(true);
-  return came ? <EndingBoard {...board} shown /> : null;
+  // A strip goes in another way (StripLayer.tsx).
+  return came && strip === null ? <EndingBoard {...board} shown /> : null;
 }
 
 export function EndingRest({
@@ -51,6 +62,8 @@ export function EndingRest({
   useEffect(() => {
     if (aside) show?.aside();
   }, [show, aside]);
+  const { strip } = useEnding();
+  if (strip !== null) return <StripLayer {...board} again aside={aside} />;
   return came ? <EndingBoard {...board} shown={shown} /> : null;
 }
 
@@ -70,7 +83,7 @@ function EndingBoard({
     () => ({ ...puzzle, wrong: new Set<number>() }),
     [puzzle],
   );
-  const art = useBoardArt();
+  const art = usePictures();
   if (show === null) return null;
   const pictures = (of: readonly EndingPiece[]) => (
     <Pictures show={show} pieces={of} cols={cols} rows={rows} />
@@ -88,7 +101,7 @@ function EndingBoard({
               cols={cols}
               rows={rows}
               blocks={blocks}
-              art={art ?? NO_ART}
+              art={art}
               veiled={false}
             />
           </svg>
@@ -104,7 +117,7 @@ function EndingBoard({
         flashes={NOBODY}
         onCellClick={NOOP}
         onFlashEnd={NOOP}
-        clear={under.length > 0}
+        clear={under.length > 0 && "pictures"}
       />
       {over.length > 0 && pictures(over)}
     </div>
@@ -124,52 +137,6 @@ function past(
     most(({ frame }) => frame.x + frame.w - cols),
     most(({ frame }) => frame.y + frame.h - rows),
     most(({ frame }) => -frame.x),
-  ];
-}
-
-/** How far each side of the board is from what stands next to it, in px, never less than none: the room's
- * other places on a desk, and what scrolls the board on a phone. The row under the board gives up half of
- * itself, since it has nothing at its top edge. */
-function roomRound(
-  board: Element,
-): readonly [top: number, right: number, bottom: number, left: number] {
-  const at = board.getBoundingClientRect();
-  let [top, right, bottom, left] = [Infinity, Infinity, Infinity, Infinity];
-  const within = (box: DOMRect): void => {
-    // A place that lends its children to the frame has no box of its own.
-    if (box.width === 0) return;
-    top = Math.min(top, at.top - box.top);
-    right = Math.min(right, box.right - at.right);
-    bottom = Math.min(bottom, box.bottom - at.bottom);
-    left = Math.min(left, at.left - box.left);
-  };
-  within(document.documentElement.getBoundingClientRect());
-  const frame = board.closest(".solve-frame");
-  const stage = board.closest(".board-stage");
-  if (frame !== null) within(frame.getBoundingClientRect());
-  if (stage !== null) within(stage.getBoundingClientRect());
-  for (const place of frame?.querySelectorAll("[data-place]") ?? []) {
-    if (place.contains(board)) continue;
-    const box = place.getBoundingClientRect();
-    if (box.width === 0 || box.height === 0) continue;
-    const spare =
-      place.getAttribute("data-place") === "tray" ? box.height / 2 : 0;
-    if (box.left < at.right && box.right > at.left) {
-      if (box.bottom <= at.top + 1) top = Math.min(top, at.top - box.bottom);
-      if (box.top >= at.bottom - 1)
-        bottom = Math.min(bottom, box.top + spare - at.bottom);
-    }
-    if (box.top < at.bottom && box.bottom > at.top) {
-      if (box.right <= at.left + 1) left = Math.min(left, at.left - box.right);
-      if (box.left >= at.right - 1)
-        right = Math.min(right, box.left - at.right);
-    }
-  }
-  return [
-    Math.max(0, top),
-    Math.max(0, right),
-    Math.max(0, bottom),
-    Math.max(0, left),
   ];
 }
 
@@ -299,7 +266,7 @@ function Veil({
 }) {
   const ref = useRef<SVGPathElement>(null);
   const [veil, setVeil] = useState(FULL_VEIL);
-  const art = useBoardArt();
+  const art = usePictures();
   const { theme, palette } = useTheme();
   const { shows } = useEnding();
   const layers = useRef(under);
@@ -310,7 +277,7 @@ function Veil({
       if (ref.current === null) return;
       last = performance.now();
       const all: Drawn[] = [
-        ...(art ?? NO_ART),
+        ...art,
         ...layers.current.flatMap((piece) => {
           const image = piece.standing();
           return image === null ? [] : [{ image, frame: piece.frame }];

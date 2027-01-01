@@ -3,7 +3,7 @@
 // These pictures say to repeat for ever, and an ending is played once and stopped on its last frame. No
 // browser lets a page stop an <img>, and the interface that hands out frames (ImageDecoder) is not in
 // Safari. So the page reads the file's own parts, which the API has checked and written out clean
-// (apps/api/src/pictures/clean.ts), and lays one frame on the other itself (strip.ts), by its own clock.
+// (apps/api/src/pictures/clean.ts), and lays one frame on the other itself (reel.ts), by its own clock.
 // The browser still unpacks the pixels. Pure: bytes in, parts out, null for what this cannot read.
 
 export interface Frame {
@@ -188,7 +188,7 @@ function readWebp(bytes: Uint8Array<ArrayBuffer>): Film | null {
   if (viewOf(bytes).getUint32(4, true) + 8 !== bytes.length) return null;
   const parts = readParts(bytes.subarray(12));
   const extras = parts.find(({ type }) => type === "VP8X")?.data;
-  // How large one that does not move is, the browser says when it opens it (strip.ts).
+  // How large one that does not move is, the browser says when it opens it (reel.ts).
   if (extras === undefined || (extras[0]! & MOVES) === 0)
     return whole("image/webp", bytes, 1, 1);
   const [w, h] = [threeAt(extras, 4) + 1, threeAt(extras, 7) + 1];

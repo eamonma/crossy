@@ -1,13 +1,6 @@
 // The veil over a picture, held to every palette's own board, by day and by night, as TOKENS.md has them.
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import {
-  TOKENS_PATH,
-  declarations,
-  parseTokens,
-  scopeOf,
-} from "../../scripts/ds-theme";
-import { PALETTES, PALETTE_MODES } from "../ui/themeModel";
+import { BOARDS as boards } from "./palettes.test-util";
 import {
   FULL_VEIL,
   coloursOf,
@@ -16,29 +9,6 @@ import {
   veilFor,
   type Rgb,
 } from "./veil";
-
-const decls = declarations(parseTokens(readFileSync(TOKENS_PATH, "utf8")));
-const boards = PALETTES.flatMap((palette) =>
-  PALETTE_MODES[palette].map((mode) => {
-    const scope = scopeOf(decls, mode, palette);
-    const read = (name: string): Rgb => {
-      const value = scope.get(name)!;
-      const ref = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
-      if (ref !== undefined) return read(ref);
-      const hex = /^#([0-9a-f]{6})$/i.exec(value)?.[1];
-      if (hex === undefined) throw new Error(`${name}: ${value}`);
-      return [0, 2, 4].map((i) =>
-        parseInt(hex.slice(i, i + 2), 16),
-      ) as unknown as Rgb;
-    };
-    return {
-      name: `${palette}, ${mode}`,
-      mode,
-      square: read("--cell-default"),
-      letter: read("--letter"),
-    };
-  }),
-);
 
 /** The pictures the board has to bear: near black, near white, deep and bright colours, and all of them. */
 const DARK: Rgb[] = [

@@ -28,6 +28,8 @@ import { promisify } from "node:util";
 import { gzip as gzipCallback } from "node:zlib";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import pg from "pg";
+import { cutStrip } from "@crossy/boards";
+
 import { newDatabase } from "./postgres";
 
 const gzip = promisify(gzipCallback);
@@ -360,6 +362,16 @@ async function serviceUp(
   }
 }
 
+/** A puzzle as a demo of the website has it (apps/web/src/demo/boardsFixture.ts). */
+interface Printed {
+  readonly cols: number;
+  readonly rows: number;
+  /** Every square's letter, and `#` for a black one. */
+  readonly letters: readonly string[];
+  readonly across: Readonly<Record<number, string>>;
+  readonly down: Readonly<Record<number, string>>;
+}
+
 export interface CreatedGame {
   gameId: string;
   hostToken: string;
@@ -519,7 +531,8 @@ export class SmokeHarness {
    * `grid` overrides the 5 by 5's 25 squares (a letter, or "." for a black square); the clue
    * labels stay across 1/6/7/8/9, down 1-5, so a grid must keep that numbering. */
   async createGame(
-    grid?: readonly string[],
+    /** The letters of a 5 by 5, or a whole puzzle of another size with its clues. */
+    grid?: readonly string[] | Printed,
     /** Whose room it is, and who joins; two people nobody has met without. */
     who?: { readonly host: string; readonly other: string },
   ): Promise<CreatedGame> {
@@ -538,10 +551,25 @@ export class SmokeHarness {
   /** Add a 5 by 5 to somebody's puzzles. */
   async createPuzzle(
     token: string,
-    { grid, title }: { grid?: readonly string[] | undefined; title?: string },
+    {
+      grid,
+      title,
+    }: { grid?: readonly string[] | Printed | undefined; title?: string },
   ): Promise<{ puzzleId: string }> {
     // XWord Info document shape (G1 ingestion ACL): the grid carries the solution letters
     // ("ABCDE" per row), numbering derives from geometry (across 1/6/7/8/9, down 1-5).
+    if (grid !== undefined && "letters" in grid)
+      return (await this.postJson("/puzzles", token, {
+        ...(title === undefined ? {} : { title }),
+        size: { rows: grid.rows, cols: grid.cols },
+        grid: grid.letters.map((one) => (one === "#" ? "." : one)),
+        clues: {
+          across: Object.entries(grid.across).map(
+            ([n, said]) => `${n}. ${said}`,
+          ),
+          down: Object.entries(grid.down).map(([n, said]) => `${n}. ${said}`),
+        },
+      })) as { puzzleId: string };
     const puzzle = {
       ...(title === undefined ? {} : { title }),
       size: { rows: 5, cols: 5 },
@@ -616,6 +644,45 @@ export class SmokeHarness {
         [gameId, JSON.stringify({ ending: { art } })],
       );
       return art.map(({ picture }) => picture);
+    } finally {
+      await db.end();
+    }
+  }
+
+  /** Dress a game's puzzle: a strip of boards, cut in two and written where the API writes one. */
+  async dress(
+    gameId: string,
+    strip: Parameters<typeof cutStrip>[0],
+  ): Promise<void> {
+    const { art, ending } = cutStrip(strip);
+    await this.query(
+      `update games set puzzle_snapshot =
+         (puzzle_snapshot - 'art' - 'ending') || $2::jsonb where game_id = $1`,
+      [
+        gameId,
+        JSON.stringify({
+          ...(art !== null && { art }),
+          ...(ending !== null && { ending: { art: [], strip: ending } }),
+        }),
+      ],
+    );
+  }
+
+  /** What the session writes when a host ends a game that is not solved. */
+  async giveUp(gameId: string): Promise<void> {
+    await this.query(
+      `insert into game_state (game_id, status, board, last_seq, abandoned_at)
+       select $1, 'abandoned', jsonb_agg('{"v":null,"by":null}'::jsonb), 1, now()
+         from games, jsonb_array_elements(puzzle_snapshot -> 'solution') where game_id = $1`,
+      [gameId],
+    );
+  }
+
+  private async query(sql: string, values: readonly unknown[]): Promise<void> {
+    const db = new pg.Client({ connectionString: this.dbUrl });
+    await db.connect();
+    try {
+      await db.query(sql, [...values]);
     } finally {
       await db.end();
     }
