@@ -50,6 +50,7 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 | `:finishsound` | domain           | nothing                                                           | `CrossyFinishSound` | yes      |
 | `:hand`        | domain           | nothing                                                           | `CrossyHand`        | yes      |
 | `:stage`       | domain           | kotlinx.ser                                                       | `CrossyStage`       | yes      |
+| `:showsound`   | domain           | stage                                                             | `CrossyShowSound`   | yes      |
 | `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound | `CrossyUI`          | no       |
 | `:app`         | composition root | everything                                                        | app target          | no       |
 
@@ -111,6 +112,10 @@ to a moment. It is the website's `packages/hand` function by function and runs e
 of one as it was sent, and where everything is at a moment, as plain data in the order it is painted. It is the website's
 `packages/stage` and runs every file of `vectors/stage`. It is told the time and has no clock. Its one dependency reads a
 show. `StagePath` reads a prop's path, as the website's `packages/boards` does.
+
+`:showsound` carries what a show sounds like: the website's fourteen sounds and their room, made from the same arithmetic,
+and all that is heard of one show as one sound, to be started once. Its tests hold every sound to the numbers that the
+website keeps of its own (`apps/web/src/art/ending/sound/heard.json`).
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
