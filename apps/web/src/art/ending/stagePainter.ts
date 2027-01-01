@@ -246,11 +246,13 @@ function place(
 
 /** As far past the grid as anything of a show is seen, in squares. */
 export const FAR = 4;
+/** And as a letter or a black square is, whole for the first of these. */
+const GONE = 2.2;
 /** Whoever stages a show has the board before them and not the page under it. So what is sent off the board leaves the
  * page as it goes, and does not lie about on it. */
 function nearness({ x, y }: Pose, { cols, rows }: Grid): number {
   const past = Math.max(-x, x - cols, -y, y - rows);
-  return Math.min(1, Math.max(0, (FAR - past) / (FAR - 1)));
+  return Math.min(1, Math.max(0, (GONE - past) / (GONE - 1)));
 }
 
 /** Half of the diagonal of a square, and a hair for what is drawn at its edge. */

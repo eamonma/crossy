@@ -103,7 +103,7 @@ describe("a show on the canvases", () => {
   it("every letter is back in its square when it ends, whatever was said, and nothing is left over the board", () => {
     const { at, board } = stage(
       show([
-        { at: 1, for: 0.2, who: ["letters"], by: [3, 0], turn: 300 },
+        { at: 1, for: 0.2, who: ["letters"], by: [1, 0], turn: 300 },
         { at: 1, for: 0.2, who: ["square 1 1"], eyes: 1.5, size: 2 },
         { at: 1, for: 0.2, who: ["board"], turn: 20 },
         { at: 1, dark: 1 },

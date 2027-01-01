@@ -1170,8 +1170,9 @@ iOS's the bar's sheet (`EndgameTitlesSection`). Android follows.
 
 ### 5.10 What follows the finish
 
-**What comes before it.** A puzzle may end with a picture of its maker's, or with a strip of boards
-(`PROTOCOL.md` section 12, "Showing an ending" and "A strip of boards"). It plays once over the solve as
+**What comes before it.** A puzzle may end with a picture of its maker's, with a strip of boards, or with
+a show that its own letters and black squares put on (`PROTOCOL.md` section 12, "Showing an ending", "A strip
+of boards" and "A show"). It plays once over the solve as
 it stood, and everything in this document waits until it is over or skipped: Crosstopher, the bloom or the
 clay, the titles and the log. The titles then count from there. In a room with a TV every page counts from
 when the whole picture is over, skipped or not, so no phone says a title before the TV. Then it is gone,
@@ -1180,6 +1181,11 @@ room's menu once the titles are over, those who came later too; its last frame i
 colours come back. A strip's last board goes corner to corner in the finish's own wave
 (`art/ending/EndingLayer.tsx`), so the colours take its place square by square and no plain board stands
 between the two.
+
+A show goes in the same wave. The black squares that wake in it are not Crosstopher, and every one is asleep in
+its place before he opens his eyes; a show that is skipped is taken away in 160 ms for the same reason. On the TV its
+sounds play where the TV's own do, and the chord that it comes home on stands in place of the finish's. On the
+website they are off until somebody presses Turn sound on, beside Skip ending, and that device remembers it.
 
 The log goes on past its last row. Under Finished board (`endgame.log.finished`) come what everyone was
 like (`PERSONALITIES.md`), then the next puzzle (`PROTOCOL.md` section 12d). Both belong to the log and
