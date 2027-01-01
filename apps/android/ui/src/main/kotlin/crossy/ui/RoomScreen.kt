@@ -1548,6 +1548,7 @@ fun RoomScreen(
             // The clock freezes at either terminal instant (ID-2): completion by design, and a
             // host-ended room stops at the abandonment rather than ticking over a dead board.
             freezeAt = render.completedAt ?: render.abandonedAt,
+            solvedSeconds = render.stats?.headlineSolveSeconds,
             ground = ground,
             company = company,
             // The welcome brings the time a finished room took, and says whether there is one that runs.

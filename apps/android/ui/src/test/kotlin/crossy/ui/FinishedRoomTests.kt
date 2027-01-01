@@ -56,6 +56,7 @@ import crossy.protocol.PlaybackState
 import crossy.protocol.Role
 import crossy.protocol.RoomPlayback
 import crossy.protocol.ServerMessage
+import crossy.protocol.Stats
 import crossy.protocol.WelcomeMessage
 import crossy.protocol.WirePick
 import crossy.store.GameStore
@@ -188,14 +189,14 @@ class FinishedRoomTests {
     // MARK: The actions under the board
 
     /** A room opened after its finish, as the server sends it, with no game behind it for the replay. */
-    private fun solved(onShareCard: (() -> Unit)?) = show {
+    private fun solved(stats: Stats? = null, onShareCard: (() -> Unit)?) = show {
         val store = androidx.compose.runtime.remember {
             GameStore().also {
                 val board = Board(
                     seq = 1, status = GameStatus.COMPLETED, firstFillAt = null, completedAt = "2026-12-22T19:58:00.000Z", abandonedAt = null,
                     cells = List(9) { Cell("A", "ann") }, checkedWrongCells = emptyList(), checkCount = 0,
                     participants = listOf(Participant("ann", "Ann", "#000001", Role.SOLVER, connected = true)),
-                    cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
+                    cursors = emptyList(), recentCommandIds = emptyList(), stats = stats,
                 )
                 it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("ann", Role.SOLVER), board)))
             }
@@ -224,6 +225,13 @@ class FinishedRoomTests {
         solved(onShareCard = null)
         compose.onNodeWithText(Copy.solve.clueList.title).assertIsDisplayed()
         compose.onNodeWithText(Copy.share.card.action).assertDoesNotExist()
+    }
+
+    /** Two sittings a day apart are the minutes of both, as on the card and in the replay. */
+    @Test
+    fun theTimeIsTheTimeThePuzzleWasSolvedIn_D29() {
+        solved(Stats(solveTimeSeconds = 86_400, totalEvents = 9, participantCount = 1, checkCount = 0, activeSolveSeconds = 1_237, sittingCount = 2), onShareCard = null)
+        compose.onNodeWithContentDescription(Copy.room.clock.solved(company = "solo", time = "20:37")).assertIsDisplayed()
     }
 
     // MARK: Stepped out of the room's replay
