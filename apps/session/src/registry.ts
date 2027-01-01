@@ -20,10 +20,16 @@ import type { Pool } from "pg";
 import { GameActor } from "./actor";
 import type { ActorOptions } from "./actor";
 import type { Analytics } from "./analytics/analytics";
-import { hydrateGame } from "./hydrate";
+import { handSeqsOf, hydrateGame } from "./hydrate";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
-import { loadGameRow, loadGameState, loadReactionCounts } from "./repo";
-import { createPgPersistence } from "./writer";
+import {
+  loadGameRow,
+  loadGameState,
+  loadHands,
+  loadReactionCounts,
+  whoIsGone,
+} from "./repo";
+import { createPgPersistence, eraseHands } from "./writer";
 import type { GamePersistence } from "./writer";
 
 /** DESIGN.md §15: the passivation delay, a guess to tune with real traffic. */
@@ -116,6 +122,20 @@ export class ActorRegistry {
     };
   }
 
+  /**
+   * One pass of the hand sweep (DESIGN.md §8; D54): delete the hands of everybody whose account is gone,
+   * then take them off the boards in memory. Gives back the actors whose boards had any. It can run at any
+   * time, twice, or stop half way: what one pass misses, a hand flushed or a room read as it ran, the next
+   * finds by the same facts. The rows go first, so that a room that wakes after has nothing to read.
+   */
+  async sweepHands(): Promise<readonly GameActor[]> {
+    await eraseHands(this.pool);
+    const actors = await this.liveActors();
+    const writers = new Set(actors.flatMap((actor) => actor.handWriters()));
+    const gone = await whoIsGone(this.pool, [...writers]);
+    return actors.filter((actor) => actor.forgetHands(gone));
+  }
+
   /** Every already-hydrated actor, for the SIGTERM drain (DESIGN.md §6). */
   async liveActors(): Promise<GameActor[]> {
     const settled = await Promise.all(
@@ -191,10 +211,17 @@ export class ActorRegistry {
     // and skips the read.
     const reactions =
       state === null ? undefined : await loadReactionCounts(this.pool, gameId);
+    const hands = await loadHands(this.pool, gameId, handSeqsOf(state?.board));
     return new GameActor(
       gameId,
       {
-        ...hydrateGame(gameRow.snapshot, state, gameRow.roomName, reactions),
+        ...hydrateGame(
+          gameRow.snapshot,
+          state,
+          gameRow.roomName,
+          reactions,
+          hands,
+        ),
         inviteCode: gameRow.inviteCode,
       },
       this.persistence,

@@ -12,6 +12,7 @@
     "@crossy/copy": "workspace:*",
     "@crossy/db": "workspace:*",
     "@crossy/engine": "workspace:*",
+    "@crossy/hand": "workspace:*",
     "@crossy/party": "workspace:*",
     "@crossy/protocol": "workspace:*",
     "pg": "^8.13.0",

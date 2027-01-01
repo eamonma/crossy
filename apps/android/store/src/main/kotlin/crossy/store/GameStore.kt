@@ -99,6 +99,8 @@ data class PendingCommand(
     /** A pending pencil write (D33): it renders pencil before its echo and a snapshot re-send keeps
      * it. Always false for a pending clear. */
     val pencil: Boolean = false,
+    /** The pending letter's hand, kept the same way (D54). Null when typed and for a clear. */
+    val hand: String? = null,
     val agedOut: Boolean = false,
 )
 
@@ -302,6 +304,18 @@ data class RenderModel(
     }
 
     /**
+     * The hand the composite for one cell was written in (D54), through the same path as
+     * [renderValue], or null for a letter to show in print. The text as it came: whether it reads is
+     * the drawer's to ask (`:hand`).
+     */
+    fun renderHand(cell: Int): String? {
+        for (i in overlay.indices.reversed()) {
+            if (overlay[i].cell == cell) return overlay[i].hand
+        }
+        return cells[cell]?.h
+    }
+
+    /**
      * Filled playable cells: one per non-null sequenced value (PROTOCOL.md §12a). The optimistic
      * overlay is a render concern (INV-10) and stays out, so this reads confirmed progress. A
      * cleared cell keeps its `by` with `v=null` and does NOT count, mirroring the server's
@@ -471,7 +485,8 @@ class GameStore(
 
     // MARK: read helpers over live state (the render model is the canonical read surface)
 
-    /** The rendered letter and its pencil state together: the conflict flash compares both (D33). */
+    /** The rendered letter and its pencil state together: the conflict flash compares both (D33),
+     * and not the hand: what the square says is the same (D54). */
     private fun renderedInternal(cell: Int): Pair<String?, Boolean> {
         for (i in overlay.indices.reversed()) {
             if (overlay[i].cell == cell) return overlay[i].value to (overlay[i].value != null && overlay[i].pencil)
@@ -514,13 +529,13 @@ class GameStore(
     // MARK: local intents (PROTOCOL.md §8: overlay entry plus send)
 
     /** Write a letter; `pencil` writes it in pencil (D33). Pencil mode is the caller's state: the
-     * store holds no mode, only what each write carried. */
-    fun placeLetter(cell: Int, value: String, commandId: String? = null, pencil: Boolean = false) {
-        sendMutation(cell, normalizeValue(value), commandId, pencil)
+     * store holds no mode, only what each write carried. `hand` is the letter as it was written (D54). */
+    fun placeLetter(cell: Int, value: String, commandId: String? = null, pencil: Boolean = false, hand: String? = null) {
+        sendMutation(cell, normalizeValue(value), commandId, pencil, hand)
     }
 
     fun clearCell(cell: Int, commandId: String? = null) {
-        sendMutation(cell, null, commandId, pencil = false)
+        sendMutation(cell, null, commandId, pencil = false, hand = null)
     }
 
     /** Relay the local cursor to the room (PROTOCOL.md §5, §9). Ephemeral: no overlay, no seq,
@@ -636,7 +651,7 @@ class GameStore(
         publish()
     }
 
-    private fun sendMutation(cell: Int, value: String?, commandId: String?, pencil: Boolean) {
+    private fun sendMutation(cell: Int, value: String?, commandId: String?, pencil: Boolean, hand: String?) {
         // Before the first welcome there is no authoritative board yet: refuse local mutations so
         // a keystroke cannot mint an overlay entry against an empty grid (the web/iOS pre-welcome
         // gate, mirrored). The first welcome flips sync to live and unlocks input; a later drop
@@ -647,11 +662,11 @@ class GameStore(
         if (status != GameStatus.ONGOING) return
         val id = commandId ?: newCommandId()
         // A clear is neither pencil nor ink (PROTOCOL.md §5), so only a letter carries the flag.
-        val entry = PendingCommand(id, cell, value, pencil = value != null && pencil)
+        val entry = PendingCommand(id, cell, value, pencil = value != null && pencil, hand = hand)
         overlay = overlay + entry
         emit(
             if (value != null) {
-                ClientMessage.PlaceLetter(PlaceLetterMessage(id, cell, value, pencil = entry.pencil))
+                ClientMessage.PlaceLetter(PlaceLetterMessage(id, cell, value, pencil = entry.pencil, hand = hand))
             } else {
                 ClientMessage.ClearCell(ClearCellMessage(id, cell))
             }
@@ -976,8 +991,9 @@ class GameStore(
             checkedWrong = checkedWrong - event.cell
         }
         // The event sets `p` from the command: a pencil write sets it, ink or a clear drops it
-        // (PROTOCOL.md §6; D33).
-        cells = cells + (event.cell to Cell(event.value, event.by, p = event.value != null && event.pencil))
+        // (PROTOCOL.md §6; D33). A hand belongs to one write in the same way (D54).
+        val hand = event.hand.takeIf { event.value != null }
+        cells = cells + (event.cell to Cell(event.value, event.by, p = event.value != null && event.pencil, h = hand))
         lastSetCell = event.cell
         // The first fill's cellSet carries firstFillAt, so the shared timer starts on the delta
         // instead of waiting for the next snapshot (PROTOCOL.md §6; D15). Set-once: only the first
@@ -1084,11 +1100,13 @@ class GameStore(
             if (!seen.add(entry.commandId)) continue // duplicate commandId: drop
             if (entry.commandId in recent) continue // confirmed inside the gap
             if (entry.agedOut) continue // past the window K: drop, never re-send
-            rebuilt.add(PendingCommand(entry.commandId, entry.cell, entry.value, pencil = entry.pencil))
+            rebuilt.add(PendingCommand(entry.commandId, entry.cell, entry.value, pencil = entry.pencil, hand = entry.hand))
             emit(
                 if (entry.value != null) {
-                    // A re-sent pencil command keeps its pencil (PROTOCOL.md §8; D33).
-                    ClientMessage.PlaceLetter(PlaceLetterMessage(entry.commandId, entry.cell, entry.value, pencil = entry.pencil))
+                    // A re-sent command keeps its pencil (PROTOCOL.md §8; D33) and its hand (D54).
+                    ClientMessage.PlaceLetter(
+                        PlaceLetterMessage(entry.commandId, entry.cell, entry.value, pencil = entry.pencil, hand = entry.hand),
+                    )
                 } else {
                     ClientMessage.ClearCell(ClearCellMessage(entry.commandId, entry.cell))
                 }

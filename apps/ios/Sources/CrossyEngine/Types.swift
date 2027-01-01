@@ -38,15 +38,19 @@ public struct Grid: Sendable {
 /// One board cell: its value (nil when empty), the last writer (INV-1, PROTOCOL §4), and
 /// whether the letter is pencil (D33). `pencil` is true only on a pencilled letter, false on
 /// ink and on empty cells; it never changes what the cell counts as. The wire's `p`.
+/// `hand` is the hand the letter was written in, as text, nil when typed (D54). The engine
+/// carries it and never looks inside. The wire's `h`.
 public struct Cell: Sendable {
     public let value: String?
     public let by: String?
     public let pencil: Bool
+    public let hand: String?
 
-    public init(value: String?, by: String?, pencil: Bool = false) {
+    public init(value: String?, by: String?, pencil: Bool = false, hand: String? = nil) {
         self.value = value
         self.by = by
         self.pencil = pencil
+        self.hand = hand
     }
 }
 
@@ -123,15 +127,17 @@ public typealias Solution = [Int: String]
 /// `checkPuzzle` carries only its commandId: the check is a neutral room act with no
 /// `by` on the wire and no `at` from the engine (PROTOCOL §6, §10; D27).
 public enum Command: Sendable {
-    /// `pencil` true writes the letter in pencil (PROTOCOL §5, D33); false is ink.
+    /// `pencil` true writes the letter in pencil (PROTOCOL §5, D33); false is ink. `hand` is
+    /// the letter as it was written, nil when typed (D54).
     case placeLetter(
-        commandId: String, cell: Int, value: String, pencil: Bool = false, by: String, at: String)
+        commandId: String, cell: Int, value: String, pencil: Bool = false, hand: String? = nil,
+        by: String, at: String)
     case clearCell(commandId: String, cell: Int, by: String, at: String)
     case checkPuzzle(commandId: String)
 
     public var commandId: String {
         switch self {
-        case .placeLetter(let id, _, _, _, _, _): return id
+        case .placeLetter(let id, _, _, _, _, _, _): return id
         case .clearCell(let id, _, _, _): return id
         case .checkPuzzle(let id): return id
         }
@@ -140,7 +146,8 @@ public enum Command: Sendable {
 
 /// Emitted for every accepted mutation, including overwrites and no-ops (PROTOCOL §6).
 /// `pencil` is true only when the written value is pencil (D33); ink and every clear are
-/// false, and the wire omits the key for them.
+/// false, and the wire omits the key for them. `hand` is the written value's hand (D54), nil
+/// on a typed letter and on every clear.
 public struct CellSet: Sendable {
     public let seq: Int
     public let cell: Int
@@ -149,6 +156,7 @@ public struct CellSet: Sendable {
     public let commandId: String
     public let at: String
     public let pencil: Bool
+    public let hand: String?
 }
 
 /// Emitted once, by the completion driver, on a full and correct board (INV-3).
@@ -284,7 +292,8 @@ public enum VoteEvent: Sendable {
 /// the session drives expiry as an input when its timer fires.
 public enum VoteCommand: Sendable {
     case placeLetter(
-        commandId: String, cell: Int, value: String, pencil: Bool = false, by: String, at: String)
+        commandId: String, cell: Int, value: String, pencil: Bool = false, hand: String? = nil,
+        by: String, at: String)
     case clearCell(commandId: String, cell: Int, by: String, at: String)
     case checkProposal(commandId: String, by: String, electorate: [String])
     case castCheckVote(commandId: String, by: String, voteSeq: Int, approve: Bool)

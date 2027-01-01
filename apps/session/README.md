@@ -24,6 +24,9 @@ analytics, and the service's logging posture.
   notice (PROTOCOL.md section 12a). The API POSTs here after a token registers, so the
   emitter hands the fresh island the current authoritative frame at once. Same static
   bearer and private-port routing as membership-changed.
+- `POST /internal/hands/sweep`: an account has gone, so sweep hands now (DESIGN.md sections 6
+  and 8, D54). No body is read. The same bearer and routing. The session also sweeps as it
+  starts and every ten minutes (`registry.ts` `sweepHands`).
 
 ## The membership-changed internal endpoint (DESIGN.md section 6, INV-8)
 

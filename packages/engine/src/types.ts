@@ -19,11 +19,14 @@ export interface Grid {
  * One board cell: its value (null when empty) and the last writer (INV-1, PROTOCOL §4).
  * `p` is present, and `true`, only on a pencilled letter (D33): absent on ink and on empty
  * cells, so a board with no pencil has one shape. It never changes what the cell counts as.
+ * `h` is the hand the letter was written in, as text, absent on a typed letter (D54). The
+ * engine carries it and never looks inside.
  */
 export interface Cell {
   readonly v: string | null;
   readonly by: string | null;
   readonly p?: true;
+  readonly h?: string;
 }
 
 /**
@@ -91,6 +94,8 @@ export interface PlaceLetter {
   readonly value: string;
   /** `true` writes the letter in pencil (PROTOCOL §5, D33); absent or `false` is ink. */
   readonly pencil?: boolean;
+  /** The letter as it was written, as text (PROTOCOL §5, D54); absent when typed. */
+  readonly hand?: string;
   readonly by: string;
   readonly at: string;
 }
@@ -155,7 +160,8 @@ export type VoteCommand =
 /**
  * Emitted for every accepted mutation, including overwrites and no-ops (PROTOCOL §6).
  * `pencil` is present, and `true`, only when the written value is pencil (D33); ink and
- * every clear omit it.
+ * every clear omit it. `hand` is the written value's hand (D54); a typed letter and every
+ * clear omit it.
  */
 export interface CellSet {
   readonly type: "cellSet";
@@ -166,6 +172,7 @@ export interface CellSet {
   readonly commandId: string;
   readonly at: string;
   readonly pencil?: true;
+  readonly hand?: string;
 }
 
 /** Emitted once, by the completion driver, on a full and correct board (INV-3). */

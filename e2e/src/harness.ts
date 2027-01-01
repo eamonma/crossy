@@ -598,6 +598,25 @@ export class SmokeHarness {
     }
   }
 
+  /** What the database keeps of a room's letters: the log, in order, with the hand of each that has one. */
+  async lettersKept(
+    gameId: string,
+  ): Promise<readonly { cell: number; hand: string | null }[]> {
+    const db = new pg.Client({ connectionString: this.dbUrl });
+    await db.connect();
+    try {
+      const { rows } = await db.query<{ cell: number; hand: string | null }>(
+        `select cell, hand from cell_events
+           left join cell_hands using (game_id, seq)
+          where game_id = $1 order by seq`,
+        [gameId],
+      );
+      return rows;
+    } finally {
+      await db.end();
+    }
+  }
+
   /** What goes in each square of a game, and null for a black one: the server's own copy, which no route
    * gives anybody (INV-6). */
   async solutionOf(gameId: string): Promise<readonly (string | null)[]> {
@@ -733,7 +752,15 @@ export class SmokeHarness {
 
   /** Graceful restart of the session service on the SAME port: SIGTERM (drain), then respawn. */
   async restartSession(): Promise<void> {
+    await this.stopSession();
+    await this.startSession();
+  }
+
+  async stopSession(): Promise<void> {
     await killChild(this.session, "SIGTERM");
+  }
+
+  async startSession(): Promise<void> {
     this.session = spawnService("session", sessionEntry, this.sessionEnv);
     await serviceUp(
       this.session,

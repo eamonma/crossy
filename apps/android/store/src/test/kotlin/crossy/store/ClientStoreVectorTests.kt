@@ -28,6 +28,7 @@ class ClientStoreVectorTests {
     private val boundClusters = setOf(
         "echo-and-error",
         "first-fill-at",
+        "hand",
         "local-command",
         "pencil",
         "sequencing",
@@ -49,11 +50,11 @@ class ClientStoreVectorTests {
     }
 
     @Test
-    fun discoversAllTwentyEightCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() {
-        // Mirrors the web and iOS count guards: 14 Wave 1.1e cases, 6 first-fill-at cases and 8
-        // pencil cases (D33), skipped clusters aside.
+    fun discoversAllThirtyThreeCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() {
+        // Mirrors the web and iOS count guards: 14 Wave 1.1e cases, 6 first-fill-at cases, 8 pencil
+        // cases (D33) and 5 hand cases (D54), skipped clusters aside.
         val total = ClientStoreVectors.discover().filter { it.cluster !in skipped }.sumOf { it.cases.size }
-        assertEquals(28, total)
+        assertEquals(33, total)
     }
 
     // --- skipped clusters (vectors.skip.json `clusters`; vectors/README.md) ---

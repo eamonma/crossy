@@ -42,6 +42,7 @@ const API_TABLES = [
 const SESSION_TABLES = [
   "game_state",
   "cell_events",
+  "cell_hands",
   "check_events",
   "check_vote_events",
   "reaction_events",
@@ -358,6 +359,24 @@ describe("single writer per table via least-privilege roles (INV-7; DESIGN.md §
     ).rejects.toThrow(/permission denied/i);
   });
 
+  it("lets the session insert and delete a hand and never change one, and the API only read it (INV-7, §9, D54)", async () => {
+    const { rows } = await pool.query<{ grantee: string; may: string }>(
+      `select grantee, string_agg(privilege_type, ' ' order by privilege_type) as may
+         from information_schema.role_table_grants
+        where table_schema = 'public' and table_name = 'cell_hands'
+          and grantee in ('crossy_session', 'crossy_api', 'crossy_slop', 'authenticated', 'PUBLIC')
+        group by grantee order by grantee`,
+    );
+    expect(rows).toEqual([
+      { grantee: "authenticated", may: "SELECT" },
+      { grantee: "crossy_api", may: "SELECT" },
+      { grantee: "crossy_session", may: "DELETE INSERT SELECT" },
+    ]);
+    await expect(
+      asRole("crossy_session", (c) => c.query("update cell_hands set seq = 2")),
+    ).rejects.toThrow(/permission denied/i);
+  });
+
   it("gives check_events the cell_events posture: session appends, nobody rewrites (INV-7, §9, D27)", async () => {
     // Positive: the session role appends the room-check log (the write-behind flush path).
     await asRole("crossy_session", (c) =>
@@ -560,20 +579,30 @@ describe("session read-coupling contract (INV-7; DESIGN.md §9)", () => {
     expect(Number(rows[0]?.n)).toBeGreaterThanOrEqual(1);
   });
 
-  it("limits the session role to users.display_name and avatar, never is_anonymous (§9, INV-6-adjacent)", async () => {
+  it("limits the session role to users.display_name, avatar and deleted_at, and no other column (§9, INV-6-adjacent; D54)", async () => {
     // Allowed: the participant-payload projection (user_id is the join key, not PII). avatar is
     // the resolved avatar URL the session renders (PROTOCOL.md §4), granted by 0006; it is never
     // an email, so this grant exposes no email to the session (INV-6 spirit).
     const { rows } = await asRole("crossy_session", (c) =>
       c.query<{ display_name: string | null; avatar: string | null }>(
-        "select user_id, display_name, avatar from users",
+        // deleted_at is whether the account is gone, for the hand sweep (0047).
+        "select user_id, display_name, avatar, deleted_at from users",
       ),
     );
     expect(rows.length).toBeGreaterThanOrEqual(1);
-    // Denied: any column outside the grant, and the whole-row projection.
+    // Denied: any column outside the grant, the whole-row projection, and a write.
+    for (const column of [
+      "is_anonymous",
+      "reaction_set",
+      "chosen_slot",
+      "created_at",
+    ])
+      await expect(
+        asRole("crossy_session", (c) => c.query(`select ${column} from users`)),
+      ).rejects.toThrow(/permission denied/i);
     await expect(
       asRole("crossy_session", (c) =>
-        c.query("select is_anonymous from users"),
+        c.query("update users set deleted_at = null"),
       ),
     ).rejects.toThrow(/permission denied/i);
     await expect(

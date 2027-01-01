@@ -56,3 +56,16 @@ export async function notifyLiveActivityRegistered(
     );
   }
 }
+
+/**
+ * Say that an account has gone, so that its hands do now rather than at the session's next sweep (DESIGN.md
+ * section 8, D54). Returns at once: the deletion neither waits for the answer nor minds which it is.
+ */
+export function notifyAccountGone(deps: AppDeps): void {
+  void deps.membershipNotifier?.accountGone().catch((err: unknown) => {
+    console.error(
+      "account-gone notify failed; the next hand sweep does it:",
+      err instanceof Error ? err.message : err,
+    );
+  });
+}

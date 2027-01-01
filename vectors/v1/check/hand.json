@@ -1,0 +1,73 @@
+[
+  {
+    "name": "§10: a new hand on a marked letter is not a change of value, so the mark stands; the hand takes no part in the check",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": [],
+      "status": "ongoing",
+      "seq": 12,
+      "solution": {
+        "0": "A",
+        "1": "B"
+      },
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        },
+        "1": {
+          "v": "Z",
+          "by": "u2",
+          "h": "AQECZms1QGZ0zWA"
+        }
+      },
+      "checkedWrong": [1],
+      "checkCount": 1
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 1,
+        "value": "Z",
+        "hand": "AQICWbABQKZwAVACgAs1SoAUzVM",
+        "by": "u2",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 13,
+          "cell": 1,
+          "value": "Z",
+          "by": "u2",
+          "commandId": "c1",
+          "hand": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        }
+      ],
+      "state": {
+        "status": "ongoing",
+        "seq": 13,
+        "filledCount": 2,
+        "checkedWrong": [1],
+        "checkCount": 1,
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "h": "AQECZms1QGZ0zWA"
+          },
+          "1": {
+            "v": "Z",
+            "by": "u2",
+            "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+          }
+        }
+      }
+    }
+  }
+]

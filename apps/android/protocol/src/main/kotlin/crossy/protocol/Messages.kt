@@ -100,6 +100,8 @@ public data class PlaceLetterMessage(
     /** `true` writes pencil (PROTOCOL.md §5; D33). Absent-optional: ink sends no key, so a client
      * sends `pencil: true` only for pencil, and an absent or `false` key decodes as ink. */
     val pencil: Boolean = false,
+    /** The letter as it was written, as text (PROTOCOL.md §5; D54); null and no key when typed. */
+    @Serializable(with = HandSerializer::class) val hand: String? = null,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: String = WIRE_TYPE,
 ) {
     public companion object { public const val WIRE_TYPE: String = "placeLetter" }
@@ -207,6 +209,9 @@ public data class CellSetMessage(
     /** The written value is pencil (PROTOCOL.md §6; D33). Ink and every clear carry no key; an
      * absent or `false` key decodes as ink, and ink re-encodes with no key. */
     val pencil: Boolean = false,
+    /** The written value's hand, as its placeLetter carried it (PROTOCOL.md §6; D54). Null on a typed
+     * letter and on every clear, so a write without one takes away the hand that was there. */
+    @Serializable(with = HandSerializer::class) val hand: String? = null,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: String = WIRE_TYPE,
 ) {
     public companion object { public const val WIRE_TYPE: String = "cellSet" }

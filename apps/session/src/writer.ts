@@ -1,5 +1,5 @@
 // Postgres write adapter (DESIGN.md §4 adapters, §6 write-behind, §9 single-writer).
-// The session service is the single writer for game_state, cell_events, check_events,
+// The session service is the single writer for game_state, cell_events, cell_hands, check_events,
 // check_vote_events, reaction_events and room_stays (INV-7). Reaction records and stays are
 // written apart from the rest, each in a statement of its own (D34, D41). Every flush is ONE
 // transaction: append the buffered cellSet events to the append-only cell_events log, the buffered checks to the append-only check_events log
@@ -54,6 +54,18 @@ export interface PersistedCheckVote {
 }
 
 /**
+ * One cell as it is stored. A pencilled letter adds `p: true` (D33); a board flushed before pencil has
+ * none and reads as ink. A handwritten one adds the `seq` of its write, the key of its hand in
+ * `cell_hands` (D54): the hand itself is never here, and the `seq` is never on the wire.
+ */
+export interface StoredCell {
+  readonly v: string | null;
+  readonly by: string | null;
+  readonly p?: true;
+  readonly handSeq?: number;
+}
+
+/**
  * The board jsonb the snapshot persists (PROTOCOL.md §4 facts, DESIGN.md §9): the per-cell
  * array plus the standing room-check marks, the permanent count, and the open check vote (D32), so
  * all of it survives passivation with the board it describes (D27, D32). hydrate.ts reads this
@@ -62,11 +74,8 @@ export interface PersistedCheckVote {
  * new shape).
  */
 export interface BoardSnapshot {
-  /**
-   * Full per-cell array, length rows*cols; black/never-written cells are {v:null,by:null}. A
-   * pencilled letter adds `p: true` (D33); a board flushed before pencil has none and reads as ink.
-   */
-  readonly cells: readonly { v: string | null; by: string | null; p?: true }[];
+  /** Full per-cell array, length rows*cols; black/never-written cells are {v:null,by:null}. */
+  readonly cells: readonly StoredCell[];
   /** The standing marks, ascending; `[]` when none stand (PROTOCOL.md §4, §10). */
   readonly checkedWrongCells: readonly number[];
   /** Total accepted checks, permanent and never reset (PROTOCOL.md §10). */
@@ -160,6 +169,54 @@ async function insertEvents(
     );
   }
 }
+
+/**
+ * Write the hands of those events (D54), in one statement, and none when they were all typed. Not of
+ * somebody whose account is gone (`users.deleted_at`), whose socket can still be open.
+ */
+async function insertHands(
+  client: PoolClient,
+  gameId: string,
+  events: readonly CellSet[],
+): Promise<void> {
+  const written = events.filter((event) => event.hand !== undefined);
+  if (written.length === 0) return;
+  await client.query(
+    `insert into cell_hands (game_id, seq, user_id, hand)
+     select $1, w.seq, w.user_id, w.hand
+       from unnest($2::bigint[], $3::uuid[], $4::text[]) as w (seq, user_id, hand)
+      where not exists (
+        select from users u
+         where u.user_id = w.user_id and u.deleted_at is not null)
+     on conflict (game_id, seq) do nothing`,
+    [
+      gameId,
+      written.map((event) => event.seq),
+      written.map((event) => event.by),
+      written.map((event) => event.hand),
+    ],
+  );
+}
+
+/**
+ * Delete the hands of everybody whose account is gone (DESIGN.md §8; D54), which `users.deleted_at` says.
+ *
+ * Two steps, so that both go by an index. As one statement the planner reads the whole table, every time,
+ * to find that there is nobody: it guesses that each of them wrote as much as anyone.
+ */
+export async function eraseHands(pool: Pool): Promise<void> {
+  const { rows } = await pool.query<{ user_id: string }>(FIND_GONE);
+  if (rows.length === 0) return;
+  await pool.query(ERASE_HANDS, [rows.map((row) => row.user_id)]);
+}
+/** Everybody gone who has left a hand: one look at the index on `user_id` for each. */
+export const FIND_GONE = `select u.user_id
+   from users u
+  cross join lateral (
+    select from cell_hands h where h.user_id = u.user_id limit 1) as one
+  where u.deleted_at is not null`;
+export const ERASE_HANDS =
+  "delete from cell_hands where user_id = any($1::uuid[])";
 
 /** Append buffered room checks to the immutable check_events log (D27). INSERT only (§9). */
 async function insertCheckEvents(
@@ -329,6 +386,7 @@ export async function flushToPostgres(
 ): Promise<void> {
   await inTransaction(pool, async (client) => {
     await insertEvents(client, gameId, events);
+    await insertHands(client, gameId, events);
     await insertCheckEvents(client, gameId, checks);
     await insertVoteEvents(client, gameId, voteEvents);
     await upsertSnapshot(client, gameId, snap);
@@ -359,6 +417,7 @@ export async function flushTerminalToPostgres(
 ): Promise<Stats> {
   return inTransaction(pool, async (client) => {
     await insertEvents(client, gameId, events);
+    await insertHands(client, gameId, events);
     await insertCheckEvents(client, gameId, checks);
     await insertVoteEvents(client, gameId, voteEvents);
     const participantCount = await countDistinctWriters(client, gameId);

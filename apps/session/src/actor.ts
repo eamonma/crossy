@@ -34,6 +34,7 @@ import {
 } from "@crossy/engine";
 import type {
   AskedNotice,
+  Board,
   CastCheckVoteMessage,
   CheckPuzzleMessage,
   CheckVoteView,
@@ -54,7 +55,6 @@ import type {
 } from "@crossy/protocol";
 import { reactionRelay, stepFlare } from "@crossy/protocol";
 import {
-  boardCells,
   buildBoard,
   cellSetToWire,
   checkedWrongAscending,
@@ -63,7 +63,10 @@ import {
   checkVoteOpenedToWire,
   checkVoteToWire,
   puzzleCheckedToWire,
+  storedCells,
   toEngineCommand,
+  withReadableHand,
+  withoutHands,
 } from "./adapt";
 import { createNoopAnalytics } from "./analytics/analytics";
 import type { Analytics } from "./analytics/analytics";
@@ -236,6 +239,8 @@ export interface ActorOptions {
 
 export class GameActor {
   private state: BoardState;
+  /** The `seq` of the write of each cell, where it was by hand: what the stored board keeps of it (D54). */
+  private readonly handSeqs: Map<number, number>;
   private readonly solution: EngineSolution;
   /** The puzzle's words, the playback step's context (PROTOCOL.md §9a). */
   private readonly words: PuzzleWords;
@@ -378,6 +383,7 @@ export class GameActor {
     analytics?: Analytics,
   ) {
     this.state = hydrated.boardState;
+    this.handSeqs = new Map(hydrated.handSeqs);
     this.solution = hydrated.solution;
     this.words = hydrated.words;
     this.completedAt = hydrated.completedAt;
@@ -738,6 +744,28 @@ export class GameActor {
    */
   abandon(by: string): Promise<void> {
     return this.mailbox.post(() => this.doAbandon(by));
+  }
+
+  /** Whoever wrote a hand that is on the board now (D54). */
+  handWriters(): readonly string[] {
+    return [...this.state.cells.values()].flatMap(({ by, h }) =>
+      h === undefined || by === null ? [] : [by],
+    );
+  }
+
+  /**
+   * Take the hands of these people off the board, and say whether there were any (DESIGN.md §8; D54).
+   * Their letters stay, and no `seq` is used: everyone here is sent the board again (`resync`).
+   */
+  forgetHands(gone: ReadonlySet<string>): boolean {
+    const before = this.state;
+    this.state = withoutHands(before, gone);
+    return this.state !== before;
+  }
+
+  /** Send everyone here, screens included, the board as it now is, which no event told them of. */
+  resync(board: Board): void {
+    this.broadcast({ type: "sync", board });
   }
 
   /** The userIds with a live connection, for the `connected` flag on participants. */
@@ -1120,6 +1148,14 @@ export class GameActor {
         voteSeq: message.voteSeq,
         approve: message.approve,
       };
+    } else if (message.type === "placeLetter") {
+      const { letter, refused } = withReadableHand(message);
+      // The reason, and never the content or whose it is (PROTOCOL.md §5; D54).
+      if (refused !== undefined)
+        console.warn(
+          `session: hand dropped game=${this.gameId} reason=${refused}`,
+        );
+      command = toEngineCommand(letter, connection.userId, at);
     } else {
       command = toEngineCommand(message, connection.userId, at);
     }
@@ -1193,6 +1229,8 @@ export class GameActor {
       switch (event.type) {
         case "cellSet":
           this.pending.push(event);
+          if (event.hand !== undefined)
+            this.handSeqs.set(event.cell, event.seq);
           this.broadcast(cellSetToWire(event, firstFillDelta));
           break;
         case "puzzleChecked":
@@ -1519,7 +1557,7 @@ export class GameActor {
       // The marks, count, and open vote persist with the board they describe, in one jsonb, so a
       // rehydrated actor serves exactly the snapshot it flushed (INV-5; D27, D32).
       board: {
-        cells: boardCells(this.state),
+        cells: storedCells(this.state, this.handSeqs),
         checkedWrongCells: checkedWrongAscending(this.state),
         checkCount: this.state.checkCount,
         checkVote: this.persistedCheckVote(),
