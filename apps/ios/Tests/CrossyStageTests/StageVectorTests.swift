@@ -38,7 +38,7 @@ final class StageVectorTests: XCTestCase {
     }
 
     func test_whereEverythingIsAtAMillisecond_PROTOCOL12() throws {
-        for one in try cases("scenes", 35) {
+        for one in try cases("scenes", 36) {
             let show = try XCTUnwrap(StageReading.show(one.given["show"]), one.name)
             let rows = try XCTUnwrap(one.given["rows"]?.list).compactMap(\.text)
             XCTAssertEqual(show.length, one.then["length"]?.number, one.name)

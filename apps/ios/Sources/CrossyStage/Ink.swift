@@ -38,12 +38,17 @@ struct StageGround: Sendable {
     /// What is less far apart than this cannot be told apart at the size of a square on a phone.
     private static let apart = 0.25
 
-    func ink(_ color: String?) -> StageInk {
+    /// For a letter whose middle is on this, with its own color where that can be read on half of what it `reaches` or
+    /// more.
+    func ink(_ color: String?, reaches: [StageGround]) -> StageInk {
         let light = color.map(Self.lightness)
-        func on(_ paper: Double) -> String? {
-            if let light, abs(light - paper) >= Self.apart { return color }
-            return isOwn ? nil : paper > 0.5 ? Self.darkInk : Self.lightInk
+        func on(_ when: KeyPath<StageGround, Double>) -> String? {
+            if let light {
+                let reads = reaches.filter { abs(light - $0[keyPath: when]) >= Self.apart }
+                if 2 * reads.count >= reaches.count { return color }
+            }
+            return isOwn ? nil : self[keyPath: when] > 0.5 ? Self.darkInk : Self.lightInk
         }
-        return StageInk(day: on(day), night: on(night))
+        return StageInk(day: on(\.day), night: on(\.night))
     }
 }

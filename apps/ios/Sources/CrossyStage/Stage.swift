@@ -44,6 +44,8 @@ public struct Stage: Sendable {
     /// What is this near to its place has not left it.
     private static let near = (place: 0.02, size: 0.02, turn: 0.5)
     private static let nothing = 0.001
+    /// From a letter's middle to where it is asked what it lies on, for its size.
+    private static let reaches = 0.2
 
     private let show: StageShow
     private let cols: Int
@@ -237,12 +239,19 @@ public struct Stage: Sendable {
                 ground[actor.n] = one.color.map { StageGround(color: $0) } ?? .black
             }
         }
-        func under(_ one: There) -> StageGround {
-            let (x, y) = (one.pose.x, one.pose.y)
-            let isLit = lamp.map { hypot(x - $0.at.x, y - $0.at.y) <= 0.85 * $0.wide } ?? false
-            if one.glow > Self.glows, let dark, dark.see >= 0.5, !isLit { return .inTheDark }
+        func on(_ x: Double, _ y: Double) -> StageGround {
             let (c, r) = (Int(x.rounded(.down)), Int(y.rounded(.down)))
             return (c >= 0 && c < cols ? ground[r * cols + c] : nil) ?? .ownPaper
+        }
+        func ink(_ one: There) -> StageInk {
+            let (x, y) = (one.pose.x, one.pose.y)
+            let isLit = lamp.map { hypot(x - $0.at.x, y - $0.at.y) <= 0.85 * $0.wide } ?? false
+            if one.glow > Self.glows, let dark, dark.see >= 0.5, !isLit {
+                return StageGround.inTheDark.ink(one.color, reaches: [.inTheDark])
+            }
+            let far = Self.reaches * one.pose.size
+            let reaches = [(-far, -far), (-far, far), (far, -far), (far, far)].map { on(x + $0.0, y + $0.1) }
+            return on(x, y).ink(one.color, reaches: reaches)
         }
         func painted(_ one: There) -> StagePainted {
             let actor = one.part.actor
@@ -258,7 +267,7 @@ public struct Stage: Sendable {
                     one.paper > 0.5
                     ? .letter(
                         actor.letter, ink: StageInk(day: printed, night: printed), paper: StageScrap(actor.number))
-                    : .letter(actor.letter, ink: under(one).ink(one.color), paper: nil)
+                    : .letter(actor.letter, ink: ink(one), paper: nil)
             }
             return StagePainted(n: actor.n, at: one.pose, see: one.see, what: what)
         }
