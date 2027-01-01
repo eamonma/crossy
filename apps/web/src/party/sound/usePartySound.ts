@@ -2,9 +2,11 @@
 // browser's rules. Sound starts only from a gesture: the first key or click anywhere on the screen
 // opens the audio, and before it nothing plays and nothing says so. The same gesture brings the files of the
 // finish's piece, all of them and whatever the puzzle, so nothing of how near it is can be told from them. A
-// hidden tab is silent. It consumes no key: the screen's row of controls (tv/Footlights.tsx) reads them.
+// puzzle that ends with a show has its sounds here too (art/ending/sound). A hidden tab is silent. It consumes no
+// key: the screen's row of controls (tv/Footlights.tsx) reads them.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEndingShow } from "../../art/ending/EndingProvider";
+import { useShowSound } from "../../art/ending/sound/useShowSound";
 import type { Puzzle } from "../../domain/types";
 import { bringPiece } from "../../finishSound/piece";
 import type { PieceFiles } from "../../finishSound/piece";
@@ -49,6 +51,8 @@ export function usePartySound(
 } {
   const [on, setOn] = useState(readSoundPref);
   const audio = useRef<Audio | null>(null);
+  const [player, setPlayer] = useState<Player | null>(null);
+  useShowSound(on ? player : null);
   const live = useRef({ on, phase, reduced });
   live.current = { on, phase, reduced };
 
@@ -68,6 +72,7 @@ export function usePartySound(
           () => {},
         );
         expose(made.player);
+        setPlayer(made.player);
         if (live.current.on && !document.hidden) made.player.greet();
       });
     }

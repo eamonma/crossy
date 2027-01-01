@@ -276,6 +276,9 @@ importers:
       '@crossy/share-card':
         specifier: workspace:*
         version: link:../../packages/share-card
+      '@crossy/stage':
+        specifier: workspace:*
+        version: link:../../packages/stage
       '@crossy/studio':
         specifier: workspace:*
         version: link:../../packages/studio

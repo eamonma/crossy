@@ -11,19 +11,22 @@
 //
 // Less motion: the last picture alone, held a moment. Pictures left out: nothing is shown,
 // but in a room with a TV the page still learns how long the TV will take, so it says no title before it.
-// An ending is a maker's pictures, each a part of it, or a strip of boards, which is one part whole. A picture is
-// played by the page's own clock (film.ts, reel.ts), and so is a strip (stripPlay.ts). Nothing is drawn here:
-// EndingBoard and StripBoard do.
+// An ending is a maker's pictures, each a part of it, or a strip of boards or a show, each of which is one part whole.
+// All of them are played by the page's own clock (film.ts, reel.ts, stripPlay.ts, stagePlay.ts). Nothing is drawn
+// here: EndingBoard, StripBoard and StagedBoard do.
 import { readStrip } from "@crossy/boards";
 import type { GridSize } from "@crossy/boards";
 import { PICTURE_HASH } from "@crossy/protocol";
 import type { ArtFrame } from "@crossy/protocol";
 import type { Strip } from "@crossy/protocol/boards";
+import type { Show } from "@crossy/protocol/stage";
+import { readShow } from "@crossy/stage";
 import { readFilm } from "./film";
 import type { Film } from "./film";
 import type { EndingPart } from "./part";
 import { Reel } from "./reel";
 import type { Unpack } from "./reel";
+import { StagePlay } from "./stagePlay";
 import { StripPlay } from "./stripPlay";
 
 /** The last letter is seen before anything moves. */
@@ -184,6 +187,8 @@ export interface EndingView {
   readonly pieces: readonly EndingPiece[];
   /** The same for whoever draws a strip of boards. */
   readonly strip: StripPlay | null;
+  /** The same for whoever draws a show. */
+  readonly staged: StagePlay | null;
   /** It can be asked for again. */
   readonly replays: boolean;
   /** It had a sound of its own, and that was heard on this screen. The finish then makes none. */
@@ -199,6 +204,7 @@ export const NO_ENDING: EndingView = {
   parts: [],
   pieces: [],
   strip: null,
+  staged: null,
   replays: false,
   heard: false,
 };
@@ -247,16 +253,21 @@ function readLayers(body: unknown): readonly Layer[] {
   });
 }
 
-/** What the answer says there is: a strip, or pictures, or nothing. */
+/** What the answer says there is: a strip, or a show, or pictures, or nothing. */
 interface Ending {
   readonly strip: Strip | null;
+  readonly show: Show | null;
   readonly layers: readonly Layer[];
 }
-const NOTHING: Ending = { strip: null, layers: [] };
-const readEnding = (body: unknown): Ending => ({
-  strip: readStrip((body as { strip?: unknown } | null)?.strip),
-  layers: readLayers(body),
-});
+const NOTHING: Ending = { strip: null, show: null, layers: [] };
+function readEnding(body: unknown): Ending {
+  const said = body as { strip?: unknown; show?: unknown } | null;
+  return {
+    strip: readStrip(said?.strip),
+    show: readShow(said?.show),
+    layers: readLayers(body),
+  };
+}
 
 const wait = (ms: number): Promise<void> =>
   new Promise((done) => setTimeout(done, ms));
@@ -327,7 +338,8 @@ export class EndingShow {
     void this.ask().then(async (ending) => {
       if (this.gone) return;
       this.ending = ending;
-      if (ending.strip === null && ending.layers.length === 0)
+      const { strip, show, layers } = ending;
+      if (strip === null && show === null && layers.length === 0)
         return this.none();
       this.set({ known: true, replays: !this.wants.plain });
       if (landedAt !== null) await this.load();
@@ -437,7 +449,8 @@ export class EndingShow {
       try {
         const answer = await inTime(this.source.ask());
         if (answer.ok) return readEnding(await answer.json());
-        // It says so once and for all: the game was completed before anybody was told that it was.
+        // None, or none yet: a show may still be in the making. Nobody waits for that or is told of it, and whoever
+        // opens the room later asks anew.
         if (answer.status < 500) return NOTHING;
       } catch {
         // The line is down, for now.
@@ -462,10 +475,7 @@ export class EndingShow {
   }
   /** Its pictures, fetched once. */
   private open(): Promise<void> {
-    const { strip } = this.ending;
-    this.opening ??= (
-      strip === null ? this.openPieces() : this.openStrip(strip)
-    ).then((what) => {
+    this.opening ??= this.openAll().then((what) => {
       this.opened = true;
       this.set(what);
       if (this.now.parts.length === 0) {
@@ -476,6 +486,14 @@ export class EndingShow {
       this.set({ span: LATE_MS + length + this.tail(length > 0, false) });
     });
     return this.opening;
+  }
+  private async openAll(): Promise<Partial<EndingView>> {
+    const { strip, show } = this.ending;
+    if (strip !== null) return this.openStrip(strip);
+    if (show === null) return this.openPieces();
+    // All of it came with the answer.
+    const staged = new StagePlay(show);
+    return { parts: [staged], staged };
   }
   private async openPieces(): Promise<Partial<EndingView>> {
     const opened = await Promise.all(

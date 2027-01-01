@@ -23,9 +23,9 @@
   }
 }
 
-/* A strip of boards (StripLayer.tsx). What it lies over is out of sight once it has come, since the board may step
+/* A strip of boards or a show (EndingLayer.tsx). What it lies over is out of sight once it has come, since the board may step
    back from it. */
-.ending[data-strip] {
+.ending[data-layer] {
   z-index: 7;
 }
 .ending-strip {
@@ -33,12 +33,16 @@
   inset: 0;
   transform-origin: 0 0;
 }
-div:has(> .ending[data-strip="playing"]) > :not(.ending) {
+div:has(> .ending[data-layer="playing"]) > :not(.ending) {
   visibility: hidden;
   transition: visibility 0s 320ms;
 }
+/* With less motion the last board takes longer to cover it. */
+div:has(> .ending[data-layer="playing"][data-held]) > :not(.ending) {
+  transition-delay: 600ms;
+}
 /* A TV's board has a halo of its own, which would stay where the board was. */
-.tv .tv-board:has(> .ending[data-strip="playing"]) {
+.tv .tv-board:has(> .ending[data-layer="playing"]) {
   box-shadow: none;
   transition: box-shadow 320ms linear;
 }
@@ -48,7 +52,7 @@ div:has(> .ending[data-strip="playing"]) > :not(.ending) {
 }
 /* The last board goes as the finish comes: along the same diagonal, and a little after it, so that what shows
    through it is a color and not the plain square before one. */
-.ending[data-strip="going"] {
+.ending[data-layer="going"] {
   mask: linear-gradient(135deg, transparent 50.5%, #000 63.8%) 100% 100% / 300%
     300% no-repeat;
   animation: ending-goes 2100ms linear 180ms both;
@@ -59,14 +63,21 @@ div:has(> .ending[data-strip="playing"]) > :not(.ending) {
   }
 }
 /* With less motion the last board is laid over the first, and is taken away whole. */
-.ending[data-strip="playing"][data-held] {
+.ending[data-layer="playing"][data-held] {
   animation: ending-in 600ms cubic-bezier(0.65, 0, 0.35, 1);
 }
-.ending[data-strip="going"][data-held] {
+.ending[data-layer="going"][data-held] {
   mask: none;
   opacity: 0;
   animation: none;
   transition: opacity 240ms ease-out;
+}
+/* A show that is skipped is taken away whole too, before Crosstopher opens his eyes. */
+.ending[data-layer="going"][data-cut] {
+  mask: none;
+  opacity: 0;
+  animation: none;
+  transition: opacity 160ms ease-out;
 }
 /* A board that steps back is drawn over the row above it, which says nothing while an ending plays. */
 @media (max-width: 47.99rem) {
@@ -101,6 +112,17 @@ div:has(> .ending[data-strip="playing"]) > :not(.ending) {
   display: block;
   max-width: none;
 }
+/* The board of a show (StagedBoard.tsx), which turns and grows about its middle with all that is on it. */
+.ending-stage {
+  position: absolute;
+  inset: 0;
+}
+.ending-floor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .ending-veil {
   transition: fill-opacity 300ms linear;
 }
@@ -111,6 +133,8 @@ div:has(> .ending[data-strip="playing"]) > :not(.ending) {
 /* The one way out of it (SkipEnding.tsx), at the end of the row over the board. The clue that stands there
    says nothing while an ending plays, so it makes way, as the reactions' row does: neither can be used. */
 .ending-skip {
+  display: flex;
+  gap: 0.5rem;
   position: absolute;
   z-index: 8;
   top: 50%;

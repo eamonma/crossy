@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readNotes } from "@crossy/finish-sound";
-import { channels, loudestRms, midi, peakOf } from "./dsp";
-import type { Sound } from "./dsp";
+import { channels, loudestRms, midi, peakOf } from "../../sound/dsp";
+import type { Sound } from "../../sound/dsp";
 import {
   arrivalNote,
   ballotNote,
