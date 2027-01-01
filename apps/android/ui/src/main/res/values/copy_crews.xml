@@ -591,7 +591,7 @@
         <item quantity="one">Add %1$s</item>
         <item quantity="other">Add %2$,d people</item>
     </plurals>
-    <!-- Third and quietest button under that heading. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is. -->
+    <!-- Last and quietest button under that heading, or under the one that offers the crew another puzzle when some of the crew were not there. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is. -->
     <string name="crews_finish_new_crew">Make a new crew</string>
     <!-- Under Solve another puzzle after adding people to the crew. names is the people invited. -->
     <string name="crews_finish_invited">Invitation sent to %1$s.</string>
@@ -635,7 +635,7 @@
     <string name="crews_finish_name_body">Each person gets an invitation to the crew. To leave someone out, select their picture.</string>
     <!-- In the dialog that makes a crew, when the people in it are nearly one of the reader's crews. crew is its name, or its people's names. -->
     <string name="crews_finish_name_near">You already have a crew with most of these people: %1$s.</string>
-    <!-- In the same place when the people in the dialog are exactly one of the reader's crews. Make a crew is then off. -->
+    <!-- In the same place when everyone in the dialog is in one of the reader's crews. Make a crew is off when nobody else is in that crew. -->
     <string name="crews_finish_name_same">You already have a crew with these people: %1$s.</string>
     <!-- Spoken label of a chair in that dialog. -->
     <string name="crews_finish_name_leave_out">Leave %1$s out</string>
