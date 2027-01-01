@@ -103,6 +103,7 @@ final class LetterRims {
         let values: [Int: String]
         let pencil: Set<Int>
         let ground: GridGround
+        let pencilAlone: Bool
     }
     private var board: Board?
     private var rows: [(letters: [Letter], path: Path)] = []
@@ -110,8 +111,8 @@ final class LetterRims {
 
     /// Each letter where it stands on a bare square. A square with anything else on it covers its own (the draw
     /// pass), so where the cursor is changes nothing here.
-    func paths(for frame: GridFrame, on ground: GridGround) -> [Path] {
-        let now = Board(values: frame.values, pencil: frame.pencil, ground: ground)
+    func paths(for frame: GridFrame, on ground: GridGround, pencilAlone: Bool = false) -> [Path] {
+        let now = Board(values: frame.values, pencil: frame.pencil, ground: ground, pencilAlone: pencilAlone)
         guard now != board else { return rows.map(\.path) }
         let puzzle = frame.puzzle
         if board?.ground != ground || rows.count != puzzle.rows {
@@ -119,8 +120,9 @@ final class LetterRims {
         }
         board = now
         for row in 0..<puzzle.rows {
-            let letters = (row * puzzle.cols..<(row + 1) * puzzle.cols).compactMap { cell in
-                frame.values[cell].map { Letter(cell: cell, value: $0, isPencil: frame.pencil.contains(cell)) }
+            let letters = (row * puzzle.cols..<(row + 1) * puzzle.cols).compactMap { cell -> Letter? in
+                if pencilAlone, !frame.pencil.contains(cell) { return nil }
+                return frame.values[cell].map { Letter(cell: cell, value: $0, isPencil: frame.pencil.contains(cell)) }
             }
             guard letters != rows[row].letters else { continue }
             rows[row] = (letters, path(of: letters, cols: puzzle.cols, on: ground))

@@ -13,6 +13,9 @@ struct BoardArt: Sendable {
 
     /// The first is drawn lowest.
     let pictures: [Picture]
+    /// Where its maker had the board drawn: the squares and all that lies on them, in one (Drawn/). There are no
+    /// `pictures` then, and each square has its own veil in it.
+    var sheets: DrawnSheets?
     let squares: PictureSquares
     /// How strong the open squares' own colour lies over the pictures (PictureVeil).
     let veil: Double
@@ -26,7 +29,7 @@ struct BoardArt: Sendable {
     func drawnIn(to puzzle: GridPuzzle, depth: Double) -> BoardArt {
         guard depth < 1 else { return self }
         let grid = CGRect(origin: .zero, size: GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols))
-        let reach = BoardReach(of: pictures.map(\.frame), past: grid)
+        let reach = BoardReach(of: pictures.map(\.frame) + (sheets.map { [$0.frame] } ?? []), past: grid)
         let out = CGFloat(max(0, depth))
         var art = self
         art.shown = CGRect(
@@ -40,7 +43,8 @@ struct BoardArt: Sendable {
     @MainActor
     func with(_ rims: LetterRims, frame: GridFrame, ground: GridGround) -> BoardArt {
         var art = self
-        art.letters = rims.paths(for: frame, on: ground)
+        // Over a drawing each square holds back what its letter needs, so only the faint ones stand on a rim.
+        art.letters = rims.paths(for: frame, on: ground, pencilAlone: sheets != nil)
         return art
     }
 }

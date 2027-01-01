@@ -64,7 +64,7 @@ private struct PicturesReady: ViewModifier {
     @Environment(\.displayScale) private var displayScale
 
     private struct Asked: Equatable {
-        let names: [String]
+        let turn: Int
         let ground: GridGround
         let isPlain: Bool
         let displayScale: CGFloat
@@ -72,7 +72,7 @@ private struct PicturesReady: ViewModifier {
 
     func body(content: Content) -> some View {
         content.task(
-            id: Asked(names: pictures?.names ?? [], ground: ground, isPlain: isPlain, displayScale: displayScale)
+            id: Asked(turn: pictures?.turn ?? 0, ground: ground, isPlain: isPlain, displayScale: displayScale)
         ) {
             await pictures?.prepare(on: ground, isPlain: isPlain, displayScale: displayScale)
         }

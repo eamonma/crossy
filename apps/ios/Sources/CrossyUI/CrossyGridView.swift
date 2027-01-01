@@ -881,7 +881,8 @@ extension CrossyGridView {
             duck.current == nil
             ? { _ in 0 } : { duck.dimming(cell: $0, alsoForward: ownForward, at: now) }
         if let art {
-            drawPictures(art, puzzle, visible.rows, board, letters: light?.others ?? 1, &context)
+            drawPictures(
+                art, puzzle, visible.rows, board, scale: camera.scale, letters: light?.others ?? 1, &context)
         }
         drawFills(
             frame, visible, board, markStyle, wash, now, dimming, salience, overPictures: art != nil, &context)
@@ -958,17 +959,25 @@ extension CrossyGridView {
     /// strong as a letter needs (PictureVeil), and a rim round what is written (PictureRims). A square with
     /// anything of its own on it is painted over all of this, solid.
     private nonisolated static func drawPictures(
-        _ art: BoardArt, _ puzzle: GridPuzzle, _ rows: Range<Int>, _ board: BoardTokens, letters: Double,
-        _ context: inout GraphicsContext
+        _ art: BoardArt, _ puzzle: GridPuzzle, _ rows: Range<Int>, _ board: BoardTokens, scale: CGFloat,
+        letters: Double, _ context: inout GraphicsContext
     ) {
         let paper = Color(rgb: board.cell)
         let size = GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols)
-        // layer: blackSquare
-        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(rgb: board.block)))
-        // layer: plainSquare
-        context.fill(art.squares.open, with: .color(paper))
         var inner = context
         if let shown = art.shown { inner.clip(to: Path(shown)) }
+        if let sheets = art.sheets {
+            // The squares, all that is drawn on them and their veils are in the one picture.
+            if let sheet = sheets.sheet(for: GridModule.unit * scale * context.environment.displayScale) {
+                // layer: picture
+                inner.draw(sheet.image, in: sheets.frame)
+            }
+        } else {
+            // layer: blackSquare
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(rgb: board.block)))
+            // layer: plainSquare
+            context.fill(art.squares.open, with: .color(paper))
+        }
         for picture in art.pictures {
             // layer: picture
             inner.draw(picture.image, in: picture.frame)
