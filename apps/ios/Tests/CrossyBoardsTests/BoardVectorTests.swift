@@ -3,7 +3,8 @@ import XCTest
 
 @testable import CrossyBoards
 
-// Every case of vectors/boards that an app which plays an ending runs (its README, "player").
+// Every case of vectors/boards. An app that plays an ending runs those its README marks "player"; the other two, the
+// server's, are at the end.
 
 final class BoardVectorTests: XCTestCase {
     private func grid(_ value: SentJSON?) throws -> BoardGrid {
@@ -109,5 +110,35 @@ final class BoardVectorTests: XCTestCase {
         let more = bytes - Written.bytes(plain.json)
         return more <= 0
             ? plain : strip("M0 0" + String(repeating: " L9 9", count: Int((Double(more) / 5).rounded())))
+    }
+
+    // MARK: - The server's
+
+    func test_whatChangesBetweenTwoBoards_andHowLongItTakes_PROTOCOL12() throws {
+        for one in try BoardVectors.cases("steps", 13) {
+            let strip = try XCTUnwrap(BoardReading.unlimited(one.given["strip"]), one.name)
+            let (ms, steps) = strip.steps(to: Int(try XCTUnwrap(one.given["k"]?.number)))
+            let said = steps.map {
+                Written.object([
+                    ("of", .string($0.of)), ("what", .string($0.what.rawValue)), ("from", .number($0.from)),
+                    ("to", .number($0.to)),
+                ])
+            }
+            // Whole milliseconds are near enough.
+            assertLike(Written.object([("ms", .number(ms)), ("steps", .array(said))]), one.then, near: 0.5, one.name)
+        }
+    }
+
+    func test_whatEverybodyIsSent_saysNothingOfWhatWaitsForTheSolve_INV6() throws {
+        for one in try BoardVectors.cases("cut", 13) {
+            func art(_ cut: StripCut) -> SentJSON? { cut.art.map { .array($0.map(\.json)) } }
+            let cut = try XCTUnwrap(BoardReading.unlimited(one.given["strip"]), one.name).cut
+            if let wanted = one.then["art"] { assertLike(art(cut), wanted, near: 0.01, one.name) }
+            if let wanted = one.then["ending"] { assertLike(cut.ending?.json, wanted, near: 0.01, one.name) }
+            for other in try XCTUnwrap(one.given["others"]?.list) {
+                let other = try XCTUnwrap(BoardReading.unlimited(other), one.name)
+                XCTAssertEqual(art(other.cut), art(cut), one.name)
+            }
+        }
     }
 }
