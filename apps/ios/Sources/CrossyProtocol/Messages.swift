@@ -115,12 +115,17 @@ public struct PlaceLetterMessage: Sendable, Equatable, Codable {
     /// `true` writes the letter in pencil (PROTOCOL.md §5; D33). Ink is the default and
     /// carries no key: a client sends `pencil` only for pencil.
     public let pencil: Bool
+    /// The letter as it was written, as text (PROTOCOL.md §5; D54), nil and no key when typed.
+    public let hand: String?
 
-    public init(commandId: String, cell: Int, value: String, pencil: Bool = false) {
+    public init(
+        commandId: String, cell: Int, value: String, pencil: Bool = false, hand: String? = nil
+    ) {
         self.commandId = commandId
         self.cell = cell
         self.value = value
         self.pencil = pencil
+        self.hand = hand
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -129,6 +134,7 @@ public struct PlaceLetterMessage: Sendable, Equatable, Codable {
         case cell
         case value
         case pencil
+        case hand
     }
 
     public init(from decoder: any Decoder) throws {
@@ -138,6 +144,7 @@ public struct PlaceLetterMessage: Sendable, Equatable, Codable {
         cell = try container.decode(Int.self, forKey: .cell)
         value = try container.decode(String.self, forKey: .value)
         pencil = try decodePencilFlag(container, .pencil)
+        hand = decodeHand(container, .hand)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -147,6 +154,7 @@ public struct PlaceLetterMessage: Sendable, Equatable, Codable {
         try container.encode(cell, forKey: .cell)
         try container.encode(value, forKey: .value)
         if pencil { try container.encode(true, forKey: .pencil) }
+        try container.encodeIfPresent(hand, forKey: .hand)
     }
 }
 
@@ -395,6 +403,9 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
     /// The written value is pencil (§6; D33). Present on the wire only as `true`, on a
     /// pencil write; ink and every clear carry no key, and absent or `false` reads as ink.
     public let pencil: Bool
+    /// The written value's hand, as its placeLetter carried it (§6; D54). Nil on a typed letter
+    /// and on every clear, so a write without one takes away the hand that was there.
+    public let hand: String?
 
     public init(
         seq: Int,
@@ -404,7 +415,8 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         commandId: String,
         at: String,
         firstFillAt: String? = nil,
-        pencil: Bool = false
+        pencil: Bool = false,
+        hand: String? = nil
     ) {
         self.seq = seq
         self.cell = cell
@@ -414,6 +426,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         self.at = at
         self.firstFillAt = firstFillAt
         self.pencil = pencil
+        self.hand = hand
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -426,6 +439,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         case at
         case firstFillAt
         case pencil
+        case hand
     }
 
     public init(from decoder: any Decoder) throws {
@@ -440,6 +454,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         at = try container.decode(String.self, forKey: .at)
         firstFillAt = try container.decodeIfPresent(String.self, forKey: .firstFillAt)
         pencil = try decodePencilFlag(container, .pencil)
+        hand = decodeHand(container, .hand)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -453,6 +468,7 @@ public struct CellSetMessage: Sendable, Equatable, Codable {
         try container.encode(at, forKey: .at)
         try container.encodeIfPresent(firstFillAt, forKey: .firstFillAt)
         if pencil { try container.encode(true, forKey: .pencil) }
+        try container.encodeIfPresent(hand, forKey: .hand)
     }
 }
 
