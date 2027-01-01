@@ -49,6 +49,7 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 | `:longplayer`  | domain           | kotlinx.ser                                                       | none yet            | yes      |
 | `:finishsound` | domain           | nothing                                                           | `CrossyFinishSound` | yes      |
 | `:hand`        | domain           | nothing                                                           | `CrossyHand`        | yes      |
+| `:stage`       | domain           | kotlinx.ser                                                       | `CrossyStage`       | yes      |
 | `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound | `CrossyUI`          | no       |
 | `:app`         | composition root | everything                                                        | app target          | no       |
 
@@ -105,6 +106,11 @@ an emulator (`FinishSoundFilesTests`), which CI does not run.
 `:hand` carries a handwritten letter (`packages/hand/HAND.md`): its bytes, its text and the shape to fill, whole or up
 to a moment. It is the website's `packages/hand` function by function and runs every file of `vectors/hand`. Like
 `:engine` it declares no main dependency, and its guard test holds that.
+
+`:stage` carries a show, what a board puts on once its puzzle is solved (PROTOCOL.md section 12, "A show"): what is left
+of one as it was sent, and where everything is at a moment, as plain data in the order it is painted. It is the website's
+`packages/stage` and runs every file of `vectors/stage`. It is told the time and has no clock. Its one dependency reads a
+show. `StagePath` reads a prop's path, as the website's `packages/boards` does.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
