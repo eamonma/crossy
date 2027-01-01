@@ -11,7 +11,16 @@ import { ThemeProvider } from "./ui/useTheme";
 import { createMockIdentity } from "./identity";
 import { forgetEndings, noteEnding, noteOngoing } from "./domain/ending";
 import { UNKNOWN_COLOR } from "./endgame/people";
+import { keepFinishSound } from "./finishSound/choice";
 import { LiveApp } from "./LiveApp";
+
+const speaker = vi.hoisted(() => ({
+  playPiece: vi.fn(() => Promise.resolve(null)),
+  readySpeaker: vi.fn(() => Promise.resolve(true)),
+  restSpeaker: vi.fn(),
+  wakeSpeaker: vi.fn(),
+}));
+vi.mock("./finishSound/speaker", () => speaker);
 
 const API = "https://api.test";
 const AT = "2026-12-20T20:21:40.000Z";
@@ -562,5 +571,71 @@ describe("a finish seen live, in a room whose puzzle may end with something (PRO
     expect(asked).toContain("/ending");
     expect(letters()).toEqual(["H", "I"]);
     expect(ceremony()).toBe(false);
+  });
+});
+
+describe("the sound of a finish", () => {
+  beforeEach(() => {
+    speaker.playPiece.mockClear();
+    act(() => keepFinishSound(true));
+  });
+  afterEach(() => act(() => keepFinishSound(false)));
+  const solve = async () => {
+    await open();
+    await answer("", ONGOING);
+    await welcome("ongoing", ["H", null]);
+  };
+  const told = async () => {
+    await answer("/keystrokes", LOG);
+    await answer("/picks", PICKS);
+    await still();
+  };
+
+  it("waits for the finish to draw, and is heard once", async () => {
+    await solve();
+    await finish();
+    await still();
+    expect(endgame()?.dataset["handover"]).toBe("solve");
+    expect(speaker.playPiece).not.toHaveBeenCalled();
+    await told();
+    expect(endgame()?.dataset["handover"]).not.toBe("solve");
+    expect(speaker.playPiece).toHaveBeenCalledTimes(1);
+    // The socket drops and comes back to the same finished room.
+    await welcome("completed");
+    await still();
+    expect(speaker.playPiece).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not for a room opened finished, nor for one that a reconnect finds finished", async () => {
+    await open();
+    await answer("", DONE);
+    await welcome("completed");
+    await told();
+    expect(endgame()).not.toBeNull();
+    expect(speaker.playPiece).not.toHaveBeenCalled();
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    forgetEndings();
+    await solve();
+    await welcome("completed");
+    await told();
+    expect(endgame()).not.toBeNull();
+    expect(speaker.playPiece).not.toHaveBeenCalled();
+  });
+
+  it("is not for a puzzle that is given up", async () => {
+    await solve();
+    await say({ type: "gameAbandoned", seq: 3, at: AT, by: "u1" });
+    await still();
+    expect(speaker.playPiece).not.toHaveBeenCalled();
+  });
+
+  it("is the TV's where one shows the room (PROTOCOL.md section 1, board.screens)", async () => {
+    await solve();
+    await say({ type: "screens", count: 1 });
+    await finish();
+    await told();
+    expect(endgame()?.dataset["handover"]).not.toBe("solve");
+    expect(speaker.playPiece).not.toHaveBeenCalled();
   });
 });

@@ -579,6 +579,27 @@ messages:
     platforms: [web]
     note: Footer of the Appearance section. The choice is stored in this browser only.
 
+  settings.sound.title:
+    text: Sound
+    platforms: [web]
+    note: Title of the Sound section, and its link in the list of sections. It has one switch.
+  settings.sound.finish.title:
+    text: Play a sound when a puzzle is finished
+    platforms: [web]
+    note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
+  settings.sound.finish.on:
+    text: "A short piano piece, its notes read from the puzzle's black squares. With a TV in the room, only the TV plays."
+    platforms: [web]
+    note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
+  settings.sound.finish.off:
+    text: Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle's black squares.
+    platforms: [web]
+    note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
+  settings.sound.footer:
+    text: Applies to this browser.
+    platforms: [web]
+    note: Footer of the Sound section. The choice is stored in this browser only.
+
   # Account
 
   settings.account.title:
