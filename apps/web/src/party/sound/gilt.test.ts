@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readNotes } from "@crossy/finish-sound";
 import { channels, loudestRms, midi, peakOf } from "./dsp";
 import type { Sound } from "./dsp";
 import {
@@ -26,6 +27,7 @@ import type { TvPhase } from "../tv/phase";
 vi.setConfig({ testTimeout: 30_000 });
 
 const SR = 44100;
+const PUZZLE = { cols: 5, rows: 5, blocks: new Set<number>() };
 const built = buildGilt(SR);
 
 /** A cue context with a fixed random source and an open gate, or the real gate's arithmetic. */
@@ -241,8 +243,8 @@ describe("Gilt's sounds", () => {
   });
 
   // The loudest 100 ms of each sound in dBFS, measured at 44.1 and 48 kHz, with 1.5 dB of margin
-  // either side. The struck tiles are short and sit low; the cup rings; the bell and the swell
-  // sustain and sit high. A recipe change that moves one past its band changes the mix, and is
+  // either side. The struck tiles are short and sit low; the cup rings; the bell sustains and sits
+  // high. A recipe change that moves one past its band changes the mix, and is
   // heard before it lands.
   const LOUDNESS: Record<string, [number, number]> = {
     strike: [-23, -18],
@@ -255,7 +257,6 @@ describe("Gilt's sounds", () => {
     cup: [-14, -11],
     bisque: [-18, -15],
     bell: [-11, -7],
-    swell: [-7, -4],
   };
   it("each sound's loudest 100 ms sits in its family's stated band", () => {
     for (const name of SOUND_NAMES) {
@@ -275,7 +276,7 @@ describe("Gilt's sounds", () => {
 
   it("the bell keeps nothing bright that lasts: past 300 ms its top sits at least 12 dB under its body", () => {
     // A handbell's energy sits between 1 and 3 kHz; above about 5 kHz it glows, never glitters.
-    const bell = built.bell_c6;
+    const bell = built.bell_g5;
     const ch = channels(bell)[0] as Float32Array;
     const from = Math.floor(SR * 0.3);
     let body = 0;
@@ -287,7 +288,7 @@ describe("Gilt's sounds", () => {
       body += v * v;
       top += d * d;
     }
-    // The first difference lifts 6 dB an octave; a c6 handbell's modes up to 3 kHz read about
+    // The first difference lifts 6 dB an octave; a g5 handbell's modes up to 3 kHz read about
     // 20 dB under the body through it. Glitter above 5 kHz would push it past -12.
     expect(10 * Math.log10(top / body)).toBeLessThan(-12);
   });
@@ -441,7 +442,7 @@ describe("less: what does not sound", () => {
       for (const after of phases) {
         if (before !== "stall" && after !== "stall") continue;
         if (after === "finish") continue;
-        const m = phaseMoment(before, after);
+        const m = phaseMoment(before, after, PUZZLE);
         const plays = m === null ? [] : cues(m, 0, ctx());
         expect(plays, `${before} to ${after}`).toEqual([]);
       }
@@ -577,94 +578,16 @@ describe("letters by a hand: one tile on C, struck in five places with three wei
 });
 
 describe("Gilt's cues", () => {
-  it("the finish is the tune that rises and lands home: G C E G, E G, and the high C over middle C", () => {
-    const plays = cues({ k: "finish" }, 10, ctx());
-    expect(plays[0]?.name).toBe("swell");
-    expect(names(plays.slice(1))).toEqual([
-      "bell_g4",
-      "bell_c5",
-      "bell_e5",
-      "bell_g5",
-      "bell_e5",
-      "bell_g5",
-      "bell_c6",
-      "bell_c5",
+  it("the finish is one sound, the piece that every screen plays, and no bell", () => {
+    expect(cues({ k: "finish", notes: readNotes(PUZZLE) }, 10, ctx())).toEqual([
+      { name: "finish", at: 10, db: 2.1 },
     ]);
-    // Times are the prototype's, from the moment plus its 20 ms lead.
-    expect(plays.slice(1).map((p) => +(p.at - 10).toFixed(3))).toEqual([
-      0.02, 0.14, 0.26, 0.38, 0.74, 0.86, 0.98, 0.985,
-    ]);
-    // The passing notes are damped; the home chord rings.
-    expect(plays.at(-1)?.fade).toBeUndefined();
-    expect(plays.at(-2)?.fade).toBeUndefined();
-    expect(plays[1]?.fade).toBe(0.9);
-    // The home note is the loudest bell.
-    const loudest = Math.max(...plays.slice(1).map((p) => p.db));
-    expect(plays.at(-2)?.db).toBe(loudest);
   });
 
-  it("the finish is bit-identical to before: same cue schedule and same buffers", () => {
-    const plays = cues({ k: "finish" }, 10, ctx());
-    const t0 = 10 + 0.02;
-    expect(plays).toEqual([
-      { name: "swell", at: 10, db: -15, room: -10 },
-      {
-        name: "bell_g4",
-        at: t0 + 0,
-        db: -11,
-        room: -8,
-        fadeAt: 0.5,
-        fade: 0.9,
-      },
-      {
-        name: "bell_c5",
-        at: t0 + 0.12,
-        db: -10,
-        room: -8,
-        fadeAt: 0.5,
-        fade: 0.9,
-      },
-      {
-        name: "bell_e5",
-        at: t0 + 0.24,
-        db: -9.5,
-        room: -8,
-        fadeAt: 0.5,
-        fade: 0.9,
-      },
-      {
-        name: "bell_g5",
-        at: t0 + 0.36,
-        db: -7.5,
-        room: -8,
-        fadeAt: 0.62,
-        fade: 0.9,
-      },
-      {
-        name: "bell_e5",
-        at: t0 + 0.72,
-        db: -11,
-        room: -8,
-        fadeAt: 0.3,
-        fade: 0.9,
-      },
-      {
-        name: "bell_g5",
-        at: t0 + 0.84,
-        db: -9,
-        room: -8,
-        fadeAt: 0.3,
-        fade: 0.9,
-      },
-      { name: "bell_c6", at: t0 + 0.96, db: -5, room: -8 },
-      { name: "bell_c5", at: t0 + 0.965, db: -8, room: -8 },
-    ]);
-    expect(fingerprint(built.swell)).toBe(174588649);
-    expect(fingerprint(built.bell_g4)).toBe(1973305354);
+  it("the bell rings as it always has: the same buffers", () => {
     expect(fingerprint(built.bell_c5)).toBe(-849164193);
     expect(fingerprint(built.bell_e5)).toBe(-822454061);
     expect(fingerprint(built.bell_g5)).toBe(62020241);
-    expect(fingerprint(built.bell_c6)).toBe(624728951);
   });
 
   it("a passed vote steps down three notes to home, over a ballot set down, 2 to 3 dB below its prior level", () => {
@@ -768,7 +691,6 @@ describe("Gilt's cues", () => {
       { k: "ballot", n: 2 },
       { k: "votePass" },
       { k: "mark", x: 0, n: 0 },
-      { k: "finish" },
     ];
     for (const m of all)
       for (const p of cues(m, 0, ctx(false)))

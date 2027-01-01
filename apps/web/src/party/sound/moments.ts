@@ -3,7 +3,11 @@
 // One rule is settled here and nowhere else: a moment carries only what the screen shows. A letter
 // is "placed", never "right"; a word is "filled", never "solved"; a check mark is a square the
 // screen marks, never a verdict sound adds. No moment carries a letter's value, and nothing here
-// reads one, so the speaker can never become an answer key.
+// reads one, so the speaker can never become an answer key. The finish carries the notes that are read from
+// the black squares (packages/finish-sound): those are on the screen from the start, and the notes are
+// read only once the screen shows the finish, so that holds for them too.
+import { readNotes } from "@crossy/finish-sound";
+import type { Grid, Note } from "@crossy/finish-sound";
 import { COALESCE_MS, RECONNECT_MS } from "../../crosstopher/joinBlink";
 import type { Puzzle } from "../../domain/types";
 import type { GameStore } from "../../store/gameStore";
@@ -37,8 +41,8 @@ export type Moment =
   | { k: "votePass" }
   /** A square the check marks on screen; `n` is its place in the run of marks. */
   | { k: "mark"; x: Across; n: number }
-  /** The room finished, seen live. */
-  | { k: "finish" };
+  /** The room finished, seen live. `notes` is what its puzzle's black squares play. */
+  | { k: "finish"; notes: readonly Note[] };
 
 export type MomentKind = Moment["k"];
 
@@ -73,9 +77,13 @@ export function wordsFilled(
 /** The sound a turn of the TV's phase makes, if any: only the finish. A stall and the letter that
  * ends it are seen, never heard: the lights go down and Crosstopher wakes in silence, because a
  * tone there jarred the room. */
-export function phaseMoment(before: TvPhase, after: TvPhase): Moment | null {
+export function phaseMoment(
+  before: TvPhase,
+  after: TvPhase,
+  puzzle: Grid,
+): Moment | null {
   if (after === before) return null;
-  if (after === "finish") return { k: "finish" };
+  if (after === "finish") return { k: "finish", notes: readNotes(puzzle) };
   return null;
 }
 
@@ -101,7 +109,10 @@ export interface RoomWatch {
  */
 export function watchRoom(
   store: GameStore,
-  puzzle: Pick<Puzzle, "cols" | "rows" | "acrossClues" | "downClues">,
+  puzzle: Pick<
+    Puzzle,
+    "cols" | "rows" | "blocks" | "acrossClues" | "downClues"
+  >,
   o: WatchOptions,
   emit: (m: Moment, delay: number) => void,
 ): RoomWatch {
@@ -214,7 +225,7 @@ export function watchRoom(
   return {
     phaseChanged(before, after) {
       if (!live) return;
-      const m = phaseMoment(before, after);
+      const m = phaseMoment(before, after, puzzle);
       if (m !== null) emit(m, 0);
     },
     stop() {

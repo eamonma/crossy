@@ -1,12 +1,12 @@
 // Settings (/settings): the whole tree as one scrolling column (design/settings/UX.md, "Web: one
 // column"), with a plain section index that holds still beside it on wide screens and scrolls
 // away above it on phones: Profile, Plan for an account with something that is counted
-// (plan/PlanSection.tsx), Reactions, Solving, Appearance, Keyboard, Account, then
+// (plan/PlanSection.tsx), Reactions, Solving, Appearance, Sound, Keyboard, Account, then
 // Privacy · Terms. Each section is a heading plus rows in the page grammar (settings/layout.tsx).
 // Every string comes from the copy catalog (copy/settings.yaml, copy/keyboard.yaml) through
 // @crossy/copy/web.
 //
-// Solving, Appearance and Keyboard are per browser and render signed in or out; everything else
+// Solving, Appearance, Sound and Keyboard are per browser and render signed in or out; everything else
 // needs a session and is replaced by "You're signed out." when there is none. Profile and Account read
 // only what the session carries (name, avatar, guest flag, provider); entering the page reloads
 // GET /me so the name and reactions shown are the app-DB truth.
@@ -28,6 +28,7 @@ import { KeyboardSection } from "./settings/KeyboardSection";
 import { ProfileSection } from "./settings/ProfileSection";
 import { ReactionsSection } from "./settings/ReactionsSection";
 import { SolvingSection } from "./settings/SolvingSection";
+import { SoundSection } from "./settings/SoundSection";
 
 export function Settings({
   identity,
@@ -69,12 +70,14 @@ export function Settings({
         { id: "reactions", label: S.reactions.title },
         { id: "solving", label: S.solving.title },
         { id: "appearance", label: S.appearance.title },
+        { id: "sound", label: S.sound.title },
         { id: "keyboard", label: Copy.keyboard.section },
         { id: "account", label: S.account.title },
       ]
     : [
         { id: "solving", label: S.solving.title },
         { id: "appearance", label: S.appearance.title },
+        { id: "sound", label: S.sound.title },
         { id: "keyboard", label: Copy.keyboard.section },
       ];
 
@@ -153,6 +156,7 @@ export function Settings({
               )}
               <SolvingSection />
               <AppearanceSection />
+              <SoundSection />
               <KeyboardSection />
               {session !== null && (
                 <AccountSection

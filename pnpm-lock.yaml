@@ -258,6 +258,9 @@ importers:
       '@crossy/fill':
         specifier: workspace:*
         version: link:../../packages/fill
+      '@crossy/finish-sound':
+        specifier: workspace:*
+        version: link:../../packages/finish-sound
       '@crossy/icons':
         specifier: workspace:*
         version: link:../../packages/icons
@@ -614,6 +617,9 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.2
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.0
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
