@@ -467,6 +467,11 @@ the other, put outside the grid or cut off by a smaller one takes its color with
 that light. An older app knows no looks: it keeps one whole (INV-S15) and may change the grid under it, so a color
 whose square is gone is passed over where the look is drawn, and is forgotten at the next change to the grid.
 
+**The step.** Look stands between Clues and Review for a maker with the `studio` feature, and has the whole room and no
+layout (`apps/web/src/studio/look`). It draws with what a room draws with (`apps/web/src/art`), from the strip that
+`compile` makes, so the maker sees what a solver will: on the first board color on open squares is held as faint as a room
+holds it, and the preview is the room's own board and ending, given what publishing would give them.
+
 **A line to end on** is kept as it was written and looked for in the letters each time. One that the grid cannot spell
 stops publishing (`LOOK_LINE_NOT_IN_GRID`).
 
