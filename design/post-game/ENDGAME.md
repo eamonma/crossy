@@ -1247,12 +1247,26 @@ there can be, each already in its room. An app starts them at their times and do
   file that did not come: the finish is silent, and nothing is said of it. A tab that nobody was looking at is silent too.
 - **It tells nobody anything before the finish (INV-6).** The rule reads where a puzzle is black and nothing else.
   Every file is fetched, whatever the puzzle, at the first press in the room, and the piece is put together only
-  once the puzzle is finished.
+  once the puzzle is finished. On a phone the files are in the app, and are read when a room that is being solved opens.
 
 **On the website** (`apps/web/src/finishSound`) it is off until somebody turns it on in Settings, and that browser
 remembers. Turning the switch on plays the piece once, softly. With the switch off nothing is fetched. Leaving
 the room, hiding the tab or turning the switch off ends the piece in a quarter of a second. Where a browser lets a page say so,
 other music goes on playing under it.
+
+**On iPhone, iPad and Android** (`CrossyUI/FinishSound`, `crossy.ui.finishsound`) it is on until somebody turns it off in
+Settings, and that device remembers. Turning the switch on plays the piece once, softly. It is silent while the device is
+on silent or vibrate, and other music goes on under it, neither stopped nor turned down. It starts beside the success
+haptic, off the same gate (INV-3), or not at all: where sound cannot start within 50 ms that finish has none. A finish
+that came while the app was away is silent, and so is its drawing on the way back: a device that has been away plays only
+what the server says was finished after it returned. Leaving the room or the app, or turning the switch off, ends the piece
+in a quarter of a second. The phones play no endings yet; `FinishSound.endingSounds()` is where one will say that it was
+heard, as `EndingShow.sounds()` is on the website.
+
+The color on a phone is whole before the landing, and the piece is not stretched to meet it. On Android it is whole 0.45 s
+after the finish and holds until 2.05 s, so the landing at 1.66 s comes 1.21 s into it. On iPhone the color waits for the
+answer that says who solved each square, and is whole 0.45 s after that, for 1.6 s: the landing falls inside it where the
+answer takes up to 1.2 s, and before it where the answer takes longer.
 
 **On a party TV** it is the TV's finish, in place of the bell's tune that Gilt had for it, played by the TV's own player and
 switched with its other sounds, which are on until somebody turns them off (`party/sound`). The website's switch

@@ -35,6 +35,7 @@ Settings
 ├── Reactions          trailing: the five emoji
 ├── Solving            (no trailing value)
 ├── Live Activity      iOS, and Live Updates on Android; a switch in place, no page
+├── Sound of a finish  iOS and Android: a switch in place, no page; web: a section
 ├── App icon           iOS only; trailing: the current icon's name and picture
 ├── Appearance         web: a section; iOS and Android: the Colours row, trailing: the theme painting now
 ├── Account            trailing: provider ("Discord", "Apple", "Email", "Hisbaan") or "Guest"
@@ -45,7 +46,7 @@ Settings
 
 Groups on iOS and Android: Profile | Reactions, Solving | Account | Privacy, Terms, then the
 version footer; iOS adds Your plan as its own group after Profile, Live Activity (Live Updates on Android) as its own group after Reactions, Solving, and App icon
-as its own group after that. The root
+as its own group after that. The sound of a finish is its own group after Live Activity or Live Updates. The root
 carries no scope hints; each page states its own scope in a footer, because the root would
 otherwise describe four scopes at once.
 
@@ -66,6 +67,7 @@ renders as one column (below).
 | Outline cursors, words   | This device (touch only)   | UserDefaults / SharedPreferences `board.outlinedMarks`, default off |
 | Theme (web)              | This browser               | localStorage, now tri-state                                         |
 | Sound of a finish (web)  | This browser               | localStorage `crossy:finish-sound`, default off                     |
+| Sound of a finish (apps) | This device                | `finishSound.on` / `crossy.finish`, `sound`, default on             |
 | Live Activity (iOS)      | This device                | UserDefaults `liveActivity.enabled`, default on                     |
 | Live Updates (Android)   | This device                | `crossy.liveRoom.settings`, `wanted`, default on                    |
 
@@ -276,6 +278,13 @@ On Android the same switch is called Live Updates, Android's own name, and rules
 keeps a room somebody has left. The same three states, with one more way to be off: a phone whose person
 has not been asked about notifications yet. The switch then reads off, and turning it on brings Android's
 question.
+
+### Sound (iOS and Android)
+
+One switch, "Play a sound when a puzzle is finished", in a group of its own on the root, in place as the one above
+is (`design/post-game/ENDGAME.md` section 5.11). On until somebody turns it off, and this device's alone. The
+line under it follows its value, in the website's words; the footer says the scope and that nothing plays on
+silent. Turning it on plays the piece once, softly.
 
 ### Your plan (iOS)
 
