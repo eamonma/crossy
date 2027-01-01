@@ -3,6 +3,7 @@
 // stored (INV-S3); packages/studio does that and holds every rule. Treat a document as unchanging:
 // `apply` returns a new one that shares what did not change.
 import type { Fill } from "./fill";
+import type { Look } from "./look";
 
 /** An answer's letters: A to Z and 0 to 9, ASCII upper case, two or more. */
 export type Letters = string;
@@ -26,6 +27,8 @@ export interface StudioDocument {
   /** Published with the puzzle. */
   meta: Meta;
   autofill: AutofillSettings;
+  /** How it is dressed. Absent for a plain puzzle. */
+  look?: Look;
   /** The maker's private notes. Never published. */
   notes?: string;
 }

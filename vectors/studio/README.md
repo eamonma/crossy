@@ -27,7 +27,7 @@ Numbering has its own family, `vectors/v1/numbering`, which every board shares.
 | `left.json` | `leftTheGrid`: theme entries a change took out of the grid |
 | `publish.json` | `publishProblems` and `compile`: what stops a puzzle, and what a room is given (INV-S12) |
 
-[`desk/`](desk/README.md) has scenarios: a puzzle, what a maker presses, and what is so after.
+[`look/`](look/README.md) has how a puzzle is dressed. [`desk/`](desk/README.md) has scenarios: a puzzle, what a maker presses, and what is so after.
 
 ## A document, drawn
 

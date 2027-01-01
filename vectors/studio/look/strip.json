@@ -1,0 +1,432 @@
+[
+  {
+    "name": "Current: the river floods in its own time, and the last board stays a moment",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "water" }
+          },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "then": {
+      "things": [{ "id": "river" }],
+      "boards": [
+        {
+          "things": {
+            "river": { "shown": 1, "frame": { "x": 0, "y": 0, "w": 5, "h": 5 } }
+          }
+        },
+        {
+          "ms": 4600,
+          "hold": 800,
+          "things": { "river": { "state": 1, "when": [0, 1], "moves": [0, 1] } }
+        }
+      ]
+    }
+  },
+  {
+    "name": "Window Box: the bee sets out as the flowers open, and is there at once",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "wears": "window-box",
+        "things": [
+          { "id": "leaves", "drawn": "leaves", "look": true },
+          { "id": "flowers", "drawn": "flowers", "look": true },
+          { "id": "bee", "drawn": "bee", "look": true }
+        ],
+        "boards": [
+          { "id": "solving", "own": { "leaves/shown": 1, "flowers/shown": 1 } },
+          { "id": "solved", "own": { "flowers/state": 1, "bee/shown": 1 } }
+        ]
+      }
+    },
+    "then": {
+      "things": [{ "id": "leaves" }, { "id": "flowers" }, { "id": "bee" }],
+      "boards": [
+        { "things": { "leaves": { "shown": 1 }, "flowers": { "shown": 1 } } },
+        {
+          "ms": 4200,
+          "hold": 800,
+          "things": {
+            "flowers": {
+              "state": 1,
+              "moves": [0, 0.619],
+              "alt": "The flowers are open"
+            },
+            "bee": { "shown": 1, "state": 1, "when": [0, 0], "moves": [0, 1] }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a line lights once all else is over, where its letters are",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "wears": "window-box",
+        "things": [
+          { "id": "leaves", "drawn": "leaves", "look": true },
+          { "id": "flowers", "drawn": "flowers", "look": true },
+          { "id": "bee", "drawn": "bee", "look": true }
+        ],
+        "boards": [
+          { "id": "solving", "own": { "leaves/shown": 1, "flowers/shown": 1 } },
+          {
+            "id": "solved",
+            "own": {
+              "flowers/state": 1,
+              "bee/shown": 1,
+              "board/lit": { "line": "hot tea" }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {},
+        {
+          "ms": 5640,
+          "things": { "bee": { "moves": [0, 0.7447] } },
+          "lit": {
+            "cells": [4, 5, 10, 14, 21, 1],
+            "line": "hot tea",
+            "when": [0.7447, 1]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a line that stands in the grid lights where it stands",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "wears": "window-box",
+        "things": [
+          { "id": "leaves", "drawn": "leaves", "look": true },
+          { "id": "flowers", "drawn": "flowers", "look": true },
+          { "id": "bee", "drawn": "bee", "look": true }
+        ],
+        "boards": [
+          { "id": "solving", "own": { "leaves/shown": 1, "flowers/shown": 1 } },
+          {
+            "id": "solved",
+            "own": {
+              "flowers/state": 1,
+              "bee/shown": 1,
+              "board/lit": { "line": "TENET" }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {},
+        { "lit": { "cells": [10, 11, 12, 13, 14], "line": "TENET" } }
+      ]
+    }
+  },
+  {
+    "name": "a line that the grid cannot spell is not lit",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "wears": "window-box",
+        "things": [
+          { "id": "leaves", "drawn": "leaves", "look": true },
+          { "id": "flowers", "drawn": "flowers", "look": true },
+          { "id": "bee", "drawn": "bee", "look": true }
+        ],
+        "boards": [
+          { "id": "solving", "own": { "leaves/shown": 1, "flowers/shown": 1 } },
+          {
+            "id": "solved",
+            "own": {
+              "flowers/state": 1,
+              "bee/shown": 1,
+              "board/lit": { "line": "ZOO" }
+            }
+          }
+        ]
+      }
+    },
+    "then": { "boards": [{}, { "lit": null }] }
+  },
+  {
+    "name": "letters pressed by hand spell what is in them, in their order",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "wears": "window-box",
+        "things": [
+          { "id": "leaves", "drawn": "leaves", "look": true },
+          { "id": "flowers", "drawn": "flowers", "look": true },
+          { "id": "bee", "drawn": "bee", "look": true }
+        ],
+        "boards": [
+          { "id": "solving", "own": { "leaves/shown": 1, "flowers/shown": 1 } },
+          {
+            "id": "solved",
+            "own": {
+              "flowers/state": 1,
+              "bee/shown": 1,
+              "board/lit": { "squares": ["2/0", "0/1", "0/0"] }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [{}, { "lit": { "cells": [10, 1, 0], "line": "TAC" } }]
+    }
+  },
+  {
+    "name": "the dark and the letters first, then what is there, and lit letters last",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "board/dark": 1,
+              "board/hidden": true,
+              "board/lit": { "line": "TEN" }
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {},
+        {
+          "ms": 6400,
+          "dark": { "to": 1, "when": [0, 0.1406] },
+          "gone": { "way": "once", "when": [0, 0.0781] },
+          "things": { "river": { "when": [0.1406, 0.8594] } },
+          "lit": { "cells": [10, 11, 12], "when": [0.8594, 1] }
+        }
+      ]
+    }
+  },
+  {
+    "name": "squares colored on two boards are two things, and each comes from the left",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/0": "#ffc9a3",
+              "sq1/black/1/1": "#123456"
+            }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/open/0/2": "#ffc9a3",
+              "sq1/open/0/0": "#00ff00"
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "things": [
+        {
+          "id": "sq1",
+          "drawing": {
+            "marks": [{ "at": [[0, 0]] }, { "color": 1, "at": [[100, 100]] }]
+          }
+        },
+        {
+          "id": "sq1.1",
+          "drawing": {
+            "marks": [
+              {
+                "at": [
+                  [100, 0],
+                  [200, 0]
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "boards": [
+        {
+          "things": {
+            "sq1": { "shown": 1, "colors": { "day": ["#ffc9a3", "#123456"] } },
+            "sq1.1": null
+          }
+        },
+        {
+          "ms": 1200,
+          "things": {
+            "sq1": {
+              "shown": null,
+              "colors": { "day": ["#00ff00", "#123456"] },
+              "when": [0, 1]
+            },
+            "sq1.1": { "shown": 1, "way": "left", "when": [0, 1] }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a colored square that is black now, or past the grid, is passed over",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/1/1": "#ffc9a3",
+              "sq1/open/7/0": "#ffc9a3"
+            }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "then": { "things": [], "boards": [{}, { "ms": 0, "hold": 0 }] }
+  },
+  {
+    "name": "what the maker said of a time stands, and the rest is shared out in it",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "wears": "window-box",
+        "things": [
+          { "id": "leaves", "drawn": "leaves", "look": true },
+          { "id": "flowers", "drawn": "flowers", "look": true },
+          { "id": "bee", "drawn": "bee", "look": true }
+        ],
+        "boards": [
+          { "id": "solving", "own": { "leaves/shown": 1, "flowers/shown": 1 } },
+          {
+            "id": "solved",
+            "own": { "flowers/state": 1, "bee/shown": 1, "board/dark": 1 },
+            "ms": 3000,
+            "hold": 200,
+            "comes": { "flowers/when": [0.5, 1], "bee/way": "left" }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {},
+        {
+          "ms": 3000,
+          "hold": 200,
+          "dark": { "when": [0, 0.1765] },
+          "things": {
+            "flowers": { "moves": [0.5, 1] },
+            "bee": { "when": [0.1765, 0.1765], "moves": [0.1765, 1] }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "something that comes as it will be is there first and goes its way then",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "things": [{ "id": "r2", "drawn": "river" }],
+        "boards": [
+          { "id": "solving" },
+          {
+            "id": "solved",
+            "own": {
+              "r2/shown": 1,
+              "r2/state": 1,
+              "r2/colors": "red",
+              "r2/strength": 0.5
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        { "things": null },
+        {
+          "ms": 6400,
+          "things": {
+            "r2": {
+              "shown": 1,
+              "way": "top",
+              "state": 1,
+              "strength": 0.5,
+              "when": [0, 0.2813],
+              "moves": [0.2813, 1]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a drawing that is not known here is not drawn",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "things": [{ "id": "x", "drawn": "snow-fall" }],
+        "boards": [
+          { "id": "solving", "own": { "x/shown": 1 } },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "then": { "things": [], "boards": [{}, { "ms": 0 }] }
+  },
+  {
+    "name": "what goes, goes as it was",
+    "given": {
+      "grid": ["CATCH", "O#E#A", "TENET", "A#T#S", "SEEMS"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/shown": 0 } }
+        ]
+      }
+    },
+    "then": {
+      "boards": [
+        {},
+        {
+          "ms": 1000,
+          "things": { "river": { "shown": 0, "way": "once", "when": [0, 1] } }
+        }
+      ]
+    }
+  }
+]

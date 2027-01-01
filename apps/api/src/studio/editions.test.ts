@@ -2,15 +2,19 @@
 // database (testing.ts). Rooms, the library and uploads are driven through their own routes.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { EndingStrip } from "@crossy/protocol/boards";
+import { toFill } from "@crossy/protocol/studio";
 import type {
   Edition,
   EditionList,
+  Look,
   Published,
   PuzzleList,
   StudioDocument,
   StudioErrorBody,
   VersionList,
 } from "@crossy/protocol/studio";
+import { Looks, createDocument, derive } from "@crossy/studio";
 import { createNoopFeatureFlags } from "../analytics/feature-flags";
 import {
   BOOT_TIMEOUT_MS,
@@ -383,6 +387,153 @@ describe("what makes an edition", () => {
     expect(await row()).toEqual([2, true]);
     await withdraw(maker, id, 2);
     expect(await row()).toEqual([2, false]);
+  });
+});
+
+describe("a dressed puzzle", () => {
+  const look = (colors: string, last: Record<string, unknown> = {}): Look => {
+    const dressed = Looks.dress(undefined, "current");
+    return Looks.setOn(Looks.recolor(dressed, 0, colors), 1, last as never);
+  };
+  /** A black square, so that the river has a bed. */
+  const wearing = (own: Look | undefined, clue = "Feline"): StudioDocument => {
+    const document = createDocument({
+      rows: 2,
+      cols: 3,
+      preset: "mini",
+      title: "Dressed",
+      byline: "Ada",
+    });
+    [..."CATS"].forEach((letter, i) => {
+      document.grid.squares[i < 2 ? i : i + 1] = {
+        kind: "open",
+        fill: toFill(letter),
+      };
+    });
+    document.grid.squares[2] = { kind: "block" };
+    document.grid.squares[5] = { kind: "block" };
+    for (const { letters } of derive(document).entries)
+      document.answers[letters!] = {
+        clues: [
+          {
+            id: letters!,
+            parts: [{ t: letters === "CA" ? clue : "Clue" }],
+            source: "maker",
+            accepted: true,
+          },
+        ],
+      };
+    return own === undefined ? document : { ...document, look: own };
+  };
+  const open = async (maker: Maker, puzzleId: string) => {
+    const { gameId } = await json<{ gameId: string }>(
+      await startRoom(maker, puzzleId),
+    );
+    const read = async () => {
+      const text = await (
+        await h.request(maker, "GET", `/games/${gameId}`)
+      ).text();
+      return {
+        text,
+        puzzle: (
+          JSON.parse(text) as {
+            puzzle: { art?: { colors: { day: string[] } }[] };
+          }
+        ).puzzle,
+      };
+    };
+    const ending = () => h.request(maker, "GET", `/games/${gameId}/ending`);
+    const complete = () =>
+      h.admin.query(
+        `insert into game_state (game_id, status, completed_at) values ($1, 'completed', now())
+           on conflict (game_id) do update set status = 'completed', completed_at = now()`,
+        [gameId],
+      );
+    return { read, ending, complete };
+  };
+
+  it("INV-6: a room has the board it is solved on, and hears how it ends only once it is completed", async () => {
+    const maker = await h.maker();
+    const { edition } = await published(
+      maker,
+      wearing(look("red", { "board/lit": { line: "scat" } })),
+    );
+    const room = await open(maker, edition.puzzleId);
+    const { text, puzzle } = await room.read();
+    expect(puzzle.art?.[0]?.colors.day).toContain("#d93a4b");
+    expect(text).not.toMatch(/scat|flood|river|boards|ending/i);
+    expect((await room.ending()).status).toBe(404);
+    await room.complete();
+    const { strip } = await json<{ strip: EndingStrip }>(await room.ending());
+    expect(strip.boards[1]!.lit).toMatchObject({
+      line: "scat",
+      cells: [4, 0, 1, 3],
+    });
+  });
+
+  it("is the same puzzle in another look: new rooms get the look, and the room in play keeps its own", async () => {
+    const maker = await h.maker();
+    const { id, edition } = await published(maker, wearing(undefined));
+    const plain = await open(maker, edition.puzzleId);
+    expect(await correct(maker, id, 1, wearing(look("water")))).toEqual({
+      edition,
+      unchanged: true,
+    });
+    const water = await open(maker, edition.puzzleId);
+    expect((await correct(maker, id, 2, wearing(look("red")))).unchanged).toBe(
+      true,
+    );
+    const red = await open(maker, edition.puzzleId);
+    expect((await correct(maker, id, 3, wearing(undefined))).unchanged).toBe(
+      true,
+    );
+    const bare = await open(maker, edition.puzzleId);
+    const colors = await Promise.all(
+      [plain, water, red, bare].map(async ({ read }) =>
+        (await read()).puzzle.art?.[0]?.colors.day.includes("#d93a4b"),
+      ),
+    );
+    expect(colors).toEqual([undefined, false, true, undefined]);
+  });
+
+  it("calls a mended clue a change to the clues alone, whatever it wears", async () => {
+    const maker = await h.maker();
+    const { id } = await published(maker, wearing(look("water")));
+    const { edition } = await correct(
+      maker,
+      id,
+      1,
+      wearing(look("red"), "It purrs"),
+    );
+    expect(edition).toMatchObject({ number: 2, change: "clues" });
+  });
+
+  it("is refused by what is the matter, and nothing is written", async () => {
+    const maker = await h.maker();
+    const long = Looks.setTime(
+      Looks.copyBoard(look("water"), 1, "m"),
+      1,
+      14_000,
+    );
+    const { id } = await h.create(
+      maker,
+      wearing(
+        Looks.setOn(Looks.setTime(long, 2, 9_000), 2, {
+          "board/dark": 1,
+          "board/lit": { line: "dogs" },
+        }),
+      ),
+    );
+    const { errors } = await expectError(
+      await send(maker, id, 1),
+      422,
+      "NOT_PUBLISHABLE",
+    );
+    expect(errors).toEqual([
+      { code: "LOOK_LINE_NOT_IN_GRID" },
+      { code: "LOOK_TOO_LONG" },
+    ]);
+    expect(await library(maker)).toEqual([]);
   });
 });
 

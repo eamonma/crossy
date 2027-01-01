@@ -183,6 +183,7 @@ interface StudioDocument {
   answers: Record<Letters, AnswerRecord>;
   meta: Meta; // published with the puzzle
   autofill: AutofillSettings;
+  look?: Look; // how it is dressed (3.8); absent for a plain puzzle
   notes?: string; // the maker's private notes; never published
 }
 
@@ -446,6 +447,31 @@ What later kinds would need, none of it built:
 
 Layout, selection, zoom and open panels are never in the document (section 6).
 
+### 3.8 The look
+
+A maker can dress a puzzle: how its board looks while people solve it, what it becomes once they have, and the boards
+between (PROTOCOL.md section 12, "A strip of boards"). The document holds what the maker chose, and never shapes:
+
+- **Things** are what there is to see, the lowest first: one of Crossy's drawings by its name, or squares colored by
+  hand. A drawing is made from the grid each time it is drawn, so it follows a grid that changes.
+- **Boards**, two to six. People solve on the first and the puzzle ends on the last. A board says only what is different
+  on it, one key for each: `river/colors`, `paint/open/3/4`, `board/dark`. A change holds until a later board changes the
+  same key. So two devices that color two squares, or change two things about one drawing, merge.
+- **How one becomes the next** is worked out from what is different (`look/times.ts`), unless the maker said a time or a
+  way. It is written out whole at publishing, so a change of taste never changes a puzzle that is out.
+- **A ready-made look** is the same things, marked as having come with it. Each can be changed, and picking another look
+  takes them off and leaves what the maker put on.
+
+**Squares.** A colored square is known by its row and column and by whether it was open or black. A square that is made
+the other, put outside the grid or cut off by a smaller one takes its color with it, and its place among the letters
+that light. An older app knows no looks: it keeps one whole (INV-S15) and may change the grid under it, so a color
+whose square is gone is passed over where the look is drawn, and is forgotten at the next change to the grid.
+
+**A line to end on** is kept as it was written and looked for in the letters each time. One that the grid cannot spell
+stops publishing (`LOOK_LINE_NOT_IN_GRID`).
+
+A document without a look is as it was before there were any. A new field needs no schema version (4.5).
+
 ## 4. Change over time
 
 ### 4.1 Commands and changes
@@ -458,7 +484,10 @@ command and one undo step. Commands use the glossary's verbs:
 `setCircle`, `setShade`, `setGiven`, `resize`, `suggest`, `addClue`, `editClue`,
 `acceptClue`, `setFinalClue`, `removeClue`, `moveClue`, `setAnswer`, `removeAnswer`,
 `addThemeEntry`, `removeThemeEntry`, `exclude`, `allow`, `setAutofill`, `setRule`, `setMeta`,
-`setNotes`.
+`setLook`, `setNotes`.
+
+`setLook` takes the whole look. Every change a maker can make to one is a function of `look/edit.ts` that gives the whole
+look again, and the changes stored are still key by key.
 
 A command the document cannot take, or that changes nothing, gives the same document back.
 `vectors/studio/commands.json` pins each one. Six rules it settles:
@@ -501,6 +530,12 @@ ans/{LETTERS}/{field}        answer, final, themeEntry, ...
 ans/{LETTERS}/order          the clue ids, in order
 ans/{LETTERS}/clue/{id}/{field}
 meta/{field}  rules/{field}  autofill/{field}
+look/things  look/boards     ids, in order
+look/wears                   the ready-made look
+look/thing/{id}/{field}
+look/board/{id}/{ms|hold}
+look/board/{id}/own/{key}    one thing that is different on it
+look/board/{id}/comes/{key}  how or when that happens
 notes                        and any other part of the document, whole
 ```
 
@@ -573,7 +608,7 @@ neighbouring blocks, which joins their changes into one entry that neither side 
 therefore never puts one device's letters beside the other's in a word. Edits to clues and edits
 to the grid never clash with each other, since they live at different addresses.
 
-Three addresses hold lists, and unlike changes to those merge where the members do not depend on
+Four addresses hold lists, and unlike changes to those merge where the members do not depend on
 each other:
 
 - **Excluded words.** Each word on its own: excluded by either side, it is there; allowed again by
@@ -581,10 +616,13 @@ each other:
 - **Candidate clues.** Both sides' new candidates are kept, after the old ones. Neither side may
   win, so the side whose clue ids sort first goes first. If one side put the candidates in another
   order and the other changed the list too, they clash.
+- **Things of a look.** As candidate clues are. Boards are not such a list: each says what is different from the one
+  before, so a board added on each side is a clash.
 - **Autofill runs.** Each run on its own, and a run with no letters left goes. When both sides ran
   autofill, one number names two runs, so they clash.
 
-Two more things clash. One is when a side took out an answer or a clue that the other wrote about.
+Two more things clash. One is when a side took out an answer, a clue, or a thing or a board of the look that the other
+changed.
 The other is when an answer would show a different clue from the one a side just chose: an entry
 shows one clue, so keeping both would hide one device's without a word. The common case is the
 first clue for an answer, written on each device.
@@ -692,6 +730,8 @@ transaction the API:
    | `ANSWER_FORM_GUESSED`                                      | counts are on and a written answer is only a guess       |
    | `TITLE_MISSING`                                            | no title                                                 |
    | `NOT_PLAYABLE_BARS`, `NOT_PLAYABLE_GIVEN`, `OVERSIZE_GRID` | a room cannot play it yet                                |
+   | `LOOK_LINE_NOT_IN_GRID`                                    | the line it is to end with cannot be read in its letters |
+   | `LOOK_TOO_LONG`, `LOOK_TOO_MUCH`                           | the ending is over a limit every player holds it to      |
 
    Ingestion's `REBUS_TOO_LONG` and `UNSOLVABLE_CELL` cannot arise: check D3 keeps such letters
    out of a document. Its `DEGENERATE_GRID` can, for a grid of black squares only; step 4 catches
@@ -714,6 +754,8 @@ transaction the API:
      A space in the written answer is a comma, a hyphen a hyphen, and other marks count for nothing.
    - A shaded square is one of `shadedCircles`. Its colour stays in the Studio, and so do the
      editor, copyright, note to solvers and date: a room has no place for them yet.
+   - The look is made into a strip of boards, and `dressPuzzle` (`apps/api/src/pictures/dressing.ts`) cuts it in two:
+     what everybody is sent, and the ending, which waits with the answers (INV-6).
 4. Hands that to the puzzles module (`apps/api/src/puzzles/library.ts`), which runs its domain
    checks and digest and inserts a `puzzles` row, or finds the maker's row with the same content.
    Uploads go through the same function.
@@ -736,8 +778,9 @@ device looks for the room among the maker's own.
 last; another device works it out from the version kept with the edition.
 
 **The same puzzle** is what the digest says it is: grid, letters, marks and clue text. It leaves out the
-title, the byline and the styling of clues. A change to those alone is not an edition. Publishing it
-brings the `puzzles` row up to date, so new rooms get the styling and every room the title.
+title, the byline, the styling of clues and the look. A change to those alone is not an edition. Publishing
+it brings the `puzzles` row up to date, so new rooms get the styling and the look, and every room the title.
+A room that is playing keeps the look it started with.
 
 ### 5.2 Corrections, withdrawing
 
@@ -936,7 +979,7 @@ suggested, locked and given need a fill (D3); a run names an existing autofill r
 has an open square on both sides (D5); an answer key is valid letters and its written form spells
 it (D6); clue ids are unique, a final clue exists and is accepted, a maker's clue is accepted
 (D7); clue parts follow run laws 3 to 5 of PROTOCOL.md section 12 (D8), while the space laws wait
-for publishing, so a space just typed is kept; lists are sorted and unique, no record is empty (D9); sizes are within limits (D10).
+for publishing, so a space just typed is kept; lists are sorted and unique, no record is empty (D9); sizes are within limits (D10). A look has two to six boards, ids for its things, and values its keys can have (D11).
 
 ## 9. Tables and operations
 

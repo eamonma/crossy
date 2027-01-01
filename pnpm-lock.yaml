@@ -761,6 +761,9 @@ importers:
 
   packages/studio:
     dependencies:
+      '@crossy/boards':
+        specifier: workspace:*
+        version: link:../boards
       '@crossy/engine':
         specifier: workspace:*
         version: link:../engine

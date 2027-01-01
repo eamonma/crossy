@@ -9,7 +9,7 @@ import {
   timed,
 } from "../index";
 import { farthest } from "./geometry";
-import { current, windowBox } from "./index";
+import { LOOKS, current, windowBox } from "./index";
 import type { Grid } from "./index";
 import { FIFTEEN, FIVE, PLAIN } from "../grids.test-util";
 
@@ -47,6 +47,20 @@ describe.each(Object.entries({ current, windowBox }))("%s", (_, look) => {
   );
   it("is the same each time", () => {
     expect(JSON.stringify(look(FIFTEEN))).toBe(JSON.stringify(look(FIFTEEN)));
+  });
+});
+
+describe.each(Object.entries(LOOKS))("the colors of %s", (_, look) => {
+  it("are as many in each, by day and by night", () => {
+    const usual = Object.values(look.draw(FIFTEEN).boards[0]!.things!)[0]!
+      .colors!;
+    expect(Object.values(look.colors)[0]).toEqual(usual);
+    for (const { day, night } of Object.values(look.colors)) {
+      expect(day).toHaveLength(usual.day.length);
+      expect(night).toHaveLength(usual.day.length);
+      for (const color of [...day, ...night])
+        expect(color).toMatch(/^#[0-9a-f]{6}$/);
+    }
   });
 });
 
