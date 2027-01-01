@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@crossy/boards": "workspace:*",
     "@crossy/engine": "workspace:*",
     "@crossy/protocol": "workspace:*"
   },
