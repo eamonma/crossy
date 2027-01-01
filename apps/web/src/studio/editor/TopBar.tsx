@@ -45,7 +45,13 @@ import type {
 } from "../contracts";
 import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
-import { MORE_LAYOUTS, PRESETS, STEPS, keyOfStep } from "../layout/presets";
+import {
+  LOOK_KEY,
+  MORE_LAYOUTS,
+  PRESETS,
+  STEPS,
+  keyOfStep,
+} from "../layout/presets";
 import { findingsOf, stepsLeft } from "@crossy/studio-desk";
 import type { StepsLeft } from "@crossy/studio-desk";
 import { PublishButton } from "../publishing/PublishButton";
@@ -78,6 +84,14 @@ export interface TopBarProps {
   onPublish: () => void;
   /** Review is open and publishes from its own foot, so the filled button is there. */
   publishInReview: boolean;
+  /** The Look step, for whoever has one. `left`: what of the look stops publishing, or null for a plain puzzle. */
+  look?:
+    | {
+        readonly open: boolean;
+        readonly left: number | null;
+        readonly onOpen: () => void;
+      }
+    | undefined;
 }
 
 /** What each step has left, as the puzzle stands, and whether an error stops it being published. */
@@ -255,13 +269,44 @@ function StepRow({
   layout,
   onLayouts,
   left,
+  look,
 }: TopBarProps & { left: StepsLeft }) {
   const copy = Copy.studio.layout;
   const row = useRef<HTMLDivElement>(null);
   const mac = useMemo(() => isMacPlatform(navigator.userAgent), []);
-  const other = [...MORE_LAYOUTS, ...layout.saved].find(
-    ({ id }) => id === layout.current,
-  );
+  const other =
+    look?.open === true
+      ? undefined
+      : [...MORE_LAYOUTS, ...layout.saved].find(
+          ({ id }) => id === layout.current,
+        );
+  /** Look stands before Review, which is where the work ends. */
+  const steps = STEPS.flatMap((step) => {
+    const { id, name } = step;
+    const own = {
+      id: id as string,
+      name,
+      key: keyOfStep(step),
+      count: left[id],
+      current: look?.open !== true && id === layout.current,
+      changed: layout.changed,
+      select: () => layouts.select(id),
+    };
+    return id !== "review" || look === undefined
+      ? [own]
+      : [
+          {
+            id: "look",
+            name: Copy.studioLook.step,
+            key: LOOK_KEY,
+            count: look.left,
+            current: look.open,
+            changed: false,
+            select: look.onOpen,
+          },
+          own,
+        ];
+  });
   const said = (name: string, count: number | null): string =>
     count === null
       ? name
@@ -280,59 +325,62 @@ function StepRow({
           if (by === undefined) return;
           e.preventDefault();
           // With none of them chosen, the keys start from either end.
-          const i = STEPS.findIndex((one) => one.id === layout.current);
+          const i = steps.findIndex((one) => one.current);
           const from = i < 0 && by < 0 ? 0 : i;
-          const next = STEPS[(from + by + STEPS.length) % STEPS.length]!;
-          layouts.select(next.id);
+          const next = steps[(from + by + steps.length) % steps.length]!;
+          next.select();
           row.current
             ?.querySelector<HTMLElement>(`[data-layout="${next.id}"]`)
             ?.focus();
         }}
       >
-        {STEPS.map((step, index) => {
-          const { id, name } = step;
-          const key = keyHint(keyOfStep(step), mac);
-          const current = id === layout.current;
-          const count = left[id];
-          return (
-            <Tooltip key={id}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  role="radio"
-                  data-layout={id}
-                  className="st-segment st-step"
-                  aria-checked={current}
-                  aria-label={
-                    current && layout.changed
-                      ? copy.current({ name: said(name, count) })
-                      : said(name, count)
-                  }
-                  tabIndex={
-                    current || (other !== undefined && index === 0) ? 0 : -1
-                  }
-                  onClick={() => layouts.select(id)}
+        {steps.map(
+          ({ id, name, count, current, changed, select, ...step }, index) => {
+            const key = keyHint(step.key, mac);
+            return (
+              <Tooltip key={id}>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    role="radio"
+                    data-layout={id}
+                    className="st-segment st-step"
+                    aria-checked={current}
+                    aria-label={
+                      current && changed
+                        ? copy.current({ name: said(name, count) })
+                        : said(name, count)
+                    }
+                    tabIndex={
+                      current || (other !== undefined && index === 0) ? 0 : -1
+                    }
+                    onClick={select}
+                  >
+                    {name}
+                    {count !== null &&
+                      (count === 0 ? (
+                        <CheckIcon className="st-step-done" aria-hidden />
+                      ) : (
+                        <span className="st-step-left" aria-hidden>
+                          <Figures>{count.toLocaleString("en-US")}</Figures>
+                        </span>
+                      ))}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="bottom"
+                  sideOffset={6}
+                  hidden={!canHover()}
                 >
-                  {name}
-                  {count !== null &&
-                    (count === 0 ? (
-                      <CheckIcon className="st-step-done" aria-hidden />
-                    ) : (
-                      <span className="st-step-left" aria-hidden>
-                        <Figures>{count.toLocaleString("en-US")}</Figures>
-                      </span>
-                    ))}
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>
-                <span className="st-tip">
-                  {said(name, count)}
-                  {key !== null && <kbd>{key}</kbd>}
-                </span>
-              </TooltipContent>
-            </Tooltip>
-          );
-        })}
+                  <span className="st-tip">
+                    {said(name, count)}
+                    {key !== null && <kbd>{key}</kbd>}
+                  </span>
+                </TooltipContent>
+              </Tooltip>
+            );
+          },
+        )}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -347,7 +395,7 @@ function StepRow({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-56">
           <DropdownMenuRadioGroup
-            value={layout.current}
+            value={look?.open === true ? "" : layout.current}
             onValueChange={(id) => layouts.select(id)}
           >
             {MORE_LAYOUTS.map(({ id, name }) => (
@@ -380,7 +428,7 @@ function StepRow({
           <DropdownMenuItem onSelect={onLayouts}>{copy.all}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {layout.changed && (
+      {layout.changed && look?.open !== true && (
         <IconButton label={copy.reset} onClick={() => layouts.reset()}>
           <UpdateIcon />
         </IconButton>

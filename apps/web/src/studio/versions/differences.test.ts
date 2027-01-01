@@ -1,4 +1,4 @@
-import { apply } from "@crossy/studio";
+import { Looks, apply } from "@crossy/studio";
 import { describe, expect, it } from "vitest";
 import { drawn } from "../contracts/fakes";
 import type { Command, StudioDocument } from "../contracts";
@@ -18,6 +18,7 @@ const none = {
   title: null,
   byline: null,
   size: false,
+  look: false,
 };
 
 describe("what differs between a version and the puzzle", () => {
@@ -29,6 +30,15 @@ describe("what differs between a version and the puzzle", () => {
       { type: "setAnswer", letters: "CAT", fields: { note: "x" } },
     );
     expect(differences(BASE, now)).toEqual(none);
+  });
+
+  it("how the puzzle is dressed, and not what its maker calls a thing", () => {
+    const look = Looks.dress(undefined, "current");
+    const then = run(BASE, { type: "setLook", look });
+    expect(differences(BASE, then)).toEqual({ ...none, look: true });
+    const named = Looks.nameThing(look, "river", "The Thames");
+    const now = run(then, { type: "setLook", look: named });
+    expect(differences(then, now)).toEqual(none);
   });
 
   it("a black square that was a suggestion and is not now", () => {

@@ -12,6 +12,8 @@ import {
   adviceFor,
   errorLine,
   isWrong,
+  isOfLook,
+  nameOfProblem,
   nameOfWarning,
   namer,
   placesOf,
@@ -78,7 +80,7 @@ export function Problems({ Foot, ...props }: PanelProps) {
   ) => (
     <Rows
       items={some}
-      nameOf={({ code }) => code}
+      nameOf={nameOfProblem}
       draw={(problem) => (
         <Finding
           {...props}
@@ -343,6 +345,12 @@ function Finding({
         ?.focus();
     if (finding.code === "THEME_ENTRY_NOT_IN_GRID")
       return goToPanel({ layout, form }, "themeEntries");
+    if (isOfLook(finding))
+      return layout.openLook?.(
+        finding.data?.board === undefined
+          ? undefined
+          : String(finding.data.board),
+      );
     const next = at === null || at + 1 >= places.length ? 0 : at + 1;
     const place = places[next];
     if (place === undefined) return;
@@ -363,7 +371,8 @@ function Finding({
   const goes =
     places.length > 0 ||
     finding.code === "TITLE_MISSING" ||
-    finding.code === "THEME_ENTRY_NOT_IN_GRID";
+    finding.code === "THEME_ENTRY_NOT_IN_GRID" ||
+    (isOfLook(finding) && layout.openLook !== undefined);
   const body = (
     <>
       <Mark kind={kind} />

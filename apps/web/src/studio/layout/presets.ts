@@ -42,6 +42,10 @@ const preset = <Id extends PresetId>(id: Id, ...cols: LayoutColumn[]) => ({
   layout: { v: LAYOUT_VERSION, from: id, cols } satisfies Layout,
 });
 
+/** Look stands between Clues and Review, and has the whole room and no layout: so it is none of these, and its key comes
+ * after theirs, which people know. */
+export const LOOK_KEY: KeyBinding = { key: "5", alt: true, code: "Digit5" };
+
 /** The steps, in the order people work. */
 export const STEPS: readonly Step[] = [
   {
