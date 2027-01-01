@@ -75,7 +75,7 @@ export const watchBoard = (page: Page, within: string): Promise<void> =>
           stalk === undefined
             ? null
             : over(all.map((board) => inkAt(board, stalk, V))),
-        ending: root.querySelector('.ending[data-strip="playing"]') !== null,
+        ending: root.querySelector('.ending[data-layer="playing"]') !== null,
       });
       requestAnimationFrame(look);
     };

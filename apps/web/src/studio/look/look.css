@@ -960,12 +960,6 @@ button.sl-thing {
   width: 100%;
   height: auto;
 }
-/* With less motion the last board takes 600 ms to cover the one under it, which stays until then. */
-.sl-preview-board
-  > div:has(> .ending[data-strip="playing"][data-held])
-  > :not(.ending) {
-  transition: visibility 0s 600ms;
-}
 .sl-preview > footer {
   display: grid;
   gap: var(--spacing-3);

@@ -17,7 +17,7 @@ import { BoardArtProvider } from "../../art/BoardArt";
 import { EndingProvider, useEndingShow } from "../../art/ending/EndingProvider";
 import type { EndingShow } from "../../art/ending/show";
 import { pastOf } from "../../art/ending/stripPlay";
-import { StripLayer } from "../../art/ending/StripLayer";
+import { EndingLayer } from "../../art/ending/EndingLayer";
 import { usePlainGrid } from "../../art/plainGrid";
 import type { Puzzle } from "../../domain/types";
 import { CrosswordGrid } from "../../ui/CrosswordGrid";
@@ -59,7 +59,7 @@ function Ending({
     onShow(show);
     return off;
   }, [show]);
-  return <StripLayer puzzle={board.puzzle} letters={board.letters} />;
+  return <EndingLayer puzzle={board.puzzle} letters={board.letters} />;
 }
 
 export function Preview({

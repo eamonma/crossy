@@ -25,7 +25,7 @@ const button = (page: Page, name: string) =>
 const preview = (page: Page, name: string) =>
   page.getByRole("dialog").getByRole("button", { name, exact: true });
 const ending = (page: Page, stage: string) =>
-  page.locator(`.sl-preview .ending[data-strip="${stage}"]`);
+  page.locator(`.sl-preview .ending[data-layer="${stage}"]`);
 
 /** A small puzzle in Window Box, whose flowers stand over the grid, in the preview. */
 async function inPreview(size: {
