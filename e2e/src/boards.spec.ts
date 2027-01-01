@@ -266,13 +266,13 @@ const SHIP: Strip = {
     },
   ],
 };
-for (const [name, strip] of [
-  ["a dark ship that crosses them", SHIP],
-  ["the flood", LOOKS.current(GRID)],
-  ["an evening sky", LOOKS.lanterns(GRID)],
+for (const [over, file, strip] of [
+  ["a dark ship that crosses them", "ship", SHIP],
+  ["the flood", "flood", LOOKS.current(GRID)],
+  ["an evening sky", "sky", LOOKS.lanterns(GRID)],
 ] as const)
   for (const dark of [false, true])
-    test(`every letter has 4.5 to 1 at every moment, over ${name}: by ${dark ? "night" : "day"}`, async () => {
+    test(`every letter has 4.5 to 1 at every moment, over ${over}: by ${dark ? "night" : "day"}`, async () => {
       const game = await room(strip);
       const ada = await sit(game, game.hostToken, { dark });
       await almost(ada.page);
@@ -345,10 +345,7 @@ for (const [name, strip] of [
       await lastLetter(ada.page);
       await expect(playing(ada.page)).toBeVisible();
       await pauseFor(lasts(strip) * 0.5, "the middle, for a still");
-      await still(
-        ada.page,
-        `contrast-${name.split(" ").at(name.includes("ship") ? 2 : -1)}-${dark ? "night" : "day"}`,
-      );
+      await still(ada.page, `contrast-${file}-${dark ? "night" : "day"}`);
       await expect(playing(ada.page)).toHaveCount(0, {
         timeout: lasts(strip) + 2000,
       });
