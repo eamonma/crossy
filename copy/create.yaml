@@ -176,6 +176,11 @@ messages:
     text: Open a file
     platforms: [ios, android]
     note: Button at the top of Puzzles in the apps. It opens the phone's own file chooser, where one puzzle file or several can be chosen.
+  create.add.fileKind:
+    text: Crossword
+    platforms: [ios]
+    manifest: true
+    note: What the phone calls a .puz or .ipuz file, where the Files app says what kind of file something is. iOS reads it from the app's Info.plist.
   create.add.file.choose:
     text: Choose puzzle files
     platforms: [web]

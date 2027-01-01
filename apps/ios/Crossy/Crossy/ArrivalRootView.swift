@@ -47,9 +47,9 @@ struct ArrivalRootView: View {
     /// Which home this window has, by its width.
     @State private var homeWindow = HomeWindow.narrow.resized(to: ArrivalRootView.windowWidthAtLaunch, isCovered: false)
     @State private var windowWidth = ArrivalRootView.windowWidthAtLaunch
-    /// The puzzle a crossy://play deep link preselects in the library (CrossyApp set it via
-    /// PendingPlay): handed to PuzzlesScreen, which scrolls to and briefly rings that card.
-    @State private var puzzlesPlayIntent: PlayIntent?
+    /// The puzzle a crossy://play deep link named (CrossyApp set it via PendingPlay), or the one a file had.
+    /// PuzzlesScreen scrolls to its card and briefly rings it.
+    @State private var puzzleToShow: PuzzleToShow?
     /// Settings was opened to read the plan.
     @State private var wantsPlan = false
     /// The legal page a footer button staged (Welcome and Settings each present
@@ -206,6 +206,7 @@ struct ArrivalRootView: View {
                         }
                     }
                 )
+                .overlay(alignment: .top) { FilesAtWelcome(files: model.files) }
                 .sheet(item: $welcomeLegal) { item in
                     SafariSheet(url: item.url)
                         .ignoresSafeArea()
@@ -298,6 +299,7 @@ struct ArrivalRootView: View {
         .onChange(of: place.puzzles.pages) { _, pages in model.studio.stand(on: pages.compactMap(\.studioPage)) }
         .background { StudioFiller(model.studio) }
         .modifier(AsksWatch(model: model, notifications: notifications, onPressed: honorPendingAsk))
+        .modifier(FilesWatch(model: model, onAdding: toAddedFiles, onSettled: filesSettled))
         .onChange(of: model.isSignedIn) { _, signedIn in
             if signedIn {
                 // The one transition into signed in: an interactive sign-in
@@ -332,6 +334,7 @@ struct ArrivalRootView: View {
                 roomSeeds.removeAll()
                 askedAbout = nil
                 roomEndings.removeAll()
+                puzzleToShow = nil
                 // Onboarding is per sign-in: drop the sheet and re-arm the one-shot so the
                 // next sign-in (possibly a different, nameless account) checks /me afresh.
                 showNameOnboarding = false
@@ -466,8 +469,25 @@ struct ArrivalRootView: View {
     private func honorPendingPlay() {
         guard model.isSignedIn, let puzzleId = pendingPlay.puzzleId else { return }
         pendingPlay.puzzleId = nil
-        puzzlesPlayIntent = PlayIntent(puzzleId: puzzleId)
+        puzzleToShow = PuzzleToShow(puzzleId: puzzleId)
         place.take(.puzzles)
+    }
+
+    /// Files opened in another app are being added. Somebody who is not taken to Puzzles is told where they are.
+    private func toAddedFiles() {
+        place.take(.file)
+        if !place.isAtPuzzles { model.crews.places.say(Copy.create.add.adding) }
+    }
+
+    /// Every file that was opened has been answered: Puzzles shows the first that was added, and whoever is
+    /// somewhere else is told and stays there.
+    private func filesSettled(_ news: FileNews) {
+        if let first = news.puzzleIds.first { puzzleToShow = PuzzleToShow(puzzleId: first) }
+        if place.isAtPuzzles {
+            AccessibilityNotification.Announcement(news.sentence).post()
+        } else {
+            model.crews.places.say(news.sentence, isFailure: news.isFailure)
+        }
     }
 
     /// Complete a magic link a Universal Link delivered (roadmap I3b): hand its
@@ -638,7 +658,8 @@ struct ArrivalRootView: View {
             onOpenRoom: { gameId in
                 place.take(.started(gameId, puzzle: nil))
             },
-            playIntent: puzzlesPlayIntent,
+            // Kept until somebody is there to see it.
+            toShow: place.isAtPuzzles ? puzzleToShow : nil,
             crews: CrewsOnPuzzles(
                 model: model.crews, next: place.next,
                 zoom: RoomZoomSource(namespace: puzzleZoom),
@@ -652,6 +673,7 @@ struct ArrivalRootView: View {
             slop: SlopOnPuzzles(
                 slop: model.slop, onAsk: { place.take(.askSlop) }, onRoom: { place.take(.wait($0)) },
                 onGame: { place.take(.roomOnPuzzles($0)) }),
+            files: model.files,
             onStudio: toStudio)
     }
 
@@ -833,11 +855,14 @@ struct ArrivalRootView: View {
                 })
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
+                .pageHeading(model.crews.places)
         case .slopWait(let roomId):
             SlopWaitView(
                 slop: model.slop, roomId: roomId, onLeave: leave,
                 onRoom: { gameId in place.take(.made(gameId, in: roomId)) },
                 room: { gameId, landing in slopRoom(gameId, landing: landing, leave: leave) })
+                // The room it becomes has a clue bar for that.
+                .pageHeading(model.crews.places, isSaying: place.openGame == nil)
         }
     }
 
@@ -1200,6 +1225,31 @@ private struct AsksWatch: ViewModifier {
                 model.asks.account(isSignedIn: signedIn)
             }
             .onChange(of: notifications.pendingAsk) { onPressed() }
+    }
+}
+
+/// Who the puzzle files are added for, and the files other apps open in Crossy.
+private struct FilesWatch: ViewModifier {
+    let model: ArrivalModel
+    /// Files from another app are on their way into this person's puzzles.
+    let onAdding: () -> Void
+    let onSettled: (FileNews) -> Void
+    @Environment(PendingFiles.self) private var pending
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: model.isSignedIn, initial: true) { _, signedIn in
+                model.files.onSettled = onSettled
+                let waited = !model.files.waiting.isEmpty
+                model.files.account(isSignedIn: signedIn, userId: model.session.userId)
+                if signedIn, waited { onAdding() }
+            }
+            .onChange(of: pending.urls, initial: true) { _, urls in
+                guard !urls.isEmpty else { return }
+                pending.urls = []
+                model.files.open(urls)
+                if model.isSignedIn { onAdding() }
+            }
     }
 }
 

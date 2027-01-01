@@ -38,6 +38,9 @@ struct CrossyApp: App {
     /// The one waiting room's link the app was opened with, on the same terms as a crew's.
     @State private var pendingSlop = PendingSlop()
 
+    /// The puzzle files another app opened in Crossy, waiting for the arrival flow to add them.
+    @State private var pendingFiles = PendingFiles()
+
     /// The one magic link a Universal Link delivered (roadmap I3b), waiting for the
     /// arrival flow to complete it against the session. Its own channel, distinct from
     /// the invite, because it drives sign-in rather than a room join (the environment
@@ -82,6 +85,7 @@ struct CrossyApp: App {
                 .environment(pendingRoom)
                 .environment(pendingCrew)
                 .environment(pendingSlop)
+                .environment(pendingFiles)
                 .environment(pendingMagicLink)
                 .environment(\.analytics, analytics)
                 // Every URL the app is handed goes through one router, from either handler.
@@ -94,7 +98,8 @@ struct CrossyApp: App {
                 // /auth/confirm, or crossy://auth/confirm from the web confirm page's "Open in
                 // the Crossy app"), the Safari extension's crossy://play hand-off, an invite in
                 // any shape InviteScan reads (the Camera banner, the web invite gate's
-                // crossy://game button), a tapped Live Activity's crossy://room, or nothing. crossy://auth/callback is ignored:
+                // crossy://game button), a tapped Live Activity's crossy://room, a puzzle file from another app, or nothing.
+                // crossy://auth/callback is ignored:
                 // ASWebAuthenticationSession owns it.
                 .onOpenURL { url in route(url) }
                 // Kept for any path that still hands over a browsing activity. Same router,
@@ -145,6 +150,8 @@ struct CrossyApp: App {
             pendingCrew.token = token
         case .slop(let token):
             pendingSlop.token = token
+        case .file(let url):
+            pendingFiles.urls.append(url)
         case .web(let url):
             // Opened from the app that claims it, a link goes to the browser and does not come back here.
             UIApplication.shared.open(url)
@@ -219,6 +226,14 @@ final class PendingCrew {
 @Observable
 final class PendingSlop {
     var token: SlopToken?
+}
+
+/// The puzzle files another app opened in Crossy, each a URL of its own however many were chosen there. Taken
+/// by the arrival flow at once, signed in or out.
+@MainActor
+@Observable
+final class PendingFiles {
+    var urls: [URL] = []
 }
 
 /// The pending magic link a Universal Link or crossy://auth/confirm delivered (roadmap

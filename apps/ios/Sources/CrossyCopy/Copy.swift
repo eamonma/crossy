@@ -761,6 +761,10 @@ public enum Copy {
             /// Open a file
             /// Note: Button at the top of Puzzles in the apps. It opens the phone's own file chooser, where one puzzle file or several can be chosen.
             public static var openFile: String { CopyTable.string("create.add.openFile", "Create") }
+
+            /// Crossword
+            /// Note: What the phone calls a .puz or .ipuz file, where the Files app says what kind of file something is. iOS reads it from the app's Info.plist.
+            public static var fileKind: String { CopyTable.string("create.add.fileKind", "Create") }
         }
 
         public enum error {

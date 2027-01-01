@@ -27,6 +27,9 @@
 /* Button at the top of Puzzles in the apps. It opens the phone's own file chooser, where one puzzle file or several can be chosen. */
 "create.add.openFile" = "Open a file";
 
+/* What the phone calls a .puz or .ipuz file, where the Files app says what kind of file something is. iOS reads it from the app's Info.plist. */
+"create.add.fileKind" = "Crossword";
+
 /* Shown when a guest tried to start a game. Guests can watch a game but not start one. */
 "create.error.fullAccountRequired" = "Sign in to start a game.";
 
