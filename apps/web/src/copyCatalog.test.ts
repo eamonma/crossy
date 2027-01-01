@@ -34,11 +34,9 @@ describe("the copy catalog on web", () => {
   });
 
   it("reads the web override, not the base text", () => {
-    expect(Copy.settings.solving.footer).toBe(
-      "These settings apply to this browser only.",
-    );
+    expect(Copy.settings.solving.footer).toBe("Saved in this browser only.");
     expect(Copy.settings.reactions.editInstruction).toBe(
-      "Click one to replace it.",
+      "Click an emoji to replace it.",
     );
   });
 

@@ -25,22 +25,22 @@
 "analysis.section.momentum" = "Momentum";
 
 /* Line under the ribbon when the solve had no pause worth marking. The ribbon is taller where the room solved squares faster. */
-"analysis.momentum.caption" = "Height tracks solving speed over the course of the solve.";
+"analysis.momentum.caption" = "The taller the line, the faster the solving.";
 
 /* Line under the ribbon when it marks the room's longest pause. The ribbon is taller where the room solved faster; a shaded band covers the pause and a small marker stands where solving resumed. */
-"analysis.momentum.captionPause" = "Height tracks solving speed. The shaded span is the room's longest pause; the marker is where solving picked back up.";
+"analysis.momentum.captionPause" = "A taller line means faster solving. The shaded part is the longest pause, and the marker is where solving picked up again.";
 
 /* Tiny label drawn on the ribbon beside the marker where solving resumed after the longest pause. Lowercase on purpose. About 60 points of room; keep it as short as your language allows. */
 "analysis.momentum.pickedUp" = "picked up";
 
 /* Spoken label of the ribbon when it marks the room's longest pause. Describes a picture. */
-"analysis.momentum.speech.pause" = "Solving tempo over time, longest pause shaded, and where solving picked back up marked";
+"analysis.momentum.speech.pause" = "Solving speed over time, with the longest pause shaded and a mark where solving picked up again";
 
 /* Spoken label of the ribbon when the solve had no pause worth marking. Describes a picture. */
-"analysis.momentum.speech.plain" = "Solving tempo over time";
+"analysis.momentum.speech.plain" = "Solving speed over time";
 
 /* Spoken label of the ribbon when the solve was too short to draw a shape. Describes a picture. */
-"analysis.momentum.speech.flat" = "Solving tempo, a quiet flat line for a short solve";
+"analysis.momentum.speech.flat" = "Solving speed, a flat line for a short solve";
 
 /* Heading over each solver's title, the one superlative each earned (copy/titles.yaml). Shown in capitals by styling. */
 "analysis.section.titles" = "Titles";

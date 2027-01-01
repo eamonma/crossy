@@ -69,15 +69,15 @@ export const analysis = {
   },
   momentum: {
     /**
-     * Height tracks solving speed over the course of the solve.
+     * The taller the line, the faster the solving.
      * Note: Line under the ribbon when the solve had no pause worth marking. The ribbon is taller where the room solved squares faster.
      */
-    caption: "Height tracks solving speed over the course of the solve.",
+    caption: "The taller the line, the faster the solving.",
     /**
-     * Height tracks solving speed. The shaded span is the room's longest pause; the marker is where solving picked back up.
+     * A taller line means faster solving. The shaded part is the longest pause, and the marker is where solving picked up again.
      * Note: Line under the ribbon when it marks the room's longest pause. The ribbon is taller where the room solved faster; a shaded band covers the pause and a small marker stands where solving resumed.
      */
-    captionPause: "Height tracks solving speed. The shaded span is the room’s longest pause; the marker is where solving picked back up.",
+    captionPause: "A taller line means faster solving. The shaded part is the longest pause, and the marker is where solving picked up again.",
     /**
      * picked up
      * Note: Tiny label drawn on the ribbon beside the marker where solving resumed after the longest pause. Lowercase on purpose. About 60 points of room; keep it as short as your language allows.
@@ -85,20 +85,20 @@ export const analysis = {
     pickedUp: "picked up",
     speech: {
       /**
-       * Solving tempo over time, longest pause shaded, and where solving picked back up marked
+       * Solving speed over time, with the longest pause shaded and a mark where solving picked up again
        * Note: Spoken label of the ribbon when it marks the room's longest pause. Describes a picture.
        */
-      pause: "Solving tempo over time, longest pause shaded, and where solving picked back up marked",
+      pause: "Solving speed over time, with the longest pause shaded and a mark where solving picked up again",
       /**
-       * Solving tempo over time
+       * Solving speed over time
        * Note: Spoken label of the ribbon when the solve had no pause worth marking. Describes a picture.
        */
-      plain: "Solving tempo over time",
+      plain: "Solving speed over time",
       /**
-       * Solving tempo, a quiet flat line for a short solve
+       * Solving speed, a flat line for a short solve
        * Note: Spoken label of the ribbon when the solve was too short to draw a shape. Describes a picture.
        */
-      flat: "Solving tempo, a quiet flat line for a short solve",
+      flat: "Solving speed, a flat line for a short solve",
     },
   },
   replay: {
@@ -493,10 +493,10 @@ export const asking = {
   },
   crews: {
     /**
-     * Whomever you ask can join the room.
+     * Anyone you ask can join the room.
      * Note: One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link.
      */
-    note: "Whomever you ask can join the room.",
+    note: "Anyone you ask can join the room.",
   },
   /**
    * Asked {name} about {label}
@@ -686,10 +686,10 @@ export const check = {
      */
     title: "Check the puzzle for everyone?",
     /**
-     * Wrong letters get marked for the whole room. This is recorded.
+     * Everyone sees which letters are wrong, and the room counts the check.
      * Note: Body of the confirmation for checking the puzzle. The room's facts count each check.
      */
-    body: "Wrong letters get marked for the whole room. This is recorded.",
+    body: "Everyone sees which letters are wrong, and the room counts the check.",
     /**
      * Check puzzle
      * Note: Button that checks the puzzle.
@@ -1437,10 +1437,10 @@ export const create = {
      */
     guest: "Guests can watch but not host.",
     /**
-     * Upload a puzzle and share the link. Hosting takes an account.
+     * Upload a puzzle and share the link. You need an account to host.
      * Note: Line under the title of the new game page for someone signed out, above the sign-in buttons.
      */
-    signedOut: "Upload a puzzle and share the link. Hosting takes an account.",
+    signedOut: "Upload a puzzle and share the link. You need an account to host.",
   },
   /**
    * Add your first puzzle
@@ -1654,10 +1654,10 @@ export const create = {
   start: "Start game",
   error: {
     /**
-     * Starting a game needs a signed-in account.
+     * Sign in to start a game.
      * Note: Shown when a guest tried to start a game. Guests can watch a game but not start one.
      */
-    fullAccountRequired: "Starting a game needs a signed-in account.",
+    fullAccountRequired: "Sign in to start a game.",
     /**
      * Your sign-in expired. Sign in again, then start the game.
      * Note: Shown when starting a game failed because the person's sign-in expired.
@@ -1694,15 +1694,15 @@ export const create = {
      */
     unsolvableSquare: "The puzzle has a square no letter can fill, so the puzzle can’t be solved in Crossy.",
     /**
-     * One answer is longer than Crossy supports. The cap is {max, plural, one {# character} other {# characters}} per square.
+     * One square holds too many letters. Crossy allows {max, plural, one {# character} other {# characters}} in a square at most.
      * Note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
      */
     rebusTooLong: (args: { max: number }): string => {
       switch (plural.select(args.max)) {
         case "one":
-          return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " character per square.";
+          return "One square holds too many letters. Crossy allows " + integer.format(args.max) + " character in a square at most.";
         default:
-          return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " characters per square.";
+          return "One square holds too many letters. Crossy allows " + integer.format(args.max) + " characters in a square at most.";
       }
     },
     /**
@@ -1815,10 +1815,10 @@ export const create = {
      */
     letters: "the letters already filled in",
     /**
-     * the different colors of squares
+     * the different colours of squares
      * Note: In "Added without …". Crossy shades all the colored squares alike.
      */
-    shades: "the different colors of squares",
+    shades: "the different colours of squares",
     /**
      * the outlines around squares
      * Note: In "Added without …". Heavy lines round groups of squares.
@@ -7192,25 +7192,25 @@ export const room = {
      */
     now: (args: { colour: string }): string => "Your colour is " + args.colour,
     /**
-     * Somebody else has {colour} now
+     * Someone else has {colour} now
      * Note: Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board.
      */
-    taken: (args: { colour: string }): string => "Somebody else has " + args.colour + " now",
+    taken: (args: { colour: string }): string => "Someone else has " + args.colour + " now",
     /**
-     * Your colour did not change. Try again.
+     * Couldn't change your colour. Try again.
      * Note: Under Your colour when the change did not reach the server.
      */
-    failed: "Your colour did not change. Try again.",
+    failed: "Couldn’t change your colour. Try again.",
     /**
      * Every colour is taken
      * Note: Under Your colour in a room where twelve people or more wear all twelve colours.
      */
     full: "Every colour is taken",
     /**
-     * Every colour is taken until somebody leaves {crew}
+     * Every colour is taken until someone leaves {crew}
      * Note: Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people.
      */
-    fullCrew: (args: { crew: string }): string => "Every colour is taken until somebody leaves " + args.crew,
+    fullCrew: (args: { crew: string }): string => "Every colour is taken until someone leaves " + args.crew,
   },
   colour: {
     /**
@@ -7307,10 +7307,10 @@ export const room = {
      */
     title: "End this game for everyone?",
     /**
-     * This ends the game for everyone in the room.
+     * Solving stops for the whole room, and you can't reopen the game.
      * Note: Body of the confirmation for ending the game.
      */
-    body: "This ends the game for everyone in the room.",
+    body: "Solving stops for the whole room, and you can’t reopen the game.",
     /**
      * End game
      * Note: Button that ends the game for everyone in the room.
@@ -7819,10 +7819,10 @@ export const settings = {
      */
     footer: "People in your rooms see this name.",
     /**
-     * Only full accounts can set a name.
+     * Sign in to choose a name.
      * Note: Explanation under the name row for a guest account.
      */
-    guestFooter: "Only full accounts can set a name.",
+    guestFooter: "Sign in to choose a name.",
   },
   reactions: {
     /**
@@ -7831,25 +7831,25 @@ export const settings = {
      */
     title: "Reactions",
     /**
-     * The five emoji you can drop on the grid for your room to see.
+     * Five emoji you can drop on the grid, where the whole room sees them.
      * Note: First line of the Reactions page.
      */
-    intro: "The five emoji you can drop on the grid for your room to see.",
+    intro: "Five emoji you can drop on the grid, where the whole room sees them.",
     /**
-     * Press / in a game to open them. ! and ? send the first two.
+     * In a game, press / to open your reactions. ! and ? send the first two.
      * Note: Second line of the Reactions page, telling the person how to send a reaction during a game.
      */
-    howToSend: "Press / in a game to open them. ! and ? send the first two.",
+    howToSend: "In a game, press / to open your reactions. ! and ? send the first two.",
     /**
-     * To send an emoji, tap one under the grid in a game.
+     * In a game, tap an emoji under the grid to send it.
      * Note: Second line of the Reactions section on a phone or tablet, where there may be no keyboard. The five stand in a row under the grid of every game.
      */
-    howToSendTouch: "To send an emoji, tap one under the grid in a game.",
+    howToSendTouch: "In a game, tap an emoji under the grid to send it.",
     /**
-     * Click one to replace it.
+     * Click an emoji to replace it.
      * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
      */
-    editInstruction: "Click one to replace it.",
+    editInstruction: "Click an emoji to replace it.",
     /**
      * Reaction {position}, {emoji}
      * Note: Spoken label of one of the five emoji. position counts from 1; emoji is the emoji itself.
@@ -7896,10 +7896,10 @@ export const settings = {
      */
     rule: "Use a single emoji.",
     /**
-     * Saved to your account, so they follow you to other devices.
+     * Saved to your account, so you have the same five on every device.
      * Note: Explanation at the foot of the Reactions page.
      */
-    footer: "Saved to your account, so they follow you to other devices.",
+    footer: "Saved to your account, so you have the same five on every device.",
     /**
      * Saved to this guest account.
      * Note: Explanation at the foot of the Reactions page for a guest account.
@@ -7912,15 +7912,15 @@ export const settings = {
        */
       invalid: "Use a single emoji.",
       /**
-       * That emoji is already in your set.
+       * You already have that emoji.
        * Note: Error when the chosen emoji is already one of the five.
        */
-      duplicate: "That emoji is already in your set.",
+      duplicate: "You already have that emoji.",
       /**
-       * Your set needs exactly five emoji.
+       * You need exactly five emoji.
        * Note: Error when the set does not hold exactly five emoji.
        */
-      length: "Your set needs exactly five emoji.",
+      length: "You need exactly five emoji.",
       /**
        * Your sign-in expired. Sign in again to save your reactions.
        * Note: Error when saving reactions failed because the session expired.
@@ -7980,20 +7980,20 @@ export const settings = {
        */
       firstBlank: "Back to first blank",
       /**
-       * Return to the word's first empty square. If the word is full, stay put.
+       * Goes back to the word's first empty square. If the word is full, the cursor stays put.
        * Note: Explanation shown when Back to first blank is selected.
        */
-      firstBlankExplanation: "Return to the word’s first empty square. If the word is full, stay put.",
+      firstBlankExplanation: "Goes back to the word’s first empty square. If the word is full, the cursor stays put.",
       /**
        * Next clue
        * Note: Option. After the last square, the cursor moves on to the next clue.
        */
       nextClue: "Next clue",
       /**
-       * Move to the next unfinished clue, even if this word has blanks left.
+       * Goes on to the next unfinished clue, even if this word still has blanks.
        * Note: Explanation shown when Next clue is selected.
        */
-      nextClueExplanation: "Move to the next unfinished clue, even if this word has blanks left.",
+      nextClueExplanation: "Goes on to the next unfinished clue, even if this word still has blanks.",
     },
     skipFinished: {
       /**
@@ -8002,15 +8002,15 @@ export const settings = {
        */
       title: "Skip finished clues",
       /**
-       * Moving to the next clue passes over clues that are already full.
+       * Moving on skips clues that are already full.
        * Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
        */
-      on: "Moving to the next clue passes over clues that are already full.",
+      on: "Moving on skips clues that are already full.",
       /**
-       * Moving to the next clue stops at every clue, full or not.
+       * Moving on stops at every clue, full or not.
        * Note: Explanation under the Skip finished clues switch when it is off.
        */
-      off: "Moving to the next clue stops at every clue, full or not.",
+      off: "Moving on stops at every clue, full or not.",
     },
     backspace: {
       /**
@@ -8019,10 +8019,10 @@ export const settings = {
        */
       title: "Backspace into previous word",
       /**
-       * On an empty first square, Backspace moves to the end of the previous clue and clears that square.
+       * From an empty first square, Backspace jumps to the end of the previous clue and clears that square.
        * Note: Explanation under the Backspace switch when it is on.
        */
-      on: "On an empty first square, Backspace moves to the end of the previous clue and clears that square.",
+      on: "From an empty first square, Backspace jumps to the end of the previous clue and clears that square.",
       /**
        * Backspace stops at the start of the word.
        * Note: Explanation under the Backspace switch when it is off.
@@ -8052,10 +8052,10 @@ export const settings = {
      */
     replay: "Replay",
     /**
-     * These settings apply to this browser only.
+     * Saved in this browser only.
      * Note: Footer of the Solving page. The settings are stored locally, not on the account.
      */
-    footer: "These settings apply to this browser only.",
+    footer: "Saved in this browser only.",
     route: {
       /**
        * The word CROSS with R and S already filled. Typing starts on the O.
@@ -8128,15 +8128,15 @@ export const settings = {
          */
         title: "Make room for cross-references",
         /**
-         * When your clue names another clue, that word stands out and friends dim.
+         * When your clue mentions another clue, that word stands out and your friends fade.
          * Note: Explanation under the switch when it is on. What dims is friends' marks on the grid, their cursors and the emoji they throw. Keep this line about as long as the one for off, so the switch stays put when pressed.
          */
-        on: "When your clue names another clue, that word stands out and friends dim.",
+        on: "When your clue mentions another clue, that word stands out and your friends fade.",
         /**
-         * A word your clue names gets a light tint, and friends don't dim.
+         * When your clue mentions another clue, that word gets a light tint and nobody fades.
          * Note: Explanation under the switch when it is off.
          */
-        off: "A word your clue names gets a light tint, and friends don’t dim.",
+        off: "When your clue mentions another clue, that word gets a light tint and nobody fades.",
         /**
          * See 5-Down
          * Note: The clue in the small picture over the switch, written as a crossword's clue would be. The picture has a column numbered 5.
@@ -8264,39 +8264,39 @@ export const settings = {
       cancel: "Cancel",
     },
     /**
-     * Applies to this browser.
+     * Saved in this browser only.
      * Note: Footer of the Appearance section. The choice is stored in this browser only.
      */
-    footer: "Applies to this browser.",
+    footer: "Saved in this browser only.",
   },
   sound: {
     /**
      * Sound
-     * Note: Title of the Sound section, and its link in the list of sections. It has one switch.
+     * Note: Title of the Sound section, and its link in the list of sections. It has one switch. The phone apps have the switch alone, with no title.
      */
     title: "Sound",
     finish: {
       /**
-       * Play a sound when a puzzle is finished
+       * Play a sound when you finish a puzzle
        * Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
        */
-      title: "Play a sound when a puzzle is finished",
+      title: "Play a sound when you finish a puzzle",
       /**
-       * A short piano piece, its notes read from the puzzle's black squares. With a TV in the room, only the TV plays.
+       * Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.
        * Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
        */
-      on: "A short piano piece, its notes read from the puzzle’s black squares. With a TV in the room, only the TV plays.",
+      on: "Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.",
       /**
-       * Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle's black squares.
+       * Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.
        * Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
        */
-      off: "Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle’s black squares.",
+      off: "Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.",
     },
     /**
-     * Applies to this browser.
+     * Saved in this browser only.
      * Note: Footer of the Sound section. The choice is stored in this browser only.
      */
-    footer: "Applies to this browser.",
+    footer: "Saved in this browser only.",
   },
   account: {
     /**
@@ -8328,15 +8328,15 @@ export const settings = {
      */
     guest: "Guest account",
     /**
-     * Guests can watch games. Sign in to solve and host.
+     * Guests can watch. Sign in to solve or start a game.
      * Note: Explanation under Guest account.
      */
-    guestExplanation: "Guests can watch games. Sign in to solve and host.",
+    guestExplanation: "Guests can watch. Sign in to solve or start a game.",
     /**
-     * Signs you out on this browser. Your account and games stay.
+     * Signs you out of this browser. Your account and games stay.
      * Note: Explanation under Sign out.
      */
-    signOutFooter: "Signs you out on this browser. Your account and games stay.",
+    signOutFooter: "Signs you out of this browser. Your account and games stay.",
     /**
      * Guest accounts can't sign back in. To rejoin a game, you'll need its invite link.
      * Note: Explanation under Sign out for a guest account, which cannot be restored.
@@ -8354,10 +8354,10 @@ export const settings = {
        */
       title: "Delete your account?",
       /**
-       * This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+       * You can't undo this. Crossy deletes your name, your photo, your Studio puzzles and the words you gave Slop, and you leave every game and crew. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles you published stay, without your name.
        * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
        */
-      body: "This can’t be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.",
+      body: "You can’t undo this. Crossy deletes your name, your photo, your Studio puzzles and the words you gave Slop, and you leave every game and crew. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles you published stay, without your name.",
       /**
        * Delete account
        * Note: Destructive button in the confirmation dialog.
@@ -8766,10 +8766,10 @@ export const slop = {
      */
     hard: "Hard",
     /**
-     * Friends see the puzzle's title and never see the words.
+     * Friends see the puzzle's title, never your words.
      * Note: Under the switch Show the prompt to friends while the switch is off, so while the words are private.
      */
-    keepOn: "Friends see the puzzle’s title and never see the words.",
+    keepOn: "Friends see the puzzle’s title, never your words.",
     /**
      * Make the puzzle
      * Note: Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters.
@@ -9575,10 +9575,10 @@ export const solve = {
      */
     name: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " by " + integer.format(args.rows) + " crossword grid",
     /**
-     * There is a picture on the board. Its maker did not describe it.
+     * There's a picture on the board. Its maker didn't describe the picture.
      * Note: Spoken after the board's name, never visible, when the puzzle has a picture on its board and no words for it. Where the maker wrote some, those are spoken in place of this.
      */
-    picture: "There is a picture on the board. Its maker did not describe it.",
+    picture: "There’s a picture on the board. Its maker didn’t describe the picture.",
     /**
      * Crossword grid
      * Note: Spoken label of the area around the board that takes typing from a computer keyboard.
@@ -9602,10 +9602,10 @@ export const solve = {
      */
     replay: "Replay ending",
     /**
-     * The puzzle ends with a picture. Its maker did not describe it.
+     * The puzzle ends with a picture. Its maker didn't describe the picture.
      * Note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
      */
-    picture: "The puzzle ends with a picture. Its maker did not describe it.",
+    picture: "The puzzle ends with a picture. Its maker didn’t describe the picture.",
     /**
      * The puzzle ends with a short show on its board.
      * Note: Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it.

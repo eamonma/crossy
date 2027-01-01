@@ -794,6 +794,8 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
 - `--stroke`, `--board-frame`: the lattice and the outer rule.
 - `--letter`, `--clue-number`, `--circle`: the marks inside a cell. A shaded circle is
   `--clue-number` at 18 percent over the square (`src/grid/parts/ShadedCircle.tsx`).
+- A letter written by hand (D54) takes `--letter` or `--letter-pencil` as print does. A friend's is their
+  identity colour mixed with `--letter` (`src/ui/roomHands.ts`), held to 3:1 on `--cell-default` in every look.
 - `--letter-pencil`: a pencil letter and pencil mode's underline on the current square
   (D33). Graphite, never a tint on the square.
 - `--presence-avatar-fg`, `--presence-badge`: a teammate's marker.

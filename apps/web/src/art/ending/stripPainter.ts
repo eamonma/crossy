@@ -2,6 +2,7 @@
 // told when to draw and keeps what need not be drawn again. Where the board stands on the page is for StripBoard.
 import { momentAt } from "@crossy/boards";
 import type { Moment } from "@crossy/boards";
+import type { Hands } from "../../grid/hands";
 import { BoardPainter } from "../drawn/board";
 import type { Past, Squares } from "../drawn/board";
 import { fit } from "../drawn/fit";
@@ -47,6 +48,7 @@ export class StripPainter {
     private readonly play: StripPlay,
     private readonly squares: Squares,
     private readonly letters: ReadonlyMap<number, string>,
+    private readonly hands: Hands,
     private readonly past: Past,
     private readonly ground: Ground,
     private readonly sheets: Sheets,
@@ -129,8 +131,8 @@ export class StripPainter {
     this.drawn = is;
     const veil = play.held ? this.measure.at(now) : this.hold.at(play.ms);
     const { cols } = this.squares;
-    const { letters, family } = this;
-    const face = { cols, letters, family, box: painter.box };
+    const { letters, hands, family } = this;
+    const face = { cols, letters, hands, family, box: painter.box };
 
     const under = paintOf(sheets.under);
     painter.under(under, now, ground, veil);

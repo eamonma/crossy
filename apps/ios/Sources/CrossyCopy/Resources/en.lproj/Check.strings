@@ -10,7 +10,7 @@
 "check.confirm.title" = "Check the puzzle for everyone?";
 
 /* Body of the confirmation for checking the puzzle. The room's facts count each check. */
-"check.confirm.body" = "Wrong letters get marked for the whole room. This is recorded.";
+"check.confirm.body" = "Everyone sees which letters are wrong, and the room counts the check.";
 
 /* Button that checks the puzzle. */
 "check.confirm.action" = "Check puzzle";

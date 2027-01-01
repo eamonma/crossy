@@ -12,6 +12,8 @@
 // differently) has no tries to play: the word rises out of the finished board holding its
 // finished answer, each square in its writer's wash, and a show of the same word again leaves it
 // standing.
+import type { Hands } from "../../grid/hands";
+import { HandLetter } from "../../grid/parts/HandLetter";
 import { SquareValue } from "../../grid/parts/SquareValue";
 import { PLACE } from "../../grid/corners";
 import { UNIT } from "../../grid/units";
@@ -50,6 +52,8 @@ export const VEIL = 0.8;
 export interface FinishedWord {
   readonly letters: ReadonlyMap<number, string>;
   readonly writers: ReadonlyMap<number, string>;
+  /** The ones written by hand, which rise as they were written. */
+  readonly hands?: Hands;
 }
 
 /** The word with no tries: it rises (at once under Reduce Motion, and not again for the same
@@ -69,19 +73,28 @@ function stillFrame(
 }
 
 /** The finished answer in the word's squares, every one right, in its writer's wash. */
-function finishedFaces(f: FinishedWord, cells: readonly number[]): Face[] {
-  return cells.map((cell): Face => {
+function finishedFaces(
+  f: FinishedWord,
+  cells: readonly number[],
+): LiftedFace[] {
+  return cells.map((cell): LiftedFace => {
     const letter = f.letters.get(cell);
     if (letter === undefined) return { k: "empty" };
+    const hand = f.hands?.get(cell)?.path;
     return {
       k: "letter",
       letter,
       correct: true,
       by: f.writers.get(cell) ?? "",
       fresh: false,
+      ...(hand === undefined ? {} : { hand }),
     };
   });
 }
+
+/** A square's face, with the letter as it was written where that is known. Only the finished answer's is: the tries
+ * are in print. */
+type LiftedFace = Face & { readonly hand?: string };
 
 /** A shown word at this frame: everything the lifted squares, and the TV's page beside them, draw
  * from. One clock moves them all. */
@@ -95,7 +108,7 @@ export interface WordShow {
   readonly phase: Frame["phase"] | "closing";
   /** 0 on the board, 1 up. */
   readonly open: number;
-  readonly faces: readonly Face[];
+  readonly faces: readonly LiftedFace[];
   /** How much of the letters show: the lead fades the paused board's letters out. */
   readonly ink: number;
   /** The step the faces are at: a fresh square lands once per step. */
@@ -211,7 +224,7 @@ export function useWordShow({
       : (frame?.open ?? 0);
   // What the board stands at under the word: before its tries clear it, and as it goes back.
   const cells = word.clue.cells;
-  const standing = (): Face[] =>
+  const standing = (): LiftedFace[] =>
     player === null
       ? finishedFaces(finished ?? NOTHING, cells)
       : standingFaces(player.board, cells, player.pos());
@@ -347,7 +360,7 @@ function WordSquares({
   reduced,
 }: {
   rects: readonly Rect[];
-  faces: readonly Face[];
+  faces: readonly LiftedFace[];
   /** How much of the letters show: the lead fades the paused board's letters out. */
   ink: number;
   /** The step the faces are at: a fresh square lands once per step. */
@@ -361,7 +374,7 @@ function WordSquares({
   return (
     <div className="tv-lifted-word">
       {rects.map((r, i) => {
-        const f = faces[i] ?? { k: "empty" };
+        const f: LiftedFace = faces[i] ?? { k: "empty" };
         const fresh = f.k !== "empty" && f.fresh && !reduced;
         return (
           <svg
@@ -414,7 +427,15 @@ function WordSquares({
                 {number}
               </text>
             )}
-            {f.k !== "empty" && (
+            {f.k === "letter" && f.hand !== undefined && (
+              <HandLetter
+                path={f.hand}
+                value={f.letter}
+                fill="var(--letter)"
+                opacity={ink}
+              />
+            )}
+            {f.k !== "empty" && f.hand === undefined && (
               <SquareValue
                 key={fresh ? `${step}` : "still"}
                 value={f.letter}

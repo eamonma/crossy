@@ -143,7 +143,7 @@ final class PlanModelTests: XCTestCase {
         server.answer = PlanMade.usage()
         clock += 601
         isDue = true
-        try? await Task.sleep(for: .milliseconds(60))
+        await waitForUI("the reset count") { model.slopPuzzles?.left == 5 }
         XCTAssertEqual(server.reads, 2)
         XCTAssertEqual(model.slopPuzzles?.left, 5)
         XCTAssertEqual(waits.count, 1, "nothing used, and nothing to wait for")

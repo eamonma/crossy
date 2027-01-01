@@ -53,11 +53,11 @@ public enum Copy {
         }
 
         public enum momentum {
-            /// Height tracks solving speed over the course of the solve.
+            /// The taller the line, the faster the solving.
             /// Note: Line under the ribbon when the solve had no pause worth marking. The ribbon is taller where the room solved squares faster.
             public static var caption: String { CopyTable.string("analysis.momentum.caption", "Analysis") }
 
-            /// Height tracks solving speed. The shaded span is the room's longest pause; the marker is where solving picked back up.
+            /// A taller line means faster solving. The shaded part is the longest pause, and the marker is where solving picked up again.
             /// Note: Line under the ribbon when it marks the room's longest pause. The ribbon is taller where the room solved faster; a shaded band covers the pause and a small marker stands where solving resumed.
             public static var captionPause: String { CopyTable.string("analysis.momentum.captionPause", "Analysis") }
 
@@ -66,15 +66,15 @@ public enum Copy {
             public static var pickedUp: String { CopyTable.string("analysis.momentum.pickedUp", "Analysis") }
 
             public enum speech {
-                /// Solving tempo over time, longest pause shaded, and where solving picked back up marked
+                /// Solving speed over time, with the longest pause shaded and a mark where solving picked up again
                 /// Note: Spoken label of the ribbon when it marks the room's longest pause. Describes a picture.
                 public static var pause: String { CopyTable.string("analysis.momentum.speech.pause", "Analysis") }
 
-                /// Solving tempo over time
+                /// Solving speed over time
                 /// Note: Spoken label of the ribbon when the solve had no pause worth marking. Describes a picture.
                 public static var plain: String { CopyTable.string("analysis.momentum.speech.plain", "Analysis") }
 
-                /// Solving tempo, a quiet flat line for a short solve
+                /// Solving speed, a flat line for a short solve
                 /// Note: Spoken label of the ribbon when the solve was too short to draw a shape. Describes a picture.
                 public static var flat: String { CopyTable.string("analysis.momentum.speech.flat", "Analysis") }
             }
@@ -223,7 +223,7 @@ public enum Copy {
         }
 
         public enum crews {
-            /// Whomever you ask can join the room.
+            /// Anyone you ask can join the room.
             /// Note: One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link.
             public static var note: String { CopyTable.string("asking.crews.note", "Asking") }
         }
@@ -373,7 +373,7 @@ public enum Copy {
             /// Note: Title of the confirmation for checking the puzzle when the person is the only solver.
             public static var title: String { CopyTable.string("check.confirm.title", "Check") }
 
-            /// Wrong letters get marked for the whole room. This is recorded.
+            /// Everyone sees which letters are wrong, and the room counts the check.
             /// Note: Body of the confirmation for checking the puzzle. The room's facts count each check.
             public static var body: String { CopyTable.string("check.confirm.body", "Check") }
 
@@ -559,7 +559,7 @@ public enum Copy {
             /// Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, changing a crew, or adding a crossword from the browser extension.
             public static var unauthorized: String { CopyTable.string("common.errors.unauthorized", "Common") }
 
-            /// This needs a signed-in account.
+            /// Guests can't do that. Sign in first.
             /// Note: Shown when a guest tried something only a full account can do, such as adding a crossword from the browser extension. Guests can watch a game but not start one.
             public static var fullAccountRequired: String { CopyTable.string("common.errors.fullAccountRequired", "Common") }
 
@@ -704,7 +704,7 @@ public enum Copy {
 
     public enum create {
         public enum error {
-            /// Starting a game needs a signed-in account.
+            /// Sign in to start a game.
             /// Note: Shown when a guest tried to start a game. Guests can watch a game but not start one.
             public static var fullAccountRequired: String { CopyTable.string("create.error.fullAccountRequired", "Create") }
 
@@ -3512,7 +3512,7 @@ public enum Copy {
             /// Note: Spoken label of Play from here. Also the bar's one button when this phone's replay differs from the room's, with endgame.remote.outOfDate under it.
             public static var playHereSpoken: String { CopyTable.string("endgame.remote.playHereSpoken", "Endgame") }
 
-            /// This replay differs from the room’s
+            /// Your replay is out of date
             /// Note: Small line in the bar when this phone's replay is built differently from the one the room is playing, so it cannot follow the TV. The one way back is Play from here for everyone, which moves the room onto this phone's replay.
             public static var outOfDate: String { CopyTable.string("endgame.remote.outOfDate", "Endgame") }
 
@@ -3548,7 +3548,7 @@ public enum Copy {
                 CopyTable.format("endgame.remote.showing", "Endgame", name, label)
             }
 
-            /// You’re showing {label}
+            /// You're showing {label}
             /// Note: The same line while the word up on the TV is the one this person showed. label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
             public static func youreShowing(label: String) -> String {
                 CopyTable.format("endgame.remote.youreShowing", "Endgame", label)
@@ -4397,13 +4397,13 @@ public enum Copy {
                 CopyTable.format("room.around.now", "Room", colour)
             }
 
-            /// Somebody else has {colour} now
+            /// Someone else has {colour} now
             /// Note: Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board.
             public static func taken(colour: String) -> String {
                 CopyTable.format("room.around.taken", "Room", colour)
             }
 
-            /// Your colour did not change. Try again.
+            /// Couldn't change your colour. Try again.
             /// Note: Under Your colour when the change did not reach the server.
             public static var failed: String { CopyTable.string("room.around.failed", "Room") }
 
@@ -4411,7 +4411,7 @@ public enum Copy {
             /// Note: Under Your colour in a room where twelve people or more wear all twelve colours.
             public static var full: String { CopyTable.string("room.around.full", "Room") }
 
-            /// Every colour is taken until somebody leaves {crew}
+            /// Every colour is taken until someone leaves {crew}
             /// Note: Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people.
             public static func fullCrew(crew: String) -> String {
                 CopyTable.format("room.around.fullCrew", "Room", crew)
@@ -4495,7 +4495,7 @@ public enum Copy {
             /// Note: Title of the confirmation for ending the game.
             public static var title: String { CopyTable.string("room.endGame.title", "Room") }
 
-            /// This ends the game for everyone in the room.
+            /// Solving stops for the whole room, and you can't reopen the game.
             /// Note: Body of the confirmation for ending the game.
             public static var body: String { CopyTable.string("room.endGame.body", "Room") }
 
@@ -4791,7 +4791,7 @@ public enum Copy {
             /// Note: Explanation under the name row.
             public static var footer: String { CopyTable.string("settings.profile.footer", "Settings") }
 
-            /// Only full accounts can set a name.
+            /// Sign in to choose a name.
             /// Note: Explanation under the name row for a guest account.
             public static var guestFooter: String { CopyTable.string("settings.profile.guestFooter", "Settings") }
         }
@@ -4801,15 +4801,15 @@ public enum Copy {
             /// Note: Title of the Reactions page and of its row and section in Settings. Reactions are emoji a player drops on the shared grid.
             public static var title: String { CopyTable.string("settings.reactions.title", "Settings") }
 
-            /// The five emoji you can drop on the grid for your room to see.
+            /// Five emoji you can drop on the grid, where the whole room sees them.
             /// Note: First line of the Reactions page.
             public static var intro: String { CopyTable.string("settings.reactions.intro", "Settings") }
 
-            /// In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.
+            /// To send one, tap or hold the reaction key at the bottom left of the keyboard.
             /// Note: Second line of the Reactions page, telling the person how to send a reaction during a game.
             public static var howToSend: String { CopyTable.string("settings.reactions.howToSend", "Settings") }
 
-            /// Tap one to replace it.
+            /// Tap an emoji to replace it.
             /// Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
             public static var editInstruction: String { CopyTable.string("settings.reactions.editInstruction", "Settings") }
 
@@ -4851,7 +4851,7 @@ public enum Copy {
             /// Note: Hint shown when the typed text is not exactly one emoji.
             public static var rule: String { CopyTable.string("settings.reactions.rule", "Settings") }
 
-            /// Saved to your account, so they follow you to other devices.
+            /// Saved to your account, so you have the same five on every device.
             /// Note: Explanation at the foot of the Reactions page.
             public static var footer: String { CopyTable.string("settings.reactions.footer", "Settings") }
 
@@ -4864,11 +4864,11 @@ public enum Copy {
                 /// Note: Error when the server rejects a reaction that is not a single emoji.
                 public static var invalid: String { CopyTable.string("settings.reactions.error.invalid", "Settings") }
 
-                /// That emoji is already in your set.
+                /// You already have that emoji.
                 /// Note: Error when the chosen emoji is already one of the five.
                 public static var duplicate: String { CopyTable.string("settings.reactions.error.duplicate", "Settings") }
 
-                /// Your set needs exactly five emoji.
+                /// You need exactly five emoji.
                 /// Note: Error when the set does not hold exactly five emoji.
                 public static var length: String { CopyTable.string("settings.reactions.error.length", "Settings") }
 
@@ -4924,7 +4924,7 @@ public enum Copy {
                 /// Note: Option. After the last square, the cursor returns to the first empty square of the same word.
                 public static var firstBlank: String { CopyTable.string("settings.solving.endOfWord.firstBlank", "Settings") }
 
-                /// Return to the word's first empty square. If the word is full, stay put.
+                /// Goes back to the word's first empty square. If the word is full, the cursor stays put.
                 /// Note: Explanation shown when Back to first blank is selected.
                 public static var firstBlankExplanation: String { CopyTable.string("settings.solving.endOfWord.firstBlankExplanation", "Settings") }
 
@@ -4932,7 +4932,7 @@ public enum Copy {
                 /// Note: Option. After the last square, the cursor moves on to the next clue.
                 public static var nextClue: String { CopyTable.string("settings.solving.endOfWord.nextClue", "Settings") }
 
-                /// Move to the next unfinished clue, even if this word has blanks left.
+                /// Goes on to the next unfinished clue, even if this word still has blanks.
                 /// Note: Explanation shown when Next clue is selected.
                 public static var nextClueExplanation: String { CopyTable.string("settings.solving.endOfWord.nextClueExplanation", "Settings") }
             }
@@ -4942,11 +4942,11 @@ public enum Copy {
                 /// Note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
                 public static var title: String { CopyTable.string("settings.solving.skipFinished.title", "Settings") }
 
-                /// Moving to the next clue passes over clues that are already full.
+                /// Moving on skips clues that are already full.
                 /// Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
                 public static var on: String { CopyTable.string("settings.solving.skipFinished.on", "Settings") }
 
-                /// Moving to the next clue stops at every clue, full or not.
+                /// Moving on stops at every clue, full or not.
                 /// Note: Explanation under the Skip finished clues switch when it is off.
                 public static var off: String { CopyTable.string("settings.solving.skipFinished.off", "Settings") }
             }
@@ -4956,7 +4956,7 @@ public enum Copy {
                 /// Note: Switch. Backspace is the key name.
                 public static var title: String { CopyTable.string("settings.solving.backspace.title", "Settings") }
 
-                /// On an empty first square, Backspace moves to the end of the previous clue and clears that square.
+                /// From an empty first square, Backspace jumps to the end of the previous clue and clears that square.
                 /// Note: Explanation under the Backspace switch when it is on.
                 public static var on: String { CopyTable.string("settings.solving.backspace.on", "Settings") }
 
@@ -4983,7 +4983,7 @@ public enum Copy {
             /// Note: Button that replays the animated diagram of the cursor's route.
             public static var replay: String { CopyTable.string("settings.solving.replay", "Settings") }
 
-            /// These settings apply to this device only.
+            /// Saved on this device only.
             /// Note: Footer of the Solving page. The settings are stored locally, not on the account.
             public static var footer: String { CopyTable.string("settings.solving.footer", "Settings") }
 
@@ -5052,7 +5052,7 @@ public enum Copy {
                     }
                 }
 
-                /// How long and straight a swipe on the grid must be to move to the next clue or switch direction. Even a short, quick flick can count.
+                /// How long and how straight a swipe has to be to change the clue or the direction. A quick flick can count even when it's short.
                 /// Note: Explanation under the swipe sensitivity section.
                 public static var footer: String { CopyTable.string("settings.solving.swipe.footer", "Settings") }
             }
@@ -5067,11 +5067,11 @@ public enum Copy {
                     /// Note: Switch. A cross-reference is a clue that names another clue, such as See 5-Down.
                     public static var title: String { CopyTable.string("settings.solving.board.makeRoom.title", "Settings") }
 
-                    /// When your clue names another clue, that word stands out and friends dim.
+                    /// When your clue mentions another clue, that word stands out and your friends fade.
                     /// Note: Explanation under the switch when it is on. What dims is friends' marks on the grid, their cursors and the emoji they throw. Keep this line about as long as the one for off, so the switch stays put when pressed.
                     public static var on: String { CopyTable.string("settings.solving.board.makeRoom.on", "Settings") }
 
-                    /// A word your clue names gets a light tint, and friends don't dim.
+                    /// When your clue mentions another clue, that word gets a light tint and nobody fades.
                     /// Note: Explanation under the switch when it is off.
                     public static var off: String { CopyTable.string("settings.solving.board.makeRoom.off", "Settings") }
 
@@ -5085,11 +5085,11 @@ public enum Copy {
                     /// Note: Switch. When on, cursors and the current word are drawn as outlines instead of tints.
                     public static var title: String { CopyTable.string("settings.solving.board.outline.title", "Settings") }
 
-                    /// Your square and word are outlined in your color, friends' cursors in theirs.
+                    /// Your square and word are outlined in your colour, and friends' cursors in theirs.
                     /// Note: Explanation under the outline switch when it is on.
                     public static var on: String { CopyTable.string("settings.solving.board.outline.on", "Settings") }
 
-                    /// Your square and word are tinted in your color.
+                    /// Your square and word are tinted in your colour.
                     /// Note: Explanation under the outline switch when it is off.
                     public static var off: String { CopyTable.string("settings.solving.board.outline.off", "Settings") }
 
@@ -5138,11 +5138,11 @@ public enum Copy {
                 }
             }
 
-            /// Changes the icon on this device's Home Screen.
+            /// Changes the icon on this device only.
             /// Note: Under the icons on the App icon page. The choice is stored on this device, not the account. Use the Home Screen's name from iOS in this language.
             public static var footer: String { CopyTable.string("settings.appIcon.footer", "Settings") }
 
-            /// The icon didn't change. Try again.
+            /// Couldn't change the icon. Try again.
             /// Note: Shown under the icons when iOS refused to change the app icon. The previous icon stays.
             public static var error: String { CopyTable.string("settings.appIcon.error", "Settings") }
         }
@@ -5230,9 +5230,29 @@ public enum Copy {
                 public static var cancel: String { CopyTable.string("settings.appearance.hideHidden.cancel", "Settings") }
             }
 
-            /// Applies to this device. System follows your device's light or dark setting.
+            /// Saved on this device only. System follows your device's light or dark setting.
             /// Note: Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies.
             public static var colorsFooter: String { CopyTable.string("settings.appearance.colorsFooter", "Settings") }
+        }
+
+        public enum sound {
+            public enum finish {
+                /// Play a sound when you finish a puzzle
+                /// Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
+                public static var title: String { CopyTable.string("settings.sound.finish.title", "Settings") }
+
+                /// Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.
+                /// Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
+                public static var on: String { CopyTable.string("settings.sound.finish.on", "Settings") }
+
+                /// Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.
+                /// Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
+                public static var off: String { CopyTable.string("settings.sound.finish.off", "Settings") }
+            }
+
+            /// Saved on this device only. You won't hear anything while the device is on silent.
+            /// Note: Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android.
+            public static var deviceFooter: String { CopyTable.string("settings.sound.deviceFooter", "Settings") }
         }
 
         public enum account {
@@ -5256,7 +5276,7 @@ public enum Copy {
             /// Note: Line shown in place of the signed-in line for a guest account.
             public static var guest: String { CopyTable.string("settings.account.guest", "Settings") }
 
-            /// Guests can watch games. Sign in to solve and host.
+            /// Guests can watch. Sign in to solve or start a game.
             /// Note: Explanation under Guest account.
             public static var guestExplanation: String { CopyTable.string("settings.account.guestExplanation", "Settings") }
 
@@ -5277,7 +5297,7 @@ public enum Copy {
                 /// Note: Title of the confirmation dialog.
                 public static var title: String { CopyTable.string("settings.account.deleteConfirm.title", "Settings") }
 
-                /// This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+                /// You can't undo this. Crossy deletes your name, your photo, your Studio puzzles and the words you gave Slop, and you leave every game and crew. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles you published stay, without your name.
                 /// Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
                 public static var body: String { CopyTable.string("settings.account.deleteConfirm.body", "Settings") }
 
@@ -5464,7 +5484,7 @@ public enum Copy {
             /// Note: The hardest of three levels of difficulty for a puzzle.
             public static var hard: String { CopyTable.string("slop.ask.hard", "Slop") }
 
-            /// Friends see the puzzle's title and never see the words.
+            /// Friends see the puzzle's title, never your words.
             /// Note: Under the switch Show the prompt to friends while the switch is off, so while the words are private.
             public static var keepOn: String { CopyTable.string("slop.ask.keepOn", "Slop") }
 
@@ -6080,7 +6100,7 @@ public enum Copy {
                 CopyTable.format("solve.grid.name", "Solve", cols, rows)
             }
 
-            /// There is a picture on the board. Its maker did not describe it.
+            /// There's a picture on the board. Its maker didn't describe the picture.
             /// Note: Spoken after the board's name, never visible, when the puzzle has a picture on its board and no words for it. Where the maker wrote some, those are spoken in place of this.
             public static var picture: String { CopyTable.string("solve.grid.picture", "Solve") }
         }
@@ -6098,7 +6118,7 @@ public enum Copy {
             /// Note: Row in the room's menu and in the command menu, and on iPhone at the head of the finished room's clue list, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed.
             public static var replay: String { CopyTable.string("solve.ending.replay", "Solve") }
 
-            /// The puzzle ends with a picture. Its maker did not describe it.
+            /// The puzzle ends with a picture. Its maker didn't describe the picture.
             /// Note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
             public static var picture: String { CopyTable.string("solve.ending.picture", "Solve") }
         }

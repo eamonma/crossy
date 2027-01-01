@@ -31,6 +31,17 @@ implementation (or a reviewed vector change), never a reason to fork behavior.
 All four checks run in CI on every push and must be green on a fresh clone; fresh-clone
 reproducibility is a launch gate (DESIGN.md §9).
 
+## Tests that wait
+
+Wait for the result: `vi.waitFor` in Vitest, locator assertions or `expect.poll`
+in Playwright, `await waitForUI("the reply") { ... }` in CrossyUITests.
+Use `settle` before measuring moving elements. A timeout is a guard, not a speed test.
+Move a test clock when time matters. Count writes or draws to bound work.
+Hold a reply at a gate to force an order, or accept both orders. Check fields,
+not short strings in random IDs. Close pages, stop tasks and restore clocks in teardown.
+`pnpm lint` checks common mistakes in `scripts/test-waits.mjs`. Keep the existing
+counts going down, not up.
+
 ## Writing style
 
 - Avoid AI isms in prose

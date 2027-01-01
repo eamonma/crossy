@@ -422,7 +422,7 @@ class AroundRoomTests {
         compose.onNodeWithContentDescription("Take sky blue").performClick()
         compose.waitForIdle()
         assertEquals("#000003", colourOf("me"))
-        compose.onNodeWithText("Somebody else has sky blue now").assertIsDisplayed()
+        compose.onNodeWithText("Someone else has sky blue now").assertIsDisplayed()
         compose.onNodeWithContentDescription("Take sky blue").assertDoesNotExist()
         compose.onNodeWithContentDescription("Take brown").assertIsDisplayed()
     }

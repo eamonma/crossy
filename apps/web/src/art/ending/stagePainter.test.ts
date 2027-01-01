@@ -8,6 +8,10 @@ import { computeLayout } from "../../domain/layout";
 import type { Puzzle } from "../../domain/types";
 import { recordCanvases } from "../drawn/canvas.test-util";
 import type { Stroke } from "../drawn/canvas.test-util";
+import { NO_HANDS } from "../../grid/hands";
+import type { Hands } from "../../grid/hands";
+import { A_HAND, handsOf } from "../../grid/hands.test-util";
+import { handPath } from "../../grid/parts/handPath";
 import { rowsOf, StagePainter } from "./stagePainter";
 import { StagePlay } from "./stagePlay";
 
@@ -38,14 +42,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stage(what: Show) {
+function stage(what: Show, hands: Hands = NO_HANDS) {
   const board = document.createElement("div");
   const [floor, top] = [0, 1].map(() => document.createElement("canvas")) as [
     HTMLCanvasElement,
     HTMLCanvasElement,
   ];
   const play = new StagePlay(what);
-  const painter = new StagePainter(play, puzzle, letters, {
+  const painter = new StagePainter(play, puzzle, letters, hands, {
     board,
     floor,
     top,
@@ -98,6 +102,19 @@ describe("a show on the canvases", () => {
     expect(half.floor.all).toBeGreaterThan(0);
     // And that is not done again for as long as nobody is there.
     expect(at(1.6).floor.all).toBe(0);
+  });
+
+  it("a letter written by hand leaves as it was written (D54)", () => {
+    const events = [{ at: 1, for: 1, who: ["letter 0 0"], to: [2, 2], hop: 1 }];
+    const { at } = stage(show(events), handsOf({ 0: A_HAND }));
+    expect(at(1.5).top.letters).toEqual([]);
+    expect(
+      strokes.filter(
+        ({ what, args }) =>
+          what === "fill" &&
+          (args[0] as { d?: string } | undefined)?.d === handPath(A_HAND),
+      ),
+    ).toHaveLength(1);
   });
 
   it("every letter is back in its square when it ends, whatever was said, and nothing is left over the board", () => {

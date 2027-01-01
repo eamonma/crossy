@@ -411,7 +411,7 @@ describe("A3 what is in the menu", () => {
     await wait(100);
     expect(items()).toContain("Ask Theo about 4 Across");
     expect(items().filter((i) => i?.includes("Leon"))).toHaveLength(1);
-    expect(says("Whomever you ask can join the room.")).toBe(true);
+    expect(says("Anyone you ask can join the room.")).toBe(true);
   });
 
   it("A3, A7: with nobody connected there is no call, and nobody in the room leaves out its heading", async () => {

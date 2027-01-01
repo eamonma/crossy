@@ -94,7 +94,7 @@ messages:
     text: People in your rooms see this name.
     note: Explanation under the name row.
   settings.profile.guestFooter:
-    text: Only full accounts can set a name.
+    text: Sign in to choose a name.
     note: Explanation under the name row for a guest account.
 
   # Reactions
@@ -103,25 +103,25 @@ messages:
     text: Reactions
     note: Title of the Reactions page and of its row and section in Settings. Reactions are emoji a player drops on the shared grid.
   settings.reactions.intro:
-    text: The five emoji you can drop on the grid for your room to see.
+    text: Five emoji you can drop on the grid, where the whole room sees them.
     note: First line of the Reactions page.
   settings.reactions.howToSend:
-    text: In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.
+    text: To send one, tap or hold the reaction key at the bottom left of the keyboard.
     note: Second line of the Reactions page, telling the person how to send a reaction during a game.
     overrides:
       web:
-        text: Press / in a game to open them. ! and ? send the first two.
+        text: In a game, press / to open your reactions. ! and ? send the first two.
         why: Web sends reactions from the keyboard, so it names the keys. Keep / ! and ? as is. On a phone or tablet settings.reactions.howToSendTouch takes its place.
   settings.reactions.howToSendTouch:
-    text: To send an emoji, tap one under the grid in a game.
+    text: In a game, tap an emoji under the grid to send it.
     platforms: [web]
     note: Second line of the Reactions section on a phone or tablet, where there may be no keyboard. The five stand in a row under the grid of every game.
   settings.reactions.editInstruction:
-    text: Tap one to replace it.
+    text: Tap an emoji to replace it.
     note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
     overrides:
       web:
-        text: Click one to replace it.
+        text: Click an emoji to replace it.
         why: Desktop web is used with a pointer, not a finger.
   settings.reactions.position:
     text: Reaction {position}, {emoji}
@@ -155,7 +155,7 @@ messages:
     text: Use a single emoji.
     note: Hint shown when the typed text is not exactly one emoji.
   settings.reactions.footer:
-    text: Saved to your account, so they follow you to other devices.
+    text: Saved to your account, so you have the same five on every device.
     note: Explanation at the foot of the Reactions page.
   settings.reactions.guestFooter:
     text: Saved to this guest account.
@@ -164,10 +164,10 @@ messages:
     text: Use a single emoji.
     note: Error when the server rejects a reaction that is not a single emoji.
   settings.reactions.error.duplicate:
-    text: That emoji is already in your set.
+    text: You already have that emoji.
     note: Error when the chosen emoji is already one of the five.
   settings.reactions.error.length:
-    text: Your set needs exactly five emoji.
+    text: You need exactly five emoji.
     note: Error when the set does not hold exactly five emoji.
   settings.reactions.error.unauthorized:
     text: Your sign-in expired. Sign in again to save your reactions.
@@ -207,28 +207,28 @@ messages:
     text: Back to first blank
     note: Option. After the last square, the cursor returns to the first empty square of the same word.
   settings.solving.endOfWord.firstBlankExplanation:
-    text: Return to the word's first empty square. If the word is full, stay put.
+    text: Goes back to the word's first empty square. If the word is full, the cursor stays put.
     note: Explanation shown when Back to first blank is selected.
   settings.solving.endOfWord.nextClue:
     text: Next clue
     note: Option. After the last square, the cursor moves on to the next clue.
   settings.solving.endOfWord.nextClueExplanation:
-    text: Move to the next unfinished clue, even if this word has blanks left.
+    text: Goes on to the next unfinished clue, even if this word still has blanks.
     note: Explanation shown when Next clue is selected.
   settings.solving.skipFinished.title:
     text: Skip finished clues
     note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
   settings.solving.skipFinished.on:
-    text: Moving to the next clue passes over clues that are already full.
+    text: Moving on skips clues that are already full.
     note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
   settings.solving.skipFinished.off:
-    text: Moving to the next clue stops at every clue, full or not.
+    text: Moving on stops at every clue, full or not.
     note: Explanation under the Skip finished clues switch when it is off.
   settings.solving.backspace.title:
     text: Backspace into previous word
     note: Switch. Backspace is the key name.
   settings.solving.backspace.on:
-    text: On an empty first square, Backspace moves to the end of the previous clue and clears that square.
+    text: From an empty first square, Backspace jumps to the end of the previous clue and clears that square.
     note: Explanation under the Backspace switch when it is on.
   settings.solving.backspace.off:
     text: Backspace stops at the start of the word.
@@ -263,11 +263,11 @@ messages:
     text: Replay
     note: Button that replays the animated diagram of the cursor's route.
   settings.solving.footer:
-    text: These settings apply to this device only.
+    text: Saved on this device only.
     note: Footer of the Solving page. The settings are stored locally, not on the account.
     overrides:
       web:
-        text: These settings apply to this browser only.
+        text: Saved in this browser only.
         why: Web stores them in one browser, and a browser is not a device.
 
   # Solving: the route diagram's spoken form (web only; iOS and Android hide the drawing from
@@ -384,7 +384,7 @@ messages:
     platforms: [ios, android]
     note: Result of a test swipe that was too slanted to count. preset is Relaxed, Standard or Precise.
   settings.solving.swipe.footer:
-    text: How long and straight a swipe on the grid must be to move to the next clue or switch direction. Even a short, quick flick can count.
+    text: How long and how straight a swipe has to be to change the clue or the direction. A quick flick can count even when it's short.
     platforms: [ios, android]
     note: Explanation under the swipe sensitivity section.
 
@@ -397,10 +397,10 @@ messages:
     text: Make room for cross-references
     note: Switch. A cross-reference is a clue that names another clue, such as See 5-Down.
   settings.solving.board.makeRoom.on:
-    text: When your clue names another clue, that word stands out and friends dim.
+    text: When your clue mentions another clue, that word stands out and your friends fade.
     note: Explanation under the switch when it is on. What dims is friends' marks on the grid, their cursors and the emoji they throw. Keep this line about as long as the one for off, so the switch stays put when pressed.
   settings.solving.board.makeRoom.off:
-    text: A word your clue names gets a light tint, and friends don't dim.
+    text: When your clue mentions another clue, that word gets a light tint and nobody fades.
     note: Explanation under the switch when it is off.
   settings.solving.board.makeRoom.clue:
     text: See 5-Down
@@ -418,11 +418,11 @@ messages:
     platforms: [ios, android]
     note: Switch. When on, cursors and the current word are drawn as outlines instead of tints.
   settings.solving.board.outline.on:
-    text: Your square and word are outlined in your color, friends' cursors in theirs.
+    text: Your square and word are outlined in your colour, and friends' cursors in theirs.
     platforms: [ios, android]
     note: Explanation under the outline switch when it is on.
   settings.solving.board.outline.off:
-    text: Your square and word are tinted in your color.
+    text: Your square and word are tinted in your colour.
     platforms: [ios, android]
     note: Explanation under the outline switch when it is off.
   settings.solving.board.outline.heldBySystem:
@@ -476,11 +476,11 @@ messages:
     platforms: [ios]
     note: The name of one app icon, under its picture on the App icon page and beside the App icon row. Each icon shows Crosstopher, the black square with eyes, in a different room. Studio is his usual grid; First Snow has snow and a knit hat; Orbit a ring around him in space; Library spectacles and bookshelves; Drift a red scarf in snow; Windfall a fallen maple leaf; Onsen a Japanese hot-spring bath, a towel on his head. Names, so translate them as short titles; Onsen is the Japanese word, kept where the language has no better one.
   settings.appIcon.footer:
-    text: Changes the icon on this device's Home Screen.
+    text: Changes the icon on this device only.
     platforms: [ios]
     note: Under the icons on the App icon page. The choice is stored on this device, not the account. Use the Home Screen's name from iOS in this language.
   settings.appIcon.error:
-    text: The icon didn't change. Try again.
+    text: Couldn't change the icon. Try again.
     platforms: [ios]
     note: Shown under the icons when iOS refused to change the app icon. The previous icon stays.
 
@@ -571,34 +571,38 @@ messages:
     platforms: [web, ios, android]
     note: Button that closes the question and keeps Straw and Umber listed.
   settings.appearance.colorsFooter:
-    text: Applies to this device. System follows your device's light or dark setting.
+    text: Saved on this device only. System follows your device's light or dark setting.
     platforms: [ios, android]
     note: Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies.
   settings.appearance.footer:
-    text: Applies to this browser.
+    text: Saved in this browser only.
     platforms: [web]
     note: Footer of the Appearance section. The choice is stored in this browser only.
 
   settings.sound.title:
     text: Sound
     platforms: [web]
-    note: Title of the Sound section, and its link in the list of sections. It has one switch.
+    note: Title of the Sound section, and its link in the list of sections. It has one switch. The phone apps have the switch alone, with no title.
   settings.sound.finish.title:
-    text: Play a sound when a puzzle is finished
-    platforms: [web]
+    text: Play a sound when you finish a puzzle
+    platforms: [web, ios, android]
     note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
   settings.sound.finish.on:
-    text: "A short piano piece, its notes read from the puzzle's black squares. With a TV in the room, only the TV plays."
-    platforms: [web]
+    text: Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.
+    platforms: [web, ios, android]
     note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
   settings.sound.finish.off:
-    text: Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle's black squares.
-    platforms: [web]
+    text: Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.
+    platforms: [web, ios, android]
     note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
   settings.sound.footer:
-    text: Applies to this browser.
+    text: Saved in this browser only.
     platforms: [web]
     note: Footer of the Sound section. The choice is stored in this browser only.
+  settings.sound.deviceFooter:
+    text: Saved on this device only. You won't hear anything while the device is on silent.
+    platforms: [ios, android]
+    note: Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android.
 
   # Account
 
@@ -613,14 +617,14 @@ messages:
     text: Guest account
     note: Line shown in place of the signed-in line for a guest account.
   settings.account.guestExplanation:
-    text: Guests can watch games. Sign in to solve and host.
+    text: Guests can watch. Sign in to solve or start a game.
     note: Explanation under Guest account.
   settings.account.signOutFooter:
     text: Signs you out on this device. Your account and games stay.
     note: Explanation under Sign out.
     overrides:
       web:
-        text: Signs you out on this browser. Your account and games stay.
+        text: Signs you out of this browser. Your account and games stay.
         why: Web signs out one browser, and a browser is not a device.
   settings.account.signOutGuestFooter:
     text: Guest accounts can't sign back in. To rejoin a game, you'll need its invite link.
@@ -633,7 +637,7 @@ messages:
     text: Delete your account?
     note: Title of the confirmation dialog.
   settings.account.deleteConfirm.body:
-    text: This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+    text: You can't undo this. Crossy deletes your name, your photo, your Studio puzzles and the words you gave Slop, and you leave every game and crew. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles you published stay, without your name.
     note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
   settings.account.deleteConfirm.action:
     text: Delete account

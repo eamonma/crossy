@@ -43,7 +43,7 @@ final class PicturesStills: XCTestCase {
     func test_theBoardSaysItsPictureOnce_drawnOrNot_PROTOCOL12() {
         for (picture, words) in [
             ("night", "A night sky with a moon and stars over dark hills."),
-            ("leaves", "There is a picture on the board. Its maker did not describe it."),
+            ("leaves", "There's a picture on the board. Its maker didn't describe the picture."),
         ] {
             for plain in ["NO", "YES"] {
                 let app = open(picture, ["-board.plainGrid", plain]).app

@@ -34,22 +34,23 @@ Gradle modules; arrows point inward only. An undeclared module dependency is an
 unresolved import at compile time, so `settings.gradle.kts` plus each module's
 dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS.
 
-| module        | ring             | imports                                              | iOS twin         | JVM-pure |
-| ------------- | ---------------- | ---------------------------------------------------- | ---------------- | -------- |
-| `:engine`     | domain           | nothing                                              | `CrossyEngine`   | yes      |
-| `:protocol`   | domain edge      | kotlinx.ser                                          | `CrossyProtocol` | yes      |
-| `:store`      | application      | engine, protocol                                     | `CrossyStore`    | yes      |
-| `:api`        | adapter          | protocol                                             | `CrossyAPI`      | yes      |
-| `:session`    | adapter          | store, protocol                                      | `CrossySession`  | yes      |
-| `:design`     | adapter          | nothing                                              | `CrossyDesign`   | yes      |
-| `:party`      | domain           | nothing                                              | none yet         | yes      |
-| `:crews`      | domain           | protocol                                             | `CrossyCrews`    | yes      |
-| `:slop`       | domain           | protocol                                             | `CrossySlop`     | yes      |
-| `:floor`      | domain           | kotlinx.ser                                          | `CrossyFloor`    | yes      |
-| `:longplayer` | domain           | kotlinx.ser                                          | none yet         | yes      |
-| `:hand`       | domain           | nothing                                              | `CrossyHand`     | yes      |
-| `:ui`         | adapter          | store, design, party, crews, slop, floor, longplayer | `CrossyUI`       | no       |
-| `:app`        | composition root | everything                                           | app target       | no       |
+| module         | ring             | imports                                                           | iOS twin            | JVM-pure |
+| -------------- | ---------------- | ----------------------------------------------------------------- | ------------------- | -------- |
+| `:engine`      | domain           | nothing                                                           | `CrossyEngine`      | yes      |
+| `:protocol`    | domain edge      | kotlinx.ser                                                       | `CrossyProtocol`    | yes      |
+| `:store`       | application      | engine, protocol                                                  | `CrossyStore`       | yes      |
+| `:api`         | adapter          | protocol                                                          | `CrossyAPI`         | yes      |
+| `:session`     | adapter          | store, protocol                                                   | `CrossySession`     | yes      |
+| `:design`      | adapter          | nothing                                                           | `CrossyDesign`      | yes      |
+| `:party`       | domain           | nothing                                                           | none yet            | yes      |
+| `:crews`       | domain           | protocol                                                          | `CrossyCrews`       | yes      |
+| `:slop`        | domain           | protocol                                                          | `CrossySlop`        | yes      |
+| `:floor`       | domain           | kotlinx.ser                                                       | `CrossyFloor`       | yes      |
+| `:longplayer`  | domain           | kotlinx.ser                                                       | none yet            | yes      |
+| `:finishsound` | domain           | nothing                                                           | `CrossyFinishSound` | yes      |
+| `:hand`        | domain           | nothing                                                           | `CrossyHand`        | yes      |
+| `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound | `CrossyUI`          | no       |
+| `:app`         | composition root | everything                                                        | app target          | no       |
 
 `:engine` carries the D32 vote machine (Vote.kt ports `applyWithVote`, #320); the
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
@@ -94,6 +95,12 @@ whole, with a test that holds the copy to it. A match makes nothing for the coll
 every file of `vectors/long-player`. Its numbers are a copy of that package's `long-player.json`, whole, and a
 test holds the copy to it: change the one, copy it to
 `longplayer/src/main/resources/crossy/longplayer/`. Its one dependency reads that file.
+
+`:finishsound` carries the piano piece of a finish (`design/post-game/ENDGAME.md` section 5.11): the notes read from a
+puzzle's black squares, and the piece as one sound out of its files. It runs `vectors/finish-sound`, and depends on
+nothing. The files are `packages/finish-sound/sounds` itself, a folder of `:ui`'s assets, so there is no copy to hold to
+it. `:ui`'s `crossy.ui.finishsound` decodes them, says when the piece is heard, and plays it. Its decoding is tested on
+an emulator (`FinishSoundFilesTests`), which CI does not run.
 
 `:hand` carries a handwritten letter (`packages/hand/HAND.md`): its bytes, its text and the shape to fill, whole or up
 to a moment. It is the website's `packages/hand` function by function and runs every file of `vectors/hand`. Like

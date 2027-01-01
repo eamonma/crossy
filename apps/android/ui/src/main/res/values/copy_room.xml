@@ -101,13 +101,13 @@
     <!-- Read out after a change of colour. colour is room.colour.name. Not visible. -->
     <string name="room_around_now">Your colour is %1$s</string>
     <!-- Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board. -->
-    <string name="room_around_taken">Somebody else has %1$s now</string>
+    <string name="room_around_taken">Someone else has %1$s now</string>
     <!-- Under Your colour when the change did not reach the server. -->
-    <string name="room_around_failed">Your colour did not change. Try again.</string>
+    <string name="room_around_failed">Couldn\'t change your colour. Try again.</string>
     <!-- Under Your colour in a room where twelve people or more wear all twelve colours. -->
     <string name="room_around_full">Every colour is taken</string>
     <!-- Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people. -->
-    <string name="room_around_full_crew">Every colour is taken until somebody leaves %1$s</string>
+    <string name="room_around_full_crew">Every colour is taken until someone leaves %1$s</string>
     <!-- A player's colour inside a sentence. colour is one of the twelve player colours. -->
     <string name="room_colour_name__violet">violet</string>
     <string name="room_colour_name__orange">orange</string>
@@ -145,7 +145,7 @@
     <!-- Title of the confirmation for ending the game. -->
     <string name="room_end_game_title">End this game for everyone?</string>
     <!-- Body of the confirmation for ending the game. -->
-    <string name="room_end_game_body">This ends the game for everyone in the room.</string>
+    <string name="room_end_game_body">Solving stops for the whole room, and you can\'t reopen the game.</string>
     <!-- Button that ends the game for everyone in the room. -->
     <string name="room_end_game_confirm">End game</string>
     <!-- Button that closes the confirmation and leaves the game on. -->

@@ -52,7 +52,7 @@ final class CopyCatalogTests: XCTestCase {
 
     func test_iOSReadsTheBaseTextNotTheWebOverride_andItsOwnKeys_copyCatalog() {
         XCTAssertEqual(
-            Copy.settings.solving.footer, "These settings apply to this device only.")
+            Copy.settings.solving.footer, "Saved on this device only.")
         XCTAssertEqual(
             Copy.settings.solving.board.outline.heldBySystem,
             "On because Increase Contrast is on in iOS Settings.")

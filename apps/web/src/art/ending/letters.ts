@@ -6,6 +6,7 @@
 //           falls on the squares round it, and farther when the board is dark.
 //   leave   the letter sinks into its square.
 import type { Moment, SquareAt } from "@crossy/boards";
+import type { Hands } from "../../grid/hands";
 import { rebusFace } from "../../grid/parts/rebusFace";
 import { UNIT } from "../../grid/units";
 import { css } from "../drawn/board";
@@ -15,6 +16,8 @@ import type { Paint } from "../drawn/paint";
 export interface Board {
   readonly cols: number;
   readonly letters: ReadonlyMap<number, string>;
+  /** Those of them that were written by hand. */
+  readonly hands: Hands;
   /** The canvas: where the grid's corner is, and points to a square. */
   readonly box: {
     readonly x: number;
@@ -51,15 +54,17 @@ function inSquare(
 
 function write(
   paint: Paint,
-  { family, letters }: Board,
+  { family, letters, hands }: Board,
   cell: number,
   ink: string,
   weight: number,
 ): void {
   const value = letters.get(cell);
   if (value === undefined || value === "") return;
-  const face = rebusFace(value, {});
   paint.fillStyle = ink;
+  const hand = hands.get(cell);
+  if (hand !== undefined) return paint.fill(new Path2D(hand.path));
+  const face = rebusFace(value, {});
   paint.font = `${weight} ${face.size}px ${family}`;
   paint.textAlign = "center";
   if ("letterSpacing" in paint) paint.letterSpacing = `${face.tracking}px`;
@@ -161,6 +166,7 @@ function shining(
   paint.fillStyle = lamp;
   // Inside the lines, which stay.
   paint.fillRect(0.3, 0.3, UNIT - 0.6, UNIT - 0.6);
-  paint.translate(0, TO_MIDDLE * p);
+  // Print stands low in its square, clear of the number. A hand is where it was written.
+  if (!board.hands.has(cell)) paint.translate(0, TO_MIDDLE * p);
   write(paint, board, cell, LAMP_INK, 500);
 }

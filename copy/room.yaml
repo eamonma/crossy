@@ -298,12 +298,12 @@ messages:
     platforms: [web, ios, android]
     note: Read out after a change of colour. colour is room.colour.name. Not visible.
   room.around.taken:
-    text: Somebody else has {colour} now
+    text: Someone else has {colour} now
     args: { colour: string }
     platforms: [web, ios, android]
     note: Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board.
   room.around.failed:
-    text: Your colour did not change. Try again.
+    text: Couldn't change your colour. Try again.
     platforms: [web, ios, android]
     note: Under Your colour when the change did not reach the server.
   room.around.full:
@@ -311,7 +311,7 @@ messages:
     platforms: [web, ios, android]
     note: Under Your colour in a room where twelve people or more wear all twelve colours.
   room.around.fullCrew:
-    text: Every colour is taken until somebody leaves {crew}
+    text: Every colour is taken until someone leaves {crew}
     args: { crew: string }
     platforms: [web, ios, android]
     note: Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people.
@@ -370,7 +370,7 @@ messages:
     platforms: [web, ios, android]
     note: Title of the confirmation for ending the game.
   room.endGame.body:
-    text: This ends the game for everyone in the room.
+    text: Solving stops for the whole room, and you can't reopen the game.
     platforms: [web, ios, android]
     note: Body of the confirmation for ending the game.
   room.endGame.confirm:

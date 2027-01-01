@@ -68,11 +68,11 @@ messages:
     platforms: [web, ios]
     note: Heading over the ribbon that draws the room's solving speed over the solve. Shown in capitals by styling.
   analysis.momentum.caption:
-    text: Height tracks solving speed over the course of the solve.
+    text: The taller the line, the faster the solving.
     platforms: [web, ios]
     note: Line under the ribbon when the solve had no pause worth marking. The ribbon is taller where the room solved squares faster.
   analysis.momentum.captionPause:
-    text: Height tracks solving speed. The shaded span is the room's longest pause; the marker is where solving picked back up.
+    text: A taller line means faster solving. The shaded part is the longest pause, and the marker is where solving picked up again.
     platforms: [web, ios]
     note: Line under the ribbon when it marks the room's longest pause. The ribbon is taller where the room solved faster; a shaded band covers the pause and a small marker stands where solving resumed.
   analysis.momentum.pickedUp:
@@ -80,15 +80,15 @@ messages:
     platforms: [web, ios]
     note: Tiny label drawn on the ribbon beside the marker where solving resumed after the longest pause. Lowercase on purpose. About 60 points of room; keep it as short as your language allows.
   analysis.momentum.speech.pause:
-    text: Solving tempo over time, longest pause shaded, and where solving picked back up marked
+    text: Solving speed over time, with the longest pause shaded and a mark where solving picked up again
     platforms: [web, ios]
     note: Spoken label of the ribbon when it marks the room's longest pause. Describes a picture.
   analysis.momentum.speech.plain:
-    text: Solving tempo over time
+    text: Solving speed over time
     platforms: [web, ios]
     note: Spoken label of the ribbon when the solve had no pause worth marking. Describes a picture.
   analysis.momentum.speech.flat:
-    text: Solving tempo, a quiet flat line for a short solve
+    text: Solving speed, a flat line for a short solve
     platforms: [web, ios]
     note: Spoken label of the ribbon when the solve was too short to draw a shape. Describes a picture.
 

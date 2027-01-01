@@ -303,7 +303,7 @@ final class CrosstopherGateTests: XCTestCase {
         model.feed(.live)
         model.feed(.reconnecting)
         XCTAssertEqual(model.state, .lit)
-        try await Task.sleep(for: .seconds(RoomLamp.graceSeconds + 0.3))
+        await waitForUI("the lamp to go out") { model.state == .out }
         XCTAssertEqual(model.state, .out)
         model.feed(.live)
         XCTAssertEqual(model.state, .lit, "lit the moment the room is back")

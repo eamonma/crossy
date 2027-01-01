@@ -44,7 +44,7 @@ messages:
     text: "Newer drawing"
     note: "A drawing that this version of the page does not know."
   studioLook.colors.label:
-    text: "Colors"
+    text: Colours
     note: "Spoken label of the colors a look comes in."
   studioLook.colors.water:
     text: "Water"
@@ -109,7 +109,7 @@ messages:
     text: "Both boards are the same."
     note: "Between two boards with no difference."
   studioLook.board.quiet:
-    text: "While people solve, color on open squares stays this faint, so that people's own colors can be told apart."
+    text: While people solve, colour on open squares stays this faint, so everyone's own colour still shows.
     note: "Under the first board, when something colors an open square. The grid shows the color as faint as a room will."
   studioLook.board.showing:
     text: "{board} is in the grid"
@@ -122,13 +122,13 @@ messages:
     args: { board: string }
     note: "Heading of the list of what is on a board. board is its name."
   studioLook.things.addSquares:
-    text: "Color squares"
+    text: Colour squares
     note: "Button. It begins a set of squares colored by hand."
   studioLook.things.addDrawing:
     text: "Add drawing"
     note: "Button that opens a menu of drawings."
   studioLook.things.full:
-    text: "A puzzle can have twenty things on its boards at most."
+    text: Twenty things is the most a puzzle can have on its boards.
     note: "Said when nothing more can be added."
   studioLook.things.gone:
     text: "Gone"
@@ -189,10 +189,10 @@ messages:
 
   # Coloring squares
   studioLook.paint.label:
-    text: "Color"
+    text: Colour
     note: "Spoken label of the colors to paint squares with."
   studioLook.paint.own:
-    text: "{look} color {number}"
+    text: "{look} colour {number}"
     args: { look: string, number: number }
     note: "Spoken name of one of the look's own colors. look is its name."
   studioLook.paint.peach:
@@ -223,19 +223,19 @@ messages:
     text: "Ink"
     note: "Spoken name of a color to paint squares with."
   studioLook.paint.any:
-    text: "Any color"
+    text: Any colour
     note: "Spoken label of the button that opens the browser's own color picker."
   studioLook.paint.erase:
     text: "Erase"
     note: "Button. Pressed squares lose their color."
   studioLook.paint.how:
-    text: "Press or drag over squares to color them."
+    text: Press or drag over squares to colour them.
     note: "Over the colors."
   studioLook.paint.howByKeys:
-    text: "Arrow keys go from square to square, and Enter colors one."
+    text: Arrow keys go from square to square, and Enter colours one.
     note: "Read out with that, for the keyboard."
   studioLook.paint.colored:
-    text: "colored {color}"
+    text: coloured {color}
     args: { color: string }
     note: "Part of a square's spoken name. color is a name, or the color as #rrggbb."
 
@@ -266,10 +266,10 @@ messages:
     args: { letters: string }
     note: "Under the field. letters is a list: H’s, Q’s."
   studioLook.letters.notYet:
-    text: "Letters light once the grid has them. This grid still has empty squares."
+    text: Fill in the grid first. Its letters can light up once every square has one.
     note: "Under the field, in place of that, while the grid is not filled."
   studioLook.letters.many:
-    text: "{letter}’s"
+    text: "{letter}'s"
     args: { letter: string }
     note: "One letter of that list, as more than one of them."
   studioLook.letters.shines:
@@ -294,11 +294,11 @@ messages:
     args: { name: string }
     note: "Something leaves. For a thing that is many, such as Leaves."
   studioLook.change.recolors.one:
-    text: "{name} changes color"
+    text: "{name} changes colour"
     args: { name: string }
     note: "Something changes color. For a thing that is one."
   studioLook.change.recolors.many:
-    text: "{name} change color"
+    text: "{name} change colour"
     args: { name: string }
     note: "Something changes color. For a thing that is many, such as Leaves."
   studioLook.change.turns.one:
@@ -346,7 +346,7 @@ messages:
     args: { name: string }
     note: "The flowers close."
   studioLook.change.squares:
-    text: "{name} color in"
+    text: "{name} colour in"
     args: { name: string }
     note: "Squares take their colors, one after another."
   studioLook.change.colored:
@@ -479,7 +479,7 @@ messages:
     text: "Partly open"
     note: "The flowers are between bud and open."
   studioLook.differs.otherColor:
-    text: "Another color"
+    text: Another colour
     note: "Colors with no name of their own."
   studioLook.differs.moved:
     text: "Moved"
@@ -517,7 +517,7 @@ messages:
     args: { board: string }
     note: "Button beside a difference: this board follows the one before again."
   studioLook.same.color:
-    text: "Same color as {board}"
+    text: Same colour as {board}
     args: { board: string }
     note: "Button beside a difference: this board follows the one before again."
   studioLook.same.water:

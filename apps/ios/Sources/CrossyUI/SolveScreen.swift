@@ -129,6 +129,7 @@ public struct SolveScreen: View {
     /// Crosstopher's finish wake: once per game, at the live completion edge, the block beside
     /// the finishing square opens its eyes and looks at it (CrosstopherWakeLayer.swift).
     @State private var finishWake = FinishWakeModel()
+    @State private var finishSound = FinishSound()
     @State private var analysis = AnalysisModel()
     @State private var shareCard = ShareCardModel()
     /// What the endgame's two reads added up to; loading until both answer.
@@ -580,6 +581,9 @@ public struct SolveScreen: View {
         .onChange(of: completion.celebrationFiredAt) { _, fired in
             guard fired != nil else { return }
             SolveHaptics.shared.play(.completion)
+            finishSound.begin(
+                puzzle, heardLive: store.finalCell != nil,
+                finishedAt: store.completedAt.flatMap(AmbientClock.parse))
             // The finish wake rides the same one firing (INV-3): the store's finishing square
             // names the block; a finish learned by snapshot names none, and he stays asleep.
             finishWake.observeEdge(
@@ -623,6 +627,9 @@ public struct SolveScreen: View {
         .onChange(of: store.status) { _, _ in observeRoomState() }
         .onChange(of: finishWaits) { _, waits in if !waits { observeRoomState() } }
         .onChange(of: store.sync) { _, _ in observeRoomState() }
+        .finishSound(
+            finishSound, isSolving: roomStatus == .ongoing,
+            openSquares: puzzle.playableCellCount - store.filledCount)
     }
 
     /// The flare's surroundings and its clock (design/solve/FLARE.md F2, F16): the clue list
