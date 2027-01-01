@@ -59,6 +59,8 @@ public final class PuzzleEnding {
     /// until EndingStage has a view for it.
     nonisolated static let playsShows = false
 
+    /// It was told that the game is completed.
+    private(set) var hasBegun = false
     private(set) var play: Play?
     /// When the finish went on, on the reference clock, or nil while it waits.
     private(set) var over: TimeInterval?
@@ -79,7 +81,6 @@ public final class PuzzleEnding {
 
     @ObservationIgnored private var lessMotion = false
     @ObservationIgnored private var ground = GridGround.studio
-    @ObservationIgnored private var hasBegun = false
     @ObservationIgnored private var withTV = false
     @ObservationIgnored private var isAsked = false
     @ObservationIgnored private var board: (puzzle: GridPuzzle, letters: [Int: String], points: CGFloat)?

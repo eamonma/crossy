@@ -24,8 +24,10 @@
 
         public var id: String { rawValue }
 
-        /// The launch line the room opens with. `-demoDressedFill none` opens it empty.
-        public var arguments: [String] { ["-demoRoom", "-demoDressed", rawValue] }
+        /// The launch line the room opens with: with one letter to go, or solved by others before you came.
+        public func arguments(solved: Bool) -> [String] {
+            ["-demoRoom", "-demoDressed", rawValue] + (solved ? ["-demoDressedSolved"] : [])
+        }
 
         /// The sample a launch line names.
         public static func requested(_ arguments: [String]) -> DressedSample? {

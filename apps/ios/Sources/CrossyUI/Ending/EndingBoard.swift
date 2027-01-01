@@ -61,7 +61,12 @@ struct EndingBoard: @unchecked Sendable {
 
     /// Under the lines: the light that falls round a letter that shines, farther when the board is dark.
     func light(_ context: CGContext, _ moment: BoardMoment) {
+        guard !moment.lit.isEmpty else { return }
         let far = Self.unit * (1.5 + 0.9 * moment.dark)
+        context.saveGState()
+        defer { context.restoreGState() }
+        // On the squares alone: a phone's page is right beside them, and is no part of the board.
+        context.clip(to: CGRect(origin: .zero, size: GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols)))
         for one in moment.lit {
             let see = one.p * (0.34 + 0.3 * moment.dark)
             inSquare(context, one.cell) {

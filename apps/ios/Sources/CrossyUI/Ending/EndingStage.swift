@@ -92,7 +92,9 @@ struct EndingStage: View {
             let scene = strip.scene(on: ground)
             Canvas { context, _ in
                 Self.place(&context, camera)
-                context.withCGContext { scene.draw($0, at: ms, isStill: motion.play.isStill) }
+                EndingFrames.drawn(motion.play.startedAt, ms) {
+                    context.withCGContext { scene.draw($0, at: ms, isStill: motion.play.isStill) }
+                }
             }
         } else if let show = parts.first as? ShowPart {
             staged(show, ms: motion.play.isStill ? show.show.stillMs : ms, camera)

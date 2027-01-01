@@ -79,6 +79,12 @@
 //                           which is the board as it was
 //    -demoPicture <name>    a made-up picture on the board (PictureLab, debug only): rings,
 //                           leaves or night
+//    -demoDressed <name>    a dressed puzzle with one letter to go (DressedSample, debug only):
+//                           current, windowBox, lanterns, quilt, large or moonrise. Type the
+//                           letter, or add -i2dComplete, and it ends as its maker had it;
+//                           -demoDressedSolved opens it solved, as for somebody who came later;
+//                           -demoDressedReplay <s> plays the ending again after that long, and
+//                           -demoDressedSay prints how fast the last one played
 //    -demoPencil [on|off]   a board mixing pencil and ink (D33): you ink DA and
 //                           pencil SH on 1-Across, Bee pencils N and D after her
 //                           SOU; pencil mode is left on (default) or off.
@@ -142,6 +148,8 @@ final class DemoRoom {
     let party: RoomParty?
     /// -demoPicture (PictureLab, debug only): what a maker drew on the board. Nil without it, and always in release.
     let pictures: BoardPictures?
+    /// -demoDressed (DressedSample, debug only): what the puzzle ends with. Nil without it, and always in release.
+    let ending: PuzzleEnding?
     /// Everyone round the board, offline: the free colours are the ones nobody in the demo wears, and
     /// -demoColour taken or failed answers a change that way.
     var around: AroundRoom {
@@ -183,7 +191,14 @@ final class DemoRoom {
         let selfRole: Role = spectating ? .spectator : .host
         let size = DemoFixture.requestedBoardSize(arguments)
         // -demoEndgame (EndgameDemo.swift): one of the endgame lab's synthetic rooms, finished.
-        let endgameRoom = DemoFixture.requestedEndgameRoom(arguments)
+        #if DEBUG
+            let dressed = DressedSample.requested(arguments)
+            let endgameRoom = dressed?.room ?? DemoFixture.requestedEndgameRoom(arguments)
+            let isLive = dressed != nil && !arguments.contains("-demoDressedSolved")
+        #else
+            let endgameRoom = DemoFixture.requestedEndgameRoom(arguments)
+            let isLive = false
+        #endif
         endgameFixture = endgameRoom
         #if DEBUG
             party = endgameRoom.flatMap { RoomStandIn.requested(arguments, room: $0) }
@@ -192,7 +207,7 @@ final class DemoRoom {
         #endif
         let fixture =
             endgameRoom.map {
-                DemoFixture.endgame($0, live: arguments.contains("-i2dComplete"))
+                DemoFixture.endgame($0, live: isLive || arguments.contains("-i2dComplete"))
             }
             ?? size.map { DemoFixture.synthetic(size: $0, selfRole: selfRole, stress: stress) }
             ?? DemoFixture.mini9(selfRole: selfRole, stress: stress)
@@ -213,9 +228,13 @@ final class DemoRoom {
         puzzleDate = "July 8, 2026"
         puzzle = fixture.puzzle
         #if DEBUG
-            pictures = PictureLab.requested(arguments)?.pictures(on: fixture.puzzle)
+            pictures =
+                dressed?.pictures(on: fixture.puzzle)
+                ?? PictureLab.requested(arguments)?.pictures(on: fixture.puzzle)
+            ending = dressed?.puzzleEnding
         #else
             pictures = nil
+            ending = nil
         #endif
         clues = DemoFixture.namingClues(
             fixture.clues, mode: DemoFixture.requestedSalience(arguments))
@@ -283,6 +302,30 @@ final class DemoRoom {
                 arguments.indices.contains(index + 1) ? Int(arguments[index + 1]) ?? 2_500 : 2_500
             Task { await browserCycle(lead: lead) }
         }
+
+        #if DEBUG
+            if let dressed = DressedSample.requested(arguments), store.status == .ongoing {
+                selection.jump(to: GridSelection(cell: dressed.lastSquare, isAcross: true))
+                if !arguments.contains("-i2dComplete") { Task { await finishWhenSolved() } }
+            }
+            if let index = arguments.firstIndex(of: "-demoDressedReplay"), arguments.indices.contains(index + 1),
+                let seconds = Double(arguments[index + 1]), let ending
+            {
+                Task {
+                    try? await Task.sleep(for: .seconds(seconds))
+                    DressedSample.replay(ending)
+                }
+            }
+            if arguments.contains("-demoDressedSay") {
+                Task {
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(3))
+                        print("SAY", EndingFrames.said)
+                        fflush(stdout)
+                    }
+                }
+            }
+        #endif
 
         if arguments.contains("-demoFan") {
             try? await Task.sleep(for: .milliseconds(300))
@@ -532,6 +575,23 @@ final class DemoRoom {
 }
 
 extension DemoRoom {
+    /// The last letter typed by hand ends the puzzle, as the server would.
+    private func finishWhenSolved() async {
+        while !Task.isCancelled, !solution.allSatisfy({ store.renderValue($0.key) == $0.value }) {
+            try? await Task.sleep(for: .milliseconds(60))
+        }
+        // The letter comes back from the room first.
+        try? await Task.sleep(for: .milliseconds(150))
+        guard !Task.isCancelled, store.status == .ongoing else { return }
+        await transport.deliver(
+            .gameCompleted(
+                GameCompletedMessage(
+                    seq: store.seq + 1, at: DemoFixture.isoNow(),
+                    stats: Stats(
+                        solveTimeSeconds: 372, totalEvents: solution.count,
+                        participantCount: store.participants.count))))
+    }
+
     /// The scripted vote ceremonies (Wave 15.10). Wire events only, so the whole card path —
     /// solo suppression included — is exercised exactly as production emits it.
     private enum VoteScriptMode {

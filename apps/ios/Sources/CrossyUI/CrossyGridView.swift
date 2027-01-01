@@ -104,6 +104,8 @@ public struct CrossyGridView: View {
     /// The maker's pictures, and what is said of them (Pictures/). Nil for the plain grid.
     private var art: BoardArt?
     private var artWords: String?
+    /// The puzzle is solved and its ending comes before the finish (Ending/).
+    private var finishWaits = false
     @State private var rims = LetterRims()
     /// How far the pictures pass the grid, which the camera may go to (BoardLimits).
     private var reach = BoardReach.none
@@ -237,6 +239,13 @@ public struct CrossyGridView: View {
         return view
     }
 
+    /// The solved board while its ending comes: it keeps what was drawn on it, and goes to where the finish has it.
+    func finishWaits(_ waits: Bool) -> CrossyGridView {
+        var view = self
+        view.finishWaits = waits
+        return view
+    }
+
     /// The same board with its puzzle's pictures on it, what is said of them, drawn or not, and how far they pass
     /// the grid.
     func pictured(_ art: BoardArt?, words: String?, reach: BoardReach = .none) -> CrossyGridView {
@@ -273,11 +282,12 @@ public struct CrossyGridView: View {
             let frame: GridFrame =
                 rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored
             // A finished board has colours of its own, and a bare one may turn out to be finished.
-            let art =
-                isBare || store.status == .completed
+            var art =
+                isBare || store.status == .completed && !finishWaits
                 ? nil
                 : self.art?.with(rims, frame: frame, ground: ground)
                     .drawnIn(to: puzzle, depth: picture?.motion.depth ?? 1)
+            let _ = art?.past = limits.pastSeen(drawn)
             // Teammates' photos, read from the cache here in body so @Observable redraws
             // the board when a load lands (the Canvas closure runs outside tracking). A url
             // still loading or failed is absent, and its puck draws the initial.
@@ -540,6 +550,11 @@ public struct CrossyGridView: View {
                 heldReach = heldReach.union(next)
                 landingReach = next
                 followCamera(from: camera, to: target)
+            }
+            .onChange(of: finishWaits) { _, waits in
+                guard waits, camera != limits.opening else { return }
+                stopFollowing()
+                followCamera(from: camera, to: limits.opening)
             }
             // Camera follow (I2c): a jump to a new clue (a clue-browser tap, a Tab
             // past the viewport edge) pans the minimal distance that frames the
@@ -978,8 +993,17 @@ extension CrossyGridView {
         if let sheets = art.sheets {
             // The squares, all that is drawn on them and their veils are in the one picture.
             if let sheet = sheets.sheet(for: GridModule.unit * scale * context.environment.displayScale) {
+                var grid = inner
+                grid.clip(to: Path(CGRect(origin: .zero, size: size)))
                 // layer: picture
-                inner.draw(sheet.image, in: sheets.frame)
+                grid.draw(sheet.image, in: sheets.frame)
+                for (band, see) in art.past.bands(of: sheets.frame, past: size) {
+                    var outer = inner
+                    outer.opacity = see
+                    outer.clip(to: Path(band))
+                    // layer: picture
+                    outer.draw(sheet.image, in: sheets.frame)
+                }
             }
         } else {
             // layer: blackSquare

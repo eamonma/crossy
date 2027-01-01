@@ -4,6 +4,26 @@
 import CrossyDesign
 import SwiftUI
 
+/// How solid what is drawn past each side of the grid is, 0 to 1.
+struct PastSeen: Equatable, Sendable {
+    var left = 1.0
+    var top = 1.0
+    var right = 1.0
+    var bottom = 1.0
+
+    static let all = PastSeen()
+
+    /// What lies past each side of a grid this large, out of all that is drawn.
+    func bands(of all: CGRect, past grid: CGSize) -> [(band: CGRect, see: Double)] {
+        [
+            (CGRect(x: all.minX, y: all.minY, width: all.width, height: -all.minY), top),
+            (CGRect(x: all.minX, y: grid.height, width: all.width, height: all.maxY - grid.height), bottom),
+            (CGRect(x: all.minX, y: 0, width: -all.minX, height: grid.height), left),
+            (CGRect(x: grid.width, y: 0, width: all.maxX - grid.width, height: grid.height), right),
+        ].filter { !$0.0.isEmpty && $0.1 > 0 }
+    }
+}
+
 struct BoardArt: Sendable {
     struct Picture: Sendable {
         let image: Image
@@ -24,6 +44,8 @@ struct BoardArt: Sendable {
     /// All that shows of the pictures, in module units; nil for all there is. The board that steps back draws in
     /// what passes its edge, since everyone stands there (Around/).
     var shown: CGRect?
+    /// How solid what is drawn past the grid is (`BoardLimits.pastSeen`).
+    var past = PastSeen.all
 
     /// With the pictures drawn in to the grid's edge as the board steps back: `depth` is 1 at its own size.
     func drawnIn(to puzzle: GridPuzzle, depth: Double) -> BoardArt {
