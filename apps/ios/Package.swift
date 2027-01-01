@@ -42,6 +42,7 @@ let package = Package(
         .library(name: "CrossyFloor", targets: ["CrossyFloor"]),
         .library(name: "CrossyLongPlayer", targets: ["CrossyLongPlayer"]),
         .library(name: "CrossyBoards", targets: ["CrossyBoards"]),
+        .library(name: "CrossyStage", targets: ["CrossyStage"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -136,6 +137,12 @@ let package = Package(
         .target(name: "CrossyBoards", dependencies: ["CrossyProtocol"]),
         // The vectors/boards reader, by path as above.
         .testTarget(name: "CrossyBoardsTests", dependencies: ["CrossyBoards", "CrossyProtocol"]),
+        // domain: the show a board puts on once its puzzle is solved (PROTOCOL.md §12, "A show"), pure: what of one
+        // can be read, and where everything is at a given millisecond, pinned by vectors/stage. The twin of
+        // packages/stage. CrossyBoards for how a path is read.
+        .target(name: "CrossyStage", dependencies: ["CrossyProtocol", "CrossyBoards"]),
+        // The vectors/stage reader, by path as above.
+        .testTarget(name: "CrossyStageTests", dependencies: ["CrossyStage", "CrossyBoards", "CrossyProtocol"]),
         // The vectors/long-player reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyLongPlayerTests", dependencies: ["CrossyLongPlayer"]),
         .testTarget(name: "CrossyFloorTests", dependencies: ["CrossyFloor", "CrossyLongPlayer"]),
