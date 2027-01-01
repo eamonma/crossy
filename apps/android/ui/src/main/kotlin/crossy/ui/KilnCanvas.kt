@@ -38,6 +38,9 @@ import crossy.design.RGBColor
 import crossy.store.endgame.Animals
 import crossy.store.endgame.Kiln
 import crossy.store.endgame.Reveal
+import crossy.ui.hands.BoardHand
+import crossy.ui.hands.LocalFinishedHands
+import crossy.ui.hands.drawHand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -115,7 +118,8 @@ internal fun KilnCanvas(
     val context = LocalContext.current
     val stills = remember { KilnStills.tile(context) }
     val sprites = remember(stills) { KilnSprites(stills) }
-    val painter = remember(ground, cellPx, people, sprites) { KilnPainter(KilnPaint(ground, cellPx), sprites, stills, people) }
+    val hands = LocalFinishedHands.current
+    val painter = remember(ground, cellPx, people, sprites, hands) { KilnPainter(KilnPaint(ground, cellPx), sprites, stills, people, hands) }
     val tilePx = sprites.sideFor(cellPx)
     // The sprites, made off the main thread before the waves need them.
     LaunchedEffect(sprites, tilePx, coats, people) {
@@ -203,6 +207,7 @@ private class KilnPainter(
     private val sprites: KilnSprites,
     private val stills: TileStills,
     private val people: EndgamePeople,
+    private val hands: Map<Int, BoardHand>,
 ) {
     private val colorsOf = HashMap<Kiln.Coat, List<RGBColor>>()
     private val covered = HashSet<Int>()
@@ -240,7 +245,7 @@ private class KilnPainter(
             }
             for ((c, v) in letters) {
                 if (c in covered || c in geometry.blocks || v.isEmpty()) continue
-                drawFace(n, v, (c % cols) * cell, (c / cols) * cell, cell, paint.letter)
+                letter(n, c, v, (c % cols) * cell, (c / cols) * cell, cell, paint.letter)
             }
         }
         tiles(n, p.frame.under, geometry, letters, cell, shadows = false)
@@ -254,6 +259,12 @@ private class KilnPainter(
             n.drawRect(x, y, x + cell, y + cell, paint.veil)
         }
         tiles(n, p.frame.over, geometry, letters, cell, shadows = true)
+    }
+
+    /** In the hand it was written in (D54), on a tile as it was on the square, or in print. */
+    private fun letter(n: NativeCanvas, c: Int, value: String, left: Float, top: Float, cell: Float, paint: Paint) {
+        val hand = hands[c]
+        if (hand != null) drawHand(n, hand, left, top, cell, paint) else drawFace(n, value, left, top, cell, paint)
     }
 
     private fun tiles(
@@ -307,7 +318,7 @@ private class KilnPainter(
             val v = letters[t.cell]
             if (!v.isNullOrEmpty()) {
                 paint.tileLetter.alpha = (255 * op).roundToInt()
-                drawFace(n, v, -cell / 2, -cell / 2, cell, paint.tileLetter)
+                letter(n, t.cell, v, -cell / 2, -cell / 2, cell, paint.tileLetter)
             }
             geometry.numbers[t.cell]?.let { num ->
                 paint.tileNumber.alpha = (255 * op * 0.55f).roundToInt()

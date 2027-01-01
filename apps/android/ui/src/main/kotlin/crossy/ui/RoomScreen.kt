@@ -150,6 +150,11 @@ import crossy.ui.asks.isFilledIn
 import crossy.ui.asks.label
 import crossy.ui.asks.named
 import crossy.store.VoteView
+import crossy.ui.hands.HandAsked
+import crossy.ui.hands.HandReading
+import crossy.ui.hands.HandReadingLayer
+import crossy.ui.hands.LocalFinishedHands
+import crossy.ui.hands.roomHands
 import crossy.ui.copy.Copy
 import crossy.ui.vote.CheckVoteAct
 import crossy.ui.vote.CheckVoteModel
@@ -317,6 +322,14 @@ fun RoomScreen(
     // to the store (PencilInput.write); the board paints the composite's pencil letters in graphite.
     var pencilMode by remember(puzzle) { mutableStateOf(false) }
     val pencilCells = remember(render) { PencilInput.cells(render, geometry) }
+    // The letters that were written by hand (D54), drawn as they were, and the one somebody is asking about.
+    val hands = remember(render, geometry, ground) { roomHands(render, geometry, ground) }
+    var handAsked by remember(puzzle) { mutableStateOf<HandAsked?>(null) }
+    LaunchedEffect(handAsked) {
+        if (handAsked == null) return@LaunchedEffect
+        delay(HandAsked.STANDS_MS)
+        handAsked = null
+    }
     // The standing room-check marks the grid paints (PROTOCOL.md §10, D27), through the §10
     // overlay-suppression rule: a cell with a pending optimistic overlay renders the overlay, not the
     // mark (visibleCheckMarks = marks - overlayCells; iOS GridFrame.visibleCheckMarks). Indices only,
@@ -1367,6 +1380,7 @@ fun RoomScreen(
     val shownPencil = remember(pencilCells, composing, pencilMode) {
         composing?.let { if (pencilMode) pencilCells + it.cell else pencilCells - it.cell } ?: pencilCells
     }
+    val shownHands = remember(hands, composing) { composing?.let { hands - it.cell } ?: hands }
     // The ring the composing square and its lens share (R6, R7): the cursor's own colour, deepened to
     // read on the paper as the outlined style's rims are.
     val rebusRing = remember(ground, cursorTint) { ground.rim(cursorTint) }
@@ -1596,7 +1610,7 @@ fun RoomScreen(
         }
         // A completed room draws the endgame: the board where it stood, the record in the space the
         // keyboard left.
-        if (finished) {
+        if (finished) CompositionLocalProvider(LocalFinishedHands provides hands) {
             EndgameRoom(
                 puzzle = puzzle,
                 speedMemory = endgame.speedMemory,
@@ -1679,6 +1693,7 @@ fun RoomScreen(
                         CrossyGrid(
                             geometry = geometry,
                             values = values,
+                            hands = hands,
                             selection = null,
                             activeWord = emptySet(),
                             presence = emptyMap(),
@@ -1779,6 +1794,7 @@ fun RoomScreen(
                             markStyle = markStyle,
                             // Pencil letters in graphite (D33). The underline marks the mode on the square.
                             pencil = shownPencil,
+                            hands = shownHands,
                             pencilUnderline = pencilKeyShown && pencilMode,
                             ringedCell = composing?.cell,
                             ringColor = rebusRing,
@@ -1800,6 +1816,7 @@ fun RoomScreen(
                             onCellTap = { cell ->
                                 actInRoom()
                                 if (!bare) SolveKeys.tap(env(), keyMode(), cell)?.let { applyStep(it) }
+                                handAsked = HandAsked.after(handAsked, cell, shownHands)
                             },
                             // A press held on a square opens the menu of its clue (ASKING.md A1).
                             onCellHold = { if (!bare) holdSquare(it) },
@@ -1848,6 +1865,12 @@ fun RoomScreen(
                                     .background(ground.tokens.canvas.toColor().copy(alpha = RoomWeather.boardDimOpacity.toFloat())),
                             )
                         }
+                        HandReadingLayer(
+                            handAsked?.takeUnless { stepping.isShown || bare }?.let { asked ->
+                                asked.reading(shownHands, shownValues)?.let { HandReading(asked.cell, it) }
+                            },
+                            geometry, gridCamera, ground, Modifier.fillMaxSize(),
+                        )
                         // The rebus lens (R6 to R9, R25 to R28), beside its square on the grid's camera,
                         // over everything the board carries. Read after the board (R27).
                         RebusLensLayer(

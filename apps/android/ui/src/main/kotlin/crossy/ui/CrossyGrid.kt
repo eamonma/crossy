@@ -81,6 +81,9 @@ import androidx.compose.ui.unit.IntSize
 import crossy.design.Motion
 import crossy.design.RGBColor
 import crossy.ui.around.AroundLight
+import crossy.ui.hands.BoardHand
+import crossy.ui.hands.HandInks
+import crossy.ui.hands.drawHand
 import crossy.ui.vote.CheckWash
 import kotlin.math.exp
 
@@ -160,6 +163,8 @@ fun CrossyGrid(
     // weight lighter, same face, size and place as ink, never a tint, italic or box. Empty on a solved
     // board and on every read-only surface, which draw every letter as ink.
     pencil: Set<Int> = emptySet(),
+    // The squares whose letter is drawn in the hand it was written in (D54; hands/). Any other is printed.
+    hands: Map<Int, BoardHand> = emptyMap(),
     // Pencil mode is on (D33): the current square gains a graphite underline, so the next letter's
     // style shows where the eyes already are.
     pencilUnderline: Boolean = false,
@@ -242,6 +247,8 @@ fun CrossyGrid(
     val linkedPencil = remember(ground, cursorTint, markStyle) {
         SaliencePaint.linkedPencil(ground, cursorTint, markStyle).toColor()
     }
+
+    val handInks = remember(ground, markStyle, cursorTint) { HandInks(ground, markStyle, cursorTint) }
 
     // The camera state: null until the user zooms, so the board draws at the fit-to-width rest exactly
     // as it did before the camera landed. A pinch or pan stores a live camera; the follow glides it.
@@ -837,19 +844,36 @@ fun CrossyGrid(
             else GridModule.GLYPH_PICTURE_SHIFT * (if (calledSquare(c) != null) 1f - flareOpacity else 1f)
         fun comesForward(c: Int): Boolean =
             forward != null && c in crossReference && c != viewerSquare && c !in checkedWrong
+        // A friend's hand is in their colour (D54), as deep as the square under it asks.
+        fun handColor(c: Int, color: RGBColor): Color {
+            val fill = CellFill.resolve(
+                isBlock = false, isCurrent = c == viewerSquare, isChecked = c in checkedWrong,
+                isCrossReferenced = c in crossReference, inActiveWord = c in activeWord, hasTeammate = c in presence,
+            )
+            val square = handInks.paper(fill, friend = presence[c]?.first()?.color, linked = linkedAlpha)
+            val paper = if (washed(c)) square.mixed(flare!!.wash, (FlarePaint.WASH_ALPHA * flareOpacity).toDouble()) else square
+            return handInks.on(paper, color).toColor()
+        }
         for ((c, value) in values) {
             if (c in geometry.blocks || value.isEmpty() || !onScreen(c)) continue
             val isPencil = c in pencil
+            val hand = hands[c]
             // On a called square the letter takes the square's mark (F8), which clears 4.5:1 on it.
-            val plain = if (!isPencil) inkColor else if (comesForward(c)) linkedPencilColor else graphiteColor
+            val plain = when {
+                isPencil -> if (comesForward(c)) linkedPencilColor else graphiteColor
+                else -> hand?.color?.let { handColor(c, it) } ?: inkColor
+            }
             val inked = calledSquare(c)?.let { lerp(plain, it.solid.mark.toColor(), flareOpacity) } ?: plain
             // A letter of the lit person's takes the ink that reads on their colour, and every other steps back.
             val glyphColor = if (lit != null && c in lit.cells) lerp(inked, lit.ink.toColor(), litCoat) else inked.copy(alpha = inked.alpha * others)
+            val left = offX + (c % cols) * cellPx
+            val top = offY + (c / cols) * cellPx
             paint(if (isPencil) BoardLayer.PENCIL_LETTER else BoardLayer.LETTER) {
-                drawSquareValue(
+                if (hand != null) drawHand(hand, left, top, cellPx, glyphColor)
+                else drawSquareValue(
                     value,
-                    left = offX + (c % cols) * cellPx,
-                    top = offY + (c / cols) * cellPx,
+                    left = left,
+                    top = top,
                     unit = s,
                     narrow = presence.containsKey(c),
                     singleShift = besidePicture(c),
@@ -936,8 +960,10 @@ fun CrossyGrid(
                 if (glyph <= 0.0) continue
                 val value = values[c]
                 if (value.isNullOrEmpty()) continue
+                val hand = hands[c]
                 paint(BoardLayer.OWNER_COLOUR) {
-                    drawSquareValue(
+                    if (hand != null) drawHand(hand, origin.x, origin.y, cellPx, tinted, alpha = glyph.toFloat())
+                    else drawSquareValue(
                         value,
                         left = origin.x,
                         top = origin.y,
