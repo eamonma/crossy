@@ -87,7 +87,7 @@ export function StagedBoard({
     });
     watch.observe(at);
     watch.observe(document.documentElement);
-    const off = show.onFrame(() => painter.draw());
+    const off = show.onFrame(() => painter.tick());
     return () => {
       watch.disconnect();
       off();

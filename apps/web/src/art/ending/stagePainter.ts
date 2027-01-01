@@ -28,6 +28,7 @@ import {
   paintSquare,
 } from "./stageInk";
 import type { Lie, StageColors } from "./stageInk";
+import { Pace } from "./pace";
 import type { StagePlay } from "./stagePlay";
 
 export interface Sheets {
@@ -55,7 +56,11 @@ const A_HAIR = 1e-4;
 export class StagePainter {
   private readonly stage: Stage;
   private readonly colors: StageColors | null;
+  /** Where the grid lies on the canvas over it, and on the floor. */
   private readonly lie = { x: 0, y: 0, unit: 0 };
+  private readonly ground = { x: 0, y: 0, unit: 0 };
+  private room: Room = [0, 0, 0, 0];
+  private readonly pace = new Pace();
   /** What is on each square of the floor, where that was ever drawn. */
   private readonly laid = new Map<number, string>();
   private isTopBare = true;
@@ -78,27 +83,47 @@ export class StagePainter {
 
   /** For the board's size as it is now, with so much of the room round it as the show may want. */
   size(room: Room): void {
-    const { board, floor, top } = this.sheets;
+    const { board, floor } = this.sheets;
     const { cols, rows } = this.puzzle;
     const width = widthOf(board);
     if (!(width > 0)) return;
+    this.room = room;
     const unit = (width * window.devicePixelRatio) / cols;
-    const [above, right, below, left] = room.map((px) =>
-      Math.ceil(px * window.devicePixelRatio),
-    ) as unknown as Room;
-    const [w, h] = [Math.round(cols * unit), Math.round(rows * unit)];
-    Object.assign(this.lie, { x: left, y: above, unit });
-    fit(floor, w, h);
-    fit(top, left + w + right, above + h + below);
-    Object.assign(top.style, {
-      left: `${-room[3]}px`,
-      top: `${-room[0]}px`,
-      width: `${top.width / window.devicePixelRatio}px`,
-      height: `${top.height / window.devicePixelRatio}px`,
-    });
+    this.ground.unit = unit;
+    fit(floor, Math.round(cols * unit), Math.round(rows * unit));
     // A canvas that is given a size is wiped.
     this.laid.clear();
+    this.fitTop();
+    this.draw();
+  }
+  private fitTop(): void {
+    const { top } = this.sheets;
+    const { cols, rows } = this.puzzle;
+    const share = window.devicePixelRatio * this.pace.fine;
+    const unit = this.ground.unit * this.pace.fine;
+    const [above, right, below, left] = this.room.map((px) =>
+      Math.ceil(px * share),
+    ) as unknown as Room;
+    Object.assign(this.lie, { x: left, y: above, unit });
+    fit(
+      top,
+      left + Math.round(cols * unit) + right,
+      above + Math.round(rows * unit) + below,
+    );
+    Object.assign(top.style, {
+      left: `${-left / share}px`,
+      top: `${-above / share}px`,
+      width: `${top.width / share}px`,
+      height: `${top.height / share}px`,
+    });
     this.isTopBare = true;
+  }
+
+  /** The show's clock has moved on. */
+  tick(): void {
+    this.draw();
+    if (!this.pace.frame(this.play.done)) return;
+    this.fitTop();
     this.draw();
   }
 
@@ -151,7 +176,7 @@ export class StagePainter {
     colors: StageColors,
   ): void {
     const { puzzle, laid } = this;
-    const lie = { x: 0, y: 0, unit: this.lie.unit };
+    const lie = this.ground;
     const counts = countsOf(scene, puzzle);
     const papers = new Map(scene.cells.map(({ n, color }) => [n, color]));
     for (let cell = 0; cell < puzzle.cols * puzzle.rows; cell += 1) {
