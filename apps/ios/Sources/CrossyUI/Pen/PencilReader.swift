@@ -3,6 +3,10 @@
 
 import CrossyPen
 
+#if os(iOS) && !compiler(>=6.4)
+    #warning("This app has no Pencil: an Xcode before 27 does not have PencilKit's reader. Do not ship this build.")
+#endif
+
 @MainActor
 enum PencilReading {
     /// Whether this is a device that reads.

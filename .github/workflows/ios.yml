@@ -88,7 +88,8 @@ jobs:
   # simulator build needs none. The scheme is shared (xcshareddata) for exactly this job.
   app-build:
     name: app simulator build (xcodebuild)
-    runs-on: macos-26 # same pin as swift-vectors: the glass path needs the iOS 26 SDK
+    # Xcode 27: the Pencil's reader is PencilKit's from iOS 27, and an older SDK builds the app without it.
+    runs-on: xcode-27
     defaults:
       run:
         working-directory: apps/ios/Crossy
@@ -110,9 +111,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData
-          key: xcodebuild-deriveddata-${{ runner.os }}-${{ hashFiles('apps/ios/Crossy/Crossy.xcodeproj/project.pbxproj', 'apps/ios/**/*.swift') }}
+          key: xcodebuild-deriveddata-xcode-27-${{ hashFiles('apps/ios/Crossy/Crossy.xcodeproj/project.pbxproj', 'apps/ios/**/*.swift') }}
           restore-keys: |
-            xcodebuild-deriveddata-${{ runner.os }}-
+            xcodebuild-deriveddata-xcode-27-
       - run: xcodebuild -version
       - run: >
           xcodebuild build
@@ -120,3 +121,10 @@ jobs:
           -scheme Crossy
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
+      - name: the app has the Pencil's reader
+        run: |
+          app=$(find ~/Library/Developer/Xcode/DerivedData -type d -path '*Debug-iphonesimulator/Crossy.app' | head -1)
+          if ! grep -rqa PKStrokeRecognizer "$app"; then
+            echo "::error::This app was built without the Pencil's reader (CrossyUI/Pen/PencilReader.swift)."
+            exit 1
+          fi

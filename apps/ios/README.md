@@ -106,9 +106,9 @@ guard only.
 
 ## CI
 
-`.github/workflows/ios.yml` runs on `macos-26`, pinned (not `macos-latest`): the glass
-chrome needs the iOS 26 SDK, and the `macos-latest` label is mid-migration, a lottery
-between Xcode versions with and without the glass symbols. Two jobs run per iOS-touching
+`.github/workflows/ios.yml` runs `swift test` on `macos-26`, pinned (not `macos-latest`), and builds
+the app on `xcode-27`: the Pencil's reader is PencilKit's from iOS 27. An older Xcode builds the app
+without it and warns, and the job fails if the built app has no reader. Two jobs run per iOS-touching
 push, path-filtered to `apps/ios/**`, `vectors/**` and the packages the Studio's program is built from: `swift test` (the vector runner plus
 the unit suites) and a signing-disabled simulator build of the app target. See the file for
 why the Swift port runs on macOS rather than piggybacking on the Ubuntu JS job.
