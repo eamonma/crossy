@@ -1,5 +1,5 @@
 // The app's own question before the system's: what notifications are for, with the reader's crew over the
-// words. Turn on brings the system's question. Not now spends nothing, and the crew's page keeps the button.
+// words where a crew is the reason. Turn on brings the system's question. Not now spends nothing, and the crew's page keeps the button.
 // The twin of iOS NotificationAskSheet.
 
 package crossy.ui.crews
@@ -48,6 +48,7 @@ internal fun NotificationAskBody(reason: NotificationReason, you: String, onTurn
             when (reason) {
                 is NotificationReason.InCrew -> Copy.notifications.ask.crew
                 NotificationReason.Invited -> Copy.notifications.ask.invitation
+                NotificationReason.LeftGame -> Copy.notifications.ask.leftGame
             },
             fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, color = currentGround().tokens.ink.toColor(),
             textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },

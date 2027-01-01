@@ -642,7 +642,12 @@ fun CrossyApp(
         away.rooms.took(leftRoom)
         openGame(leftRoom)
     }
-    val turnOnNotifications = phone.rememberTurnOn()
+    // Whatever Android is then told, Crossy does not bring the question up again by itself.
+    val askAndroid = phone.rememberTurnOn()
+    val turnOnNotifications = {
+        crews.answerNotifications()
+        askAndroid()
+    }
     // Somebody with a reason to want notifications has not been asked, and is on Rooms or a crew's page with
     // nothing over it, the plan's card included. Never in a room. Whatever is still moving finishes first.
     val asksAboutNotifications = phone.notifications.canAsk && crews.notificationReason != null &&
@@ -851,6 +856,7 @@ fun CrossyApp(
                         isGuest = me?.isAnonymous == true,
                         askedAbout = s.askedAbout,
                         onExit = { screen = s.from },
+                        onLeftRunning = crews::leftGame,
                         places = crews.places,
                     )
                 }
@@ -861,17 +867,16 @@ fun CrossyApp(
             HeldInviteSays(crews.places, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp))
         }
         notificationAsk?.let { reason ->
-            fun answered() {
-                notificationAsk = null
-                crews.answerNotifications()
-            }
             NotificationAskSheet(
                 reason, crews.you,
                 onTurnOn = {
-                    answered()
+                    notificationAsk = null
                     turnOnNotifications()
                 },
-                onNotNow = ::answered,
+                onNotNow = {
+                    notificationAsk = null
+                    crews.answerNotifications()
+                },
             )
         }
         // Somebody signed out signs in from the sheet of a link.
@@ -1868,6 +1873,8 @@ private fun RoomHost(
     isGuest: Boolean,
     askedAbout: ClueName?,
     onExit: () -> Unit,
+    /** The person has gone from the room, by whichever way, while the game goes on. */
+    onLeftRunning: () -> Unit,
     /** Where what a press came to is said. The app's, so that what this room said is there when the person comes back to it
      *  within its time. */
     places: Places,
@@ -1990,8 +1997,12 @@ private fun RoomHost(
     if (gameId != null) {
         val isInRoom by rememberUpdatedState(!kicked && refused == null)
         DisposableEffect(store, gameId) {
-            val takeDown = away.rooms.shows { liveRoomFacts(store.render.value, puzzle, gameId, roomName, isInRoom) }
-            onDispose { takeDown() }
+            fun facts() = liveRoomFacts(store.render.value, puzzle, gameId, roomName, isInRoom)
+            val takeDown = away.rooms.shows(::facts)
+            onDispose {
+                takeDown()
+                if (facts().isRunning) onLeftRunning()
+            }
         }
     }
     DisposableEffect(puzzle) {

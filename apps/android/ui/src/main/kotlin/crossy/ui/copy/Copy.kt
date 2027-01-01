@@ -4447,6 +4447,12 @@ object Copy {
             val invitation: String get() = CopyRuntime.string(R.string.notifications_ask_invitation)
 
             /**
+             * Follow the puzzle while you're away
+             * Note: The same title for someone who has just left a puzzle that is not finished, the first time they do. With notifications on, an Android phone shows how full the grid is and who is in the room once the person leaves Crossy, and tells them when it is solved.
+             */
+            val leftGame: String get() = CopyRuntime.string(R.string.notifications_ask_left_game)
+
+            /**
              * Not now
              * Note: The other button of that sheet. It closes the sheet, which does not come back.
              */
