@@ -27,6 +27,7 @@
     "@crossy/party": "workspace:*",
     "@crossy/protocol": "workspace:*",
     "@crossy/share-card": "workspace:*",
+    "@crossy/stage": "workspace:*",
     "@crossy/studio": "workspace:*",
     "@crossy/studio-desk": "workspace:*",
     "@crossy/typing": "workspace:*",

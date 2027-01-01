@@ -1,0 +1,1166 @@
+{
+  "goose": {
+    "title": "Honk for Service",
+    "rows": [
+      "EVA##GINS",
+      "TEL#LOBBY",
+      "TRIBESMAN",
+      "UNVEIL###",
+      "#EEL#IPA#",
+      "###LINING",
+      "PATHOGENY",
+      "SHOOS#TIM",
+      "IHOP##YES"
+    ],
+    "across": {
+      "1": "Peron of Argentina",
+      "4": "Tonic partners",
+      "8": "No. on a business card",
+      "9": "Where the check-in line forms",
+      "10": "Clan member",
+      "12": "Reveal",
+      "13": "Unagi, at a sushi bar",
+      "14": "Hoppy craft beer, for short",
+      "17": "Coat's inside layer",
+      "20": "Disease's origin",
+      "23": "Says \"Scram!\" to",
+      "24": "Allen of \"Home Improvement\"",
+      "25": "Pancake chain",
+      "26": "Okay"
+    },
+    "down": {
+      "1": "Caesar's rebuke",
+      "2": "Jules who created Captain Nemo",
+      "3": "Bee Gees' \"Stayin' ___\"",
+      "4": "Little honker",
+      "5": "Big Blue",
+      "6": "LeBron's league",
+      "7": "Thesaurus abbr.",
+      "9": "Romanian money",
+      "11": "Bag carrier in no hurry to leave",
+      "15": "Virtue ruined by bragging",
+      "16": "Musical that sings \"Tomorrow\"",
+      "18": "It runs on an iPhone",
+      "19": "Where school dances are held",
+      "20": "Greek letter",
+      "21": "Spa sound",
+      "22": "As well"
+    },
+    "show": {
+      "props": [
+        {
+          "id": "prop 0",
+          "at": [5.4, 4],
+          "shapes": [
+            {
+              "path": "M-0.25 -0.25 L1.25 -0.25 L1.25 1.25 L-0.25 1.25 Z",
+              "color": "#d9481c",
+              "line": 0.1
+            }
+          ]
+        },
+        {
+          "id": "prop 1",
+          "at": [6.5, 4],
+          "shapes": [
+            {
+              "path": "M0 0.05 Q0.9 0.1 1.3 0.5 Q0.9 0.9 0 0.95 Z",
+              "color": "#f08a1c"
+            },
+            { "path": "M0 0.5 L1.2 0.5", "color": "#9c4a08", "line": 0.07 }
+          ]
+        },
+        {
+          "id": "prop 2",
+          "at": [6.5, 4],
+          "shapes": [
+            {
+              "path": "M0 0.1 L1.15 -0.75 L1.85 -0.45 L0 0.65 Z",
+              "color": "#f08a1c"
+            },
+            {
+              "path": "M0 0.9 L1.15 1.75 L1.85 1.45 L0 0.35 Z",
+              "color": "#f08a1c"
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "at": 1,
+          "for": 0.2,
+          "who": ["square 3 6"],
+          "eyes": 1,
+          "look": [4, 9]
+        },
+        { "at": 1, "for": 0, "sound": "pop" },
+        {
+          "at": 1.25,
+          "for": 0.4,
+          "who": [
+            "letters in row 0",
+            "letters in row 1",
+            "letters in row 2",
+            "letters in row 6",
+            "letters in row 7",
+            "letters in row 8"
+          ],
+          "see": 0.15
+        },
+        {
+          "at": 1.25,
+          "for": 0.4,
+          "who": ["letters in row 3", "letters in row 4", "letters in row 5"],
+          "see": 0
+        },
+        {
+          "at": 1.25,
+          "for": 0.4,
+          "who": [
+            "square 0 3",
+            "square 0 4",
+            "square 1 3",
+            "square 3 7",
+            "square 3 8",
+            "square 4 0",
+            "square 4 4",
+            "square 4 8",
+            "square 5 0",
+            "square 5 1",
+            "square 5 2",
+            "square 7 5",
+            "square 8 4",
+            "square 8 5"
+          ],
+          "see": 0.06
+        },
+        {
+          "at": 1.3,
+          "for": 0.35,
+          "who": ["square 3 6"],
+          "size": 1.6,
+          "ease": "past"
+        },
+        {
+          "at": 1.75,
+          "for": 0.32,
+          "who": ["square 3 6"],
+          "to": [5, 2.3],
+          "hop": 0.35,
+          "turn": -15
+        },
+        { "at": 2.07, "for": 0, "sound": "step" },
+        {
+          "at": 2.1,
+          "for": 0.32,
+          "who": ["square 3 6"],
+          "to": [4, 1.9],
+          "hop": 0.35,
+          "turn": 0
+        },
+        { "at": 2.42, "for": 0, "sound": "step" },
+        { "at": 2.45, "for": 0.1, "who": ["square 3 6"], "look": "letter 6 3" },
+        {
+          "at": 2.6,
+          "for": 0.4,
+          "who": ["letter 6 3"],
+          "to": [0.4, 4],
+          "hop": 0.5,
+          "size": 1.8,
+          "see": 1,
+          "ease": "settle"
+        },
+        { "at": 2.6, "for": 0, "sound": "pluck", "note": 60 },
+        {
+          "at": 2.95,
+          "for": 0.08,
+          "who": ["square 3 6"],
+          "look": "letter 6 4"
+        },
+        {
+          "at": 3.02,
+          "for": 0.4,
+          "who": ["letter 6 4"],
+          "to": [2, 4],
+          "hop": 0.5,
+          "size": 1.8,
+          "see": 1,
+          "ease": "settle"
+        },
+        { "at": 3.02, "for": 0, "sound": "pluck", "note": 64 },
+        {
+          "at": 3.37,
+          "for": 0.08,
+          "who": ["square 3 6"],
+          "look": "letter 6 7"
+        },
+        {
+          "at": 3.44,
+          "for": 0.4,
+          "who": ["letter 6 7"],
+          "to": [3.6, 4],
+          "hop": 0.5,
+          "size": 1.8,
+          "see": 1,
+          "ease": "settle"
+        },
+        { "at": 3.44, "for": 0, "sound": "pluck", "note": 67 },
+        { "at": 3.9, "for": 0.12, "who": ["square 3 6"], "look": "prop 0" },
+        { "at": 4, "for": 0.15, "who": ["prop 0"], "see": 1 },
+        { "at": 4.4, "for": 0.07, "who": ["square 3 6"], "eyes": 0 },
+        { "at": 4.49, "for": 0.08, "who": ["square 3 6"], "eyes": 1 },
+        { "at": 4.8, "for": 0.2, "dark": 1 },
+        { "at": 4.8, "for": 0, "sound": "tock" },
+        {
+          "at": 4.8,
+          "for": 0.2,
+          "who": ["letter 6 3", "letter 6 4", "letter 6 7"],
+          "glow": 1,
+          "color": "#fff3d0"
+        },
+        { "at": 4.8, "for": 0.2, "who": ["prop 0"], "glow": 1 },
+        {
+          "at": 5,
+          "for": 0.05,
+          "who": [
+            "letters in row 0",
+            "letters in row 1",
+            "letters in row 2",
+            "letters in row 6",
+            "letters in row 7",
+            "letters in row 8"
+          ],
+          "see": 1
+        },
+        { "at": 5.05, "for": 0.1, "torch": [0.5, 0.7, 2.5] },
+        { "at": 5.05, "for": 0.1, "who": ["square 3 6"], "look": [0.5, 0.7] },
+        { "at": 5.25, "for": 0.9, "ease": "even", "torch": [8, 0.7, 2.5] },
+        {
+          "at": 5.25,
+          "for": 0.9,
+          "who": ["square 3 6"],
+          "look": [8, 0.7],
+          "ease": "even"
+        },
+        { "at": 6.15, "for": 0.25, "torch": [8, 7, 2.5] },
+        { "at": 6.15, "for": 0.25, "who": ["square 3 6"], "look": [8, 7] },
+        { "at": 6.4, "for": 0.9, "ease": "even", "torch": [0.5, 7, 2.5] },
+        {
+          "at": 6.4,
+          "for": 0.9,
+          "who": ["square 3 6"],
+          "look": [0.5, 7],
+          "ease": "even"
+        },
+        { "at": 7.35, "for": 0.3, "torch": [5.4, 4, 2] },
+        { "at": 7.35, "for": 0.3, "who": ["square 3 6"], "look": "prop 0" },
+        { "at": 7.95, "for": 0.2, "torch": [4, 1.9, 2.2] },
+        {
+          "at": 8.15,
+          "for": 0.12,
+          "who": ["square 3 6"],
+          "eyes": 1.3,
+          "look": [4, 9]
+        },
+        { "at": 8.7, "for": 0.2, "dark": 0 },
+        { "at": 8.7, "for": 0.15, "torch": [4, 1.9, 0] },
+        {
+          "at": 8.7,
+          "for": 0.15,
+          "who": ["letter 6 3", "letter 6 4", "letter 6 7"],
+          "glow": 0,
+          "color": "#1c1b18"
+        },
+        { "at": 8.7, "for": 0.15, "who": ["prop 0"], "glow": 0 },
+        {
+          "at": 8.7,
+          "for": 0.1,
+          "who": ["square 3 6"],
+          "eyes": 1,
+          "look": "prop 0"
+        },
+        {
+          "at": 8.9,
+          "for": 0.35,
+          "who": ["square 3 6"],
+          "to": [5.4, 4],
+          "hop": 0.8
+        },
+        { "at": 9.2, "for": 0.05, "who": ["prop 0"], "see": 0 },
+        { "at": 9.25, "for": 0, "sound": "thud" },
+        { "at": 9.3, "for": 0.1, "who": ["square 3 6"], "look": [5.4, 9] },
+        { "at": 9.6, "for": 0.08, "who": ["prop 1"], "see": 1 },
+        { "at": 9.6, "for": 0, "sound": "pop" },
+        {
+          "at": 10,
+          "for": 0.35,
+          "who": ["square 3 6"],
+          "size": 1.35,
+          "eyes": 0.4
+        },
+        { "at": 10.45, "for": 0.03, "who": ["prop 1"], "see": 0 },
+        { "at": 10.45, "for": 0.03, "who": ["prop 2"], "see": 1 },
+        {
+          "at": 10.45,
+          "for": 0.08,
+          "who": ["square 3 6"],
+          "size": 1.8,
+          "eyes": 1.3,
+          "look": [9, 4],
+          "ease": "rush"
+        },
+        { "at": 10.45, "for": 0, "sound": "honk", "note": 46 },
+        { "at": 10.45, "for": 0.5, "who": ["board"], "shake": 0.25 },
+        {
+          "at": 10.47,
+          "for": 0.45,
+          "who": ["letters of EVA"],
+          "by": [-2, -4],
+          "turn": -140
+        },
+        {
+          "at": 10.47,
+          "for": 0.4,
+          "who": ["letters of GINS"],
+          "by": [2, -4],
+          "turn": 160
+        },
+        {
+          "at": 10.47,
+          "for": 0.5,
+          "who": ["letters of TEL"],
+          "by": [-3, -5],
+          "turn": -200
+        },
+        {
+          "at": 10.47,
+          "for": 0.45,
+          "who": ["letters of LOBBY"],
+          "by": [2, -5],
+          "turn": 130
+        },
+        {
+          "at": 10.47,
+          "for": 0.5,
+          "who": ["letter 2 0", "letter 2 1", "letter 2 2", "letter 2 3"],
+          "by": [-2, -6],
+          "turn": -170
+        },
+        {
+          "at": 10.47,
+          "for": 0.5,
+          "who": [
+            "letter 2 4",
+            "letter 2 5",
+            "letter 2 6",
+            "letter 2 7",
+            "letter 2 8"
+          ],
+          "by": [2, -6],
+          "turn": 190
+        },
+        {
+          "at": 10.47,
+          "for": 0.5,
+          "who": ["letter 6 0", "letter 6 1", "letter 6 2"],
+          "by": [-2, 6],
+          "turn": 150
+        },
+        {
+          "at": 10.47,
+          "for": 0.5,
+          "who": ["letter 6 5", "letter 6 6", "letter 6 8"],
+          "by": [2, 6],
+          "turn": -180
+        },
+        {
+          "at": 10.47,
+          "for": 0.45,
+          "who": ["letters of SHOOS"],
+          "by": [-2, 5],
+          "turn": 200
+        },
+        {
+          "at": 10.47,
+          "for": 0.45,
+          "who": ["letters of TIM"],
+          "by": [2, 5],
+          "turn": -140
+        },
+        {
+          "at": 10.47,
+          "for": 0.4,
+          "who": ["letters of IHOP"],
+          "by": [-2, 4],
+          "turn": 130
+        },
+        {
+          "at": 10.47,
+          "for": 0.4,
+          "who": ["letters of YES"],
+          "by": [2, 4],
+          "turn": -160
+        },
+        {
+          "at": 10.85,
+          "for": 0.12,
+          "who": [
+            "letters in row 0",
+            "letters in row 1",
+            "letters in row 2",
+            "letter 6 0",
+            "letter 6 1",
+            "letter 6 2",
+            "letter 6 5",
+            "letter 6 6",
+            "letter 6 8",
+            "letters in row 7",
+            "letters in row 8"
+          ],
+          "see": 0
+        },
+        {
+          "at": 11.3,
+          "for": 0.12,
+          "who": ["square 3 6"],
+          "eyes": 1,
+          "look": [5.4, 9]
+        },
+        { "at": 11.55, "for": 0.07, "who": ["square 3 6"], "eyes": 0 },
+        { "at": 11.64, "for": 0.08, "who": ["square 3 6"], "eyes": 1 }
+      ],
+      "home": 12,
+      "still": 9.9
+    }
+  },
+  "pirates": {
+    "title": "Yo Ho Hold It In",
+    "rows": [
+      "#CIG#AKA###GUMS",
+      "WANE#TOW#CAESAR",
+      "HIKE#THEHOTNESS",
+      "IRE#MALDEMER###",
+      "ZODIACS#APIECE#",
+      "###DUH#OVEN#OBI",
+      "SIRED#DUET#SLED",
+      "CLOSETOTHESHORE",
+      "ALOT#ALTO#PANTS",
+      "MGS#FILA#SEW###",
+      "#OTELLO#SEALEGS",
+      "###POOPDECK#VEE",
+      "DISCURSIVE#JETE",
+      "ACTORS#NED#ARES",
+      "DEPT###ONE#GYM#"
+    ],
+    "across": {
+      "1": "Smoke",
+      "4": "Otherwise called: Abbr.",
+      "7": "Chews",
+      "11": "Opposite of wax",
+      "12": "Haul with a truck",
+      "13": "Salad with croutons and Parmesan",
+      "15": "Snap, in football",
+      "16": "Current craze",
+      "18": "Spleen",
+      "19": "Seasickness, to a Parisian",
+      "20": "Horoscope wheels",
+      "22": "Each",
+      "25": "\"Obviously!\"",
+      "26": "Preheat it",
+      "27": "Karate belt",
+      "29": "Fathered",
+      "32": "Song for two",
+      "33": "Rosebud, famously",
+      "34": "Where a queasy pirate wants to stay",
+      "37": "Tons",
+      "38": "Choir voice below soprano",
+      "39": "Things you put on one leg at a time",
+      "40": "Pill amounts: Abbr.",
+      "41": "Sneaker brand with an F logo",
+      "42": "Hem, say",
+      "43": "Verdi opera",
+      "45": "What this crew is still waiting to get",
+      "49": "Stern spot whose name always gets a giggle",
+      "51": "Neckline shape",
+      "52": "Rambling",
+      "55": "Leap in a tutu",
+      "56": "Cast members",
+      "57": "Flanders of \"The Simpsons\"",
+      "58": "Mars, to the Greeks",
+      "59": "Shoe or toy section: Abbr.",
+      "60": "Ace",
+      "61": "Place with treadmills"
+    },
+    "down": {
+      "1": "Egypt's capital",
+      "2": "Signed",
+      "3": "Wow",
+      "4": "Add to an email",
+      "5": "Store that takes Amazon returns",
+      "6": "Floored",
+      "7": "Country, but not a country",
+      "8": "Put to work",
+      "9": "Pas' partners",
+      "10": "Seniors' class: Abbr.",
+      "11": "Prodigy",
+      "13": "Enter the race",
+      "14": "Skipped the restaurant",
+      "17": "Sailors' rope-pulling cry, and an unfortunate one for this lot",
+      "19": "Bea Arthur sitcom",
+      "21": "I.e., in full",
+      "23": "Punctuation mark in 3:15",
+      "24": "Critic with a thumbs-up",
+      "26": "\"Get ___ here!\"",
+      "28": "\"Beware the ___ of March\"",
+      "29": "Con",
+      "30": "\"Fine, someone has to\"",
+      "31": "Rule the ___",
+      "32": "Whipped cream blobs",
+      "33": "Stole",
+      "35": "Alters",
+      "36": "Dog's command",
+      "41": "Dust the counter with this",
+      "42": "Break away",
+      "44": "Disney park with a giant golf ball",
+      "45": "Number of dwarfs",
+      "46": "Each",
+      "47": "\"Go ___, tiger!\"",
+      "48": "Dates",
+      "50": "Fossil, informally",
+      "52": "Bad-joke teller",
+      "53": "Clinch, as a win",
+      "54": "Oil additive brand",
+      "55": "British sports car, briefly"
+    },
+    "show": {
+      "props": [
+        {
+          "id": "prop 0",
+          "at": [0, 0],
+          "shapes": [
+            {
+              "path": "M2.7 4.9 L2.95 4.9 L2.95 8 L2.7 8 Z",
+              "color": "#70431f"
+            },
+            {
+              "path": "M0.7 4.95 L2.7 4.95 L2.7 6.45 L0.7 6.45 Z",
+              "color": "#1b1b1b"
+            },
+            {
+              "path": "M1.2 5.6 Q1.2 5.1 1.7 5.1 Q2.2 5.1 2.2 5.6 L2.2 5.85 L1.98 5.95 L1.98 6.25 L1.42 6.25 L1.42 5.95 L1.2 5.85 Z",
+              "color": "#ffffff"
+            },
+            {
+              "path": "M1.35 5.5 L1.6 5.5 L1.6 5.78 L1.35 5.78 Z M1.8 5.5 L2.05 5.5 L2.05 5.78 L1.8 5.78 Z",
+              "color": "#1b1b1b"
+            },
+            {
+              "path": "M1.5 7.85 L8.9 7.85 Q8.3 9.4 7.2 9.6 L2.7 9.6 Q1.8 9.2 1.5 7.85 Z",
+              "color": "#c8402f"
+            },
+            {
+              "path": "M1.5 7.85 L8.9 7.85 L8.7 8.25 L1.6 8.25 Z",
+              "color": "#f4e3c0"
+            }
+          ]
+        },
+        {
+          "id": "prop 1",
+          "at": [0, 0],
+          "shapes": [
+            {
+              "path": "M10.9 7.7 L11.4 7.7 L11.4 9.7 L10.9 9.7 Z M13.5 7.7 L14 7.7 L14 9.7 L13.5 9.7 Z",
+              "color": "#70431f"
+            },
+            {
+              "path": "M10.3 7.3 L15 7.3 L15 7.95 L10.3 7.95 Z",
+              "color": "#a96a33"
+            },
+            {
+              "path": "M11.9 5.9 L12.9 5.9 L13 7.3 L11.8 7.3 Z",
+              "color": "#3c4654"
+            },
+            {
+              "path": "M11.6 5.45 L13.2 5.45 L13.2 5.95 L11.6 5.95 Z",
+              "color": "#3c4654"
+            },
+            {
+              "path": "M8.2 7.8 Q10 8.5 11.8 6.4 L13 6.4 L13 6.8 L12 6.8 Q10.1 9 8.2 8.2 Z",
+              "color": "#e2a93b"
+            },
+            {
+              "path": "M0 9 Q0.75 8.6 1.5 9 Q2.25 8.6 3 9 Q3.75 8.6 4.5 9 Q5.25 8.6 6 9 Q6.75 8.6 7.5 9 Q8.25 8.6 9 9 Q9.75 8.6 10.5 9 Q11.25 8.6 12 9 Q12.75 8.6 13.5 9 Q14.25 8.6 15 9 L15 9.9 L0 9.9 Z",
+              "color": "#5fb0d3"
+            }
+          ]
+        }
+      ],
+      "events": [
+        { "at": 1, "for": 0.6, "dark": 1 },
+        { "at": 1, "for": 0.8, "who": ["board"], "turn": 5 },
+        { "at": 1, "for": 0, "sound": "creak" },
+        { "at": 1.1, "for": 0.6, "torch": [9, 5.5, 5.5] },
+        { "at": 1.4, "for": 0.35, "who": ["letters"], "see": 0.1 },
+        { "at": 1.4, "for": 0.3, "who": ["squares"], "see": 0.1 },
+        {
+          "at": 1.75,
+          "for": 0.4,
+          "who": ["square 5 6"],
+          "to": [4.5, 6.4],
+          "size": 2,
+          "see": 1,
+          "eyes": 1,
+          "look": [7, 1]
+        },
+        { "at": 1.8, "for": 0.9, "who": ["board"], "turn": -5 },
+        { "at": 1.8, "for": 0.9, "torch": [5, 5.5, 5.5] },
+        {
+          "at": 2.3,
+          "for": 0.4,
+          "who": ["letter 6 4", "letter 8 5", "letter 14 12"],
+          "to": [1.6, 1],
+          "size": 1.6,
+          "see": 1,
+          "paper": 1,
+          "row": 1.8,
+          "each": 0.1,
+          "ease": "settle"
+        },
+        {
+          "at": 2.3,
+          "for": 0.4,
+          "who": ["letter 6 4", "letter 14 12"],
+          "turn": -9
+        },
+        { "at": 2.3, "for": 0.4, "who": ["letter 8 5"], "turn": 7 },
+        { "at": 2.6, "for": 0, "sound": "paper" },
+        { "at": 2.7, "for": 0.9, "who": ["board"], "turn": 5 },
+        { "at": 2.7, "for": 0.9, "torch": [10, 5.5, 5.5] },
+        { "at": 2.75, "for": 0.85, "who": ["square 5 6"], "to": [7.5, 6.4] },
+        {
+          "at": 2.8,
+          "for": 0.4,
+          "who": ["letter 14 7", "letter 14 8", "letter 14 9"],
+          "to": [8.8, 1],
+          "size": 1.6,
+          "see": 1,
+          "paper": 1,
+          "row": 1.8,
+          "each": 0.1,
+          "ease": "settle"
+        },
+        {
+          "at": 2.8,
+          "for": 0.4,
+          "who": ["letter 14 7", "letter 14 9"],
+          "turn": 8
+        },
+        { "at": 2.8, "for": 0.4, "who": ["letter 14 8"], "turn": -7 },
+        { "at": 3.1, "for": 0, "sound": "paper" },
+        {
+          "at": 3.55,
+          "for": 0.2,
+          "who": ["square 5 6"],
+          "eyes": 0.75,
+          "look": [7, 3.2]
+        },
+        { "at": 3.6, "for": 0.9, "who": ["board"], "turn": -5 },
+        { "at": 3.6, "for": 0, "sound": "creak" },
+        { "at": 3.6, "for": 0.9, "torch": [5, 5.5, 5.5] },
+        { "at": 3.65, "for": 0.85, "who": ["square 5 6"], "to": [2.5, 6.4] },
+        {
+          "at": 3.7,
+          "for": 0.4,
+          "who": ["letter 9 7", "letter 8 6", "letter 9 6"],
+          "to": [0.88, 3.2],
+          "size": 1.6,
+          "see": 1,
+          "paper": 1,
+          "row": 1.75,
+          "each": 0.1,
+          "ease": "settle"
+        },
+        {
+          "at": 3.7,
+          "for": 0.4,
+          "who": ["letter 9 7", "letter 9 6"],
+          "turn": 8
+        },
+        { "at": 3.7, "for": 0.4, "who": ["letter 8 6"], "turn": -9 },
+        { "at": 4, "for": 0, "sound": "paper" },
+        {
+          "at": 4.15,
+          "for": 0.4,
+          "who": ["letter 4 6", "letter 4 10", "letter 4 5", "letter 2 2"],
+          "to": [7.88, 3.2],
+          "size": 1.6,
+          "see": 1,
+          "paper": 1,
+          "row": 1.75,
+          "each": 0.1,
+          "ease": "settle"
+        },
+        {
+          "at": 4.15,
+          "for": 0.4,
+          "who": ["letter 4 6", "letter 4 5"],
+          "turn": -8
+        },
+        {
+          "at": 4.15,
+          "for": 0.4,
+          "who": ["letter 4 10", "letter 2 2"],
+          "turn": 9
+        },
+        { "at": 4.5, "for": 0, "sound": "paper" },
+        { "at": 4.5, "for": 0.7, "who": ["board"], "turn": 6 },
+        { "at": 4.5, "for": 0.7, "torch": [9, 5.5, 5.5] },
+        { "at": 4.55, "for": 0.65, "who": ["square 5 6"], "to": [6.8, 6.4] },
+        {
+          "at": 4.75,
+          "for": 0.45,
+          "who": ["square 5 6"],
+          "color": "#6f9a3c",
+          "eyes": 0.35,
+          "look": [7, 13]
+        },
+        { "at": 5.2, "for": 0.5, "who": ["board"], "turn": -5 },
+        { "at": 5.2, "for": 0.5, "torch": [5, 5.5, 5.5] },
+        { "at": 5.2, "for": 0.5, "who": ["square 5 6"], "to": [4.5, 6.4] },
+        { "at": 5.7, "for": 0.12, "who": ["board"], "turn": 0, "ease": "rush" },
+        { "at": 5.8, "for": 0, "sound": "tock" },
+        { "at": 6.15, "for": 0.3, "dark": 0 },
+        { "at": 6.15, "for": 0.3, "torch": [5, 5.5, 0] },
+        { "at": 6.15, "for": 0.25, "who": ["prop 0", "prop 1"], "see": 1 },
+        { "at": 6.65, "for": 0.15, "who": ["square 5 6"], "eyes": 1 },
+        { "at": 6.8, "for": 0.3, "who": ["square 5 6"], "look": [12, 6.4] },
+        { "at": 7.2, "for": 0.12, "who": ["square 5 6"], "eyes": 1.35 },
+        { "at": 7.2, "for": 0, "sound": "squeak" },
+        {
+          "at": 7.9,
+          "for": 0.25,
+          "who": ["square 5 6"],
+          "color": "#1b1b1b",
+          "eyes": 0.6,
+          "look": [6, 13]
+        },
+        {
+          "at": 8,
+          "for": 0.4,
+          "who": [
+            "letter 7 3",
+            "letter 7 5",
+            "letter 4 3",
+            "letter 7 1",
+            "letter 8 1"
+          ],
+          "to": [3, 10.7],
+          "size": 1.8,
+          "see": 1,
+          "paper": 1,
+          "row": 2,
+          "each": 0.09
+        },
+        {
+          "at": 8,
+          "for": 0.4,
+          "who": ["letter 7 3", "letter 4 3", "letter 8 1"],
+          "turn": -7
+        },
+        { "at": 8, "for": 0.4, "who": ["letter 7 5", "letter 7 1"], "turn": 8 },
+        { "at": 8.4, "for": 0, "sound": "paper" },
+        {
+          "at": 8.9,
+          "for": 0.4,
+          "who": [
+            "letter 11 7",
+            "letter 11 5",
+            "letter 11 9",
+            "letter 11 10",
+            "letter 11 8",
+            "letter 13 9"
+          ],
+          "to": [2, 12.8],
+          "size": 1.8,
+          "see": 1,
+          "paper": 1,
+          "row": 2,
+          "each": 0.09
+        },
+        {
+          "at": 8.9,
+          "for": 0.4,
+          "who": ["letter 11 7", "letter 11 9", "letter 11 8"],
+          "turn": 7
+        },
+        {
+          "at": 8.9,
+          "for": 0.4,
+          "who": ["letter 11 5", "letter 11 10", "letter 13 9"],
+          "turn": -8
+        },
+        { "at": 9.3, "for": 0, "sound": "paper" },
+        {
+          "at": 9.85,
+          "for": 0.25,
+          "who": ["square 5 6"],
+          "eyes": 0.7,
+          "look": [-4, 6]
+        },
+        {
+          "at": 10.3,
+          "for": 0.3,
+          "who": ["prop 0", "square 5 6"],
+          "by": [0, 0.4]
+        },
+        { "at": 10.3, "for": 0, "sound": "splash" },
+        {
+          "at": 10.6,
+          "for": 0.35,
+          "who": ["prop 0", "square 5 6"],
+          "by": [0, -0.4]
+        },
+        { "at": 10.65, "for": 0.12, "who": ["square 5 6"], "eyes": 1.3 },
+        {
+          "at": 10.95,
+          "for": 0.3,
+          "who": ["square 5 6"],
+          "color": "#6f9a3c",
+          "eyes": 0.35,
+          "look": [5, 13]
+        },
+        { "at": 11.05, "for": 0, "sound": "honk" }
+      ],
+      "home": 11.9,
+      "still": 9.7
+    }
+  },
+  "clocks": {
+    "title": "In Good Repair",
+    "rows": [
+      "ACHE#####",
+      "SHOE#APPS",
+      "SOUL#WERE",
+      "NOR#BONET",
+      "#SHOULDA#",
+      "GEARS#UMP",
+      "NUNS#ALBA",
+      "UPDO#DULL",
+      "#####SMEE"
+    ],
+    "across": {
+      "1": "Tooth or belly trouble",
+      "5": "Cinderella lost one",
+      "6": "Phone downloads",
+      "10": "Aretha Franklin's music",
+      "11": "Existed",
+      "12": "Neither here ___ there",
+      "13": "Lisa of \"The Cosby Show\"",
+      "14": "Coulda kin",
+      "16": "They work best with their teeth in",
+      "17": "Caller of balls and strikes",
+      "19": "Habit wearers",
+      "20": "Jessica of \"Fantastic Four\"",
+      "21": "Beehive or French twist",
+      "22": "Like a knife that won't cut",
+      "23": "Captain Hook's sidekick"
+    },
+    "down": {
+      "1": "Club: Abbr.",
+      "2": "Pick teams on the playground",
+      "3": "Slow mover on a dial",
+      "4": "Sushi choice",
+      "6": "Off base without permission",
+      "7": "It's always in full swing",
+      "8": "Opening words",
+      "9": "Like Jell-O, finally",
+      "13": "Clear tables",
+      "15": "A dozen ___ (about twelve)",
+      "16": "Wildebeest",
+      "18": "Ashen",
+      "20": "Spots"
+    },
+    "show": {
+      "props": [],
+      "events": [
+        { "at": 1, "for": 0.9, "dark": 0.85 },
+        {
+          "at": 1,
+          "for": 0.9,
+          "who": [
+            "letters of ACHE",
+            "letters of SHOE",
+            "letters of SOUL",
+            "letters of NOR",
+            "letter 3 4",
+            "letter 4 1",
+            "letter 4 2",
+            "letter 4 3",
+            "letter 4 4",
+            "letters of GEARS",
+            "letters of NUNS",
+            "letters of UPDO",
+            "letters of AWOL",
+            "letters of ADS",
+            "letters of PREAMBLE",
+            "letters of SET",
+            "letters of PALE"
+          ],
+          "see": 0.1
+        },
+        {
+          "at": 1.1,
+          "for": 0.8,
+          "who": ["letters of PENDULUM"],
+          "size": 1.2,
+          "glow": 1,
+          "color": "#d08a1e"
+        },
+        {
+          "at": 1.3,
+          "for": 0.7,
+          "who": ["letter 8 6"],
+          "size": 1.6,
+          "ease": "settle"
+        },
+        {
+          "at": 2.4,
+          "for": 0.5,
+          "who": ["square 8 4"],
+          "size": 1.5,
+          "eyes": 0.4,
+          "look": "letter 8 6"
+        },
+        {
+          "at": 3,
+          "for": 0.25,
+          "who": ["square 8 4"],
+          "eyes": 1,
+          "look": "letter 1 6"
+        },
+        { "at": 3.6, "for": 0.2, "who": ["square 8 4"], "look": "letter 8 6" },
+        { "at": 3.9, "for": 0.3, "who": ["square 8 4"], "to": [3.3, 8] },
+        {
+          "at": 4.3,
+          "for": 0.25,
+          "who": ["square 8 4"],
+          "to": [4.7, 8],
+          "ease": "rush"
+        },
+        {
+          "at": 4.53,
+          "for": 0.6,
+          "who": ["letters of PENDULUM"],
+          "swing": -8,
+          "pivot": "letter 1 6"
+        },
+        { "at": 4.55, "for": 0, "sound": "creak" },
+        { "at": 4.7, "for": 0.5, "who": ["square 8 4"], "to": [1.8, 7.8] },
+        {
+          "at": 5.15,
+          "for": 0.85,
+          "who": ["letters of PENDULUM"],
+          "swing": 12,
+          "pivot": "letter 1 6"
+        },
+        { "at": 6, "for": 0, "sound": "tick" },
+        {
+          "at": 6,
+          "for": 0.4,
+          "who": ["letters of GEARS"],
+          "size": 1.15,
+          "see": 1,
+          "glow": 1,
+          "color": "#d08a1e"
+        },
+        {
+          "at": 6,
+          "for": 0.9,
+          "who": ["letters of PENDULUM"],
+          "swing": -15,
+          "pivot": "letter 1 6"
+        },
+        {
+          "at": 6.05,
+          "for": 0.2,
+          "who": ["square 8 4"],
+          "eyes": 1.3,
+          "look": "letter 8 6"
+        },
+        { "at": 6.9, "for": 0, "sound": "tock" },
+        {
+          "at": 6.9,
+          "for": 0.35,
+          "who": ["letter 5 0", "letter 5 2", "letter 5 4"],
+          "turn": 90,
+          "ease": "past"
+        },
+        {
+          "at": 6.9,
+          "for": 0.35,
+          "who": ["letter 5 1", "letter 5 3"],
+          "turn": -90,
+          "ease": "past"
+        },
+        {
+          "at": 6.9,
+          "for": 0.9,
+          "who": ["letters of PENDULUM"],
+          "swing": 15,
+          "pivot": "letter 1 6"
+        },
+        { "at": 7.8, "for": 0, "sound": "tick" },
+        { "at": 7.8, "for": 0.5, "dark": 0.6 },
+        {
+          "at": 7.8,
+          "for": 0.35,
+          "who": ["letter 5 0", "letter 5 2", "letter 5 4"],
+          "turn": 180,
+          "ease": "past"
+        },
+        {
+          "at": 7.8,
+          "for": 0.35,
+          "who": ["letter 5 1", "letter 5 3"],
+          "turn": -180,
+          "ease": "past"
+        },
+        {
+          "at": 7.8,
+          "for": 0.35,
+          "who": ["letters of ACHE", "letters of SHOE"],
+          "turn": 14,
+          "see": 1,
+          "ease": "past"
+        },
+        {
+          "at": 7.8,
+          "for": 0.9,
+          "who": ["letters of PENDULUM"],
+          "swing": -15,
+          "pivot": "letter 1 6"
+        },
+        { "at": 8.7, "for": 0, "sound": "tock" },
+        { "at": 8.7, "for": 0.5, "dark": 0.3 },
+        {
+          "at": 8.7,
+          "for": 0.35,
+          "who": ["letter 5 0", "letter 5 2", "letter 5 4"],
+          "turn": 270,
+          "ease": "past"
+        },
+        {
+          "at": 8.7,
+          "for": 0.35,
+          "who": ["letter 5 1", "letter 5 3"],
+          "turn": -270,
+          "ease": "past"
+        },
+        {
+          "at": 8.7,
+          "for": 0.35,
+          "who": [
+            "letters of ACHE",
+            "letters of SHOE",
+            "letters of SOUL",
+            "letters of NOR"
+          ],
+          "turn": -14,
+          "see": 1,
+          "ease": "past"
+        },
+        {
+          "at": 8.7,
+          "for": 0.9,
+          "who": ["letters of PENDULUM"],
+          "swing": 11,
+          "pivot": "letter 1 6"
+        },
+        { "at": 9.6, "for": 0, "sound": "tick" },
+        { "at": 9.6, "for": 0.7, "dark": 0 },
+        {
+          "at": 9.6,
+          "for": 0.35,
+          "who": ["letter 5 0", "letter 5 2", "letter 5 4"],
+          "turn": 360,
+          "ease": "past"
+        },
+        {
+          "at": 9.6,
+          "for": 0.35,
+          "who": ["letter 5 1", "letter 5 3"],
+          "turn": -360,
+          "ease": "past"
+        },
+        {
+          "at": 9.6,
+          "for": 0.35,
+          "who": [
+            "letters of ACHE",
+            "letters of SHOE",
+            "letters of SOUL",
+            "letters of NOR",
+            "letter 4 1",
+            "letter 4 2",
+            "letter 4 3"
+          ],
+          "turn": 14,
+          "see": 1,
+          "ease": "past"
+        },
+        {
+          "at": 9.6,
+          "for": 0.9,
+          "who": ["letters of PENDULUM"],
+          "swing": 0,
+          "pivot": "letter 1 6"
+        },
+        {
+          "at": 10,
+          "for": 0.5,
+          "who": ["square 8 4"],
+          "to": [4, 8],
+          "size": 1.4,
+          "eyes": 1
+        },
+        { "at": 10.5, "for": 0, "sound": "tock" },
+        {
+          "at": 10.5,
+          "for": 0.35,
+          "who": [
+            "letters of ACHE",
+            "letters of SHOE",
+            "letters of SOUL",
+            "letters of NOR",
+            "letter 4 1",
+            "letter 4 2",
+            "letter 4 3"
+          ],
+          "turn": 0,
+          "ease": "past"
+        },
+        {
+          "at": 10.5,
+          "for": 0.5,
+          "who": [
+            "letter 3 4",
+            "letter 4 4",
+            "letters of NUNS",
+            "letters of UPDO",
+            "letters of AWOL",
+            "letters of ADS",
+            "letters of PREAMBLE",
+            "letters of SET",
+            "letters of PALE"
+          ],
+          "see": 1
+        },
+        { "at": 10.6, "for": 0.2, "who": ["square 8 4"], "look": "letter 1 6" },
+        { "at": 11, "for": 0.4, "who": ["square 8 4"], "eyes": 0.35 },
+        { "at": 11.4, "for": 0, "sound": "tick" }
+      ],
+      "home": 11.9,
+      "still": 8.7
+    }
+  }
+}

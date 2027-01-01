@@ -20,7 +20,7 @@ import { SETTLE_MS } from "./show";
 import type { EndingShow } from "./show";
 import { stepBack } from "./StripBoard";
 import { SkipEnding } from "./SkipEnding";
-import { StripLayer } from "./StripLayer";
+import { EndingLayer } from "./EndingLayer";
 import { recordCanvases } from "../drawn/canvas.test-util";
 
 const [cols, rows] = [4, 3];
@@ -83,7 +83,7 @@ function Room({ aside }: { aside: boolean }) {
     <>
       <div data-solve>
         <EndingPlay puzzle={puzzle} letters={letters} />
-        <StripLayer puzzle={puzzle} letters={letters} />
+        <EndingLayer puzzle={puzzle} letters={letters} />
       </div>
       <div data-rest data-up={useEndingUp(aside) || undefined}>
         <EndingRest puzzle={puzzle} letters={letters} aside={aside} />
@@ -254,7 +254,7 @@ describe("a strip of boards (PROTOCOL.md section 12, 'Playing one')", () => {
     // Ready and out of sight while the last letter settles.
     expect(layer()!.hasAttribute("data-shown")).toBe(false);
     await pass(SETTLE_MS + 40);
-    expect(layer()!.getAttribute("data-strip")).toBe("playing");
+    expect(layer()!.getAttribute("data-layer")).toBe("playing");
     const [under, over, top] = [...layer()!.querySelectorAll("canvas")];
     expect(under!.nextElementSibling!.classList).toContain("board");
     await pass(330);
@@ -272,7 +272,7 @@ describe("a strip of boards (PROTOCOL.md section 12, 'Playing one')", () => {
     ).toBe(true);
     expect(letterOf(0).style.visibility).toBe("hidden");
     await pass(330);
-    expect(layer()!.getAttribute("data-strip")).toBe("going");
+    expect(layer()!.getAttribute("data-layer")).toBe("going");
     expect(show.view().over).not.toBeNull();
   });
 
@@ -294,10 +294,10 @@ describe("a strip of boards (PROTOCOL.md section 12, 'Playing one')", () => {
     act(() => show.begin(Date.now(), false));
     await pass(SETTLE_MS + 60);
     press("Escape");
-    expect(layer()!.getAttribute("data-strip")).toBe("going");
+    expect(layer()!.getAttribute("data-layer")).toBe("going");
     act(() => show.replay());
     await pass(40);
-    expect(on("rest")!.getAttribute("data-strip")).toBe("playing");
+    expect(on("rest")!.getAttribute("data-layer")).toBe("playing");
   });
 
   it("is taken off at once by somebody who wants a plain grid after all", async () => {

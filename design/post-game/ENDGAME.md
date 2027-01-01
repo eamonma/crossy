@@ -1178,7 +1178,7 @@ when the whole picture is over, skipped or not, so no phone says a title before 
 and the finished board rests in everybody's colours as any other does. Anybody can replay it from the
 room's menu once the titles are over, those who came later too; its last frame is held a moment and the
 colours come back. A strip's last board goes corner to corner in the finish's own wave
-(`art/ending/StripLayer.tsx`), so the colours take its place square by square and no plain board stands
+(`art/ending/EndingLayer.tsx`), so the colours take its place square by square and no plain board stands
 between the two.
 
 The log goes on past its last row. Under Finished board (`endgame.log.finished`) come what everyone was

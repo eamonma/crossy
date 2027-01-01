@@ -178,6 +178,18 @@ messages:
     text: The puzzle ends with a picture. Its maker did not describe it.
     platforms: [web]
     note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
+  solve.ending.show:
+    text: The puzzle ends with a short show on its board.
+    platforms: [web]
+    note: Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it.
+  solve.ending.soundOn:
+    text: Turn sound on
+    platforms: [web]
+    note: Button beside Skip ending while a solved puzzle's ending plays, when that ending has sounds and this device plays none. Pressed, the sounds play from there on, in this ending and in any later one, and the button reads Turn sound off.
+  solve.ending.soundOff:
+    text: Turn sound off
+    platforms: [web]
+    note: The same button while the ending's sounds play. Pressed, they stop, in this ending and in any later one on this device.
   solve.grid.focus:
     text: Crossword grid
     platforms: [web]

@@ -494,3 +494,83 @@ describe("a strip of boards", () => {
     expect([...show.view().strip!.pictures.keys()]).toEqual(["b"]);
   });
 });
+
+const SHOW = {
+  props: [],
+  events: [
+    { at: 0.2, for: 0.3, who: ["square 1 1"], eyes: 1, size: 1.5 },
+    { at: 0.5, for: 0, sound: "bell", note: 84 },
+  ],
+  home: 1,
+  still: 0.6,
+};
+const ofShow = (show: unknown = SHOW) => ({
+  answer: () => Response.json({ art: [], show }),
+});
+/** From its first moment until every letter is back in its place. */
+const WHOLE = 1900;
+
+describe("a show on the board (PROTOCOL.md section 12, 'A show')", () => {
+  it("plays from the last letter on with nothing more to fetch, and the finish comes as the last letter is back", async () => {
+    const { show, seen, read } = room(ofShow());
+    const landed = land(show);
+    await pass(SETTLE_MS - 20);
+    expect(show.view()).toMatchObject({ shows: "nothing", known: true });
+    await pass(40);
+    expect(show.view().shows).toBe("playing");
+    await pass(WHOLE - 60);
+    expect(show.view()).toMatchObject({ shows: "playing", over: null });
+    await pass(80);
+    expect(seen).toEqual(["playing", "nothing", "over"]);
+    expect(show.view().staged!.ms).toBe(WHOLE);
+    expect(show.view().over! - landed).toBeLessThan(SETTLE_MS + WHOLE + 60);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("with less motion it is the one moment that the show names, held, and its clock does not run", async () => {
+    const { show, seen } = room(ofShow());
+    show.want({ plain: false, reduced: true });
+    land(show);
+    await pass(SETTLE_MS + 30);
+    expect(show.view().staged).toMatchObject({ ms: 600, held: true });
+    await pass(STILL_MS - 60);
+    expect(show.view().staged!.ms).toBe(600);
+    expect(seen).toEqual(["playing"]);
+    await pass(60);
+    expect(seen).toEqual(["playing", "nothing", "over"]);
+  });
+
+  it("is skipped from its first moment, and asked for again plays from its first", async () => {
+    const { show, seen } = room(ofShow());
+    land(show);
+    await pass(SETTLE_MS + 700);
+    show.skip();
+    expect(seen).toEqual(["playing", "nothing", "over"]);
+    expect(show.view().staged!.done).toBe(false);
+    show.replay();
+    await pass(20);
+    expect(show.view()).toMatchObject({ shows: "playing", again: true });
+    expect(show.view().staged!.ms).toBeLessThan(40);
+  });
+
+  it("a phone in a room with a TV knows from the answer how long it will be", async () => {
+    const { show } = room(ofShow());
+    show.want({ plain: true, reduced: false });
+    land(show, true);
+    await pass(40);
+    expect(show.view()).toMatchObject({
+      shows: "nothing",
+      span: LATE_MS + WHOLE,
+    });
+  });
+
+  it("one that cannot be read is no ending, and the finish goes on at once", async () => {
+    for (const one of [null, "a show", []]) {
+      const { show, seen } = room(ofShow(one));
+      land(show);
+      await pass(60);
+      expect(seen).toEqual(["over"]);
+      expect(show.view()).toMatchObject({ known: false, replays: false });
+    }
+  });
+});
