@@ -41,6 +41,7 @@ let package = Package(
         .library(name: "CrossySlop", targets: ["CrossySlop"]),
         .library(name: "CrossyFloor", targets: ["CrossyFloor"]),
         .library(name: "CrossyLongPlayer", targets: ["CrossyLongPlayer"]),
+        .library(name: "CrossyHand", targets: ["CrossyHand"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -129,6 +130,12 @@ let package = Package(
         // packages/long-player, pinned by vectors/long-player. Resources/long-player.json is that package's own
         // file, copied whole, and a test holds the copy to it.
         .target(name: "CrossyLongPlayer", resources: [.copy("Resources/long-player.json")]),
+        // domain: a handwritten letter (packages/hand/HAND.md), pure, no Foundation: its bytes, its text, and the shape to
+        // fill, whole or up to a moment. The twin of packages/hand, pinned by vectors/hand. Writing/ leaves out the points
+        // nobody can see, and nothing that reads or draws a letter uses it.
+        .target(name: "CrossyHand"),
+        // The vectors/hand reader, by path as below, and the thinning's own tests.
+        .testTarget(name: "CrossyHandTests", dependencies: ["CrossyHand"]),
         // The vectors/long-player reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyLongPlayerTests", dependencies: ["CrossyLongPlayer"]),
         .testTarget(name: "CrossyFloorTests", dependencies: ["CrossyFloor", "CrossyLongPlayer"]),
