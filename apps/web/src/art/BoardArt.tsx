@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
+import type { ArtFrame } from "@crossy/protocol";
 import type { Puzzle } from "../domain/types";
 import { UNIT, xOf, yOf } from "../grid/units";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
@@ -70,14 +71,20 @@ export function BoardArtProvider({
 
 type Board = Pick<Puzzle, "cols" | "rows" | "blocks">;
 
+/** Anything drawn on the board, and where it lies. */
+export interface Drawn {
+  readonly image: CanvasImageSource;
+  readonly frame: ArtFrame;
+}
+
 /** Points measured across a square. The ones at its very edge are left out: they hold its line. */
 const POINTS = 12;
 
 /** How strong a veil the letters need over these pictures, on the ground they are drawn on. */
-function measure(
+export function measure(
   at: Element,
   { cols, rows, blocks }: Board,
-  art: BoardArt,
+  art: readonly Drawn[],
 ): number {
   try {
     const canvas = document.createElement("canvas");
@@ -125,18 +132,24 @@ export const ArtUnder = memo(function ArtUnder({
   rows,
   blocks,
   art,
-}: Board & { art: BoardArt }) {
+  veiled = true,
+}: Board & {
+  art: BoardArt;
+  /** False where more is laid on these before the veil is. */
+  veiled?: boolean;
+}) {
   const { theme, palette } = useTheme();
   const ref = useRef<SVGGElement>(null);
   const [veil, setVeil] = useState(FULL_VEIL);
   useLayoutEffect(() => {
+    if (!veiled) return;
     // A frame later, when the page has put on the theme it is being told of.
     const frame = requestAnimationFrame(() => {
       if (ref.current !== null)
         setVeil(measure(ref.current, { cols, rows, blocks }, art));
     });
     return () => cancelAnimationFrame(frame);
-  }, [cols, rows, blocks, art, theme, palette]);
+  }, [cols, rows, blocks, art, veiled, theme, palette]);
 
   const squares = (black: boolean): string =>
     Array.from({ length: cols * rows }, (_, cell) => cell)
@@ -162,7 +175,7 @@ export const ArtUnder = memo(function ArtUnder({
           preserveAspectRatio="none"
         />
       ))}
-      {veil > 0 && (
+      {veiled && veil > 0 && (
         <path
           data-art-veil
           d={open}

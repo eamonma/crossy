@@ -1940,6 +1940,112 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
       expect((await answer(givenUp.gameId, wall)).status).toBe(200);
     });
 
+    describe("GET /games/{id}/ending (INV-6)", () => {
+      const told = async (res: Response) => ({
+        status: res.status,
+        headers: Object.fromEntries(res.headers),
+        body: Buffer.from(await res.arrayBuffer()).toString("latin1"),
+      });
+      const ending = async (gameId: string, token: string) =>
+        told(await get(`/games/${gameId}/ending`, token));
+
+      it("is its layers once the game is solved, and one and the same 404 for everything else", async () => {
+        const token = await auth.mintUpgraded();
+        const { puzzleId } = await add(token, ["board", "ending"]);
+        const bare = await ingestFixture(token);
+        const [solved, givenUp, open] = [
+          await createGame(token, puzzleId),
+          await createGame(token, puzzleId),
+          await createGame(token, puzzleId),
+        ];
+        const [solvedBare, openBare] = [
+          await createGame(token, bare),
+          await createGame(token, bare),
+        ];
+        const none = await ending(openBare.gameId, token);
+        expect(none).toMatchObject({
+          status: 404,
+          headers: { "cache-control": "no-store" },
+        });
+        expect(JSON.parse(none.body)).toMatchObject({
+          error: "ENDING_NOT_FOUND",
+        });
+        expect(await ending(solved.gameId, token)).toEqual(none);
+
+        await end(solved.gameId, "completed");
+        await end(solvedBare.gameId, "completed");
+        await end(givenUp.gameId, "abandoned");
+        for (const { gameId } of [open, givenUp, solvedBare])
+          expect(await ending(gameId, token)).toEqual(none);
+
+        const shown = await ending(solved.gameId, token);
+        expect(shown).toMatchObject({
+          status: 200,
+          headers: { "cache-control": "private, no-cache" },
+        });
+        expect(JSON.parse(shown.body)).toEqual({
+          art: [
+            { picture: film, alt: null, frame: expect.any(Object), over: true },
+          ],
+        });
+        expect((await read(solved.gameId, film, token)).status).toBe(200);
+      });
+
+      it("is for the people of the room", async () => {
+        const token = await auth.mintUpgraded();
+        const { puzzleId } = await add(token, ["ending"]);
+        const { gameId } = await createGame(token, puzzleId);
+        await end(gameId, "completed");
+        const stranger = await auth.mintUpgraded();
+        const refused = await get(`/games/${gameId}/ending`, stranger);
+        expect(refused.status).toBe(403);
+        await expectError(refused, "NOT_PARTICIPANT");
+        expect((await app.request(`/games/${gameId}/ending`)).status).toBe(401);
+        await expectError(
+          await get("/games/not-a-game/ending", token),
+          "GAME_NOT_FOUND",
+        );
+      });
+
+      it("no other answer tells of it, before the solve or after: every route is asked (enumerated, not listed)", async () => {
+        const token = await auth.mintUpgraded();
+        const { puzzleId } = await add(token, ["board", "ending"]);
+        const { gameId } = await createGame(token, puzzleId);
+        const paths = new Set(
+          app.routes
+            .filter(({ method, path }) => method === "GET" && path !== "/*")
+            .flatMap(({ path }) =>
+              [gameId, puzzleId].map((id) =>
+                path
+                  .replace(":hash", film)
+                  .replace(/:[A-Za-z]+/g, id)
+                  .replace("*", "x"),
+              ),
+            ),
+        );
+        expect(paths).toContain(`/games/${gameId}/ending`);
+        expect(paths.size).toBeGreaterThan(20);
+        const shows = [
+          `/games/${gameId}/ending`,
+          `/games/${gameId}/pictures/${film}`,
+        ];
+        const leaks = async (except: readonly string[]) => {
+          const found: string[] = [];
+          for (const path of paths) {
+            if (except.includes(path)) continue;
+            const { headers, body } = await told(await get(path, token));
+            const all = JSON.stringify(headers) + body;
+            if (all.includes(film) || all.includes('"ending"'))
+              found.push(path);
+          }
+          return found;
+        };
+        expect(await leaks([])).toEqual([]);
+        await end(gameId, "completed");
+        expect(await leaks(shows)).toEqual([]);
+      });
+    });
+
     it("says so when the board's is missing, says nothing of an ending, and takes both when it is added again", async () => {
       const token = await auth.mintUpgraded();
       const bare = await add(token, []);

@@ -2,7 +2,7 @@
 // which the client leaves on its window.
 
 import { expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { ConsoleMessage, Page } from "@playwright/test";
 import type { SmokeHarness } from "./harness";
 
 interface RoomFrame {
@@ -69,6 +69,11 @@ export async function beenBefore(page: Page, gameId: string): Promise<void> {
     `crossy:looked:${gameId}`,
   );
 }
+
+/** Whether the browser is only telling that a solved puzzle ends with nothing: that answer is a 404
+ * (PROTOCOL.md section 12), and a browser reports every one as an error. */
+export const noEnding = (message: ConsoleMessage): boolean =>
+  message.location().url.endsWith("/ending");
 
 /** Open a room, and wait until it is live. `more` goes on the end of the address. */
 export async function openRoom(

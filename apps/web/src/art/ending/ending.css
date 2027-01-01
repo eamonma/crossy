@@ -1,0 +1,92 @@
+/* A solved puzzle's ending on the board (EndingBoard.tsx). Everything here lies over the board and moves
+   nothing: it comes up and goes by opacity, with less motion too. */
+.ending {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  /* Stepping aside, it is out of the way at once and gone a moment later. */
+  transition:
+    opacity 180ms var(--ease-out),
+    visibility 0s 180ms;
+}
+.ending[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 320ms ease-in-out;
+  animation: ending-in 320ms ease-in-out;
+}
+@keyframes ending-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.ending-under,
+.ending-pictures,
+.ending-room {
+  position: absolute;
+  inset: 0;
+}
+.ending-under {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* As much past the grid as there is room for, so that a picture never makes the page scroll. */
+.ending-room {
+  overflow: hidden;
+}
+.ending-picture {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+.ending-veil {
+  transition: fill-opacity 300ms linear;
+}
+.ending > .board {
+  position: relative;
+}
+
+/* The one way out of it (SkipEnding.tsx), at the end of the row over the board. The clue that stands there
+   says nothing while an ending plays, so it makes way, as the reactions' row does: neither can be used. */
+.ending-skip {
+  position: absolute;
+  z-index: 8;
+  top: 50%;
+  right: 0.75rem;
+  translate: 0 -50%;
+  animation: ending-in 200ms ease-out;
+}
+.er-room [data-place="band"] > :not(.ending-skip) > *,
+.er-room [data-place="tray"] {
+  transition: opacity 200ms ease-out;
+}
+.er-room[data-ending] {
+  & [data-place="band"] > :not(.ending-skip) > *,
+  & [data-place="tray"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (max-width: 47.99rem) {
+  .er-room [data-place="band"] {
+    position: relative;
+  }
+}
+@media (min-width: 48rem) {
+  .ending-skip {
+    right: 0;
+  }
+}
+/* A finger's height, and no taller to look at. */
+.ending-skip > button {
+  position: relative;
+}
+.ending-skip > button::after {
+  content: "";
+  position: absolute;
+  inset: calc((100% - var(--grid-touch-target)) / 2) 0;
+}

@@ -17,7 +17,8 @@
 // The handover, on a finish seen live: the solve as it stood (its grid, its rail, the tray and,
 // on a phone, the keyboard) stays on top, unchanged, until the endgame is drawn under it, then
 // fades out over HANDOVER_MS while the column fades in. Opacity only, so Reduce Motion keeps it,
-// shorter; nothing slides or scales. Today's completion drawing starts as the solve lifts and
+// shorter; nothing slides or scales. What the puzzle ends with plays over that solve, and the solve
+// stays until it is over (art/ending/). Today's completion drawing starts as the solve lifts and
 // lifts off the endgame's board at its settle beat (bloom.ts). A room opened finished has neither.
 //
 // A finish typed on a wide screen's own keys (design/solve/FRAME.md W8) had its board over them. The board
@@ -34,6 +35,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Copy } from "@crossy/copy/web";
+import { EndingPlay, EndingRest } from "../art/ending/EndingBoard";
+import { useEnding, useEndingUp } from "../art/ending/EndingProvider";
+import { SkipEnding } from "../art/ending/SkipEnding";
 import type { Clue, Puzzle } from "../domain/types";
 import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
 import { ClueBar, ClueStrip } from "../ui/Clues";
@@ -173,6 +177,7 @@ export function EndgameRoom({
   cursor,
   initialClue,
   overlay,
+  waits = false,
   plain = false,
   quietFinish = false,
   finish = null,
@@ -192,6 +197,8 @@ export function EndgameRoom({
   initialClue: Clue | undefined;
   /** Over the whole room: the titles reveal, while it plays (titles/TitlesReveal.tsx). */
   overlay?: ReactNode;
+  /** The finish waits for what the puzzle ends with. */
+  waits?: boolean;
   /** The page shows no one's colour: a quiet phone while the TV says the names
    * (titles/scene.ts `plainBoard`, ENDGAME.md rulings 50 and 52). The board's colour layers stand
    * down, and the log under it draws everyone in the neutral (people.ts `plainPeople`). */
@@ -222,7 +229,10 @@ export function EndgameRoom({
   );
   const desktop = useDesktop();
   const shape = useMemo(() => shapeOf(puzzle), [puzzle]);
-  const handover = useHandover(solve !== undefined, form !== "loading");
+  const handover = useHandover(
+    solve !== undefined,
+    form !== "loading" && !waits,
+  );
   const showSolve = solve !== undefined && handover !== "done";
   // Opened finished, with the answers on their way: the board waits for its letters and their colours,
   // which come together, and nothing round it says anything until they do.
@@ -249,6 +259,10 @@ export function EndgameRoom({
   const [cluesOpen, setCluesOpen] = useState(false);
   const openClues = useCallback(() => setCluesOpen((o) => !o), []);
   const closeClues = useCallback(() => setCluesOpen(false), []);
+  const ending = useEnding();
+  useEffect(() => {
+    if (ending.again) setChosen(-1);
+  }, [ending.again]);
 
   return (
     <Shown bits={shown} said={said} lighting={lighting}>
@@ -263,6 +277,7 @@ export function EndgameRoom({
         data-replayed={replayed ? "" : undefined}
         data-plain={plain ? "" : undefined}
         data-waiting={waiting ? "" : undefined}
+        data-ending={ending.shows === "playing" ? "" : undefined}
         aria-busy={waiting}
         style={
           {
@@ -293,7 +308,11 @@ export function EndgameRoom({
               style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
             >
               {engine ? (
-                <EndgameBoard cursor={cursor} />
+                <EndgameBoard
+                  cursor={cursor}
+                  letters={letters}
+                  covered={showBloom}
+                />
               ) : form === "list" && picks !== null ? (
                 <div className="relative">
                   <ListBoard
@@ -303,11 +322,17 @@ export function EndgameRoom({
                     chosen={chosen}
                   />
                   {chosen === -1 && <ListGlaze puzzle={puzzle} />}
+                  <PlainEnding
+                    puzzle={puzzle}
+                    letters={letters}
+                    aside={chosen !== -1 || showBloom}
+                  />
                 </div>
               ) : (
                 <RestBoard
                   puzzle={puzzle}
                   letters={waiting ? NO_LETTERS : letters}
+                  waiting={waiting || showBloom}
                 />
               )}
               {showBloom && (
@@ -328,7 +353,10 @@ export function EndgameRoom({
               )}
               {showSolve && (
                 <div className="er-handover er-handover-grid" aria-hidden>
-                  <div className="board-wrap relative">{solve.grid}</div>
+                  <div className="board-wrap relative">
+                    {solve.grid}
+                    <EndingPlay puzzle={puzzle} letters={letters} />
+                  </div>
                 </div>
               )}
             </div>
@@ -434,9 +462,12 @@ function Shown({
 function RestBoard({
   puzzle,
   letters,
+  waiting,
 }: {
   puzzle: Puzzle;
   letters: ReadonlyMap<number, string>;
+  /** The letters are on their way, or the finish draws over them: no time for the ending again. */
+  waiting: boolean;
 }) {
   const board = useRef<StageBoardApi>(null);
   const { light } = useLight();
@@ -456,7 +487,32 @@ function RestBoard({
         label={Copy.solve.grid.name({ cols: puzzle.cols, rows: puzzle.rows })}
       />
       <ListGlaze puzzle={puzzle} />
+      <PlainEnding puzzle={puzzle} letters={letters} aside={waiting} />
     </div>
+  );
+}
+
+/** The ending asked for again, over the finished board of a person without the keystrokes. */
+function PlainEnding({
+  puzzle,
+  letters,
+  aside,
+}: {
+  puzzle: Puzzle;
+  letters: ReadonlyMap<number, string>;
+  aside: boolean;
+}) {
+  const { light, release } = useLight();
+  const { again } = useEnding();
+  useEffect(() => {
+    if (again) release();
+  }, [again, release]);
+  return (
+    <EndingRest
+      puzzle={puzzle}
+      letters={letters}
+      aside={aside || light !== null}
+    />
   );
 }
 
@@ -465,7 +521,9 @@ function RestBoard({
 function ListGlaze({ puzzle }: { puzzle: Puzzle }) {
   const glaze = useRestGlaze();
   const { light } = useLight();
-  return <GlazedRest puzzle={puzzle} glaze={glaze} light={light} />;
+  return useEndingUp(light !== null) ? null : (
+    <GlazedRest puzzle={puzzle} glaze={glaze} light={light} />
+  );
 }
 
 /** The board's other side, where the frame has one and the person has not put the clues out of
@@ -505,6 +563,7 @@ function Band({
         onPrev={onPrev}
         onNext={onNext}
       />
+      <SkipEnding />
     </div>
   );
 }

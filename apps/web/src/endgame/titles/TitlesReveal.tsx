@@ -66,9 +66,9 @@ export interface TitlesRevealProps {
 
 export function TitlesReveal(props: TitlesRevealProps) {
   const { titles, ready } = props;
-  const [startMs] = useState(() =>
-    props.again === true ? Date.now() : (props.finishAt ?? Date.now()),
-  );
+  const [mountedAt] = useState(() => Date.now());
+  const startMs =
+    props.again === true ? mountedAt : (props.finishAt ?? mountedAt);
   // Decided once, the first time the titles are known, so a TV leaving the room or the roster
   // changing never turns a reveal into another halfway.
   const [scene, setScene] = useState<Scene | null | undefined>(undefined);

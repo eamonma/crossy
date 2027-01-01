@@ -1170,6 +1170,14 @@ iOS's the bar's sheet (`EndgameTitlesSection`). Android follows.
 
 ### 5.10 What follows the finish
 
+**What comes before it.** A puzzle may end with a picture of its maker's (`PROTOCOL.md` section 12,
+"Showing an ending"). It plays once over the solve as it stood, and everything in this document waits
+until it is over or skipped: Crosstopher, the bloom or the clay, the titles and the log. The titles then
+count from there. In a room with a TV every page counts from when the whole picture is over, skipped or
+not, so no phone says a title before the TV. Then it is gone, and the finished board rests in everybody's
+colours as any other does. Anybody can replay it from the room's menu once the titles are over, those who
+came later too; its last frame is held a moment and the colours come back.
+
 The log goes on past its last row. Under Finished board (`endgame.log.finished`) come what everyone was
 like (`PERSONALITIES.md`), then the next puzzle (`PROTOCOL.md` section 12d). Both belong to the log and
 scroll with it. Neither stands over it, so the log never steps away for them and nothing needs putting

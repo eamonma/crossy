@@ -53,6 +53,12 @@ import {
   RECONNECT_OVERLAY_GRACE_MS,
   useDelayedFlag,
 } from "../../hooks/useDelayedFlag";
+import { EndingPlay } from "../../art/ending/EndingBoard";
+import {
+  EndingWords,
+  useEnding,
+  useEndingShow,
+} from "../../art/ending/EndingProvider";
 import { proposalLine } from "../../ui/checkVote/voteView";
 import { formatDuration, useRoomClockSeconds } from "../../ui/gameTime";
 import { Logo } from "../../ui/primitives";
@@ -224,7 +230,20 @@ export function PartyTv({
     store.finalCell !== null
   )
     finishSeen.current = Date.now();
-  const finishSeenAt = finishSeen.current;
+  // What the puzzle ends with plays over the solve as it stood, and only then is this screen the finish
+  // (art/ending/show.ts). Nobody holds a TV, so nothing here skips it.
+  const ending = useEnding();
+  const endingShow = useEndingShow();
+  const completed = store.status === "completed";
+  useEffect(() => {
+    if (completed) endingShow?.begin(finishSeen.current, false);
+  }, [endingShow, completed]);
+  const waits =
+    finishSeen.current !== null && endingShow !== null && ending.over === null;
+  const finishSeenAt =
+    finishSeen.current === null || endingShow === null
+      ? finishSeen.current
+      : ending.over;
 
   const now = useNow(
     finishSeenAt !== null && Date.now() - finishSeenAt < FINISH_MS ? 100 : 1000,
@@ -248,18 +267,21 @@ export function PartyTv({
     return { fills: f, writers: w, pencil: p };
   }, [store, version, puzzle]);
 
-  const phase = tvPhase({
-    status: store.status,
-    started: store.firstFillAt !== null || fills.size > 0,
-    voteOpen: store.checkVote !== null,
-    quiet,
-    stallMs: stall,
-    finishSeenAt,
-    now,
-  });
+  const phase = waits
+    ? "solving"
+    : tvPhase({
+        status: store.status,
+        started: store.firstFillAt !== null || fills.size > 0,
+        voteOpen: store.checkVote !== null,
+        quiet,
+        stallMs: stall,
+        finishSeenAt,
+        now,
+      });
   // Mid-solve: Roll call, or the open clues through a stall or while the room asks for them.
   const options = store.screenOptions;
-  const mode = solveMode(phase, options.openClues);
+  // An ending needs the board.
+  const mode = solveMode(phase, options.openClues && !waits);
   // The open clues carry no board, so only the lobby and a stall dim it.
   const dim =
     phase === "lobby"
@@ -268,7 +290,7 @@ export function PartyTv({
         ? stallDim(now - quiet.lastAt, stall, reduced)
         : 1;
 
-  useCrosstopherBeats(store, phase, reduced);
+  useCrosstopherBeats(store, waits ? "finish" : phase, reduced);
   const reactions = useTvReactions(store, puzzle);
   // A call to the room (design/solve/FLARE.md F19): every one the seat receives, held about 8 s.
   // The TV is never a caller, so none is its own, and its board is always on screen.
@@ -384,7 +406,7 @@ export function PartyTv({
   const showReconnect = useDelayedFlag(!live, RECONNECT_OVERLAY_GRACE_MS);
 
   const box = boardBox(puzzle.cols, puzzle.rows);
-  const solved = store.status === "completed";
+  const solved = completed && !waits;
   const title = roomTitle(name, puzzle.cols, puzzle.rows);
 
   // With no screening, a word a member shows still rises out of the finished board.
@@ -537,7 +559,12 @@ export function PartyTv({
           : null
       }
       joinCode={joinCode}
-      stickers={stickers}
+      stickers={
+        <>
+          <EndingPlay puzzle={puzzle} letters={fills} />
+          {stickers}
+        </>
+      }
       call={call}
       reactions={reactions}
     />
@@ -578,6 +605,7 @@ export function PartyTv({
       data-mode={solving ? mode : undefined}
       style={{ "--tv-dim": dim } as CSSProperties}
     >
+      <EndingWords />
       {solveFrame ?? page ?? (
         <div className="tv-stage">
           <div
@@ -799,7 +827,12 @@ export function PartyTv({
       )}
 
       <SwitchToast
-        view={{ phase, mode: solving ? mode : null, option: options.openClues }}
+        view={{
+          phase,
+          // The last letter is no reason to say why the clues made way.
+          mode: solving && !waits ? mode : null,
+          option: options.openClues,
+        }}
         room={gameId}
         reduced={reduced}
       />

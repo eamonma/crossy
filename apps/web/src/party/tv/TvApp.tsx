@@ -24,6 +24,7 @@ import { createPairing } from "./pairing";
 import type { PairingLoop, PairingView } from "./pairing";
 import { PairingScreen } from "./PairingScreen";
 import { BoardArtProvider } from "../../art/BoardArt";
+import { EndingProvider } from "../../art/ending/EndingProvider";
 import { PartyTv } from "./PartyTv";
 import { createTvSession } from "./tvSession";
 import type { TvRoom, TvSession } from "./tvSession";
@@ -153,31 +154,35 @@ function TvRoomView({
     reduced,
   });
 
+  const ofRoom = (leaf: string) =>
+    room.fetch(`${room.apiBase}/games/${room.gameId}/${leaf}`);
+  const picture = (hash: string) => ofRoom(`pictures/${hash}`);
   return (
-    <BoardArtProvider
-      puzzle={room.puzzle}
-      read={(hash) =>
-        room.fetch(`${room.apiBase}/games/${room.gameId}/pictures/${hash}`)
-      }
-    >
-      <PartyTv
-        store={store}
-        puzzle={room.puzzle}
-        gameId={room.gameId}
-        code={room.inviteCode}
-        name={room.name}
-        screening={screening}
-        note={idle ? Copy.party.idle : null}
-        onLeaveTv={onLeave}
-      />
-      {elsewhere && (
-        <div className="tv-elsewhere" role="status">
-          <p>{Copy.party.elsewhere}</p>
-          <button type="button" className="tv-show-here" onClick={onShowHere}>
-            {Copy.party.showHere}
-          </button>
-        </div>
-      )}
+    <BoardArtProvider puzzle={room.puzzle} read={picture}>
+      <EndingProvider
+        key={room.gameId}
+        ask={() => ofRoom("ending")}
+        read={picture}
+      >
+        <PartyTv
+          store={store}
+          puzzle={room.puzzle}
+          gameId={room.gameId}
+          code={room.inviteCode}
+          name={room.name}
+          screening={screening}
+          note={idle ? Copy.party.idle : null}
+          onLeaveTv={onLeave}
+        />
+        {elsewhere && (
+          <div className="tv-elsewhere" role="status">
+            <p>{Copy.party.elsewhere}</p>
+            <button type="button" className="tv-show-here" onClick={onShowHere}>
+              {Copy.party.showHere}
+            </button>
+          </div>
+        )}
+      </EndingProvider>
     </BoardArtProvider>
   );
 }

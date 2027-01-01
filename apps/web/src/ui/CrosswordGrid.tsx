@@ -127,6 +127,8 @@ interface Props {
   onCellMenu?:
     ((cell: number, by: "touch" | "pointer", at: DOMRect) => void) | undefined;
   onFlashEnd: (cell: number, nonce: number) => void;
+  /** Bare squares and the maker's pictures are drawn by whoever draws this board, under it (art/ending/). */
+  clear?: boolean;
 }
 
 // Every background the grid paints. Each is read as `var(--cell-<role>)`, so each must be a
@@ -340,9 +342,12 @@ export function CrosswordGrid({
   onCellClick,
   onCellMenu,
   onFlashEnd,
+  clear = false,
 }: Props) {
   const { cols, rows } = puzzle;
-  const art = useBoardArt();
+  const pictures = useBoardArt();
+  const art = clear ? null : pictures;
+  const through = clear || art !== null;
   const described = useId();
   const menu = useSquareMenu(onCellMenu);
   const grid: Grid = { cols, rows, blocks: puzzle.blocks };
@@ -443,7 +448,7 @@ export function CrosswordGrid({
 
     // A square with nothing of its own on it lets the maker's picture through (art/).
     const bare =
-      art !== null &&
+      through &&
       ground === null &&
       !ducked &&
       (role === "default" || role === "block");
@@ -473,7 +478,7 @@ export function CrosswordGrid({
           height={UNIT}
           fill={`var(--cell-${role})`}
           // The lines are the open squares'. A picture runs over black ones that touch as over one.
-          stroke={isBlock && art !== null ? "none" : "var(--stroke)"}
+          stroke={isBlock && through ? "none" : "var(--stroke)"}
           strokeWidth={0.6}
           data-square={isBlock ? undefined : cell}
           onClick={
