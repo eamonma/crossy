@@ -1,5 +1,5 @@
 // The loop on a real Postgres, with a model that costs nothing and a builder that has one board. A maker
-// that is killed is one whose database never answers it again: it gives nothing back and says nothing.
+// that is killed can no longer write to the database, not even to give the lease back.
 import {
   afterAll,
   afterEach,
@@ -132,14 +132,17 @@ function start(
   return maker;
 }
 
-/** A maker that can be killed: from then on the database never answers it. */
+/** One claim only: no second claim can be in flight when we expire the lease. */
 function mortal() {
   let dead = false;
   const pool = {
     query: (...args: Parameters<Pool["query"]>) =>
-      dead ? new Promise(() => {}) : db.pool.query(...args),
+      dead
+        ? Promise.reject(new Error("maker stopped"))
+        : db.pool.query(...args),
   } as unknown as Pool;
   const tables = openTables(pool);
+  let taken = false;
   return {
     die: () => void (dead = true),
     isDead: () => dead,
@@ -147,15 +150,17 @@ function mortal() {
     tables: (after: (nth: number) => void = () => {}): Tables => ({
       ...tables,
       async claim() {
+        if (taken) return null;
         const held = await tables.claim();
         if (held === null) return null;
+        taken = true;
         let nth = 0;
         const save: Held["save"] = async (saved) => {
           const done = await held.save(saved);
           after((nth += 1));
-          return dead ? new Promise(() => {}) : done;
+          return !dead && done;
         };
-        return { ...held, save };
+        return { ...held, save, release: () => Promise.resolve() };
       },
     }),
   };
@@ -312,7 +317,7 @@ describe("a maker that goes, and another that carries on", () => {
         tables: first.tables((nth) => nth === step && first.die()),
       });
       await until(async () => first.isDead());
-      makers.length = 0;
+      await makers.pop()!.stop();
       await db.age(askId, LEASE);
       start(model);
       const job = await over(askId);
@@ -342,8 +347,7 @@ describe("a maker that goes, and another that carries on", () => {
       const askId = await db.ask();
       start(model, { tables: first.tables() });
       await until(async () => first.isDead());
-      makers.length = 0;
-      await tick(50);
+      await makers.pop()!.stop();
       await db.age(askId, LEASE);
       start(model);
       expect((await over(askId)).state, task).toBe("done");
@@ -387,7 +391,7 @@ describe("a maker that goes, and another that carries on", () => {
       },
     });
     await until(async () => first.isDead());
-    makers.length = 0;
+    await makers.pop()!.stop();
     await db.age(askId, LEASE);
     start(model, { puzzleUsd: 0.025 });
     const job = await over(askId);

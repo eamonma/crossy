@@ -387,8 +387,7 @@ describe("with the panel put away", () => {
     await here.press("Invite Sunday crew");
     await here.close();
     page = null;
-    await new Promise((done) => setTimeout(done, 5));
-    expect(asked()).toEqual([INVITE]);
+    await vi.waitFor(() => expect(asked()).toEqual([INVITE]), 5000);
   });
 
   it("is never sent once the puzzle is solved, which has its own way to add a crew", async () => {

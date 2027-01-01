@@ -4,7 +4,7 @@
 // after the settle and evicts a seat's fourth socket with 4001; pacing goes by the announced count;
 // and an entitled seat's cue reaches the step. The integration suite proves the same over sockets.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CellSet } from "@crossy/engine";
 import type { ServerMessage, Stats } from "@crossy/protocol";
 import { GameActor } from "./actor";
@@ -97,8 +97,6 @@ function makeActor(): GameActor {
 const screensOf = (frames: readonly ServerMessage[]) =>
   frames.filter((f) => f.type === "screens");
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 const FP = "12-0a1b2c3d";
 const press = (row: number, nonce: string) =>
   ({
@@ -171,7 +169,13 @@ describe("actor: screen seats beside the members (PROTOCOL.md §12b)", () => {
     expect(actor.snapshotBoard([]).screens).toBe(1);
   });
 
-  it("§12b: a fall is announced only after the settle, and a TV back inside it sends nothing", async () => {
+  it("§12b: a fall is announced only after the settle, and a TV back inside it sends nothing", ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const actor = makeActor();
     const a = member("u1");
     actor.addConnection(a);
@@ -180,12 +184,14 @@ describe("actor: screen seats beside the members (PROTOCOL.md §12b)", () => {
     actor.removeSeat(first);
     expect(actor.snapshotBoard([]).screens).toBe(1);
     actor.addSeat(seat("s1", "t2"), true);
-    await sleep(SETTLE_MS * 3);
+    vi.advanceTimersByTime(SETTLE_MS * 3);
     expect(screensOf(a.frames)).toEqual([{ type: "screens", count: 1 }]);
 
     const second = actor.seatConnections()[0]!;
     actor.removeSeat(second);
-    await sleep(SETTLE_MS * 3);
+    vi.advanceTimersByTime(SETTLE_MS - 1);
+    expect(actor.snapshotBoard([]).screens).toBe(1);
+    vi.advanceTimersByTime(1);
     expect(screensOf(a.frames)).toEqual([
       { type: "screens", count: 1 },
       { type: "screens", count: 0 },

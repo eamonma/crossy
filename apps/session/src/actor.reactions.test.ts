@@ -4,7 +4,7 @@
 // actor applies them, and the reaction lane kept apart from the letters' flush. The recorder's
 // shaping is pinned by vectors/reactions/record.json; the integration suite proves the write.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CellSet } from "@crossy/engine";
 import type {
   PlaceLetterMessage,
@@ -294,8 +294,10 @@ describe("GameActor reactions (PROTOCOL.md §9, D34)", () => {
     actor.addConnection(a);
     actor.react(a, react());
     clock.now = T0 + 1500;
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    expect(p.reactionWrites.flat()).toHaveLength(1);
+    await vi.waitFor(
+      () => expect(p.reactionWrites.flat()).toHaveLength(1),
+      5000,
+    );
     expect(p.flushes).toBe(0);
   });
 });

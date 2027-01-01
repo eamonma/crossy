@@ -107,8 +107,7 @@ final class FinishOfferModelTests: XCTestCase {
         let offer = try XCTUnwrap(model.offer(at: room))
         XCTAssertEqual(offer, .crew(duo.brief, toAdd: []))
         XCTAssertEqual(model.next(offer, at: room), NextGame(crewId: "duo", after: nil))
-        for _ in 0..<20 { await Task.yield() }
-        try? await Task.sleep(for: .milliseconds(20))
+        await waitForUI("add") { !self.server.calls("add").isEmpty }
         XCTAssertEqual(server.calls("add"), ["add duo "])
     }
 
@@ -119,7 +118,7 @@ final class FinishOfferModelTests: XCTestCase {
         let model = await open([])
         crews.stand(at: .home)
         crews.inFront(true)
-        try? await Task.sleep(for: .milliseconds(40))
+        await waitForUI("the question") { self.crews.rows["q"] != nil }
         XCTAssertNil(model.offer(at: room([seat("maya"), seat("wes"), seat("dot")])))
     }
 
@@ -130,7 +129,7 @@ final class FinishOfferModelTests: XCTestCase {
         crews.stand(at: .room("g"))
         crews.inFront(true)
         crews.finish(CrewsFinish(gameId: "g", crewId: "duo", completedAt: room.completedAt, playing: false))
-        try? await Task.sleep(for: .milliseconds(40))
+        await waitForUI("the invitation") { self.crews.rows["p"] != nil }
         guard case .invitation(let row)? = model.offer(at: room) else { return XCTFail("no invitation") }
         XCTAssertEqual(row.id, "p")
     }
@@ -186,7 +185,7 @@ final class FinishOfferModelTests: XCTestCase {
         XCTAssertEqual(next.choices.first?.title, "Add Oskar")
         server.made = .failure(CrewsFailure(.offline))
         next.act(.add)
-        try? await Task.sleep(for: .milliseconds(40))
+        await waitForUI("the problem") { model.problem != nil }
         XCTAssertNotNil(model.problem)
         XCTAssertEqual(next.lines, [model.problem])
     }
@@ -198,11 +197,11 @@ final class FinishOfferModelTests: XCTestCase {
         crews.stand(at: .room("g"))
         crews.inFront(true)
         crews.finish(CrewsFinish(gameId: "g", crewId: "duo", completedAt: room.completedAt, playing: false))
-        try? await Task.sleep(for: .milliseconds(40))
+        await waitForUI("the invitation") { self.crews.rows["p"] != nil }
         let next = try XCTUnwrap(next(model, room, Said()))
         XCTAssertEqual(next.choices.map(\.press), [.join, .notNow])
         next.act(.join)
-        try? await Task.sleep(for: .milliseconds(20))
+        await waitForUI("join") { !self.server.calls("join").isEmpty }
         XCTAssertEqual(server.calls("join"), ["join p"])
     }
 

@@ -256,19 +256,20 @@ describe("GameActor stays (D41)", () => {
     const { port, actor } = room();
     let open = (): void => undefined;
     port.gate = new Promise((resolve) => (open = resolve));
+    const writing = vi.spyOn(port, "writeStays");
     const ana = socket("ana");
     expect(actor.addConnection(ana)).toEqual({
       attached: true,
       firstForUser: true,
     });
-    await new Promise((resolve) => setTimeout(resolve, 30)); // the write is under way
+    await vi.waitFor(() => expect(writing).toHaveBeenCalled(), 5000);
     expect(actor.addConnection(socket("bo"))).toMatchObject({ attached: true });
     await actor.submit(ana, finish);
     expect(ana.frames.map((f) => f.type)).toEqual(["cellSet", "gameCompleted"]);
     expect(port.flushes).toBe(1);
     expect(port.writes).toEqual([]);
     open();
-    await vi.waitFor(() => expect(port.rows()).toHaveLength(2));
+    await vi.waitFor(() => expect(port.rows()).toHaveLength(2), 5000);
   });
 
   it("a write that fails is tried again with what has happened since, and the room goes on", async () => {
