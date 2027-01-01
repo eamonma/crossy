@@ -55,10 +55,6 @@ public final class PuzzleEnding {
         let isStill: Bool
     }
 
-    /// A show is staged by CrossyStage and drawn by nothing yet. A puzzle that ends with one finishes as any other
-    /// until EndingStage has a view for it.
-    nonisolated static let playsShows = false
-
     /// It was told that the game is completed.
     private(set) var hasBegun = false
     private(set) var play: Play?
@@ -198,9 +194,7 @@ public final class PuzzleEnding {
         for turn in 1...Timing.tries {
             if let body = await Self.inTime(timing.giveUp, { [source] in try await source.ask() }) {
                 // It says so once and for all: the game was completed before anybody was told that it was.
-                var answer = body.map(EndingAnswer.init) ?? .none
-                if !Self.playsShows { answer.show = nil }
-                return answer
+                return body.map(EndingAnswer.init) ?? .none
             }
             if turn < Timing.tries { try? await Task.sleep(for: .milliseconds(timing.retry)) }
         }

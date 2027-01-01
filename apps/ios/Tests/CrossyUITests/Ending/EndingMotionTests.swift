@@ -32,6 +32,19 @@ final class EndingMotionTests: XCTestCase {
         XCTAssertEqual(picture.opacity(at: 105 + picture.goes), 0, accuracy: 1e-6)
     }
 
+    /// The squares that woke in one that is skipped are gone before Crosstopher opens his eyes.
+    func test_aShowGoesAsAStripDoes_andAtOnceWhenItIsSkipped() throws {
+        func show(left: Double) -> EndingMotion {
+            EndingMotion(
+                shape: .init(length: 5000, passes: false, goesInAWave: true, isShow: true),
+                play: .init(startedAt: 100, again: false, isStill: false), left: left)
+        }
+        XCTAssertNotNil(show(left: 105.01).edge(at: 105.1))
+        XCTAssertNil(show(left: 103).edge(at: 103.1))
+        XCTAssertEqual(show(left: 103).goes, 0.16)
+        XCTAssertEqual(show(left: 103).opacity(at: 103.16), 0, accuracy: 1e-6)
+    }
+
     func test_withLessMotionNothingMoves_PROTOCOL12() {
         let still = motion(still: true)
         XCTAssertEqual([100, 101, 104].map { still.stepped(at: $0) }, [1, 1, 1])

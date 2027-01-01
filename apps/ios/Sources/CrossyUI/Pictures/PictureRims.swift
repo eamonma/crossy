@@ -28,17 +28,25 @@ enum PictureRims {
 
     /// The outline of a line of type, set about the origin.
     static func outline(_ line: Line) -> CGPath {
-        let path = CGMutablePath()
         let font = systemFont(line.size, weight: line.weight)
+        return outline(
+            line.text, in: font, tracking: line.tracking, baseline: (CTFontGetAscent(font) - CTFontGetDescent(font)) / 2,
+            isCentred: line.isCentred)
+    }
+
+    /// The same in any face, with its foot `baseline` under the origin.
+    static func outline(
+        _ text: String, in font: CTFont, tracking: CGFloat, baseline: CGFloat, isCentred: Bool = true
+    ) -> CGPath {
+        let path = CGMutablePath()
         let set = CTLineCreateWithAttributedString(
             NSAttributedString(
-                string: line.text,
+                string: text,
                 attributes: [
                     NSAttributedString.Key(kCTFontAttributeName as String): font,
-                    NSAttributedString.Key(kCTKernAttributeName as String): line.tracking,
+                    NSAttributedString.Key(kCTKernAttributeName as String): tracking,
                 ]))
-        let start = line.isCentred ? -CGFloat(CTLineGetTypographicBounds(set, nil, nil, nil)) / 2 : 0
-        let baseline = (CTFontGetAscent(font) - CTFontGetDescent(font)) / 2
+        let start = isCentred ? -CGFloat(CTLineGetTypographicBounds(set, nil, nil, nil)) / 2 : 0
         for run in CTLineGetGlyphRuns(set) as! [CTRun] {
             let count = CTRunGetGlyphCount(run)
             var glyphs = [CGGlyph](repeating: 0, count: count)

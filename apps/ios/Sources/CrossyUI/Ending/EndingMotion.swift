@@ -14,8 +14,10 @@ struct EndingMotion: Equatable {
         let length: Double
         /// It passes the grid, so the board steps back.
         let passes: Bool
-        /// A strip goes corner to corner, in the finish's own wave. A picture fades.
+        /// A whole board goes corner to corner, in the finish's own wave. A picture fades.
         let goesInAWave: Bool
+        /// One that is skipped has squares awake on it, so what is left of it is gone before Crosstopher opens his eyes.
+        var isShow = false
     }
 
     let shape: Shape
@@ -42,9 +44,16 @@ struct EndingMotion: Equatable {
         return came * (1 - min(1, max(0, (now - left) / goes)))
     }
 
-    private var wavesOut: Bool { shape.goesInAWave && !play.isStill }
+    private var wavesOut: Bool { shape.goesInAWave && !play.isStill && !isCut }
+    /// A show that did not come to its end.
+    private var isCut: Bool {
+        guard shape.isShow, !play.isStill, let left else { return false }
+        return (left - play.startedAt) * 1000 < shape.length - 1
+    }
     /// How long it takes to go, in seconds.
-    var goes: Double { wavesOut ? Self.wave.after + Self.wave.takes : play.isStill ? 0.24 : Self.comes }
+    var goes: Double {
+        wavesOut ? Self.wave.after + Self.wave.takes : isCut ? 0.16 : play.isStill ? 0.24 : Self.comes
+    }
 
     /// Along the board's diagonal, 0 at its first square's corner and 1 at its last's: clear up to `from` and whole from
     /// `to` on. Nil while none of it has gone.

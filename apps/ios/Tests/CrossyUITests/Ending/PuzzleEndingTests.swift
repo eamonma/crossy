@@ -99,8 +99,7 @@ final class PuzzleEndingTests: XCTestCase {
 
     func test_withNoEndingTheFinishIsAsIfItHadNeverWaited_PROTOCOL12() async {
         let unknown = Data(#"{"art":[{"kit":"stars"}],"hologram":{"deep":true}}"#.utf8)
-        let show = Data(#"{"art":[],"show":{"props":[],"events":[{"at":1,"sound":"bell"}],"home":2}}"#.utf8)
-        for said in [Room.Said.none, .body(Data("no".utf8)), .body(unknown), .body(show)] {
+        for said in [Room.Said.none, .body(Data("no".utf8)), .body(unknown)] {
             let ending = ending(Room([said]))
             let landed = begin(ending)
             await until { !ending.holds }
@@ -109,6 +108,18 @@ final class PuzzleEndingTests: XCTestCase {
             XCTAssertNil(ending.play)
             XCTAssertFalse(ending.replays)
         }
+    }
+
+    func test_aShowPlaysToItsEnd_andIsSpokenOfInOneLine_PROTOCOL12() async throws {
+        let show = Data(#"{"art":[],"show":{"props":[],"events":[{"at":0.2,"sound":"bell"}],"home":1}}"#.utf8)
+        let ending = ending(Room([.body(show)]))
+        let landed = begin(ending)
+        await until { ending.play != nil }
+        XCTAssertEqual(ending.words, Copy.solve.ending.show)
+        XCTAssertNotNil(ending.parts.first as? ShowPart)
+        await until { ending.play == nil }
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(ending.over), landed + 1.93)
+        XCTAssertTrue(ending.replays)
     }
 
     func test_aRoomThatDoesNotAnswerIsAskedAgain_andANoIsNot() async {

@@ -6075,6 +6075,10 @@ public enum Copy {
             /// The puzzle ends with a picture. Its maker did not describe it.
             /// Note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
             public static var picture: String { CopyTable.string("solve.ending.picture", "Solve") }
+
+            /// The puzzle ends with a short show on its board.
+            /// Note: Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it.
+            public static var show: String { CopyTable.string("solve.ending.show", "Solve") }
         }
 
         public enum keys {

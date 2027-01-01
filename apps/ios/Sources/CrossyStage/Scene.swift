@@ -8,6 +8,13 @@ public struct StagePose: Sendable, Hashable {
     public let y: Double
     public let turn: Double
     public let size: Double
+
+    public init(x: Double, y: Double, turn: Double, size: Double) {
+        self.x = x
+        self.y = y
+        self.turn = turn
+        self.size = size
+    }
 }
 
 public enum StageFace: String, Sendable, CaseIterable {
@@ -59,6 +66,13 @@ public struct StagePainted: Sendable, Hashable {
     public let at: StagePose
     public let see: Double
     public let what: What
+
+    public init(n: Int, at: StagePose, see: Double, what: What) {
+        self.n = n
+        self.at = at
+        self.see = see
+        self.what = what
+    }
 }
 
 public struct StageScene: Sendable, Hashable {

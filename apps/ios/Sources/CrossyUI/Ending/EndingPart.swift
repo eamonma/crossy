@@ -4,6 +4,7 @@
 
 import CoreGraphics
 import CrossyBoards
+import CrossyCopy
 import CrossyProtocol
 import CrossyStage
 import Foundation
@@ -90,27 +91,46 @@ extension BoardReach {
     var passes: Bool { max(left, top, right, bottom) > GridModule.unit * 0.25 }
 }
 
-/// A show that is staged on the board (CrossyStage). Nothing draws one yet: `PuzzleEnding.playsShows` is off, so a
-/// puzzle that ends with one finishes as one without an ending, and EndingStage has the one place for its view.
-struct ShowPart: EndingPart {
+/// A show that is staged on the board (CrossyStage), from the finished board back to the finished board. ShowBoard draws
+/// it, and FinishSound has it heard.
+final class ShowPart: EndingPart, @unchecked Sendable {
     let show: StageShow
     let stage: Stage
+    let puzzle: GridPuzzle
+    let letters: [Int: String]
+    private let lock = NSLock()
+    /// As it was last drawn, and on what.
+    private var ready: ShowPainter?
 
     init(_ show: StageShow, letters: [Int: String], on puzzle: GridPuzzle) {
-        self.show = show
+        (self.show, self.letters, self.puzzle) = (show, letters, puzzle)
         stage = Stage(
             show,
             rows: (0..<puzzle.rows).map { row in
                 (0..<puzzle.cols).map { column -> String in
                     let cell = row * puzzle.cols + column
-                    return puzzle.blocks.contains(cell) ? "#" : String((letters[cell] ?? " ").prefix(1))
+                    return puzzle.blocks.contains(cell) ? "#" : String((letters[cell] ?? "-").prefix(1))
                 }.joined()
             })
     }
 
     var length: Double { show.length }
+    /// Every letter is back in its place by then, so the finish need not wait.
     func tail(again: Bool) -> Double { 0 }
-    var words: [String?] { [] }
-    func rewind(toLast: Bool, on ground: GridGround) async {}
-    func close() {}
+    /// A show does not say what it is of.
+    var words: [String?] { [Copy.solve.ending.show] }
+
+    func rewind(toLast: Bool, on ground: GridGround) async {
+        await Task.detached(priority: .userInitiated) { _ = self.painter(on: ground) }.value
+    }
+    /// Made once for a ground. A theme that changes while it plays makes it again on the spot.
+    func painter(on ground: GridGround) -> ShowPainter {
+        lock.withLock {
+            if let ready, ready.ground == ground { return ready }
+            let painter = ShowPainter(self, on: ground)
+            ready = painter
+            return painter
+        }
+    }
+    func close() { lock.withLock { ready = nil } }
 }

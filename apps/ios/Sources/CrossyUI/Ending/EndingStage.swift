@@ -3,7 +3,7 @@
 //
 //   a strip      StripScene, whole, and it goes corner to corner in the finish's own wave
 //   pictures     the board that was solved, the pictures under its letters, and those over them
-//   a show       nothing yet: `staged` is the one place its view goes
+//   a show       ShowBoard (Show/), on the board at its place, and it goes as a strip does
 
 import CrossyBoards
 import CrossyProtocol
@@ -32,7 +32,7 @@ struct EndingStage: View {
     private func shape(_ parts: [any EndingPart]) -> EndingMotion.Shape {
         EndingMotion.Shape(
             length: parts.map(\.length).max() ?? 0, passes: reach(parts).passes,
-            goesInAWave: parts.first is StripPart)
+            goesInAWave: !(parts.first is PicturePart), isShow: parts.first is ShowPart)
     }
     private func reach(_ parts: [any EndingPart]) -> BoardReach {
         if let strip = parts.first as? StripPart { return strip.reach }
@@ -97,7 +97,7 @@ struct EndingStage: View {
                 }
             }
         } else if let show = parts.first as? ShowPart {
-            staged(show, ms: motion.play.isStill ? show.show.stillMs : ms, camera)
+            staged(show, motion, ms, camera)
         } else {
             let pictures = parts.compactMap { $0 as? PicturePart }
             let solved = solved.ready(puzzle, letters, ground)
@@ -119,9 +119,14 @@ struct EndingStage: View {
         }
     }
 
-    /// THE SEAM for a show (vectors/stage/README.md). `show.stage.scene(at: ms)` has all there is to paint, in order, and
-    /// `camera` is where the board stands. Turn `PuzzleEnding.playsShows` on with it.
-    private func staged(_ show: ShowPart, ms: Double, _ camera: GridCamera) -> some View { EmptyView() }
+    /// A theme that changes while it plays is taken up at its next moment.
+    private func staged(_ show: ShowPart, _ motion: EndingMotion, _ ms: Double, _ camera: GridCamera) -> some View {
+        let unit = GridModule.unit * camera.scale
+        return ShowBoard(
+            painter: show.painter(on: ground), ms: motion.play.isStill ? show.show.stillMs : min(ms, show.length),
+            startedAt: motion.play.startedAt, camera: camera,
+            room: ShowBoard.room(round: frame(camera), in: room, show.show.reach, unit: unit))
+    }
 
     private static func place(_ context: inout GraphicsContext, _ camera: GridCamera) {
         context.translateBy(x: camera.offset.x, y: camera.offset.y)

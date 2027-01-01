@@ -96,7 +96,8 @@ let package = Package(
         // Resources/Kiln is the titles reveal's porcelain tile, four stills rendered once in Blender
         // (scripts/kiln rebuilds them). Resources/Animals.xcassets is the titles' porcelain animals,
         // a data set per still (scripts/animals/catalog.sh packs it). Resources/Slop is Slop's posters and their
-        // faces, the web's own files (apps/web/src/slop/looks/kit/art), with each face's licence.
+        // faces, the web's own files (apps/web/src/slop/looks/kit/art), with each face's licence. Resources/Show is
+        // the other faces that a show cuts letters out of a magazine in, packages/slop's own files, with theirs.
         .target(
             // CrossyParty for the endgame's remote (Sources/CrossyUI/Room), which folds the room's
             // playback; no solve view names a Room type (RoomFenceTests). CrossyCrews for the crews
@@ -108,7 +109,7 @@ let package = Package(
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
                 .process("Resources/Squares.xcassets"),
-                .copy("Resources/Slop"),
+                .copy("Resources/Slop"), .copy("Resources/Show"),
                 .process("Resources/Animals.xcassets"),
             ]),
         // domain: the follower's fold over the room's playback (PROTOCOL.md §9a), pure, pinned by
