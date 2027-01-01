@@ -38,6 +38,7 @@ include(":crews")
 include(":slop")
 include(":floor")
 include(":longplayer")
+include(":hand")
 
 // Android (Compose)
 include(":ui")

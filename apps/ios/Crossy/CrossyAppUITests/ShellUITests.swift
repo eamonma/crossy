@@ -55,4 +55,40 @@ final class ShellUITests: XCTestCase {
         XCTAssertTrue(
             name.waitForExistence(timeout: 10), "the sheet kept the identity it was raised with")
     }
+
+    // MARK: Links
+
+    private func url(_ text: String) throws -> URL { try XCTUnwrap(URL(string: text)) }
+    private func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name] }
+    private var back: XCUIElement { app.navigationBars.buttons["Back"].firstMatch }
+
+    /// From Puzzles, from a crew's page and in the middle of another room, a link opens its room, and back from
+    /// it is Rooms.
+    func test_aLinkOpensItsRoom_whereverTheAppStands_andBackIsRooms() throws {
+        app.launchArguments = ["-i3Fixture", "-i3SignedIn"]
+        app.launch()
+        XCTAssertTrue(tab("Puzzles").waitForExistence(timeout: 60), "no tab bar")
+        tab("Puzzles").tap()
+        for link in ["crossy://game?code=ABCD2345", "crossy://room/fixture-tuesday", "crossy://game?code=ABCD2346"] {
+            app.open(try url(link))
+            XCTAssertTrue(back.waitForExistence(timeout: 20), "\(link) opened no room")
+        }
+        back.tap()
+        XCTAssertTrue(tab("Rooms").waitForExistence(timeout: 20), "back left the room open")
+        XCTAssertTrue(tab("Rooms").isSelected)
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 10), "back is not Rooms")
+    }
+
+    /// A dead link brings the join sheet up over Puzzles, and a code that works is typed there.
+    func test_aCodeTypedOverPuzzles_opensItsRoomOnTheScreen() throws {
+        app.launchArguments = ["-i3Fixture", "-i3SignedIn", "-i3Tab", "puzzles"]
+        app.launch()
+        XCTAssertTrue(tab("Puzzles").waitForExistence(timeout: 60), "no tab bar")
+        app.open(try url("crossy://game?code=22222222"))
+        let code = app.textFields["Invite code or link"]
+        XCTAssertTrue(code.waitForExistence(timeout: 20), "the dead link said nothing")
+        code.tap()
+        code.typeText("AB23CD45")
+        XCTAssertTrue(back.waitForExistence(timeout: 20), "the room opened where nobody can see it")
+    }
 }
