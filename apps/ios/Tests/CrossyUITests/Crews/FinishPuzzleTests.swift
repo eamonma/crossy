@@ -390,7 +390,8 @@ final class FinishPuzzleTests: XCTestCase {
         puzzleRow(model, room)?.act(.addPuzzle("duo"))
         await Task.yield()
         try nextRow(model, room).act(.next)
-        try? await Task.sleep(for: .milliseconds(120))
+        for _ in 0..<500 where crews.said() == nil { try? await Task.sleep(for: .milliseconds(10)) }
+        await settle()
         XCTAssertEqual(server.calls("add").count, 1)
         XCTAssertEqual(crews.said()?.text, Words.joined(puzzle: puzzle, crew: "Duo"))
         XCTAssertEqual(crews.said()?.hasUndo, true)
