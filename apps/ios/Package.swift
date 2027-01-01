@@ -41,6 +41,7 @@ let package = Package(
         .library(name: "CrossySlop", targets: ["CrossySlop"]),
         .library(name: "CrossyFloor", targets: ["CrossyFloor"]),
         .library(name: "CrossyLongPlayer", targets: ["CrossyLongPlayer"]),
+        .library(name: "CrossyFinishSound", targets: ["CrossyFinishSound"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -129,6 +130,11 @@ let package = Package(
         // packages/long-player, pinned by vectors/long-player. Resources/long-player.json is that package's own
         // file, copied whole, and a test holds the copy to it.
         .target(name: "CrossyLongPlayer", resources: [.copy("Resources/long-player.json")]),
+        // domain: the piano piece of a finish (design/post-game/ENDGAME.md section 5.11), pure: the notes read from a
+        // puzzle's black squares, pinned by vectors/finish-sound. The twin of packages/finish-sound.
+        .target(name: "CrossyFinishSound"),
+        // The vectors/finish-sound reader, by path as below.
+        .testTarget(name: "CrossyFinishSoundTests", dependencies: ["CrossyFinishSound"]),
         // The vectors/long-player reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyLongPlayerTests", dependencies: ["CrossyLongPlayer"]),
         .testTarget(name: "CrossyFloorTests", dependencies: ["CrossyFloor", "CrossyLongPlayer"]),
