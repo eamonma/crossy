@@ -83,9 +83,9 @@ struct Cast: Sendable {
     }
 
     /// Nobody, for a name that is on no board like this one.
-    func named(_ name: String) -> [Int] {
-        if let one = named[name] { return [one] }
-        let words = name.split(separator: " ").map(String.init)
+    func named(_ who: String) -> [Int] {
+        if let one = named[who] { return [one] }
+        let words = who.split(separator: " ").map(String.init)
         let kind: Actor.Kind? =
             switch words.first {
             case "letters": .letter
