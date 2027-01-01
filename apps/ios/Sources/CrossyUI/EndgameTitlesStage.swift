@@ -333,16 +333,17 @@ private struct EndgameTitlesSpotlight: View {
         let viewport = ctx.frame.viewport
         // Under the board, unless the names stack past the page's foot: then the band rises over
         // the veiled board until it fits.
+        let column = self.column
         let bandTop = EndgameTitlesBand.top(
-            under: ctx.page.frame.minY + 26, height: bandHeight,
+            under: ctx.page.frame.minY + (isBeside ? ctx.page.frame.height * 0.3 : 26), height: bandHeight,
             floor: ctx.page.frame.maxY - ctx.page.safeBottom - EndgameTitlesBand.foot,
             ceiling: viewport.minY + EndgameTitlesBand.foot)
 
         ZStack(alignment: .topLeading) {
             // The page under the board, cleared for the band.
             ctx.canvas
-                .frame(width: W, height: max(0, H - ctx.page.frame.minY))
-                .offset(y: ctx.page.frame.minY)
+                .frame(width: column.width, height: max(0, H - ctx.page.frame.minY))
+                .offset(x: column.minX, y: ctx.page.frame.minY)
                 .opacity(cover)
 
             MineWash(ctx: ctx)
@@ -384,6 +385,15 @@ private struct EndgameTitlesSpotlight: View {
         .modifier(StepOn(next: next))
     }
 
+    /// A wide window's page is beside the board, and the band is in it.
+    private var isBeside: Bool { ctx.page.isBeside(ctx.frame.viewport) }
+    private var column: CGRect { isBeside ? ctx.page.frame : CGRect(origin: .zero, size: ctx.size) }
+    /// What the big title is set across, and its middle: the board, where the band is beside it.
+    private var stage: (width: CGFloat, midX: CGFloat) {
+        let viewport = ctx.frame.viewport
+        return isBeside ? (viewport.width, viewport.midX) : (ctx.size.width, ctx.size.width / 2)
+    }
+
     /// What the screen reader finds on the reveal now.
     private var spoken: String {
         guard let card = ctx.pos.card else { return "" }
@@ -398,7 +408,7 @@ private struct EndgameTitlesSpotlight: View {
         _ card: EndgameTitlesReveal.Card, pose: EndgameTitlesReveal.Pose, top: CGFloat,
         boardCentre: CGFloat
     ) -> some View {
-        let W = ctx.size.width
+        let column = self.column
         let lines = ctx.lines
         VStack(spacing: 12) {
             if let title = card.title {
@@ -427,9 +437,9 @@ private struct EndgameTitlesSpotlight: View {
             }
         }
         .foregroundStyle(ctx.ink)
-        .frame(width: W - 40)
+        .frame(width: column.width - 40)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bandHeight = $0 }
-        .offset(x: 20, y: top)
+        .offset(x: column.minX + 20, y: top)
     }
 
     static func titleFont(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold) }
@@ -450,7 +460,7 @@ private struct EndgameTitlesSpotlight: View {
     private func arriving(
         _ title: String, pose: EndgameTitlesReveal.Pose, bandTop: CGFloat, boardCentre: CGFloat
     ) -> some View {
-        let W = ctx.size.width
+        let W = stage.width
         let H = ctx.size.height
         let opacity = ctx.lines.title
         let k =
@@ -458,6 +468,7 @@ private struct EndgameTitlesSpotlight: View {
             ? min(Self.bigFont / Self.bandFont, (W - 2 * Self.margin) / titleSize.width)
             : Self.bigFont / Self.bandFont
         // From the band's place to the board's centre.
+        let dx = stage.midX - column.midX
         let dy = boardCentre - (bandTop + titleSize.height / 2)
         let text = Text(verbatim: title).font(Self.titleFont(Self.bandFont))
             .tracking(EndgameType.tracking(Self.bandFont))
@@ -465,7 +476,7 @@ private struct EndgameTitlesSpotlight: View {
         if ctx.reduced, pose.cross > 0, pose.cross < 1 {
             ZStack {
                 text.opacity(opacity * pose.cross)
-                text.scaleEffect(k).offset(y: dy).opacity(opacity * (1 - pose.cross))
+                text.scaleEffect(k).offset(x: dx, y: dy).opacity(opacity * (1 - pose.cross))
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { titleSize = $0 }
         } else {
@@ -474,7 +485,7 @@ private struct EndgameTitlesSpotlight: View {
             text
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { titleSize = $0 }
                 .scaleEffect(x: s * pose.sx, y: s * pose.sy)
-                .offset(y: dy * CGFloat(b) + CGFloat(pose.drop) * H)
+                .offset(x: dx * CGFloat(b), y: dy * CGFloat(b) + CGFloat(pose.drop) * H)
                 .opacity(opacity * pose.opacity)
         }
     }

@@ -30,6 +30,21 @@ final class EndgameTailTests: XCTestCase {
         XCTAssertEqual(brief.most, brief.home, "all of it is in sight at rest, so there is nothing to scroll to")
     }
 
+    /// On a tall page Finished board stands on the line while all that follows it is in sight there, so what came
+    /// before it is over it. Only a longer tail draws it up.
+    func test_onATallPageFinishedBoardIsDrawnUpOnlyForWhatWouldBeUnderTheBar() {
+        let brief = EndgameTail(
+            line: 345, clear: 0, row: 44, hang: 27, end: 53, tail: 300, floor: 690, isTall: true)
+        XCTAssertEqual(brief.home, 0)
+        XCTAssertEqual(brief.most, 0)
+        let long = EndgameTail(
+            line: 345, clear: 0, row: 44, hang: 27, end: 53, tail: 420, floor: 690, isTall: true)
+        XCTAssertEqual(long.home, long.most)
+        XCTAssertEqual(long.most, 345 - 27 + 53 + 420 - 690)
+        XCTAssertEqual(long.keeps(40, was: long), 40, "left between the two, it stays")
+        XCTAssertEqual(long.keeps(long.home, was: long), long.home)
+    }
+
     func test_withNothingAfterFinishedBoardItRestsWhereItAlwaysDid() {
         let none = EndgameTail(line: 150, clear: 0, row: 44, hang: 27, end: 53, tail: 0, floor: 296)
         XCTAssertEqual(none, .none)

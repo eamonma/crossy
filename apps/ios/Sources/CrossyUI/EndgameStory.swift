@@ -879,8 +879,13 @@ private struct StoryTopReader: ViewModifier {
 extension EndgameStory {
     /// Where Story sits: from the board's floor to just above the room's bar, the full width. It
     /// is printed on the room's ground; the bar under it belongs to the room, never to the sheet.
-    static func frame(viewport: CGRect, dock: EndgameDock) -> CGRect {
+    /// Beside a board it has the page's own place.
+    static func frame(viewport: CGRect, dock: EndgameDock, page: EndgamePageFrame? = nil) -> CGRect {
         let floor = dock.bar.minY - EndgameDock.clear
+        if let page, page.isBeside(viewport) {
+            return CGRect(
+                x: page.frame.minX, y: page.frame.minY, width: page.frame.width, height: max(0, floor - page.frame.minY))
+        }
         return CGRect(
             x: viewport.minX, y: viewport.maxY, width: viewport.width,
             height: max(0, floor - viewport.maxY))
