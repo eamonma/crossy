@@ -117,7 +117,7 @@ final class LetterRims {
         let cell: Int
         let value: String
         let isPencil: Bool
-        let hand: Path?
+        let hand: BoardHand?
     }
     private struct Board: Equatable {
         let values: [Int: String]
@@ -147,7 +147,7 @@ final class LetterRims {
                 // A drawing holds back what ink needs. A guess is fainter, and so is a hand in a friend's colour.
                 if pencilAlone, !frame.pencil.contains(cell), hand?.color == nil { return nil }
                 return frame.values[cell].map {
-                    Letter(cell: cell, value: $0, isPencil: frame.pencil.contains(cell), hand: hand?.path)
+                    Letter(cell: cell, value: $0, isPencil: frame.pencil.contains(cell), hand: hand)
                 }
             }
             guard letters != rows[row].letters else { continue }
@@ -161,7 +161,7 @@ final class LetterRims {
         for letter in letters {
             let origin = GridModule.cellOrigin(letter.cell, cols: cols)
             if let hand = letter.hand {
-                all.addPath(hand.cgPath, transform: BoardHand.place(at: origin))
+                all.addPath(hand.path.cgPath, transform: BoardHand.place(at: origin))
                 continue
             }
             let centre = SquareText.boardCentre(origin: origin)

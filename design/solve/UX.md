@@ -439,23 +439,27 @@ On an iPad with iPadOS 27 the Apple Pencil writes on the board in both layouts (
 
 - **A finger never writes, and the pen never moves the board.** Once the pen has written, a hand may
   rest on the board, and the board's own gestures are off. A fingertip puts the pen away: it chooses
-  its square and the letters come back.
+  its square and the letters come back. Where the board is stepped back from, a line brings it back and
+  writes nothing.
 - **A letter is its writer's alone until it has been read.** Its lines stand in the square over
   whatever is there, and nothing is sent. It is finished when the pen has been up 0.42 s or is writing
   in another square. Then it goes as a key's letter does, with its hand, and the cursor stays with the
   pen. It is a guess if guesses were on when it was written, and in an open rebus it is the next letter.
 - **Scribbling out** clears every square with a fair part of the scribble in it.
 - **A doubt is the writer's.** What the letter was read as stands small in the corner. A press on any
-  handwritten square shows what it was read as, and the writer has the other likely letters beside it.
-  Choosing one sends the same hand with another letter.
+  handwritten square shows what it was read as, on an iPhone as well, and the writer has the other likely
+  letters beside it. Choosing one sends the same hand with another letter.
 - **A friend's letter that arrives in the square being written** is written over, as it would be by a
   letter typed then.
 - **Caught half way.** With the connection lost a letter waits in the room as a typed one does. If the
   app goes out of sight first, a letter not yet read is kept and read on return, unless a friend has
   written in its square since: theirs stands, and the lines fade. In a room that ends they fade too.
 
-A hand is drawn where the letter would be: in its writer's colour, deepened only where the square under
-it asks for it, and in the board's ink for your own and on a finished board. A guess is graphite.
+A hand is drawn where the letter would be, as on the website: a friend's in their colour with 15% ink in
+it, your own and a finished board's in ink, a guess in graphite, and no line thinner than 0.05 of a
+square. A friend's has more ink on a tinted square or one marked wrong, where it would not stand 3 to 1.
+The endgame's board and the titles' tiles keep the hand of the letter that stands. The replay, before
+that letter lands, is in print.
 
 ## Removed
 

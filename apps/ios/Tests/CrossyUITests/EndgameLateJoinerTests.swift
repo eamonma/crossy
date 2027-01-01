@@ -54,7 +54,7 @@ final class EndgameLateJoinerTests: XCTestCase {
     func test_withoutTheOwners_theBoardIsTheLettersInInk() {
         let late = lateModel(owners: [:])
         for (cell, letter) in room.letters {
-            XCTAssertEqual(late.board(atIndex: 0)[cell], StagePaint(value: letter, wash: nil, ring: nil))
+            XCTAssertEqual(late.board(atIndex: 0)[cell], StagePaint(value: letter, wash: nil, ring: nil, isLast: true))
         }
     }
 

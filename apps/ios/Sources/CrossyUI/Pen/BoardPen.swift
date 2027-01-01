@@ -374,7 +374,7 @@ final class BoardPen {
     @discardableResult
     func ask(_ square: Int) -> Bool {
         guard !covered.contains(square), let hand = room.hand(square), let value = room.value(square), value.count == 1,
-            let letter = value.first, HandShapes.shared.path(hand, least: 0) != nil
+            let letter = value.first, HandShapes.shared.path(hand) != nil
         else {
             shown = nil
             return false

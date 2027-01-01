@@ -137,7 +137,7 @@ final class EndgameModel {
     func restingBoard() -> [StagePaint?] {
         (0..<puzzle.cellCount).map { cell in
             letters[cell].map {
-                StagePaint(value: $0, wash: analysisOwners[cell].map(people.color), ring: nil)
+                StagePaint(value: $0, wash: analysisOwners[cell].map(people.color), ring: nil, isLast: true)
             }
         }
     }
@@ -1071,7 +1071,7 @@ public struct EndgameRestBoard: View {
 
     public var body: some View {
         let shown = (0..<puzzle.cellCount).map { cell in
-            letters[cell].map { StagePaint(value: $0, wash: nil, ring: nil) }
+            letters[cell].map { StagePaint(value: $0, wash: nil, ring: nil, isLast: true) }
         }
         StageBoard(
             puzzle: puzzle, ground: ground, viewport: viewport, occlusion: occlusion,

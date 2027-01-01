@@ -8,10 +8,14 @@ import CrossyStore
 import SwiftUI
 
 public struct BoardHand: Equatable, Sendable {
+    /// As it came. Two with the same text are the same shape.
+    let text: String
     /// To fill, in a square of side 1.
     let path: Path
     /// The writer's colour on this ground, or nil for the board's own ink: this person's letters, and a finished board's.
     let color: CrossyDesign.RGBColor?
+
+    public static func == (a: BoardHand, b: BoardHand) -> Bool { a.text == b.text && a.color == b.color }
 
     /// From the square of side 1 to a square of the board, in its module units.
     static func place(at origin: CGPoint) -> CGAffineTransform {
@@ -38,6 +42,30 @@ extension GridGround {
     }
 }
 
+extension GameStore {
+    /// The hands on a board that is over, all in ink.
+    @MainActor
+    func finishedHands(_ puzzle: GridPuzzle) -> [Int: BoardHand] {
+        guard status == .completed else { return [:] }
+        return (0..<puzzle.cellCount).reduce(into: [:]) { found, cell in
+            guard let hand = renderHand(cell), let path = HandShapes.shared.path(hand) else { return }
+            found[cell] = BoardHand(text: hand, path: path, color: nil)
+        }
+    }
+}
+
+private struct WrittenHandsKey: EnvironmentKey {
+    static let defaultValue: [Int: BoardHand] = [:]
+}
+
+extension EnvironmentValues {
+    /// The finished board's letters that were written by hand, for the endgame's stage and its tiles.
+    var writtenHands: [Int: BoardHand] {
+        get { self[WrittenHandsKey.self] }
+        set { self[WrittenHandsKey.self] = newValue }
+    }
+}
+
 /// How a hand is coloured, and how thin its lines may be. Pure.
 enum HandPaint {
     /// A letter this large may be a little fainter than small type (WCAG 1.4.3).
@@ -48,12 +76,16 @@ enum HandPaint {
         let paper: CrossyDesign.RGBColor
     }
 
-    /// Somebody's colour, deepened toward ink only as far as it has to be to read on this paper.
+    /// How much ink there is in a friend's colour: enough that the palest reads on a bare square. The website's own.
+    static let ink = 0.15
+
+    /// A friend's colour with a little ink in it, and more only where this square asks for it: the website's hands stand
+    /// on every square alike, and a pale one is lost there on a tint or a check.
     static func color(
         _ color: CrossyDesign.RGBColor, on paper: CrossyDesign.RGBColor, ink: CrossyDesign.RGBColor
     ) -> CrossyDesign.RGBColor {
-        for step in 0...25 {
-            let candidate = color.mixed(toward: ink, amount: Double(step) / 25)
+        for amount in stride(from: Self.ink, through: 1, by: 0.05) {
+            let candidate = color.mixed(toward: ink, amount: amount)
             if candidate.contrast(with: paper) >= floor { return candidate }
         }
         return ink
@@ -77,15 +109,7 @@ enum HandPaint {
         }
     }
 
-    /// A line thinner than this fades, in points.
-    private static let leastPoints = 1.5
-    /// A pen's thinnest line, in squares.
-    private static let thinnest = 0.05
-
-    /// The thinnest a line may be on a square this many points wide, in squares. It goes in steps of a 64th, so that a
-    /// pinch makes the letters' shapes again only a few times on its way.
-    static func least(square: CGFloat) -> Double {
-        let needed = leastPoints / Double(max(1, square))
-        return needed <= thinnest ? 0 : (needed * 64).rounded(.up) / 64
-    }
+    /// The thinnest a line is drawn, in squares: about a stem of the printed letter. A pen's lines are wider, so it is for
+    /// the ones that would fade on a phone.
+    static let least = 0.05
 }

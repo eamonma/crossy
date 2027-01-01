@@ -11,6 +11,8 @@ struct PenOnBoard {
     let pen: BoardPen
     /// The pen writes. Otherwise it does what a finger does, and only what is already under way is drawn.
     let writes: Bool
+    /// A line on a board that is stepped back from.
+    let comeBack: () -> Void
     /// A fingertip on this square while the pen was out.
     let onFinger: (Int) -> Void
 }
@@ -34,7 +36,7 @@ struct PenLayer: View {
     }
 
     var body: some View {
-        let reading = on.writes ? pen.reading : nil
+        let reading = isNear ? pen.reading : nil
         let row = reading.map {
             ReadingPlace.frame(
                 count: $0.choices.count, square: RebusLensLayer.squareRect($0.square, puzzle: puzzle, camera: camera),
@@ -43,9 +45,11 @@ struct PenLayer: View {
         ZStack(alignment: .topLeading) {
             Color.clear.allowsHitTesting(false)
             #if os(iOS)
-                if on.writes, isNear {
-                    PenTouches(pen: pen, camera: camera, puzzle: puzzle, window: window, row: row)
-                    if pen.isOut {
+                if on.writes {
+                    PenTouches(
+                        pen: pen, camera: camera, puzzle: puzzle, window: window, row: row,
+                        comeBack: isNear ? nil : on.comeBack)
+                    if pen.isOut, isNear {
                         HandRest { press($0, at: $1) }
                             .stands(in: board.intersection(window))
                     }

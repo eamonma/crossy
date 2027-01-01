@@ -8,12 +8,8 @@ import SwiftUI
 final class HandShapes {
     static let shared = HandShapes(most: 4096)
 
-    private struct Key: Hashable {
-        let text: String
-        let least: Double
-    }
     /// Nil for a hand that does not read, which is not read again either.
-    private var paths: [Key: Path?] = [:]
+    private var paths: [String: Path?] = [:]
     private let most: Int
     private(set) var made = 0
 
@@ -22,24 +18,23 @@ final class HandShapes {
     var count: Int { paths.count }
 
     /// To fill, in a square of side 1. Nil for a hand that does not read: the letter is printed.
-    func path(_ text: String, least: Double) -> Path? {
-        let key = Key(text: text, least: least)
-        if let known = paths[key] { return known }
+    func path(_ text: String) -> Path? {
+        if let known = paths[text] { return known }
         // Far more than any board has. What is still on one is made again.
         if paths.count >= most { paths = [:] }
         made += 1
         var path: Path?
-        if case .hand(let hand) = Hand.read(text: text) { path = hand.path(least: least) }
-        paths.updateValue(path, forKey: key)
+        if case .hand(let hand) = Hand.read(text: text) { path = hand.path() }
+        paths.updateValue(path, forKey: text)
         return path
     }
 }
 
 extension Hand {
     /// The parts to fill, as one path.
-    func path(least: Double = 0) -> Path {
+    func path() -> Path {
         var path = Path()
-        for part in outline(least: least) {
+        for part in outline(least: HandPaint.least) {
             switch part {
             case .ribbon(let places):
                 path.addLines(places.map { CGPoint(x: $0.x, y: $0.y) })

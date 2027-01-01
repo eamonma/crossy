@@ -98,7 +98,8 @@ final class BoardHandTests: XCTestCase {
                 for paper in [ground.board.cell, ground.board.check, ground.board.cell.mixed(toward: own, amount: 0.4)] {
                     let drawn = HandPaint.color(own, on: paper, ink: ground.tokens.ink)
                     XCTAssertGreaterThanOrEqual(drawn.contrast(with: paper), HandPaint.floor, "\(ground)")
-                    if own.contrast(with: paper) >= HandPaint.floor { XCTAssertEqual(drawn, own) }
+                    let plain = own.mixed(toward: ground.tokens.ink, amount: 0.15)
+                    if plain.contrast(with: paper) >= HandPaint.floor { XCTAssertEqual(drawn, plain) }
                 }
             }
         }
@@ -106,26 +107,37 @@ final class BoardHandTests: XCTestCase {
 
     // MARK: - The shapes
 
-    func test_aShapeIsMadeOnceForEachThinnestLine() {
+    func test_aShapeIsMadeOnce() {
         let shapes = HandShapes(most: 4)
-        let first = shapes.path(Self.hand(), least: 0)
+        let first = shapes.path(Self.hand())
         XCTAssertNotNil(first)
+        XCTAssertEqual(shapes.path(Self.hand()), first)
         XCTAssertEqual(shapes.made, 1)
-        XCTAssertEqual(shapes.path(Self.hand(), least: 0), first)
-        XCTAssertNil(shapes.path("not a hand", least: 0))
-        XCTAssertNil(shapes.path("not a hand", least: 0))
+        XCTAssertNil(shapes.path("not a hand"))
+        XCTAssertNil(shapes.path("not a hand"))
         XCTAssertEqual(shapes.made, 2, "one that does not read is not read twice")
-        XCTAssertGreaterThan(shapes.path(Self.hand(), least: 0.2)?.boundingRect.width ?? 0, first?.boundingRect.width ?? 9)
-        for x in 1...9 { _ = shapes.path(Self.hand(Double(x) / 10), least: 0) }
+        for x in 1...9 { _ = shapes.path(Self.hand(Double(x) / 10)) }
         XCTAssertLessThanOrEqual(shapes.count, 4, "it does not grow without end")
     }
 
-    func test_aLineIsNeverTooThinToSeeOnASmallSquare() {
-        XCTAssertEqual(HandPaint.least(square: 50), 0, "a pen's own line is wide enough")
-        for square in stride(from: 8.0, through: 60, by: 0.5) {
-            let least = HandPaint.least(square: square)
-            XCTAssertEqual((least * 64).rounded(), least * 64, "in steps, so that a pinch does not draw every letter again")
-            if least == 0 { XCTAssertGreaterThanOrEqual(square * 0.05, 1.5) } else { XCTAssertGreaterThanOrEqual(least * square, 1.5) }
+    func test_aLineTooThinToSeeIsAsWideAsAStem() throws {
+        let thin = Hand(lines: [[HandPoint(x: 0.5, y: 0.2, width: 0.008, time: 0), HandPoint(x: 0.5, y: 0.8, width: 0.008, time: 0.2)]])
+        XCTAssertEqual(thin.path().boundingRect.width, HandPaint.least, accuracy: 0.0001)
+    }
+
+    // MARK: - The finished board
+
+    func test_theFinishedBoardKeepsTheHandOfTheLetterThatStands_D54() {
+        let store = store([0: Cell(v: "S", by: "ana", h: Self.hand()), 6: Cell(v: "A", by: "bee")], status: .completed)
+        XCTAssertEqual(Set(store.finishedHands(mini).keys), [0])
+        XCTAssertTrue(self.store([0: Cell(v: "S", by: "ana", h: Self.hand())]).finishedHands(mini).isEmpty)
+
+        func key(_ value: String, by: String, at: Double) -> EndgameKeystroke {
+            EndgameKeystroke(cell: 0, userId: by, value: value, atSeconds: at, correct: true, first: false)
         }
+        let log = EndgamePlayLog(EndgameKeystrokes(durationSeconds: 9, events: [key("S", by: "bee", at: 1), key("S", by: "ana", at: 5)], rows: []))
+        let painter = StagePainter(log: log, colorOf: { _ in GridGround.studio.tokens.ink })
+        XCTAssertEqual(painter.board(index: 1, puzzle: mini)[0]?.isLast, false, "written over since")
+        XCTAssertEqual(painter.board(index: 2, puzzle: mini)[0]?.isLast, true)
     }
 }

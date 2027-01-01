@@ -15,11 +15,14 @@
         let window: CGRect
         /// Where the letters of a reading stand, whose touches are theirs.
         let row: CGRect?
+        /// The board is stepped back from, and its squares are too small to write in: a line brings it back.
+        let comeBack: (() -> Void)?
 
         func makeUIView(context: Context) -> Finder { Finder() }
 
         func updateUIView(_ view: Finder, context: Context) {
             view.gesture.pen = pen
+            view.gesture.comeBack = comeBack
             view.gesture.square = { [camera] in
                 let side = camera.scale * GridModule.unit
                 return (Double(($0.x - camera.offset.x) / side), Double(($0.y - camera.offset.y) / side))
@@ -58,23 +61,25 @@
         weak var board: UIView?
         /// From the board's view to squares from the board's corner.
         var square: (CGPoint) -> (x: Double, y: Double) = { _ in (0, 0) }
+        var comeBack: (() -> Void)?
         var mayBegin: (_ point: CGPoint, _ square: (x: Double, y: Double)) -> Bool = { _, _ in false }
 
         /// A touch that stays this near where it landed is a press, in points.
         private static let still: CGFloat = 3
         private var touch: UITouch?
         private var landed = CGPoint.zero
+        /// This touch began on a board that was stepped back from, and writes nothing.
+        private var isFar = false
         private var stroke = PenStroke(began: 0, points: [])
 
         init() {
             super.init(target: nil, action: nil)
+            var writes = UITouch.TouchType.pencil
             #if DEBUG
                 // A simulator has no Pencil, and a walk has only a finger.
-                let isFinger = ProcessInfo.processInfo.arguments.contains("-penIsFinger")
-            #else
-                let isFinger = false
+                if ProcessInfo.processInfo.arguments.contains("-penIsFinger") { writes = .direct }
             #endif
-            allowedTouchTypes = [NSNumber(value: (isFinger ? UITouch.TouchType.direct : .pencil).rawValue)]
+            allowedTouchTypes = [NSNumber(value: writes.rawValue)]
             cancelsTouchesInView = true
             delaysTouchesEnded = false
             delegate = self
@@ -82,11 +87,11 @@
 
         /// The board is going, perhaps in the middle of a line.
         func leaves() {
-            if touch != nil {
-                touch = nil
+            if touch != nil, !isFar {
                 pen?.draw(nil, .cancelled)
                 pen?.goesUp(at: ProcessInfo.processInfo.systemUptime, wasPress: false)
             }
+            touch = nil
             view?.removeGestureRecognizer(self)
         }
 
@@ -119,6 +124,8 @@
                     continue
                 }
                 (touch, landed) = (one, point)
+                isFar = comeBack != nil
+                guard !isFar else { continue }
                 stroke = PenStroke(began: one.timestamp, points: [])
                 add(one, event)
                 pen?.comesDown(at: one.timestamp)
@@ -128,6 +135,14 @@
 
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
             guard let touch, touches.contains(touch) else { return }
+            if isFar {
+                let point = touch.location(in: board)
+                guard hypot(point.x - landed.x, point.y - landed.y) > Self.still else { return }
+                self.touch = nil
+                comeBack?()
+                state = .failed
+                return
+            }
             add(touch, event)
             if state == .possible {
                 let point = touch.location(in: board)
@@ -141,8 +156,10 @@
 
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
             guard let touch, touches.contains(touch) else { return }
-            add(touch, event)
             self.touch = nil
+            // A press there is the board's own, and everybody's round it.
+            guard !isFar else { return state = .failed }
+            add(touch, event)
             let isPress = state == .possible
             if isPress { pen?.pressed(stroke) } else { pen?.draw(stroke, .lifted) }
             pen?.goesUp(at: touch.timestamp, wasPress: isPress)
@@ -152,6 +169,7 @@
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
             guard let touch, touches.contains(touch) else { return }
             self.touch = nil
+            guard !isFar else { return state = .cancelled }
             pen?.draw(nil, .cancelled)
             pen?.goesUp(at: touch.timestamp, wasPress: false)
             state = .cancelled

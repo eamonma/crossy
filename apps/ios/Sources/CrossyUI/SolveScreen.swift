@@ -841,6 +841,7 @@ public struct SolveScreen: View {
             if !opening && postGame.showsEndgame {
                 // The reaction key lives in the endgame's own glass (EndgameReactions.swift).
                 endgameLayer(layout: layout)
+                    .environment(\.writtenHands, store.finishedHands(puzzle))
                 // Stickers ride over the stage while it covers the board (18.5.4).
                 if stickersOnStage {
                     endgameStickers(layout: layout)
@@ -990,7 +991,7 @@ public struct SolveScreen: View {
     }
 
     private var penOnBoard: PenOnBoard {
-        PenOnBoard(pen: pen, writes: penWrites) { cell in
+        PenOnBoard(pen: pen, writes: penWrites, comeBack: { around.close() }) { cell in
             dismissTransients()
             actInRoom()
             model.tap(cell: cell)
@@ -1241,10 +1242,8 @@ public struct SolveScreen: View {
                 dismissTransients()
                 actInRoom()
                 model.tap(cell: cell)
-                if isWide {
-                    pen.ask(cell)
-                    tellKeys(.fingerOnBoard)
-                }
+                pen.ask(cell)
+                if isWide { tellKeys(.fingerOnBoard) }
             }
         )
         .holding(boardHold)

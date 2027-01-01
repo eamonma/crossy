@@ -295,8 +295,7 @@ public struct CrossyGridView: View {
                 : GridFrame(
                     store: store, puzzle: puzzle,
                     selection: selection, ground: ground,
-                    crossReference: crossReference, pencilOn: pencilOn,
-                    leastLine: HandPaint.least(square: drawn.scale * GridModule.unit))
+                    crossReference: crossReference, pencilOn: pencilOn)
             // An open rebus entry previews in its square (design/solve/REBUS.md R7).
             let frame: GridFrame =
                 (rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored)
@@ -1740,7 +1739,7 @@ extension GridFrame {
     @MainActor
     public init(
         store: GameStore, puzzle: GridPuzzle, selection: GridSelection?, ground: GridGround,
-        crossReference: Set<Int> = [], pencilOn: Bool = false, leastLine: Double = 0
+        crossReference: Set<Int> = [], pencilOn: Bool = false
     ) {
         var values: [Int: String] = [:]
         var pencil: Set<Int> = []
@@ -1751,10 +1750,11 @@ extension GridFrame {
         for cell in 0..<puzzle.cellCount {
             if let value = store.renderValue(cell) { values[cell] = value }
             if !solved, store.renderPencil(cell) { pencil.insert(cell) }
-            if let hand = store.renderHand(cell), let path = HandShapes.shared.path(hand, least: leastLine) {
+            if let hand = store.renderHand(cell), let path = HandShapes.shared.path(hand) {
                 let writer = solved ? nil : store.renderWriter(cell)
                 let isOwn = writer == nil || writer == store.selfUserId
-                hands[cell] = BoardHand(path: path, color: isOwn ? nil : writer.map { ground.handColor($0, in: store) })
+                hands[cell] = BoardHand(
+                    text: hand, path: path, color: isOwn ? nil : writer.map { ground.handColor($0, in: store) })
             }
         }
         self.init(
