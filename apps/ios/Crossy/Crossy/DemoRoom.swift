@@ -321,7 +321,7 @@ final class DemoRoom {
                 Task {
                     while !Task.isCancelled {
                         try? await Task.sleep(for: .seconds(3))
-                        print("SAY", EndingFrames.said)
+                        print("SAY", EndingFrames.said, FinishSoundLab.said)
                         fflush(stdout)
                     }
                 }

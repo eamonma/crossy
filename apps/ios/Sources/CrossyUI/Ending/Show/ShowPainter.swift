@@ -8,9 +8,10 @@ import CrossyBoards
 import CrossyDesign
 import CrossyProtocol
 import CrossyStage
+import Foundation
 
 final class ShowPainter: @unchecked Sendable {
-    // @unchecked: nothing changes once it is made.
+    // @unchecked: nothing changes once it is made but `drawn`, which has a lock.
 
     let stage: Stage
     let puzzle: GridPuzzle
@@ -79,14 +80,42 @@ final class ShowPainter: @unchecked Sendable {
         ShowMoment(stage.scene(at: ms), on: puzzle, isDay: isDay)
     }
 
-    // MARK: - Three sheets, the lowest first
+    // MARK: - The board at rest
 
-    /// The board as it was solved.
-    func drawBoard(_ context: CGContext) {
+    private let lock = NSLock()
+    private var drawn: (camera: GridCamera, scale: CGFloat, image: CGImage, frame: CGRect)?
+
+    /// The board as it was solved, point for point as it lies on the screen, and where that is. Drawn once for a place.
+    func picture(_ camera: GridCamera, _ scale: CGFloat) -> (image: CGImage, frame: CGRect)? {
+        lock.withLock {
+            if let drawn, drawn.camera == camera, drawn.scale == scale { return (drawn.image, drawn.frame) }
+            // A little more than the board, whose frame is as much past its edge as a line is wide.
+            let frame = CGRect(
+                x: camera.offset.x, y: camera.offset.y, width: squares.bounds.width * camera.scale,
+                height: squares.bounds.height * camera.scale
+            ).insetBy(dx: -1, dy: -1).integral
+            let (width, height) = (Int(frame.width * scale), Int(frame.height * scale))
+            guard width > 0, height > 0,
+                let canvas = PictureFile.drawn(width: width, height: height, draw: { context in
+                    context.translateBy(x: 0, y: CGFloat(height))
+                    context.scaleBy(x: scale, y: -scale)
+                    context.translateBy(x: camera.offset.x - frame.minX, y: camera.offset.y - frame.minY)
+                    context.scaleBy(x: camera.scale, y: camera.scale)
+                    drawBoard(context)
+                }), let image = canvas.makeImage()
+            else { return nil }
+            drawn = (camera, scale, image, frame)
+            return (image, frame)
+        }
+    }
+
+    private func drawBoard(_ context: CGContext) {
         fill(context, CGPath(rect: squares.bounds, transform: nil), ground.board.block.solid())
         fill(context, squares.open, ground.board.cell.solid())
         board.written(context, BoardMoment())
     }
+
+    // MARK: - What has changed, the lowest first
 
     /// The squares that are not as the board has them, each whole.
     func drawFloor(_ context: CGContext, _ floor: [ShowMoment.Square]) {
