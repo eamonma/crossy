@@ -4,6 +4,7 @@
 #if os(iOS)
 import CrossyDesign
 import CrossyStudioDesk
+import CrossyUI
 import SwiftUI
 import UIKit
 
