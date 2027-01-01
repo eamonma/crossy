@@ -1,8 +1,11 @@
 // The party TV's sound, mounted: reads the room (moments.ts), plays Gilt (player.ts) and keeps the
 // browser's rules. Sound starts only from a gesture: the first key or click anywhere on the screen
-// opens the audio, and before it nothing plays and nothing says so. A hidden tab is silent. It
+// opens the audio, and before it nothing plays and nothing says so. A puzzle that ends with a show has its
+// sounds here too (art/ending/sound), and where it came home on its chord that is the room's finish. A hidden
+// tab is silent. It
 // consumes no key: the screen's row of controls (tv/Footlights.tsx) reads them.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useShowSound } from "../../art/ending/sound/useShowSound";
 import type { Puzzle } from "../../domain/types";
 import type { GameStore } from "../../store/gameStore";
 import type { TvPhase } from "../tv/phase";
@@ -34,6 +37,8 @@ export function usePartySound(
 } {
   const [on, setOn] = useState(readSoundPref);
   const audio = useRef<Audio | null>(null);
+  const [player, setPlayer] = useState<Player | null>(null);
+  const cameHome = useShowSound(on ? player : null);
   const live = useRef({ on, phase, reduced });
   live.current = { on, phase, reduced };
 
@@ -49,6 +54,7 @@ export function usePartySound(
         made.player = new Player(ctx, sounds);
         made.player.setMuted(!live.current.on);
         expose(made.player);
+        setPlayer(made.player);
         if (live.current.on && !document.hidden) made.player.greet();
       });
     }
@@ -107,6 +113,8 @@ export function usePartySound(
           a.ctx.state !== "running"
         )
           return;
+        // One ending and not two over each other.
+        if (m.k === "finish" && cameHome()) return;
         a.player.moment(m, delay);
       },
     );
@@ -115,7 +123,7 @@ export function usePartySound(
       w.stop();
       watch.current = null;
     };
-  }, [store, puzzle]);
+  }, [store, puzzle, cameHome]);
 
   const before = useRef(phase);
   useEffect(() => {

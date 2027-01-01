@@ -20,6 +20,7 @@ import { SETTLE_MS } from "./show";
 import type { EndingShow } from "./show";
 import { stepBack } from "./StripBoard";
 import { SkipEnding } from "./SkipEnding";
+import { ENDING_SOUND_KEY, useEndingSound } from "./sound/webSound";
 import { EndingLayer } from "./EndingLayer";
 import { recordCanvases } from "../drawn/canvas.test-util";
 
@@ -79,6 +80,7 @@ afterEach(() => {
 
 function Room({ aside }: { aside: boolean }) {
   show = useEndingShow()!;
+  useEndingSound();
   return (
     <>
       <div data-solve>
@@ -342,6 +344,116 @@ describe("a strip of boards (PROTOCOL.md section 12, 'Playing one')", () => {
     await pass(SETTLE_MS + 60);
     expect(layer()).toBeNull();
     expect(words()).toBe("");
+  });
+});
+
+describe("a show on the board (PROTOCOL.md section 12, 'A show')", () => {
+  const SHOW = {
+    props: [],
+    events: [
+      { at: 0.1, for: 0.2, who: ["letter 0 0"], by: [1, 1] },
+      { at: 0.1, for: 0.1, who: ["square 0 3"], eyes: 1, size: 1.5 },
+      { at: 0.3, sound: "pop" },
+    ],
+    home: 1,
+    still: 0.5,
+  };
+  const play = () => draw([], false, { art: [], show: SHOW });
+  const layer = () => host.querySelector("[data-solve] .ending");
+  const sound = () =>
+    host.querySelector<HTMLButtonElement>("[data-ending-sound]");
+  const lessMotion = () =>
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("reduced-motion"),
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+
+  it("lies over the solve with the room's own board under it, is said once, and goes with the finish", async () => {
+    const done = recordCanvases();
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(60);
+    expect(layer()!.hasAttribute("data-shown")).toBe(false);
+    await pass(SETTLE_MS + 40);
+    expect(layer()!.getAttribute("data-layer")).toBe("playing");
+    expect(layer()!.querySelector("svg.board [data-letters]")).not.toBeNull();
+    expect(words()).toBe(Copy.solve.ending.show);
+    await pass(300);
+    const top = layer()!.querySelectorAll("canvas")[1];
+    expect(done.some(({ on, what }) => on === top && what === "fillText")).toBe(
+      true,
+    );
+    await pass(1650);
+    expect(layer()!.getAttribute("data-layer")).toBe("going");
+    // It was played whole, so it goes in the finish's own wave.
+    expect(layer()!.hasAttribute("data-cut")).toBe(false);
+  });
+
+  it("skipped with a square awake, what is left of it is taken away before Crosstopher wakes", async () => {
+    recordCanvases();
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(SETTLE_MS + 300);
+    press("Escape");
+    expect(layer()!.getAttribute("data-layer")).toBe("going");
+    expect(layer()!.hasAttribute("data-cut")).toBe(true);
+  });
+
+  it("with less motion it holds the moment that the show names, and has no sound to turn on", async () => {
+    lessMotion();
+    const done = recordCanvases();
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(SETTLE_MS + 60);
+    expect(layer()!.hasAttribute("data-held")).toBe(true);
+    expect(skip()).toBeDefined();
+    expect(sound()).toBeNull();
+    const top = layer()!.querySelectorAll("canvas")[1];
+    expect(
+      done.filter(({ on }) => on === top).map((one) => one.with),
+    ).toContain("#f1ede2");
+  });
+
+  it("its sounds are off until somebody turns them on, nothing is fetched or opened before, and it is remembered", async () => {
+    recordCanvases();
+    const opened = vi.fn();
+    const fetched = vi.fn(() => Promise.reject(new Error("no line")));
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        constructor() {
+          opened();
+        }
+        resume = () => Promise.resolve();
+        suspend = () => Promise.resolve();
+      },
+    );
+    vi.stubGlobal("fetch", fetched);
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(SETTLE_MS + 60);
+    expect(sound()!.textContent).toBe(Copy.solve.ending.soundOn);
+    expect(opened).not.toHaveBeenCalled();
+    expect(fetched).not.toHaveBeenCalled();
+    act(() => sound()!.click());
+    expect(sound()!.textContent).toBe(Copy.solve.ending.soundOff);
+    expect(localStorage.getItem(ENDING_SOUND_KEY)).toBe("1");
+    expect(opened).toHaveBeenCalledTimes(1);
+    act(() => sound()!.click());
+    expect(localStorage.getItem(ENDING_SOUND_KEY)).toBe("0");
+  });
+
+  it("a picture has no sounds, and no switch for them", async () => {
+    recordCanvases();
+    await draw([LAYER]);
+    act(() => show.begin(Date.now(), false));
+    await pass(SETTLE_MS + 100);
+    expect(skip()).toBeDefined();
+    expect(sound()).toBeNull();
   });
 });
 

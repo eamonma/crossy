@@ -1,16 +1,18 @@
-// The one way out of an ending while it plays: a quiet button in the row over the board, and Escape. While the finish
+// The one way out of an ending while it plays: a quiet button in the row over the board, and Escape. Where the ending
+// has sounds, the switch for them stands beside it. While the finish
 // waits for the ending the room's own keys wait too, so a letter somebody was still typing starts nothing.
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy } from "@crossy/copy/web";
 import { useEnding, useEndingShow } from "./EndingProvider";
+import { setSoundOn, useSoundOn } from "./sound/webSound";
 
 /** Somewhere that has its own use for a key: a panel that is open over the room, or a field. */
 const ELSEWHERE = "[role=dialog], [role=menu], input, textarea, select";
 
 export function SkipEnding() {
   const show = useEndingShow();
-  const { shows } = useEnding();
+  const { shows, staged } = useEnding();
   const button = useRef<HTMLButtonElement>(null);
   const playing = shows === "playing";
   useEffect(() => {
@@ -33,6 +35,7 @@ export function SkipEnding() {
   if (!playing || show === null) return null;
   return (
     <div className="ending-skip">
+      {staged !== null && !staged.held && <SoundSwitch />}
       <Button
         ref={button}
         variant="secondary"
@@ -51,5 +54,21 @@ export function SkipEnding() {
         {Copy.solve.ending.skip}
       </Button>
     </div>
+  );
+}
+
+/** It says what a press does, and so how things are. */
+function SoundSwitch() {
+  const on = useSoundOn();
+  const { soundOff, soundOn } = Copy.solve.ending;
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      data-ending-sound={on ? "on" : "off"}
+      onClick={() => setSoundOn(!on)}
+    >
+      {on ? soundOff : soundOn}
+    </Button>
   );
 }

@@ -142,6 +142,19 @@ describe("a show on the canvases", () => {
     expect(floor.letters).toEqual([]);
   });
 
+  it("what goes far past the grid is gone from the page, and does not lie about under the board", () => {
+    const { at } = stage(
+      show([
+        { at: 1, for: 0, who: ["letter 2 0"], by: [0, 1] },
+        { at: 1, for: 0, who: ["letter 2 2"], by: [0, 17] },
+        { at: 1, for: 0, who: ["square 1 1"], by: [-9, 0], eyes: 1 },
+      ]),
+    );
+    const { top } = at(2);
+    expect(top.letters).toEqual(["W"]);
+    expect(top.inks).not.toContain("#f1ede2");
+  });
+
   it("a letter that only changes its color stays on the floor", () => {
     const { at } = stage(
       show([{ at: 1, for: 0, who: ["letter 0 1"], color: "#a03020" }]),

@@ -573,4 +573,28 @@ describe("a show on the board (PROTOCOL.md section 12, 'A show')", () => {
       expect(show.view()).toMatchObject({ known: false, replays: false });
     }
   });
+
+  it("one that is not ready at the last letter is asked for once, and is there for whoever opens the room later", async () => {
+    let isMade = false;
+    const answer = () =>
+      isMade
+        ? Response.json({ art: [], show: SHOW })
+        : Response.json({}, { status: 404 });
+    const first = room({ answer });
+    land(first.show);
+    await pass(60);
+    expect(first.seen).toEqual(["over"]);
+    await pass(60_000);
+    expect(first.ask).toHaveBeenCalledTimes(1);
+    expect(first.show.view()).toMatchObject({ known: false, replays: false });
+    isMade = true;
+    const later = room({ answer });
+    later.show.begin(null, false);
+    await pass(60);
+    expect(later.show.view()).toMatchObject({
+      shows: "nothing",
+      known: true,
+      replays: true,
+    });
+  });
 });

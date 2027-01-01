@@ -14,9 +14,15 @@ const LEAD = 0.03;
 
 /** A sound the player scheduled: what, when on the audio clock, and for which moment. */
 export interface Scheduled {
-  readonly name: SoundName;
+  readonly name: string;
   readonly at: number;
-  readonly moment: MomentKind | "greet";
+  readonly moment: MomentKind | "greet" | "show";
+}
+
+/** A sound that was handed to the audio clock, for whoever may have to take it back. */
+export interface Cue {
+  /** Gone in so many seconds, or never begun. */
+  fade(seconds: number): void;
 }
 
 const dbToGain = (d: number): number => 10 ** (d / 20);
@@ -41,7 +47,7 @@ export class Player {
   readonly ctx: BaseAudioContext;
   /** Voices sounding at once before new ones are dropped. An offline render lifts it. */
   maxVoices = 90;
-  private readonly buffers: Record<SoundName, AudioBuffer>;
+  private readonly buffers = new Map<string, AudioBuffer>();
   private readonly volume: GainNode;
   private readonly dry: GainNode;
   private readonly room: GainNode;
@@ -54,18 +60,16 @@ export class Player {
   private level: number;
   private muted = false;
 
-  /** `volume` is the prototype's slider, 0 to 1; 0.8 is where it sat. */
+  /** `volume` is the prototype's slider, 0 to 1; 0.8 is where it sat. The website's has none of Gilt's sounds and
+   * is never asked for a moment. */
   constructor(
     ctx: BaseAudioContext,
-    sounds: Record<SoundName, Sound>,
+    sounds: Partial<Record<SoundName, Sound>>,
     volume = 0.8,
   ) {
     this.ctx = ctx;
     this.level = volume;
-    const bufs = {} as Record<SoundName, AudioBuffer>;
-    for (const [name, s] of Object.entries(sounds) as [SoundName, Sound][])
-      bufs[name] = this.buffer(s);
-    this.buffers = bufs;
+    for (const [name, s] of Object.entries(sounds)) this.add(name, s);
 
     const bus = ctx.createGain();
     this.volume = ctx.createGain();
@@ -94,6 +98,32 @@ export class Player {
   subscribe(listener: (s: Scheduled) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** One more sound that it can play, by a name of its own: a show's (art/ending/sound). */
+  add(name: string, sound: Sound | AudioBuffer): void {
+    const isMade = sound instanceof Float32Array || "l" in sound;
+    this.buffers.set(name, isMade ? this.buffer(sound) : sound);
+  }
+  has(name: string): boolean {
+    return this.buffers.has(name);
+  }
+  /** How long after it is played a sound is heard, in seconds, as far as the browser says. */
+  get delay(): number {
+    return "outputLatency" in this.ctx
+      ? Number(this.ctx.outputLatency) || 0
+      : 0;
+  }
+  /** Play one that was added, `in` so many seconds. Null where it is not to be heard, or is not here yet. */
+  cue({
+    in: wait,
+    ...p
+  }: Pick<Play, "db" | "room"> & {
+    readonly name: string;
+    readonly in: number;
+  }): Cue | null {
+    if (this.muted || this.ctx.state !== "running") return null;
+    return this.play({ ...p, at: this.ctx.currentTime + wait }, "show");
   }
 
   /** Sound a moment, `delay` seconds from now. */
@@ -151,13 +181,18 @@ export class Player {
     return buf;
   }
 
-  private play(p: Play, moment: MomentKind | "greet"): void {
+  private play(
+    p: Omit<Play, "name"> & { readonly name: string },
+    moment: Scheduled["moment"],
+  ): Cue | null {
     const ctx = this.ctx;
+    const buffer = this.buffers.get(p.name);
+    if (buffer === undefined) return null;
     const at = Math.max(p.at, ctx.currentTime);
     // A room full of people can ask for a lot at once; past this the new voice is dropped.
-    if (this.voices.size > this.maxVoices) return;
+    if (this.voices.size > this.maxVoices) return null;
     const src = ctx.createBufferSource();
-    src.buffer = this.buffers[p.name];
+    src.buffer = buffer;
     src.playbackRate.value = p.rate ?? 1;
     let node: AudioNode = src;
     if (p.lp !== undefined) {
@@ -195,5 +230,12 @@ export class Player {
     };
     src.start(at);
     for (const l of this.listeners) l({ name: p.name, at, moment });
+    return {
+      fade(seconds) {
+        const now = ctx.currentTime;
+        gain.gain.setTargetAtTime(0, now, seconds / 4);
+        src.stop(Math.max(now, at) + 2 * seconds);
+      },
+    };
   }
 }

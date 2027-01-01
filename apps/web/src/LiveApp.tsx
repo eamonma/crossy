@@ -34,6 +34,7 @@ import {
   useEnding,
   useEndingShow,
 } from "./art/ending/EndingProvider";
+import { useEndingSound } from "./art/ending/sound/webSound";
 import { authedFetch } from "./net/authedFetch";
 import type { Bearer } from "./net/authedFetch";
 import { mintShare, mintShareLink } from "./net/shareLink";
@@ -1820,6 +1821,7 @@ export function LiveGame({
   // that saw the last letter land waits for it, Crosstopher too.
   const ending = useEnding();
   const endingShow = useEndingShow();
+  useEndingSound();
   const landed = bloomOnCompletion && store.finalCell !== null;
   useEffect(() => {
     if (showEndgame) endingShow?.begin(landed ? Date.now() : null, tvInRoom);

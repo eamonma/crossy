@@ -4,7 +4,8 @@
 //
 //   look=current | windowBox | lanterns      the strip, made for the grid (boardsFixture.ts)
 //   grid=15 | 25 | 5
-//   show=goose | pirates | clocks            in place of both: a puzzle that ends with a show (showsFixture.ts)
+//   show=goose | pirates | clocks | goose2 | pirates2 | clocks2 | bees | beesLean
+//                                            in place of both: a puzzle that ends with a show (showsFixture.ts)
 //   fill=most | half | none                  how much of it is solved
 //   marks=1                                  pencilled letters, squares a check marked wrong, circles and shades
 //   finish=2                                 the last letter lands by itself, so many seconds on

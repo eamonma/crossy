@@ -438,7 +438,8 @@ export class EndingShow {
       try {
         const answer = await inTime(this.source.ask());
         if (answer.ok) return readEnding(await answer.json());
-        // It says so once and for all: the game was completed before anybody was told that it was.
+        // None, or none yet: a show may still be in the making. Nobody waits for that or is told of it, and whoever
+        // opens the room later asks anew.
         if (answer.status < 500) return NOTHING;
       } catch {
         // The line is down, for now.

@@ -11,7 +11,7 @@ import { useTheme } from "../../ui/useTheme";
 import { roomRound } from "../room";
 import type { Room } from "../room";
 import type { EndingShow } from "./show";
-import { StagePainter } from "./stagePainter";
+import { FAR, StagePainter } from "./stagePainter";
 import type { StagePlay } from "./stagePlay";
 import { gone } from "./StripBoard";
 
@@ -19,8 +19,6 @@ const NOBODY = new Map<number, never>();
 const NOOP = (): void => {};
 const NONE: Room = [0, 0, 0, 0];
 
-/** As far past the grid as anything of a show is ever painted, in squares. */
-const FAR = 6;
 /** How much room a show may want on each side, in squares. Much of what it says is relative, so this is at most. */
 export function reachOf({ props, events }: Show): number {
   if (props.length > 0) return FAR;
@@ -29,7 +27,7 @@ export function reachOf({ props, events }: Show): number {
       if (to !== undefined || swing !== undefined) return FAR;
       if (who?.includes("board") && (turn !== 0 || size > 1)) return FAR;
       const goes = Math.max(0, ...(by ?? []).map(Math.abs));
-      return Math.max(most, goes + hop + size + shake);
+      return Math.min(FAR, Math.max(most, goes + hop + size + shake));
     },
     0,
   );
