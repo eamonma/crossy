@@ -192,6 +192,35 @@ final class WideRoomWalk: XCTestCase {
         }
     }
 
+    /// Over the keys Both ways has its board up between the bar's buttons. The buttons are still the bar's, and a press
+    /// on one chooses no square.
+    func test_4a_theBarsButtonsBesideTheBoard() throws {
+        try open("-demoBoard 15 -demoClue two", layout: "ways")
+        showKeys()
+        for column in [0.3, 0.5, 0.7] as [CGFloat] {
+            let was = clueSays
+            at(rig.screen.width * column, 46).tap()
+            usleep(700_000)
+            say("the top row at \(column): \(clueSays)")
+            XCTAssertNotEqual(clueSays, was, "the top row cannot be pressed at \(column)")
+        }
+        let before = clueSays
+        rig.press("Layout")
+        let lists = app.buttons.matching(NSPredicate(format: "label == 'Both lists'")).firstMatch
+        XCTAssertTrue(lists.waitForExistence(timeout: 5), "the layout menu did not open")
+        XCTAssertEqual(clueSays, before)
+        at(rig.screen.midX, rig.screen.height - 6).tap()
+        sleep(1)
+        let chosen = clueSays
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Shared time'")).firstMatch.tap()
+        sleep(1)
+        still("ways-bar-facts")
+        XCTAssertFalse(rig.key("Layout").isHittable, "the clock did not open the facts")
+        at(20, rig.screen.midY).tap()
+        sleep(1)
+        XCTAssertEqual(clueSays, chosen, "a press on a button chose a square")
+    }
+
     /// The keys away and back, three times, for a film of the movement.
     func test_5a_theKeysGoingAndComing() throws {
         for layout in ["lists", "ways"] {

@@ -756,7 +756,8 @@ public struct SolveScreen: View {
                         boardView(
                             occlusion: GridOcclusion(
                                 top: top, bottom: occlusion.bottom, largestSquare: occlusion.largestSquare),
-                            weather: weather)
+                            weather: weather,
+                            isUpInTheBar: layout.places.map { $0.board.minY < layout.safeArea.top } ?? false)
                     }
                         .transition(.opacity)
                         // The endgame's stage covers this board (the rule that moves the stickers onto it):
@@ -1099,7 +1100,7 @@ public struct SolveScreen: View {
     /// drawn on under the transparent toolbar and under the clue slot (L4). The slot covers
     /// only what a pan has put out of the window, so the old keep-clear rescue is the standing
     /// window itself.
-    private func boardView(occlusion: GridOcclusion, weather: RoomWeather) -> some View {
+    private func boardView(occlusion: GridOcclusion, weather: RoomWeather, isUpInTheBar: Bool) -> some View {
         let lens: RebusLensInput? = rebusLens
         let effects = RebusRoomEffects(model: model, canCompose: canComposeRebus)
         return CrossyGridView(
@@ -1167,6 +1168,7 @@ public struct SolveScreen: View {
             }
         )
         .holding(boardHold)
+        .upInTheBar(isUpInTheBar)
         // The stage comes up over this board by a fade, so a room opened finished keeps it bare under there:
         // its letters in ink would show through before their colours.
         .bare(finishedOpening.isBare || (stickersOnStage && !completion.sawSolve))

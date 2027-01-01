@@ -24,7 +24,6 @@ struct WaysBeside: View {
             Color.clear.allowsHitTesting(false)
             if isSide { sides } else { under }
         }
-        .background { if space.board.minY < space.window.safeArea.top { RoomBarGap() } }
         .onChange(of: clue.cell) { isListOpen = false }
         .animation(glide, value: isListOpen)
         .animation(glide, value: clue.isAcross)

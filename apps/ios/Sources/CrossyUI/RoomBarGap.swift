@@ -1,20 +1,21 @@
 // A board may stand up between the bar's buttons (Wide/WaysPlaces.swift), and the system's bar takes every touch across
-// the top of the window, on its buttons or not. This gives the room the touches that are on none of them. SwiftUI has
-// no word for it, so the one bar over this room is given a subclass that answers a touch only for a button, and has its
-// own class back when the room leaves. Public API throughout: it is how key-value observing watches an object. Should a
-// system one day refuse, the bar is as it was, and only the squares beside its buttons cannot be pressed.
+// the top of the window, on its buttons or not. A tap on the bar itself is heard here and is the board's. The bar is
+// left as it is: a recogniser on the navigation controller's own view, which the bar is in, hears what lands on it. A
+// drag or a pinch that begins up there is nobody's.
 
 import SwiftUI
 
 #if canImport(UIKit)
-    import ObjectiveC
     import UIKit
 #endif
 
+/// As large as the board's own space and behind it, so that a point here is a point there.
 struct RoomBarGap: View {
+    let tapped: (CGPoint) -> Void
+
     var body: some View {
         #if canImport(UIKit)
-            BarFinder().frame(width: 1, height: 1).allowsHitTesting(false).accessibilityHidden(true)
+            BarListener(tapped: tapped).allowsHitTesting(false).accessibilityHidden(true)
         #else
             EmptyView()
         #endif
@@ -22,67 +23,72 @@ struct RoomBarGap: View {
 }
 
 #if canImport(UIKit)
-    private struct BarFinder: UIViewControllerRepresentable {
-        func makeUIViewController(context: Context) -> Finder { Finder() }
-        func updateUIViewController(_ finder: Finder, context: Context) {}
+    private struct BarListener: UIViewRepresentable {
+        let tapped: (CGPoint) -> Void
 
-        final class Finder: UIViewController {
+        func makeUIView(context: Context) -> Listener { Listener() }
+        func updateUIView(_ view: Listener, context: Context) { view.tapped = tapped }
+        static func dismantleUIView(_ view: Listener, coordinator: ()) { view.leave() }
+
+        final class Listener: UIView, UIGestureRecognizerDelegate {
+            var tapped: (CGPoint) -> Void = { _ in }
+            private let tap = UITapGestureRecognizer()
             private weak var bar: UINavigationBar?
-            private var own: AnyClass?
 
-            override func viewDidAppear(_ animated: Bool) {
-                super.viewDidAppear(animated)
-                guard bar == nil, let found = navigationController?.navigationBar, let was = object_getClass(found),
-                    let open = BarGapClass.of(was)
-                else { return }
-                (bar, own) = (found, was)
-                object_setClass(found, open)
+            init() {
+                super.init(frame: .zero)
+                tap.addTarget(self, action: #selector(heard))
+                tap.cancelsTouchesInView = false
+                tap.delegate = self
             }
 
-            override func viewDidDisappear(_ animated: Bool) {
-                super.viewDidDisappear(animated)
-                close()
+            required init?(coder: NSCoder) { nil }
+
+            override func didMoveToWindow() {
+                super.didMoveToWindow()
+                leave()
+                guard window != nil, let navigation = navigationController else { return }
+                bar = navigation.navigationBar
+                navigation.view.addGestureRecognizer(tap)
             }
 
-            override func didMove(toParent parent: UIViewController?) {
-                super.didMove(toParent: parent)
-                if parent == nil { close() }
+            func leave() {
+                tap.view?.removeGestureRecognizer(tap)
+                bar = nil
             }
 
-            private func close() {
-                if let bar, let own { object_setClass(bar, own) }
-                (bar, own) = (nil, nil)
+            private var navigationController: UINavigationController? {
+                var next = self.next
+                while let here = next {
+                    if let found = here as? UINavigationController { return found }
+                    if let found = (here as? UIViewController)?.navigationController { return found }
+                    next = here.next
+                }
+                return nil
             }
-        }
-    }
 
-    private enum BarGapClass {
-        private static let suffix = "_RoomBarGap"
+            @objc private func heard() { tapped(tap.location(in: self)) }
 
-        /// The bar's own class, answering for its buttons alone. Nil where there is nothing to do or no way to.
-        static func of(_ own: AnyClass) -> AnyClass? {
-            let name = NSStringFromClass(own)
-            guard !name.hasSuffix(suffix) else { return nil }
-            if let made = objc_getClass(name + suffix) as? AnyClass { return made }
-            let hitTest = #selector(UIView.hitTest(_:with:))
-            guard let method = class_getInstanceMethod(own, hitTest),
-                let made = objc_allocateClassPair(own, name + suffix, 0)
-            else { return nil }
-            typealias HitTest = @convention(c) (UIView, Selector, CGPoint, UIEvent?) -> UIView?
-            let system = unsafeBitCast(method_getImplementation(method), to: HitTest.self)
-            let block: @convention(block) (UIView, CGPoint, UIEvent?) -> UIView? = { bar, point, event in
-                let hit = system(bar, hitTest, point, event)
-                return isButton(hit, in: bar) ? hit : nil
+            /// Only a finger on the bar itself, over the board.
+            func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+                guard let bar, let touched = touch.view, bounds.contains(touch.location(in: self)) else { return false }
+                return Self.isBarItself(touched, in: bar)
             }
-            class_addMethod(made, hitTest, imp_implementationWithBlock(block), method_getTypeEncoding(method))
-            objc_registerClassPair(made)
-            return made
-        }
 
-        /// The bar and what it lays its buttons out in are as wide as the window, and no button is half that.
-        private static func isButton(_ hit: UIView?, in bar: UIView) -> Bool {
-            guard let hit, hit !== bar else { return false }
-            return hit.bounds.width < bar.bounds.width / 2
+            /// The bar, or what it lays its buttons out in, which is as wide as the window. No button is half that.
+            private static func isBarItself(_ touched: UIView, in bar: UINavigationBar) -> Bool {
+                guard touched.isDescendant(of: bar), touched.bounds.width > bar.bounds.width / 2 else { return false }
+                var here: UIView? = touched
+                while let view = here, view !== bar {
+                    if view is UIControl { return false }
+                    here = view.superview
+                }
+                return true
+            }
+
+            func gestureRecognizer(
+                _ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+            ) -> Bool { true }
         }
     }
 #endif
