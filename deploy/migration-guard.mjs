@@ -264,6 +264,15 @@ export const ALLOWLIST = new Map([
       "API needs UPDATE to number a crew's puzzles again when an older one joins or one is taken out " +
       "(PROTOCOL.md section 12d). Added with the migration, for the review of its pull request.",
   ],
+  [
+    "0046_slop_endings.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the maker's grant on its own " +
+      "table slop_endings, the known false positive of 0023 and those since. With its GRANT lines removed the " +
+      "file trips no rule. It adds one table with its FK, an index and a CHECK, one column with a constant " +
+      "default on slop_asks with one partial index, grants and RLS; it drops, renames, retypes and backfills " +
+      "nothing. The maker needs UPDATE to save an ending step by step (PROTOCOL.md section 12e). Added with " +
+      "the migration, for the review of its pull request.",
+  ],
 ]);
 
 /**

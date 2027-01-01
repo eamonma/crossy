@@ -29,6 +29,90 @@ SLOP_MODEL is the model that writes and checks. SLOP_SMALL_MODEL is the one that
 
 export class Unusable extends Error {}
 
+/** A folder to write answers to, from where it was typed. */
+export function outsideOf(
+  repository: string,
+  cwd: string,
+  folder: string | undefined,
+): string {
+  if (folder === undefined)
+    throw new Unusable("--out names the folder to write to.");
+  const out = resolve(cwd, folder);
+  const inside = relative(repository, out);
+  if (inside === "" || (!inside.startsWith("..") && !isAbsolute(inside)))
+    throw new Unusable(
+      "--out is inside the repository. Answers never go there.",
+    );
+  return out;
+}
+
+export function modelIn(
+  env: Readonly<Record<string, string | undefined>>,
+  name: string,
+): string {
+  const said = env[name]?.trim();
+  if (!said)
+    throw new Unusable(
+      `${name} is not set. It names the model to use, and has no default.`,
+    );
+  return said;
+}
+
+export interface StageOptions {
+  readonly words: string;
+  readonly kept: boolean;
+  /** Work of a board that is finished. */
+  readonly from: string;
+  readonly out: string;
+  readonly model: string;
+  readonly limits: { readonly ms: number; readonly usd: number };
+}
+
+export const STAGE_USAGE = `pnpm slop:stage "words" --from <folder or work.json of slop:make> --out <folder outside the repository>
+  --kept             the words are not for everybody, so nobody who stages it is told them
+  --seconds <n>      the most it may run (600)
+  --dollars <n>      the most it may use of the model, at list price (1)
+SLOP_MODEL is the model that thinks of it and stages it. It has no default.`;
+
+export function readStageOptions(
+  args: readonly string[],
+  env: Readonly<Record<string, string | undefined>>,
+  { cwd, repository }: { cwd: string; repository: string },
+): StageOptions {
+  const { values, positionals } = parseArgs({
+    args: [...args].filter((arg) => arg !== "--"),
+    allowPositionals: true,
+    options: {
+      from: { type: "string" },
+      out: { type: "string" },
+      kept: { type: "boolean" },
+      seconds: { type: "string" },
+      dollars: { type: "string" },
+    },
+  });
+  if (positionals.length !== 1)
+    throw new Unusable("Say what was typed for it, in one pair of quotes.");
+  if (values.from === undefined)
+    throw new Unusable(
+      "--from names the finished puzzle, as slop:make left it.",
+    );
+  const number = (name: "seconds" | "dollars", usual: number): number => {
+    const n = Number(values[name] ?? usual);
+    if (!Number.isFinite(n) || n < 0)
+      throw new Unusable(`--${name} is a number.`);
+    return n;
+  };
+  const from = resolve(cwd, values.from);
+  return {
+    words: positionals[0]!,
+    kept: values.kept === true,
+    from: from.endsWith(".json") ? from : resolve(from, "work.json"),
+    out: outsideOf(repository, cwd, values.out),
+    model: modelIn(env, "SLOP_MODEL"),
+    limits: { ms: number("seconds", 600) * 1000, usd: number("dollars", 1) },
+  };
+}
+
 export function readOptions(
   args: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
@@ -71,29 +155,14 @@ export function readOptions(
       throw new Unusable(`--${name} is a number.`);
     return n;
   };
-  const model = (name: string): string => {
-    const said = env[name]?.trim();
-    if (!said)
-      throw new Unusable(
-        `${name} is not set. It names the model to use, and has no default.`,
-      );
-    return said;
-  };
+  const model = (name: string): string => modelIn(env, name);
 
   if (positionals.length !== 1)
     throw new Unusable("Say what the puzzle is about, in one pair of quotes.");
   const typed = askedWords(positionals[0]!);
   if ("no" in typed)
     throw new Unusable(`Those words will not do: ${typed.no}.`);
-  const folder = value("out");
-  if (folder === undefined)
-    throw new Unusable("--out names the folder to write to.");
-  const out = resolve(cwd, folder);
-  const inside = relative(repository, out);
-  if (inside === "" || (!inside.startsWith("..") && !isAbsolute(inside)))
-    throw new Unusable(
-      "--out is inside the repository. Answers never go there.",
-    );
+  const out = outsideOf(repository, cwd, value("out"));
 
   const from = value("from");
   return {

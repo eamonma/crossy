@@ -4,8 +4,7 @@
 import { ran, runStep } from "@crossy/slop";
 import type {
   GridPort,
-  ModelCall,
-  ModelReply,
+  StillsPort,
   Step,
   Tools,
   Work,
@@ -14,6 +13,7 @@ import type {
 import type { Config } from "./config";
 import { fault, note } from "./log";
 import type { Model } from "./model";
+import { payingModel } from "./paying";
 import { patternOf, shownOf, stateAt } from "./shown";
 import type { State } from "./shown";
 import type { Held, Saved, Try } from "./tables";
@@ -22,26 +22,19 @@ export interface Making {
   readonly model: Model;
   readonly grids: GridPort;
   readonly words: WordsPort;
+  readonly stills: StillsPort;
   readonly settings: Pick<Config, "models"> & {
-    /** The most one puzzle may use of the model, in US dollars. */
+    /** The most one puzzle may use of the model, in US dollars, and the most its ending may. */
     readonly puzzleUsd: number;
+    readonly endingUsd: number;
   };
 }
 
 /** A step that ends its maker each time would be tried by one after another. */
 const MOST_TRIES = 2;
-const RENEW_EVERY_MS = 5_000;
+export const RENEW_EVERY_MS = 5_000;
 /** How often the patterns tried are written while a grid is being built. A screen asks every two seconds. */
 const TRIES_EVERY_MS = 1_000;
-
-const DROPPED = {
-  ended: "dropped",
-  text: "",
-  tokensIn: 0,
-  tokensCached: 0,
-  tokensOut: 0,
-  usd: 0,
-} as const;
 
 /** The same for one ask whoever makes it, so a step that is started again does the same thing. */
 const seedOf = (askId: string): number => parseInt(askId.slice(0, 7), 16);
@@ -115,58 +108,14 @@ export function runJob(held: Held, making: Making): Running {
     }
   };
 
-  /** One call, on the count before it is made. One that cannot be written down is not made. */
-  const askAndPay = async (
-    call: ModelCall,
-    step: Step,
-  ): Promise<ModelReply> => {
-    const { model, settings } = making;
-    const { name } = settings.models[call.model];
-    const from = performance.now();
-    const written = await held
-      .pay(step, name, model.most(call))
-      .catch((error: unknown) => {
-        fault("pay", error);
-        return "over" as const;
-      });
-    if (written === "monthFull") note("spending", { code: written });
-    if (typeof written === "string") return DROPPED;
-    const reply = await model.ask(call, callable);
-    const { ended, tokensIn, tokensCached, tokensOut, usd } = reply;
-    // Not corrected, it stays at its most.
-    await held
-      .paid(written.id, {
-        step,
-        task: call.task,
-        model: call.model,
-        tokensIn,
-        tokensCached,
-        tokensOut,
-        usd,
-        ended,
-        ms: Math.round(performance.now() - from),
-      })
-      .catch((error: unknown) => fault("paid", error));
-    return reply;
-  };
-
   const stepOf = async (work: Work): Promise<Work> => {
     const tries = triesTo(held, () => (tried += 1));
     const { model, grids, words, settings } = making;
     const tools: Tools = {
-      model: {
-        most: (call) => model.most(call),
-        async ask(call) {
-          if (callable.aborted) return DROPPED;
-          const asked = askAndPay(call, work.next as Step);
-          calls.add(asked);
-          try {
-            return await asked;
-          } finally {
-            calls.delete(asked);
-          }
-        },
-      },
+      model: payingModel(held, work.next as Step, {
+        ...{ model, models: settings.models },
+        ...{ callable, calls },
+      }),
       grids,
       words,
       clock: () => performance.now(),

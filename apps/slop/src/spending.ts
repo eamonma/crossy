@@ -2,6 +2,13 @@
 // it"): half, four fifths, and all, which is when there is no room for one more puzzle.
 import { SLOP_LIMITS } from "@crossy/protocol";
 
+/** What a call counts for, as the API counts it. */
+export const COST = `coalesce(usd, (tokens_in * ${SLOP_LIMITS.unpricedUsd.in}
+  + tokens_out * ${SLOP_LIMITS.unpricedUsd.out}) / 1000000)`;
+export const DAY_AGO = `clock_timestamp() - interval '${SLOP_LIMITS.dayMs} milliseconds'`;
+/** The first moment of this month, UTC. */
+export const MONTH = "date_trunc('month', clock_timestamp(), 'UTC')";
+
 export type SpendingCode =
   "dayHalf" | "dayMost" | "dayAll" | "monthHalf" | "monthMost" | "monthAll";
 
