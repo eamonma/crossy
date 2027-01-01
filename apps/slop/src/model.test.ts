@@ -1,8 +1,11 @@
+import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ModelCall } from "@crossy/slop";
 import { openModel } from "./model";
 import { startMessagesServer } from "./testing/messagesServer";
 import type { MessagesServer, Said, Sent } from "./testing/messagesServer";
+
+vi.mock("node:timers/promises", { spy: true });
 
 const CALL: ModelCall = {
   task: "pick",
@@ -259,17 +262,12 @@ describe("a call that goes wrong is dropped, and never thrown (INV-S11)", () => 
       }),
       { pauseMs: 400 },
     );
-    const took = async (): Promise<number> => {
-      const from = performance.now();
+    for (const ms of [200, 400]) {
+      vi.mocked(wait).mockClear();
       await model.ask(CALL, NEVER);
-      return performance.now() - from;
-    };
-    const asked = await took();
-    expect(asked).toBeGreaterThan(190);
-    expect(asked).toBeLessThan(390);
-    const most = await took();
-    expect(most).toBeGreaterThan(390);
-    expect(most).toBeLessThan(2000);
+      expect(wait).toHaveBeenCalledWith(ms, undefined, { signal: NEVER });
+      expect(vi.mocked(wait).mock.settledResults[0]?.type).toBe("fulfilled");
+    }
   });
 
   it("one that says nothing for too long", async () => {
