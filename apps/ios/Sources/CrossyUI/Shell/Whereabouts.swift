@@ -66,6 +66,9 @@ public struct Whereabouts: Equatable, Sendable {
         /// A room in the tab they are in, over the crew's page it was pressed on: a notification, an invitation,
         /// an ask, a crew's picture, a puzzle on the plan. `fromCard`: its card may be on the screen.
         case roomHere(String, fromCard: Bool = true)
+        /// A puzzle file was opened in another app. It is added on Puzzles. Nobody is taken out of a room for it, or
+        /// off a page that leads to one.
+        case file
         case signedOut(to: ShellTab)
 
         // MARK: Slop and the Studio
@@ -114,6 +117,9 @@ public struct Whereabouts: Equatable, Sendable {
 
     /// The page they are looking at, or nil for a list.
     public var top: ShellPage? { stack(tab).pages.last }
+
+    /// The list of their puzzles is what they are looking at.
+    public var isAtPuzzles: Bool { tab == .puzzles && top == nil }
 
     /// The game whose board is on the screen, if one is.
     public var openGame: String? { top.flatMap(game(on:)) }
@@ -214,6 +220,8 @@ public struct Whereabouts: Equatable, Sendable {
             } else {
                 open(.room(gameId: gameId), in: .puzzles, from: nil)
             }
+        case .file:
+            if top?.isRoom != true { take(.puzzles) }
         case .signedOut(let tab):
             sheets.close()
             self = Whereabouts(tab: tab, sheets: sheets)

@@ -380,7 +380,7 @@ extension View {
     }
 
     /// `isSaying`: false for a list while the page beside it has a heading of its own.
-    @ViewBuilder func pageHeading(_ places: Places?, trailing: CGFloat = 0, isSaying: Bool = true) -> some View {
+    @ViewBuilder public func pageHeading(_ places: Places?, trailing: CGFloat = 0, isSaying: Bool = true) -> some View {
         if let places {
             modifier(PageHeading(places: places, trailing: trailing, isSaying: isSaying))
         } else {

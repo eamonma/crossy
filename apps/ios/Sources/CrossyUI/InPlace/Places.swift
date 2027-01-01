@@ -121,6 +121,9 @@ public final class Places {
 
     func post(_ text: String, at place: Place, seconds: Double) { post(text, at: place, time: .seconds(seconds)) }
 
+    /// Say this in the heading of whatever page the person is on: it came of nothing that is on the page.
+    public func say(_ text: String, isFailure: Bool = false) { post(text, at: .heading, isFailure: isFailure) }
+
     /// A finger or the focus is on the message, or has gone from it. Its time starts again then.
     func hold(_ place: Place, _ isHeld: Bool, by hold: Hold) {
         guard var one = ends[place], one.holds.contains(hold) != isHeld else { return }

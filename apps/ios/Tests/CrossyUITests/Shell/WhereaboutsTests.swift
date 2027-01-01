@@ -280,6 +280,33 @@ final class WhereaboutsTests: XCTestCase {
         XCTAssertEqual(place.rooms.pages, [])
     }
 
+    // MARK: A puzzle file opened in another app
+
+    func test_aFile_isAddedOnPuzzles_fromWhereverTheyAre() {
+        for place in [
+            at(.file), at(.crew("c"), .file), at(.puzzles, .file), at(.studio(puzzle: "p"), .file),
+            at(.room("a"), .left(room("a")), .file),
+        ] { XCTAssertTrue(place.isAtPuzzles) }
+        var behindSheet = at()
+        behindSheet.sheets.settings = true
+        behindSheet.take(.file)
+        XCTAssertFalse(behindSheet.sheets.settings)
+    }
+
+    func test_aFile_takesNobodyOutOfARoom_orOffThePageThatLeadsToOne() {
+        for event in [Whereabouts.Event.room("a"), .roomOnPuzzles("a"), .wait("w"), .askSlop] {
+            let before = at(event)
+            var place = before
+            place.take(.file)
+            XCTAssertEqual(place, before)
+            XCTAssertFalse(place.isAtPuzzles)
+        }
+    }
+
+    func test_aFile_keepsWhoTheNextGameIsFor() {
+        XCTAssertEqual(at(.newGame(NextGame(crewId: "c")), .file).next, NextGame(crewId: "c"))
+    }
+
     // MARK: A room gone, and the list read again
 
     /// Taken out of it, or the wait came to nothing. It may not be the page they are looking at.
