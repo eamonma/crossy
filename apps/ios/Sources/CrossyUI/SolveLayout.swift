@@ -93,7 +93,7 @@ public struct SolveClassMetrics: Equatable, Sendable {
     }
 }
 
-/// The verb row's five keys (design/solve/UX.md): the reaction key as wide as REBUS, previous and next at
+/// The verbs' five keys. In a row (design/solve/UX.md): the reaction key as wide as REBUS, previous and next at
 /// DeckLayout.verbArrowRatio of it (owner, 2026-12-06), the bar between, and the pencil key as wide as backspace at
 /// the trailing end (D33).
 struct VerbKeys: Equatable {
@@ -103,13 +103,10 @@ struct VerbKeys: Equatable {
     let next: CGRect
     let pencil: CGRect
 
-    /// `alike`: five of one width, in a row too narrow for those proportions.
-    init(in row: CGRect, alike: Bool = false) {
-        let spacing = DeckLayout.keySpacing
-        let even = (row.width - spacing * 4) / 5
+    init(in row: CGRect) {
         func key(after last: CGRect?, _ width: CGFloat) -> CGRect {
             CGRect(
-                x: last.map { $0.maxX + spacing } ?? row.minX, y: row.minY, width: max(0, alike ? even : width),
+                x: last.map { $0.maxX + DeckLayout.keySpacing } ?? row.minX, y: row.minY, width: max(0, width),
                 height: row.height)
         }
         reaction = key(after: nil, DeckLayout.verbKeyWidth(deckWidth: row.width))
@@ -118,9 +115,52 @@ struct VerbKeys: Equatable {
         next = key(after: direction, DeckLayout.verbArrowWidth(deckWidth: row.width))
         pencil = key(after: next, DeckLayout.pencilKeyWidth(deckWidth: row.width))
     }
+}
 
-    /// In the proportions of a phone's row the narrowest key would be under 44 pt (design/solve/ACCESSIBILITY.md A11).
-    static func areCramped(in row: CGRect) -> Bool { DeckLayout.verbKeyWidth(deckWidth: row.width) < 44 }
+/// The verbs where a wide window has too little width for them in a row: three keys over three, the last of the upper
+/// three another's (WidePlaces.keysButton). The reaction key is first, so that the open fan has the other places and
+/// stands over nothing.
+struct VerbBlock: Equatable {
+    let upper: [CGRect]
+    let lower: [CGRect]
+
+    init(in block: CGRect) {
+        let height = (block.height - DeckLayout.keySpacing) / 2
+        func row(_ y: CGFloat) -> [CGRect] { Self.row(3, in: block, y: y, height: height) }
+        upper = row(block.minY)
+        lower = row(block.maxY - height)
+    }
+
+    var keys: VerbKeys {
+        VerbKeys(reaction: upper[0], previous: lower[0], direction: lower[1], next: lower[2], pencil: upper[1])
+    }
+
+    /// The fan: the rest of the upper row, and the lower row, with the call at its end.
+    func fan(count: Int, withCall: Bool) -> (slots: [CGRect], call: CGRect) {
+        let over = Array(upper.dropFirst().prefix(count))
+        let under = count - over.count
+        let block = lower[0].union(lower[2])
+        let row = Self.row(max(1, under + (withCall ? 1 : 0)), in: block, y: block.minY, height: block.height)
+        let last = row[row.count - 1]
+        let round = min(last.width, last.height)
+        return (
+            over + row.prefix(under),
+            CGRect(x: last.midX - round / 2, y: last.midY - round / 2, width: round, height: round))
+    }
+
+    private static func row(_ count: Int, in block: CGRect, y: CGFloat, height: CGFloat) -> [CGRect] {
+        let width = (block.width - DeckLayout.keySpacing * CGFloat(count - 1)) / CGFloat(count)
+        return (0..<count).map {
+            CGRect(x: block.minX + CGFloat($0) * (width + DeckLayout.keySpacing), y: y, width: width, height: height)
+        }
+    }
+}
+
+extension VerbKeys {
+    init(reaction: CGRect, previous: CGRect, direction: CGRect, next: CGRect, pencil: CGRect) {
+        (self.reaction, self.previous, self.direction, self.next, self.pencil) =
+            (reaction, previous, direction, next, pencil)
+    }
 }
 
 /// The room container's safe-area insets: `top` is the status bar plus the system
@@ -219,6 +259,11 @@ public struct SolveLayout: Equatable, Sendable {
     /// bottom edge.
     let story: CGRect
 
+    /// The largest a square of the board is drawn: past it a board gains nothing from the room there is.
+    let largestSquare: CGFloat
+    /// The verbs in two rows, where a wide window has them so; nil for a row of them.
+    let verbBlock: VerbBlock?
+
     /// A wide window's own answer, which this layout was made from (Wide/); nil on a phone.
     let places: WidePlaces?
 
@@ -290,6 +335,8 @@ public struct SolveLayout: Equatable, Sendable {
         pencilKey = keys.pencil
 
         places = nil
+        largestSquare = GridCamera.maxCellPoints
+        verbBlock = nil
         deck = letterRows[0].union(verbRow)
         words = letterRows[0].union(letterRows[2])
         gridViewport = CGRect(x: 0, y: 0, width: screen.width, height: boardBand.maxY)
@@ -328,7 +375,8 @@ public struct SolveLayout: Equatable, Sendable {
     /// the board's frame, so a fitting board lands where the layout put it. Built from
     /// the layout alone, never a reported frame (DESIGN.md §2).
     public func gridOcclusion(rows: Int, cols: Int) -> GridOcclusion {
-        GridOcclusion(top: max(0, boardFrame(rows: rows, cols: cols).minY), bottom: 0)
+        GridOcclusion(
+            top: max(0, boardFrame(rows: rows, cols: cols).minY), bottom: 0, largestSquare: largestSquare)
     }
 
     /// The same window, for a board drawn past the band's floor.
@@ -346,6 +394,7 @@ public struct SolveLayout: Equatable, Sendable {
     /// so nothing covers the board or the letters.
     public func fanSlots(count: Int, withCall: Bool = false) -> [CGRect] {
         guard count > 0 else { return [] }
+        if let verbBlock { return verbBlock.fan(count: count, withCall: withCall).slots }
         let minX = previousKey.minX
         // With the call key (design/solve/FLARE.md F1) the emoji stop short of it by the
         // wider gap, so the call never reads as a sixth reaction.
@@ -411,6 +460,9 @@ public struct SolveLayout: Equatable, Sendable {
     /// span, or off the row.
     public func fanSlot(at point: CGPoint, count: Int, withCall: Bool = false) -> Int? {
         guard count > 0 else { return nil }
+        if verbBlock != nil {
+            return fanSlots(count: count, withCall: withCall).firstIndex { Self.reach($0).contains(point) }
+        }
         let slack = Self.fanHoldSlack
         guard point.y >= verbRow.minY - slack, point.y <= verbRow.maxY + slack else {
             return nil
@@ -428,6 +480,11 @@ public struct SolveLayout: Equatable, Sendable {
         return min(max(index, 0), count - 1)
     }
 
+    /// A key of a fan in two rows, and half the gap round it: a finger between two rows is on one of them.
+    private static func reach(_ key: CGRect) -> CGRect {
+        key.insetBy(dx: -DeckLayout.keySpacing / 2, dy: -DeckLayout.keySpacing / 2)
+    }
+
     // MARK: - The call key (design/solve/FLARE.md F1)
 
     /// The gap between the last emoji and the call key: half again the deck's spacing, so
@@ -439,7 +496,8 @@ public struct SolveLayout: Equatable, Sendable {
     /// backspace, where the pencil key stands while the fan is closed. It stands only while
     /// the fan is open for a seated player in an ongoing game (F2).
     public var callKey: CGRect {
-        CGRect(
+        if let verbBlock { return verbBlock.fan(count: ReactionPolicy.defaultSet.count, withCall: true).call }
+        return CGRect(
             x: verbRow.maxX - verbRow.height, y: verbRow.minY,
             width: verbRow.height, height: verbRow.height)
     }
@@ -447,6 +505,7 @@ public struct SolveLayout: Equatable, Sendable {
     /// Whether a point is on the call key: the key, or the emoji gap's far half and the
     /// fan's slack past the row's end and above and below it.
     public func isOnCallKey(_ point: CGPoint) -> Bool {
+        if verbBlock != nil { return Self.reach(callKey).contains(point) }
         let slack = Self.fanHoldSlack
         guard point.y >= verbRow.minY - slack, point.y <= verbRow.maxY + slack else {
             return false

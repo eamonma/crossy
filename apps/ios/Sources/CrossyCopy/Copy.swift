@@ -5999,6 +5999,20 @@ public enum Copy {
             public static var title: String { CopyTable.string("solve.clueList.title", "Solve") }
         }
 
+        public enum wideLayout {
+            /// Layout
+            /// Note: Spoken label of the menu in the room's bar on an iPad. It chooses how the board and the clues are arranged in a wide window, and its value is the name of the one there is.
+            public static var title: String { CopyTable.string("solve.wideLayout.title", "Solve") }
+
+            /// Both lists
+            /// Note: A layout in that menu, beside a small picture of it. Every clue stands beside the board, Across and Down, in two lists.
+            public static var lists: String { CopyTable.string("solve.wideLayout.lists", "Solve") }
+
+            /// Both ways
+            /// Note: A layout in that menu, beside a small picture of it. The board is as large as it can be, with the two clues through your square beside it, the one across and the one down.
+            public static var ways: String { CopyTable.string("solve.wideLayout.ways", "Solve") }
+        }
+
         public enum speech {
             /// {label}, {clue}
             /// Note: Spoken form of a clue in the clue list, and of the clue bar on Android. label is the clue's spoken name, like "6 Across" (solve.clueName); clue is the clue's text, as the puzzle has it.

@@ -5,6 +5,14 @@ import Combine
 import GameController
 import SwiftUI
 
+/// The system looks for a keyboard only once it has been asked, and answers a moment later (about 0.16 s on a
+/// simulator). Asked as the app starts, it has its answer before there is a room to open, so no room opens with keys
+/// and drops them.
+public enum HardwareKeyboards {
+    public static func startLooking() { _ = isAttached }
+    static var isAttached: Bool { GCKeyboard.coalesced != nil }
+}
+
 @available(iOS 17.0, macOS 14.0, *)
 struct LetterKeysFeed: ViewModifier {
     /// Off in a room whose keys always stand, which then asks the system nothing.
@@ -14,7 +22,7 @@ struct LetterKeysFeed: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: isOn, initial: true) { report(GCKeyboard.coalesced != nil) }
+            .onChange(of: isOn, initial: true) { report(HardwareKeyboards.isAttached) }
             .onChange(of: hasVoiceOver, initial: true) { _, isOn in tell(.voiceOver(isOn: isOn)) }
             // Every keyboard attached is one to the system: the first is reported as it comes, and the last as it goes.
             .onReceive(notices(.GCKeyboardDidConnect)) { _ in report(true) }

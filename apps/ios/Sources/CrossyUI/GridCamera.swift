@@ -24,11 +24,18 @@ import CrossyDesign
 public struct GridOcclusion: Equatable, Sendable {
     public var top: CGFloat
     public var bottom: CGFloat
+    /// The largest a square is drawn in this window (`GridCamera.maxCellPoints` on a phone): the other thing a
+    /// layout decides and every camera is held to.
+    public var largestSquare: CGFloat
 
-    public init(top: CGFloat = 0, bottom: CGFloat = 0) {
+    public init(top: CGFloat = 0, bottom: CGFloat = 0, largestSquare: CGFloat = GridCamera.maxCellPoints) {
         self.top = top
         self.bottom = bottom
+        self.largestSquare = largestSquare
     }
+
+    /// The zoom-in ceiling.
+    var maxScale: CGFloat { largestSquare / GridModule.unit }
 
     public static let none = GridOcclusion()
 
@@ -89,7 +96,7 @@ public struct GridCamera: Equatable, Sendable {
         viewport: CGSize, rows: Int, cols: Int, occlusion: GridOcclusion = .none
     ) -> CGFloat {
         min(
-            maxScale,
+            occlusion.maxScale,
             max(
                 fitScale(viewport: viewport, rows: rows, cols: cols, occlusion: occlusion),
                 legibilityFloorScale))
@@ -121,7 +128,7 @@ public struct GridCamera: Equatable, Sendable {
     ) -> GridCamera {
         let bounded = min(
             max(scale, Self.minScale(viewport: viewport, rows: rows, cols: cols, occlusion: occlusion)),
-            Self.maxScale)
+            occlusion.maxScale)
         let board = Self.boardSize(rows: rows, cols: cols)
         let content = CGSize(width: board.width * bounded, height: board.height * bounded)
         return GridCamera(
@@ -180,7 +187,7 @@ public struct GridCamera: Equatable, Sendable {
             max(
                 scale * magnification,
                 Self.minScale(viewport: viewport, rows: rows, cols: cols, occlusion: occlusion)),
-            Self.maxScale)
+            occlusion.maxScale)
         // The board point under the start centroid, in module units.
         let boardPoint = CGPoint(
             x: (startCentroid.x - offset.x) / scale,

@@ -12,11 +12,14 @@ struct WideArrangement {
     /// Nil for a window the phone's room suits better.
     let places: (WideWindow) -> WidePlaces?
     let beside: (BesideBoard) -> AnyView
+    /// The layouts there are, for the menu in the room's bar and `\` on a keyboard. Nil where there is no choice.
+    let offer: WideOffer?
 
     init(
-        places: @escaping (WideWindow) -> WidePlaces?,
+        offer: WideOffer? = nil, places: @escaping (WideWindow) -> WidePlaces?,
         @ViewBuilder beside: @escaping (BesideBoard) -> some View
     ) {
+        self.offer = offer
         self.places = places
         self.beside = { AnyView(beside($0)) }
     }
@@ -24,6 +27,22 @@ struct WideArrangement {
     func layout(in window: WideWindow) -> SolveLayout? {
         places(window).map { SolveLayout($0, in: window) }
     }
+}
+
+/// The layouts to choose from, as the room offers them.
+@MainActor
+struct WideOffer {
+    struct One: Identifiable {
+        let id: String
+        let name: String
+        let picture: WidePicture
+    }
+
+    let layouts: [One]
+    let chosen: String
+    let choose: (String) -> Void
+    /// `\` on a keyboard.
+    let flip: () -> Void
 }
 
 @MainActor
@@ -48,6 +67,8 @@ struct BesideSpace: Equatable {
 struct ClueHere {
     let yours: ClueEntry?
     let crossing: ClueEntry?
+    /// Your square.
+    let cell: Int
     let isAcross: Bool
     /// Somebody's line, or the room's, stands where your clue does for now.
     let isCovered: Bool
@@ -90,3 +111,4 @@ extension EnvironmentValues {
         set { self[WideArrangementKey.self] = newValue }
     }
 }
+

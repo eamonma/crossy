@@ -35,13 +35,14 @@ public struct SlotAccessibility {
 struct SlotAccessibilityModifier: ViewModifier {
     let slot: SlotAccessibility?
     let listOpen: Bool
-    let toggleList: () -> Void
+    /// Nil where the lists are in sight already, and the clue opens nothing.
+    let toggleList: (() -> Void)?
 
     func body(content: Content) -> some View {
         content
             .accessibilityLabel(Text(verbatim: ClueSpeech.slotLabel))
             .accessibilityValue(Text(verbatim: slot?.value ?? ClueSpeech.noWord))
-            .accessibilityHint(Text(verbatim: ClueSpeech.slotHint(listOpen: listOpen)))
+            .accessibilityHint(Text(verbatim: toggleList == nil ? "" : ClueSpeech.slotHint(listOpen: listOpen)))
             .accessibilityInputLabels(ClueSpeech.slotInputLabels.map { Text(verbatim: $0) })
             .accessibilityAdjustableAction { direction in
                 switch direction {
@@ -57,8 +58,10 @@ struct SlotAccessibilityModifier: ViewModifier {
             .accessibilityAction(named: Text(verbatim: ClueSpeech.rebusAction)) {
                 slot?.onRebus()
             }
-            .accessibilityAction(named: Text(verbatim: ClueSpeech.clueListAction)) {
-                toggleList()
+            .accessibilityActions {
+                if let toggleList {
+                    Button(action: toggleList) { Text(verbatim: ClueSpeech.clueListAction) }
+                }
             }
     }
 }
