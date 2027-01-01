@@ -946,23 +946,25 @@ button.sl-thing {
   min-height: 0;
   container-type: size;
 }
-/* As large as the page allows with what stands over the grid. */
+/* As large as the page allows with all that passes the grid, and the air that a room keeps round that. */
 .sl-preview-board {
-  width: min(100cqw - 2 * var(--spacing-4), 96cqh * var(--aspect));
-  padding-bottom: var(--spacing-2);
+  position: relative;
+  aspect-ratio: var(--aspect);
+  width: min(100cqw - 2 * var(--spacing-4), (100cqh - 24px) * var(--aspect));
 }
 .sl-preview-board > div {
-  position: relative;
-}
-.sl-preview-board::before {
-  content: "";
-  display: block;
-  padding-top: var(--over);
+  position: absolute;
 }
 .sl-preview-board > div > .board {
   display: block;
   width: 100%;
   height: auto;
+}
+/* With less motion the last board takes 600 ms to cover the one under it, which stays until then. */
+.sl-preview-board
+  > div:has(> .ending[data-strip="playing"][data-held])
+  > :not(.ending) {
+  transition: visibility 0s 600ms;
 }
 .sl-preview > footer {
   display: grid;

@@ -1,6 +1,6 @@
 // The puzzle as a room shows it: the board people solve on and then how it ends, by the room's own parts, which are
-// given what publishing would give them. The Studio's board has room made for what passes the grid, and a room's
-// steps back for it.
+// given what publishing would give them. A room's board steps back for what passes its grid. Here there is room for all
+// of it from the start, so the board stays where it is, and the ending begins as the board that is there already.
 import {
   useCallback,
   useEffect,
@@ -14,8 +14,10 @@ import { Cross2Icon, PlayIcon, TrackNextIcon } from "@radix-ui/react-icons";
 import { cutStrip } from "@crossy/boards";
 import { Button } from "@/components/ui/button";
 import { BoardArtProvider } from "../../art/BoardArt";
-import { EndingShow } from "../../art/ending/show";
-import { StripBoard } from "../../art/ending/StripBoard";
+import { EndingProvider, useEndingShow } from "../../art/ending/EndingProvider";
+import type { EndingShow } from "../../art/ending/show";
+import { StripLayer } from "../../art/ending/StripLayer";
+import { usePlainGrid } from "../../art/plainGrid";
 import type { Puzzle } from "../../domain/types";
 import { CrosswordGrid } from "../../ui/CrosswordGrid";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
@@ -31,6 +33,34 @@ const NOOP = (): void => {};
 const nothing = (): Promise<Response> =>
   Promise.resolve(new Response(null, { status: 404 }));
 
+/** One ending as it plays, from the last letter on, as if that had just landed. */
+function Ending({
+  scene: { board },
+  still,
+  onShow,
+}: {
+  scene: Scene;
+  still: boolean;
+  onShow: (show: EndingShow) => void;
+}) {
+  const show = useEndingShow()!;
+  const begin = useRef({ still, onShow });
+  useEffect(() => {
+    const { still, onShow } = begin.current;
+    const off = show.subscribe(() => {
+      const { strip } = show.view();
+      // Nothing has to step back, so nothing of it waits for the board to.
+      if (strip?.passes === true)
+        Object.defineProperty(strip, "passes", { value: false });
+    });
+    show.want({ plain: false, reduced: still });
+    show.begin(Date.now(), false);
+    onShow(show);
+    return off;
+  }, [show]);
+  return <StripLayer puzzle={board.puzzle} letters={board.letters} />;
+}
+
 export function Preview({
   scene,
   title,
@@ -43,7 +73,10 @@ export function Preview({
   const reduced = useReducedMotion();
   const { theme } = useTheme();
   const [night, setNight] = useState(theme === "dark");
-  const [plain, setPlain] = useState(false);
+  // Somebody who has Plain grid on sees no drawing anywhere, and so none here.
+  const own = usePlainGrid();
+  const [chosen, setPlain] = useState(false);
+  const plain = own || chosen;
   const [still, setStill] = useState(reduced);
   const { art, ending } = useMemo(() => cutStrip(scene.strip), [scene]);
   const { board } = scene;
@@ -63,29 +96,19 @@ export function Preview({
     };
   }, [night]);
 
-  /** Each time it plays it is as if the last letter had just landed. */
+  /** The ending that plays, and the one before for as long as that takes to go. */
+  const [plays, setPlays] = useState<readonly number[]>([]);
   const [show, setShow] = useState<EndingShow | null>(null);
-  useEffect(() => () => show?.dispose(), [show]);
-  const showing = useSyncExternalStore(
+  const waits = useSyncExternalStore(
     useCallback((tell) => show?.subscribe(tell) ?? NOOP, [show]),
-    () => show?.view() ?? null,
+    () => show !== null && show.view().over === null,
   );
-  const [solved, setSolved] = useState(false);
-  const begin = (): void => {
-    const next = new EndingShow({
-      ask: () => Promise.resolve(Response.json({ art: [], strip: ending })),
-      read: nothing,
-      grid: board.puzzle,
-    });
-    next.want({ plain, reduced: still });
-    next.begin(Date.now(), false);
-    setSolved(true);
-    setShow(next);
-  };
-  const waits = showing !== null && showing.over === null;
+  const solved = plays.length > 0;
+  const begin = (): void =>
+    setPlays((all) => [...all, (all.at(-1) ?? 0) + 1].slice(-2));
   const again = (): void => {
+    setPlays([]);
     setShow(null);
-    setSolved(false);
   };
 
   const box = useRef<HTMLDivElement>(null);
@@ -102,7 +125,8 @@ export function Preview({
     [words.preview.still, still, setStill],
   ] as const;
   const { cols, rows } = board.puzzle;
-  const over = scene.past[0];
+  const [top, right, bottom, left] = scene.past;
+  const [across, down] = [cols + left + right, rows + top + bottom];
   return createPortal(
     <div
       ref={box}
@@ -138,6 +162,7 @@ export function Preview({
               key={name}
               type="button"
               aria-pressed={on}
+              disabled={own && name === words.preview.plain}
               onClick={() => {
                 again();
                 set(!on);
@@ -160,12 +185,15 @@ export function Preview({
         <div
           key={`${night}`}
           className="sl-preview-board"
-          style={{
-            ["--aspect" as string]: cols / (rows + over),
-            ["--over" as string]: `${(over / cols) * 100}%`,
-          }}
+          style={{ ["--aspect" as string]: across / down }}
         >
-          <div>
+          <div
+            style={{
+              left: `${(left / across) * 100}%`,
+              top: `${(top / down) * 100}%`,
+              width: `${(cols / across) * 100}%`,
+            }}
+          >
             <BoardArtProvider puzzle={puzzle} read={nothing}>
               <CrosswordGrid
                 puzzle={puzzle}
@@ -177,24 +205,18 @@ export function Preview({
                 onFlashEnd={NOOP}
               />
             </BoardArtProvider>
-            {show !== null && showing?.strip != null && waits && (
-              <div
-                className="ending"
-                data-strip="playing"
-                data-held={showing.strip.held || undefined}
-                data-shown={showing.shows === "playing" || undefined}
-                aria-hidden
+            {plays.map((n) => (
+              <EndingProvider
+                key={n}
+                ask={() =>
+                  Promise.resolve(Response.json({ art: [], strip: ending }))
+                }
+                read={nothing}
+                grid={board.puzzle}
               >
-                <StripBoard
-                  puzzle={board.puzzle}
-                  letters={board.letters}
-                  show={show}
-                  play={showing.strip}
-                  playing={showing.shows === "playing"}
-                  again={false}
-                />
-              </div>
-            )}
+                <Ending scene={scene} still={still} onShow={setShow} />
+              </EndingProvider>
+            ))}
           </div>
         </div>
       </div>
