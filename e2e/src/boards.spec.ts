@@ -446,7 +446,10 @@ test("a slow line costs one answer: it plays as soon as that comes, and one that
     return ms;
   };
   const said = [await waits(0), await waits(900), await waits(1900)];
-  console.log(`from the last letter to the strip, ms: ${said.join(", ")}`);
+  test.info().annotations.push({
+    type: "from the last letter to the strip, in ms",
+    description: said.join(", "),
+  });
   expect(said[0]!).toBeLessThan(900);
   expect(said[1]!).toBeGreaterThan(850);
   expect(said[1]!).toBeLessThan(1400);
