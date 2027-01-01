@@ -129,6 +129,17 @@ module.exports = {
       to: { path: "^(packages/boards/src/looks/|@crossy/boards/looks$)" },
     },
     {
+      name: "finish-sound-is-pure",
+      comment:
+        "packages/finish-sound is which notes a finished puzzle plays (vectors/finish-sound). It imports " +
+        "nothing outside itself: no clock, no audio, no page, and no type with a letter in it (INV-6), so " +
+        "every app reads the same notes and plays them its own way. INV-9's posture. Test files may import " +
+        "vitest and node builtins.",
+      severity: "error",
+      from: { path: "^packages/finish-sound/src", pathNot: "\\.test\\.ts$" },
+      to: { pathNot: "^packages/finish-sound/src" },
+    },
+    {
       name: "fill-is-pure",
       comment:
         "packages/fill is autofill's search (design/studio/ARCHITECTURE.md section 10): it knows " +
