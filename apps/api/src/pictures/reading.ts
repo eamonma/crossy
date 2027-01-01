@@ -104,17 +104,15 @@ export async function respondEnding(
     .where(eq(games.gameId, gameId))
     .limit(1);
   const ending = found?.ending ?? null;
-  const show = found?.show ?? null;
-  // What a maker gave the puzzle comes before what Slop staged for it.
   const own =
-    ending !== null && (ending.art.length > 0 || ending.strip)
-      ? showEnding(ending)
-      : null;
-  const shown = own ?? (show === null ? null : showStaged(show));
-  if (shown === null) {
+    ending !== null && (ending.art.length > 0 || ending.strip) ? ending : null;
+  const show = found?.show ?? null;
+  const answer =
+    own !== null ? showEnding(own) : show !== null ? showStaged(show) : null;
+  if (answer === null) {
     c.header("cache-control", "no-store");
     return fail(c, "ENDING_NOT_FOUND", "no ending to show");
   }
   c.header("cache-control", "private, no-cache");
-  return c.json(shown);
+  return c.json(answer);
 }

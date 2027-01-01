@@ -122,10 +122,10 @@ function structuralProof(): void {
   const endingControl: IsTrue<ContainsAnswers<EndingLayer>> = true;
   // What `GET /games/{id}/ending` answers is an answer too, so any other payload that carried it fails here.
   const shownEndingControl: IsTrue<ContainsAnswers<ShownEnding>> = true;
-  // The board being solved may be drawn on, by a picture or by a drawing that never moves.
   // A show spells its puzzle's letters, kept or shown.
   const showControl: IsTrue<ContainsAnswers<{ show: EndingShow }>> = true;
   const stagedControl: IsTrue<ContainsAnswers<StagedEnding>> = true;
+  // The board being solved may be drawn on, by a picture or by a drawing that never moves.
   const boardArt: IsFalse<ContainsAnswers<ArtLayer>> = true;
   const boardLayer: IsFalse<ContainsAnswers<BoardLayer>> = true;
   const drawnLayer: IsFalse<ContainsAnswers<DrawnLayer>> = true;
