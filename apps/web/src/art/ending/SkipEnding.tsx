@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy } from "@crossy/copy/web";
 import { useEnding, useEndingShow } from "./EndingProvider";
-import { setSoundOn, useSoundOn } from "./sound/webSound";
+import { setSoundOn, useSoundSwitch } from "./sound/webSound";
 
 /** Somewhere that has its own use for a key: a panel that is open over the room, or a field. */
 const ELSEWHERE = "[role=dialog], [role=menu], input, textarea, select";
@@ -59,7 +59,8 @@ export function SkipEnding() {
 
 /** It says what a press does, and so how things are. */
 function SoundSwitch() {
-  const on = useSoundOn();
+  const on = useSoundSwitch();
+  if (on === null) return null;
   const { soundOff, soundOn } = Copy.solve.ending;
   return (
     <Button

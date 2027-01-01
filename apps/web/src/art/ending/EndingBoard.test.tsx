@@ -50,6 +50,7 @@ let root: Root;
 let host: HTMLElement;
 let show: EndingShow;
 let keys: string[];
+let tvInRoom: boolean;
 const onKey = (e: KeyboardEvent): number => keys.push(e.key);
 beforeEach(() => {
   (
@@ -57,6 +58,7 @@ beforeEach(() => {
   ).IS_REACT_ACT_ENVIRONMENT = true;
   setPlainGrid(false);
   keys = [];
+  tvInRoom = false;
   vi.stubGlobal("createImageBitmap", () =>
     Promise.resolve({ width: 4, height: 4 }),
   );
@@ -80,7 +82,7 @@ afterEach(() => {
 
 function Room({ aside }: { aside: boolean }) {
   show = useEndingShow()!;
-  useEndingSound();
+  useEndingSound(tvInRoom);
   return (
     <>
       <div data-solve>
@@ -445,6 +447,16 @@ describe("a show on the board (PROTOCOL.md section 12, 'A show')", () => {
     expect(opened).toHaveBeenCalledTimes(1);
     act(() => sound()!.click());
     expect(localStorage.getItem(ENDING_SOUND_KEY)).toBe("0");
+  });
+
+  it("with a TV in the room, which plays them for everybody, there is no switch", async () => {
+    recordCanvases();
+    tvInRoom = true;
+    await play();
+    act(() => show.begin(Date.now(), true));
+    await pass(SETTLE_MS + 60);
+    expect(skip()).toBeDefined();
+    expect(sound()).toBeNull();
   });
 
   it("a picture has no sounds, and no switch for them", async () => {

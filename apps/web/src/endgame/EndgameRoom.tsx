@@ -247,6 +247,10 @@ export function EndgameRoom({
   // moment, whatever the endgame's data took to arrive.
   const showBloom =
     solve !== undefined && handover !== "solve" && bloom.phase !== "gone";
+  const onStart = solve?.onStart;
+  useEffect(() => {
+    if (showBloom) onStart?.();
+  }, [showBloom, onStart]);
   // Nothing of what everyone was like until the finish has done drawing, titles or none.
   const said = showSolve || showBloom ? null : personalities;
   // Decided as the bloom starts to draw, then held: it never changes colour while it plays.

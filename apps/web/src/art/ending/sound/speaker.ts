@@ -17,10 +17,13 @@ export class Speaker {
   private last = -1;
   private cues: Cue[] = [];
   private homeAt = -Infinity;
+  private isHeard = false;
 
   constructor(
     private readonly player: Pick<Player, "cue" | "delay">,
     private readonly sounds: readonly Heard[],
+    /** Its first sound is on its way to be heard. */
+    private readonly began: () => void,
   ) {}
 
   /** The show is `ms` in. */
@@ -43,19 +46,17 @@ export class Speaker {
         ...(one.sound !== "home" && { room: KIT[one.sound].room }),
       });
       if (cue === null) continue;
+      if (!this.isHeard) this.began();
+      this.isHeard = true;
       this.cues.push(cue);
       if (isHome) this.homeAt = performance.now();
     }
   }
 
-  /** The chord has just been heard, or is about to be. */
-  get isHome(): boolean {
-    return performance.now() - this.homeAt < 2000;
-  }
-
-  /** It was ended before its time. One that came home rings out. */
+  /** It is over, or was ended before its time. One that came home rings out. */
   end(): void {
-    if (!this.isHome) for (const cue of this.cues) cue.fade(FADE_S);
+    if (performance.now() - this.homeAt > 2000)
+      for (const cue of this.cues) cue.fade(FADE_S);
     this.cues = [];
     this.next = 0;
     this.last = -1;

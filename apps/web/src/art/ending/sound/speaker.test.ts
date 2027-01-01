@@ -10,6 +10,7 @@ const SOUNDS: readonly Heard[] = [
 ];
 /** What was asked to be played, and when that is in the show. */
 function play({ delay = 0, hears = true } = {}) {
+  const began = vi.fn();
   const asked: [name: string, at: number][] = [];
   const faded: string[] = [];
   let ms = 0;
@@ -23,11 +24,12 @@ function play({ delay = 0, hears = true } = {}) {
       },
     },
     SOUNDS,
+    began,
   );
   const tick = (...times: number[]): void => {
     for (const time of times) speaker.tick((ms = time));
   };
-  return { speaker, asked, faded, tick };
+  return { speaker, asked, faded, tick, began };
 }
 const every = (step: number, until: number): number[] =>
   Array.from({ length: Math.floor(until / step) + 1 }, (_, i) => i * step);
@@ -71,14 +73,10 @@ describe("a show's sounds", () => {
     skipped.tick(...every(16, 1300));
     skipped.speaker.end();
     expect(skipped.faded).toEqual(["show pop", "show bell 84"]);
-    expect(skipped.speaker.isHome).toBe(false);
     const whole = play();
     whole.tick(...every(16, 3000));
-    expect(whole.speaker.isHome).toBe(true);
     whole.speaker.end();
     expect(whole.faded).toEqual([]);
-    vi.advanceTimersByTime(5000);
-    expect(whole.speaker.isHome).toBe(false);
   });
 
   it("asked for again they are heard again", () => {
@@ -89,9 +87,14 @@ describe("a show's sounds", () => {
     expect(asked.map(([name]) => name)).toEqual(["show pop", "show pop"]);
   });
 
-  it("where nothing is to be heard the room's own finish is not held back", () => {
-    const { speaker, tick } = play({ hears: false });
-    tick(...every(16, 3000));
-    expect(speaker.isHome).toBe(false);
+  it("it says that it is heard as its first sound begins, and never where none is", () => {
+    const heard = play();
+    heard.tick(...every(16, 700));
+    expect(heard.began).not.toHaveBeenCalled();
+    heard.tick(...every(16, 3000));
+    expect(heard.began).toHaveBeenCalledTimes(1);
+    const silent = play({ hears: false });
+    silent.tick(...every(16, 3000));
+    expect(silent.began).not.toHaveBeenCalled();
   });
 });

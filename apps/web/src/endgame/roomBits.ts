@@ -37,6 +37,8 @@ export interface SolveHandover {
     onSettled: (settled: boolean) => void,
     plain: boolean,
   ) => ReactNode;
+  /** Called once, as the finish starts to draw: what sounds with it starts here. */
+  readonly onStart?: () => void;
 }
 
 /** The form the endgame takes for what the device holds (Endgame.tsx). */

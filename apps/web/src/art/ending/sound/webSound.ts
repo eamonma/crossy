@@ -1,18 +1,24 @@
-// The sounds of an ending on the website. A page is silent until somebody turns them on with the switch beside Skip
-// ending, and this device remembers what they chose. While they are off nothing is fetched, made or opened.
+// The sounds of a show on the website. A page is silent until somebody turns them on with the switch beside Skip
+// ending, and this device remembers what they chose. It is not the finish's switch, which is in Settings
+// (finishSound/), but both sound through the page's one speaker. While this one is off nothing is fetched, made or
+// opened for it. With a TV in the room every other screen is quiet, and has no switch.
 //
 // A browser lets a page sound only from a press, and some let it begin in no other way. Where the sounds are on, the
 // first press in a room opens the speaker and puts it to sleep again, whatever its puzzle ends with, so the page
 // tells nothing by it (INV-6). Where it still may not sound, the show is silent and nothing is said of it.
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { holdSpeaker, readySpeaker } from "../../../finishSound/speaker";
 import type { Player } from "../../../party/sound/player";
 import { useEnding } from "../EndingProvider";
 import { useShowSound } from "./useShowSound";
 
 export const ENDING_SOUND_KEY = "crossy:ending-sound";
 const listeners = new Set<() => void>();
+const tell = (): void => listeners.forEach((listener) => listener());
 /** What was chosen on this page, for a browser that keeps nothing. */
 let chosen: boolean | null = null;
+/** A TV in the room plays them for everybody. */
+let isTvs = false;
 
 function isOn(): boolean {
   if (chosen !== null) return chosen;
@@ -22,13 +28,6 @@ function isOn(): boolean {
     return false;
   }
 }
-const subscribe = (listener: () => void): (() => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-export const useSoundOn = (): boolean =>
-  useSyncExternalStore(subscribe, isOn, () => false);
-
 export function setSoundOn(on: boolean): void {
   chosen = on;
   try {
@@ -36,45 +35,45 @@ export function setSoundOn(on: boolean): void {
   } catch {
     // Private mode or blocked storage.
   }
-  if (on) void wake();
-  listeners.forEach((listener) => listener());
+  // While the press lasts: it may be the only time that the browser allows it.
+  if (on) void readySpeaker(false);
+  tell();
 }
 
-/** One to a page: a browser has only so many. */
-let speaker: AudioContext | null = null;
-async function wake(): Promise<void> {
-  if (typeof AudioContext === "undefined") return;
-  if (speaker === null) {
-    // A phone keeps what else it plays, and its silent switch is obeyed.
-    const session = (navigator as { audioSession?: { type: string } })
-      .audioSession;
-    if (session !== undefined) session.type = "ambient";
-    speaker = new AudioContext({ latencyHint: "interactive" });
-  }
-  await speaker.resume().catch(() => {});
-}
-const sleep = (): Promise<void> | undefined =>
-  speaker?.suspend().catch(() => {});
+const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+const use = <T>(read: () => T, server: T): T =>
+  useSyncExternalStore(subscribe, read, () => server);
+/** How the switch stands, or null where there is none. */
+export const useSoundSwitch = (): boolean | null =>
+  use(() => (isTvs ? null : isOn()), null);
 
 /** How long the last chord rings. */
 const RINGS_MS = 4500;
 
 /** Mounted once in a room, from its first moment. */
-export function useEndingSound(): void {
-  const on = useSoundOn();
+export function useEndingSound(tvInRoom: boolean): void {
+  const on = use(isOn, false) && !tvInRoom;
   const { shows, staged } = useEnding();
+  const isPlaying = shows === "playing" && staged !== null && !staged.held;
   const [player, setPlayer] = useState<Player | null>(null);
-  const isPlaying = shows === "playing" && staged !== null;
-  const isAwake = on && isPlaying;
+
+  useEffect(() => {
+    isTvs = tvInRoom;
+    tell();
+    return () => {
+      isTvs = false;
+    };
+  }, [tvInRoom]);
 
   useEffect(() => {
     if (!on) return;
+    let isReady = false;
     const onPress = (): void => {
-      const opened = speaker === null;
-      if (opened || isAwake)
-        void wake().then(() => {
-          if (opened && !isAwake) void sleep();
-        });
+      if (isReady) return;
+      void readySpeaker(false).then((allowed) => (isReady ||= allowed));
     };
     const presses = ["pointerup", "keydown"] as const;
     for (const press of presses)
@@ -83,42 +82,45 @@ export function useEndingSound(): void {
       for (const press of presses)
         window.removeEventListener(press, onPress, { capture: true });
     };
-  }, [on, isAwake]);
+  }, [on]);
 
   // Awake from when there is a show until it has rung out, and only while the page is seen.
-  const isNear = on && staged !== null;
+  const [hasRung, setHasRung] = useState(false);
   useEffect(() => {
-    if (!isNear) return;
-    void wake();
+    if (isPlaying) return setHasRung(false);
+    if (staged === null) return;
+    const timer = setTimeout(() => setHasRung(true), RINGS_MS);
+    return () => clearTimeout(timer);
+  }, [isPlaying, staged]);
+  const isAwake = on && staged !== null && !hasRung;
+  useEffect(() => {
+    if (!isAwake) return;
+    let held = document.hidden ? null : holdSpeaker();
+    let made: Player | null = null;
     let gone = false;
     void import("../../../party/sound/player").then(
       ({ Player }) => {
-        if (!gone && speaker !== null)
-          setPlayer((was) => was ?? new Player(speaker!, {}));
+        if (gone || held === null) return;
+        made = new Player(held.ctx, {});
+        setPlayer(made);
       },
       () => {},
     );
-    return () => {
-      gone = true;
+    const onSeen = (): void => {
+      if (document.hidden) {
+        made?.cut();
+        held?.letGo();
+        held = null;
+      } else held ??= holdSpeaker();
     };
-  }, [isNear]);
-  useEffect(() => {
-    if (!isAwake) return;
-    void wake();
-    const onSeen = (): void => void (document.hidden ? sleep() : wake());
     document.addEventListener("visibilitychange", onSeen);
     return () => {
+      gone = true;
       document.removeEventListener("visibilitychange", onSeen);
+      made?.setMuted(true);
+      held?.letGo();
+      setPlayer(null);
     };
   }, [isAwake]);
-  useEffect(() => {
-    if (!isNear || isPlaying) return;
-    const timer = setTimeout(() => void sleep(), RINGS_MS);
-    return () => clearTimeout(timer);
-  }, [isNear, isPlaying]);
-
-  useEffect(() => {
-    player?.setMuted(!on);
-  }, [player, on]);
-  useShowSound(on ? player : null);
+  useShowSound(player);
 }

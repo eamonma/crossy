@@ -35,6 +35,7 @@ import {
   useEndingShow,
 } from "./art/ending/EndingProvider";
 import { useEndingSound } from "./art/ending/sound/webSound";
+import { useFinishSound } from "./finishSound/useFinishSound";
 import { authedFetch } from "./net/authedFetch";
 import type { Bearer } from "./net/authedFetch";
 import { mintShare, mintShareLink } from "./net/shareLink";
@@ -1821,13 +1822,26 @@ export function LiveGame({
   // that saw the last letter land waits for it, Crosstopher too.
   const ending = useEnding();
   const endingShow = useEndingShow();
-  useEndingSound();
+  useEndingSound(tvInRoom);
   const landed = bloomOnCompletion && store.finalCell !== null;
   useEffect(() => {
     if (showEndgame) endingShow?.begin(landed ? Date.now() : null, tvInRoom);
   }, [endingShow, showEndgame, landed, tvInRoom]);
   const finishWaits =
     endingShow !== null && showEndgame && landed && ending.over === null;
+  // The short piece a finish is heard with (finishSound/). It starts with the drawing, whenever that is; a
+  // browser with no endgame draws at once.
+  const finishStarts = useFinishSound({
+    puzzle,
+    solving: store.status === "ongoing" && store.sync === "live",
+    landed: landed && boardCompleted,
+    tvInRoom,
+    endingHeard: ending.heard,
+  });
+  const drawsAtOnce = landed && boardCompleted && !showEndgame;
+  useEffect(() => {
+    if (drawsAtOnce) finishStarts();
+  }, [drawsAtOnce, finishStarts]);
   // The endgame's clock in the toolbar's time pill: the solve time of the moment its board
   // shows, or null for the room's own final time. Read only while the endgame is drawn.
   const [endgameClock, setEndgameClock] = useState<number | null>(null);
@@ -2283,6 +2297,7 @@ export function LiveGame({
                       />
                     ),
                     keysStood: typesHere,
+                    onStart: finishStarts,
                     bloom: (onSettled, plain) => (
                       <CompletedMosaic
                         store={store}

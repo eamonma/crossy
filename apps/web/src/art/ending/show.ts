@@ -191,6 +191,8 @@ export interface EndingView {
   readonly staged: StagePlay | null;
   /** It can be asked for again. */
   readonly replays: boolean;
+  /** It had a sound of its own, and that was heard on this screen. The finish then makes none. */
+  readonly heard: boolean;
 }
 
 export const NO_ENDING: EndingView = {
@@ -204,6 +206,7 @@ export const NO_ENDING: EndingView = {
   strip: null,
   staged: null,
   replays: false,
+  heard: false,
 };
 
 /** What this person asked for. */
@@ -352,6 +355,14 @@ export class EndingShow {
       this.release();
     } else if (wants.reduced && this.now.shows === "playing") this.skip();
     this.set({ replays: this.offered });
+  }
+
+  /** The one place where an ending says that it has a sound of its own. Whoever plays that sound calls this as it
+   * begins, and so before the finish goes on, and only where it is really heard: its own switch is on and the
+   * browser lets it sound. The finish's piece then gives way to it, on the website (finishSound/) and on a party TV
+   * (party/sound/). An ending that is only pictures or a strip of boards never calls it. */
+  sounds(): void {
+    this.set({ heard: true });
   }
 
   /** To the finish, or out of a replay. */

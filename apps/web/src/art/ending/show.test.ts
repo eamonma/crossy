@@ -249,6 +249,27 @@ describe("on a screen that saw the last letter land", () => {
   });
 });
 
+describe("an ending with a sound of its own", () => {
+  it("says so as it plays, and the finish still knows when it goes on", async () => {
+    const { show } = room();
+    show.begin(Date.now(), false);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS + 100);
+    expect(show.view()).toMatchObject({ shows: "playing", heard: false });
+    show.sounds();
+    show.skip();
+    expect(show.view()).toMatchObject({ shows: "nothing", heard: true });
+    expect(show.view().over).not.toBeNull();
+  });
+
+  it("is never one of pictures alone: nothing was heard, and the finish has its piece", async () => {
+    const { show } = room();
+    show.begin(Date.now(), false);
+    await vi.runAllTimersAsync();
+    expect(show.view().over).not.toBeNull();
+    expect(show.view().heard).toBe(false);
+  });
+});
+
 describe("on a screen that opened the room afterwards", () => {
   it("shows nothing by itself and reads no picture; asked for, it plays once and goes", async () => {
     const { show, seen, ask, read } = room();
