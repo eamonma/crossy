@@ -49,7 +49,7 @@ internal class ShapePainter {
     }
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glows = HashMap<Int, RadialGradient>()
-    private val matrix = android.graphics.Matrix()
+    private val place = android.graphics.Matrix()
     private val window = Path()
 
     /** A drawing when it is [state] of its way, laid on [frame]. What passes its box is not drawn. [colors] are those
@@ -71,11 +71,11 @@ internal class ShapePainter {
                 while (to < shapes.size && shapes[to].inside == cuts) to++
                 saved {
                     for (cut in cuts) {
-                        read.paths[cut.path].transform(matrix.of(cut.m), window)
+                        read.paths[cut.path].transform(place.of(cut.m), window)
                         clipPath(window)
                     }
                     for (i in from until to) saved {
-                        concat(matrix.of(shapes[i].m))
+                        concat(place.of(shapes[i].m))
                         shape(this, read, shapes[i])
                     }
                 }

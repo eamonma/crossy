@@ -130,7 +130,7 @@ class DressedGridTests {
     @Test
     fun aRimLiesEvenlyRoundWhatTheBoardWrites() {
         val ground = GridGround.STUDIO
-        val drawn = draw(PLAIN, mapOf(31 to "W", 33 to "HEART"), pictured(NIGHT, ground), ground)
+        val drawn = draw(PLAIN, mapOf(31 to "W", 33 to "HEART"), pictured(RED, ground), ground)
         for ((cell, ink, wide) in listOf(Triple(31, ground.tokens.ink, 2f), Triple(33, ground.tokens.ink, 2f), Triple(43, ground.board.number, 1.25f))) {
             val (rim, type) = drawn.reach(cell) { it.isNear(ground.board.cell, by = 24) } to drawn.reach(cell) { it.isNear(ink, by = 24) }
             val past = listOf(type.left - rim.left, type.top - rim.top, rim.right - type.right, rim.bottom - type.bottom)
