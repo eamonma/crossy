@@ -8,6 +8,7 @@ import { sheetOf } from "../../../art/drawn/ink";
 import { whileSolving } from "../../../art/drawn/quiet";
 import { inDark, paintLetters, paintLight } from "../../../art/ending/letters";
 import { groundOf } from "../../../art/ground";
+import { NO_HANDS } from "../../../grid/hands";
 import { useTheme } from "../../../ui/useTheme";
 import type { Scene } from "../scene";
 
@@ -64,6 +65,8 @@ function paintStill(
   const face = {
     cols,
     letters: board.letters,
+    // A maker types.
+    hands: NO_HANDS,
     family: style.fontFamily,
     box: painter.box,
   };
