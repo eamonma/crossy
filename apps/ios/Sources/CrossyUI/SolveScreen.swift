@@ -266,7 +266,10 @@ public struct SolveScreen: View {
     /// How a wide window arranges the room (Wide/). Nil is the phone's room.
     @Environment(\.wideArrangement) private var wide
     /// Whether the letter keys are on the screen, for a layout that can do without them (Keys/).
-    @State private var letterKeys = LetterKeys()
+    /// Born knowing of a keyboard, so that a room never opens with letters and then drops them.
+    @State private var letterKeys = LetterKeys(isKeyboardAttached: HardwareKeyboards.isAttached)
+    /// The window the room is in has a layout of its own.
+    @State private var isWide = false
 
     /// `model` lets a composition root own the selection; `chrome` likewise owns
     /// the room's overlay state (the demo room scripts both for screenshots).
@@ -502,6 +505,7 @@ public struct SolveScreen: View {
                     // the clue list from the bar (18.5.4); nil everywhere else.
                     onOpenClueList: EndgameClueList.standsInBar(postGame)
                         ? { clueListPresented = true } : nil,
+                    wideOffer: canChangeLayout && barSettled ? wide?.offer : nil,
                     // The tap presents the facts sheet (2026-07-12), mid-solve
                     // only: openFacts gates the summon to `ongoing`, so a tap on
                     // a sealed terminal pill does nothing.
@@ -746,10 +750,14 @@ public struct SolveScreen: View {
                     // truth from frame one (the constant-built inset, DESIGN.md §2)
                     // and must not move on any data beat, so the grid may only gain
                     // presence, never position.
-                    let viewport = boardDrawing(layout)
-                    boardView(layout: layout, weather: weather)
-                        .frame(width: viewport.width, height: viewport.height)
-                        .position(x: viewport.midX, y: viewport.midY)
+                    let occlusion = layout.gridOcclusion(
+                        rows: puzzle.rows, cols: puzzle.cols, in: boardDrawing(layout))
+                    BoardStand(place: boardDrawing(layout), top: occlusion.top) { top in
+                        boardView(
+                            occlusion: GridOcclusion(
+                                top: top, bottom: occlusion.bottom, largestSquare: occlusion.largestSquare),
+                            weather: weather)
+                    }
                         .transition(.opacity)
                         // The endgame's stage covers this board (the rule that moves the stickers onto it):
                         // one board for a screen reader, not two.
@@ -768,7 +776,14 @@ public struct SolveScreen: View {
                 })
 
             if let wide, let places = layout.places, !opening, keepsTheSlot {
+                // It does not move with the board: words set again at every width on the way cannot be read. What
+                // was there goes, and then what is there comes.
                 wide.beside(besideBoard(layout: layout, window: window, places: places))
+                    .id(BesideKey(hasLetters: layout.hasLetters, layout: wide.offer?.chosen))
+                    .transition(
+                        .asymmetric(
+                            insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.1)),
+                            removal: .opacity.animation(.easeOut(duration: 0.1))))
             }
 
             // The instrument (17.1b): the letter rows (or a deck-less state's words)
@@ -780,6 +795,7 @@ public struct SolveScreen: View {
             // its solving frame, Home Row superseding the 2026-07-10 reshape).
             if !opening && keepsTheSlot {
                 instrument(layout: layout, status: status, spectating: spectating)
+                    .accessibilitySortPriority(layout.places == nil ? 0 : BesideReading.keys)
                     .modifier(LettersAway(turn: keyTurn))
                     .modifier(instrumentUnderList(layout: layout))
                     .transition(
@@ -880,8 +896,10 @@ public struct SolveScreen: View {
         // place and nothing travels (DESIGN.md §7).
         .animation(.crossyChrome, value: opening)
         .animation(.crossyChrome, value: finishedOpening.isBare)
-        // The letters' room is taken, and given back, in one move.
+        // The letters' room is taken, and given back, in one move, and so is the room of another layout.
         .animation(reduceMotion ? nil : .crossyChrome, value: layout.hasLetters)
+        .animation(reduceMotion || layout.places == nil ? nil : .crossyChrome, value: wide?.offer?.chosen)
+        .onChange(of: layout.places != nil, initial: true) { _, has in isWide = has }
         // A clue list left open over the keys goes with the bar it hangs from.
         .onChange(of: layout.hasClueBar) { _, has in
             if !has { chrome.pourBackMeltUnlessDragging(animated: false) }
@@ -890,6 +908,12 @@ public struct SolveScreen: View {
     }
 
     // MARK: - A wide window (Wide/, Keys/)
+
+    /// What is beside the board is the same view until one of these changes.
+    private struct BesideKey: Hashable {
+        let hasLetters: Bool
+        let layout: String?
+    }
 
     private func besideBoard(layout: SolveLayout, window: WideWindow, places: WidePlaces) -> BesideBoard {
         let selection = model.selection
@@ -905,7 +929,7 @@ public struct SolveScreen: View {
             clue: ClueHere(
                 yours: clues.current(for: selection),
                 crossing: clues.clue(at: selection.cell, isAcross: !selection.isAcross),
-                isAcross: selection.isAcross, isCovered: isClueCovered, slot: slotAccessibility,
+                cell: selection.cell, isAcross: selection.isAcross, isCovered: isClueCovered, slot: slotAccessibility,
                 turn: { actBeside { act(.toggleDirection) } }),
             lists: ClueLists(
                 across: rows(clues.across), down: rows(clues.down),
@@ -925,6 +949,9 @@ public struct SolveScreen: View {
     }
 
     private func tellKeys(_ event: LetterKeys.Event) { letterKeys = letterKeys.after(event) }
+
+    /// The window has a layout, and the room is not yet its story, which is the same in both.
+    private var canChangeLayout: Bool { isWide && !postGame.showsEndgame }
 
     /// Somebody's line, or the room's, has the clue's place.
     private var isClueCovered: Bool {
@@ -1038,7 +1065,7 @@ public struct SolveScreen: View {
     private var hardwareKeyContext: HardwareKeyContext {
         HardwareKeyContext(
             rebusOpen: model.isRebusActive, fanOpen: fan.isOpen,
-            clueListOpen: chrome.isBrowserOpen, canCompose: canComposeRebus)
+            clueListOpen: chrome.isBrowserOpen, canCompose: canComposeRebus, canChangeLayout: canChangeLayout)
     }
 
     /// The lens's input while an entry is open (R6 to R9, R25).
@@ -1072,8 +1099,7 @@ public struct SolveScreen: View {
     /// drawn on under the transparent toolbar and under the clue slot (L4). The slot covers
     /// only what a pan has put out of the window, so the old keep-clear rescue is the standing
     /// window itself.
-    private func boardView(layout: SolveLayout, weather: RoomWeather) -> some View {
-        let occlusion = layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols, in: boardDrawing(layout))
+    private func boardView(occlusion: GridOcclusion, weather: RoomWeather) -> some View {
         let lens: RebusLensInput? = rebusLens
         let effects = RebusRoomEffects(model: model, canCompose: canComposeRebus)
         return CrossyGridView(
@@ -2136,6 +2162,9 @@ public struct SolveScreen: View {
         case .closeClueList:
             chrome.pourBackMeltUnlessDragging(animated: !reduceMotion)
             return true
+        case .changeLayout:
+            wide?.offer?.flip()
+            return true
         default:
             if action.isLetter { tellKeys(.hardwareLetter) }
             keyTurn.press()
@@ -2811,8 +2840,12 @@ public struct SolveScreen: View {
                 onCallActivate: callActivate)
         }
         .overlay {
-            if status == .ongoing, !spectating, let place = layout.places?.keysButton {
+            // Among verbs in two rows, its place is the open fan's.
+            if status == .ongoing, !spectating, let place = layout.places?.keysButton,
+                !(fan.isOpen && layout.verbBlock != nil)
+            {
                 KeysButton(place: place, areShown: layout.hasLetters, ground: ground) { tellKeys(.button) }
+                    .transition(.opacity)
             }
         }
         .animation(reduceMotion ? nil : .crossyChrome, value: status)
@@ -2903,10 +2936,14 @@ public struct SolveScreen: View {
                 // The instrument carries the entrance; inside it the deck only ever
                 // changes in place (a seat change, a terminal status): a crossfade. A wide
                 // window's letters go down as they came, and come up again.
-                .transition(layout.places == nil || reduceMotion ? .opacity : .offset(y: layout.deckRise))
+                .modifier(LettersGoWhole(isOn: layout.places != nil))
+                .transition(layout.places == nil || reduceMotion ? .opacity : .offset(y: Self.lettersDrop))
             }
         }
     }
+
+    /// Farther than a wide window's letters have to go to be out of it.
+    private static let lettersDrop: CGFloat = 320
 
     /// The verb row's keys (design/solve/UX.md): previous and next are the word
     /// steps the old chevrons and the board's swipes take; the direction bar is the
@@ -2940,10 +2977,19 @@ public struct SolveScreen: View {
     /// The spectator edge (EXPERIENCE.md Watching): the full live room, read-only,
     /// one affordance. The deck leaves; the words are plain (ID-5).
     private var watchingZone: some View {
-        VStack(spacing: 10) {
+        // In a wide window there is one row for it.
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 10) { watchingWords }
+            HStack(spacing: 16) { watchingWords }
+        }
+    }
+
+    private var watchingWords: some View {
+        Group {
             Text(verbatim: Copy.room.spectator.status)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Color(rgb: ground.tokens.number))
+                .fixedSize()
             Button(action: onJoinIn) {
                 Text(verbatim: Copy.room.spectator.joinIn)
                     .font(.system(size: 16, weight: .semibold))

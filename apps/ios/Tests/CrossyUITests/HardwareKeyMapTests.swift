@@ -44,6 +44,17 @@ final class HardwareKeyMapTests: XCTestCase {
         }
     }
 
+    /// `\\` changes a wide window's layout, as it hides the clues on the web, and is the system's anywhere else. An open
+    /// rebus entry stays open.
+    func test_backslashChangesAWideWindowsLayout_andNothingElse() {
+        XCTAssertNil(action(.character("\\")))
+        let wide = HardwareKeyContext(canChangeLayout: true)
+        XCTAssertEqual(action(.character("\\"), context: wide), .changeLayout)
+        XCTAssertEqual(
+            action(.character("\\"), context: HardwareKeyContext(rebusOpen: true, canChangeLayout: true)), .changeLayout)
+        XCTAssertNil(HardwareKeyMap.action(for: press(.character("\\"), command: true), in: wide))
+    }
+
     // MARK: - Pencil (D33): `.` toggles, Shift inverts the mode for one letter
 
     func test_period_togglesPencil_D33() {
