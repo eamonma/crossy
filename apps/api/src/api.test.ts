@@ -1081,10 +1081,10 @@ describe("POST /puzzles dedup (DESIGN.md D23, PROTOCOL.md §12; INV-6)", () => {
     for (const path of ["/puzzles", "/games"])
       answers.push(await (await get(path, anas)).text());
     expect(answers.join()).toContain(puzzleId);
-    const withoutIds = (json: string) =>
-      json.replace(/"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}"/gi, '""');
-    const metadata = /1976|Synthetic Times|Ed Itor|printed|publisher|editor/i;
-    expect(withoutIds(answers.join())).not.toMatch(metadata);
+    // The whole dates: a random id can have the year in it.
+    const metadata =
+      /12\/5\/1976|1976-12-05|Synthetic Times|Ed Itor|printed|publisher|editor/i;
+    expect(answers.join()).not.toMatch(metadata);
     // A room's view names the publisher, for the page somebody prints, and nothing else of the four.
     const { puzzleFrom, ...view } = (await (
       await get(`/games/${gameId}`, anas)
@@ -1094,7 +1094,7 @@ describe("POST /puzzles dedup (DESIGN.md D23, PROTOCOL.md §12; INV-6)", () => {
       publisher: "The Synthetic Times",
       addedByYou: true,
     });
-    expect(withoutIds(JSON.stringify(view))).not.toMatch(metadata);
+    expect(JSON.stringify(view)).not.toMatch(metadata);
   });
 
   it("D44: nothing a file says is written on a puzzle Slop made", async () => {
@@ -1825,7 +1825,8 @@ describe("POST /puzzles envelope dispatch (PROTOCOL.md §12; DESIGN.md §7, D21;
     expect(await played(before.gameId)).toBeNull();
     expect(await played(after.gameId)).toEqual(taken);
     const view = await (await get(`/games/${after.gameId}`, token)).text();
-    expect(view).not.toMatch(/either|ways|ZED/);
+    // In its quotes: a random invite code can have these three letters in it.
+    expect(view).not.toMatch(/either|ways|"ZED"/);
     // One that lists others does not write over them.
     await add({ valid: ["yes"] });
     expect(await stored(puzzleId)).toEqual(taken);
