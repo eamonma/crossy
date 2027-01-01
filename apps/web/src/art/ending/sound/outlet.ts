@@ -34,7 +34,7 @@ const loud = (db: number): number => 10 ** (db / 20);
 /** As loud as the TV's are on a TV. */
 const LOUD = 0.9;
 /** The small room that the TV's sounds are in (party/sound/gilt.ts), and how much louder it comes back than it goes. */
-const ROOM = {
+export const ROOM = {
   t60: 0.42,
   lp: 6200,
   preDelay: 0.006,
