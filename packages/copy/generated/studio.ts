@@ -3701,6 +3701,902 @@ export const studioGrid = {
   },
 } as const;
 
+export const studioLook = {
+  /**
+   * Look
+   * Note: The name of a step of making a puzzle, between Clues and Review. It is also a tab on a phone.
+   */
+  step: "Look",
+  /**
+   * Open the Look step
+   * Note: Command that opens the step.
+   */
+  show: "Open the Look step",
+  /**
+   * Looks
+   * Note: Spoken label of the ready-made looks, which are pictures of this puzzle dressed.
+   */
+  looks: "Looks",
+  /**
+   * No look
+   * Note: Button that takes the ready-made look off. What the maker put on the boards stays.
+   */
+  noLook: "No look",
+  name: {
+    /**
+     * Window Box
+     * Note: The name of a look: leaves in the black squares and flowers over the grid. A name, so it stays as it is.
+     */
+    windowBox: "Window Box",
+    /**
+     * Current
+     * Note: The name of a look, and of its one drawing: a striped river that runs through the black squares. A name, so it stays as it is.
+     */
+    current: "Current",
+    /**
+     * Leaves
+     * Note: A drawing: a leaf in every black square.
+     */
+    leaves: "Leaves",
+    /**
+     * Flowers
+     * Note: A drawing: flowers that grow over the top of the grid.
+     */
+    flowers: "Flowers",
+    /**
+     * Bee
+     * Note: A drawing: a bee that visits the flowers.
+     */
+    bee: "Bee",
+    /**
+     * Squares
+     * Note: What squares colored by hand are called until the maker names them.
+     */
+    squares: "Squares",
+    /**
+     * Newer drawing
+     * Note: A drawing that this version of the page does not know.
+     */
+    unknown: "Newer drawing",
+  },
+  colors: {
+    /**
+     * Colors
+     * Note: Spoken label of the colors a look comes in.
+     */
+    label: "Colors",
+    /**
+     * Water
+     * Note: The name of a set of colors.
+     */
+    water: "Water",
+    /**
+     * Honey
+     * Note: The name of a set of colors.
+     */
+    honey: "Honey",
+    /**
+     * Red
+     * Note: The name of a set of colors.
+     */
+    red: "Red",
+    /**
+     * Meadow
+     * Note: The name of a set of colors.
+     */
+    meadow: "Meadow",
+    /**
+     * Violet
+     * Note: The name of a set of colors.
+     */
+    violet: "Violet",
+    /**
+     * Mixed
+     * Note: Said of a drawing that is between two sets of colors.
+     */
+    mixed: "Mixed",
+  },
+  /**
+   * Current runs through black squares, and this grid has none.
+   * Note: Under the looks, when Current is picked for a grid with no black square.
+   */
+  riverNeedsSquares: "Current runs through black squares, and this grid has none.",
+  board: {
+    /**
+     * While solving
+     * Note: The name of the first board: what people see while they solve.
+     */
+    solving: "While solving",
+    /**
+     * Solved
+     * Note: The name of the last board: what the puzzle ends with.
+     */
+    solved: "Solved",
+    /**
+     * Board {number}
+     * Note: The name of a board between those two. number is its place, from 2.
+     */
+    between: (args: { number: number }): string => "Board " + integer.format(args.number),
+    /**
+     * {from} to {to}
+     * Note: Heading of what happens between two boards. from and to are their names.
+     */
+    step: (args: { from: string; to: string }): string => args.from + " to " + args.to,
+    /**
+     * Boards
+     * Note: Spoken label of the row of boards along the foot.
+     */
+    strip: "Boards",
+    /**
+     * Copy board
+     * Note: Button. It adds a board like this one after it.
+     */
+    copy: "Copy board",
+    /**
+     * Add board here
+     * Note: Button between two boards. It adds a board that looks as the ending does at that moment.
+     */
+    add: "Add board here",
+    /**
+     * Six boards is the most a puzzle can have.
+     * Note: Said when a board can't be added.
+     */
+    full: "Six boards is the most a puzzle can have.",
+    /**
+     * Take {board} away
+     * Note: Button that deletes a board. board is its name.
+     */
+    takeAway: (args: { board: string }): string => "Take " + args.board + " away",
+    /**
+     * Stays for
+     * Note: Label of a slider: how long a board is held before the next one comes.
+     */
+    stays: "Stays for",
+    /**
+     * Lights down
+     * Note: A switch. On, the whole board is dark but for what shines.
+     */
+    lights: "Lights down",
+    /**
+     * Both boards are the same.
+     * Note: Between two boards with no difference.
+     */
+    same: "Both boards are the same.",
+    /**
+     * While people solve, color on open squares stays this faint, so that people's own colors can be told apart.
+     * Note: Under the first board, when something colors an open square. The grid shows the color as faint as a room will.
+     */
+    quiet: "While people solve, color on open squares stays this faint, so that people’s own colors can be told apart.",
+    /**
+     * {board} is in the grid
+     * Note: Read out when another board is opened.
+     */
+    showing: (args: { board: string }): string => args.board + " is in the grid",
+  },
+  things: {
+    /**
+     * On {board}
+     * Note: Heading of the list of what is on a board. board is its name.
+     */
+    label: (args: { board: string }): string => "On " + args.board,
+    /**
+     * Color squares
+     * Note: Button. It begins a set of squares colored by hand.
+     */
+    addSquares: "Color squares",
+    /**
+     * Add drawing
+     * Note: Button that opens a menu of drawings.
+     */
+    addDrawing: "Add drawing",
+    /**
+     * A puzzle can have twenty things on its boards at most.
+     * Note: Said when nothing more can be added.
+     */
+    full: "A puzzle can have twenty things on its boards at most.",
+    /**
+     * Gone
+     * Note: Under the name of something that the board before has and this one does not.
+     */
+    gone: "Gone",
+    /**
+     * Put {name} back
+     * Note: Button beside that.
+     */
+    putBack: (args: { name: string }): string => "Put " + args.name + " back",
+    /**
+     * Take {name} off
+     * Note: Button that takes something off this board and the ones after.
+     */
+    takeOff: (args: { name: string }): string => "Take " + args.name + " off",
+    /**
+     * Name
+     * Note: Spoken label of the field for what something is called.
+     */
+    name: "Name",
+    /**
+     * Put {name} over the next
+     * Note: Button that moves something up the list.
+     */
+    raise: (args: { name: string }): string => "Put " + args.name + " over the next",
+    /**
+     * Put {name} under the next
+     * Note: Button that moves something down the list.
+     */
+    lower: (args: { name: string }): string => "Put " + args.name + " under the next",
+    /**
+     * Close {name}
+     * Note: Button on a phone that goes back to the whole board.
+     */
+    close: (args: { name: string }): string => "Close " + args.name,
+    /**
+     * Move {name}
+     * Note: Spoken label of the outline round something on the grid. Arrow keys move the outline, and plus and minus change its size.
+     */
+    move: (args: { name: string }): string => "Move " + args.name,
+    /**
+     * Strength
+     * Note: Label of a slider: how solid something is.
+     */
+    strength: "Strength",
+    /**
+     * Showing
+     * Note: Label of a slider: how much of something has come.
+     */
+    showing: "Showing",
+    /**
+     * {value}%
+     * Note: A share of all. value is a whole number.
+     */
+    percent: (args: { value: number }): string => integer.format(args.value) + "%",
+  },
+  state: {
+    river: {
+      /**
+       * In its banks
+       * Note: One end of a slider for the river.
+       */
+      low: "In its banks",
+      /**
+       * Flooded
+       * Note: The other end.
+       */
+      high: "Flooded",
+    },
+    flowers: {
+      /**
+       * In bud
+       * Note: One end of a slider for the flowers.
+       */
+      low: "In bud",
+      /**
+       * Open
+       * Note: The other end.
+       */
+      high: "Open",
+    },
+    /**
+     * {low} to {high}
+     * Note: Spoken label of that slider.
+     */
+    label: (args: { low: string; high: string }): string => args.low + " to " + args.high,
+  },
+  paint: {
+    /**
+     * Color
+     * Note: Spoken label of the colors to paint squares with.
+     */
+    label: "Color",
+    /**
+     * {look} color {number}
+     * Note: Spoken name of one of the look's own colors. look is its name.
+     */
+    own: (args: { look: string; number: number }): string => args.look + " color " + integer.format(args.number),
+    /**
+     * Peach
+     * Note: Spoken name of a color to paint squares with.
+     */
+    peach: "Peach",
+    /**
+     * Gold
+     * Note: Spoken name of a color to paint squares with.
+     */
+    gold: "Gold",
+    /**
+     * Orange
+     * Note: Spoken name of a color to paint squares with.
+     */
+    orange: "Orange",
+    /**
+     * Coral
+     * Note: Spoken name of a color to paint squares with.
+     */
+    coral: "Coral",
+    /**
+     * Pink
+     * Note: Spoken name of a color to paint squares with.
+     */
+    pink: "Pink",
+    /**
+     * Blue
+     * Note: Spoken name of a color to paint squares with.
+     */
+    blue: "Blue",
+    /**
+     * Green
+     * Note: Spoken name of a color to paint squares with.
+     */
+    green: "Green",
+    /**
+     * Cream
+     * Note: Spoken name of a color to paint squares with.
+     */
+    cream: "Cream",
+    /**
+     * Ink
+     * Note: Spoken name of a color to paint squares with.
+     */
+    ink: "Ink",
+    /**
+     * Any color
+     * Note: Spoken label of the button that opens the browser's own color picker.
+     */
+    any: "Any color",
+    /**
+     * Erase
+     * Note: Button. Pressed squares lose their color.
+     */
+    erase: "Erase",
+    /**
+     * Press or drag over squares to color them.
+     * Note: Over the colors.
+     */
+    how: "Press or drag over squares to color them.",
+    /**
+     * Arrow keys go from square to square, and Enter colors one.
+     * Note: Read out with that, for the keyboard.
+     */
+    howByKeys: "Arrow keys go from square to square, and Enter colors one.",
+    /**
+     * colored {color}
+     * Note: Part of a square's spoken name. color is a name, or the color as #rrggbb.
+     */
+    colored: (args: { color: string }): string => "colored " + args.color,
+  },
+  letters: {
+    /**
+     * Letters
+     * Note: The line for the puzzle's letters in the list of what is on a board.
+     */
+    name: "Letters",
+    /**
+     * Hide letters
+     * Note: Button. The letters leave on this board.
+     */
+    hide: "Hide letters",
+    /**
+     * Show letters
+     * Note: Button. The letters are back on this board.
+     */
+    show: "Show letters",
+    /**
+     * Hidden
+     * Note: Under Letters, when they are hidden.
+     */
+    hidden: "Hidden",
+    /**
+     * Type a line, or press letters on the grid
+     * Note: Label of the field for what the letters spell as they light up.
+     */
+    line: "Type a line, or press letters on the grid",
+    /**
+     * HAPPY BIRTHDAY
+     * Note: In that field while there is nothing in it: an example.
+     */
+    example: "HAPPY BIRTHDAY",
+    /**
+     * Put out the letters
+     * Note: Button. No letter shines on this board.
+     */
+    putOut: "Put out the letters",
+    /**
+     * Not enough {letters} in this grid
+     * Note: Under the field. letters is a list: H’s, Q’s.
+     */
+    missing: (args: { letters: string }): string => "Not enough " + args.letters + " in this grid",
+    /**
+     * Letters light once the grid has them. This grid still has empty squares.
+     * Note: Under the field, in place of that, while the grid is not filled.
+     */
+    notYet: "Letters light once the grid has them. This grid still has empty squares.",
+    /**
+     * {letter}’s
+     * Note: One letter of that list, as more than one of them.
+     */
+    many: (args: { letter: string }): string => args.letter + "’s",
+    /**
+     * shines
+     * Note: Part of a square's spoken name: its letter is lit.
+     */
+    shines: "shines",
+  },
+  change: {
+    comes: {
+      /**
+       * {name} appears
+       * Note: Something comes. For a thing that is one.
+       */
+      one: (args: { name: string }): string => args.name + " appears",
+      /**
+       * {name} appear
+       * Note: Something comes. For a thing that is many, such as Leaves.
+       */
+      many: (args: { name: string }): string => args.name + " appear",
+    },
+    goes: {
+      /**
+       * {name} goes
+       * Note: Something leaves. For a thing that is one.
+       */
+      one: (args: { name: string }): string => args.name + " goes",
+      /**
+       * {name} go
+       * Note: Something leaves. For a thing that is many, such as Leaves.
+       */
+      many: (args: { name: string }): string => args.name + " go",
+    },
+    recolors: {
+      /**
+       * {name} changes color
+       * Note: Something changes color. For a thing that is one.
+       */
+      one: (args: { name: string }): string => args.name + " changes color",
+      /**
+       * {name} change color
+       * Note: Something changes color. For a thing that is many, such as Leaves.
+       */
+      many: (args: { name: string }): string => args.name + " change color",
+    },
+    turns: {
+      /**
+       * {name} turns {color}
+       * Note: Something changes color. color is the name of its colors: red. For a thing that is one.
+       */
+      one: (args: { name: string; color: string }): string => args.name + " turns " + args.color,
+      /**
+       * {name} turn {color}
+       * Note: Something changes color. color is the name of its colors: red. For a thing that is many, such as Leaves.
+       */
+      many: (args: { name: string; color: string }): string => args.name + " turn " + args.color,
+    },
+    shifts: {
+      /**
+       * {name} moves
+       * Note: Something goes to another place. For a thing that is one.
+       */
+      one: (args: { name: string }): string => args.name + " moves",
+      /**
+       * {name} move
+       * Note: Something goes to another place. For a thing that is many, such as Leaves.
+       */
+      many: (args: { name: string }): string => args.name + " move",
+    },
+    fades: {
+      /**
+       * {name} changes
+       * Note: Something is more or less solid. For a thing that is one.
+       */
+      one: (args: { name: string }): string => args.name + " changes",
+      /**
+       * {name} change
+       * Note: Something is more or less solid. For a thing that is many, such as Leaves.
+       */
+      many: (args: { name: string }): string => args.name + " change",
+    },
+    /**
+     * {name} flies in
+     * Note: The bee comes.
+     */
+    flies: (args: { name: string }): string => args.name + " flies in",
+    /**
+     * {name} floods
+     * Note: The river covers the grid.
+     */
+    floods: (args: { name: string }): string => args.name + " floods",
+    /**
+     * {name} goes back
+     * Note: The river goes back to its banks.
+     */
+    ebbs: (args: { name: string }): string => args.name + " goes back",
+    /**
+     * {name} open
+     * Note: The flowers open.
+     */
+    opens: (args: { name: string }): string => args.name + " open",
+    /**
+     * {name} close
+     * Note: The flowers close.
+     */
+    closes: (args: { name: string }): string => args.name + " close",
+    /**
+     * {name} color in
+     * Note: Squares take their colors, one after another.
+     */
+    squares: (args: { name: string }): string => args.name + " color in",
+    /**
+     * {change} in {color}
+     * Note: A change, and the color it ends in: Current floods in red.
+     */
+    colored: (args: { change: string; color: string }): string => args.change + " in " + args.color,
+    /**
+     * Lights go down
+     * Note: The board goes dark.
+     */
+    dark: "Lights go down",
+    /**
+     * Lights come up
+     * Note: The board is light again.
+     */
+    light: "Lights come up",
+    /**
+     * Letters leave
+     * Note: The letters leave the grid.
+     */
+    lettersGo: "Letters leave",
+    /**
+     * Letters return
+     * Note: The letters are back.
+     */
+    lettersCome: "Letters return",
+    /**
+     * Letters light up
+     * Note: Letters shine one after another.
+     */
+    lit: "Letters light up",
+    /**
+     * Letters go out
+     * Note: No letter shines any more.
+     */
+    unlit: "Letters go out",
+    /**
+     * No change
+     * Note: Between two boards that are the same.
+     */
+    none: "No change",
+    /**
+     * {first}, {second}
+     * Note: Two changes, in the order they happen.
+     */
+    both: (args: { first: string; second: string }): string => args.first + ", " + args.second,
+    /**
+     * {count, plural, one {# change} other {# changes}}
+     * Note: In place of that, where there is no room for words.
+     */
+    count: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " change";
+        default:
+          return integer.format(args.count) + " changes";
+      }
+    },
+    /**
+     * {count} more, {time}
+     * Note: Under one change, when there are others. time is as in studioLook.time.seconds.
+     */
+    more: (args: { count: number; time: string }): string => integer.format(args.count) + " more, " + args.time,
+  },
+  time: {
+    /**
+     * Time
+     * Note: Label of a slider: how long the change takes.
+     */
+    label: "Time",
+    /**
+     * {seconds} s
+     * Note: A time in seconds: 4.6 s.
+     */
+    seconds: (args: { seconds: string }): string => args.seconds + " s",
+    /**
+     * Begins {time}
+     * Note: When a change begins.
+     */
+    begins: (args: { time: string }): string => "Begins " + args.time,
+    /**
+     * Ends {time}
+     * Note: When a change ends.
+     */
+    ends: (args: { time: string }): string => "Ends " + args.time,
+    /**
+     * {change}, when
+     * Note: Spoken label of the bar that says when a change happens.
+     */
+    span: (args: { change: string }): string => args.change + ", when",
+    /**
+     * {change}, begins
+     * Note: Spoken label of that bar's left end.
+     */
+    from: (args: { change: string }): string => args.change + ", begins",
+    /**
+     * {change}, ends
+     * Note: Spoken label of that bar's right end.
+     */
+    to: (args: { change: string }): string => args.change + ", ends",
+    /**
+     * {from} to {to}
+     * Note: The value of that bar: two times.
+     */
+    between: (args: { from: string; to: string }): string => args.from + " to " + args.to,
+    /**
+     * Usual times
+     * Note: Button that gives up the times set by hand.
+     */
+    usual: "Usual times",
+    /**
+     * Drag to change the time
+     * Note: Tip on the edge of what is between two boards.
+     */
+    longer: "Drag to change the time",
+  },
+  way: {
+    /**
+     * How {change}
+     * Note: Spoken label of the ways something can come or go. change is such as: Squares color in.
+     */
+    label: (args: { change: string }): string => "How " + args.change,
+    /**
+     * Scattered
+     * Note: A way something comes or goes.
+     */
+    scatter: "Scattered",
+    /**
+     * From the middle
+     * Note: A way something comes or goes.
+     */
+    centre: "From the middle",
+    /**
+     * From the top
+     * Note: A way something comes or goes.
+     */
+    top: "From the top",
+    /**
+     * From the foot
+     * Note: A way something comes or goes.
+     */
+    foot: "From the foot",
+    /**
+     * From the left
+     * Note: A way something comes or goes.
+     */
+    left: "From the left",
+    /**
+     * From the right
+     * Note: A way something comes or goes.
+     */
+    right: "From the right",
+    /**
+     * Fade
+     * Note: A way something comes or goes.
+     */
+    once: "Fade",
+  },
+  differs: {
+    /**
+     * Different from {board}
+     * Note: Heading of the list of differences.
+     */
+    from: (args: { board: string }): string => "Different from " + args.board,
+    /**
+     * Change {board} too
+     * Note: Button: the board before gets these differences as well, and the two are the same.
+     */
+    also: (args: { board: string }): string => "Change " + args.board + " too",
+    /**
+     * New
+     * Note: Something the board before does not have.
+     */
+    new: "New",
+    /**
+     * All there
+     * Note: All of something that was there in part.
+     */
+    allThere: "All there",
+    /**
+     * More there
+     * Note: More of something.
+     */
+    moreThere: "More there",
+    /**
+     * Partly there
+     * Note: Less of something.
+     */
+    partlyThere: "Partly there",
+    /**
+     * Partly flooded
+     * Note: The river is between its banks and a flood.
+     */
+    partlyFlooded: "Partly flooded",
+    /**
+     * Partly open
+     * Note: The flowers are between bud and open.
+     */
+    partlyOpen: "Partly open",
+    /**
+     * Another color
+     * Note: Colors with no name of their own.
+     */
+    otherColor: "Another color",
+    /**
+     * Moved
+     * Note: In another place.
+     */
+    moved: "Moved",
+    /**
+     * Larger
+     * Note: Larger than before.
+     */
+    larger: "Larger",
+    /**
+     * Smaller
+     * Note: Smaller than before.
+     */
+    smaller: "Smaller",
+    /**
+     * Fainter
+     * Note: Less solid.
+     */
+    fainter: "Fainter",
+    /**
+     * Stronger
+     * Note: More solid.
+     */
+    stronger: "Stronger",
+    /**
+     * Lit
+     * Note: Letters shine that did not.
+     */
+    lit: "Lit",
+    /**
+     * Another line
+     * Note: Other letters shine.
+     */
+    otherLine: "Another line",
+    /**
+     * Put out
+     * Note: Letters that shone do not.
+     */
+    putOut: "Put out",
+    /**
+     * Shown
+     * Note: The letters are back.
+     */
+    shown: "Shown",
+    /**
+     * {count, plural, one {# square} other {# squares}}
+     * Note: How many squares have another color.
+     */
+    squares: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " square";
+        default:
+          return integer.format(args.count) + " squares";
+      }
+    },
+  },
+  same: {
+    /**
+     * Same amount as {board}
+     * Note: Button beside a difference: this board follows the one before again.
+     */
+    amount: (args: { board: string }): string => "Same amount as " + args.board,
+    /**
+     * Same color as {board}
+     * Note: Button beside a difference: this board follows the one before again.
+     */
+    color: (args: { board: string }): string => "Same color as " + args.board,
+    /**
+     * Same water as {board}
+     * Note: Button beside a difference: this board follows the one before again.
+     */
+    water: (args: { board: string }): string => "Same water as " + args.board,
+    /**
+     * Same bloom as {board}
+     * Note: Button beside a difference: this board follows the one before again.
+     */
+    bloom: (args: { board: string }): string => "Same bloom as " + args.board,
+    /**
+     * Same squares as {board}
+     * Note: Button beside a difference: this board follows the one before again.
+     */
+    squares: (args: { board: string }): string => "Same squares as " + args.board,
+    /**
+     * Same place as {board}
+     * Note: Button beside a difference: this board follows the one before again.
+     */
+    place: (args: { board: string }): string => "Same place as " + args.board,
+    /**
+     * Same strength as {board}
+     * Note: Button beside a difference: this board follows the one before again.
+     */
+    strength: (args: { board: string }): string => "Same strength as " + args.board,
+    /**
+     * Same line as {board}
+     * Note: Button beside a difference: this board follows the one before again.
+     */
+    line: (args: { board: string }): string => "Same line as " + args.board,
+    /**
+     * Same letters as {board}
+     * Note: Button beside a difference: this board follows the one before again.
+     */
+    letters: (args: { board: string }): string => "Same letters as " + args.board,
+  },
+  play: {
+    /**
+     * Play ending
+     * Note: Button. The grid shows what people see once the puzzle is solved.
+     */
+    ending: "Play ending",
+    /**
+     * Play {step}
+     * Note: Button. The grid shows how one board becomes the next. step is as in studioLook.board.step.
+     */
+    one: (args: { step: string }): string => "Play " + args.step,
+    /**
+     * Stop
+     * Note: Button, while the ending plays.
+     */
+    stop: "Stop",
+  },
+  preview: {
+    /**
+     * Preview
+     * Note: Button that opens the puzzle as a room shows it.
+     */
+    show: "Preview",
+    /**
+     * Preview of {title}
+     * Note: Heading of the preview.
+     */
+    title: (args: { title: string }): string => "Preview of " + args.title,
+    /**
+     * Close preview
+     * Note: Button.
+     */
+    close: "Close preview",
+    /**
+     * Night
+     * Note: A switch in the preview: the board by night.
+     */
+    night: "Night",
+    /**
+     * Plain grid
+     * Note: A switch in the preview: for somebody who has Plain grid on.
+     */
+    plain: "Plain grid",
+    /**
+     * Less motion
+     * Note: A switch in the preview: for somebody who asked for less motion.
+     */
+    still: "Less motion",
+    /**
+     * Play ending
+     * Note: Button under the board in the preview.
+     */
+    solve: "Play ending",
+    /**
+     * Skip
+     * Note: Button under the board in the preview, while the ending plays. A room has the same button.
+     */
+    skip: "Skip",
+    /**
+     * Nothing happens once this puzzle is solved.
+     * Note: Under the board in the preview of a puzzle with no ending.
+     */
+    nothing: "Nothing happens once this puzzle is solved.",
+  },
+} as const;
+
 export const studioMotion = {
   bar: {
     /**
@@ -5842,8 +6738,38 @@ export const studioWords = {
        * Note: An error.
        */
       oversizeGrid: (args: { cols: number; rows: number }): string => "The grid is " + integer.format(args.cols) + " by " + integer.format(args.rows) + ", which is too large.",
+      /**
+       * {line} can't light up at the end.
+       * Note: An error. line is what the letters of the grid are to spell once the puzzle is solved.
+       */
+      lookLine: (args: { line: string }): string => args.line + " can’t light up at the end.",
+      /**
+       * The ending takes {seconds} seconds.
+       * Note: An error. The ending is what the puzzle's board does once the puzzle is solved.
+       */
+      lookTooLong: (args: { seconds: string }): string => "The ending takes " + args.seconds + " seconds.",
+      /**
+       * More is drawn on the board than a room can show.
+       * Note: An error.
+       */
+      lookTooMuch: "More is drawn on the board than a room can show.",
     },
     fix: {
+      /**
+       * The grid doesn't have enough {letters}. Change the line in Look.
+       * Note: Under the line for studioWords.problems.error.lookLine: what to do. letters is a list: H, Q. Look is a step of making a puzzle.
+       */
+      lookLine: (args: { letters: string }): string => "The grid doesn’t have enough " + args.letters + ". Change the line in Look.",
+      /**
+       * {max} seconds is the longest a room waits. Make a board's time shorter in Look.
+       * Note: Under the line for studioWords.problems.error.lookTooLong: what to do.
+       */
+      lookTooLong: (args: { max: number }): string => integer.format(args.max) + " seconds is the longest a room waits. Make a board’s time shorter in Look.",
+      /**
+       * Take something off a board in Look.
+       * Note: Under the line for studioWords.problems.error.lookTooMuch: what to do.
+       */
+      lookTooMuch: "Take something off a board in Look.",
       /**
        * This puzzle prints word lengths, so the spaces must be right.
        * Note: Under the line for studioWords.problems.error.answerFormGuessed: what to do.
@@ -6265,6 +7191,6 @@ export const studioWords = {
 } as const;
 
 /** Every studio string, in English. */
-export const Copy = { common, solve, studio, studioClues, studioControls, studioFill, studioGrid, studioMotion, studioPublish, studioVersions, studioWords } as const;
+export const Copy = { common, solve, studio, studioClues, studioControls, studioFill, studioGrid, studioLook, studioMotion, studioPublish, studioVersions, studioWords } as const;
 
 export type CopyTable = typeof Copy;

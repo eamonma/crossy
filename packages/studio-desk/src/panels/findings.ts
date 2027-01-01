@@ -43,8 +43,18 @@ const KIND: Readonly<Record<Problem["code"], "wrong" | "unfinished">> = {
   NOT_PLAYABLE_BARS: "wrong",
   NOT_PLAYABLE_GIVEN: "wrong",
   OVERSIZE_GRID: "wrong",
+  LOOK_LINE_NOT_IN_GRID: "wrong",
+  LOOK_TOO_LONG: "wrong",
+  LOOK_TOO_MUCH: "wrong",
 };
+/** About how the puzzle is dressed, and not about a square or a clue. */
+export const isOfLook = ({ code }: Problem | Warning): boolean =>
+  code.startsWith("LOOK_");
 export const isWrong = ({ code }: Problem): boolean => KIND[code] === "wrong";
+
+/** An error by its code, and by its board where it is about one. */
+export const nameOfProblem = ({ code, data }: Problem): string =>
+  data?.board === undefined ? code : `${code} ${String(data.board)}`;
 
 /** A warning by what it says. A count that moves is another warning: it is about other squares. */
 export const nameOfWarning = (warning: Warning): string =>
@@ -84,11 +94,21 @@ export function errorLine({ code, squares, entries, data }: Problem): string {
         cols: number(data?.cols),
         rows: number(data?.rows),
       });
+    case "LOOK_LINE_NOT_IN_GRID":
+      return text.error.lookLine({ line: String(data?.line) });
+    case "LOOK_TOO_LONG":
+      return text.error.lookTooLong({ seconds: String(data?.seconds) });
+    case "LOOK_TOO_MUCH":
+      return text.error.lookTooMuch;
   }
 }
 
 /** What the line alone does not say: why it is in the way, or a way round what rooms can't do. */
-export function adviceFor({ code, data }: Problem): string | undefined {
+export function adviceFor({
+  code,
+  data,
+  letters = [],
+}: Problem): string | undefined {
   switch (code) {
     case "ANSWER_FORM_GUESSED":
       return text.fix.answerFormGuessed;
@@ -98,6 +118,12 @@ export function adviceFor({ code, data }: Problem): string | undefined {
       return text.fix.notPlayableGiven;
     case "OVERSIZE_GRID":
       return text.fix.oversizeGrid({ max: number(data?.max) });
+    case "LOOK_LINE_NOT_IN_GRID":
+      return text.fix.lookLine({ letters: joinList([...new Set(letters)]) });
+    case "LOOK_TOO_LONG":
+      return text.fix.lookTooLong({ max: number(data?.max) });
+    case "LOOK_TOO_MUCH":
+      return text.fix.lookTooMuch;
     default:
       return undefined;
   }
