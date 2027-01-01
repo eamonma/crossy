@@ -84,7 +84,8 @@ function isCellMap(x: unknown): boolean {
     return (
       (cell.v === null || isString(cell.v)) &&
       (cell.by === null || isString(cell.by)) &&
-      (cell.p === undefined || typeof cell.p === "boolean")
+      (cell.p === undefined || typeof cell.p === "boolean") &&
+      (cell.h === undefined || isString(cell.h))
     );
   });
 }
@@ -95,7 +96,8 @@ function isOverlayEntry(x: unknown): boolean {
     isString(x.commandId) &&
     isInt(x.cell) &&
     (x.value === null || isString(x.value)) &&
-    (x.pencil === undefined || typeof x.pencil === "boolean")
+    (x.pencil === undefined || typeof x.pencil === "boolean") &&
+    (x.hand === undefined || x.hand === null || isString(x.hand))
   );
 }
 
@@ -112,6 +114,7 @@ const KNOWN_THEN_KEYS: ReadonlySet<string> = new Set([
   "send",
   "firstFillAt",
   "pencil",
+  "hands",
   "flash",
 ]);
 
@@ -204,6 +207,12 @@ function shapeProblems(c: JsonObject): string[] {
       problems.push("then.pencil: int[] when present");
     }
     if (
+      t.hands !== undefined &&
+      (!isObject(t.hands) || !Object.values(t.hands).every(isString))
+    ) {
+      problems.push("then.hands: sparse map of cell index to text");
+    }
+    if (
       t.flash !== undefined &&
       (!Array.isArray(t.flash) ||
         !(t.flash as unknown[]).every(
@@ -257,16 +266,19 @@ function discover(): VectorFile[] {
 function buildCells(given: JsonObject): Map<number, Cell> {
   const cells = new Map<number, Cell>();
   const sparse = given.cells as
-    | Record<string, { v: string | null; by: string | null; p?: boolean }>
+    | Record<
+        string,
+        { v: string | null; by: string | null; p?: boolean; h?: string }
+      >
     | undefined;
   if (sparse !== undefined) {
     for (const [index, cell] of Object.entries(sparse)) {
-      cells.set(
-        Number(index),
-        cell.p === true
-          ? { v: cell.v, by: cell.by, p: true }
-          : { v: cell.v, by: cell.by },
-      );
+      cells.set(Number(index), {
+        v: cell.v,
+        by: cell.by,
+        ...(cell.p === true ? { p: true as const } : {}),
+        ...(cell.h === undefined ? {} : { h: cell.h }),
+      });
     }
   }
   return cells;
@@ -280,6 +292,7 @@ function buildOverlay(given: JsonObject): PendingCommand[] {
       value: entry.value as string | null,
       // Absent reads as ink (vectors/README.md "Pencil encoding").
       pencil: entry.pencil === true,
+      ...(isString(entry.hand) ? { hand: entry.hand } : {}),
     };
     return entry.agedOut === undefined
       ? base
@@ -340,6 +353,7 @@ function expandServerFrame(
         by: step.by,
         commandId: step.commandId,
         ...(step.pencil !== undefined ? { pencil: step.pencil } : {}),
+        ...(step.hand !== undefined ? { hand: step.hand } : {}),
         // The vector encoding omits `at` (unasserted); the wire requires it.
         at: "2026-07-07T00:00:00Z",
         // firstFillAt rides only the first fill (PROTOCOL.md §6); pass it through when present.
@@ -400,12 +414,13 @@ function expectMatch(actual: unknown, expected: unknown, path: string): void {
 /**
  * Absent reads as `false` on both sides (vectors/README.md "Pencil encoding"): the wire
  * omits the flag on ink, so the actual overlay and sent frames are read with an absent
- * `pencil` as `false` before comparison. Clears carry no flag and stay as they are.
+ * `pencil` as `false` before comparison, and an absent `hand` as `null` ("Hand encoding").
+ * Clears carry neither and stay as they are.
  */
-function readPencil<T extends object>(x: T): T {
+function readStyle<T extends object>(x: T): T {
   const o = x as JsonObject;
   if (o.type === "clearCell" || o.value === null) return x;
-  return { ...x, pencil: o.pencil === true };
+  return { ...x, pencil: o.pencil === true, hand: o.hand ?? null };
 }
 
 function runCase(c: JsonObject): void {
@@ -442,6 +457,7 @@ function runCase(c: JsonObject): void {
           step.value as string,
           step.commandId as string,
           step.pencil === true,
+          step.hand as string | undefined,
         );
       } else if (step.type === "clearCell") {
         store.clearCell(step.cell as number, step.commandId as string);
@@ -466,11 +482,11 @@ function runCase(c: JsonObject): void {
   const then = c.then as JsonObject;
   expect(store.seq, "then.seq").toBe(then.seq);
   expect(store.sync, "then.sync").toBe(then.sync);
-  expectMatch(store.overlay.map(readPencil), then.overlay, "then.overlay");
+  expectMatch(store.overlay.map(readStyle), then.overlay, "then.overlay");
   for (const [key, value] of Object.entries(then.render as JsonObject)) {
     expect(store.renderValue(Number(key)), `then.render.${key}`).toBe(value);
   }
-  expectMatch(sent.map(readPencil), then.send, "then.send");
+  expectMatch(sent.map(readStyle), then.send, "then.send");
   // The composite pencil set (vectors/README.md "Pencil encoding"), exact when listed.
   if ("pencil" in then) {
     const pencil: number[] = [];
@@ -478,6 +494,15 @@ function runCase(c: JsonObject): void {
       if (store.renderPencil(cell)) pencil.push(cell);
     }
     expect(pencil, "then.pencil").toEqual(then.pencil);
+  }
+  // The composite's hands ("Hand encoding"), exact when listed.
+  if ("hands" in then) {
+    const hands: Record<string, string> = {};
+    for (let cell = 0; cell < cols * rows; cell += 1) {
+      const hand = store.renderHand(cell);
+      if (hand !== undefined) hands[String(cell)] = hand;
+    }
+    expect(hands, "then.hands").toEqual(then.hands);
   }
   // The conflict-flash triggers the stimuli fired, in order, exact when listed (§8).
   if ("flash" in then) {
@@ -576,9 +601,9 @@ describe('client-store runner strictness (vectors/README.md "Pencil encoding")',
 });
 
 describe("client-store vectors execute against the real store (INV-10; sync states live/resyncing/reconnecting)", () => {
-  it("executes all 28 cases (14 Wave 1.1e + 6 first-fill-at + 8 pencil), skipped clusters aside; a vector addition updates this count deliberately", () => {
+  it("executes all 33 cases (14 Wave 1.1e + 6 first-fill-at + 8 pencil + 5 hand), skipped clusters aside; a vector addition updates this count deliberately", () => {
     const total = executed.reduce((n, f) => n + f.cases.length, 0);
-    expect(total).toBe(28);
+    expect(total).toBe(33);
   });
 
   for (const file of files) {

@@ -1,9 +1,9 @@
 // A picture on a puzzle's board (PROTOCOL.md section 12, "A picture on the board"). The puzzle says where each
 // one goes and the hash of it; the bytes come by a route of their own. The twin of packages/protocol/src/art.ts.
-// An ending's pictures are an answer and are never sent, so nothing here can hold one (INV-6).
+// An ending's pictures are an answer, and no puzzle that is being solved says it has one (INV-6).
 
 /// Where a picture lies, in squares from the grid's top left corner. It may pass the grid's edge.
-public struct ArtFrame: Sendable, Equatable, Codable {
+public struct ArtFrame: Sendable, Hashable, Codable {
     public let x: Double
     public let y: Double
     public let w: Double
@@ -20,46 +20,35 @@ public struct ArtFrame: Sendable, Equatable, Codable {
     private static let far = 25.0
     private static let long = 75.0
 
-    var isSound: Bool {
+    public var isSound: Bool {
         abs(x) <= Self.far && abs(y) <= Self.far && w > 0 && w <= Self.long && h > 0 && h <= Self.long
     }
 }
 
-/// One layer of what is drawn on a board. A layer is named by what draws it, and a picture is the only thing
-/// that does.
-public struct ArtLayer: Sendable, Equatable, Codable {
+/// A layer of what is drawn on a board that is a picture. A layer is named by what draws it, and a picture is one of
+/// two things that do (BoardsWire.swift has the other). Which of a payload's layers this app can draw is for
+/// CrossyBoards to read.
+public struct ArtLayer: Sendable, Hashable, Codable {
     /// The SHA-256 of the picture's bytes, 64 lowercase hex digits.
     public let picture: String
     /// The maker's words for whoever cannot see the picture, or nil when there are none.
     public let alt: String?
     public let frame: ArtFrame
+    /// The squares it keeps to, and how solid it is where that is not whole.
+    public let on: BoardSquaresKept?
+    public let strength: Double?
 
-    public init(picture: String, alt: String?, frame: ArtFrame) {
+    public init(
+        picture: String, alt: String?, frame: ArtFrame, on: BoardSquaresKept? = nil, strength: Double? = nil
+    ) {
         self.picture = picture
         self.alt = alt
         self.frame = frame
+        self.on = on
+        self.strength = strength
     }
 
     public static func isHash(_ text: String) -> Bool {
         text.utf8.count == 64 && text.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
-    }
-}
-
-/// The layers of a payload that this app can draw. One it cannot is passed over, so that a newer server's layer
-/// never costs the puzzle.
-struct DrawableArt: Decodable {
-    let layers: [ArtLayer]
-
-    private struct Tried: Decodable {
-        let layer: ArtLayer?
-        init(from decoder: any Decoder) {
-            layer = (try? ArtLayer(from: decoder)).flatMap {
-                ArtLayer.isHash($0.picture) && $0.frame.isSound ? $0 : nil
-            }
-        }
-    }
-
-    init(from decoder: any Decoder) {
-        layers = ((try? [Tried](from: decoder)) ?? []).compactMap(\.layer)
     }
 }

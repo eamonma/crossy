@@ -10,6 +10,7 @@ import { countOf, shownClue } from "./clue";
 import { derive, numberAt } from "./derive";
 import type { EntryView, PuzzleView } from "./derive";
 import { lettersOf } from "./letters";
+import { checkLook } from "./look/problems";
 
 export type ProblemCode =
   | "SQUARE_EMPTY"
@@ -28,7 +29,14 @@ export type ProblemCode =
   | "NOT_PLAYABLE_BARS"
   | "NOT_PLAYABLE_GIVEN"
   /** data: rows, cols, max. */
-  | "OVERSIZE_GRID";
+  | "OVERSIZE_GRID"
+  /** A line the puzzle is to end with cannot be read in its letters. One for each board. letters: the ones it lacks.
+   * data: board, by its id, and line. */
+  | "LOOK_LINE_NOT_IN_GRID"
+  /** The ending takes longer than anybody is made to wait. data: seconds, max. */
+  | "LOOK_TOO_LONG"
+  /** More is drawn than a room is sent. */
+  | "LOOK_TOO_MUCH";
 
 export type WarningCode =
   /** Black squares whose partner is not black. */
@@ -129,6 +137,7 @@ export function check(
       code: "OVERSIZE_GRID",
       data: { rows, cols, max: PLAYABLE_SIDE },
     });
+  problems.push(...checkLook(document));
   return problems;
 }
 

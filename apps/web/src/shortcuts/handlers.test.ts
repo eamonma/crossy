@@ -238,6 +238,36 @@ const HANDLERS: Record<string, Entry> = {
   "studio/editor/ToolSwitch.tsx": {
     widget: "Type letters or Add black squares, a radio group.",
   },
+  "studio/look/LookStep.tsx": {
+    widget:
+      "The Look step: on the grid arrows move, Enter or Space acts on the square, Space elsewhere plays the ending, Delete takes off what is picked, and Escape lets go.",
+  },
+  "studio/look/LookCards.tsx": {
+    widget:
+      "The looks, and the colors of one: each a radio group with its arrows.",
+  },
+  "studio/look/Strip.tsx": {
+    widget: "The time between two boards, a slider: left and right.",
+  },
+  "studio/look/Preview.tsx": {
+    widget: "The preview, a dialog: Escape closes it and Tab stays in it.",
+  },
+  "studio/look/board/Handles.tsx": {
+    widget:
+      "The outline of a drawing: arrows move it, plus and minus change its size.",
+  },
+  "studio/look/board/LookBoard.tsx": {
+    widget: "The Look step's grid, which hands its keys to LookStep.",
+  },
+  "studio/look/panels/StepPanel.tsx": {
+    widget: "When something happens in an ending, a slider: left and right.",
+  },
+  "studio/look/panels/ThingPanel.tsx": {
+    widget: "The paints, a radio group with its arrows.",
+  },
+  "studio/look/panels/controls.tsx": {
+    widget: "A row of choices, a radio group with its arrows.",
+  },
   "party/tv/Footlights.tsx": {
     widget:
       "The party screen's row of controls, a toolbar: any key raises it, Left and Right move the lit key, Enter presses it, Escape puts the row (or its question) away.",

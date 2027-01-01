@@ -2,34 +2,20 @@
 import { describe, expect, it } from "vitest";
 import { createDocument, validate } from "./index";
 import type { NewPuzzleOptions, Violation } from "./index";
-import { draw, expectMatch, readVectors, type Drawn } from "./testing";
+import {
+  draw,
+  edited,
+  expectMatch,
+  readVectors,
+  type Drawn,
+  type Edit,
+} from "./testing";
 
-interface Edit {
-  readonly at: readonly (string | number)[];
-  /** Absent: take the value out. */
-  readonly value?: unknown;
-}
 interface DocumentCase {
   readonly name: string;
   readonly given: Drawn;
   readonly edit?: readonly Edit[];
   readonly then: readonly Violation[];
-}
-
-function edited(document: unknown, edits: readonly Edit[]): unknown {
-  const copy = structuredClone(document);
-  for (const { at, value } of edits) {
-    const path = [...at];
-    const key = path.pop()!;
-    const owner = path.reduce<unknown>(
-      (part, step) => (part as Record<string | number, unknown>)[step],
-      copy,
-    ) as Record<string | number, unknown>;
-    if (value !== undefined) owner[key] = value;
-    else if (Array.isArray(owner)) owner.splice(Number(key), 1);
-    else delete owner[key];
-  }
-  return copy;
 }
 
 describe("vectors/studio/document.json", () => {

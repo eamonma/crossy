@@ -86,7 +86,7 @@ func buildBoardState(_ given: [String: Any]) -> BoardState {
             let by = cellObj["by"] as? String
             // Absent `p` reads as ink (vectors/README.md, "Pencil encoding").
             let pencil = (cellObj["p"] as? Bool) ?? false
-            cells[key] = CrossyEngine.Cell(value: value, by: by, pencil: pencil)
+            cells[key] = CrossyEngine.Cell(value: value, by: by, pencil: pencil, hand: cellObj["h"] as? String)
             if value != nil { filledCount += 1 }
         }
     }
@@ -154,7 +154,7 @@ func asCommand(_ w: [String: Any]) -> CrossyEngine.Command {
     if w["type"] as? String == "placeLetter" {
         return .placeLetter(
             commandId: commandId, cell: cell, value: w["value"] as? String ?? "",
-            pencil: (w["pencil"] as? Bool) ?? false, by: by, at: at)
+            pencil: (w["pencil"] as? Bool) ?? false, hand: w["hand"] as? String, by: by, at: at)
     }
     return .clearCell(commandId: commandId, cell: cell, by: by, at: at)
 }
@@ -175,6 +175,8 @@ func serializeState(_ state: BoardState) -> [String: Any] {
         // encoding"), so an ink assertion compares a real value and a dropped flag fails.
         cells[String(index)] = [
             "v": jsonScalar(cell.value), "by": jsonScalar(cell.by), "p": cell.pencil,
+            // Absent read as null ("Hand encoding").
+            "h": jsonScalar(cell.hand),
         ]
     }
     return [
@@ -227,7 +229,7 @@ func asVoteCommand(_ w: [String: Any]) -> CrossyEngine.VoteCommand {
         return .placeLetter(
             commandId: commandId, cell: intValue(w["cell"]) ?? -1,
             value: w["value"] as? String ?? "", pencil: (w["pencil"] as? Bool) ?? false,
-            by: w["by"] as? String ?? "", at: w["at"] as? String ?? "")
+            hand: w["hand"] as? String, by: w["by"] as? String ?? "", at: w["at"] as? String ?? "")
     default:
         return .clearCell(
             commandId: commandId, cell: intValue(w["cell"]) ?? -1, by: w["by"] as? String ?? "",
@@ -296,6 +298,7 @@ func serializeCellSet(_ event: CellSet) -> [String: Any] {
         "at": event.at,
         // Always present, absent-on-the-wire read as false (vectors/README.md).
         "pencil": event.pencil,
+        "hand": jsonScalar(event.hand),
     ]
 }
 

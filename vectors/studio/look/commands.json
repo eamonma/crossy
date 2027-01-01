@@ -1,0 +1,351 @@
+[
+  {
+    "name": "a look is put on, one key for each thing it says",
+    "given": { "grid": ["CAT", "O#E", "TEN"] },
+    "when": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      },
+      "changes": [
+        "look/board/solved/own/river/state",
+        "look/board/solving/own/river/shown",
+        "look/boards",
+        "look/thing/river/drawn",
+        "look/thing/river/look",
+        "look/things",
+        "look/wears"
+      ]
+    }
+  },
+  {
+    "name": "the same look again is no change",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "when": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "then": { "unchanged": true }
+  },
+  {
+    "name": "a look with nothing in it is a plain puzzle",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "when": [
+      {
+        "type": "setLook",
+        "look": {
+          "things": [],
+          "boards": [
+            { "id": "solving", "own": {} },
+            { "id": "solved", "comes": {} }
+          ]
+        }
+      }
+    ],
+    "then": { "look": null }
+  },
+  {
+    "name": "a plain puzzle made plain is no change",
+    "given": { "grid": ["CAT", "O#E", "TEN"] },
+    "when": [{ "type": "setLook", "look": null }],
+    "then": { "unchanged": true }
+  },
+  {
+    "name": "the look comes off",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "when": [{ "type": "setLook", "look": null }],
+    "then": { "look": null }
+  },
+  {
+    "name": "a look that is not sound is not taken",
+    "given": { "grid": ["CAT", "O#E", "TEN"] },
+    "when": [
+      {
+        "type": "setLook",
+        "look": {
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [{ "id": "solving", "own": { "river/shown": 1 } }]
+        }
+      }
+    ],
+    "then": { "unchanged": true }
+  },
+  {
+    "name": "one property on one board is one change",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "when": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            {
+              "id": "solved",
+              "own": { "river/state": 1, "river/colors": "red" }
+            }
+          ]
+        }
+      }
+    ],
+    "then": { "changes": ["look/board/solved/own/river/colors"] }
+  },
+  {
+    "name": "a square made black takes its color with it, on every board",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/0": "#ffc9a3",
+              "sq1/open/0/1": "#ffc9a3"
+            }
+          },
+          { "id": "solved", "own": { "sq1/open/0/0": "#00ff00" } }
+        ]
+      }
+    },
+    "when": [{ "type": "addBlock", "squares": [0] }],
+    "then": {
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/1": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      },
+      "changes": [
+        "look/board/solved/own/sq1/open/0/0",
+        "look/board/solving/own/sq1/open/0/0",
+        "sq/0/0/kind",
+        "sq/0/0/letter"
+      ]
+    }
+  },
+  {
+    "name": "a black square taken out takes its color with it",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/black/1/1": "#123456" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "when": [{ "type": "removeBlock", "squares": [4] }],
+    "then": {
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          { "id": "solving", "own": { "sq1/shown": 1 } },
+          { "id": "solved" }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a square put outside the grid takes its color with it",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/0": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "when": [{ "type": "setVoid", "squares": [0], "on": true }],
+    "then": {
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          { "id": "solving", "own": { "sq1/shown": 1 } },
+          { "id": "solved" }
+        ]
+      }
+    }
+  },
+  {
+    "name": "squares that go with a smaller grid take their colors, and the others keep theirs",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/0": "#ffc9a3",
+              "sq1/open/2/2": "#ffc9a3"
+            }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "when": [{ "type": "resize", "rows": 2, "cols": 4 }],
+    "then": {
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/0": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a square that goes is one letter less to light, and with the last of them the light goes",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/1": "#ffc9a3" }
+          },
+          {
+            "id": "solved",
+            "own": { "board/lit": { "squares": ["0/0", "0/2"] } }
+          }
+        ]
+      }
+    },
+    "when": [{ "type": "addBlock", "squares": [0] }],
+    "then": {
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/1": "#ffc9a3" }
+          },
+          { "id": "solved", "own": { "board/lit": { "squares": ["0/2"] } } }
+        ]
+      }
+    }
+  },
+  {
+    "name": "typing, clearing and locking change no color",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/0": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "when": [
+      { "type": "fill", "squares": [0], "values": ["B"] },
+      { "type": "clear", "squares": [0] },
+      { "type": "fill", "squares": [0], "values": ["R"] },
+      { "type": "lock", "squares": [0] }
+    ],
+    "then": {
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/0": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      },
+      "changes": ["sq/0/0/letter"]
+    }
+  }
+]

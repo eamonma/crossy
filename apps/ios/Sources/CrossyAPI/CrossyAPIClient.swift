@@ -163,6 +163,21 @@ public struct CrossyAPIClient: Sendable {
         ).data
     }
 
+    /// `GET /games/{id}/ending`: what a completed game's puzzle ends with, unread, or nil for none (section 12,
+    /// "Reading an ending"). It is an answer, so it is asked for once the game is completed and never before (INV-6),
+    /// and the system's cache does not keep it. Any other refusal is thrown: the room did not say.
+    public func gameEnding(_ gameId: String) async throws -> Data? {
+        do {
+            return try await perform(
+                Endpoint(method: "GET", path: ["games", gameId, "ending"], isKeptByCaller: true)
+            ).data
+        } catch CrossyAPIError.api(let status, _) where (400..<500).contains(status) {
+            return nil
+        } catch CrossyAPIError.invalidResponse(let status?) where (400..<500).contains(status) {
+            return nil
+        }
+    }
+
     /// `POST /games/{id}/role`: self role change. The only server-supported transition
     /// is spectator to solver; any other target is refused `VALIDATION`, and a guest is
     /// refused `FULL_ACCOUNT_REQUIRED`.

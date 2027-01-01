@@ -153,6 +153,7 @@ private fun expandBoard(board: JsonObject, cols: Int, rows: Int): JsonObject = b
                 put("by", cell?.get("by") ?: JsonNull)
                 // Pencil (D33): `p` rides only a pencilled cell; absent is ink (vectors/README.md).
                 cell?.get("p")?.let { put("p", it) }
+                cell?.get("h")?.let { put("h", it) }
             }
         }
     }
@@ -187,6 +188,7 @@ private fun expandServerFrame(step: JsonObject, cols: Int, rows: Int): JsonObjec
             step["firstFillAt"]?.let { put("firstFillAt", it) }
             // A pencil write carries `pencil: true` (PROTOCOL.md §6; D33); absent is ink.
             step["pencil"]?.let { put("pencil", it) }
+            step["hand"]?.let { put("hand", it) }
         }
         "error" -> buildJsonObject {
             put("type", "error")
@@ -228,6 +230,7 @@ private fun expectedFrame(frame: JsonObject): ClientMessage =
                 frame["cell"]!!.jsonPrimitive.int,
                 frame["value"]!!.jsonPrimitive.content,
                 pencil = frame.flag("pencil"),
+                hand = frame.text("hand"),
             ),
         )
         "clearCell" -> ClientMessage.ClearCell(
@@ -240,9 +243,12 @@ private fun expectedFrame(frame: JsonObject): ClientMessage =
  * encoding"), so ink has one shape on both sides of every comparison. */
 private fun JsonObject.flag(key: String): Boolean = this[key]?.jsonPrimitive?.boolean ?: false
 
+/** A hand in the vector encoding: absent reads as null (vectors/README.md, "Hand encoding"). */
+private fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
+
 /** Every `then` key this runner asserts. A key outside it fails the case, so a vector that grows
  * an assertion this suite has not learned can never pass vacuously (vectors/README.md). */
-private val KNOWN_THEN_KEYS = setOf("seq", "sync", "overlay", "render", "send", "firstFillAt", "pencil", "flash")
+private val KNOWN_THEN_KEYS = setOf("seq", "sync", "overlay", "render", "send", "firstFillAt", "pencil", "hands", "flash")
 
 // --- The case runner (binds vector operations to store calls) ---
 
@@ -267,7 +273,7 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
             val cell = value.jsonObject
             put(
                 key.toInt(),
-                Cell(cell["v"]?.jsonPrimitive?.contentOrNull, cell["by"]?.jsonPrimitive?.contentOrNull, p = cell.flag("p")),
+                Cell(cell["v"]?.jsonPrimitive?.contentOrNull, cell["by"]?.jsonPrimitive?.contentOrNull, p = cell.flag("p"), h = cell.text("h")),
             )
         }
     }
@@ -277,6 +283,7 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
             cell = entry["cell"]!!.jsonPrimitive.int,
             value = entry["value"]?.jsonPrimitive?.contentOrNull,
             pencil = entry.flag("pencil"),
+            hand = entry.text("hand"),
             agedOut = entry["agedOut"]?.jsonPrimitive?.booleanOrNull ?: false,
         )
     }
@@ -296,6 +303,7 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
                     step["value"]!!.jsonPrimitive.content,
                     step["commandId"]!!.jsonPrimitive.content,
                     pencil = step.flag("pencil"),
+                    hand = step.text("hand"),
                 )
                 "clearCell" -> store.clearCell(
                     step["cell"]!!.jsonPrimitive.int,
@@ -326,6 +334,7 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
         assertEquals(expected["cell"]!!.jsonPrimitive.int, actual.cell, "$label - then.overlay[$index].cell")
         assertEquals(expected["value"]?.jsonPrimitive?.contentOrNull, actual.value, "$label - then.overlay[$index].value")
         assertEquals(expected.flag("pencil"), actual.pencil, "$label - then.overlay[$index].pencil")
+        assertEquals(expected.text("hand"), actual.hand, "$label - then.overlay[$index].hand")
     }
 
     // then.render: the composite the user sees (INV-10), per listed cell.
@@ -346,6 +355,14 @@ internal fun runClientStoreCase(case: ClientStoreCase) {
         val expected = listed.jsonArray.map { it.jsonPrimitive.int }
         val actual = (0 until cols * rows).filter { model.renderPencil(it) }
         assertEquals(expected, actual, "$label - then.pencil")
+    }
+
+    // then.hands: every cell whose composite render is handwritten, with its hand (D54). Asserted
+    // exactly when listed.
+    then["hands"]?.let { listed ->
+        val expected = listed.jsonObject.entries.associate { (cell, hand) -> cell.toInt() to hand.jsonPrimitive.content }
+        val actual = buildMap { for (cell in 0 until cols * rows) model.renderHand(cell)?.let { put(cell, it) } }
+        assertEquals(expected, actual, "$label - then.hands")
     }
 
     // then.flash: the ordered conflict-flash triggers (PROTOCOL.md §8); `[]` pins that none fired.

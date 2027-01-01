@@ -6043,6 +6043,20 @@ public enum Copy {
         /// Note: Name of a switch, on the website in the panel your own square opens and on iPhone in the sheet the time opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone.
         public static var plainGrid: String { CopyTable.string("solve.plainGrid", "Solve") }
 
+        public enum ending {
+            /// Skip ending
+            /// Note: Button near the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. On the website Escape does the same.
+            public static var skip: String { CopyTable.string("solve.ending.skip", "Solve") }
+
+            /// Replay ending
+            /// Note: Row in the room's menu and in the command menu, and on iPhone at the head of the finished room's clue list, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed.
+            public static var replay: String { CopyTable.string("solve.ending.replay", "Solve") }
+
+            /// The puzzle ends with a picture. Its maker did not describe it.
+            /// Note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
+            public static var picture: String { CopyTable.string("solve.ending.picture", "Solve") }
+        }
+
         public enum keys {
             /// Delete
             /// Note: Spoken label of the key that clears the square and steps back. It shows a backspace arrow.

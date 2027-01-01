@@ -50,16 +50,18 @@ fun reduce(state: BoardState, command: MutationCommand): ReduceResult {
 
     // A pencil write sets the cell's flag; an ink write or a clear drops it (PROTOCOL §6, D33).
     val pencil = command is PlaceLetter && command.pencil
+    // A hand belongs to one write: a write without one, or a clear, drops it (PROTOCOL §6, D54).
+    val hand = (command as? PlaceLetter)?.hand
 
     val cells = state.cells.toMutableMap()
-    cells[command.cell] = Cell(v = value, by = command.by, p = pencil)
+    cells[command.cell] = Cell(v = value, by = command.by, p = pencil, h = hand)
 
     val filledCount = state.filledCount + (if (nowFilled) 1 else 0) - (if (wasFilled) 1 else 0)
 
     // A standing check mark survives until the cell's VALUE changes (PROTOCOL §10, D27): a
     // different letter or a clear removes the mark, a same-value rewrite keeps it (stored values
     // are already normalized, so == is byte-wise; INV-1). A same-letter change of pencil state is
-    // not a value change, so it keeps the mark too (D33).
+    // not a value change, so it keeps the mark too (D33), and so does a change of hand (D54).
     val checkedWrong =
         if (previous?.v != value && command.cell in state.checkedWrong) {
             state.checkedWrong - command.cell
@@ -80,6 +82,7 @@ fun reduce(state: BoardState, command: MutationCommand): ReduceResult {
         commandId = command.commandId,
         at = command.at,
         pencil = pencil,
+        hand = hand,
     )
 
     return ReduceResult(

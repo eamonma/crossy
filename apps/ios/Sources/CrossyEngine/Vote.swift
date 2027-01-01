@@ -258,11 +258,12 @@ public func applyWithVote(
             state, commandId: commandId, by: by, voteSeq: voteSeq, approve: approve, solution)
     case .expireCheckVote:
         return expireVote(state)
-    case .placeLetter(let commandId, let cell, let value, let pencil, let by, let at):
+    case .placeLetter(let commandId, let cell, let value, let pencil, let hand, let by, let at):
         return applyMutationWithVote(
             state,
             .placeLetter(
-                commandId: commandId, cell: cell, value: value, pencil: pencil, by: by, at: at),
+                commandId: commandId, cell: cell, value: value, pencil: pencil, hand: hand,
+                by: by, at: at),
             solution)
     case .clearCell(let commandId, let cell, let by, let at):
         return applyMutationWithVote(

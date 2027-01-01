@@ -64,7 +64,7 @@ import { slide } from "./slide";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.panel;
-const TABS = phoneTabs(BOOK);
+export const TABS = phoneTabs(BOOK);
 /** A grid with less than this, in points, has all of it (motion.css, 600 inside its edges). */
 const ROOM_KEPT = 640;
 /** The row of hidden panels while a layout is being edited. */
@@ -96,6 +96,10 @@ export interface WorkspaceProps {
   board: Omit<StudioBoardProps, "studio" | "services" | "form">;
   /** Drawn over the room. On a phone it goes in the place of the tab in front. */
   over: (front: Rect | null) => ReactNode;
+  /** The Look step's tab on a phone, where there is one. */
+  look?: { readonly open: boolean; readonly onOpen: () => void } | undefined;
+  /** A step that has the whole room. Everything under it stays as it was, and nothing there is reached. */
+  cover?: ReactNode;
 }
 
 /** A line being dragged: what the desk shows until it is let go. */
@@ -595,6 +599,7 @@ export function Workspace(props: WorkspaceProps) {
         moving === null ? undefined : moving.pointer ? "drag" : "keys"
       }
       data-sizing={sizing?.line.kind}
+      data-covered={Boolean(props.cover) || undefined}
       onKeyDown={onKeyDown}
     >
       <PanelRoot
@@ -636,6 +641,7 @@ export function Workspace(props: WorkspaceProps) {
           tabs={TABS}
           current={phoneTab}
           at={held.tabs}
+          look={props.look}
           onSelect={props.onPhoneTab}
         />
       )}
@@ -692,6 +698,7 @@ export function Workspace(props: WorkspaceProps) {
       )}
 
       {room !== null && props.over(held?.front ?? null)}
+      {props.cover}
 
       <Notice
         says={props.says}

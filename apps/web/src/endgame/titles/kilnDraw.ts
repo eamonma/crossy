@@ -60,26 +60,31 @@ export interface Paint {
 
 /** The board's paint from the element it is drawn in. */
 export function paintFrom(el: HTMLElement): Paint {
-  const probe = document.createElement("span");
-  probe.style.display = "none";
   const pixel = document.createElement("canvas");
   pixel.width = 1;
   pixel.height = 1;
   const px = pixel.getContext("2d", { willReadFrequently: true });
   const cache = new Map<string, Rgb>();
-  // Resolved against the board's own element, so a token or var() reads as it paints there.
-  const computed = (c: string): string => {
-    if (!probe.isConnected) el.appendChild(probe);
-    probe.style.color = "";
-    probe.style.color = c;
-    const out = getComputedStyle(probe).color;
+  // Resolved against the board's own element, so a token or var() reads as it paints there. All at once: the
+  // browser styles the whole page again for each time that something is put in it, 20 ms on a fast computer.
+  const computed = (...colors: readonly string[]): readonly string[] => {
+    const probe = document.createElement("span");
+    probe.style.display = "none";
+    const spans = colors.map((color) => {
+      const span = document.createElement("span");
+      span.style.color = color;
+      return span;
+    });
+    probe.append(...spans);
+    el.append(probe);
+    const out = spans.map((span) => getComputedStyle(span).color);
     probe.remove();
     return out;
   };
   const rgb = (css: string): Rgb => {
     let out = cache.get(css);
     if (out !== undefined) return out;
-    const c = computed(css);
+    const c = computed(css)[0]!;
     out = parseRgb(c) ?? undefined;
     if (out === undefined && px !== null) {
       // A colour the parse does not read (oklch, color()): let the canvas resolve it.
@@ -93,26 +98,33 @@ export function paintFrom(el: HTMLElement): Paint {
     return out ?? [0.5, 0.5, 0.5];
   };
   const tok = getComputedStyle(el);
-  const v = (name: string, fallback: string) => {
-    const raw = tok.getPropertyValue(name).trim();
-    return raw === "" ? fallback : computed(raw);
+  const token = (name: string, fallback: string): string =>
+    tok.getPropertyValue(name).trim() || fallback;
+  const line = token("--stroke", "silver");
+  const sans = token("--font-sans", "sans-serif");
+  const [
+    cellFill,
+    stroke,
+    blockFill,
+    letterInk,
+    numInk,
+    ground,
+    frameInk,
+    tileInk,
+  ] = computed(
+    token("--cell-default", "white"),
+    line,
+    token("--cell-block", "black"),
+    token("--letter", "black"),
+    token("--clue-number", "dimgray"),
+    token("--tr-ground", "var(--eg-ground, var(--color-panel, white))"),
+    token("--board-frame", line),
+    token("--tr-tile-ink", "black"),
+  ) as [string, string, string, string, string, string, string, string];
+  return {
+    ...{ cellFill, stroke, blockFill, letterInk, numInk, ground },
+    ...{ frameInk, tileInk, sans, rgb },
   };
-  const paint: Paint = {
-    cellFill: v("--cell-default", "white"),
-    stroke: v("--stroke", "silver"),
-    blockFill: v("--cell-block", "black"),
-    letterInk: v("--letter", "black"),
-    numInk: v("--clue-number", "dimgray"),
-    ground: v(
-      "--tr-ground",
-      computed("var(--eg-ground, var(--color-panel, white))"),
-    ),
-    frameInk: v("--board-frame", v("--stroke", "silver")),
-    tileInk: v("--tr-tile-ink", "black"),
-    sans: tok.getPropertyValue("--font-sans").trim() || "sans-serif",
-    rgb,
-  };
-  return paint;
 }
 
 export interface Board {

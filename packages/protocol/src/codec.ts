@@ -106,6 +106,19 @@ function readPencil(x: unknown): boolean | "invalid" {
   return "invalid";
 }
 
+/**
+ * An optional hand, under its frame's `key` (PROTOCOL.md §4, §5, §6; D54). What is not text reads as
+ * absent rather than failing the frame, because a bad hand never costs the letter.
+ */
+function readHand<K extends "h" | "hand">(
+  x: unknown,
+  key: K,
+): { readonly [P in K]?: string } {
+  return typeof x === "string"
+    ? ({ [key]: x } as { readonly [P in K]?: string })
+    : {};
+}
+
 /** The result of decoding one frame. */
 export type Decoded<T> =
   | { readonly ok: true; readonly value: T }
@@ -277,6 +290,7 @@ function decodeCell(x: unknown, what: string): Cell {
   const cell = {
     v: asNullableString(o.v, `${what}.v`),
     by: asNullableString(o.by, `${what}.by`),
+    ...readHand(o.h, "h"),
   };
   const p = readPencil(o.p);
   if (p === "invalid") fail(`${what}.p: boolean required when present`);
@@ -526,6 +540,7 @@ function decodePlaceLetter(o: Record<string, unknown>): PlaceLetterMessage {
     commandId: asString(o.commandId, "commandId"),
     cell: asInt(o.cell, "cell"),
     value: asString(o.value, "value"),
+    ...readHand(o.hand, "hand"),
   };
   const pencil = readPencil(o.pencil);
   if (pencil === "invalid")
@@ -769,6 +784,7 @@ function decodeCellSet(o: Record<string, unknown>): CellSetMessage {
     by: asString(o.by, "by"),
     commandId: asString(o.commandId, "commandId"),
     at: asString(o.at, "at"),
+    ...readHand(o.hand, "hand"),
   };
   // firstFillAt rides only the first-fill cellSet (PROTOCOL.md §6); absent on every other.
   // Additive and optional (§3, §14): copy it when present, leave the field off otherwise.

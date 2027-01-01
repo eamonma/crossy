@@ -145,15 +145,18 @@ struct StoreGiven: Decodable {
 
 /// A sparse-map cell: both keys required, null allowed (the VectorShapes discipline).
 /// `p` is the pencil flag (vectors/README.md "Pencil encoding"): absent reads as false.
+/// `h` is the hand ("Hand encoding"): absent reads as nil.
 struct SparseCell: Decodable {
     let v: String?
     let by: String?
     let p: Bool
+    let h: String?
 
     private enum CodingKeys: String, CodingKey {
         case v
         case by
         case p
+        case h
     }
 
     init(from decoder: any Decoder) throws {
@@ -161,6 +164,7 @@ struct SparseCell: Decodable {
         v = try container.decode(String?.self, forKey: .v)
         by = try container.decode(String?.self, forKey: .by)
         p = try container.decodeIfPresent(Bool.self, forKey: .p) ?? false
+        h = try container.decodeIfPresent(String.self, forKey: .h)
     }
 }
 
@@ -172,6 +176,7 @@ struct VectorOverlayEntry: Decodable {
     let cell: Int
     let value: String?
     let pencil: Bool
+    let hand: String?
     let agedOut: Bool?
 
     private enum CodingKeys: String, CodingKey {
@@ -179,6 +184,7 @@ struct VectorOverlayEntry: Decodable {
         case cell
         case value
         case pencil
+        case hand
         case agedOut
     }
 
@@ -188,6 +194,7 @@ struct VectorOverlayEntry: Decodable {
         cell = try container.decode(Int.self, forKey: .cell)
         value = try container.decode(String?.self, forKey: .value)
         pencil = try container.decodeIfPresent(Bool.self, forKey: .pencil) ?? false
+        hand = try container.decodeIfPresent(String.self, forKey: .hand)
         agedOut = try container.decodeIfPresent(Bool.self, forKey: .agedOut)
     }
 }
@@ -200,21 +207,22 @@ enum Stimulus: Decodable {
     case server(ServerStimulus)
 
     enum LocalIntent {
-        case placeLetter(commandId: String, cell: Int, value: String, pencil: Bool)
+        case placeLetter(commandId: String, cell: Int, value: String, pencil: Bool, hand: String?)
         case clearCell(commandId: String, cell: Int)
     }
 
     enum ServerStimulus {
         case cellSet(
             seq: Int, cell: Int, value: String?, by: String, commandId: String,
-            firstFillAt: String?, pencil: Bool)
+            firstFillAt: String?, pencil: Bool, hand: String?)
         case error(code: String, fatal: Bool, commandId: String?)
         case sync(SnapshotBoard)
         case welcome(SnapshotBoard)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case source, type, seq, cell, value, by, commandId, firstFillAt, code, fatal, board, pencil
+        case source, type, seq, cell, value, by, commandId, firstFillAt, code, fatal, board
+        case pencil, hand
     }
 
     init(from decoder: any Decoder) throws {
@@ -228,7 +236,8 @@ enum Stimulus: Decodable {
                     commandId: try container.decode(String.self, forKey: .commandId),
                     cell: try container.decode(Int.self, forKey: .cell),
                     value: try container.decode(String.self, forKey: .value),
-                    pencil: try container.decodeIfPresent(Bool.self, forKey: .pencil) ?? false))
+                    pencil: try container.decodeIfPresent(Bool.self, forKey: .pencil) ?? false,
+                    hand: try container.decodeIfPresent(String.self, forKey: .hand)))
         case ("local", "clearCell"):
             self = .local(
                 .clearCell(
@@ -243,7 +252,8 @@ enum Stimulus: Decodable {
                     by: try container.decode(String.self, forKey: .by),
                     commandId: try container.decode(String.self, forKey: .commandId),
                     firstFillAt: try container.decodeIfPresent(String.self, forKey: .firstFillAt),
-                    pencil: try container.decodeIfPresent(Bool.self, forKey: .pencil) ?? false))
+                    pencil: try container.decodeIfPresent(Bool.self, forKey: .pencil) ?? false,
+                    hand: try container.decodeIfPresent(String.self, forKey: .hand)))
         case ("server", "error"):
             self = .server(
                 .error(
@@ -273,7 +283,7 @@ struct SnapshotBoard: Decodable {
 
 /// The store state after the stimuli. `firstFillAt` is double-optional so an absent
 /// key stays unasserted (the assertion rule) while an explicit null asserts nil.
-/// `pencil` and `flash` are asserted exactly when listed (vectors/README.md "Pencil
+/// `pencil`, `hands` and `flash` are asserted exactly when listed (vectors/README.md "Pencil
 /// encoding"). A `then` key this runner does not know fails the decode, so a new
 /// assertion can never pass vacuously against a suite that ignores it.
 struct StoreOutcome: Decodable {
@@ -284,10 +294,11 @@ struct StoreOutcome: Decodable {
     let send: [ExpectedFrame]
     let firstFillAt: String??
     let pencil: [Int]?
+    let hands: [String: String]?
     let flash: [ExpectedFlash]?
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
-        case seq, sync, overlay, render, send, firstFillAt, pencil, flash
+        case seq, sync, overlay, render, send, firstFillAt, pencil, hands, flash
     }
 
     /// Any key, to find the ones CodingKeys does not name.
@@ -310,6 +321,7 @@ struct StoreOutcome: Decodable {
         }
         let container = try decoder.container(keyedBy: CodingKeys.self)
         pencil = try container.decodeIfPresent([Int].self, forKey: .pencil)
+        hands = try container.decodeIfPresent([String: String].self, forKey: .hands)
         flash = try container.decodeIfPresent([ExpectedFlash].self, forKey: .flash)
         seq = try container.decode(Int.self, forKey: .seq)
         sync = try container.decode(String.self, forKey: .sync)
@@ -338,6 +350,7 @@ struct ExpectedFrame: Decodable {
     let cell: Int?
     let value: String?
     let pencil: Bool?
+    let hand: String?
 
     func asClientMessage() throws -> ClientMessage {
         switch type {
@@ -349,7 +362,8 @@ struct ExpectedFrame: Decodable {
             }
             return .placeLetter(
                 PlaceLetterMessage(
-                    commandId: commandId, cell: cell, value: value, pencil: pencil ?? false))
+                    commandId: commandId, cell: cell, value: value, pencil: pencil ?? false,
+                    hand: hand))
         case "clearCell":
             guard let commandId, let cell else {
                 throw ClientStoreVectorError.malformedSendFrame(type: type)
@@ -377,6 +391,7 @@ private func expandBoard(_ board: SnapshotBoard, cols: Int, rows: Int) -> [Strin
         var wire: [String: Any] = ["v": orNull(cell?.v), "by": orNull(cell?.by)]
         // `p` rides only a pencilled letter (PROTOCOL.md §4); ink carries no key.
         if cell?.p == true { wire["p"] = true }
+        if let hand = cell?.h { wire["h"] = hand }
         return wire
     }
     return [
@@ -399,7 +414,7 @@ private func expandServerFrame(
     _ stimulus: Stimulus.ServerStimulus, cols: Int, rows: Int
 ) -> [String: Any] {
     switch stimulus {
-    case .cellSet(let seq, let cell, let value, let by, let commandId, let firstFillAt, let pencil):
+    case .cellSet(let seq, let cell, let value, let by, let commandId, let firstFillAt, let pencil, let hand):
         var frame: [String: Any] = [
             "type": "cellSet",
             "seq": seq,
@@ -414,6 +429,7 @@ private func expandServerFrame(
         if let firstFillAt { frame["firstFillAt"] = firstFillAt }
         // pencil rides only a pencil write (PROTOCOL.md §6); ink carries no key.
         if pencil { frame["pencil"] = true }
+        if let hand { frame["hand"] = hand }
         return frame
     case .error(let code, let fatal, let commandId):
         var frame: [String: Any] = [
@@ -468,12 +484,12 @@ func runClientStoreCase(
     var cells: [Int: Cell] = [:]
     for (key, sparse) in given.cells ?? [:] {
         guard let index = Int(key) else { throw ClientStoreVectorError.badCellIndex(key) }
-        cells[index] = Cell(v: sparse.v, by: sparse.by, p: sparse.p)
+        cells[index] = Cell(v: sparse.v, by: sparse.by, p: sparse.p, h: sparse.h)
     }
     let overlay = given.overlay.map {
         PendingCommand(
             commandId: $0.commandId, cell: $0.cell, value: $0.value, pencil: $0.pencil,
-            agedOut: $0.agedOut ?? false)
+            hand: $0.hand, agedOut: $0.agedOut ?? false)
     }
     let store = GameStore(
         seed: GameStore.Seed(seq: given.seq, sync: sync, cells: cells, overlay: overlay))
@@ -483,8 +499,9 @@ func runClientStoreCase(
 
     for stimulus in vectorCase.when {
         switch stimulus {
-        case .local(.placeLetter(let commandId, let cell, let value, let pencil)):
-            store.placeLetter(cell: cell, value: value, pencil: pencil, commandId: commandId)
+        case .local(.placeLetter(let commandId, let cell, let value, let pencil, let hand)):
+            store.placeLetter(
+                cell: cell, value: value, pencil: pencil, hand: hand, commandId: commandId)
         case .local(.clearCell(let commandId, let cell)):
             store.clearCell(cell: cell, commandId: commandId)
         case .server(let serverStimulus):
@@ -517,6 +534,9 @@ func runClientStoreCase(
         XCTAssertEqual(
             actual.pencil, expected.pencil, "\(label) - then.overlay[\(index)].pencil",
             file: file, line: line)
+        XCTAssertEqual(
+            actual.hand, expected.hand, "\(label) - then.overlay[\(index)].hand",
+            file: file, line: line)
     }
 
     // then.render: the composite the user sees (INV-10), per listed cell.
@@ -534,6 +554,14 @@ func runClientStoreCase(
         XCTAssertEqual(
             (0..<cellCount).filter { store.renderPencil($0) }, expectedPencil,
             "\(label) - then.pencil", file: file, line: line)
+    }
+
+    // then.hands: every cell whose composite render is handwritten, with its hand (D54).
+    // Asserted exactly when listed.
+    if let expectedHands = then.hands {
+        var hands: [String: String] = [:]
+        for cell in 0..<(given.cols * given.rows) { hands[String(cell)] = store.renderHand(cell) }
+        XCTAssertEqual(hands, expectedHands, "\(label) - then.hands", file: file, line: line)
     }
 
     // then.flash: the conflict-flash triggers the stimulus fired, in order (PROTOCOL.md

@@ -8,6 +8,7 @@ import type {
   Clue,
   CluePart,
   Letters,
+  Look,
   Meta,
   Place,
   Rules,
@@ -108,6 +109,9 @@ export type PuzzleCommand =
   | { type: "setRule"; rules: Partial<Rules> }
   /** "" takes an optional line out. */
   | { type: "setMeta"; meta: Partial<Meta> }
+  /** How the puzzle is dressed, whole: `look/edit.ts` has every change a maker can make to one. Null, or a look with
+   * nothing in it: a plain puzzle. What changed is told by its addresses, so this is no larger a step than it is. */
+  | { type: "setLook"; look: Look | null }
   /** "" takes the notes out. */
   | { type: "setNotes"; notes: string };
 

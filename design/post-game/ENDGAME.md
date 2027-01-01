@@ -1180,7 +1180,8 @@ and the finished board rests in everybody's colours as any other does. Anybody c
 room's menu once the titles are over, those who came later too; its last frame is held a moment and the
 colours come back. A strip's last board goes corner to corner in the finish's own wave
 (`art/ending/EndingLayer.tsx`), so the colours take its place square by square and no plain board stands
-between the two.
+between the two. On iOS (`CrossyUI/Ending`) it goes corner to corner in the kiln's wave, Skip ending stands
+at the foot of the screen, and Replay ending is at the head of the finished room's clue list.
 
 A show goes in the same wave. The black squares that wake in it are not Crosstopher, and every one is asleep in
 its place before he opens his eyes; a show that is skipped is taken away in 160 ms for the same reason. Its
@@ -1576,6 +1577,8 @@ GET /games/{id}/keystrokes       member at completion, completed game only
   clock. `correct` and `first` are the terms of section 4. A square's owner is the
   `userId` of its `first` event. No names: the device holds the roster from the game
   view.
+- **`hand`** (2027-01-01, DESIGN.md D54): on an event whose letter was handwritten, the hand
+  it was written in, as text; absent on every other. This route alone serves it.
 - **`rows`**: one per keystroke that finished a word. `event` is that keystroke's
   index; `clues` are the words it finished, across before down, then by number.
   Ascending by `event`. A word appears in at most one row, and in a completed game in

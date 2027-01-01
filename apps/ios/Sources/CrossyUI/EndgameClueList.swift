@@ -103,6 +103,8 @@ struct EndgameClueListSheet: View {
     var titles: EndgameTitlesReveal.Credits? = nil
     /// Play the titles reveal again from the top.
     var onPlayTitles: () -> Void = {}
+    /// Play the puzzle's ending again. Nil where it has none, or while the finish still plays.
+    var onReplayEnding: (() -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
 
@@ -110,6 +112,12 @@ struct EndgameClueListSheet: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    if let onReplayEnding {
+                        ReplayEndingRow(ground: ground) {
+                            dismiss()
+                            onReplayEnding()
+                        }
+                    }
                     if let titles {
                         EndgameTitlesSection(ground: ground, credits: titles) {
                             dismiss()
