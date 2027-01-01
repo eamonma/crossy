@@ -59,6 +59,8 @@ const STRIPS = {
   },
 } as const;
 type Ends = keyof typeof STRIPS;
+/** Asking every route as everybody is thousands of requests, each to a new server. */
+const EVERY_ROUTE_MS = 60_000;
 
 let h: Harness;
 beforeAll(async () => {
@@ -218,40 +220,50 @@ describe("a puzzle with a strip of boards, in every answer (INV-6)", () => {
     }
   });
 
-  it("before the solve no answer to anybody differs by what it ends with, nor after it is given up: every route is asked", async () => {
-    const room = await roomOf();
-    const stranger = await h.person("Cy");
-    const view = `Ada /games/${room.gameId}`;
+  it(
+    "before the solve no answer to anybody differs by what it ends with, nor after it is given up: every route is asked",
+    async () => {
+      const room = await roomOf();
+      const stranger = await h.person("Cy");
+      const view = `Ada /games/${room.gameId}`;
 
-    const solving = await everyEnd(room, stranger);
-    expect(solving.nothing.size).toBeGreaterThan(100);
-    expect(JSON.parse(solving.lot.get(view)!)).toMatchObject({ status: 200 });
-    expect(solving.lot.get(view)).toContain("#14657a");
-    // One color of the two is on no board yet.
-    for (const said of Object.values(solving))
-      for (const [path, one] of said)
-        expect(one, path).not.toMatch(
-          /c0ffee|heron|\\"(ending|strip|boards)\\"/i,
-        );
-    expect(differing(solving.nothing, solving.little)).toEqual([]);
-    expect(differing(solving.nothing, solving.lot)).toEqual([]);
+      const solving = await everyEnd(room, stranger);
+      expect(solving.nothing.size).toBeGreaterThan(100);
+      expect(JSON.parse(solving.lot.get(view)!)).toMatchObject({ status: 200 });
+      expect(solving.lot.get(view)).toContain("#14657a");
+      // One color of the two is on no board yet.
+      for (const said of Object.values(solving))
+        for (const [path, one] of said)
+          expect(one, path).not.toMatch(
+            /c0ffee|heron|\\"(ending|strip|boards)\\"/i,
+          );
+      expect(differing(solving.nothing, solving.little)).toEqual([]);
+      expect(differing(solving.nothing, solving.lot)).toEqual([]);
 
-    await h.close(room.gameId);
-    await everyAnswer(room, stranger);
-    const givenUp = await everyEnd(room, stranger);
-    expect(differing(givenUp.nothing, givenUp.little)).toEqual([]);
-    expect(differing(givenUp.nothing, givenUp.lot)).toEqual([]);
-  });
+      await h.close(room.gameId);
+      await everyAnswer(room, stranger);
+      const givenUp = await everyEnd(room, stranger);
+      expect(differing(givenUp.nothing, givenUp.little)).toEqual([]);
+      expect(differing(givenUp.nothing, givenUp.lot)).toEqual([]);
+    },
+    EVERY_ROUTE_MS,
+  );
 
-  it("after the solve the room's own people and its TV are told of it, by the ending and its picture and by nothing else", async () => {
-    const room = await roomOf();
-    await h.solve(room.gameId);
-    const { nothing, lot } = await everyEnd(room, await h.person("Cy"));
-    const shows = [`ending`, `pictures/${hash}`].flatMap((what) =>
-      ["Ada", "Bo", "tv"].map((who) => `${who} /games/${room.gameId}/${what}`),
-    );
-    expect(differing(nothing, lot).sort()).toEqual(shows.sort());
-  });
+  it(
+    "after the solve the room's own people and its TV are told of it, by the ending and its picture and by nothing else",
+    async () => {
+      const room = await roomOf();
+      await h.solve(room.gameId);
+      const { nothing, lot } = await everyEnd(room, await h.person("Cy"));
+      const shows = [`ending`, `pictures/${hash}`].flatMap((what) =>
+        ["Ada", "Bo", "tv"].map(
+          (who) => `${who} /games/${room.gameId}/${what}`,
+        ),
+      );
+      expect(differing(nothing, lot).sort()).toEqual(shows.sort());
+    },
+    EVERY_ROUTE_MS,
+  );
 
   it("starting a room from it says no more than starting one from a puzzle that ends with nothing", async () => {
     const room = await roomOf();
