@@ -600,6 +600,7 @@ struct FixtureRooms: RoomsProviding {
     static let notFoundCode = "22222222"
 
     func loadPage(before: String?) async -> Result<RoomsPage, ArrivalFailure> {
+        if let made = FixtureHome.page(before: before) { return made }
         guard before == nil else {
             return .success(RoomsPage(rooms: [], nextBefore: nil))
         }

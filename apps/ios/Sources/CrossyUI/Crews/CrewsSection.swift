@@ -20,10 +20,17 @@ struct CrewsSection: View {
     let onStart: (String) -> Void
     /// What somebody asked the reader about, after the invitations (design/solve/ASKING.md A20).
     var asked: AskedCards? = nil
+    /// For a list with something beside it, where the rooms are to begin near the top: one invitation is there to answer
+    /// and the rest are behind a line, the crews are in one low row, every one of them, and the crew whose page is up
+    /// is marked.
+    var isBrief = false
+    var chosen: String? = nil
     @Environment(\.gridGround) private var ground
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsAll = false
+    /// Where the invitations are brief, every one of them is out.
+    @State private var showsRest = false
     /// The order things stood in, so that one that has gone says so where it was, and how tall each was.
     @State private var crewOrder: [String] = []
     @State private var cardOrder: [String] = []
@@ -126,7 +133,9 @@ struct CrewsSection: View {
         let known = Dictionary(cards.map { ($0.id, $0) }) { a, _ in a }
         let order = Places.keeping(of: cardOrder, in: cards.map(\.id)) { places.stands(.invitation($0)) }
         Group {
-            if order.count == 1, let only = order.first {
+            if isBrief, !order.isEmpty {
+                several(order, known)
+            } else if order.count == 1, let only = order.first {
                 if let row = known[only], places.said[.invitation(only)] == nil {
                     CrewInvitationBubble(row: row, crews: crews, zoom: zoom, onOpenCrew: openCrew(row))
                         .measured(.invitation(only), in: $heights)
@@ -142,21 +151,40 @@ struct CrewsSection: View {
     }
 
     private func several(_ order: [String], _ known: [String: CrewInvitation]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(order, id: \.self) { id in
+        let shown = isBrief && !showsRest ? Array(order.prefix(1)) : order
+        return VStack(spacing: 0) {
+            ForEach(shown, id: \.self) { id in
                 if id != order.first { Divider().padding(.leading, 70) }
                 if let row = known[id], places.said[.invitation(id)] == nil {
-                    CrewInvitationLine(row: row, crews: crews, zoom: zoom).measured(.invitation(id), in: $heights)
+                    CrewInvitationLine(row: row, crews: crews, zoom: zoom, isWhole: isBrief).measured(.invitation(id), in: $heights)
                 } else {
                     PlaceTurned(
                         place: .invitation(id), places: places, height: height(.invitation(id), 72), hasPaper: false)
                 }
+            }
+            if shown.count < order.count {
+                Divider().padding(.leading, 70)
+                theRest(order.count - shown.count)
             }
         }
         .background(ground.crewBubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: Copy.crews.waiting.many(count: known.count)))
         .transition(arrival)
+    }
+
+    private func theRest(_ count: Int) -> some View {
+        Button { withAnimation(CrewMotion.settle(reduceMotion)) { showsRest = true } } label: {
+            HStack(spacing: 6) {
+                Text(verbatim: Copy.crews.more(count: count))
+                Image(systemName: "chevron.down").imageScale(.small).accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.semibold)).foregroundStyle(Color(rgb: ground.tokens.ink))
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.leading, 74)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(CrewPressStyle())
     }
 
     private var arrival: AnyTransition {
@@ -203,7 +231,7 @@ struct CrewsSection: View {
 
     /// The crews on the page, with any that was left where its picture was.
     private var pinOrder: [String] {
-        let shown = (showsAll ? pinned[...] : pinned.prefix(Self.shown)).map(\.crewId)
+        let shown = (showsAll || isBrief ? pinned[...] : pinned.prefix(Self.shown)).map(\.crewId)
         let order = Places.keeping(of: crewOrder, in: shown) { id in
             places.stands(.crew(id)) || crews.left.contains { $0.crewId == id }
         }
@@ -215,26 +243,36 @@ struct CrewsSection: View {
         let known = Dictionary(pinned.map { ($0.crewId, $0) }) { a, _ in a }
         let visible = pinOrder
         if !visible.isEmpty {
-            LazyVGrid(columns: columns, spacing: 14) {
-                ForEach(visible, id: \.self) { id in
-                    if let crew = known[id], places.said[.crew(id)] == nil {
-                        pin(crew).measured(.crew(id), in: $heights).transition(.opacity)
-                    } else {
-                        PlacePicture(place: .crew(id), places: places, height: height(.crew(id), 150))
-                            .transition(.opacity)
-                    }
+            Group {
+                if isBrief {
+                    CrewRow(chosen: chosen) { pictures(visible, known) }
+                } else {
+                    LazyVGrid(columns: columns, spacing: 14) { pictures(visible, known) }
                 }
             }
             .onChange(of: visible, initial: true) { crewOrder = visible }
         }
-        if pinned.count > Self.shown, !showsAll {
+        if pinned.count > Self.shown, !showsAll, !isBrief {
             CrewOtherButton(Copy.crews.all, isWide: false) { showsAll = true }
+        }
+    }
+
+    private func pictures(_ visible: [String], _ known: [String: Crew]) -> some View {
+        ForEach(visible, id: \.self) { id in
+            Group {
+                if let crew = known[id], places.said[.crew(id)] == nil {
+                    pin(crew).measured(.crew(id), in: $heights)
+                } else {
+                    PlacePicture(place: .crew(id), places: places, height: height(.crew(id), 150))
+                }
+            }
+            .transition(.opacity)
         }
     }
 
     private func pin(_ crew: Crew) -> some View {
         CrewPin(
-            crew: crew, you: crews.you, zoom: zoom, onOpen: { onOpenCrew(crew.crewId) },
+            crew: crew, you: crews.you, zoom: zoom, isBeside: isBrief, isChosen: crew.crewId == chosen, onOpen: { onOpenCrew(crew.crewId) },
             onOpenPuzzle: { onOpenPuzzle(crew, $0) }, onOpenMaking: { onOpenMaking(crew, $0) },
             onStart: { onStart(crew.crewId) })
     }
@@ -262,43 +300,100 @@ extension View {
     }
 }
 
+// MARK: - Crews in one row
+
+/// The rest are a swipe away, and a crew the arrow keys have come to is brought into sight.
+private struct CrewRow<Pictures: View>: View {
+    let chosen: String?
+    @ViewBuilder var pictures: Pictures
+    private static var fade: CGFloat { 24 }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ScrollViewReader { row in
+            ScrollView(.horizontal) { HStack(alignment: .top, spacing: 2) { pictures }.padding(.trailing, Self.fade) }
+                .scrollIndicators(.hidden)
+                .mask {
+                    HStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: Self.fade)
+                    }
+                }
+                .onChange(of: chosen) {
+                    guard let chosen else { return }
+                    withAnimation(CrewMotion.settle(reduceMotion)) { row.scrollTo(chosen) }
+                }
+        }
+    }
+}
+
+/// As wide as its words on one line, up to a width where they wrap.
+private struct WrapsPast: Layout {
+    let width: CGFloat
+
+    private func size(_ words: Subviews) -> CGSize {
+        guard let words = words.first else { return .zero }
+        let ideal = words.sizeThatFits(.unspecified)
+        return ideal.width <= width ? ideal : words.sizeThatFits(ProposedViewSize(width: width, height: nil))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { size(subviews) }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
 // MARK: - A pinned crew
 
 private struct CrewPin: View {
     let crew: Crew
     let you: String
     let zoom: RoomZoomSource?
+    /// The name is beside the picture and not under it, where height is short. The line of what they are doing is then
+    /// for a screen reader alone: a puzzle they are on is in the picture.
+    let isBeside: Bool
+    let isChosen: Bool
     let onOpen: () -> Void
     let onOpenPuzzle: (CrewPuzzleOn) -> Void
     let onOpenMaking: (CrewMaking) -> Void
     let onStart: () -> Void
     @Environment(\.gridGround) private var ground
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let name = CrewWords.name(crew.brief, you: you)
         let on = crew.on.first
         Button(action: onOpen) {
-            VStack(spacing: 4) {
-                CrewMark(
-                    chairs: CrewChair.of(crew.people, you: you, here: on?.here), you: you, size: 100,
-                    face: on?.face)
-                    .modifier(CrewRoomSource(zoom: zoom, gameId: on?.face.gameId))
-                // A crew nobody named is called by its people's names.
-                Text(verbatim: name).font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                TimelineView(.periodic(from: .now, by: 60)) { context in
-                    Text(verbatim: CrewWords.line(crew, you: you, now: context.date)).font(.caption2)
-                        .foregroundStyle(ground.crewQuiet)
+            if isBeside {
+                HStack(spacing: 8) {
+                    picture(on, size: 64)
+                    WrapsPast(width: type.isAccessibilitySize ? 220 : 130) { called(name).multilineTextAlignment(.leading) }
                 }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .padding(.vertical, 4).padding(.leading, 4).padding(.trailing, 10)
+                .background { if isChosen { HomeMark() } }
+                .contentShape(Rectangle())
+            } else {
+                VStack(spacing: 4) {
+                    picture(on, size: 100)
+                    called(name)
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        Text(verbatim: CrewWords.line(crew, you: you, now: context.date)).font(.caption2)
+                            .foregroundStyle(ground.crewQuiet)
+                    }
+                }
+                // A whole name, and what they are doing.
+                .lineLimit(3)
+                .multilineTextAlignment(.center)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
             }
-            // A whole name, and what they are doing.
-            .lineLimit(3)
-            .multilineTextAlignment(.center)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
         }
         .buttonStyle(CrewPressStyle())
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityLabel(Text(verbatim: Copy.crews.openCrew(crew: name)))
         .accessibilityValue(Text(verbatim: CrewWords.line(crew, you: you, now: .now)))
         .contextMenu {
@@ -317,6 +412,16 @@ private struct CrewPin: View {
                 Label { Text(verbatim: crew.startTitle) } icon: { SquareIcon.newGame.image }
             }
         }
+    }
+
+    private func picture(_ on: CrewPuzzleOn?, size: CGFloat) -> some View {
+        CrewMark(chairs: CrewChair.of(crew.people, you: you, here: on?.here), you: you, size: size, face: on?.face)
+            .modifier(CrewRoomSource(zoom: zoom, gameId: on?.face.gameId))
+    }
+
+    /// A crew nobody named is called by its people's names.
+    private func called(_ name: String) -> some View {
+        Text(verbatim: name).font(.footnote.weight(.semibold)).foregroundStyle(Color(rgb: ground.tokens.ink))
     }
 
     /// Into one of a crew's puzzles, and which one: a crew can be making a puzzle while it solves another.
@@ -495,8 +600,12 @@ private struct CrewInvitationLine: View {
     let row: CrewInvitation
     let crews: CrewsModel
     let zoom: RoomZoomSource?
+    /// It is alone there, and has the room to say whose it is in full.
+    let isWhole: Bool
     @Environment(\.gridGround) private var ground
     @Environment(\.dynamicTypeSize) private var type
+
+    private var isUncut: Bool { isWhole || type.isAccessibilitySize }
 
     var body: some View {
         let layout =
@@ -525,10 +634,10 @@ private struct CrewInvitationLine: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: row.said(you: crews.you).title).font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
-                .lineLimit(type.isAccessibilitySize ? nil : 3)
+                .lineLimit(isUncut ? nil : 3)
             Text(verbatim: CrewWords.name(row.invitation.crew, you: crews.you)).font(.caption)
                 .foregroundStyle(ground.crewQuiet)
-                .lineLimit(type.isAccessibilitySize ? nil : 1)
+                .lineLimit(isUncut ? nil : 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)

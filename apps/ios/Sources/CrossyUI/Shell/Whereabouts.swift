@@ -22,7 +22,7 @@ public struct Whereabouts: Equatable, Sendable {
     }
 
     /// What is chosen in the list of crews and rooms, for a window that shows something beside it.
-    public enum Choice: Equatable, Sendable {
+    public enum Choice: Hashable, Sendable {
         /// A room, at rest. Nil is the one played last, and so is one the list does not have yet.
         case room(String?)
         case crew(String)
@@ -33,6 +33,8 @@ public struct Whereabouts: Equatable, Sendable {
         // MARK: The list
         /// A room pressed in the list.
         case room(String, opening: RoomOpening = .room)
+        /// A room chosen in the list and not opened, by an arrow key. It is at the table beside the list.
+        case chose(String)
         /// A crew's page: pressed in the list, or where a link or an answer leads.
         case crew(String)
         /// Puzzles, with nothing over it.
@@ -122,6 +124,22 @@ public struct Whereabouts: Equatable, Sendable {
         return .room(chosen)
     }
 
+    /// For a window with the list beside something: the pages that have the whole window, over both. A crew's page is
+    /// beside the list. Settable for the system's own moves, as a stack's pages are.
+    public var over: [ShellPage] {
+        get { Array(stack(tab).pages.drop { !$0.isWhole }) }
+        set {
+            if tab == .rooms {
+                rooms.pages = rooms.pages.prefix { !$0.isWhole } + newValue
+            } else {
+                puzzles.pages = newValue
+            }
+        }
+    }
+
+    /// What the page on top grew out of.
+    public var growsFrom: String? { stack(tab).growsFrom }
+
     private func stack(_ tab: ShellTab) -> Stack { tab == .rooms ? rooms : puzzles }
 
     private func game(on page: ShellPage) -> String? {
@@ -139,6 +157,11 @@ public struct Whereabouts: Equatable, Sendable {
         case .room(let gameId, let opening):
             lead()
             open(.room(gameId: gameId, opening: opening), in: .rooms, from: RoomZoomSource.sourceID(for: gameId))
+        case .chose(let gameId):
+            lead()
+            tab = .rooms
+            rooms.pages = []
+            chosen = gameId
         case .crew(let crewId):
             lead()
             tab = .rooms

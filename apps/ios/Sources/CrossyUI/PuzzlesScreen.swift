@@ -84,6 +84,9 @@ public struct PuzzlesScreen: View {
     @State private var missing = false
     /// How many blank cards the first load draws, read once when the screen is born.
     @State private var blankCount: Int
+    @State private var width: CGFloat = 0
+    /// A card is a line of words and a button, and past this width the two are too far apart to read as one.
+    private static let twoColumnsFrom: CGFloat = 680
 
     public init(
         loadPage: @escaping (String?) async -> Result<PuzzlesPage, ArrivalFailure>,
@@ -144,33 +147,13 @@ public struct PuzzlesScreen: View {
                         stateLine(Copy.puzzles.empty)
                     }
 
-                    ForEach(list.rows) { puzzle in
-                        PuzzleCard(
-                            model: puzzle,
-                            ground: ground,
-                            showsBlocks: crews?.model.isOn == true,
-                            starting: starting == puzzle.id,
-                            failure: startFailures[puzzle.id],
-                            onStart: { newGame(puzzle) }
-                        )
-                        .modifier(PuzzleRoomSource(zoom: crews?.zoom, puzzleId: puzzle.id))
-                        .modifier(PlayWithMenu(crews: crews, puzzle: puzzle) { whom in
-                            Task { await start(puzzle, with: whom) }
-                        })
-                        .id(puzzle.id)
-                        .overlay {
-                            if highlighted == puzzle.id {
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .strokeBorder(
-                                        Color(rgb: ground.tokens.ink), lineWidth: 2)
-                                    .transition(.opacity)
-                            }
-                        }
-                        .onAppear {
-                            if puzzle.id == list.rows.last?.id {
-                                Task { await list.loadMore(page) }
-                            }
-                        }
+                    if width >= Self.twoColumnsFrom {
+                        LazyVGrid(
+                            columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 2),
+                            spacing: 10
+                        ) { cards }
+                    } else {
+                        cards
                     }
                 }
                 .padding(.horizontal, 16)
@@ -181,6 +164,7 @@ public struct PuzzlesScreen: View {
                 await reload()
                 await honorIntent(proxy)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .modifier(SlopWatch(slop: slop?.slop))
             .pageHeading(crews?.model.places)
             .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
@@ -199,6 +183,37 @@ public struct PuzzlesScreen: View {
                 }
             }
             .onChange(of: choosing) { crews?.onSheet(choosing != nil) }
+        }
+    }
+
+    private var cards: some View {
+        ForEach(list.rows) { puzzle in
+            PuzzleCard(
+                model: puzzle,
+                ground: ground,
+                showsBlocks: crews?.model.isOn == true,
+                starting: starting == puzzle.id,
+                failure: startFailures[puzzle.id],
+                onStart: { newGame(puzzle) }
+            )
+            .modifier(PuzzleRoomSource(zoom: crews?.zoom, puzzleId: puzzle.id))
+            .modifier(PlayWithMenu(crews: crews, puzzle: puzzle) { whom in
+                Task { await start(puzzle, with: whom) }
+            })
+            .id(puzzle.id)
+            .overlay {
+                if highlighted == puzzle.id {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(
+                            Color(rgb: ground.tokens.ink), lineWidth: 2)
+                        .transition(.opacity)
+                }
+            }
+            .onAppear {
+                if puzzle.id == list.rows.last?.id {
+                    Task { await list.loadMore(page) }
+                }
+            }
         }
     }
 

@@ -31,8 +31,8 @@ layout on a simple blur material (apps/ios/DESIGN.md section 4). Nothing here ra
 a deadline.
 
 The app runs on an iPad too, since 2027-01-01: the room has layouts of its own there
-(`design/solve/UX.md`, "A wide window"), and every other screen is the phone's, as wide as
-the window.
+(`design/solve/UX.md`, "A wide window") and so has home ("Rooms (home)" below), and every other
+screen is the phone's, as wide as the window.
 
 **Non-goals for this app's v1**, recorded so nobody quietly builds them: offline solving, widgets beyond the Live Activity, puzzle construction or
 discovery, analytics UI (root DESIGN.md section 1 non-goals apply wholesale). Android
@@ -95,6 +95,25 @@ an invitation, not a void: one line and the same actions. The puzzles library is
 its own tab (`GET /puzzles`): each upload's one action, New game, starts a fresh
 game from it (`POST /games`) and opens the created room, the replay-without-reupload
 path (the web gallery mirrors it).
+
+### Home in a wide window
+
+An iPad, and any window at least 720 points wide (`HomeWindow`), has the list and what is chosen in it side by side. A
+narrower window is the phone's app, whole, at the same place, and wide again is this. A room that is open stays open
+while the window changes, and the home under it changes once it is left.
+
+- **The list**, at the left: an invitation to answer, with any others behind one line, then the crews in one low row,
+  then the rooms in progress, solved and ended. New game and the search stay above it and Join beside your puck, which
+  opens Settings. A search finds a room by its name, its puzzle or its people, and reads on to the last of them.
+- **Beside it**: a room at rest, drawn as a table with its people and its black squares, with Open puzzle under it. It
+  is the room chosen last, or the one played last when home opens. It says what `GET /games` says: no letters, and not
+  who is there. A crew is its own page, and New game is Puzzles.
+- **Into a room**: one press. The room grows out of its board on the table, or out of its row, over both columns, and
+  back pours it into the table. Where back leads is `Whereabouts`, as on a phone.
+- **A room that has gone** from the list while it was chosen gives its place to the next one.
+- **Nothing yet**: no list. You are at an empty table, with Join a room, New crew and New game.
+- **From a keyboard**: the arrows go through the list and Return opens the room at the table. The search is
+  Command-F. New game is Command-N and back Command-[, and both are in the menu bar.
 
 ### Create a game
 

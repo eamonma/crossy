@@ -203,18 +203,7 @@ public struct RoomsScreen: View {
     @ToolbarContentBuilder
     private var joinToolbarItem: some ToolbarContent {
         ToolbarItem(placement: BarPlacement.trailing) {
-            Button(action: onJoinWithCode) {
-                HStack(spacing: 6) {
-                    Image(systemName: "qrcode.viewfinder")
-                        .font(.system(size: 15, weight: .semibold))
-                    Text(verbatim: Copy.rooms.join)
-                        .font(.system(size: 15, weight: .semibold))
-                }
-                .foregroundStyle(Color(rgb: ground.tokens.ink))
-            }
-            .modifier(JoinSheetSourceMark(source: joinSheetSource))
-            .modifier(JoinCapsuleRoomSourceMark(source: roomZoomSource))
-            .accessibilityLabel(Text(verbatim: Copy.join.title))
+            JoinButton(sheet: joinSheetSource, room: roomZoomSource, action: onJoinWithCode)
         }
     }
 
@@ -564,7 +553,7 @@ extension ReturnToFront.Phase {
 /// the App Store and Music: a tap opens Settings. The puck wears the person's own color and
 /// avatar (people are the only color, DESIGN.md §1); the chrome around it stays achromatic. The
 /// spoken label says where it goes, Settings; the touch stands 44 pt whatever the puck's size.
-private struct AccountButton: View {
+struct AccountButton: View {
     let identity: AccountIdentity
     let ground: GridGround
     let action: () -> Void
@@ -608,7 +597,7 @@ public struct CrewsOnRooms {
 
 /// Tells the crews whether the page is at its top and when a hand was last on it, so that no card moves
 /// the page under a finger (`placeInvitations`, vectors/crews/placement.json).
-private struct CrewsHomeWatch: ViewModifier {
+struct CrewsHomeWatch: ViewModifier {
     let crews: CrewsModel?
     let asks: AskHomeModel?
 
@@ -772,13 +761,37 @@ private struct RoomZoom: ViewModifier {
     }
 }
 
+/// Join, in a bar. It is what the join sheet grows out of and goes back into (`sheet`), and then the room
+/// that was joined (`room`).
+struct JoinButton: View {
+    let sheet: JoinSheetSource?
+    let room: RoomZoomSource?
+    let action: () -> Void
+    @Environment(\.gridGround) private var ground
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: "qrcode.viewfinder")
+                    .font(.system(size: 15, weight: .semibold))
+                Text(verbatim: Copy.rooms.join)
+                    .font(.system(size: 15, weight: .semibold))
+            }
+            .foregroundStyle(Color(rgb: ground.tokens.ink))
+        }
+        .modifier(JoinSheetSourceMark(source: sheet))
+        .modifier(JoinCapsuleRoomSourceMark(source: room))
+        .accessibilityLabel(Text(verbatim: Copy.join.title))
+    }
+}
+
 #if os(iOS)
 /// Copy invite, on a live room you are alone in (RoomCardModel.inviteLink). A tap puts the room's
 /// link on the clipboard and the control answers in place: the link glyph becomes a check and the
 /// word becomes Copied, with a success tap and a spoken Copied, then it goes back after two
 /// seconds. Both words are laid out at once, so the capsule never changes width. Under Reduce
 /// Motion the swap is a cut.
-private struct CopyRoomInvite: View {
+struct CopyRoomInvite: View {
     let url: URL
     let ground: GridGround
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

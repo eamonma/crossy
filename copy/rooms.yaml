@@ -156,7 +156,7 @@ messages:
 
   rooms.section.live:
     text: In progress
-    platforms: [web]
+    platforms: [web, ios]
     note: Heading for live rooms.
   rooms.section.recent:
     text: Recently solved
@@ -189,6 +189,29 @@ messages:
     args: { time: string }
     platforms: [web, ios, android]
     note: Short relative time with a unit, such as 14m.
+  rooms.search:
+    text: Search rooms
+    platforms: [ios]
+    note: In the empty search field over the list of rooms on iPad. It finds a room by its name, its puzzle's title or the name of anybody in it.
+
+  # One room, drawn large beside the list on iPad. Under its name and its puzzle's title, one line says when.
+
+  rooms.table.played:
+    text: Last played {time}
+    args: { time: string }
+    platforms: [ios]
+    note: Under the name of a room in progress. time says when somebody last played, a phrase like "2 days ago" or "just now".
+  rooms.table.started:
+    text: Started {time}
+    args: { time: string }
+    platforms: [ios]
+    note: In place of Last played, for a room where nobody has played yet. time is a phrase like "2 days ago" or "just now".
+  rooms.table.ended:
+    text: Ended {time}
+    args: { time: string }
+    platforms: [ios]
+    note: In place of Last played, for a room a host ended before the puzzle was solved. time is a phrase like "2 days ago" or "just now".
+
   rooms.joinCode:
     text: Join with code
     platforms: [web]
