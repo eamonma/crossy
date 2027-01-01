@@ -15,6 +15,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    // The finish's sounds are packages/finish-sound's own files, and no copy of them (crossy.ui.finishsound).
+    sourceSets.getByName("main").assets.srcDirs(rootProject.file("../../packages/finish-sound/sounds"))
     // What the back of a puzzle is to look like, for the pictures an emulator draws to be laid beside (FloorBackTests).
     sourceSets.getByName("androidTest").assets.srcDirs(rootProject.file("../../design/crews/long-player"), rootProject.file("../../vectors/long-player"))
     // The pure render helpers (CellFill, GridGeometry, InputActions) are JVM-testable with no
@@ -54,6 +56,8 @@ dependencies {
     implementation(project(":floor"))
     // What is on the back of a solved puzzle, which crossy.ui.floor lights.
     implementation(project(":longplayer"))
+    // Which notes a finished puzzle plays, which crossy.ui.finishsound plays.
+    implementation(project(":finishsound"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

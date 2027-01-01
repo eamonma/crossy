@@ -3,6 +3,7 @@
 //
 //   Profile                    puck + name ("Add your name"; "Guest" for a guest)
 //   Reactions, Solving, Colours the five emoji trailing; Solving bare; the theme painting now
+//   Play a sound when a puzzle is finished   a switch in place (finishsound/FinishSoundSection)
 //   Account                    the provider trailing, or "Guest"
 //   Privacy, Terms             Custom Tabs (the composition root opens them)
 //   Crossy 0.1.0 (1)           the version footer
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.ui.copy.Copy
+import crossy.ui.finishsound.FinishSoundSection
 import crossy.ui.plan.PlanOnSettings
 import crossy.ui.plan.PlanSection
 
@@ -363,6 +365,8 @@ private fun SettingsRoot(
         }
 
         if (liveUpdates != null) LiveUpdateSection(liveUpdates, g)
+
+        FinishSoundSection(g)
 
         val accountValue = when {
             identity == null -> null
