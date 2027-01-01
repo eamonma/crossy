@@ -40,7 +40,9 @@ import {
   stepsLeft,
   whereIs,
   writeClue,
+  isOfLook,
 } from "@crossy/studio-desk";
+import { LOOK_KEY } from "../layout/presets";
 import { BOOK, panelTitle } from "../panels";
 import { AutofillOptions } from "../panels/AutofillOptions";
 import { ProblemsAnnouncer } from "../panels/Problems";
@@ -53,7 +55,8 @@ import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
 import { withVersions } from "../versions/WithVersions";
 import { SLOTS } from "./slots";
 import { TopBar } from "./TopBar";
-import { GRID, Workspace, focusGrid } from "./Workspace";
+import { GRID, TABS, Workspace, focusGrid } from "./Workspace";
+import { PhoneTabs } from "./PhoneTabs";
 import { useTyping } from "./useTyping";
 
 const SettingsDialog = laterDialog(() =>
@@ -66,6 +69,8 @@ const LayoutsDialog = laterDialog(() =>
   import("./LayoutsDialog").then((file) => file.LayoutsDialog),
 );
 
+const never = (): (() => void) => () => {};
+
 /** Too narrow for panels beside the grid, or a phone on its side: too low for them. */
 const PHONE = "(max-width: 767px), (max-height: 500px) and (pointer: coarse)";
 const watchPhone = (tell: () => void): (() => void) => {
@@ -74,6 +79,11 @@ const watchPhone = (tell: () => void): (() => void) => {
   return () => query.removeEventListener("change", tell);
 };
 const isPhone = (): boolean => window.matchMedia(PHONE).matches;
+
+/** What can be done from the Look step, where the grid these act on is out of sight. Its own keys are its own
+ * (look/LookStep.tsx). */
+const isForLook = ({ id, target, group }: StudioAction): boolean =>
+  target === "layout" || group === "puzzle" || id.startsWith("history.");
 
 /** Where typing starts in a panel. */
 const FIELDS = '[contenteditable="true"], input:not([type="hidden"]), textarea';
@@ -177,6 +187,31 @@ export function Editor({
   useEffect(() => {
     if (layout.editing) setSavedList(false);
   }, [layout.editing]);
+  // The Look step is for a maker whose puzzles can be published, since it is published that a look is seen.
+  const session = device.online?.session;
+  const mayDress = useSyncExternalStore(
+    session?.subscribe ?? never,
+    () => session?.read().mayStart === true,
+  );
+  const { LookStep } = slots;
+  const hasLook = LookStep !== undefined && mayDress;
+  const [looking, setLooking] = useState<{
+    readonly board?: string | undefined;
+  } | null>(null);
+  const openLook = useCallback(
+    (board?: string): void => {
+      setSavedList(false);
+      if (layouts.read().editing) layouts.edit(false);
+      setLooking({ board });
+    },
+    [layouts],
+  );
+  useEffect(() => {
+    if (layout.editing) setLooking(null);
+  }, [layout.editing]);
+  const inLook = hasLook && looking !== null;
+  const latestLook = useRef({ has: hasLook, open: inLook });
+  latestLook.current = { has: hasLook, open: inLook };
   const openSavedList = useCallback((): void => {
     if (layouts.read().editing) layouts.edit(false);
     layouts.maximize(null);
@@ -208,11 +243,13 @@ export function Editor({
       select(id) {
         // Pressed again, a step is as it opens: its list, its tab and its view of the clues.
         setSavedList(false);
+        setLooking(null);
         layouts.select(id);
         if (!isPhone()) showCluesFor(id, studio);
       },
       show(panel, focus) {
         setSavedList(false);
+        setLooking(null);
         if (isPhone()) setPhoneTab(panel);
         else layouts.show(panel);
         requestAnimationFrame(() => {
@@ -231,8 +268,9 @@ export function Editor({
         layouts.reset();
         says.news({ text: Copy.studio.said.reset, undo: true });
       },
+      ...(hasLook && { openLook }),
     }),
-    [layouts, studio, says],
+    [layouts, studio, says, hasLook, openLook],
   );
   useEffect(() => {
     // A phone has no steps.
@@ -284,6 +322,19 @@ export function Editor({
         shortcuts: () => setDialog("shortcuts"),
       }),
     );
+    made.add([
+      {
+        id: "layout.use.look",
+        title: Copy.studioLook.show,
+        group: "layout",
+        target: "layout",
+        keys: [LOOK_KEY],
+        applies: () => latestLook.current.has,
+        enabled: () => true,
+        checked: () => latestLook.current.open,
+        run: ({ layout }) => layout.openLook?.(),
+      },
+    ]);
     made.add(motionActions());
     made.add(gridActions({ touch: isPhone }));
     return made;
@@ -302,6 +353,7 @@ export function Editor({
       if (!chord && !isGrid(e.target)) return;
       const action = actionForKey(registry.list(), e, mac, context);
       if (action === undefined) return;
+      if (latestLook.current.open && !isForLook(action)) return;
       e.preventDefault();
       desk.do(action, context);
     };
@@ -387,6 +439,12 @@ export function Editor({
     if (rebus) setPhoneTab("keyboard");
   }, [rebus]);
 
+  const findings = useStudio(studio, (s) => findingsOf(s.document, s.view));
+  const isDressed = useStudio(studio, (s) => s.document.look !== undefined);
+  const lookLeft = {
+    left: isDressed ? findings.errors.filter(isOfLook).length : null,
+  };
+
   const panelProps = useMemo(
     () => ({ studio, services, layout: controls }),
     [studio, services, controls],
@@ -399,7 +457,8 @@ export function Editor({
         studio={studio}
         account={account}
         online={online}
-        toolbar={showToolbar}
+        // In the Look step a click on the grid does what is picked there.
+        toolbar={showToolbar || inLook}
         layouts={{
           ...layouts,
           select: controls.select,
@@ -426,32 +485,42 @@ export function Editor({
         onCommands={menu.openMenu}
         onPublish={publish}
         publishInReview={
-          slots.ReviewFoot !== undefined && layout.current === "review"
+          slots.ReviewFoot !== undefined &&
+          layout.current === "review" &&
+          !inLook
+        }
+        look={
+          hasLook
+            ? { ...lookLeft, open: inLook, onOpen: () => openLook() }
+            : undefined
         }
       />
-      {!phone && !layout.editing && (showToolbar || (hasArea && !placed)) && (
-        <Toolbar
-          context={context}
-          actions={actions}
-          losing={losing}
-          areaBar={placed}
-          onMore={(from) => {
-            const { square, area } = whereIs(context);
-            const { left, bottom } = from.getBoundingClientRect();
-            setAsked({
-              squares: area ?? [square],
-              x: left,
-              y: bottom + 4,
-              byKey: true,
-            });
-          }}
-          onHide={() => {
-            services.preferences.set({ showToolbar: false });
-            giveGrid();
-          }}
-          onAll={openCommands}
-        />
-      )}
+      {!phone &&
+        !inLook &&
+        !layout.editing &&
+        (showToolbar || (hasArea && !placed)) && (
+          <Toolbar
+            context={context}
+            actions={actions}
+            losing={losing}
+            areaBar={placed}
+            onMore={(from) => {
+              const { square, area } = whereIs(context);
+              const { left, bottom } = from.getBoundingClientRect();
+              setAsked({
+                squares: area ?? [square],
+                x: left,
+                y: bottom + 4,
+                byKey: true,
+              });
+            }}
+            onHide={() => {
+              services.preferences.set({ showToolbar: false });
+              giveGrid();
+            }}
+            onAll={openCommands}
+          />
+        )}
       <Banners
         puzzle={puzzle}
         online={online}
@@ -485,6 +554,32 @@ export function Editor({
         form={form}
         phoneTab={phoneTab}
         onPhoneTab={setPhoneTab}
+        look={hasLook ? { open: false, onOpen: () => openLook() } : undefined}
+        cover={
+          inLook && (
+            <div className="st-panel st-look">
+              <LookStep
+                studio={studio}
+                newId={device.newId}
+                say={setSaid}
+                board={looking.board}
+                {...(phone && {
+                  tabs: (
+                    <PhoneTabs
+                      tabs={TABS}
+                      current={phoneTab}
+                      look={{ open: true, onOpen: () => openLook() }}
+                      onSelect={(tab) => {
+                        setLooking(null);
+                        setPhoneTab(tab);
+                      }}
+                    />
+                  ),
+                })}
+              />
+            </div>
+          )
+        }
         typing={typing}
         say={setSaid}
         says={says}
@@ -524,7 +619,11 @@ export function Editor({
         focusGrid={giveGrid}
         onAll={() => openCommands(null)}
       />
-      <CommandRows context={context} actions={actions} open={menu.open} />
+      <CommandRows
+        context={context}
+        actions={inLook ? actions.filter(isForLook) : actions}
+        open={menu.open}
+      />
       <SettingsDialog
         open={dialog === "settings"}
         onOpenChange={(open) => !open && close()}

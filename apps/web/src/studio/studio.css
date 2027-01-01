@@ -489,6 +489,18 @@
     padding: 0 var(--spacing-1);
   }
 }
+/* With Look there are five steps, and in the same room the menu gives up its name. */
+@container st-bar (max-width: 50rem) {
+  .st-bar-group:has([data-layout="look"]) {
+    & .st-step {
+      padding: 0 var(--spacing-1);
+    }
+    & .st-more-layouts {
+      gap: 0;
+      font-size: 0;
+    }
+  }
+}
 
 /* ---- Lines between the bar and the grid ---- */
 .st-banner {
@@ -517,6 +529,15 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+/* A step that has the whole room. What is under it keeps its place, and nothing there is seen or reached. */
+.st-work[data-covered] > :not(.st-look) {
+  visibility: hidden;
+}
+.st-look.st-look {
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-background);
 }
 .st-opening {
   display: grid;
