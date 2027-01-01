@@ -6,6 +6,8 @@
 // Measured on the prototype (proto/porcelain-board): an SVG node per tile cannot hold a 225-tile
 // wave on a mid phone (56 ms a frame at a 4x CPU throttle); one canvas with each glaze a cached
 // sprite can.
+import type { Hands, SquareHand } from "../../grid/hands";
+import { UNIT } from "../../grid/units";
 import { rebusAround } from "../../grid/parts/rebusFace";
 import { ANIMALS } from "./animals";
 import type { AnimalPose, BandTile, KilnFrame, KilnTile } from "./fired";
@@ -121,6 +123,8 @@ export interface Board {
   readonly blocks: ReadonlySet<number>;
   readonly numbers: ReadonlyMap<number, number>;
   readonly letters: ReadonlyMap<number, string>;
+  /** The ones written by hand, which are on a tile as they were on the square (DESIGN.md D54). */
+  readonly hands?: Hands;
   /** Who wrote each square: the wash's colour. */
   readonly writers: ReadonlyMap<number, string> | null;
   readonly colorOf: (userId: string | null) => string;
@@ -261,11 +265,12 @@ export class KilnPainter {
     u: number,
     t: KilnTile,
     letter = "",
+    hand?: SquareHand,
   ): HTMLCanvasElement {
     if (letter !== "") {
       // The face with its letter set on it, once per glaze and letter: a tile is one draw.
       const plain = this.face(paint, u, t);
-      const k = `${this.faceKey(paint, t)}#${letter}`;
+      const k = `${this.faceKey(paint, t)}#${hand?.text ?? letter}`;
       let s = this.sprites.get(k);
       if (s !== undefined) return s;
       s = make(plain.width, plain.height);
@@ -273,13 +278,19 @@ export class KilnPainter {
       g.drawImage(plain, 0, 0);
       const unit = plain.width / FRAME;
       g.setTransform(unit, 0, 0, unit, plain.width / 2, plain.height / 2);
-      g.drawImage(
-        this.glyph(paint, u, letter, false),
-        -0.5,
-        -0.5,
-        GLYPH_FRAME,
-        GLYPH_FRAME,
-      );
+      if (hand !== undefined) {
+        g.translate(-0.5, -0.5);
+        g.scale(1 / UNIT, 1 / UNIT);
+        g.fillStyle = paint.tileInk;
+        g.fill(new Path2D(hand.path));
+      } else
+        g.drawImage(
+          this.glyph(paint, u, letter, false),
+          -0.5,
+          -0.5,
+          GLYPH_FRAME,
+          GLYPH_FRAME,
+        );
       this.sprites.set(k, s);
       return s;
     }
@@ -440,6 +451,15 @@ export class KilnPainter {
     let font = "";
     for (const [cell, ch] of b.letters) {
       if (b.blocks.has(cell) || ch === "") continue;
+      const hand = b.hands?.get(cell);
+      if (hand !== undefined) {
+        t.save();
+        t.translate(X(cell % cols), Y(Math.floor(cell / cols)));
+        t.scale(at.u / UNIT, at.u / UNIT);
+        t.fill(new Path2D(hand.path));
+        t.restore();
+        continue;
+      }
       const face = rebusAround(ch, FLAT_LETTER, 500);
       const f = `500 ${face.size * at.u}px ${paint.sans}`;
       if (f !== font) t.font = font = f;
@@ -602,7 +622,7 @@ export class KilnPainter {
       const block = b.blocks.has(t.cell);
       const ch = block ? "" : (b.letters.get(t.cell) ?? "");
       g.drawImage(
-        this.face(paint, u, t, ch),
+        this.face(paint, u, t, ch, b.hands?.get(t.cell)),
         -FRAME / 2,
         -FRAME / 2,
         FRAME,

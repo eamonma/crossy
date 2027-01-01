@@ -3,6 +3,10 @@
 // board's ladder, on the flat board and on a tile, and a single letter draws exactly as it did.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { schibstedAdvances } from "../../grid/parts/schibsted.test-util";
+import { NO_HANDS } from "../../grid/hands";
+import type { Hands } from "../../grid/hands";
+import { A_HAND, handsOf } from "../../grid/hands.test-util";
+import { handPath } from "../../grid/parts/handPath";
 import type { KilnFrame, KilnTile } from "./fired";
 import { KilnPainter } from "./kilnDraw";
 import type { Paint, TileStills } from "./kilnDraw";
@@ -22,6 +26,8 @@ interface Written {
 }
 
 let lines: Written[] = [];
+/** And each path it filled. */
+let paths: string[] = [];
 
 /** A 2D context that keeps what it was asked to write, through the transform it was under. */
 function recorder(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
@@ -30,6 +36,9 @@ function recorder(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
     canvas,
     font: "",
     letterSpacing: "0px",
+    fill: (path?: { d: string }) => {
+      if (path !== undefined) paths.push(path.d);
+    },
     setTransform: (a: number) => {
       scale = a;
     },
@@ -63,6 +72,12 @@ function recorder(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
 }
 
 beforeEach(() => {
+  vi.stubGlobal(
+    "Path2D",
+    class {
+      constructor(readonly d: string) {}
+    },
+  );
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
     function (this: HTMLCanvasElement) {
       return recorder(this);
@@ -71,6 +86,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const paint: Paint = {
@@ -96,8 +112,13 @@ const tile: KilnTile = {
 };
 
 /** What the kiln writes for one square holding `value`: on the flat board, or on a tile. */
-function written(value: string, on: "flat" | "tile"): readonly Written[] {
+function written(
+  value: string,
+  on: "flat" | "tile",
+  hands: Hands = NO_HANDS,
+): readonly Written[] {
   lines = [];
+  paths = [];
   const canvas = document.createElement("canvas");
   canvas.width = U;
   canvas.height = U;
@@ -119,6 +140,7 @@ function written(value: string, on: "flat" | "tile"): readonly Written[] {
       blocks: new Set(),
       numbers: new Map(),
       letters: new Map([[0, value]]),
+      hands,
       writers: null,
       colorOf: () => "gray",
     },
@@ -128,6 +150,14 @@ function written(value: string, on: "flat" | "tile"): readonly Written[] {
   );
   return lines;
 }
+
+describe("D54 a letter written by hand", () => {
+  for (const on of ["flat", "tile"] as const)
+    it(`is what the kiln draws, and not its print, ${on}`, () => {
+      expect(written("A", on, handsOf({ 0: A_HAND }))).toEqual([]);
+      expect(paths).toEqual([handPath(A_HAND)]);
+    });
+});
 
 const HARD = ["MOON", "WWWW", "WWWWWWWWWW", "HEART", "WATERMELON"];
 
