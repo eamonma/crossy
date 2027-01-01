@@ -36,18 +36,21 @@ export function useEndingUp(aside: boolean): boolean {
 export function EndingProvider({
   ask,
   read,
+  grid,
   children,
 }: EndingSource & {
-  /** Both are kept in a ref, so a caller need not hold them still. */
+  /** What it asks with is kept in a ref, so a caller need not hold it still. */
   children: ReactNode;
 }) {
   const source = useRef({ ask, read });
   source.current = { ask, read };
+  const { cols, rows } = grid;
   const [show] = useState(
     () =>
       new EndingShow({
         ask: () => source.current.ask(),
         read: (hash) => source.current.read(hash),
+        grid: { cols, rows },
       }),
   );
   const plain = usePlainGrid();
@@ -76,21 +79,16 @@ export function EndingProvider({
 
 /** The maker's words, spoken once, when the ending first comes up. */
 export function EndingWords() {
-  const { shows, pieces } = useEnding();
+  const { shows, parts } = useEnding();
   const [words, setWords] = useState("");
   const up = shows !== "nothing";
   useEffect(() => {
-    if (up)
-      setWords((said) =>
-        said !== ""
-          ? said
-          : [
-              ...new Set(
-                pieces.map(({ alt }) => alt ?? Copy.solve.ending.picture),
-              ),
-            ].join(" "),
-      );
-  }, [up, pieces]);
+    if (!up) return;
+    const all = parts.flatMap(({ words }) =>
+      words.map((one) => one ?? Copy.solve.ending.picture),
+    );
+    setWords((said) => (said !== "" ? said : [...new Set(all)].join(" ")));
+  }, [up, parts]);
   return (
     <p className="sr-only" aria-live="polite" data-ending-words>
       {words}

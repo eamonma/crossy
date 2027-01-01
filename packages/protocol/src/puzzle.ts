@@ -9,7 +9,8 @@
 // §7). The load-bearing normative fact here is the solution split; the exhaustive puzzle schema
 // (image clues, cross-references, per-cell numbering) is ingestion's to pin when it lands.
 
-import type { ArtLayer, EndingLayer } from "./art";
+import type { BoardLayer } from "./boards";
+import type { PuzzleEnding } from "./ending";
 
 /**
  * A branded per-cell solution string. The brand carries no runtime data; it exists only so the
@@ -69,8 +70,8 @@ export interface PuzzleBase {
   readonly note?: string;
   /** The copyright line as the document has it. Absent when it has none (PROTOCOL.md §12). */
   readonly copyright?: string;
-  /** The pictures on the board, the first drawn lowest. Absent when there are none (PROTOCOL.md §12). */
-  readonly art?: readonly ArtLayer[];
+  /** What is drawn on the board, the first lowest. Absent when nothing is (PROTOCOL.md §12). */
+  readonly art?: readonly BoardLayer[];
 }
 
 /**
@@ -89,7 +90,7 @@ export interface ServerPuzzle extends PuzzleBase {
    * none. Nobody who solves the puzzle is told that there are any (INV-6). */
   readonly either?: readonly EitherAnswers[];
   /** What is drawn once the puzzle is solved. Nobody is told that there is any before then (INV-6). */
-  readonly ending?: { readonly art: readonly EndingLayer[] };
+  readonly ending?: PuzzleEnding;
 }
 
 /**

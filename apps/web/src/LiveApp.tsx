@@ -37,6 +37,7 @@ import {
 import { authedFetch } from "./net/authedFetch";
 import type { Bearer } from "./net/authedFetch";
 import { mintShare, mintShareLink } from "./net/shareLink";
+import { sameLetters } from "./domain/letters";
 import { puzzleOfView } from "./domain/puzzleView";
 import { PrintOptions } from "./print/PrintOptions";
 import { pageByline } from "./print/PrintedPages";
@@ -722,7 +723,11 @@ export function LiveApp({
   const picture = (hash: string) => ofRoom(`pictures/${hash}`);
   const pictured = (room: ReactNode) => (
     <BoardArtProvider puzzle={ready.puzzle} read={picture}>
-      <EndingProvider ask={() => ofRoom("ending")} read={picture}>
+      <EndingProvider
+        ask={() => ofRoom("ending")}
+        read={picture}
+        grid={ready.puzzle}
+      >
         {room}
       </EndingProvider>
     </BoardArtProvider>
@@ -926,11 +931,6 @@ function LayoutCommands({ heading }: { heading: string }) {
 }
 
 const NOBODY: readonly StackMember[] = [];
-const sameLetters = (
-  a: ReadonlyMap<number, string>,
-  b: ReadonlyMap<number, string>,
-): boolean =>
-  a.size === b.size && [...a].every(([cell, value]) => b.get(cell) === value);
 
 /** The interactive room, once its store is ready. Exported for the flare lab (demo/FlareLab.tsx),
  * which mounts it on a synthetic store. */

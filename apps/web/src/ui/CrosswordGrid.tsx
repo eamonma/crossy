@@ -6,7 +6,7 @@
 // A maker's picture lies between the bare squares and all of these (art/).
 // The active word derives from the engine's wordBounds, and the conflict flash
 // (Decision 2.1d-1) renders as a 300 ms ease-out fade of the writer's color.
-import { useId, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
 import { wordBounds } from "@crossy/engine";
@@ -15,8 +15,9 @@ import type { Selection } from "@crossy/typing";
 import type { Puzzle } from "../domain/types";
 import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
 import { useAvatarSource } from "@/components/ui/use-avatar-source";
-import { ArtUnder, useBoardArt } from "../art/BoardArt";
+import { ArtUnder, onlyPictures, useBoardArt } from "../art/BoardArt";
 import { drawable } from "../art/pictures";
+import { DrawnBoard } from "../art/drawn/DrawnBoard";
 import { ShadedCircle } from "../grid/parts/ShadedCircle";
 import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
@@ -25,6 +26,7 @@ import type { BoardSalience } from "./useBoardSalience";
 import { SquareValue } from "../grid/parts/SquareValue";
 import { LETTER_STEP, PLACE } from "../grid/corners";
 import { HOLD_MS, SLOP_PX } from "../grid/gestures";
+import { linesBetween } from "../grid/paths";
 import { UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
 
 // A stable default for the optional xref prop, so read-only surfaces (party view, demo) omit it.
@@ -127,8 +129,9 @@ interface Props {
   onCellMenu?:
     ((cell: number, by: "touch" | "pointer", at: DOMRect) => void) | undefined;
   onFlashEnd: (cell: number, nonce: number) => void;
-  /** Bare squares and the maker's pictures are drawn by whoever draws this board, under it (art/ending/). */
-  clear?: boolean;
+  /** Bare squares and what lies on them are drawn by whoever draws this board, under it (art/ending/): a maker's
+   * pictures, or boards that are drawn. */
+  clear?: false | "pictures" | "drawn";
 }
 
 // Every background the grid paints. Each is read as `var(--cell-<role>)`, so each must be a
@@ -346,8 +349,14 @@ export function CrosswordGrid({
 }: Props) {
   const { cols, rows } = puzzle;
   const pictures = useBoardArt();
-  const art = clear ? null : pictures;
-  const through = clear || art !== null;
+  const art = clear === false ? pictures : null;
+  const through = clear !== false || art !== null;
+  const drawn = clear === "drawn" || (art !== null && !onlyPictures(art));
+  const { blocks } = puzzle;
+  const lines = useMemo(
+    () => (drawn ? linesBetween({ cols, rows, blocks }) : ""),
+    [drawn, cols, rows, blocks],
+  );
   const described = useId();
   const menu = useSquareMenu(onCellMenu);
   const grid: Grid = { cols, rows, blocks: puzzle.blocks };
@@ -478,7 +487,7 @@ export function CrosswordGrid({
           height={UNIT}
           fill={`var(--cell-${role})`}
           // The lines are the open squares'. A picture runs over black ones that touch as over one.
-          stroke={isBlock && through ? "none" : "var(--stroke)"}
+          stroke={drawn || (isBlock && through) ? "none" : "var(--stroke)"}
           strokeWidth={0.6}
           data-square={isBlock ? undefined : cell}
           onClick={
@@ -637,7 +646,7 @@ export function CrosswordGrid({
   }
 
   const pictured = drawable(puzzle.art);
-  return (
+  const board = (
     // ph-no-capture is the INV-6 belt: board letters converge on the solution, so nothing
     // under this node may ride an analytics event. PostHog autocapture skips the subtree
     // (session replay is disabled outright at init; see ANALYTICS.md).
@@ -658,10 +667,20 @@ export function CrosswordGrid({
           {pictured.map(({ alt }) => alt ?? Copy.solve.grid.picture).join(" ")}
         </desc>
       )}
-      {art !== null && (
+      {art !== null && onlyPictures(art) && (
         <ArtUnder cols={cols} rows={rows} blocks={puzzle.blocks} art={art} />
       )}
       {cells}
+      {drawn && (
+        // A drawing may round a corner into an open square, and no line crosses it there.
+        <path
+          data-lines
+          d={lines}
+          fill="none"
+          stroke="var(--stroke)"
+          strokeWidth={0.6}
+        />
+      )}
       {flashRects}
       {/* The v2 outer frame: a quiet 2-unit rule closing the board (border-width-2 in the
           kit). Painted last so it sits over the cell hairlines; turns gold on keyboard
@@ -678,5 +697,12 @@ export function CrosswordGrid({
         pointerEvents="none"
       />
     </svg>
+  );
+  if (art === null || !drawn) return board;
+  return (
+    <>
+      <DrawnBoard cols={cols} rows={rows} blocks={puzzle.blocks} art={art} />
+      {board}
+    </>
   );
 }

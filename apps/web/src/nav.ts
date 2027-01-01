@@ -34,7 +34,8 @@ export type Navigate = (
  * `studio-grid-lab` is the Studio's grid behind `?demo=studio-grid`, in development only
  * (demo/StudioGridLab.tsx), and `crew-floor-lab` a crew's page with its solved puzzles laid out, behind
  * `?demo=crew-floor`, in development only (demo/CrewFloorLab.tsx); `asks-lab` is a room to ask people in,
- * behind `?demo=asks`, in development only (demo/AsksLab.tsx).
+ * behind `?demo=asks`, in development only (demo/AsksLab.tsx); `boards-lab` is a dressed puzzle and how it
+ * ends, behind `?demo=boards`, in development only (demo/BoardsLab.tsx).
  * `party` on the
  * game route is the read-only projector screen (`/game/<id>?party=1`), opened on a TV; it is a
  * presentation flag on the same game, not a separate surface, so the game still loads normally.
@@ -80,6 +81,7 @@ export type Route =
   | { readonly kind: "around-lab" }
   | { readonly kind: "crew-floor-lab" }
   | { readonly kind: "asks-lab" }
+  | { readonly kind: "boards-lab" }
   | { readonly kind: "demo" };
 
 /** The dogfood/dev override params carried across every in-app link. `look` names one of Slop's looks
@@ -268,6 +270,7 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (params.get("demo") === "studio-grid") return { kind: "studio-grid-lab" };
   if (params.get("demo") === "crew-floor") return { kind: "crew-floor-lab" };
   if (params.get("demo") === "asks") return { kind: "asks-lab" };
+  if (params.get("demo") === "boards") return { kind: "boards-lab" };
   if (params.get("demo") !== null) return { kind: "demo" };
   const legacyGame = params.get("game");
   if (legacyGame !== null && legacyGame !== "") {

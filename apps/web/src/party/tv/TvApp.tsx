@@ -163,6 +163,7 @@ function TvRoomView({
         key={room.gameId}
         ask={() => ofRoom("ending")}
         read={picture}
+        grid={room.puzzle}
       >
         <PartyTv
           store={store}

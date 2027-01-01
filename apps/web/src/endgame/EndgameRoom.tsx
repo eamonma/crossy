@@ -19,7 +19,8 @@
 // fades out over HANDOVER_MS while the column fades in. Opacity only, so Reduce Motion keeps it,
 // shorter; nothing slides or scales. What the puzzle ends with plays over that solve, and the solve
 // stays until it is over (art/ending/). Today's completion drawing starts as the solve lifts and
-// lifts off the endgame's board at its settle beat (bloom.ts). A room opened finished has neither.
+// lifts off the endgame's board at its settle beat (bloom.ts), and the last board of a strip goes from
+// over it as it draws in. A room opened finished has neither.
 //
 // A finish typed on a wide screen's own keys (design/solve/FRAME.md W8) had its board over them. The board
 // stays there, with the keys' room under it free and the story down to the window's foot, and takes the
@@ -38,6 +39,7 @@ import { Copy } from "@crossy/copy/web";
 import { EndingPlay, EndingRest } from "../art/ending/EndingBoard";
 import { useEnding, useEndingUp } from "../art/ending/EndingProvider";
 import { SkipEnding } from "../art/ending/SkipEnding";
+import { StripLayer } from "../art/ending/StripLayer";
 import type { Clue, Puzzle } from "../domain/types";
 import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
 import { ClueBar, ClueStrip } from "../ui/Clues";
@@ -277,7 +279,13 @@ export function EndgameRoom({
         data-replayed={replayed ? "" : undefined}
         data-plain={plain ? "" : undefined}
         data-waiting={waiting ? "" : undefined}
-        data-ending={ending.shows === "playing" ? "" : undefined}
+        data-ending={
+          ending.shows === "playing"
+            ? ending.strip?.passes
+              ? "past"
+              : ""
+            : undefined
+        }
         aria-busy={waiting}
         style={
           {
@@ -350,6 +358,9 @@ export function EndgameRoom({
                     </div>
                   )}
                 </div>
+              )}
+              {solve !== undefined && (
+                <StripLayer puzzle={puzzle} letters={letters} />
               )}
               {showSolve && (
                 <div className="er-handover er-handover-grid" aria-hidden>

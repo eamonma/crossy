@@ -116,6 +116,19 @@ module.exports = {
       to: { path: "^packages/boards/src/looks/" },
     },
     {
+      name: "a-look-stays-with-whoever-makes-puzzles",
+      comment:
+        "The same for the apps: the API may draw one, and a lab page, which makes its own puzzles. A page that " +
+        "people solve on is sent the shapes, and would tell how a board ends if it could draw the rest (INV-6).",
+      severity: "error",
+      from: {
+        path: "^(apps|packages)/",
+        pathNot:
+          "^(apps/api/|apps/web/src/demo/|packages/boards/)|\\.test(-util)?\\.ts$",
+      },
+      to: { path: "^(packages/boards/src/looks/|@crossy/boards/looks$)" },
+    },
+    {
       name: "stage-is-pure",
       comment:
         "packages/stage is the show a board puts on once its puzzle is solved (PROTOCOL.md section 12): what " +
@@ -264,7 +277,7 @@ module.exports = {
         "packages/slop makes a puzzle from a few typed words (design/slop/ARCHITECTURE.md section 2). " +
         "The model, the threads, the words, the clock and the seed are handed to its steps, so a " +
         "service can save after each and a test can run the whole with no model. Only src/node, which " +
-        "opens files and threads, may use node builtins, and no step imports it. Test files and the " +
+        "opens files and threads and draws stills, may use node builtins, and no step imports it. Test files and the " +
         "command in scripts may import more.",
       severity: "error",
       from: {
@@ -273,7 +286,7 @@ module.exports = {
       },
       to: {
         pathNot:
-          "^(packages/slop/src/(?!node/)|packages/(clues|definitions|fill|protocol|studio)/src/(?!pack\\.|local\\.)|@crossy/(clues|definitions|fill|protocol(/studio)?|studio)$)",
+          "^(packages/slop/src/(?!node/)|packages/(clues|definitions|fill|protocol|stage|studio)/src/(?!pack\\.|local\\.)|@crossy/(clues|definitions|fill|protocol(/stage|/studio)?|stage|studio)$)",
       },
     },
     {

@@ -1,6 +1,6 @@
 // A dressed puzzle's boards (PROTOCOL.md section 12, "A strip of boards"; `vectors/boards/README.md` has every
 // rule). Types alone: `packages/boards` reads them, plays them and cuts a strip in two.
-import type { ArtFrame, EndingPicture } from "./art";
+import type { ArtFrame, ArtLayer, EndingPicture } from "./art";
 
 // ---- A drawing
 
@@ -97,6 +97,10 @@ export interface DrawnLayer {
 /** Which squares something keeps to. Without it, it is drawn wherever it lies. */
 export const ONS = ["black", "open"] as const;
 export type On = (typeof ONS)[number];
+
+/** A layer of `ClientPuzzle.art`, whatever draws it. */
+export type BoardLayer =
+  (ArtLayer & { readonly on?: On; readonly strength?: number }) | DrawnLayer;
 
 // ---- The strip
 

@@ -18,7 +18,7 @@ export const unpack: Unpack = (frame, type) =>
 /** How many frames are unpacked before their time. */
 const AHEAD = 5;
 
-export class Strip {
+export class Reel {
   /** The picture as far as it has come. */
   readonly canvas: HTMLCanvasElement;
   private readonly paint: CanvasRenderingContext2D;
