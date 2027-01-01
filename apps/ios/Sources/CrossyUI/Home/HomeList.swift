@@ -1,5 +1,5 @@
 // The list at the left of a wide home: what waits for an answer, the crews, and the rooms in progress, solved and
-// ended. Join and New game stay where they are while it scrolls. One press opens a room.
+// ended. Join and New game are over it, in the bar (WideHome). One press opens a room.
 
 #if os(iOS)
     import CrossyCopy
@@ -61,42 +61,11 @@
                 await onRefresh()
                 await ways.crews?.model.reload()
             }
-            .safeAreaInset(edge: .top, spacing: 0) { newGame }
             .searchable(text: $shelf.wanted, placement: .sidebar, prompt: Text(verbatim: Copy.rooms.search))
             .searchFocused(isSearching)
             // Done typing: the arrows go through what was found.
             .onSubmit(of: .search) { isSearching.wrappedValue = false }
             .task(id: shelf.wanted) { await shelf.readOnForSearch(ways.loadPage) }
-        }
-
-        // MARK: New game
-
-        private var newGame: some View {
-            Button { onChoose(.puzzles) } label: {
-                Label { Text(verbatim: Copy.shell.nav.newGame) } icon: { SquareIcon.newGame.image }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .padding(.horizontal, 12)
-                    .background { if choice == .puzzles { HomeMark() } }
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(CrewPressStyle())
-            .accessibilityAddTraits(choice == .puzzles ? .isSelected : [])
-            .accessibilityIdentifier("home-new-game")
-            .padding(.horizontal, 8)
-            .padding(.bottom, 10)
-            // What scrolls under it fades out, and is not cut off.
-            .background {
-                VStack(spacing: 0) {
-                    Color(rgb: ground.tokens.canvas)
-                    LinearGradient(
-                        colors: [Color(rgb: ground.tokens.canvas), Color(rgb: ground.tokens.canvas).opacity(0)],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                    .frame(height: 10)
-                }
-            }
         }
 
         // MARK: Invitations, asks and crews
@@ -145,7 +114,7 @@
             if !rooms.isEmpty {
                 Text(verbatim: title).font(.title3.bold()).foregroundStyle(Color(rgb: ground.tokens.ink))
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, 12).padding(.top, 18).padding(.bottom, 6)
+                    .padding(.horizontal, 8).padding(.top, 18).padding(.bottom, 6)
                 rows(rooms)
             }
         }
@@ -172,7 +141,7 @@
                         .frame(minHeight: 44)
                 }
                 .tint(ground.crewQuiet).foregroundStyle(ground.crewQuiet)
-                .padding(.horizontal, 12).padding(.top, 12)
+                .padding(.horizontal, 8).padding(.top, 12)
             }
         }
 

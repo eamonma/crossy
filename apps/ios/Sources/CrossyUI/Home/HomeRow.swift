@@ -31,7 +31,7 @@ struct HomeRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 12).padding(.vertical, 9)
+            .padding(.horizontal, 8).padding(.vertical, 9)
             .background { if isMarked { HomeMark() } }
             .contentShape(RoundedRectangle(cornerRadius: HomeMark.corner, style: .continuous))
         }

@@ -133,10 +133,11 @@
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .sidebarToggle)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { account }
+                ToolbarItem(placement: .topBarLeading) { account.padding(.leading, HomeBar.leading) }
                 ToolbarItem(placement: .topBarTrailing) {
                     JoinButton(sheet: ways.joinZoom, room: ways.zoom) { place.sheets.join = true }
                 }
+                NewGameItem(isChosen: place.choice == .puzzles) { choose(.puzzles) }
             }
             .navigationSplitViewColumnWidth(min: 320, ideal: 350, max: 390)
         }

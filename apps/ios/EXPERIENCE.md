@@ -103,8 +103,8 @@ narrower window is the phone's app, whole, at the same place, and wide again is 
 while the window changes, and the home under it changes once it is left.
 
 - **The list**, at the left: an invitation to answer, with any others behind one line, then the crews in one low row,
-  then the rooms in progress, solved and ended. New game and the search stay above it and Join beside your puck, which
-  opens Settings. A search finds a room by its name, its puzzle or its people, and reads on to the last of them.
+  then the rooms in progress, solved and ended. Over it are your puck, which opens Settings, then Join and New
+  game together, and the search under them. Nothing floats over what scrolls. A search finds a room by its name, its puzzle or its people, and reads on to the last of them.
 - **Beside it**: a room at rest, drawn as a table with its people and its black squares, with Open puzzle under it. It
   is the room chosen last, or the one played last when home opens. It says what `GET /games` says: no letters, and not
   who is there. A crew is its own page, and New game is Puzzles.
