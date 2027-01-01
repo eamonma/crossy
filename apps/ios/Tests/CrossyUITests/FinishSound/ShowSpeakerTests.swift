@@ -85,7 +85,8 @@ final class ShowSpeakerTests: XCTestCase {
         await play(show())
         XCTAssertGreaterThan(loudest(try heard(1.5)), 0.05)
         speaker.end(rings: false)
-        try await Task.sleep(for: .milliseconds(220))
+        // It fades by the clock on the wall, and then nothing is left of it.
+        for _ in 0..<500 where loudest(try heard(0.02)) > 0 { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(loudest(try heard(0.5)), 0)
         speaker.play(FinishGrid(cols: 5, rows: 5, blocks: []), loud: 1, within: 5)
         await fulfillment(of: [settled()], timeout: 20)
@@ -97,8 +98,11 @@ final class ShowSpeakerTests: XCTestCase {
         await play(show())
         _ = try heard(3.1)
         speaker.end(rings: true)
-        try await Task.sleep(for: .milliseconds(220))
-        XCTAssertGreaterThan(loudest(try heard(1)), 0.02)
+        // Longer than a fade takes, and heard all the while.
+        for _ in 0..<15 {
+            XCTAssertGreaterThan(loudest(try heard(0.05)), 0.02)
+            try await Task.sleep(for: .milliseconds(20))
+        }
         // It is let go as soon as all of it was written, and then there is nothing to ask.
         _ = try? heard(8)
         for _ in 0..<500 where output.engine?.isRunning == true { try await Task.sleep(for: .milliseconds(20)) }
