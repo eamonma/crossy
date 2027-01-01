@@ -73,11 +73,14 @@ async function sit(
     dark = false,
     reduced = false,
     plain = false,
+    sounds = {},
   }: {
     size?: keyof typeof SIZES;
     dark?: boolean;
     reduced?: boolean;
     plain?: boolean;
+    /** What this device was told before, by the key that it is kept under. */
+    sounds?: Readonly<Record<string, string>>;
   } = {},
 ): Promise<Seat> {
   const context = await browser.newContext({
@@ -96,9 +99,13 @@ async function sit(
     await page.addInitScript(() =>
       localStorage.setItem("crossy:plain-grid", "1"),
     );
+  await page.addInitScript((kept) => {
+    for (const [key, value] of Object.entries(kept))
+      localStorage.setItem(key, value);
+  }, sounds);
   // Every speaker the page opens, and every sound that it begins.
   await page.addInitScript(() => {
-    const heard = { speakers: 0, sounds: 0 };
+    const heard = { speakers: 0, sounds: 0, longest: 0 };
     Object.assign(window, { heard });
     const Real = window.AudioContext;
     window.AudioContext = class extends Real {
@@ -110,6 +117,7 @@ async function sit(
     const { start } = AudioBufferSourceNode.prototype;
     AudioBufferSourceNode.prototype.start = function (...args) {
       heard.sounds += 1;
+      heard.longest = Math.max(heard.longest, this.buffer?.duration ?? 0);
       return start.apply(this, args);
     };
   });
@@ -120,8 +128,11 @@ async function sit(
 const heard = (page: Page) =>
   page.evaluate(
     () =>
-      (window as unknown as { heard: { speakers: number; sounds: number } })
-        .heard,
+      (
+        window as unknown as {
+          heard: { speakers: number; sounds: number; longest: number };
+        }
+      ).heard,
   );
 const leave = (...seats: readonly Seat[]) =>
   Promise.all(seats.map(({ page }) => page.context().close()));
@@ -210,7 +221,7 @@ for (const { name, size, dark } of [
     await staysAt(() => any(ada.page).count(), 0, 1000);
     // One answer, and nothing for sounds that nobody turned on.
     expect(ada.asked).toEqual([`/games/${game.gameId}/ending`]);
-    expect(await heard(ada.page)).toEqual({ speakers: 0, sounds: 0 });
+    expect(await heard(ada.page)).toMatchObject({ speakers: 0, sounds: 0 });
     await leave(ada, bo);
 
     const cy = await sit(game, await harness.joinGame(game), { size, dark });
@@ -331,7 +342,7 @@ test("the sounds are off until somebody turns them on, which this device remembe
   await lastLetter(ada.page, SHOWS.goose);
   await expect(playing(ada.page)).toBeVisible();
   await pauseFor(1500, "past its first sound");
-  expect(await heard(ada.page)).toEqual({ speakers: 0, sounds: 0 });
+  expect(await heard(ada.page)).toMatchObject({ speakers: 0, sounds: 0 });
   await soundOn(ada.page).click();
   await expect(soundOff(ada.page)).toBeVisible();
   await still(ada.page, "sound-on");
@@ -349,6 +360,34 @@ test("the sounds are off until somebody turns them on, which this device remembe
   await staysAt(async () => (await heard(ada.page)).sounds, sounds, 2500);
   await leave(ada);
 });
+
+/** How long the finish's piece is, in seconds. Nothing in a show is as long. */
+const PIECE = 5.2;
+for (const isOn of [true, false])
+  test(`with the finish's own sound on in Settings, ${isOn ? "a show that is heard takes the place of its piece" : "the piece plays after a show whose sounds are off"}`, async () => {
+    const game = await room(SHOWS.goose);
+    const ada = await sit(game, game.hostToken, {
+      sounds: {
+        "crossy:finish-sound": "on",
+        "crossy:ending-sound": isOn ? "1" : "0",
+      },
+    });
+    // A browser sounds only after a press.
+    await ada.page.keyboard.press("Shift");
+    await almost(ada.page, SHOWS.goose);
+    await lastLetter(ada.page, SHOWS.goose);
+    await expect(playing(ada.page)).toBeVisible();
+    await pauseFor(4000, "its first sounds");
+    const midway = await heard(ada.page);
+    expect(midway.sounds > 0).toBe(isOn);
+    expect(midway.longest).toBeLessThan(PIECE - 0.5);
+    await expect(playing(ada.page)).toHaveCount(0, { timeout: 14_000 });
+    await pauseFor(1000, "the finish has begun");
+    const after = await heard(ada.page);
+    expect(after.longest > PIECE - 0.5).toBe(!isOn);
+    expect(after.speakers).toBe(1);
+    await leave(ada);
+  });
 
 test("the room's TV plays the show whole with its sounds, and comes home on its chord in place of its own finish", async () => {
   const staged = SHOWS.goose2;
@@ -384,6 +423,9 @@ test("the room's TV plays the show whole with its sounds, and comes home on its 
   await lastLetter(ada.page, staged);
   await expect(playing(tv)).toBeVisible();
   await expect(skip(tv)).toHaveCount(0);
+  // The TV sounds for everybody, so a phone has no switch for it.
+  await expect(skip(ada.page)).toBeVisible();
+  await expect(soundOn(ada.page)).toHaveCount(0);
   await ada.page.keyboard.press("Escape");
   await pauseFor(LENGTH(staged) * 0.5, "the middle, for a still");
   await still(tv, "tv-1-midway");
