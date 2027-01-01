@@ -157,6 +157,16 @@ module.exports = {
       to: { pathNot: "^packages/finish-sound/src" },
     },
     {
+      name: "hand-is-pure",
+      comment:
+        "packages/hand is a handwritten letter's bytes and its shape (packages/hand/HAND.md). It imports " +
+        "nothing outside itself: no clock, no page and nothing that draws, so every platform gets the same " +
+        "shape from the same bytes. INV-9's posture. Test files may import vitest and node builtins.",
+      severity: "error",
+      from: { path: "^packages/hand/src", pathNot: "\\.test\\.ts$" },
+      to: { pathNot: "^packages/hand/src" },
+    },
+    {
       name: "fill-is-pure",
       comment:
         "packages/fill is autofill's search (design/studio/ARCHITECTURE.md section 10): it knows " +

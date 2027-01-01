@@ -1,7 +1,7 @@
 // Gilt's sounds for a sample rate, built once: in a worker where there is one, else one sound per
 // idle moment on the main thread (the bells cost about 150 ms each there, so this is the fallback,
 // not the path).
-import type { Sound } from "./dsp";
+import type { Sound } from "../../sound/dsp";
 import { buildSound, SOUND_NAMES } from "./gilt";
 import type { SoundName } from "./gilt";
 import type { Built } from "./build.worker";

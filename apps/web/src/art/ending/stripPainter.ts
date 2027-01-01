@@ -8,6 +8,7 @@ import { fit } from "../drawn/fit";
 import { Measure, holdOf } from "../drawn/hold";
 import type { Ground } from "../ground";
 import { inDark, paintLetters, paintLight } from "./letters";
+import { Pace } from "./pace";
 import type { StripPlay } from "./stripPlay";
 
 /** The board's own lines, numbers and letters stand between the first canvas and the second. */
@@ -25,11 +26,6 @@ export interface Sheets {
 const PAST_FROM_MS = 260;
 const PAST_IN_MS = 620;
 const PAST_OUT_MS = 380;
-/** A frame that took this long was late, and after so many on end the device cannot keep up. */
-const LATE_MS = 26;
-const LATE_FRAMES = 5;
-/** Then there are this many points along a side for each of the screen's, until all is at rest. */
-const FEWER = 0.6;
 /** A moment after the first, by which whatever moves has moved. */
 const SOON_MS = 50;
 
@@ -42,9 +38,7 @@ export class StripPainter {
   private readonly hidden = new Map<number, SVGElement>();
   /** What was drawn last, so that a board that is held is drawn once. */
   private drawn = "";
-  private fine = 1;
-  private late = 0;
-  private last = 0;
+  private readonly pace = new Pace();
   private doneAt: number | null = null;
   private frame = 0;
   private playing = false;
@@ -70,7 +64,16 @@ export class StripPainter {
     const { board, under, letters, over } = this.sheets;
     const canvases = [under, letters, over];
     this.drawn = "";
-    if (fit(this.painter, this.squares, board, this.past, canvases, this.fine))
+    if (
+      fit(
+        this.painter,
+        this.squares,
+        board,
+        this.past,
+        canvases,
+        this.pace.fine,
+      )
+    )
       this.draw();
   }
 
@@ -99,7 +102,7 @@ export class StripPainter {
   /** The show's clock has moved on. */
   tick(): void {
     const { play } = this;
-    this.keepUp(this.draw() || play.done);
+    if (this.pace.frame(this.draw() || play.done)) this.size();
     if (!play.passes || play.held || !play.done || this.doneAt !== null) return;
     // It has stopped while the board comes back.
     this.doneAt = performance.now();
@@ -173,17 +176,6 @@ export class StripPainter {
     if (doneAt !== null)
       return 1 - gently((performance.now() - doneAt) / PAST_OUT_MS);
     return this.playing ? gently((play.ms - PAST_FROM_MS) / PAST_IN_MS) : 0;
-  }
-
-  /** Where a device cannot keep up it has fewer points to paint while things move, and all of them at rest. */
-  private keepUp(rests: boolean): void {
-    const now = performance.now();
-    this.late = now - this.last > LATE_MS && this.last > 0 ? this.late + 1 : 0;
-    this.last = now;
-    const fine = rests ? 1 : this.late >= LATE_FRAMES ? FEWER : this.fine;
-    if (fine === this.fine) return;
-    this.fine = fine;
-    this.size();
   }
 }
 

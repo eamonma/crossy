@@ -39,7 +39,7 @@ import { Copy } from "@crossy/copy/web";
 import { EndingPlay, EndingRest } from "../art/ending/EndingBoard";
 import { useEnding, useEndingUp } from "../art/ending/EndingProvider";
 import { SkipEnding } from "../art/ending/SkipEnding";
-import { StripLayer } from "../art/ending/StripLayer";
+import { EndingLayer } from "../art/ending/EndingLayer";
 import type { Clue, Puzzle } from "../domain/types";
 import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
 import { ClueBar, ClueStrip } from "../ui/Clues";
@@ -285,7 +285,7 @@ export function EndgameRoom({
         data-waiting={waiting ? "" : undefined}
         data-ending={
           ending.shows === "playing"
-            ? ending.strip?.passes
+            ? ending.strip?.passes || ending.staged !== null
               ? "past"
               : ""
             : undefined
@@ -364,7 +364,7 @@ export function EndgameRoom({
                 </div>
               )}
               {solve !== undefined && (
-                <StripLayer puzzle={puzzle} letters={letters} />
+                <EndingLayer puzzle={puzzle} letters={letters} />
               )}
               {showSolve && (
                 <div className="er-handover er-handover-grid" aria-hidden>
