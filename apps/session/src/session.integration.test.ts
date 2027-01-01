@@ -2513,6 +2513,47 @@ describe("pencil: a letter with a flag, end to end (PROTOCOL.md §4, §5, §6; D
     }
   });
 
+  it("round-trips a handwritten guess's hand the same way, and keeps the letter of a hand that does not read (D54; INV-5)", async () => {
+    const hand = "AQECZms1QGZ0zWA"; // made up
+    const srv = await pencilServer();
+    try {
+      const userId = randomUUID();
+      const gameId = await seedGame({
+        snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+        members: [{ userId, role: "solver" }],
+      });
+      const { client } = await connectAndHelloOn(srv, gameId, userId);
+      client.sendJson({ ...placeLetter(0, "A"), pencil: true, hand });
+      client.sendJson({ ...placeLetter(1, "B"), hand: "not a hand" });
+      const sets = await client.waitForCount("cellSet", 2);
+      expect(sets[0]).toMatchObject({ value: "A", pencil: true, hand });
+      expect(sets[1]).toMatchObject({ value: "B" });
+      expect(sets[1]).not.toHaveProperty("hand");
+      await waitForLastSeq(gameId, 2);
+      const { rows } = await adminPool.query(
+        `select value, pencil, hand from cell_events
+           left join cell_hands using (game_id, seq)
+          where game_id = $1 order by seq`,
+        [gameId],
+      );
+      expect(rows).toEqual([
+        { value: "A", pencil: true, hand },
+        { value: "B", pencil: false, hand: null },
+      ]);
+      client.close();
+
+      await waitForNoActors(srv);
+      const revisit = await connectAndHelloOn(srv, gameId, userId);
+      expect(boardOf(revisit.welcome).cells.slice(0, 2)).toEqual([
+        { v: "A", by: userId, p: true, h: hand },
+        { v: "B", by: userId },
+      ]);
+      revisit.client.close();
+    } finally {
+      await srv.close();
+    }
+  });
+
   it("hydrates a board flushed before pencil landed as all ink, and an old cell_events row reads pencil false (§9)", async () => {
     const userId = randomUUID();
     const gameId = await seedGame({

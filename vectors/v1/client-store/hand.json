@@ -1,0 +1,308 @@
+[
+  {
+    "name": "§8: a local placeLetter with a hand adds an overlay entry carrying it, shows the hand before its echo, and sends it (INV-10)",
+    "given": {
+      "seq": 12,
+      "sync": "live",
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "cells": {},
+      "overlay": []
+    },
+    "when": [
+      {
+        "source": "local",
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "hand": "AQECZms1QGZ0zWA"
+      }
+    ],
+    "then": {
+      "seq": 12,
+      "sync": "live",
+      "overlay": [
+        {
+          "commandId": "c1",
+          "cell": 0,
+          "value": "A",
+          "hand": "AQECZms1QGZ0zWA"
+        }
+      ],
+      "render": {
+        "0": "A"
+      },
+      "hands": {
+        "0": "AQECZms1QGZ0zWA"
+      },
+      "send": [
+        {
+          "type": "placeLetter",
+          "commandId": "c1",
+          "cell": 0,
+          "value": "A",
+          "hand": "AQECZms1QGZ0zWA"
+        }
+      ]
+    }
+  },
+  {
+    "name": "§8: a pending typed letter and a pending clear each hide the hand under them before their echo and send none; a bystander keeps its hand (INV-10)",
+    "given": {
+      "seq": 12,
+      "sync": "live",
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        },
+        "1": {
+          "v": "B",
+          "by": "u1",
+          "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        },
+        "3": {
+          "v": "C",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        }
+      },
+      "overlay": []
+    },
+    "when": [
+      {
+        "source": "local",
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A"
+      },
+      {
+        "source": "local",
+        "type": "clearCell",
+        "commandId": "c2",
+        "cell": 3
+      }
+    ],
+    "then": {
+      "seq": 12,
+      "sync": "live",
+      "overlay": [
+        {
+          "commandId": "c1",
+          "cell": 0,
+          "value": "A",
+          "hand": null
+        },
+        {
+          "commandId": "c2",
+          "cell": 3,
+          "value": null
+        }
+      ],
+      "render": {
+        "0": "A",
+        "1": "B",
+        "3": null
+      },
+      "hands": {
+        "1": "AQICWbABQKZwAVACgAs1SoAUzVM"
+      },
+      "send": [
+        {
+          "type": "placeLetter",
+          "commandId": "c1",
+          "cell": 0,
+          "value": "A",
+          "hand": null
+        },
+        {
+          "type": "clearCell",
+          "commandId": "c2",
+          "cell": 3
+        }
+      ]
+    }
+  },
+  {
+    "name": "§6/§8: the echo of your handwritten guess clears its overlay entry, and the sequenced cell has the hand and the pencil (INV-10)",
+    "given": {
+      "seq": 12,
+      "sync": "live",
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "cells": {},
+      "overlay": [
+        {
+          "commandId": "c1",
+          "cell": 0,
+          "value": "A",
+          "pencil": true,
+          "hand": "AQECZms1QGZ0zWA"
+        }
+      ]
+    },
+    "when": [
+      {
+        "source": "server",
+        "type": "cellSet",
+        "seq": 13,
+        "cell": 0,
+        "value": "A",
+        "by": "u1",
+        "commandId": "c1",
+        "pencil": true,
+        "hand": "AQECZms1QGZ0zWA"
+      }
+    ],
+    "then": {
+      "seq": 13,
+      "sync": "live",
+      "overlay": [],
+      "render": {
+        "0": "A"
+      },
+      "pencil": [0],
+      "hands": {
+        "0": "AQECZms1QGZ0zWA"
+      },
+      "flash": [],
+      "send": []
+    }
+  },
+  {
+    "name": "§8: a collaborator's same letter flashes nothing when only the hand came or went; the hand is the new write's all the same",
+    "given": {
+      "seq": 12,
+      "sync": "live",
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        },
+        "1": {
+          "v": "B",
+          "by": "u1"
+        }
+      },
+      "overlay": []
+    },
+    "when": [
+      {
+        "source": "server",
+        "type": "cellSet",
+        "seq": 13,
+        "cell": 0,
+        "value": "A",
+        "by": "u2",
+        "commandId": "cx"
+      },
+      {
+        "source": "server",
+        "type": "cellSet",
+        "seq": 14,
+        "cell": 1,
+        "value": "B",
+        "by": "u2",
+        "commandId": "cy",
+        "hand": "AQICWbABQKZwAVACgAs1SoAUzVM"
+      }
+    ],
+    "then": {
+      "seq": 14,
+      "sync": "live",
+      "overlay": [],
+      "render": {
+        "0": "A",
+        "1": "B"
+      },
+      "hands": {
+        "1": "AQICWbABQKZwAVACgAs1SoAUzVM"
+      },
+      "flash": [],
+      "send": []
+    }
+  },
+  {
+    "name": "§7/§8: a snapshot carries h on its cells, and reconciliation re-sends a live pending command with its hand (INV-10)",
+    "given": {
+      "seq": 20,
+      "sync": "resyncing",
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "cells": {},
+      "overlay": [
+        {
+          "commandId": "c-live",
+          "cell": 3,
+          "value": "K",
+          "hand": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        }
+      ]
+    },
+    "when": [
+      {
+        "source": "server",
+        "type": "sync",
+        "board": {
+          "seq": 24,
+          "status": "ongoing",
+          "cells": {
+            "0": {
+              "v": "A",
+              "by": "u2",
+              "h": "AQECZms1QGZ0zWA"
+            },
+            "1": {
+              "v": "B",
+              "by": "u2"
+            }
+          },
+          "recentCommandIds": []
+        }
+      }
+    ],
+    "then": {
+      "seq": 24,
+      "sync": "live",
+      "overlay": [
+        {
+          "commandId": "c-live",
+          "cell": 3,
+          "value": "K",
+          "hand": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        }
+      ],
+      "render": {
+        "0": "A",
+        "1": "B",
+        "3": "K"
+      },
+      "hands": {
+        "0": "AQECZms1QGZ0zWA",
+        "3": "AQICWbABQKZwAVACgAs1SoAUzVM"
+      },
+      "send": [
+        {
+          "type": "placeLetter",
+          "commandId": "c-live",
+          "cell": 3,
+          "value": "K",
+          "hand": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        }
+      ]
+    }
+  }
+]

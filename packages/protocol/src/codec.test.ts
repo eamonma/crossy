@@ -1455,3 +1455,66 @@ describe("screen options: setScreenOptions, the screenOptions notice and board.s
     });
   });
 });
+
+describe("hand: a letter as it was written (PROTOCOL.md §4, §5, §6; D54)", () => {
+  const HAND = "AQECZms1QGZ0zWA";
+  const place = { type: "placeLetter", commandId: "c1", cell: 17, value: "A" };
+  const cellSet = {
+    type: "cellSet",
+    seq: 413,
+    cell: 17,
+    value: "A",
+    by: "u1",
+    commandId: "c1",
+    at: "2027-01-01T19:02:11Z",
+  };
+  const cell = { v: "A", by: "u1" };
+  const value = (decoded: { ok: boolean }) => {
+    assertOk(decoded);
+    return (decoded as unknown as { value: unknown }).value;
+  };
+  const cellOf = (x: object) =>
+    (
+      value(decodeBoard({ ...BOARD_FIXTURE, cells: [x] })) as {
+        cells: unknown[];
+      }
+    ).cells[0];
+
+  it("decodes a hand on placeLetter, cellSet and the board cell, with pencil and without (§4, §5, §6)", () => {
+    for (const flag of [{}, { pencil: true }]) {
+      const written = { ...place, ...flag, hand: HAND };
+      expect(value(decodeClientMessage(written))).toEqual(written);
+      const event = { ...cellSet, ...flag, hand: HAND };
+      expect(value(decodeServerMessage(event))).toEqual(event);
+    }
+    expect(cellOf({ ...cell, h: HAND })).toEqual({ ...cell, h: HAND });
+    expect(cellOf({ ...cell, p: true, h: HAND })).toEqual({
+      ...cell,
+      p: true,
+      h: HAND,
+    });
+  });
+
+  it("gives a typed letter no key, so a board with no handwriting has its one shape (§4, §14)", () => {
+    expect(value(decodeClientMessage(place))).not.toHaveProperty("hand");
+    expect(value(decodeServerMessage(cellSet))).not.toHaveProperty("hand");
+    expect(cellOf(cell)).not.toHaveProperty("h");
+  });
+
+  it("never loses the letter to a hand that is not text: it reads as absent (§5)", () => {
+    for (const bad of [1, true, null, {}, [HAND]]) {
+      expect(value(decodeClientMessage({ ...place, hand: bad }))).toEqual(
+        place,
+      );
+      expect(value(decodeServerMessage({ ...cellSet, hand: bad }))).toEqual(
+        cellSet,
+      );
+      expect(cellOf({ ...cell, h: bad })).toEqual(cell);
+    }
+  });
+
+  it("clearCell carries no hand: a stray one is ignored (§5)", () => {
+    const clear = { type: "clearCell", commandId: "c2", cell: 17 };
+    expect(value(decodeClientMessage({ ...clear, hand: HAND }))).toEqual(clear);
+  });
+});

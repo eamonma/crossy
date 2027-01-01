@@ -27,6 +27,8 @@ export interface RawCell {
   readonly by: string | null;
   /** `true` on a pencilled letter (D33). Absent on every board flushed before pencil, read as ink. */
   readonly p?: boolean;
+  /** Where a handwritten letter's hand is: the `seq` of its write (writer.ts `StoredCell`; D54). */
+  readonly handSeq?: number;
 }
 
 /** The server-only puzzle model denormalized into `games.puzzle_snapshot` (DESIGN.md §9). */
@@ -78,6 +80,8 @@ export interface GameStateRow {
 /** Everything the actor needs to start serving a game. */
 export interface HydratedGame {
   readonly boardState: BoardState;
+  /** The `seq` that each handwritten cell of `boardState` was written at (D54). */
+  readonly handSeqs: ReadonlyMap<number, number>;
   readonly solution: EngineSolution;
   readonly completedAt: string | null;
   readonly abandonedAt: string | null;
@@ -132,6 +136,15 @@ function isLegacyBoard(board: StoredBoard): board is readonly RawCell[] {
   return Array.isArray(board);
 }
 
+/** The `seq`s of the hands on a stored board, to be read before it is hydrated (D54). */
+export function handSeqsOf(board: StoredBoard | undefined): number[] {
+  if (board === undefined) return [];
+  const cells = isLegacyBoard(board) ? board : board.cells;
+  return cells.flatMap(({ handSeq }) =>
+    handSeq === undefined ? [] : [handSeq],
+  );
+}
+
 /** Parse the puzzle snapshot into the engine grid and the comparator's solution map. */
 function readPuzzle(snapshot: PuzzleSnapshot): {
   grid: Grid;
@@ -154,13 +167,15 @@ function readPuzzle(snapshot: PuzzleSnapshot): {
  * row. With no game_state row the board is empty at seq 0 (a game no one has played).
  * A cell counts as written when it carries a writer (`by`), so a cleared cell
  * (`{v:null, by:"u"}`) is preserved distinct from a black or never-written cell
- * (`{v:null, by:null}`), per PROTOCOL.md §4.
+ * (`{v:null, by:null}`), per PROTOCOL.md §4. `hands` are the board's own, by `seq`; a letter whose hand
+ * is not among them is in print (D54).
  */
 export function hydrateGame(
   snapshot: PuzzleSnapshot,
   state: GameStateRow | null,
   roomName: string | null = null,
   reactionsRecorded?: RecordedCounts,
+  hands: ReadonlyMap<number, string> = new Map(),
 ): HydratedGame {
   const { grid, solution } = readPuzzle(snapshot);
 
@@ -187,16 +202,19 @@ export function hydrateGame(
         };
 
   const cells = new Map<number, Cell>();
+  const handSeqs = new Map<number, number>();
   let filledCount = 0;
   storedCells.forEach((raw, cell) => {
     if (raw.by === null) return; // black square or never-written
     // Only `p: true` is pencil; an absent `p` (a pre-pencil board) or `false` is ink (D33).
-    cells.set(
-      cell,
-      raw.p === true
-        ? { v: raw.v, by: raw.by, p: true }
-        : { v: raw.v, by: raw.by },
-    );
+    const hand = raw.handSeq === undefined ? undefined : hands.get(raw.handSeq);
+    cells.set(cell, {
+      v: raw.v,
+      by: raw.by,
+      ...(raw.p === true ? { p: true as const } : {}),
+      ...(hand === undefined ? {} : { h: hand }),
+    });
+    if (hand !== undefined) handSeqs.set(cell, raw.handSeq!);
     if (raw.v !== null) filledCount += 1;
   });
 
@@ -230,6 +248,7 @@ export function hydrateGame(
 
   return {
     boardState,
+    handSeqs,
     solution,
     completedAt: state?.completedAt ?? null,
     abandonedAt: state?.abandonedAt ?? null,

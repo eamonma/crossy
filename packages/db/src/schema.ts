@@ -94,6 +94,12 @@ export const users = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // When the account was deleted (§8; D54), written with the tombstone and never cleared. Null for
+    // everybody else. It is a fact of its own because nothing beside it is one: a null name is also a person
+    // who has yet to give one, and a scrubbed name comes back with the next request of a token that has not
+    // run out. The session reads it, to erase that person's hands (`cell_hands`). No route sends it. Accounts
+    // deleted before migration 0047 have none, and no hands either.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [check("users_chosen_slot", sql`${t.chosenSlot} BETWEEN 0 AND 11`)],
 );
@@ -441,6 +447,33 @@ export const cellEvents = pgTable(
       "cell_events_value_charset",
       sql`${t.value} IS NULL OR ${t.value} ~ '^[A-Z0-9]{1,10}$'`,
     ),
+  ],
+);
+
+/**
+ * `cell_hands` (writer: session). The hands that letters were written in (DESIGN.md §9, D54;
+ * packages/hand): a row for each handwritten write, keyed by the write's place in the log, and none for a
+ * typed one. Beside `cell_events` and not in it, because a hand is how a person writes and goes when their
+ * account does, where the log never changes. One that was written over stays: the replay shows it. The
+ * session inserts and deletes and never updates (migration 0047). A missing row is a letter in print.
+ */
+export const cellHands = pgTable(
+  "cell_hands",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    // The `seq` of the write in `cell_events` (INV-2).
+    seq: bigint("seq", { mode: "number" }).notNull(),
+    // Who wrote it: whose hand it is, and by whom the sweep finds it.
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    hand: text("hand").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.seq] }),
+    index("cell_hands_user_id_idx").on(t.userId),
   ],
 );
 

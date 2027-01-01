@@ -33,9 +33,10 @@ data class Grid(val cols: Int, val rows: Int, val blocks: Set<Int>)
 /**
  * One board cell: its value (null when empty), the last writer (INV-1, PROTOCOL §4), and whether
  * the letter is pencil (D33). `p` is true only on a pencilled letter, false on ink and on empty
- * cells; it never changes what the cell counts as.
+ * cells; it never changes what the cell counts as. `h` is the hand the letter was written in, as
+ * text, null when typed (D54). The engine carries it and never looks inside.
  */
-data class Cell(val v: String?, val by: String?, val p: Boolean = false)
+data class Cell(val v: String?, val by: String?, val p: Boolean = false, val h: String? = null)
 
 /**
  * The board state the reducer threads. `cells` holds only written cells; an absent index is
@@ -117,6 +118,8 @@ data class PlaceLetter(
     override val at: String,
     /** `true` writes the letter in pencil (PROTOCOL §5, D33); `false` is ink. */
     val pencil: Boolean = false,
+    /** The letter as it was written, as text (PROTOCOL §5, D54); null when typed. */
+    val hand: String? = null,
 ) : MutationCommand
 
 data class ClearCell(
@@ -179,7 +182,8 @@ sealed interface Event
 /**
  * Emitted for every accepted mutation, including overwrites and no-ops (PROTOCOL §6). `pencil` is
  * true only when the written value is pencil (D33); ink and every clear are false, and the wire
- * omits the key for them.
+ * omits the key for them. `hand` is the written value's hand (D54), null on a typed letter and on
+ * every clear.
  */
 data class CellSet(
     val seq: Int,
@@ -189,6 +193,7 @@ data class CellSet(
     val commandId: String,
     val at: String,
     val pencil: Boolean = false,
+    val hand: String? = null,
 ) : Event
 
 /** Emitted once, by the completion driver, on a full and correct board (INV-3). */

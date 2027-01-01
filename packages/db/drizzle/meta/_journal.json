@@ -302,6 +302,13 @@
       "when": 1798785327280,
       "tag": "0046_slop_endings",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798819025599,
+      "tag": "0047_cell_hands",
+      "breakpoints": true
     }
   ]
 }

@@ -705,6 +705,21 @@ fields; every other cluster omits them and stays as it was.
   pass most of its cases vacuously. The store PR that drains the entry teaches its suite
   both keys first.
 
+## Hand encoding
+
+A hand (PROTOCOL.md §4 to §8; DESIGN.md D54) is text beside the letter, where pencil is a
+flag. The `hand.json` cluster of `reducer`, `check`, `completion`, and `client-store` uses
+these fields, each where its pencil twin above may stand.
+
+- A cell MAY carry `h`. A `placeLetter`, a `cellSet`, an overlay entry, and a sent
+  `placeLetter` frame MAY carry `hand`.
+- **Absent reads as `null`**, as absent pencil reads as `false`: a case asserts a typed
+  letter with an explicit `null`, and every case that does also asserts a hand somewhere.
+- `then.hands` (client-store): a sparse map of every cell whose composite render is
+  handwritten to its hand. Asserted exactly when listed.
+- The texts are made up. But for the one the engine is given to show that it does not look,
+  each is a hand `packages/hand` reads.
+
 ## Clue-runs cases
 
 The clue-runs family pins the vendor-HTML-to-`{text, runs}` normalization (PROTOCOL.md

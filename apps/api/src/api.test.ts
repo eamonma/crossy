@@ -16,7 +16,7 @@ import { Buffer } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { endPools, stopContainer } from "@crossy/db/testing";
@@ -81,7 +81,11 @@ let welcomeShouldFail = false;
 let vendorDeletions: string[] = [];
 let vendorShouldFail = false;
 
+/** Every time the session was told that an account had gone, and what it then does. */
+let accountGone: () => Promise<void> = () => Promise.resolve();
+
 const membershipNotifier: MembershipNotifier = {
+  accountGone: () => accountGone(),
   async membershipChanged(gameId, change) {
     notifyCalls.push({ gameId, change });
     if (notifyShouldFail) throw new Error("session unreachable (test)");
@@ -105,6 +109,7 @@ function resetRecorders(): void {
   notifyShouldFail = false;
   welcomeCalls = [];
   welcomeShouldFail = false;
+  accountGone = () => Promise.resolve();
   vendorDeletions = [];
   vendorShouldFail = false;
 }
@@ -3308,6 +3313,89 @@ describe("account deletion + host succession (DELETE /account) (DESIGN.md §7, �
 
     expect((await del("/account", host)).status).toBe(200);
     expect(await staysOf(gameId)).toEqual([guestSub]);
+  });
+
+  it("D54: writes down that the account is gone, and no later request on its token takes that back, though it brings the name", async () => {
+    resetRecorders();
+    const sub = randomUUID();
+    const token = await auth.mintUpgraded({
+      sub,
+      userMetadata: { full_name: "Ada" },
+    });
+    const row = async () =>
+      (
+        await adminPool.query<{
+          display_name: string | null;
+          deleted_at: Date | null;
+        }>("select display_name, deleted_at from users where user_id = $1", [
+          sub,
+        ])
+      ).rows[0]!;
+    const before = await get("/me", token);
+    expect(await row()).toEqual({ display_name: "Ada", deleted_at: null });
+    expect((await del("/account", token)).status).toBe(200);
+    const gone = await row();
+    expect(gone).toEqual({
+      display_name: null,
+      deleted_at: expect.any(Date) as Date,
+    });
+    const after = await get("/me", token);
+    expect(await row()).toEqual({ ...gone, display_name: "Ada" });
+    // And nobody is told of it.
+    expect(Object.keys((await after.json()) as object)).toEqual(
+      Object.keys((await before.json()) as object),
+    );
+  });
+
+  it("D54: tells the session once the account is written down as gone, so that the sweep finds whose hands to erase, and says no name", async () => {
+    resetRecorders();
+    const sub = randomUUID();
+    const token = await auth.mintUpgraded({ sub });
+    await createGame(token, await ingestFixture(token));
+    const gone: Promise<number>[] = [];
+    accountGone = (...said: unknown[]) => {
+      expect(said).toEqual([]);
+      gone.push(
+        adminPool
+          .query(
+            "select 1 from users where user_id = $1 and deleted_at is not null",
+            [sub],
+          )
+          .then(({ rows }) => rows.length),
+      );
+      return Promise.resolve();
+    };
+    expect((await del("/account", token)).status).toBe(200);
+    expect(await Promise.all(gone)).toEqual([1]);
+  });
+
+  it("D54: a deletion neither waits for the hands nor fails for them: the session down, silent, or not there at all", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const alone = buildApp({
+      db: createDb(apiPool),
+      authPort: auth,
+      sessionWsBase: SESSION_WS_BASE,
+      vendorIdentity,
+    });
+    for (const [answer, on] of [
+      [() => Promise.reject(new Error("session unreachable (test)")), app],
+      [() => new Promise<void>(() => {}), app],
+      [() => Promise.resolve(), alone],
+    ] as const) {
+      resetRecorders();
+      accountGone = answer;
+      const sub = randomUUID();
+      const token = await auth.mintUpgraded({ sub });
+      await createGame(token, await ingestFixture(token));
+      const res = await on.request("/account", {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(res.status).toBe(200);
+      expect(vendorDeletions).toEqual([sub]);
+    }
+    resetRecorders();
+    vi.restoreAllMocks();
   });
 
   it("host succession passes to the earliest-joined remaining solver (DESIGN.md §7)", async () => {

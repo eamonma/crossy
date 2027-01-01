@@ -1,0 +1,503 @@
+[
+  {
+    "name": "§5/§6: a placeLetter with a hand writes the letter with h and emits one cellSet carrying the hand; it starts the timer and counts like any fill",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "hand": "AQECZms1QGZ0zWA",
+        "by": "u1",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u1",
+          "commandId": "c1",
+          "hand": "AQECZms1QGZ0zWA"
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "h": "AQECZms1QGZ0zWA"
+          }
+        },
+        "filledCount": 1,
+        "seq": 8,
+        "firstFillAt": "2027-01-01T19:05:00Z"
+      }
+    }
+  },
+  {
+    "name": "§6: the same letter typed over a handwritten one takes the hand away, from the writer too; a bystander keeps its hand",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        },
+        "1": {
+          "v": "B",
+          "by": "u1",
+          "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "by": "u1",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u1",
+          "commandId": "c1",
+          "hand": null
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "h": null
+          },
+          "1": {
+            "v": "B",
+            "by": "u1",
+            "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+          }
+        },
+        "filledCount": 2,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§6: another letter typed over a handwritten one takes the hand away; a bystander keeps its hand",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        },
+        "1": {
+          "v": "B",
+          "by": "u1",
+          "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "E",
+        "by": "u2",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "E",
+          "by": "u2",
+          "commandId": "c1",
+          "hand": null
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "E",
+            "by": "u2",
+            "h": null
+          },
+          "1": {
+            "v": "B",
+            "by": "u1",
+            "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+          }
+        },
+        "filledCount": 2,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§6: clearCell takes the hand away with the letter; a bystander keeps its hand",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        },
+        "1": {
+          "v": "B",
+          "by": "u1",
+          "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "clearCell",
+        "commandId": "c1",
+        "cell": 0,
+        "by": "u2",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": null,
+          "by": "u2",
+          "commandId": "c1",
+          "hand": null
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": null,
+            "by": "u2",
+            "h": null
+          },
+          "1": {
+            "v": "B",
+            "by": "u1",
+            "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+          }
+        },
+        "filledCount": 1,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§6: another letter with the same hand, a reading put right, is an ordinary write",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "O",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "Q",
+        "hand": "AQECZms1QGZ0zWA",
+        "by": "u1",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "Q",
+          "by": "u1",
+          "commandId": "c1",
+          "hand": "AQECZms1QGZ0zWA"
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "Q",
+            "by": "u1",
+            "h": "AQECZms1QGZ0zWA"
+          }
+        },
+        "filledCount": 1,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§6: a hand over a handwritten letter is the new write's hand",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "hand": "AQICWbABQKZwAVACgAs1SoAUzVM",
+        "by": "u2",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u2",
+          "commandId": "c1",
+          "hand": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u2",
+            "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+          }
+        },
+        "filledCount": 1,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§5/§6: pencil and hand are independent: a guess may be handwritten, and a typed guess over it keeps p and takes the hand away",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "1": {
+          "v": "B",
+          "by": "u1",
+          "p": true,
+          "h": "AQICWbABQKZwAVACgAs1SoAUzVM"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "A",
+        "pencil": true,
+        "hand": "AQECZms1QGZ0zWA",
+        "by": "u1",
+        "at": "2027-01-01T19:05:00Z"
+      },
+      {
+        "type": "placeLetter",
+        "commandId": "c2",
+        "cell": 1,
+        "value": "B",
+        "pencil": true,
+        "by": "u1",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u1",
+          "commandId": "c1",
+          "pencil": true,
+          "hand": "AQECZms1QGZ0zWA"
+        },
+        {
+          "type": "cellSet",
+          "seq": 9,
+          "cell": 1,
+          "value": "B",
+          "by": "u1",
+          "commandId": "c2",
+          "pencil": true,
+          "hand": null
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "p": true,
+            "h": "AQECZms1QGZ0zWA"
+          },
+          "1": {
+            "v": "B",
+            "by": "u1",
+            "p": true,
+            "h": null
+          }
+        },
+        "filledCount": 2,
+        "seq": 9
+      }
+    }
+  },
+  {
+    "name": "INV-9 §5: the engine carries the text as it came and never looks inside; whether it reads as a hand is the session's to ask",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "a",
+        "hand": "not a hand",
+        "by": "u1",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 8,
+          "cell": 0,
+          "value": "A",
+          "by": "u1",
+          "commandId": "c1",
+          "hand": "not a hand"
+        }
+      ],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "h": "not a hand"
+          }
+        },
+        "filledCount": 1,
+        "seq": 8
+      }
+    }
+  },
+  {
+    "name": "§5/§11: a hand does not carry a letter past validation; INVALID_VALUE leaves the standing letter and its hand",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "status": "ongoing",
+      "seq": 7,
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1",
+          "h": "AQECZms1QGZ0zWA"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 0,
+        "value": "?",
+        "hand": "AQICWbABQKZwAVACgAs1SoAUzVM",
+        "by": "u2",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [],
+      "state": {
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "h": "AQECZms1QGZ0zWA"
+          }
+        },
+        "filledCount": 1,
+        "seq": 7
+      },
+      "error": "INVALID_VALUE"
+    }
+  }
+]

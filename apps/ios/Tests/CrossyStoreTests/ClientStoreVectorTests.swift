@@ -20,6 +20,7 @@ final class ClientStoreVectorTests: XCTestCase {
     private static let boundClusters: Set<String> = [
         "echo-and-error",
         "first-fill-at",
+        "hand",
         "local-command",
         "pencil",
         "sequencing",
@@ -40,14 +41,15 @@ final class ClientStoreVectorTests: XCTestCase {
                 + "vectors.skip.json `clusters`, never skip it silently")
     }
 
-    func test_discoversAllTwentyEightCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() throws {
+    func test_discoversAllThirtyThreeCases_aVectorAdditionUpdatesThisCountDeliberately_INV10() throws {
         // Mirrors the web runner's count guard (client-store.vectors.test.ts): 14
-        // Wave 1.1e cases, 6 first-fill-at cases and 8 pencil cases, skipped clusters aside.
+        // Wave 1.1e cases, 6 first-fill-at cases, 8 pencil cases and 5 hand cases, skipped
+        // clusters aside.
         let skipped = try ClientStoreVectors.skippedClusters()
         let total = try ClientStoreVectors.discover()
             .filter { skipped[$0.cluster] == nil }
             .reduce(0) { $0 + $1.cases.count }
-        XCTAssertEqual(total, 28)
+        XCTAssertEqual(total, 33)
     }
 
     // MARK: - The `then` shape (vectors/README.md "Pencil encoding")
@@ -128,6 +130,10 @@ final class ClientStoreVectorTests: XCTestCase {
 
     func test_firstFillAt_derivedTimerOriginFromDeltaAndSnapshot_D15() throws {
         try execute("first-fill-at")
+    }
+
+    func test_hand_overlayCarriesTheHandEchoClearsItAndAHandAloneNeverFlashes_INV10_D54() throws {
+        try execute("hand")
     }
 
     func test_localCommand_optimisticOverlayEntryRendersAndSends_INV10() throws {

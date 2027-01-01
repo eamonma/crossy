@@ -40,17 +40,23 @@ public struct Cell: Sendable, Equatable, Codable {
     /// pencil, so a board with no pencil is byte-identical to one from before pencil
     /// existed. Absent or `false` reads as ink; anything else fails the decode.
     public let p: Bool
+    /// The hand a handwritten letter was written in, as text (PROTOCOL.md §4; D54), nil on a
+    /// typed letter and written only when there is one. Not read here: any text is passed on,
+    /// and anything else reads as nil, so a bad hand never costs the letter.
+    public let h: String?
 
-    public init(v: String?, by: String?, p: Bool = false) {
+    public init(v: String?, by: String?, p: Bool = false, h: String? = nil) {
         self.v = v
         self.by = by
         self.p = p
+        self.h = h
     }
 
     private enum CodingKeys: String, CodingKey {
         case v
         case by
         case p
+        case h
     }
 
     public init(from decoder: any Decoder) throws {
@@ -60,6 +66,7 @@ public struct Cell: Sendable, Equatable, Codable {
         v = try container.decode(String?.self, forKey: .v)
         by = try container.decode(String?.self, forKey: .by)
         p = try decodePencilFlag(container, .p)
+        h = decodeHand(container, .h)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -67,6 +74,7 @@ public struct Cell: Sendable, Equatable, Codable {
         try container.encode(v, forKey: .v)
         try container.encode(by, forKey: .by)
         if p { try container.encode(true, forKey: .p) }
+        try container.encodeIfPresent(h, forKey: .h)
     }
 }
 
@@ -78,6 +86,12 @@ func decodePencilFlag<Key: CodingKey>(
 ) throws -> Bool {
     guard container.contains(key) else { return false }
     return try container.decode(Bool.self, forKey: key)
+}
+
+/// An optional hand (PROTOCOL.md §4, §5, §6; D54), the TS codec's readHand: what is not text
+/// reads as absent rather than failing the frame, because a bad hand never costs the letter.
+func decodeHand<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, _ key: Key) -> String? {
+    try? container.decode(String.self, forKey: key)
 }
 
 /// A participant view at snapshot time (PROTOCOL.md §4). Twin of `Participant`.
