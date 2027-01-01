@@ -48,6 +48,20 @@ struct PictureLabScreen: View {
                     )
                 }
                 Section {
+                    ForEach(ShowSample.all) { sample in
+                        Button {
+                            open = Opened(arguments: sample.arguments(solved: isSolved))
+                        } label: {
+                            row(sample.title, "\(sample.rawValue). The last letter is \(sample.solution[sample.lastSquare] ?? "").")
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Text(verbatim: "Puzzles that end with a show")
+                } footer: {
+                    Text(verbatim: "With sound. The last show: \(sound)")
+                }
+                Section {
                     ForEach(PictureLab.allCases) { picture in
                         Button {
                             open = Opened(arguments: picture.arguments)

@@ -297,6 +297,12 @@ extension StageShow {
         public let sound: StageSound?
         /// As midi has it.
         public let note: Int?
+
+        public init(at: Double, sound: StageSound?, note: Int?) {
+            self.at = at
+            self.sound = sound
+            self.note = note
+        }
     }
 
     /// What is heard and when. What each sounds like is each app's own.

@@ -14,6 +14,7 @@ import CoreGraphics
 import CrossyBoards
 import CrossyCopy
 import CrossyProtocol
+import CrossyStage
 import Foundation
 import Observation
 
@@ -40,6 +41,8 @@ public final class PuzzleEnding {
         /// How long after the last letter it may take before the finish goes on without it.
         var late = 1500.0
         var retry = 700.0
+        /// One that is asked for again is drawn once, unseen, before it begins. The first time it is while it settles.
+        var drawn = 90.0
         /// A question that takes longer than this is not answered.
         var giveUp = 20_000.0
         static let tries = 3
@@ -55,10 +58,6 @@ public final class PuzzleEnding {
         let isStill: Bool
     }
 
-    /// A show is staged by CrossyStage and drawn by nothing yet. A puzzle that ends with one finishes as any other
-    /// until EndingStage has a view for it.
-    nonisolated static let playsShows = false
-
     /// It was told that the game is completed.
     private(set) var hasBegun = false
     private(set) var play: Play?
@@ -71,6 +70,12 @@ public final class PuzzleEnding {
     var replays: Bool { isKnown && !isPlain && !(isOpened && parts.isEmpty) }
     /// All that plays, the lowest first. None until it was fetched.
     private(set) var parts: [any EndingPart] = []
+    /// The same where it is a show.
+    var show: StageShow? { (parts.first as? ShowPart)?.show }
+    /// Counts up as each play of it is made ready, which is a little before it begins.
+    private(set) var turn = 0
+    /// Its first moment can be drawn, and it has not begun. Whatever a screen takes long over the first time it does now.
+    private(set) var isReady = false
     private var isKnown = false
     private var isOpened = false
     private var isPlain = false
@@ -146,8 +151,9 @@ public final class PuzzleEnding {
         Task {
             await open()
             await ready()
+            try? await Task.sleep(for: .milliseconds(timing.drawn))
             isAsked = false
-            if replays, play == nil { start(again: true) }
+            if replays, play == nil { start(again: true) } else { isReady = false }
         }
     }
 
@@ -198,9 +204,7 @@ public final class PuzzleEnding {
         for turn in 1...Timing.tries {
             if let body = await Self.inTime(timing.giveUp, { [source] in try await source.ask() }) {
                 // It says so once and for all: the game was completed before anybody was told that it was.
-                var answer = body.map(EndingAnswer.init) ?? .none
-                if !Self.playsShows { answer.show = nil }
-                return answer
+                return body.map(EndingAnswer.init) ?? .none
             }
             if turn < Timing.tries { try? await Task.sleep(for: .milliseconds(timing.retry)) }
         }
@@ -233,7 +237,7 @@ public final class PuzzleEnding {
         await ready()
         let early = (landedAt ?? 0) + timing.settle / 1000 - Self.now
         if early > 0 { try? await Task.sleep(for: .seconds(early)) }
-        if waits { start(again: false) }
+        if waits { start(again: false) } else if play == nil { isReady = false }
     }
     private var waits: Bool { holds && !isPlain && !isAsked }
 
@@ -290,7 +294,9 @@ public final class PuzzleEnding {
 
     private func ready() async {
         let (still, ground) = (lessMotion, ground)
+        turn += 1
         for part in parts { await part.rewind(toLast: still, on: ground) }
+        isReady = true
     }
 
     private func start(again: Bool) {
@@ -307,6 +313,7 @@ public final class PuzzleEnding {
         ends?.cancel()
         ends = nil
         if play != nil { play = nil }
+        if isReady { isReady = false }
     }
 
     @discardableResult

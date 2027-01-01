@@ -75,6 +75,9 @@
 /* Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this. */
 "solve.ending.picture" = "The puzzle ends with a picture. Its maker didn't describe the picture.";
 
+/* Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it. */
+"solve.ending.show" = "The puzzle ends with a short show on its board.";
+
 /* Spoken label of the key that clears the square and steps back. It shows a backspace arrow. */
 "solve.keys.delete" = "Delete";
 

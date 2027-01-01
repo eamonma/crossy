@@ -629,7 +629,8 @@ public struct SolveScreen: View {
         .onChange(of: store.sync) { _, _ in observeRoomState() }
         .finishSound(
             finishSound, isSolving: roomStatus == .ongoing,
-            openSquares: puzzle.playableCellCount - store.filledCount)
+            openSquares: puzzle.playableCellCount - store.filledCount,
+            finishedAt: store.completedAt.flatMap(AmbientClock.parse))
     }
 
     /// The flare's surroundings and its clock (design/solve/FLARE.md F2, F16): the clue list

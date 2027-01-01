@@ -5241,11 +5241,11 @@ public enum Copy {
                 /// Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
                 public static var title: String { CopyTable.string("settings.sound.finish.title", "Settings") }
 
-                /// Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.
+                /// Every puzzle has its own short piano tune, read from its black squares. Some endings have their own sounds instead. With a TV in the room, only the TV plays.
                 /// Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
                 public static var on: String { CopyTable.string("settings.sound.finish.on", "Settings") }
 
-                /// Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.
+                /// Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares, or the sounds of its own ending.
                 /// Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
                 public static var off: String { CopyTable.string("settings.sound.finish.off", "Settings") }
             }
@@ -6121,6 +6121,10 @@ public enum Copy {
             /// The puzzle ends with a picture. Its maker didn't describe the picture.
             /// Note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
             public static var picture: String { CopyTable.string("solve.ending.picture", "Solve") }
+
+            /// The puzzle ends with a short show on its board.
+            /// Note: Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it.
+            public static var show: String { CopyTable.string("solve.ending.show", "Solve") }
         }
 
         public enum keys {

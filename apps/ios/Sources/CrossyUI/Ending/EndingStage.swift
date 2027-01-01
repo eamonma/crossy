@@ -3,7 +3,7 @@
 //
 //   a strip      StripScene, whole, and it goes corner to corner in the finish's own wave
 //   pictures     the board that was solved, the pictures under its letters, and those over them
-//   a show       nothing yet: `staged` is the one place its view goes
+//   a show       ShowBoard (Show/), on the board at its place, and it goes as a strip does
 
 import CrossyBoards
 import CrossyProtocol
@@ -32,7 +32,7 @@ struct EndingStage: View {
     private func shape(_ parts: [any EndingPart]) -> EndingMotion.Shape {
         EndingMotion.Shape(
             length: parts.map(\.length).max() ?? 0, passes: reach(parts).passes,
-            goesInAWave: parts.first is StripPart)
+            goesInAWave: !(parts.first is PicturePart), isShow: parts.first is ShowPart)
     }
     private func reach(_ parts: [any EndingPart]) -> BoardReach {
         if let strip = parts.first as? StripPart { return strip.reach }
@@ -42,7 +42,10 @@ struct EndingStage: View {
 
     var body: some View {
         ZStack {
-            if let motion {
+            if ending.show != nil {
+                // One view from before it begins until it has gone.
+                if let motion = motion ?? waiting { show(motion) }
+            } else if let motion {
                 let parts = ending.play == nil ? leavingParts : ending.parts
                 TimelineView(.animation) { timeline in
                     let now = timeline.date.timeIntervalSinceReferenceDate
@@ -68,6 +71,46 @@ struct EndingStage: View {
             (self.leaving, leavingParts) = (nil, [])
         }
     }
+
+    // MARK: - A show
+
+    /// It is ready and has not begun, so it is drawn unseen: the first drawing of anything is slow.
+    private var waiting: EndingMotion? {
+        guard ending.isReady else { return nil }
+        return EndingMotion(shape: shape(ending.parts), play: .init(startedAt: .infinity, again: false, isStill: false))
+    }
+
+    @ViewBuilder
+    private func show(_ motion: EndingMotion) -> some View {
+        let parts = ending.play == nil && leaving != nil ? leavingParts : ending.parts
+        if let show = parts.first as? ShowPart {
+            TimelineView(.animation(paused: motion.play.startedAt == .infinity)) { timeline in
+                let now = timeline.date.timeIntervalSinceReferenceDate
+                let isWaiting = motion.play.startedAt == .infinity
+                let edge = isWaiting ? nil : motion.edge(at: now)
+                // Nothing but the board is left by the time it goes square by square, so it can be drawn anew.
+                let board = staged(show, motion, isWaiting ? show.show.stillMs : motion.ms(at: now), home)
+                    .background(Color(rgb: ground.tokens.canvas))
+                    .opacity(isWaiting ? Self.unseen : motion.opacity(at: now))
+                if let edge { board.mask { EndingMask(edge: edge, board: frame(home)) } } else { board }
+            }
+        }
+    }
+    /// Less than a screen can show, and more than nothing, which would not be drawn.
+    private static let unseen = 0.001
+
+    /// A theme that changes while it plays is taken up at its next moment.
+    private func staged(_ show: ShowPart, _ motion: EndingMotion, _ ms: Double, _ camera: GridCamera) -> some View {
+        let unit = GridModule.unit * camera.scale
+        // The board stands right under the room's bar, so what leaves it there goes on behind the bar.
+        let open = CGRect(x: room.minX, y: 0, width: room.width, height: room.maxY)
+        return ShowBoard(
+            painter: show.painter(on: ground), ms: motion.play.isStill ? show.show.stillMs : min(ms, show.length),
+            startedAt: motion.play.startedAt, camera: camera,
+            room: ShowBoard.room(round: frame(camera), in: open, show.show.reach, unit: unit))
+    }
+
+    // MARK: - The others
 
     private func frame(_ camera: GridCamera) -> CGRect {
         let size = GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols)
@@ -96,8 +139,6 @@ struct EndingStage: View {
                     context.withCGContext { scene.draw($0, at: ms, isStill: motion.play.isStill) }
                 }
             }
-        } else if let show = parts.first as? ShowPart {
-            staged(show, ms: motion.play.isStill ? show.show.stillMs : ms, camera)
         } else {
             let pictures = parts.compactMap { $0 as? PicturePart }
             let solved = solved.ready(puzzle, letters, ground)
@@ -118,10 +159,6 @@ struct EndingStage: View {
             }
         }
     }
-
-    /// THE SEAM for a show (vectors/stage/README.md). `show.stage.scene(at: ms)` has all there is to paint, in order, and
-    /// `camera` is where the board stands. Turn `PuzzleEnding.playsShows` on with it.
-    private func staged(_ show: ShowPart, ms: Double, _ camera: GridCamera) -> some View { EmptyView() }
 
     private static func place(_ context: inout GraphicsContext, _ camera: GridCamera) {
         context.translateBy(x: camera.offset.x, y: camera.offset.y)

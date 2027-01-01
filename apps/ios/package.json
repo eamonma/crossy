@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "show-samples": "node scripts/show-samples.ts"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^10.0.0",

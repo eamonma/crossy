@@ -44,6 +44,7 @@ let package = Package(
         .library(name: "CrossyFinishSound", targets: ["CrossyFinishSound"]),
         .library(name: "CrossyBoards", targets: ["CrossyBoards"]),
         .library(name: "CrossyStage", targets: ["CrossyStage"]),
+        .library(name: "CrossyShowSound", targets: ["CrossyShowSound"]),
         .library(name: "CrossyHand", targets: ["CrossyHand"]),
     ],
     targets: [
@@ -96,19 +97,20 @@ let package = Package(
         // Resources/Kiln is the titles reveal's porcelain tile, four stills rendered once in Blender
         // (scripts/kiln rebuilds them). Resources/Animals.xcassets is the titles' porcelain animals,
         // a data set per still (scripts/animals/catalog.sh packs it). Resources/Slop is Slop's posters and their
-        // faces, the web's own files (apps/web/src/slop/looks/kit/art), with each face's licence.
+        // faces, the web's own files (apps/web/src/slop/looks/kit/art), with each face's licence. Resources/Show is
+        // the other faces that a show cuts letters out of a magazine in, packages/slop's own files, with theirs.
         .target(
             // CrossyParty for the endgame's remote (Sources/CrossyUI/Room), which folds the room's
             // playback; no solve view names a Room type (RoomFenceTests). CrossyCrews for the crews
             // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
             // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyStage"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyStage", "CrossyShowSound"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
                 .process("Resources/Squares.xcassets"),
-                .copy("Resources/Slop"),
+                .copy("Resources/Slop"), .copy("Resources/Show"),
                 .process("Resources/Animals.xcassets"),
             ]),
         // domain: the follower's fold over the room's playback (PROTOCOL.md §9a), pure, pinned by
@@ -151,6 +153,12 @@ let package = Package(
         .target(name: "CrossyStage", dependencies: ["CrossyProtocol", "CrossyBoards"]),
         // The vectors/stage reader, by path as above.
         .testTarget(name: "CrossyStageTests", dependencies: ["CrossyStage", "CrossyBoards", "CrossyProtocol"]),
+        // domain: what a show sounds like (PROTOCOL.md §12, "A show"), pure: its fourteen sounds made from arithmetic, and
+        // all that is heard of one show put together as one sound. The twin of apps/web/src/art/ending/sound, held to
+        // the numbers the website keeps of its own.
+        .target(name: "CrossyShowSound", dependencies: ["CrossyStage", "CrossyProtocol"]),
+        // Reads the website's numbers by path, as above.
+        .testTarget(name: "CrossyShowSoundTests", dependencies: ["CrossyShowSound", "CrossyStage", "CrossyProtocol"]),
         // domain: a handwritten letter (packages/hand/HAND.md), pure, no Foundation: its bytes, its text, and the shape to
         // fill, whole or up to a moment. The twin of packages/hand, pinned by vectors/hand. Writing/ leaves out the points
         // nobody can see, and nothing that reads or draws a letter uses it.

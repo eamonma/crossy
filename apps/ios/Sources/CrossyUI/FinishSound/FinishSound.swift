@@ -1,9 +1,15 @@
 // When a room's finish is heard on this device (design/post-game/ENDGAME.md section 5.11): once, by somebody who
 // saw the last letter land with the app in front of them. Never with a TV in the room, which plays the piece for
 // everybody, and never over an ending that had a sound of its own. The twin of apps/web/src/finishSound.
+//
+// A show has sounds of its own (Ending/Show), and they are heard by the same rules, through the same speaker and off the
+// same switch. One that is heard takes the finish's place, and comes home on the chord that its piece lands on. It is
+// heard again where somebody asks to see it again.
 
 import CrossyFinishSound
 import CrossyParty
+import CrossyProtocol
+import CrossyStage
 import Foundation
 import SwiftUI
 
@@ -25,6 +31,14 @@ protocol FinishPlaying: AnyObject {
     func play(_ puzzle: FinishGrid, loud: Float, within: Double)
     /// Gone in a breath, and everything let go.
     func stop()
+
+    /// A show is about to begin: its sounds are made, and whatever takes time to start is started.
+    func make(_ show: StageShow)
+    /// Play them by the show's own clock. `startedAt` was its first moment, on the reference clock. `began` once they are
+    /// on their way to be heard.
+    func play(_ show: StageShow, from startedAt: TimeInterval, began: @escaping @MainActor @Sendable () -> Void)
+    /// The show is over. One that came home rings out, and any other is gone in a breath.
+    func end(rings: Bool)
 }
 
 @MainActor
@@ -36,6 +50,16 @@ final class FinishSound {
     private var cameBack: Date?
     private var screens = 0
     private var endingHeard = false
+    private struct Showing {
+        let startedAt: TimeInterval
+        /// When the first of it is heard, and when it comes home, in seconds from then.
+        let first: Double
+        let home: Double
+        let again: Bool
+    }
+    /// The show that is on.
+    private var showing: Showing?
+    private var isShowHeard = false
     /// The finish has been, heard or not.
     private var isSpent = false
     private var isReady = false
@@ -59,7 +83,29 @@ final class FinishSound {
 
     /// The one place where an ending says that it has a sound of its own, as that sound begins, and only where it is
     /// really heard. The finish's piece then gives way to it. One that is only pictures never calls this.
-    func endingSounds() { endingHeard = true }
+    private func endingSounds() { endingHeard = true }
+
+    /// A show is about to play here, the first time or again.
+    func showComes(_ show: StageShow) {
+        if isOn, isHere, screens == 0 { player?.make(show) }
+    }
+    /// It begins. The finish that it stands before was the server's at `finishedAt`.
+    func showBegins(_ show: StageShow, at startedAt: TimeInterval, again: Bool, finishedAt: Date?) {
+        guard isOn, screens == 0, isHere, again || wasSeen(finishedAt) else { return }
+        let heard = show.sounds
+        showing = Showing(
+            startedAt: startedAt, first: (heard.first?.at ?? 0) / 1000, home: (heard.last?.at ?? 0) / 1000, again: again)
+        isShowHeard = false
+        player?.play(show, from: startedAt) { [weak self] in self?.isShowHeard = true }
+    }
+    /// It is over, or was skipped. One that ends before its first sound was not heard, and the finish has its piece.
+    func showEnds(at now: Date = Date()) {
+        guard let showing else { return }
+        self.showing = nil
+        let since = now.timeIntervalSinceReferenceDate - showing.startedAt
+        if isShowHeard, !showing.again, since >= showing.first { endingSounds() }
+        player?.end(rings: isShowHeard && since >= showing.home)
+    }
 
     /// `isNear`: hardly a square is open. Everybody in the room sees as much (INV-6).
     func stands(isOn: Bool, isSolving: Bool, isNear: Bool = false) {
@@ -87,7 +133,9 @@ final class FinishSound {
 
     func hear(_ frame: PartyFrame) {
         switch frame {
-        case .snapshot(_, let screens), .screens(let screens): self.screens = screens
+        case .snapshot(_, let screens), .screens(let screens):
+            self.screens = screens
+            if screens > 0 { showEnds() }
         case .playback: break
         }
     }
@@ -97,12 +145,20 @@ final class FinishSound {
     func begin(_ puzzle: GridPuzzle, heardLive: Bool, finishedAt: Date?) {
         guard !isSpent else { return }
         isSpent = true
-        let wasSeen = isHere && heardLive && (finishedAt ?? .distantFuture) >= (cameBack ?? .distantPast)
-        guard isOn, wasSeen, screens == 0, !endingHeard else {
+        showEnds()
+        let wasSeen = isHere && heardLive && wasSeen(finishedAt)
+        if isOn, wasSeen, screens == 0, endingHeard {
+            FinishSpeaker.say("The ending was heard in its place. \(FinishSpeaker.said.withLock { $0 })")
+            // Its chord may still ring.
+            if isAwake { player?.rest() }
+            (isReady, isAwake) = (false, false)
+            return
+        }
+        guard isOn, wasSeen, screens == 0 else {
             let why =
                 !isOn
                 ? "the switch is off."
-                : !wasSeen ? "nobody here saw it finish." : screens > 0 ? "a TV plays it." : "the ending was heard."
+                : !wasSeen ? "nobody here saw it finish." : "a TV plays it."
             FinishSpeaker.say("Silent: " + why)
             return quiet()
         }
@@ -111,6 +167,10 @@ final class FinishSound {
             within: FinishSpeaker.late)
     }
 
+    /// The finish happened with the room in front of somebody, or after it was again.
+    private func wasSeen(_ finishedAt: Date?) -> Bool {
+        (finishedAt ?? .distantFuture) >= (cameBack ?? .distantPast)
+    }
     private func makeReady() {
         if isOn, isSolving, isHere, !isSpent, !isReady {
             isReady = true
@@ -121,6 +181,7 @@ final class FinishSound {
         if isNear { player?.wake() } else { player?.rest() }
     }
     private func quiet() {
+        showEnds()
         (isReady, isAwake) = (false, false)
         player?.stop()
     }
@@ -132,6 +193,9 @@ private struct FinishSoundInRoom: ViewModifier {
     let sound: FinishSound
     let isSolving: Bool
     let isNear: Bool
+    let finishedAt: Date?
+    @Environment(\.roomEnding) private var ending
+    @Environment(\.accessibilityReduceMotion) private var lessMotion
     @AppStorage(FinishSoundPreference.key) private var isOn = FinishSoundPreference.defaultValue
     @Environment(\.scenePhase) private var phase
     @Environment(\.roomParty) private var party
@@ -155,6 +219,15 @@ private struct FinishSoundInRoom: ViewModifier {
                 // The link is the room's, and goes with it.
                 _ = party?.link.listen { [weak sound] in sound?.hear($0) }
             }
+            .onChange(of: ending?.turn) { _, _ in
+                // With less motion nothing of a show is heard.
+                if let show = ending?.show, !lessMotion { sound.showComes(show) }
+            }
+            .onChange(of: ending?.play) { _, play in
+                sound.showEnds()
+                guard let play, !play.isStill, let show = ending?.show else { return }
+                sound.showBegins(show, at: play.startedAt, again: play.again, finishedAt: finishedAt)
+            }
             .onAppear { isShown = true }
             .onDisappear {
                 isShown = false
@@ -165,8 +238,9 @@ private struct FinishSoundInRoom: ViewModifier {
 
 @available(iOS 17.0, macOS 14.0, *)
 extension View {
-    /// `openSquares` is how many have no letter yet.
-    func finishSound(_ sound: FinishSound, isSolving: Bool, openSquares: Int) -> some View {
-        modifier(FinishSoundInRoom(sound: sound, isSolving: isSolving, isNear: openSquares <= 2))
+    /// `openSquares` is how many have no letter yet, and `finishedAt` the server's.
+    func finishSound(_ sound: FinishSound, isSolving: Bool, openSquares: Int, finishedAt: Date?) -> some View {
+        modifier(
+            FinishSoundInRoom(sound: sound, isSolving: isSolving, isNear: openSquares <= 2, finishedAt: finishedAt))
     }
 }

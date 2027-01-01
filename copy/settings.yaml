@@ -591,10 +591,18 @@ messages:
     text: Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.
     platforms: [web, ios, android]
     note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
+    overrides:
+      ios:
+        text: Every puzzle has its own short piano tune, read from its black squares. Some endings have their own sounds instead. With a TV in the room, only the TV plays.
+        why: On iPhone the one switch also covers the sounds of a show that a puzzle ends with. On the website a show has a button of its own, and Android plays no shows.
   settings.sound.finish.off:
     text: Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.
     platforms: [web, ios, android]
     note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
+    overrides:
+      ios:
+        text: Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares, or the sounds of its own ending.
+        why: On iPhone the one switch also covers the sounds of a show that a puzzle ends with. On the website a show has a button of its own, and Android plays no shows.
   settings.sound.footer:
     text: Saved in this browser only.
     platforms: [web]
