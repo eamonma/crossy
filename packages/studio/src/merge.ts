@@ -7,6 +7,7 @@ import { diff, patch } from "./changes";
 import type { Change } from "./changes";
 import { shownClue } from "./clue";
 import { derive } from "./derive";
+import { withLookOnGrid } from "./look/rules";
 import { validate } from "./validate";
 
 export type Merged =
@@ -51,7 +52,8 @@ export function merge(
     changes.push({ ...own, before: own.after!, after });
   }
   // Each side may have cleared some of the last letters of one autofill run.
-  const document = withRunsInUse(patch(mine, changes));
+  // And a square that one side colored may be gone from the other's grid: its color goes with it.
+  const document = withLookOnGrid(withRunsInUse(patch(mine, changes)));
   if (
     validate(document).length > 0 ||
     sharesAnEntry([base, mine, theirs, document], byMine, byTheirs) ||
@@ -75,12 +77,27 @@ const resizes = (changes: readonly Change[]): boolean =>
   changes.some(({ path }) => path === "grid/rows" || path === "grid/cols");
 const isOfGrid = ({ path }: Change): boolean => /^(sq|grid)\//.test(path);
 
-/** A change to an answer or a clue in the base that the other side took out. */
+/** A change to something in the base that the other side took out: an answer, a clue, or a thing or a board of its
+ * look. */
 function isOfTakenOut(
   { path }: Change,
   base: StudioDocument,
   other: StudioDocument,
 ): boolean {
+  const [, kind, id, rest = ""] =
+    /^look\/(thing|board)\/([^/]+)\/(.*)$/.exec(path) ?? [];
+  if (kind !== undefined) {
+    const isGone = (of: "things" | "boards", id: string): boolean => {
+      const has = ({ look }: StudioDocument): boolean =>
+        look?.[of].some((one) => one.id === id) === true;
+      return has(base) && !has(other);
+    };
+    if (kind === "thing") return isGone("things", id!);
+    const [, thing] = /^(?:own|comes)\/([^/]+)\//.exec(rest) ?? [];
+    return (
+      isGone("boards", id!) || (thing !== undefined && isGone("things", thing))
+    );
+  }
   const [, letters, clue] =
     /^ans\/([^/]+)\/(?:clue\/([^/]+))?/.exec(path) ?? [];
   if (letters === undefined) return false;
@@ -98,7 +115,7 @@ function agreed<T>(was: T, one: T, two: T): T | typeof NOT_AGREED {
   return one === was ? two : NOT_AGREED;
 }
 
-/** Three addresses hold a list whose members do not depend on each other. Null: a clash. */
+/** Four addresses hold a list whose members do not depend on each other. Null: a clash. */
 function mergedList(one: Change, two: Change): string | null {
   const read = <T>(json: string | undefined): T =>
     JSON.parse(json ?? "[]") as T;
@@ -112,7 +129,7 @@ function mergedList(one: Change, two: Change): string | null {
     merged = mergedWords(...sides<string[]>());
   else if (one.path === "autofill/runs")
     merged = mergedRuns(...sides<Record<string, unknown>>());
-  else if (/^ans\/[^/]+\/order$/.test(one.path))
+  else if (/^ans\/[^/]+\/order$/.test(one.path) || one.path === "look/things")
     merged = mergedOrder(...sides<string[]>());
   return merged === null ? null : canonical(merged);
 }
@@ -149,7 +166,7 @@ function mergedRuns(
 }
 
 /**
- * Candidate clues, when each side only took some out and added others at the end. New ones follow
+ * Candidate clues, or the things of a look, when each side only took some out and added others at the end. New ones follow
  * the old: each side's stay together, and the side whose ids sort first goes first, since neither
  * side may win.
  */

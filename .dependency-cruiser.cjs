@@ -118,13 +118,13 @@ module.exports = {
     {
       name: "a-look-stays-with-whoever-makes-puzzles",
       comment:
-        "The same for the apps: the API may draw one, and a lab page, which makes its own puzzles. A page that " +
+        "The same for the apps: the API may draw one, the Studio, where puzzles are made, and a lab page. A page that " +
         "people solve on is sent the shapes, and would tell how a board ends if it could draw the rest (INV-6).",
       severity: "error",
       from: {
         path: "^(apps|packages)/",
         pathNot:
-          "^(apps/api/|apps/web/src/demo/|packages/boards/)|\\.test(-util)?\\.ts$",
+          "^(apps/api/|apps/web/src/(demo|studio)/|packages/(boards|studio)/)|\\.test(-util)?\\.ts$",
       },
       to: { path: "^(packages/boards/src/looks/|@crossy/boards/looks$)" },
     },
@@ -195,7 +195,8 @@ module.exports = {
       name: "studio-is-pure",
       comment:
         "packages/studio is the rules of a puzzle being made (design/studio/ARCHITECTURE.md): " +
-        "itself, protocol and engine only. No IO, clock or randomness, INV-9's posture, so the " +
+        "itself, protocol, engine and boards only, and of the last its looks too, since what a maker " +
+        "put on is made into boards here. No IO, clock or randomness, INV-9's posture, so the " +
         "browser and the server can run the same rules. Ids and times arrive on a command. Test " +
         "files, and testing.ts which reads the vectors for them, may import more.",
       severity: "error",
@@ -205,7 +206,7 @@ module.exports = {
       },
       to: {
         pathNot:
-          "^(packages/(studio|protocol|engine)/src|@crossy/(engine|protocol(/studio)?)$)",
+          "^(packages/(studio|protocol|engine|boards)/src|@crossy/(engine|protocol(/(studio|boards))?|boards(/looks)?)$)",
       },
     },
     {

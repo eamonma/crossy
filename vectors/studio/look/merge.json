@@ -1,0 +1,667 @@
+[
+  {
+    "name": "a letter on one side and the look on the other",
+    "given": { "grid": ["CAT", "O#E", "TEN"] },
+    "mine": [{ "type": "fill", "squares": [0], "values": ["B"] }],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["BAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    }
+  },
+  {
+    "name": "two properties of one thing",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            {
+              "id": "solving",
+              "own": { "river/shown": 1, "river/colors": "red" }
+            },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 0.5 } }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          { "id": "solved", "own": { "river/state": 0.5 } }
+        ]
+      }
+    }
+  },
+  {
+    "name": "one property of one thing on one board",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 0.5 } }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 0.7 } }
+          ]
+        }
+      }
+    ],
+    "then": { "status": "clash" }
+  },
+  {
+    "name": "two squares colored apart",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/0": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "things": [{ "id": "sq1", "drawn": "squares" }],
+          "boards": [
+            {
+              "id": "solving",
+              "own": {
+                "sq1/shown": 1,
+                "sq1/open/0/0": "#ffc9a3",
+                "sq1/open/0/1": "#ffc9a3"
+              }
+            },
+            { "id": "solved" }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "things": [{ "id": "sq1", "drawn": "squares" }],
+          "boards": [
+            {
+              "id": "solving",
+              "own": {
+                "sq1/shown": 1,
+                "sq1/open/0/0": "#ffc9a3",
+                "sq1/open/2/2": "#00ff00"
+              }
+            },
+            { "id": "solved" }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/0": "#ffc9a3",
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/open/2/2": "#00ff00"
+            }
+          },
+          { "id": "solved" }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a square colored on one side and made black on the other: the color goes",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/1": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "things": [{ "id": "sq1", "drawn": "squares" }],
+          "boards": [
+            {
+              "id": "solving",
+              "own": {
+                "sq1/shown": 1,
+                "sq1/open/0/1": "#ffc9a3",
+                "sq1/open/0/0": "#ffc9a3"
+              }
+            },
+            { "id": "solved" }
+          ]
+        }
+      }
+    ],
+    "theirs": [{ "type": "addBlock", "squares": [0] }],
+    "then": {
+      "status": "merged",
+      "grid": ["#AT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/1": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a smaller grid on one side and a color past it on the other: the color goes",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/1": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "things": [{ "id": "sq1", "drawn": "squares" }],
+          "boards": [
+            {
+              "id": "solving",
+              "own": {
+                "sq1/shown": 1,
+                "sq1/open/0/1": "#ffc9a3",
+                "sq1/open/2/2": "#ffc9a3"
+              }
+            },
+            { "id": "solved" }
+          ]
+        }
+      }
+    ],
+    "theirs": [{ "type": "resize", "rows": 2, "cols": 3 }],
+    "then": {
+      "status": "merged",
+      "grid": ["CAT", "O#E"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "sq1/shown": 1, "sq1/open/0/1": "#ffc9a3" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    }
+  },
+  {
+    "name": "the same look picked on both sides",
+    "given": { "grid": ["CAT", "O#E", "TEN"] },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    }
+  },
+  {
+    "name": "two looks picked for a plain puzzle",
+    "given": { "grid": ["CAT", "O#E", "TEN"] },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "window-box",
+          "things": [{ "id": "leaves", "drawn": "leaves", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "leaves/shown": 1 } },
+            { "id": "solved" }
+          ]
+        }
+      }
+    ],
+    "then": { "status": "clash" }
+  },
+  {
+    "name": "a thing taken off on one side and changed on the other",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "mine": [{ "type": "setLook", "look": null }],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            {
+              "id": "solved",
+              "own": { "river/state": 1, "river/colors": "red" }
+            }
+          ]
+        }
+      }
+    ],
+    "then": { "status": "clash" }
+  },
+  {
+    "name": "a thing put on by each side: both are kept, over the others",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [
+            { "id": "river", "drawn": "river", "look": true },
+            { "id": "b", "drawn": "squares" }
+          ],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1, "b/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [
+            { "id": "river", "drawn": "river", "look": true },
+            { "id": "a", "drawn": "squares" }
+          ],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1, "a/shown": 1 } }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "a", "drawn": "squares" },
+          { "id": "b", "drawn": "squares" }
+        ],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1, "b/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1, "a/shown": 1 } }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a board taken away on one side and changed on the other",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "m", "own": { "river/state": 0.5 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "m", "hold": 500, "own": { "river/state": 0.5 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "then": { "status": "clash" }
+  },
+  {
+    "name": "a board added on each side",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "m" },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "n" },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "then": { "status": "clash" }
+  },
+  {
+    "name": "a board added on one side and the last one changed on the other",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "m", "own": { "river/strength": 0.5 } },
+            { "id": "solved", "own": { "river/state": 1 } }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1, "board/dark": 1 } }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "m", "own": { "river/strength": 0.5 } },
+          { "id": "solved", "own": { "river/state": 1, "board/dark": 1 } }
+        ]
+      }
+    }
+  },
+  {
+    "name": "the letters lit on one side and the board made dark on the other",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "mine": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            {
+              "id": "solved",
+              "own": { "river/state": 1, "board/lit": { "line": "TEN" } }
+            }
+          ]
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setLook",
+        "look": {
+          "wears": "current",
+          "things": [{ "id": "river", "drawn": "river", "look": true }],
+          "boards": [
+            { "id": "solving", "own": { "river/shown": 1 } },
+            { "id": "solved", "own": { "river/state": 1, "board/dark": 1 } }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "board/lit": { "line": "TEN" },
+              "board/dark": 1
+            }
+          }
+        ]
+      }
+    }
+  }
+]
