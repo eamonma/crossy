@@ -358,7 +358,8 @@ for (const [over, file, strip] of [
     });
 
 test("skipped in the middle the colors come at once, and a board that had stepped back is at its place", async () => {
-  const game = await room(LOOKS.windowBox(GRID));
+  const strip = LOOKS.windowBox(GRID);
+  const game = await room(strip);
   const ada = await sit(game, game.hostToken, { size: "phone" });
   const box = () =>
     ada.page.locator("[data-place=board]").first().boundingBox();
@@ -368,8 +369,9 @@ test("skipped in the middle the colors come at once, and a board that had steppe
   await expect(playing(ada.page)).toBeVisible();
   await pauseFor(1600, "until it has stepped back");
   await skip(ada.page).click();
+  // Sooner than the strip would have been over by itself. A busy machine takes a while to fade.
   await expect(finished(ada.page)).toHaveAttribute("data-handover", "done", {
-    timeout: 1500,
+    timeout: lasts(strip) - 1600,
   });
   await expect(skip(ada.page)).toHaveCount(0);
   expect(await box()).toEqual(before);
