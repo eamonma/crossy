@@ -8,6 +8,7 @@
 
 import CrossyStudioAccount
 import CrossyStudioDesk
+import CrossyUI
 import Foundation
 import Observation
 import SwiftUI
@@ -125,10 +126,4 @@ public final class StudioDoor {
         isInFront = phase == .active
         home?.phase(phase)
     }
-}
-
-public enum StudioPage: Hashable, Sendable {
-    case puzzles
-    case trash
-    case puzzle(String)
 }

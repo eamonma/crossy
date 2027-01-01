@@ -67,6 +67,11 @@ tokens from its provisioning profile, never from Debug or Release. `CrewNotifica
 the app holds the permission, the two buttons and the press the shell has still to act on.
 The process has one `ArrivalModel` (`shared`), because a press can start the app with no screen.
 
+Where a person is in the signed-in app is one value, `Whereabouts` (`CrossyUI/Shell/`): the
+tab, what stands over each list, the room chosen last, the sheet that is up and what waits to
+open. Every way in and out is an `Event`, and `take` alone says where it leads, so the app
+target's shell only draws it. It knows nothing of the window's size.
+
 ## 3. The GameStore (AD-1)
 
 The session service's core insight was that the Game aggregate needs a runtime: one
