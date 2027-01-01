@@ -1,6 +1,7 @@
 // Window Box: a leaf in every black square, and flowers over the grid that open at the end. Then a bee comes, goes
 // from one to the next and stays at the tallest.
 import type {
+  Colors,
   Drawing,
   Mark,
   Place,
@@ -39,6 +40,36 @@ const { colors, c } = colorList({
   wing: ["#ffffff", "#ffffff"],
   trail: ["#241708", "#e3d6bf"],
 });
+
+/** The bee is a bee in all of them. */
+const BEE = {
+  day: colors.day.slice(-3),
+  night: colors.night.slice(-3),
+};
+/** The same, in other colors. */
+export const WINDOW_BOX_COLORS = {
+  meadow: colors,
+  honey: {
+    day: [
+      ...["#33200f", "#8a6a12", "#d8a31a", "#77671c", "#f2a51a"],
+      ...["#ffd34d", "#ffefc4", "#b3541e", "#33200f", ...BEE.day],
+    ],
+    night: [
+      ...["#1b1209", "#5e4a12", "#a07818", "#6b5e22", "#d08c18"],
+      ...["#ddb43f", "#e0d0a6", "#9c4c20", "#1b1209", ...BEE.night],
+    ],
+  },
+  violet: {
+    day: [
+      ...["#1a2044", "#3c4fa0", "#8ba6e8", "#4a5fb0", "#7b4bc4"],
+      ...["#f26fa0", "#ffc3d3", "#33246e", "#fff1e8", ...BEE.day],
+    ],
+    night: [
+      ...["#0d1129", "#2b3a7e", "#6680c0", "#465aa6", "#7d58bd"],
+      ...["#c95c88", "#cc98a8", "#8c7bd0", "#ddd0cb", ...BEE.night],
+    ],
+  },
+} satisfies Readonly<Record<string, Colors>>;
 
 // ---- In the black squares
 
