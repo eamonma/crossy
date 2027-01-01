@@ -35,4 +35,7 @@ struct HomeShelves {
         recent = solved.prefix(4).prefix { $0.1 >= cutoff }.map { $0.0 }
         archive = solved.dropFirst(recent.count).map { $0.0 }
     }
+
+    /// Every room, from the top of the page to the foot.
+    var order: [String] { (live + recent + archive + ended).map(\.gameId) }
 }

@@ -305,7 +305,7 @@ final class WhereaboutsTests: XCTestCase {
         XCTAssertEqual(choice(after: listed(["a", "b", "c", "d"], ["a", "d"])), .room("d"), "the next that is there")
         XCTAssertEqual(choice(after: listed(["a", "b"], ["a"])), .room("a"), "the last row: the one before")
         XCTAssertEqual(choice(after: listed(["b"], [])), .room(nil))
-        XCTAssertEqual(choice(after: listed([], ["a"])), .room(nil), "never in the list")
+        XCTAssertEqual(choice(after: listed(["a"], ["a"])), .room("b"), "joined since the list was asked for")
     }
 
     func test_aChosenRoomStaysChosen_whenItMovesShelf_orMayBeFurtherDown() {

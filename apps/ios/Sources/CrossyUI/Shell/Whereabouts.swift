@@ -3,9 +3,8 @@
 // notification or an answer from the server, is an `Event`, and `take` is the one place that says where it
 // leads. The app's shell draws the value and adds no rule of its own.
 //
-// It knows nothing of the window. The phone draws `tab` and the two stacks. A window wide enough for the list
-// beside something draws `choice`, with the pages that have the whole screen over both. A window that changes
-// width draws the same value the other way, so nobody loses their place.
+// It knows nothing of the window's size. A phone draws `tab` and the two stacks. `choice` is the same place for a
+// window with room for something beside the list, so a window that changes width has nothing to carry over.
 
 public struct Whereabouts: Equatable, Sendable {
     /// What stands over one of the two lists, the last on top.
@@ -24,7 +23,7 @@ public struct Whereabouts: Equatable, Sendable {
 
     /// What is chosen in the list of crews and rooms, for a window that shows something beside it.
     public enum Choice: Equatable, Sendable {
-        /// A room, at rest. Nil is the one played last.
+        /// A room, at rest. Nil is the one played last, and so is one the list does not have yet.
         case room(String?)
         case crew(String)
         case puzzles
@@ -275,10 +274,9 @@ public struct RoomsReading: Equatable, Sendable {
     }
 
     /// The row that stands for a chosen room: its own, or where that has gone the next one that is still there,
-    /// or the one before it.
+    /// or the one before it. A room the list has not had yet, joined or started a moment ago, keeps its place.
     func standing(for gameId: String) -> String? {
-        if !isWhole || now.contains(gameId) { return gameId }
-        guard let at = was.firstIndex(of: gameId) else { return nil }
+        guard isWhole, !now.contains(gameId), let at = was.firstIndex(of: gameId) else { return gameId }
         return was[at...].first(where: now.contains) ?? was[..<at].last(where: now.contains)
     }
 }
