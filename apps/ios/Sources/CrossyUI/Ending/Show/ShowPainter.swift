@@ -16,8 +16,6 @@ final class ShowPainter: @unchecked Sendable {
     let stage: Stage
     let puzzle: GridPuzzle
     let ground: GridGround
-    /// The board at rest, which is its first moment and its last.
-    private let board: EndingBoard
     private let squares: DrawnSquares
     /// Each about the middle of its letter at rest.
     private let letters: [Int: CGPath]
@@ -47,7 +45,6 @@ final class ShowPainter: @unchecked Sendable {
     init(_ part: ShowPart, on ground: GridGround) {
         (stage, puzzle, values, self.ground) = (part.stage, part.puzzle, part.letters, ground)
         let (puzzle, values) = (part.puzzle, part.letters)
-        board = EndingBoard(puzzle, letters: values, moving: [], on: ground)
         squares = DrawnSquares(puzzle)
         isDay = ground.isLight
         var set: [String: CGPath] = [:]
@@ -109,10 +106,34 @@ final class ShowPainter: @unchecked Sendable {
         }
     }
 
+    /// As the room draws a plain one, in its order.
     private func drawBoard(_ context: CGContext) {
-        fill(context, CGPath(rect: squares.bounds, transform: nil), ground.board.block.solid())
-        fill(context, squares.open, ground.board.cell.solid())
-        board.written(context, BoardMoment())
+        let tokens = ground.board
+        fill(context, CGPath(rect: squares.bounds, transform: nil), tokens.block.solid())
+        fill(context, squares.open, tokens.cell.solid())
+        let lattice = CGMutablePath()
+        let (wide, high) = (squares.bounds.width, squares.bounds.height)
+        for col in 0...puzzle.cols {
+            let x = CGFloat(col) * Self.unit
+            lattice.addLines(between: [CGPoint(x: x, y: 0), CGPoint(x: x, y: high)])
+        }
+        for row in 0...puzzle.rows {
+            let y = CGFloat(row) * Self.unit
+            lattice.addLines(between: [CGPoint(x: 0, y: y), CGPoint(x: wide, y: y)])
+        }
+        stroke(context, lattice, tokens.gridLine.solid(), GridModule.hairline)
+        for cell in 0..<puzzle.cellCount where !puzzle.blocks.contains(cell) {
+            inSquare(context, cell) {
+                printed(context, cell, counts: 1)
+                guard let letter = letters[cell] else { return }
+                context.translateBy(x: Self.middle, y: RebusFace.centreY)
+                fill(context, letter, ground.tokens.ink.solid())
+            }
+        }
+        let half = GridModule.frameStroke / 2
+        stroke(
+            context, CGPath(rect: squares.bounds.insetBy(dx: half, dy: half), transform: nil), tokens.gridLine.solid(),
+            GridModule.frameStroke)
     }
 
     // MARK: - What has changed, the lowest first
@@ -133,7 +154,7 @@ final class ShowPainter: @unchecked Sendable {
     private func paint(_ context: CGContext, _ one: StagePainted) {
         defer {
             // One that is only itself lies under the board's lines, as it does at rest.
-            if case .square(_, round: 0, _) = one.what { lines(context, one.n, isBlack: true) }
+            if case .square(_, round: 0, _) = one.what { lines(context, one.n) }
         }
         context.saveGState()
         defer { context.restoreGState() }
@@ -166,52 +187,42 @@ final class ShowPainter: @unchecked Sendable {
 
     /// A square as the board has it, and nobody on it.
     private func bare(_ context: CGContext, _ square: ShowMoment.Square) {
-        let (cell, unit) = (square.cell, Self.unit)
+        context.setFillColor(square.paper.map { ShapePainter.color($0) } ?? ground.board.cell.solid())
+        context.fill(GridModule.cellRect(square.cell, cols: puzzle.cols))
+        inSquare(context, square.cell) { printed(context, square.cell, counts: square.counts) }
+        lines(context, square.cell)
+    }
+
+    private func inSquare(_ context: CGContext, _ cell: Int, _ draw: () -> Void) {
         let corner = GridModule.cellOrigin(cell, cols: puzzle.cols)
-        let tokens = ground.board
-        let isBlack = puzzle.blocks.contains(cell) && square.who != nil
-        defer { lines(context, cell, isBlack: isBlack) }
         context.saveGState()
-        defer { context.restoreGState() }
         context.translateBy(x: corner.x, y: corner.y)
-        let all = CGRect(x: 0, y: 0, width: unit, height: unit)
-        context.setFillColor(square.paper.map { ShapePainter.color($0) } ?? tokens.cell.solid())
-        context.fill(all)
-        let r = GridModule.circleRadius
+        draw()
+        context.restoreGState()
+    }
+
+    /// What is printed on a square whoever stands on it, about its corner.
+    private func printed(_ context: CGContext, _ cell: Int, counts: Double) {
+        let (r, ink) = (GridModule.circleRadius, ground.board.number)
         let ring = CGRect(x: Self.middle - r, y: Self.middle - r, width: 2 * r, height: 2 * r)
-        let isShaded = puzzle.shadedCircles.contains(cell)
-        if isShaded {
-            context.setFillColor(tokens.number.solid(GridModule.shadeAlpha))
+        if puzzle.shadedCircles.contains(cell) {
+            context.setFillColor(ink.solid(GridModule.shadeAlpha))
             context.fillEllipse(in: ring)
-        }
-        if !isShaded, puzzle.circles.contains(cell) {
-            context.setStrokeColor(tokens.number.solid())
+        } else if puzzle.circles.contains(cell) {
+            context.setStrokeColor(ink.solid())
             context.setLineWidth(GridModule.circleStroke)
             context.strokeEllipse(in: ring)
         }
-        if let number = numbers[cell] { fill(context, number, tokens.number.solid(square.counts)) }
+        if let number = numbers[cell] { fill(context, number, ink.solid(counts)) }
     }
 
-    /// The lines round a square, and as much of the board's frame as stands over it. Black ones that touch have none
-    /// between them, as on the board.
-    private func lines(_ context: CGContext, _ cell: Int, isBlack: Bool) {
+    /// The lines round a square, and as much of the board's frame as stands over it.
+    private func lines(_ context: CGContext, _ cell: Int) {
         let square = GridModule.cellRect(cell, cols: puzzle.cols)
         let (row, col, frame) = (cell / puzzle.cols, cell % puzzle.cols, GridModule.frameStroke)
         let line = ground.board.gridLine.solid()
-        func isOpen(_ row: Int, _ col: Int) -> Bool {
-            (0..<puzzle.rows).contains(row) && (0..<puzzle.cols).contains(col)
-                && !puzzle.blocks.contains(row * puzzle.cols + col)
-        }
-        let edges = CGMutablePath()
-        func edge(_ isThere: Bool, _ from: CGPoint, _ to: CGPoint) {
-            if isThere || !isBlack { edges.addLines(between: [from, to]) }
-        }
-        let (left, right, top, foot) = (square.minX, square.maxX, square.minY, square.maxY)
-        edge(isOpen(row - 1, col), CGPoint(x: left, y: top), CGPoint(x: right, y: top))
-        edge(isOpen(row, col + 1), CGPoint(x: right, y: top), CGPoint(x: right, y: foot))
-        edge(isOpen(row + 1, col), CGPoint(x: right, y: foot), CGPoint(x: left, y: foot))
-        edge(isOpen(row, col - 1), CGPoint(x: left, y: foot), CGPoint(x: left, y: top))
-        if !edges.isEmpty { stroke(context, edges, line, GridModule.hairline) }
+        context.setStrokeColor(line)
+        context.stroke(square, width: GridModule.hairline)
         context.setFillColor(line)
         func side(_ isThere: Bool, _ cut: CGRect) { if isThere { context.fill(cut) } }
         side(row == 0, square.divided(atDistance: frame, from: .minYEdge).slice)

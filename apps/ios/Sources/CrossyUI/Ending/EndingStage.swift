@@ -102,10 +102,12 @@ struct EndingStage: View {
     /// A theme that changes while it plays is taken up at its next moment.
     private func staged(_ show: ShowPart, _ motion: EndingMotion, _ ms: Double, _ camera: GridCamera) -> some View {
         let unit = GridModule.unit * camera.scale
+        // The board stands right under the room's bar, so what leaves it there goes on behind the bar.
+        let open = CGRect(x: room.minX, y: 0, width: room.width, height: room.maxY)
         return ShowBoard(
             painter: show.painter(on: ground), ms: motion.play.isStill ? show.show.stillMs : min(ms, show.length),
             startedAt: motion.play.startedAt, camera: camera,
-            room: ShowBoard.room(round: frame(camera), in: room, show.show.reach, unit: unit))
+            room: ShowBoard.room(round: frame(camera), in: open, show.show.reach, unit: unit))
     }
 
     // MARK: - The others

@@ -1,6 +1,7 @@
 #if canImport(AppKit)
     import CoreText
     import CrossyDesign
+    import CrossyProtocol
     import CrossyStage
     import XCTest
 
@@ -20,7 +21,7 @@
 
         /// With everything on the three sheets, and with nothing but the board.
         func test_theSquaresItDrawsAreTheBoardsOwn_soNothingJumps_PROTOCOL12() {
-            // The second has black squares that touch, with no line between them, and some at its edge.
+            // The second has black squares that touch, and some at its edge.
             for (ground, rows) in [
                 (GridGround.studio, rows), (.observatory, rows), (.studio, ["CAT", "##A", "WE#"]), (.observatory, ["CAT", "##A", "WE#"]),
             ] {
@@ -37,6 +38,36 @@
                     }
                 }
                 XCTAssertLessThan(most, 0.12, "\(ground)")
+            }
+        }
+
+        /// The board that people solved on, and the show's first moment over it.
+        func test_itsFirstMomentIsTheRoomsOwnBoard_PROTOCOL12() {
+            let room = DressedRoom(.moonrise, completed: true)
+            let part = ShowPart(
+                StageShow(props: [], events: [], home: 2, still: 1), letters: room.sample.solution, on: room.puzzle)
+            for ground in [GridGround.studio, .observatory] {
+                let side: CGFloat = 390
+                let scale = side / (15 * GridModule.unit)
+                let own = Pixels(
+                    room.board(nil, ground, camera: GridCamera(scale: scale, offset: .zero)),
+                    CGSize(width: side, height: side), scale: 2, dark: ground.isDark)
+                let first = ShowRig.pixels(part.painter(on: ground), 0, side: side)
+                // Bee stands in this word, and her color with her.
+                let bees = room.puzzle.wordCells(through: 94, isAcross: true)
+                var all: [Double] = []
+                for x in stride(from: CGFloat(1), to: side - 1, by: 1.5) {
+                    for y in stride(from: CGFloat(1), to: side - 1, by: 1.5) where !bees.contains(Int(y / 26) * 15 + Int(x / 26)) {
+                        all.append(apart(own.at(x, y), first.at(x, y)))
+                    }
+                }
+                XCTAssertLessThan(all.reduce(0, +) / Double(all.count), 0.02, "\(ground)")
+                // A Mac draws the room's letters a little heavier, and their edges are all that may differ.
+                XCTAssertLessThan(Double(all.filter { $0 > 0.15 }.count) / Double(all.count), 0.035, "\(ground)")
+                // The line between two black squares, and the board's frame.
+                for (x, y) in [(130, 13), (143, 26), (1, 100), (200, 1)] as [(CGFloat, CGFloat)] {
+                    XCTAssertLessThan(apart(own.at(x, y), first.at(x, y)), 0.05, "\(ground), \(x) \(y)")
+                }
             }
         }
 
