@@ -88,6 +88,34 @@ module.exports = {
       to: { pathNot: "^(packages/(party|protocol)/src|@crossy/protocol$)" },
     },
     {
+      name: "boards-is-pure",
+      comment:
+        "packages/boards is a dressed puzzle's boards (PROTOCOL.md section 12): what is on each and where " +
+        "everything is at a given millisecond. It is told the time and has no clock, no randomness and no " +
+        "page. INV-9's purity with one allowed edge, the contract's types and patterns, as party-is-pure.",
+      severity: "error",
+      from: {
+        path: "^packages/boards/src",
+        pathNot: "\\.test(-util)?\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(packages/(boards|protocol)/src|@crossy/protocol(/boards)?$)",
+      },
+    },
+    {
+      name: "a-look-is-drawn-once",
+      comment:
+        "A look is a rule from a grid to shapes, and whoever plays it is sent the shapes. So nothing that " +
+        "plays boards imports one: a new look never needs a new app.",
+      severity: "error",
+      from: {
+        path: "^packages/boards/src/",
+        pathNot: "(^packages/boards/src/looks/|\\.test(-util)?\\.ts$)",
+      },
+      to: { path: "^packages/boards/src/looks/" },
+    },
+    {
       name: "fill-is-pure",
       comment:
         "packages/fill is autofill's search (design/studio/ARCHITECTURE.md section 10): it knows " +
