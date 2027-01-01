@@ -259,16 +259,6 @@ export async function fetchGames(
   return { games, asked, more: before !== null };
 }
 
-export async function fetchPuzzles(
-  apiBase: string,
-  bearer: Bearer,
-): Promise<PuzzleSummary[]> {
-  const res = await authedFetch(bearer, `${apiBase}/puzzles`);
-  if (!res.ok) throw new Error(`GET /puzzles ${res.status}`);
-  const body = (await res.json()) as { puzzles?: PuzzleSummary[] };
-  return body.puzzles ?? [];
-}
-
 /**
  * Delete the caller's own account (DELETE /account, DESIGN.md §8): the API tombstones the mirror
  * row (display name and avatar scrubbed, the opaque id kept so past contributions replay), hands

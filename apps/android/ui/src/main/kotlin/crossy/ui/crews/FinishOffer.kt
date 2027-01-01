@@ -171,12 +171,11 @@ internal fun FinishNextRow(room: FinishedRoom, finish: CrewFinishRoom, model: Fi
                 FinishButton(main, isMain, onClick = next)
                 if (offer.makes) FinishButton(words.newCrew, isMain = false) { model.isMaking = true }
             }
-            is FinishOffer.OfCrew -> if (offer.toAdd.isEmpty()) {
-                FinishButton(main, isMain, onClick = next)
-            } else {
-                FinishButton(main, isMain, enabled = !model.isBusy) { model.crews.outliving { model.add(offer, room) } }
-                FinishButton(words.next, isMain = false, enabled = !model.isBusy, onClick = next)
-                FinishButton(words.newCrew, isMain = false, enabled = !model.isBusy) { model.isMaking = true }
+            is FinishOffer.OfCrew -> {
+                val adds = offer.toAdd.isNotEmpty()
+                if (adds) FinishButton(main, isMain, enabled = !model.isBusy) { model.crews.outliving { model.add(offer, room) } }
+                FinishButton(words.next, isMain && !adds, enabled = !model.isBusy, onClick = next)
+                if (offer.makes) FinishButton(words.newCrew, isMain = false, enabled = !model.isBusy) { model.isMaking = true }
             }
         }
     }
