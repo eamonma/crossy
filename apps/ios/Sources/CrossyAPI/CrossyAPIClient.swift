@@ -56,13 +56,11 @@ public struct CrossyAPIClient: Sendable {
 
     // MARK: - Puzzles (section 12: POST /puzzles, GET /puzzles)
 
-    /// `POST /puzzles`: ingest an XWord Info JSON document, uploaded verbatim. The body
-    /// is a third-party document whose schema is ingestion's to pin (section 12), so it
-    /// is `Data`, not a typed payload. Rejections arrive as `.api` with the named
-    /// ingestion codes (422) or `VALIDATION` (400).
-    public func createPuzzle(xwordInfoDocument: Data) async throws -> PuzzleView {
-        try await send(
-            Endpoint(method: "POST", path: ["puzzles"], body: xwordInfoDocument))
+    /// `POST /puzzles`: add a puzzle. `body` is what the route takes, a document as it is or a `PuzzleDocument`
+    /// written out. The document is somebody else's and its schema is ingestion's to pin (section 12), so
+    /// it is `Data` here. Rejections arrive as `.api` with the named ingestion codes.
+    public func addPuzzle(_ body: Data) async throws -> PuzzleView {
+        try await send(Endpoint(method: "POST", path: ["puzzles"], body: body))
     }
 
     /// `GET /puzzles`: the caller's uploaded puzzles, newest first. `limit` is clamped
