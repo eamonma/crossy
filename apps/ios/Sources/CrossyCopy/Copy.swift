@@ -6067,6 +6067,14 @@ public enum Copy {
             /// Delete
             /// Note: Spoken label of the key that clears the square and steps back. It shows a backspace arrow.
             public static var delete: String { CopyTable.string("solve.keys.delete", "Solve") }
+
+            /// Show keys
+            /// Note: Spoken label of the button in the room's bar that puts the on-screen keys under the board, on a tablet or a laptop with a touchscreen. On an iPad it is beside the keys. The keys are hidden.
+            public static var show: String { CopyTable.string("solve.keys.show", "Solve") }
+
+            /// Hide keys
+            /// Note: The same button while the on-screen keys are there. It puts them away.
+            public static var hide: String { CopyTable.string("solve.keys.hide", "Solve") }
         }
 
         public enum directionKey {

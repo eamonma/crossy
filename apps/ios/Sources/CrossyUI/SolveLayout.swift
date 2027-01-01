@@ -83,6 +83,44 @@ public struct SolveClassMetrics: Equatable, Sendable {
         let line = deviceClass == .large ? scale.clueLine : scale.stepLine
         clueHeight = 3 * line + clueAir
     }
+
+    /// A wide window's keys (Wide/WideWindow.swift). Its gaps are its layout's, so there are none here.
+    init(_ letters: WidePlaces.Letters, clueHeight: CGFloat) {
+        (gapAboveBoard, gapBoardToClue, clueAir, gapClueToDeck, bottomPad) = (0, 0, 0, 0, 0)
+        self.clueHeight = clueHeight
+        keyHeight = letters.keyHeight
+        rowPitch = letters.rowPitch
+    }
+}
+
+/// The verb row's five keys (design/solve/UX.md): the reaction key as wide as REBUS, previous and next at
+/// DeckLayout.verbArrowRatio of it (owner, 2026-12-06), the bar between, and the pencil key as wide as backspace at
+/// the trailing end (D33).
+struct VerbKeys: Equatable {
+    let reaction: CGRect
+    let previous: CGRect
+    let direction: CGRect
+    let next: CGRect
+    let pencil: CGRect
+
+    /// `alike`: five of one width, in a row too narrow for those proportions.
+    init(in row: CGRect, alike: Bool = false) {
+        let spacing = DeckLayout.keySpacing
+        let even = (row.width - spacing * 4) / 5
+        func key(after last: CGRect?, _ width: CGFloat) -> CGRect {
+            CGRect(
+                x: last.map { $0.maxX + spacing } ?? row.minX, y: row.minY, width: max(0, alike ? even : width),
+                height: row.height)
+        }
+        reaction = key(after: nil, DeckLayout.verbKeyWidth(deckWidth: row.width))
+        previous = key(after: reaction, DeckLayout.verbArrowWidth(deckWidth: row.width))
+        direction = key(after: previous, DeckLayout.directionBarWidth(deckWidth: row.width))
+        next = key(after: direction, DeckLayout.verbArrowWidth(deckWidth: row.width))
+        pencil = key(after: next, DeckLayout.pencilKeyWidth(deckWidth: row.width))
+    }
+
+    /// In the proportions of a phone's row the narrowest key would be under 44 pt (design/solve/ACCESSIBILITY.md A11).
+    static func areCramped(in row: CGRect) -> Bool { DeckLayout.verbKeyWidth(deckWidth: row.width) < 44 }
 }
 
 /// The room container's safe-area insets: `top` is the status bar plus the system
@@ -153,27 +191,36 @@ public struct SolveLayout: Equatable, Sendable {
     /// The layout's estimate of the system keyboard's bottom letter-row centre (L1).
     public let systemBottomLetterRowEstimate: CGFloat
 
-    /// The whole deck: the letter rows through the verb row.
-    public var deck: CGRect { letterRows[0].union(verbRow) }
+    /// The whole deck: the letter rows through the verb row, or in a wide window, where the
+    /// verb row may stand elsewhere, the letter rows.
+    public let deck: CGRect
 
-    /// The letter rows alone: where a deck-less state (Watching, the abandoned
-    /// notice) stands its content.
+    /// The letter rows alone.
     public var letterDeck: CGRect { letterRows[0].union(letterRows[2]) }
+
+    /// Where a deck-less state (Watching, the abandoned notice) stands its content: a
+    /// phone's letter rows.
+    let words: CGRect
 
     /// The grid's viewport: the screen's top edge (the board may bleed under the
     /// transparent toolbar when panned) down to the board band's floor, full width. The
     /// board's window ends here: what rests, what a pan may hide and what a finger may
     /// press are all measured against it (L4). The finished board is drawn no farther.
-    public var gridViewport: CGRect {
-        CGRect(x: 0, y: 0, width: screen.width, height: boardBand.maxY)
-    }
+    public let gridViewport: CGRect
 
     /// Where the board being solved is drawn: on under the clue slot to the deck's top, and
     /// never under a key (L4). Its window is `gridViewport`'s still, since the rest is
     /// occluded (`gridOcclusion(rows:cols:in:)`).
-    public var boardDrawing: CGRect {
-        CGRect(x: 0, y: 0, width: screen.width, height: letterRows[0].minY)
-    }
+    public let boardDrawing: CGRect
+
+    /// The finished room's record: the clue slot and the deck, the space the keyboard left.
+    let bay: CGRect
+    /// The finished room's story: under the board band, the full width, to the screen's
+    /// bottom edge.
+    let story: CGRect
+
+    /// A wide window's own answer, which this layout was made from (Wide/); nil on a phone.
+    let places: WidePlaces?
 
     // MARK: - The function
 
@@ -235,23 +282,22 @@ public struct SolveLayout: Equatable, Sendable {
         boardBand = CGRect(
             x: 0, y: bandTop, width: screen.width, height: bandBottom - bandTop)
 
-        // The verb row: the reaction key as wide as REBUS, previous and next at
-        // DeckLayout.verbArrowRatio of it (owner, 2026-12-06), the bar between, and the
-        // pencil key as wide as backspace at the trailing end (D33).
-        let special = DeckLayout.verbKeyWidth(deckWidth: deckWidth)
-        let arrow = DeckLayout.verbArrowWidth(deckWidth: deckWidth)
-        let bar = DeckLayout.directionBarWidth(deckWidth: deckWidth)
-        let spacing = DeckLayout.keySpacing
-        reactionKey = CGRect(x: inset, y: verbTop, width: special, height: m.keyHeight)
-        previousKey = CGRect(
-            x: reactionKey.maxX + spacing, y: verbTop, width: arrow, height: m.keyHeight)
-        directionBar = CGRect(
-            x: previousKey.maxX + spacing, y: verbTop, width: bar, height: m.keyHeight)
-        nextKey = CGRect(
-            x: directionBar.maxX + spacing, y: verbTop, width: arrow, height: m.keyHeight)
-        pencilKey = CGRect(
-            x: nextKey.maxX + spacing, y: verbTop,
-            width: DeckLayout.pencilKeyWidth(deckWidth: deckWidth), height: m.keyHeight)
+        let keys = VerbKeys(in: verbRow)
+        reactionKey = keys.reaction
+        previousKey = keys.previous
+        directionBar = keys.direction
+        nextKey = keys.next
+        pencilKey = keys.pencil
+
+        places = nil
+        deck = letterRows[0].union(verbRow)
+        words = letterRows[0].union(letterRows[2])
+        gridViewport = CGRect(x: 0, y: 0, width: screen.width, height: boardBand.maxY)
+        boardDrawing = CGRect(x: 0, y: 0, width: screen.width, height: letterRows[0].minY)
+        bay = clueSlot.union(verbRow)
+        story = CGRect(
+            x: 0, y: gridViewport.maxY, width: screen.width, height: max(0, screen.height - gridViewport.maxY))
+        pictureInPictureRestLine = clueSlot.maxY
     }
 
     // MARK: - The board
@@ -442,7 +488,8 @@ public struct SolveLayout: Equatable, Sendable {
     /// covers exactly the clue, and the deck keeps the air it always had above it (the
     /// class's `gapClueToDeck`). Read off the layout: no number of its own, so it holds on
     /// every device class and at every text size by construction.
-    public var pictureInPictureRestLine: CGFloat { clueSlot.maxY }
+    /// A wide window's clue may stand anywhere, so there the line is just over the letters.
+    public let pictureInPictureRestLine: CGFloat
 
     /// The frame the room publishes to the system as the keyboard's while the deck stands
     /// (DeckClaim). DERIVED, never tuned: iOS rests a floating window's bottom edge a
@@ -455,7 +502,7 @@ public struct SolveLayout: Equatable, Sendable {
     /// is where the system keyboard's own frame ends.
     public var keyboardClaim: CGRect {
         let wanted = pictureInPictureRestLine + SystemPictureInPicture.restMargin(for: deviceClass)
-        let top = min(screen.height, max(clueSlot.maxY, wanted))
+        let top = min(screen.height, max(pictureInPictureRestLine, wanted))
         return CGRect(x: 0, y: top, width: screen.width, height: screen.height - top)
     }
 
