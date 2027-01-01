@@ -16,6 +16,8 @@
         private final class Player: FinishPlaying {
             var told: [String] = []
             func ready() { told.append("ready") }
+            func wake() { told.append("wake") }
+            func rest() { told.append("rest") }
             func play(_ puzzle: FinishGrid, loud: Float, within: Double) { told.append("play \(puzzle.cols)") }
             func stop() { told.append("stop") }
         }

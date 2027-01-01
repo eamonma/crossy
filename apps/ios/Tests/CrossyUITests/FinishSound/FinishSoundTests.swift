@@ -13,6 +13,8 @@ final class FinishSoundTests: XCTestCase {
         var told: [String] = []
         var grid: FinishGrid?
         func ready() { told.append("ready") }
+        func wake() { told.append("wake") }
+        func rest() { told.append("rest") }
         func play(_ puzzle: FinishGrid, loud: Float, within: Double) {
             grid = puzzle
             told.append("play")
@@ -127,7 +129,29 @@ final class FinishSoundTests: XCTestCase {
         XCTAssertEqual(player.told, ["stop"])
     }
 
-    /// The same for every puzzle, and however much of it is filled in.
+    func test_theSpeakerWakesWhenTheBoardIsNearlyFull_andRestsIfItIsNotAnyMore() {
+        solving()
+        sound.stands(isOn: true, isSolving: true, isNear: true)
+        sound.stands(isOn: true, isSolving: true, isNear: true)
+        XCTAssertEqual(player.told, ["ready", "wake"])
+        sound.stands(isOn: true, isSolving: true, isNear: false)
+        XCTAssertEqual(player.told, ["ready", "wake", "rest"])
+        // An ending may play between the last letter and the finish, and it stays awake for that long.
+        sound.stands(isOn: true, isSolving: true, isNear: true)
+        sound.stands(isOn: true, isSolving: false, isNear: true)
+        sound.begin(puzzle, heardLive: true, finishedAt: noon + 60)
+        XCTAssertEqual(player.told, ["ready", "wake", "rest", "wake", "play"])
+    }
+
+    func test_comingBackToANearlyFullBoardWakesItAgain() {
+        solving()
+        sound.stands(isOn: true, isSolving: true, isNear: true)
+        sound.goes()
+        sound.comes(at: noon + 10)
+        XCTAssertEqual(player.told, ["ready", "wake", "stop", "ready", "wake"])
+    }
+
+    /// The same for every puzzle. How full the board is, everybody in the room sees.
     func test_nothingIsSaidOfThePuzzleBeforeItIsFinished_INV6() {
         solving()
         XCTAssertNil(player.grid)

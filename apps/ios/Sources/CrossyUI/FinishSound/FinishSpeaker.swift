@@ -1,8 +1,9 @@
 // Plays the piece of a finish. It is silent with the device's silent setting, and stops nobody's music
 // (FloorSpeaker does the same). Everything here is on a queue of its own, away from what draws the finish.
 //
-// A room being solved has the files read and the engine prepared but not running. The finish has only to start it.
-// Where that takes too long, or cannot be done, the finish is silent: a finish that is heard late is worse.
+// A room being solved has the files read and the engine prepared. The engine of a phone can take a few tenths of a
+// second to start, so it runs, saying nothing, from when the board is nearly full, and the finish has only to play.
+// Where that still takes too long, or cannot be done, the finish is silent: a finish that is heard late is worse.
 
 import AVFAudio
 import CrossyFinishSound
@@ -12,8 +13,9 @@ import os
 final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
     // @unchecked: everything that changes is used on `queue` alone.
 
-    /// A few frames, in seconds. Past this a finish has begun without its sound.
-    static let late = 0.05
+    /// In seconds. Past this a finish has begun without its sound. The colors of a finish wait for the server's
+    /// answer, so a little is not noticed.
+    static let late = 0.35
     /// How long a hand takes to quieten it.
     private static let fade = 0.25
     private static let log = Logger(subsystem: "crossy", category: "finish-sound")
@@ -23,16 +25,39 @@ final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
     private var engine: AVAudioEngine?
     private var voice: AVAudioPlayerNode?
     private var isPlaying = false
+    /// The finish is near, and the engine runs for it.
+    private var isAwake = false
     private var outputs: (any NSObjectProtocol)?
     /// Counts what was asked for, so an end that comes late is known to be another piece's.
     private var turn = 0
 
     init() {}
 
+    /// What came of the last finish, for the lab.
+    static let said = OSAllocatedUnfairLock(initialState: "No finish yet.")
+    static func say(_ what: String) {
+        log.info("\(what, privacy: .public)")
+        said.withLock { $0 = what }
+    }
+
     func ready() {
         queue.async {
             self.turn += 1
             self.open()
+        }
+    }
+
+    func wake() {
+        queue.async {
+            self.isAwake = true
+            self.open()
+            do { try self.run() } catch { Self.log.info("not woken: \(error.localizedDescription, privacy: .public)") }
+        }
+    }
+    func rest() {
+        queue.async {
+            self.isAwake = false
+            if !self.isPlaying { self.engine?.pause() }
         }
     }
 
@@ -44,6 +69,7 @@ final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
     func stop() {
         queue.async {
             self.turn += 1
+            self.isAwake = false
             self.fadeOut(from: self.voice?.volume ?? 0, step: 1, turn: self.turn)
         }
     }
@@ -75,7 +101,9 @@ final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
         guard let engine, !engine.isRunning else { return }
         let isOver = isPlaying
         close()
-        if !isOver { open() }
+        guard !isOver else { return }
+        open()
+        if isAwake { try? run() }
     }
 
     private func close() {
@@ -91,20 +119,25 @@ final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
         let mine = turn
         if engine == nil { open() }
         guard let engine, let voice, let files, let buffer = Self.buffer(FinishPiece.of(puzzle, files), files.rate)
-        else { return close() }
+        else {
+            Self.say("Silent: the files could not be read.")
+            return close()
+        }
+        let wasRunning = engine.isRunning
         do {
             // What an interruption or another output stopped is started again here.
-            #if os(iOS)
-                try AVAudioSession.sharedInstance().setActive(true)
-            #endif
-            try engine.start()
+            try run()
         } catch {
-            Self.log.info("silent: \(error.localizedDescription, privacy: .public)")
+            Self.say("Silent: \(error.localizedDescription)")
             return close()
         }
         let took = Double(DispatchTime.now().uptimeNanoseconds - asked.uptimeNanoseconds) / 1e9
-        Self.log.info("ready \(Int(took * 1000)) ms after the finish")
-        guard took <= within else { return close() }
+        let start = "\(Int(took * 1000)) ms after the finish, \(wasRunning ? "awake" : "from sleep")"
+        guard took <= within else {
+            Self.say("Silent: ready \(start), too late.")
+            return close()
+        }
+        Self.say("Played, \(start), volume \(Self.volume).")
         voice.volume = loud
         voice.scheduleBuffer(buffer, at: nil, options: .interrupts, completionCallbackType: .dataPlayedBack) {
             [weak self] _ in
@@ -112,6 +145,21 @@ final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
         }
         voice.play()
         isPlaying = true
+    }
+
+    private func run() throws {
+        guard let engine, !engine.isRunning else { return }
+        #if os(iOS)
+            try AVAudioSession.sharedInstance().setActive(true)
+        #endif
+        try engine.start()
+    }
+    private static var volume: String {
+        #if os(iOS)
+            "\(Int(AVAudioSession.sharedInstance().outputVolume * 100))%"
+        #else
+            "unknown"
+        #endif
     }
 
     private func fadeOut(from loud: Float, step: Int, turn: Int) {

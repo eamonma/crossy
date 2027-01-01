@@ -17,6 +17,7 @@ import SwiftUI
 struct PictureLabScreen: View {
     @AppStorage(PictureLab.key) private var isOn = false
     @State private var open: PictureLab?
+    @State private var sound = ""
 
     var body: some View {
         NavigationStack {
@@ -40,6 +41,22 @@ struct PictureLabScreen: View {
                 } footer: {
                     Text(verbatim: "Plain grid is on the sheet the time opens. The room's back button returns here.")
                 }
+                Section {
+                    Button {
+                        FinishSoundLab.play()
+                        Task {
+                            try? await Task.sleep(for: .seconds(1))
+                            sound = FinishSoundLab.said
+                        }
+                    } label: {
+                        row("Play the finish sound", "As loud as at a finish.")
+                    }
+                    .buttonStyle(.plain)
+                } footer: {
+                    Text(verbatim: "The last one: \(sound)")
+                }
+                .onAppear { sound = FinishSoundLab.said }
+                .onChange(of: open?.id) { _, _ in sound = FinishSoundLab.said }
                 Section {
                     Button(role: .destructive) {
                         isOn = false

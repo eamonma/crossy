@@ -119,8 +119,8 @@ internal class FinishSpeaker(private val context: Context) : FinishPlaying {
     }
 
     companion object {
-        /** A few frames. Past this a finish has begun without its sound. */
-        const val LATE_MS = 50L
+        /** Past this a finish has begun without its sound. The colors wait for the server, so a little is not noticed. */
+        const val LATE_MS = 350L
         private const val TAG = "FinishSound"
 
         /** In bytes: a number of four for each ear. */

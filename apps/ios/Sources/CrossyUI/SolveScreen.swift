@@ -618,7 +618,9 @@ public struct SolveScreen: View {
         // fact can move alone; the gate is idempotent on repeats.
         .onChange(of: store.status) { _, _ in observeRoomState() }
         .onChange(of: store.sync) { _, _ in observeRoomState() }
-        .finishSound(finishSound, isSolving: roomStatus == .ongoing)
+        .finishSound(
+            finishSound, isSolving: roomStatus == .ongoing,
+            openSquares: puzzle.playableCellCount - store.filledCount)
     }
 
     /// The flare's surroundings and its clock (design/solve/FLARE.md F2, F16): the clue list

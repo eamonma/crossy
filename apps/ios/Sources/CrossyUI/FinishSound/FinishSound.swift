@@ -17,6 +17,10 @@ public enum FinishSoundPreference {
 protocol FinishPlaying: AnyObject {
     /// Somebody is solving: the files are read, the same ones for every puzzle.
     func ready()
+    /// The board is nearly full: whatever takes time to start is started, and says nothing yet.
+    func wake()
+    /// It is not any more.
+    func rest()
     /// Play what this puzzle sounds like, from now, or not at all if that cannot be done within `within` seconds.
     func play(_ puzzle: FinishGrid, loud: Float, within: Double)
     /// Gone in a breath, and everything let go.
@@ -35,6 +39,8 @@ final class FinishSound {
     /// The finish has been, heard or not.
     private var isSpent = false
     private var isReady = false
+    private var isNear = false
+    private var isAwake = false
     private let player: (any FinishPlaying)?
 
     init(player: (any FinishPlaying)?) { self.player = player }
@@ -55,10 +61,12 @@ final class FinishSound {
     /// really heard. The finish's piece then gives way to it. One that is only pictures never calls this.
     func endingSounds() { endingHeard = true }
 
-    func stands(isOn: Bool, isSolving: Bool) {
+    /// `isNear`: hardly a square is open. Everybody in the room sees as much (INV-6).
+    func stands(isOn: Bool, isSolving: Bool, isNear: Bool = false) {
         if self.isOn, !isOn { quiet() }
         self.isOn = isOn
         self.isSolving = isSolving
+        self.isNear = isNear
         makeReady()
     }
 
@@ -90,19 +98,30 @@ final class FinishSound {
         guard !isSpent else { return }
         isSpent = true
         let wasSeen = isHere && heardLive && (finishedAt ?? .distantFuture) >= (cameBack ?? .distantPast)
-        guard isOn, wasSeen, screens == 0, !endingHeard else { return quiet() }
+        guard isOn, wasSeen, screens == 0, !endingHeard else {
+            let why =
+                !isOn
+                ? "the switch is off."
+                : !wasSeen ? "nobody here saw it finish." : screens > 0 ? "a TV plays it." : "the ending was heard."
+            FinishSpeaker.say("Silent: " + why)
+            return quiet()
+        }
         player?.play(
             FinishGrid(cols: puzzle.cols, rows: puzzle.rows, blocks: puzzle.blocks), loud: 1,
             within: FinishSpeaker.late)
     }
 
     private func makeReady() {
-        guard isOn, isSolving, isHere, !isSpent, !isReady else { return }
-        isReady = true
-        player?.ready()
+        if isOn, isSolving, isHere, !isSpent, !isReady {
+            isReady = true
+            player?.ready()
+        }
+        guard isReady, !isSpent, isNear != isAwake else { return }
+        isAwake = isNear
+        if isNear { player?.wake() } else { player?.rest() }
     }
     private func quiet() {
-        isReady = false
+        (isReady, isAwake) = (false, false)
         player?.stop()
     }
 }
@@ -112,6 +131,7 @@ final class FinishSound {
 private struct FinishSoundInRoom: ViewModifier {
     let sound: FinishSound
     let isSolving: Bool
+    let isNear: Bool
     @AppStorage(FinishSoundPreference.key) private var isOn = FinishSoundPreference.defaultValue
     @Environment(\.scenePhase) private var phase
     @Environment(\.roomParty) private var party
@@ -120,12 +140,13 @@ private struct FinishSoundInRoom: ViewModifier {
     private struct Standing: Equatable {
         let isOn: Bool
         let isSolving: Bool
+        let isNear: Bool
     }
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: Standing(isOn: isOn, isSolving: isSolving), initial: true) { _, now in
-                sound.stands(isOn: now.isOn, isSolving: now.isSolving)
+            .onChange(of: Standing(isOn: isOn, isSolving: isSolving, isNear: isNear), initial: true) { _, now in
+                sound.stands(isOn: now.isOn, isSolving: now.isSolving, isNear: now.isNear)
             }
             .onChange(of: isShown && phase != .background, initial: true) { _, isHere in
                 if isHere { sound.comes() } else { sound.goes() }
@@ -144,7 +165,8 @@ private struct FinishSoundInRoom: ViewModifier {
 
 @available(iOS 17.0, macOS 14.0, *)
 extension View {
-    func finishSound(_ sound: FinishSound, isSolving: Bool) -> some View {
-        modifier(FinishSoundInRoom(sound: sound, isSolving: isSolving))
+    /// `openSquares` is how many have no letter yet.
+    func finishSound(_ sound: FinishSound, isSolving: Bool, openSquares: Int) -> some View {
+        modifier(FinishSoundInRoom(sound: sound, isSolving: isSolving, isNear: openSquares <= 2))
     }
 }

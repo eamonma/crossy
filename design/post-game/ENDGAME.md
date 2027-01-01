@@ -1248,6 +1248,7 @@ there can be, each already in its room. An app starts them at their times and do
 - **It tells nobody anything before the finish (INV-6).** The rule reads where a puzzle is black and nothing else.
   Every file is fetched, whatever the puzzle, at the first press in the room, and the piece is put together only
   once the puzzle is finished. On a phone the files are in the app, and are read when a room that is being solved opens.
+  An iPhone's speaker takes a while to start, so it runs, silent, from when two squares or fewer are open.
 
 **On the website** (`apps/web/src/finishSound`) it is off until somebody turns it on in Settings, and that browser
 remembers. Turning the switch on plays the piece once, softly. With the switch off nothing is fetched. Leaving
