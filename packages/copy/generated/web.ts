@@ -9593,12 +9593,12 @@ export const solve = {
   ending: {
     /**
      * Skip ending
-     * Note: Button under the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. Escape does the same.
+     * Note: Button near the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. On the website Escape does the same.
      */
     skip: "Skip ending",
     /**
      * Replay ending
-     * Note: Row in the room's menu and in the command menu, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed.
+     * Note: Row in the room's menu and in the command menu, and on iPhone at the head of the finished room's clue list, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed.
      */
     replay: "Replay ending",
     /**

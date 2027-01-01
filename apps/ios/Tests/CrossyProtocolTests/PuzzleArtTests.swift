@@ -4,7 +4,7 @@ import XCTest
 @testable import CrossyProtocol
 
 // A picture on a puzzle's board, as the client reads it (PROTOCOL.md section 12, "A picture on the board").
-// A layer this app cannot draw is passed over, and never costs the puzzle.
+// Which of its layers this app can draw is for CrossyBoards, and none of them costs the puzzle.
 
 final class PuzzleArtTests: XCTestCase {
     private let sum = String(repeating: "0a", count: 32)
@@ -21,15 +21,13 @@ final class PuzzleArtTests: XCTestCase {
         #"{"picture":"\#(picture ?? sum)","alt":\#(alt),"frame":\#(frame)}"#
     }
 
-    func test_layersAreReadInOrder_withTheirWordsAndFrames_PROTOCOL12() throws {
-        let other = String(repeating: "f", count: 64)
-        let art = try puzzle(art: "[\(layer()), \(layer(picture: other, alt: #""A moon""#))]").art
-        XCTAssertEqual(
-            art,
-            [
-                ArtLayer(picture: sum, alt: nil, frame: ArtFrame(x: -0.5, y: 0, w: 16, h: 15.5)),
-                ArtLayer(picture: other, alt: "A moon", frame: ArtFrame(x: -0.5, y: 0, w: 16, h: 15.5)),
-            ])
+    func test_layersStayAsTheyWereSent_forWhoeverDrawsThem_PROTOCOL12() throws {
+        let drawn = #"{"drawing":{"box":[0,0,1,1],"paths":["M0 0 L1 1"],"marks":[{"path":0}]},"frame":{}}"#
+        let sent = "[\(layer()), \(drawn), 7]"
+        let read = try puzzle(art: sent)
+        XCTAssertEqual(read.art, SentJSON(Data(sent.utf8)))
+        XCTAssertEqual(read.art?.list?.count, 3)
+        XCTAssertEqual(try JSONDecoder().decode(ClientPuzzle.self, from: try JSONEncoder().encode(read)), read)
     }
 
     func test_aPuzzleWithNoArtHasNone_andSendsNone_PROTOCOL12() throws {
@@ -37,23 +35,6 @@ final class PuzzleArtTests: XCTestCase {
             let read = try puzzle(art: art)
             XCTAssertNil(read.art)
             XCTAssertFalse(String(decoding: try JSONEncoder().encode(read), as: UTF8.self).contains("art"))
-        }
-    }
-
-    func test_aLayerThisAppCannotDrawIsPassedOver_andItsNeighbourIsNot_PROTOCOL12() throws {
-        let cannot = [
-            #"{"kit":"stars","frame":{"x":0,"y":0,"w":1,"h":1}}"#,
-            layer(picture: "ABC"), layer(picture: sum.uppercased()), layer(picture: sum + "0"),
-            layer(picture: "../../secrets"), layer(alt: "7"),
-            #"{"picture":7,"alt":null,"frame":{"x":0,"y":0,"w":1,"h":1}}"#,
-            #"{"picture":"\#(sum)","alt":null}"#, layer(frame: #"{"x":0,"y":0,"w":1}"#),
-            layer(frame: #"{"x":"0","y":0,"w":1,"h":1}"#), layer(frame: #"{"x":0,"y":0,"w":0,"h":1}"#),
-            layer(frame: #"{"x":26,"y":0,"w":1,"h":1}"#), layer(frame: #"{"x":0,"y":0,"w":1,"h":76}"#),
-            "7", "null", "[]", #""a""#,
-        ]
-        for one in cannot {
-            XCTAssertNil(try puzzle(art: "[\(one)]").art, one)
-            XCTAssertEqual(try puzzle(art: "[\(one), \(layer())]").art?.map(\.picture), [sum], one)
         }
     }
 

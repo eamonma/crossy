@@ -2,6 +2,7 @@
 // the board"). The board never waits for one: it is the plain grid until they have come, and stays it when they
 // do not. The twin of apps/web/src/art/BoardArt.tsx.
 
+import CrossyBoards
 import CrossyCopy
 import CrossyDesign
 import CrossyProtocol
@@ -14,8 +15,13 @@ public final class BoardPictures {
     /// Brings the bytes of the picture with this hash, or nil.
     public typealias Read = @Sendable (_ hash: String) async -> Data?
 
-    private var layers: [ArtLayer] = []
+    private var layers: [DressedLayer] = []
+    /// Counts the puzzles that have come, for whoever asks for what is on them.
+    private(set) var turn = 0
     private var opened: OpenedPictures?
+    /// A board that its maker had drawn, and the sheets of it for the ground it lies on now.
+    private var board: DrawnSheets.Board?
+    private var drawn: (ground: GridGround, sheets: DrawnSheets)?
     private var veils: [GridGround: Double] = [:]
     /// They were asked for and none came, or none would open.
     private var isMissing = false
@@ -24,12 +30,19 @@ public final class BoardPictures {
 
     public init(read: @escaping Read) { self.read = read }
 
-    /// The puzzle has come. The first layer is drawn lowest.
-    public func lay(_ layers: [ArtLayer], on puzzle: GridPuzzle) {
+    /// The puzzle has come, with what was sent to be drawn on it. What cannot be read is passed over.
+    public func lay(_ sent: SentJSON?, on puzzle: GridPuzzle) {
+        lay(BoardReading.layers(sent), on: puzzle)
+    }
+
+    /// The first layer is drawn lowest.
+    func lay(_ layers: [ArtLayer], on puzzle: GridPuzzle) { lay(layers.map { .picture($0) }, on: puzzle) }
+    func lay(_ layers: [DressedLayer], on puzzle: GridPuzzle) {
         guard layers != self.layers || puzzle != self.puzzle else { return }
         self.puzzle = puzzle
         self.layers = layers
-        opened = nil
+        turn += 1
+        (opened, board, drawn) = (nil, nil, nil)
         veils = [:]
         isMissing = false
     }
@@ -39,17 +52,17 @@ public final class BoardPictures {
     var reach: BoardReach {
         guard let puzzle, !isMissing else { return .none }
         let grid = CGRect(origin: .zero, size: GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols))
-        return BoardReach(of: opened?.pictures.map(\.frame) ?? layers.map { Self.place($0.frame) }, past: grid)
+        let came = opened?.pictures.map(\.frame) ?? board?.moment.things.map(\.frame.rect)
+        return BoardReach(of: came ?? layers.map(\.frame.rect), past: grid)
     }
 
-    /// Where a picture lies, in module units.
-    nonisolated fileprivate static func place(_ frame: ArtFrame) -> CGRect {
-        let unit = Double(GridModule.unit)
-        return CGRect(x: frame.x * unit, y: frame.y * unit, width: frame.w * unit, height: frame.h * unit)
+    /// Pictures alone, each laid as it is, are laid by the board itself. Where anything is a drawing, or keeps to some
+    /// squares, all of it is one sheet (Drawn/).
+    private var isDrawn: Bool {
+        layers.contains { layer in
+            if case .drawn = layer { true } else { layer.on != nil || layer.strength != nil }
+        }
     }
-
-    /// The hashes of what there is to ask for.
-    var names: [String] { layers.map(\.picture) }
 
     /// The puzzle has a picture on its board, whether or not it is drawn.
     var isPictured: Bool { !layers.isEmpty }
@@ -66,7 +79,10 @@ public final class BoardPictures {
 
     /// What to draw on this ground, or nil for the plain grid.
     func art(on ground: GridGround) -> BoardArt? {
-        opened.map {
+        if let drawn, let board, drawn.ground == Self.paper(ground) {
+            return BoardArt(pictures: [], sheets: drawn.sheets, squares: board.squares, veil: 0)
+        }
+        return opened.map {
             BoardArt(
                 pictures: $0.pictures, squares: $0.squares, veil: veils[Self.paper(ground)] ?? PictureVeil.full)
         }
@@ -78,16 +94,18 @@ public final class BoardPictures {
         guard !isPlain, let puzzle, !layers.isEmpty else {
             // Most rooms have none, and are not drawn again for it.
             if opened != nil { (opened, veils) = (nil, [:]) }
+            if board != nil { (board, drawn) = (nil, nil) }
             return
         }
         let ground = Self.paper(ground)
         let asked = layers
+        if isDrawn { return await draw(on: ground, puzzle, displayScale: displayScale) }
         let ready: OpenedPictures
         if let opened {
             ready = opened
         } else {
             var files: [(ArtLayer, Data)] = []
-            for layer in layers {
+            for case .picture(let layer) in layers {
                 if let data = await read(layer.picture) { files.append((layer, data)) }
             }
             guard let new = await OpenedPictures.open(files, on: puzzle, displayScale: displayScale) else {
@@ -101,6 +119,35 @@ public final class BoardPictures {
         guard !Task.isCancelled, asked == layers else { return }
         veils[ground] = veil
         if opened == nil { (opened, isMissing) = (ready, false) }
+    }
+
+    /// The same for a board that is drawn. Its shapes came with the puzzle, so it waits for nothing but its pictures.
+    private func draw(on ground: GridGround, _ puzzle: GridPuzzle, displayScale: CGFloat) async {
+        guard drawn?.ground != ground else { return }
+        let (asked, was) = (layers, board)
+        let board: DrawnSheets.Board
+        if let was {
+            board = was
+        } else {
+            var files: [Int: (ArtLayer, Data)] = [:]
+            for (i, layer) in layers.enumerated() {
+                guard case .picture(let layer) = layer else { continue }
+                files[i] = await read(layer.picture).map { (layer, $0) }
+            }
+            board = await DrawnSheets.Board.open(layers, files, on: puzzle, displayScale: displayScale)
+        }
+        let first = board.isEmpty ? nil : await DrawnSheets.first(board, on: ground)
+        guard !Task.isCancelled, asked == layers else { return }
+        guard let (sheets, held) = first else {
+            isMissing = true
+            return
+        }
+        self.board = board
+        drawn = (ground, sheets)
+        isMissing = false
+        let sharp = await sheets.sharp(board, on: ground, held: held, displayScale: displayScale)
+        guard !Task.isCancelled, asked == layers, drawn?.ground == ground else { return }
+        drawn = (ground, sharp)
     }
 
     /// Increase Contrast changes the numbers alone.
@@ -144,7 +191,7 @@ private struct OpenedPictures: Sendable {
             pictures: images.map { frame, image in
                 BoardArt.Picture(
                     image: Image(decorative: image, scale: 1).interpolation(.high),
-                    frame: BoardPictures.place(frame))
+                    frame: frame.rect)
             },
             squares: PictureSquares(puzzle), sample: sample ?? [], puzzle: puzzle)
     }

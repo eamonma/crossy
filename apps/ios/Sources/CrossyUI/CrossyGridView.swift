@@ -104,6 +104,8 @@ public struct CrossyGridView: View {
     /// The maker's pictures, and what is said of them (Pictures/). Nil for the plain grid.
     private var art: BoardArt?
     private var artWords: String?
+    /// The puzzle is solved and its ending comes before the finish (Ending/).
+    private var finishWaits = false
     @State private var rims = LetterRims()
     /// How far the pictures pass the grid, which the camera may go to (BoardLimits).
     private var reach = BoardReach.none
@@ -237,6 +239,13 @@ public struct CrossyGridView: View {
         return view
     }
 
+    /// The solved board while its ending comes: it keeps what was drawn on it, and goes to where the finish has it.
+    func finishWaits(_ waits: Bool) -> CrossyGridView {
+        var view = self
+        view.finishWaits = waits
+        return view
+    }
+
     /// The same board with its puzzle's pictures on it, what is said of them, drawn or not, and how far they pass
     /// the grid.
     func pictured(_ art: BoardArt?, words: String?, reach: BoardReach = .none) -> CrossyGridView {
@@ -273,11 +282,12 @@ public struct CrossyGridView: View {
             let frame: GridFrame =
                 rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored
             // A finished board has colours of its own, and a bare one may turn out to be finished.
-            let art =
-                isBare || store.status == .completed
+            var art =
+                isBare || store.status == .completed && !finishWaits
                 ? nil
                 : self.art?.with(rims, frame: frame, ground: ground)
                     .drawnIn(to: puzzle, depth: picture?.motion.depth ?? 1)
+            let _ = art?.past = limits.pastSeen(drawn)
             // Teammates' photos, read from the cache here in body so @Observable redraws
             // the board when a load lands (the Canvas closure runs outside tracking). A url
             // still loading or failed is absent, and its puck draws the initial.
@@ -540,6 +550,11 @@ public struct CrossyGridView: View {
                 heldReach = heldReach.union(next)
                 landingReach = next
                 followCamera(from: camera, to: target)
+            }
+            .onChange(of: finishWaits) { _, waits in
+                guard waits, camera != limits.opening else { return }
+                stopFollowing()
+                followCamera(from: camera, to: limits.opening)
             }
             // Camera follow (I2c): a jump to a new clue (a clue-browser tap, a Tab
             // past the viewport edge) pans the minimal distance that frames the
@@ -881,7 +896,8 @@ extension CrossyGridView {
             duck.current == nil
             ? { _ in 0 } : { duck.dimming(cell: $0, alsoForward: ownForward, at: now) }
         if let art {
-            drawPictures(art, puzzle, visible.rows, board, letters: light?.others ?? 1, &context)
+            drawPictures(
+                art, puzzle, visible.rows, board, scale: camera.scale, letters: light?.others ?? 1, &context)
         }
         drawFills(
             frame, visible, board, markStyle, wash, now, dimming, salience, overPictures: art != nil, &context)
@@ -954,21 +970,47 @@ extension CrossyGridView {
             lineWidth: GridModule.frameStroke)
     }
 
+    /// The squares as they were solved on, with what was drawn on them and nothing written: what an ending's picture
+    /// lies on (Ending/).
+    nonisolated static func drawSolved(
+        _ puzzle: GridPuzzle, _ art: BoardArt?, _ ground: GridGround, scale: CGFloat, _ context: inout GraphicsContext
+    ) {
+        let art = art ?? BoardArt(pictures: [], squares: PictureSquares(puzzle), veil: 0)
+        drawPictures(art, puzzle, 0..<0, ground.board, scale: scale, letters: 1, &context)
+    }
+
     /// The bare squares, the maker's pictures over them, and over the open ones their own colour: a veil only as
     /// strong as a letter needs (PictureVeil), and a rim round what is written (PictureRims). A square with
     /// anything of its own on it is painted over all of this, solid.
     private nonisolated static func drawPictures(
-        _ art: BoardArt, _ puzzle: GridPuzzle, _ rows: Range<Int>, _ board: BoardTokens, letters: Double,
-        _ context: inout GraphicsContext
+        _ art: BoardArt, _ puzzle: GridPuzzle, _ rows: Range<Int>, _ board: BoardTokens, scale: CGFloat,
+        letters: Double, _ context: inout GraphicsContext
     ) {
         let paper = Color(rgb: board.cell)
         let size = GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols)
-        // layer: blackSquare
-        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(rgb: board.block)))
-        // layer: plainSquare
-        context.fill(art.squares.open, with: .color(paper))
         var inner = context
         if let shown = art.shown { inner.clip(to: Path(shown)) }
+        if let sheets = art.sheets {
+            // The squares, all that is drawn on them and their veils are in the one picture.
+            if let sheet = sheets.sheet(for: GridModule.unit * scale * context.environment.displayScale) {
+                var grid = inner
+                grid.clip(to: Path(CGRect(origin: .zero, size: size)))
+                // layer: picture
+                grid.draw(sheet.image, in: sheets.frame)
+                for (band, see) in art.past.bands(of: sheets.frame, past: size) {
+                    var outer = inner
+                    outer.opacity = see
+                    outer.clip(to: Path(band))
+                    // layer: picture
+                    outer.draw(sheet.image, in: sheets.frame)
+                }
+            }
+        } else {
+            // layer: blackSquare
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(rgb: board.block)))
+            // layer: plainSquare
+            context.fill(art.squares.open, with: .color(paper))
+        }
         for picture in art.pictures {
             // layer: picture
             inner.draw(picture.image, in: picture.frame)

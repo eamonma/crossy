@@ -11,7 +11,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "stills": "tsx scripts/stills.ts"
+    "stills": "tsx scripts/stills.ts",
+    "ios-samples": "tsx scripts/ios-samples.ts"
   },
   "dependencies": {
     "@crossy/protocol": "workspace:*"
