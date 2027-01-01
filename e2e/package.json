@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@crossy/boards": "workspace:*",
     "@crossy/db": "workspace:*"
   },
   "devDependencies": {

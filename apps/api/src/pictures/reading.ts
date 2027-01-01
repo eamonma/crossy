@@ -1,5 +1,5 @@
 // Reading a puzzle's picture, and what the puzzle ends with (PROTOCOL.md section 12, "A picture on the
-// board"): for the people of a room and its screens, from the room's own address. Whoever asks has been let
+// board" and "A strip of boards"): for the people of a room and its screens, from the room's own address. Whoever asks has been let
 // into the room first.
 //
 // INV-6: an ending is an answer. Until its game is completed the answer for its picture is the answer for
@@ -9,7 +9,7 @@ import { eq, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { schema } from "@crossy/db";
 import { PICTURE_HASH, showEnding } from "@crossy/protocol";
-import type { EndingLayer } from "@crossy/protocol";
+import type { PuzzleEnding } from "@crossy/protocol";
 import { showStaged } from "@crossy/protocol/stage";
 import type { EndingShow } from "@crossy/protocol/stage";
 import type { ApiEnv, AppDeps } from "../context";
@@ -29,12 +29,13 @@ async function isShown(
   const layer = JSON.stringify([{ picture: hash }]);
   const has = (layers: ReturnType<typeof sql>) =>
     sql<boolean>`coalesce(${layers} @> ${layer}::jsonb, false)`;
+  const ending = sql`${games.puzzleSnapshot} -> 'ending'`;
   const [found] = await db
     .select({
       board: has(sql`${games.puzzleSnapshot} -> 'art'`),
-      ending: sql<boolean>`(${gameState.completedAt} is not null and ${has(
-        sql`${games.puzzleSnapshot} -> 'ending' -> 'art'`,
-      )})`,
+      ending: sql<boolean>`(${gameState.completedAt} is not null and (${has(
+        sql`${ending} -> 'art'`,
+      )} or ${has(sql`${ending} #> '{strip,things}'`)}))`,
     })
     .from(games)
     .leftJoin(gameState, eq(gameState.gameId, games.gameId))
@@ -87,9 +88,9 @@ export async function respondEnding(
 ): Promise<Response> {
   const [found] = await db
     .select({
-      layers: sql<readonly EndingLayer[] | null>`case
+      ending: sql<PuzzleEnding | null>`case
         when ${gameState.completedAt} is not null
-        then ${games.puzzleSnapshot} #> '{ending,art}'
+        then ${games.puzzleSnapshot} -> 'ending'
       end`,
       // A part of a CASE that is not come to is not run.
       show: sql<EndingShow | null>`case
@@ -102,14 +103,16 @@ export async function respondEnding(
     .leftJoin(gameState, eq(gameState.gameId, games.gameId))
     .where(eq(games.gameId, gameId))
     .limit(1);
-  const layers = found?.layers ?? [];
+  const ending = found?.ending ?? null;
+  const own =
+    ending !== null && (ending.art.length > 0 || ending.strip) ? ending : null;
   const show = found?.show ?? null;
-  if (layers.length === 0 && show === null) {
+  const answer =
+    own !== null ? showEnding(own) : show !== null ? showStaged(show) : null;
+  if (answer === null) {
     c.header("cache-control", "no-store");
     return fail(c, "ENDING_NOT_FOUND", "no ending to show");
   }
   c.header("cache-control", "private, no-cache");
-  return c.json(
-    layers.length > 0 || show === null ? showEnding(layers) : showStaged(show),
-  );
+  return c.json(answer);
 }

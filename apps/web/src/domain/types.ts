@@ -3,7 +3,7 @@
 // maps to row = floor(i / cols), col = i mod cols. Geometry and navigation types
 // live in @crossy/engine now; these are the view-side types.
 import type { Direction } from "@crossy/engine";
-import type { ArtLayer } from "@crossy/protocol";
+import type { BoardLayer } from "@crossy/protocol/boards";
 
 /** An inline style a clue run wears. The wire vocabulary (PROTOCOL puzzle model): italic, bold,
  * subscript, superscript. Unknown strings are tolerated (ignored) for forward compatibility. */
@@ -60,6 +60,6 @@ export interface Puzzle {
   note?: string;
   /** The copyright line, where the puzzle came with one. */
   copyright?: string;
-  /** The maker's pictures on the board, the first drawn lowest (art/). */
-  art?: readonly ArtLayer[];
+  /** What is drawn on the board, the first lowest (art/). */
+  art?: readonly BoardLayer[];
 }

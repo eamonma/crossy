@@ -54,6 +54,7 @@ import {
   useDelayedFlag,
 } from "../../hooks/useDelayedFlag";
 import { EndingPlay } from "../../art/ending/EndingBoard";
+import { StripLayer } from "../../art/ending/StripLayer";
 import {
   EndingWords,
   useEnding,
@@ -562,6 +563,7 @@ export function PartyTv({
       stickers={
         <>
           <EndingPlay puzzle={puzzle} letters={fills} />
+          <StripLayer puzzle={puzzle} letters={fills} />
           {stickers}
         </>
       }
@@ -711,6 +713,8 @@ export function PartyTv({
                     ) : null
                   }
                 />
+                {/* The board stands elsewhere for the finish, and what it ended as goes there. */}
+                <StripLayer puzzle={puzzle} letters={fills} />
                 {stickers}
                 {show !== null && (
                   <Lifted

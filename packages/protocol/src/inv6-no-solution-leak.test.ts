@@ -6,14 +6,26 @@
 import { describe, expect, it } from "vitest";
 import { deriveMask, toClientPuzzle } from "./puzzle";
 import type { ClientPuzzle, ServerPuzzle, Solution } from "./puzzle";
-import { showEnding } from "./art";
 import type {
   ArtLayer,
   EndingLayer,
   EndingPicture,
-  ShownEnding,
   ShownEndingPicture,
 } from "./art";
+import type {
+  Board as StripBoard,
+  BoardLayer,
+  Drawing,
+  DrawnLayer,
+  EndingStrip,
+  Mark,
+  StillMark,
+  Strip,
+  Thing,
+  ThingChange,
+} from "./boards";
+import { showEnding } from "./ending";
+import type { PuzzleEnding, ShownEnding, ShownEndingStrip } from "./ending";
 import { showStaged } from "./stage";
 import type { EndingShow, StagedEnding } from "./stage";
 import type { Board } from "./board";
@@ -59,21 +71,32 @@ import {
 // ContainsAnswers<T> is true iff a Solution, a Fill or any part of an ending appears anywhere in T,
 // transitively through objects and arrays (so a leak "embedded in clue structures" is caught too). All are
 // branded, so a plain string never matches; only a real solution, a maker's letter or an ending does.
+//
+// A strip of boards is branded whole, and a part of one is known by what it says: anything that moves, is done
+// to the letters, or is a board of several. What is drawn on the board being solved says none of these.
+type SaidOfAStrip =
+  "boards" | "moves" | "when" | "ease" | "shown" | "over" | "gone" | "dark";
 type ContainsAnswers<T> = T extends
   | Solution
   | Fill
   | EndingPicture
   | ShownEndingPicture
+  | EndingStrip
+  | ShownEndingStrip
   | EndingShow
   | StagedEnding["show"]
   ? true
-  : T extends readonly (infer U)[]
-    ? ContainsAnswers<U>
-    : T extends object
-      ? true extends ContainsAnswersInObject<T>
-        ? true
-        : false
-      : false;
+  : T extends Drawing<StillMark>
+    ? false
+    : T extends readonly (infer U)[]
+      ? ContainsAnswers<U>
+      : T extends object
+        ? [Extract<keyof T, SaidOfAStrip>] extends [never]
+          ? true extends ContainsAnswersInObject<T>
+            ? true
+            : false
+          : true
+        : false;
 type ContainsAnswersInObject<T> = {
   [K in keyof T]-?: ContainsAnswers<T[K]>;
 }[keyof T];
@@ -102,7 +125,20 @@ function structuralProof(): void {
   // A show spells its puzzle's letters, kept or shown.
   const showControl: IsTrue<ContainsAnswers<{ show: EndingShow }>> = true;
   const stagedControl: IsTrue<ContainsAnswers<StagedEnding>> = true;
+  // The board being solved may be drawn on, by a picture or by a drawing that never moves.
   const boardArt: IsFalse<ContainsAnswers<ArtLayer>> = true;
+  const boardLayer: IsFalse<ContainsAnswers<BoardLayer>> = true;
+  const drawnLayer: IsFalse<ContainsAnswers<DrawnLayer>> = true;
+  // A strip of boards is an answer whole and in its parts, branded or not.
+  const storedControl: IsTrue<ContainsAnswers<PuzzleEnding>> = true;
+  const stripControl: IsTrue<ContainsAnswers<{ strip: EndingStrip }>> = true;
+  const shownStripControl: IsTrue<ContainsAnswers<ShownEndingStrip>> = true;
+  const makersControl: IsTrue<ContainsAnswers<Strip>> = true;
+  const thingControl: IsTrue<ContainsAnswers<{ of: readonly Thing[] }>> = true;
+  const changeControl: IsTrue<ContainsAnswers<ThingChange>> = true;
+  const oneBoardControl: IsTrue<ContainsAnswers<StripBoard>> = true;
+  const markControl: IsTrue<ContainsAnswers<Mark>> = true;
+  const drawingControl: IsTrue<ContainsAnswers<{ drawing: Drawing }>> = true;
   const serverPuzzleControl: IsTrue<ContainsAnswers<ServerPuzzle>> = true;
   const studioControl: IsTrue<ContainsAnswers<StudioDocument>> = true;
   // INV-S10: of the Studio's own answers (PROTOCOL.md section 12c), only one that carries a whole
@@ -133,6 +169,13 @@ function structuralProof(): void {
   const roomAsks: IsFalse<ContainsAnswers<RoomAsks>> = true;
   // An account's own puzzles in `GET /me/usage` (PROTOCOL.md section 12f), which it may not have solved.
   const usage: IsFalse<ContainsAnswers<Usage>> = true;
+  const strip = {} as EndingStrip;
+  // @ts-expect-error a strip has no place among what is on the board being solved
+  const asArt: ClientPuzzle["art"] = [strip];
+  // @ts-expect-error nor has a drawing that is still to move
+  const moving: BoardLayer = { ...({} as DrawnLayer), drawing: {} as Drawing };
+  // @ts-expect-error and one leaves the server by showEnding alone
+  const shown: ShownEndingStrip = strip;
   // INV-S10: a maker's letter cannot ride out in a string field such as a clue's text.
   // @ts-expect-error a Fill is not a string
   const text: string = toFill("CAT");
@@ -152,6 +195,20 @@ function structuralProof(): void {
     showControl,
     stagedControl,
     boardArt,
+    boardLayer,
+    drawnLayer,
+    storedControl,
+    stripControl,
+    shownStripControl,
+    makersControl,
+    thingControl,
+    changeControl,
+    oneBoardControl,
+    markControl,
+    drawingControl,
+    asArt,
+    moving,
+    shown,
     serverPuzzleControl,
     studioControl,
     studioOpenedControl,
@@ -214,14 +271,68 @@ function sampleServerPuzzle(): ServerPuzzle {
   };
 }
 
+/** Two boards: a drawing at rest, and then it moves and a letter lights. */
+const STRIP = {
+  things: [
+    {
+      id: "a",
+      drawing: {
+        box: [0, 0, 2, 1],
+        paths: ["M0 0 L2 0 L2 1 Z"],
+        marks: [{ path: 0, size: [1, 3] }],
+      },
+    },
+    { id: "b", picture: "f00d" as EndingPicture },
+  ],
+  boards: [
+    { things: { a: { shown: 1 } } },
+    { ms: 900, things: { a: { state: 1 } }, lit: { cells: [0], line: "CAT" } },
+  ],
+} as unknown as EndingStrip;
+
 describe("no solution leak (INV-6, DESIGN.md §4, §7)", () => {
+  it("INV-6: a strip is shown whole, by `showEnding` alone, with no layers beside it", () => {
+    const { ending } = sampleServerPuzzle();
+    expect(showEnding({ ...ending!, strip: STRIP })).toEqual({
+      art: [],
+      strip: STRIP,
+    });
+  });
+
+  it("INV-6: a dressed puzzle on the wire has its first board and no sign of another", () => {
+    const layer: DrawnLayer = {
+      drawing: {
+        box: [0, 0, 2, 1],
+        paths: ["M0 0 L2 0 L2 1 Z"],
+        marks: [{ path: 0 }],
+      },
+      colors: { day: ["#14657a"], night: ["#0f4b60"] },
+      alt: "A river",
+      frame: { x: 0, y: 0, w: 2, h: 1 },
+      on: "black",
+    };
+    const { ending, ...bare } = sampleServerPuzzle();
+    void ending;
+    const plain: ServerPuzzle = { ...bare, art: [layer] };
+    const dressed: ServerPuzzle = {
+      ...plain,
+      ending: { art: [], strip: STRIP },
+    };
+    expect(toClientPuzzle(dressed).art).toEqual([layer]);
+    expect(JSON.stringify(toClientPuzzle(dressed))).toBe(
+      JSON.stringify(toClientPuzzle(plain)),
+    );
+  });
+
   it("INV-6: an ending is shown by `showEnding`, its layers and nothing else that is with them", () => {
     const { ending } = sampleServerPuzzle();
     const [layer] = ending!.art;
-    const shown = showEnding([
-      { ...layer!, answer: "CAT" } as EndingLayer,
-      { picture: layer!.picture, alt: null, frame: layer!.frame },
-    ]);
+    const shown = showEnding({
+      art: [
+        { ...layer!, answer: "CAT" } as EndingLayer,
+        { picture: layer!.picture, alt: null, frame: layer!.frame },
+      ],
+    });
     expect(shown).toEqual({
       art: [
         {
@@ -264,7 +375,7 @@ describe("no solution leak (INV-6, DESIGN.md §4, §7)", () => {
     expect(json).not.toMatch(/either|ways|DOG/);
     // Nor what it ends with, or that it ends with anything (section 12).
     expect(json).not.toMatch(/ending|e4d1|asleep|over/);
-    expect(client.art?.[0]?.picture).toBe("b0a2d");
+    expect(client.art).toMatchObject([{ picture: "b0a2d" }]);
     // The client shape still carries geometry and clues.
     expect(json).toContain("Feline pet");
   });

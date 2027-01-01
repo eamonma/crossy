@@ -1,0 +1,11 @@
+/* The canvases of a dressed board (DrawnBoard.tsx, ending/StripBoard.tsx). Each lies on the board's own box and may
+   pass it. Nothing on them takes a press. */
+.drawn-sheet {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+/* The board's own squares, lines and letters, over it. */
+.drawn-sheet ~ .board {
+  position: relative;
+}

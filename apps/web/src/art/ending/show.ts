@@ -11,13 +11,20 @@
 //
 // Less motion: the last picture alone, held a moment. Pictures left out: nothing is shown,
 // but in a room with a TV the page still learns how long the TV will take, so it says no title before it.
-// A picture is played by the page's own clock (film.ts, strip.ts). It draws nothing itself: EndingBoard does.
+// An ending is a maker's pictures, each a part of it, or a strip of boards, which is one part whole. A picture is
+// played by the page's own clock (film.ts, reel.ts), and so is a strip (stripPlay.ts). Nothing is drawn here:
+// EndingBoard and StripBoard do.
+import { readStrip } from "@crossy/boards";
+import type { GridSize } from "@crossy/boards";
 import { PICTURE_HASH } from "@crossy/protocol";
 import type { ArtFrame } from "@crossy/protocol";
+import type { Strip } from "@crossy/protocol/boards";
 import { readFilm } from "./film";
 import type { Film } from "./film";
-import { Strip } from "./strip";
-import type { Unpack } from "./strip";
+import type { EndingPart } from "./part";
+import { Reel } from "./reel";
+import type { Unpack } from "./reel";
+import { StripPlay } from "./stripPlay";
 
 /** The last letter is seen before anything moves. */
 export const SETTLE_MS = 450;
@@ -41,8 +48,8 @@ const RETRY_MS = 700;
 const GIVE_UP_MS = 20_000;
 
 /** One picture of the ending, as it is now. */
-export class EndingPiece {
-  private strip: Strip | null = null;
+export class EndingPiece implements EndingPart {
+  private reel: Reel | null = null;
   private last: HTMLCanvasElement | null = null;
   private lasting: Promise<void> | null = null;
   /** The fade into the last frame: when it began and how long it takes. */
@@ -68,26 +75,33 @@ export class EndingPiece {
   get length(): number {
     return this.isCut ? CUT_MS + CUT_FADE_MS : this.film.length;
   }
+  /** The last frame of one asked for again is all there is to go back to, so it is held longer. */
+  tail(again: boolean): number {
+    return again ? STILL_MS : TAIL_MS;
+  }
+  get words(): readonly (string | null)[] {
+    return [this.alt];
+  }
   get hasLast(): boolean {
     return this.last !== null;
   }
 
   /** From its first frame, once that can be drawn. */
   async rewind(): Promise<void> {
-    this.strip?.close();
-    this.strip = new Strip(this.film, this.unpacking);
+    this.reel?.close();
+    this.reel = new Reel(this.film, this.unpacking);
     this.fade = null;
     this.mix = 0;
-    await this.strip.reach(0);
+    await this.reel.reach(0);
   }
 
   /** Its last frame, made once. */
   whenLast(): Promise<void> {
     this.lasting ??= (async () => {
-      const strip = new Strip(this.film, this.unpacking);
-      await strip.reach(this.film.frames.length - 1);
-      strip.close();
-      this.last ??= strip.canvas;
+      const reel = new Reel(this.film, this.unpacking);
+      await reel.reach(this.film.frames.length - 1);
+      reel.close();
+      this.last ??= reel.canvas;
     })();
     return this.lasting;
   }
@@ -95,14 +109,14 @@ export class EndingPiece {
   /** Its last frame and nothing before it. */
   async hold(): Promise<void> {
     await this.whenLast();
-    this.strip?.close();
-    this.strip = null;
+    this.reel?.close();
+    this.reel = null;
   }
 
   /** As it stands `ms` into the play. True when the picture changed. */
   tick(ms: number, now: number): boolean {
-    const { strip } = this;
-    if (strip === null) return false;
+    const { reel } = this;
+    if (reel === null) return false;
     if (this.isCut && ms > CUT_MS - CUT_AHEAD_MS) void this.whenLast();
     if (this.isCut && ms >= CUT_MS) this.endBy(now, CUT_FADE_MS);
     let changed = false;
@@ -111,8 +125,8 @@ export class EndingPiece {
       changed = mix !== this.mix;
       this.mix = mix;
     }
-    if (this.mix < 1 && strip.show(strip.frameAt(ms))) changed = true;
-    if (strip.ended) this.last ??= strip.canvas;
+    if (this.mix < 1 && reel.show(reel.frameAt(ms))) changed = true;
+    if (reel.ended) this.last ??= reel.canvas;
     return changed;
   }
   /** Fade into the last frame, from now or from when it is ready. */
@@ -121,20 +135,18 @@ export class EndingPiece {
     else void this.whenLast();
   }
   get done(): boolean {
-    return this.strip === null || this.strip.ended || this.mix === 1;
+    return this.reel === null || this.reel.ended || this.mix === 1;
   }
 
   /** The picture as it stands, for whoever measures it. */
   standing(): HTMLCanvasElement | null {
-    return this.mix > 0.5 || this.strip === null
-      ? this.last
-      : this.strip.canvas;
+    return this.mix > 0.5 || this.reel === null ? this.last : this.reel.canvas;
   }
 
   draw(paint: CanvasRenderingContext2D, w: number, h: number): void {
     paint.globalCompositeOperation = "source-over";
     paint.clearRect(0, 0, w, h);
-    const [from, to] = [this.strip?.canvas ?? null, this.last];
+    const [from, to] = [this.reel?.canvas ?? null, this.last];
     const mix = from === null ? 1 : to === null ? 0 : this.mix;
     // Adding one to the other as they trade places, so clear parts stay clear all the way.
     paint.globalCompositeOperation = "lighter";
@@ -150,7 +162,7 @@ export class EndingPiece {
   }
 
   close(): void {
-    this.strip?.close();
+    this.reel?.close();
   }
 }
 
@@ -166,8 +178,12 @@ export interface EndingView {
   readonly span: number | null;
   /** The puzzle has an ending, whether or not this person has pictures drawn. */
   readonly known: boolean;
-  /** What there is to draw, the first lowest. None until it has been fetched. */
+  /** All that plays. None until it has been fetched. */
+  readonly parts: readonly EndingPart[];
+  /** The same for whoever draws pictures, the first lowest. */
   readonly pieces: readonly EndingPiece[];
+  /** The same for whoever draws a strip of boards. */
+  readonly strip: StripPlay | null;
   /** It can be asked for again. */
   readonly replays: boolean;
 }
@@ -178,7 +194,9 @@ export const NO_ENDING: EndingView = {
   over: null,
   span: null,
   known: false,
+  parts: [],
   pieces: [],
+  strip: null,
   replays: false,
 };
 
@@ -194,6 +212,8 @@ export interface EndingSource {
   readonly ask: () => Promise<Response>;
   /** `GET /games/{id}/pictures/{hash}`. */
   readonly read: (hash: string) => Promise<Response>;
+  /** The puzzle's grid, which a strip is played over. */
+  readonly grid: GridSize;
 }
 
 interface Layer {
@@ -224,6 +244,17 @@ function readLayers(body: unknown): readonly Layer[] {
   });
 }
 
+/** What the answer says there is: a strip, or pictures, or nothing. */
+interface Ending {
+  readonly strip: Strip | null;
+  readonly layers: readonly Layer[];
+}
+const NOTHING: Ending = { strip: null, layers: [] };
+const readEnding = (body: unknown): Ending => ({
+  strip: readStrip((body as { strip?: unknown } | null)?.strip),
+  layers: readLayers(body),
+});
+
 const wait = (ms: number): Promise<void> =>
   new Promise((done) => setTimeout(done, ms));
 /** What comes of it, or a failure once it has taken too long. */
@@ -241,7 +272,7 @@ export class EndingShow {
   private begun = false;
   private landedAt: number | null = null;
   private withTv = false;
-  private layers: readonly Layer[] = [];
+  private ending: Ending = NOTHING;
   private opening: Promise<void> | null = null;
   private opened = false;
   /** It was asked for again and its pictures are on their way. */
@@ -290,10 +321,11 @@ export class EndingShow {
       this.later(LATE_MS, () => {
         if (this.now.shows !== "playing") this.release();
       });
-    void this.ask().then(async (layers) => {
+    void this.ask().then(async (ending) => {
       if (this.gone) return;
-      this.layers = layers;
-      if (layers.length === 0) return this.none();
+      this.ending = ending;
+      if (ending.strip === null && ending.layers.length === 0)
+        return this.none();
       this.set({ known: true, replays: !this.wants.plain });
       if (landedAt !== null) await this.load();
     });
@@ -337,7 +369,7 @@ export class EndingShow {
     this.stop();
     this.timers.forEach(clearTimeout);
     this.timers.clear();
-    this.now.pieces.forEach((piece) => piece.close());
+    this.now.parts.forEach((part) => part.close());
   }
   /** An effect that React runs twice in development lets go once and takes up again. */
   revive(): void {
@@ -374,26 +406,34 @@ export class EndingShow {
     if (this.landedAt !== null) this.release(this.landedAt);
   }
   private get offered(): boolean {
-    const { known, pieces } = this.now;
-    return known && !this.wants.plain && !(this.opened && pieces.length === 0);
+    const nothing = this.opened && this.now.parts.length === 0;
+    return this.now.known && !this.wants.plain && !nothing;
   }
   private get moves(): boolean {
-    return !this.wants.reduced && this.now.pieces.some((piece) => piece.moves);
+    return !this.wants.reduced && this.now.parts.some((part) => part.moves);
+  }
+  private get length(): number {
+    return Math.max(0, ...this.now.parts.map((part) => part.length));
+  }
+  /** How long it stays once it has played, or where it does not move. */
+  private tail(moves: boolean, again: boolean): number {
+    if (!moves) return STILL_MS;
+    return Math.max(...this.now.parts.map((part) => part.tail(again)));
   }
 
-  private async ask(): Promise<readonly Layer[]> {
+  private async ask(): Promise<Ending> {
     for (let left = TRIES; left > 0; left -= 1) {
       try {
         const answer = await inTime(this.source.ask());
-        if (answer.ok) return readLayers(await answer.json());
+        if (answer.ok) return readEnding(await answer.json());
         // It says so once and for all: the game was completed before anybody was told that it was.
-        if (answer.status < 500) return [];
+        if (answer.status < 500) return NOTHING;
       } catch {
         // The line is down, for now.
       }
       if (left > 1) await wait(RETRY_MS);
     }
-    return [];
+    return NOTHING;
   }
 
   /** What the finish of a screen that saw the last letter waits for. */
@@ -411,33 +451,55 @@ export class EndingShow {
   }
   /** Its pictures, fetched once. */
   private open(): Promise<void> {
-    this.opening ??= Promise.all(
-      this.layers.map((layer) => this.openOne(layer)),
-    ).then((opened) => {
+    const { strip } = this.ending;
+    this.opening ??= (
+      strip === null ? this.openPieces() : this.openStrip(strip)
+    ).then((what) => {
       this.opened = true;
-      const pieces = opened.filter((piece) => piece !== null);
-      if (pieces.length === 0) {
+      this.set(what);
+      if (this.now.parts.length === 0) {
         this.set({ replays: false });
         return this.none();
       }
-      const length = Math.max(...pieces.map((piece) => piece.length));
-      this.set({
-        pieces,
-        span: LATE_MS + (length > 0 ? length + TAIL_MS : STILL_MS),
-      });
+      const { length } = this;
+      this.set({ span: LATE_MS + length + this.tail(length > 0, false) });
     });
     return this.opening;
   }
+  private async openPieces(): Promise<Partial<EndingView>> {
+    const opened = await Promise.all(
+      this.ending.layers.map((layer) => this.openOne(layer)),
+    );
+    const pieces = opened.filter((piece) => piece !== null);
+    return { parts: pieces, pieces };
+  }
+  /** Its shapes came with the answer. A maker's own picture on one of its boards is fetched, and stands still. */
+  private async openStrip(strip: Strip): Promise<Partial<EndingView>> {
+    const pictures = new Map<string, CanvasImageSource>();
+    await Promise.all(
+      strip.things.map(async ({ id, picture }) => {
+        if (picture === undefined) return;
+        const film = await this.film(picture);
+        if (film === null) return;
+        const reel = new Reel(film, this.unpacking);
+        await reel.reach(0);
+        reel.close();
+        if (reel.index === 0) pictures.set(id, reel.canvas);
+      }),
+    );
+    const play = new StripPlay(strip, this.source.grid, pictures);
+    return { parts: [play], strip: play };
+  }
   private async openOne(layer: Layer): Promise<EndingPiece | null> {
+    const film = await this.film(layer.picture);
+    const { frame, alt, over } = layer;
+    return film && new EndingPiece(frame, alt, over, film, this.unpacking);
+  }
+  private async film(hash: string): Promise<Film | null> {
     try {
-      const answer = await inTime(this.source.read(layer.picture));
+      const answer = await inTime(this.source.read(hash));
       if (!answer.ok) return null;
-      const bytes = await inTime(answer.arrayBuffer());
-      const film = readFilm(new Uint8Array(bytes));
-      if (film === null) return null;
-      const { frame, alt, over } = layer;
-      const piece = new EndingPiece(frame, alt, over, film, this.unpacking);
-      return piece;
+      return readFilm(new Uint8Array(await inTime(answer.arrayBuffer())));
     } catch {
       return null;
     }
@@ -446,9 +508,7 @@ export class EndingShow {
   /** The first thing that is to be seen of each can be drawn. */
   private async ready(): Promise<void> {
     await Promise.all(
-      this.now.pieces.map((piece) =>
-        this.moves ? piece.rewind() : piece.hold(),
-      ),
+      this.now.parts.map((part) => (this.moves ? part.rewind() : part.hold())),
     );
   }
 
@@ -456,7 +516,7 @@ export class EndingShow {
   private async come(): Promise<void> {
     const waits = (): boolean =>
       !this.gone && !this.wants.plain && this.holds && !this.asked;
-    if (!waits() || this.now.pieces.length === 0) return;
+    if (!waits() || this.now.parts.length === 0) return;
     await this.ready();
     const early = this.landedAt! + SETTLE_MS - Date.now();
     if (early > 0) await wait(early);
@@ -467,10 +527,8 @@ export class EndingShow {
     this.stop();
     this.startedAt = Date.now();
     const { moves } = this;
-    const length = moves
-      ? Math.max(...this.now.pieces.map((piece) => piece.length))
-      : 0;
-    const tail = moves && !again ? TAIL_MS : STILL_MS;
+    const length = moves ? this.length : 0;
+    const tail = this.tail(moves, again);
     this.set({
       shows: "playing",
       again,
@@ -483,12 +541,12 @@ export class EndingShow {
     if (!again) this.endIn(length + OVERDUE_MS);
     const tick = (): void => {
       const now = Date.now();
-      const { pieces } = this.now;
-      const changed = pieces.filter((piece) =>
-        piece.tick(now - this.startedAt, now),
+      const { parts } = this.now;
+      const changed = parts.filter((part) =>
+        part.tick(now - this.startedAt, now),
       );
       if (changed.length > 0) this.drawers.forEach((drawer) => drawer());
-      if (now - this.startedAt < length || !pieces.every((piece) => piece.done))
+      if (now - this.startedAt < length || !parts.every((part) => part.done))
         this.raf = requestAnimationFrame(tick);
       else this.endIn(tail);
     };

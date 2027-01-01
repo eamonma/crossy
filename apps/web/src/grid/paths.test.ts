@@ -6,6 +6,7 @@ import {
   rulesPath,
   runRect,
   squaresPath,
+  linesBetween,
 } from "./paths";
 
 /** 0 1 2
@@ -130,5 +131,20 @@ describe("railsPath and runRect: marks along an entry", () => {
       width: 36,
       height: 108,
     });
+  });
+});
+
+describe("the lines of a board that is drawn on", () => {
+  it("are between two open squares, each once, and not along a black one or the edge", () => {
+    // . . #
+    // . . .
+    const lines = linesBetween({ cols: 3, rows: 2, blocks: new Set([2]) });
+    expect(lines.match(/M[^M]+/g)).toEqual([
+      "M36 0v36",
+      "M0 36h36",
+      "M36 36h36",
+      "M36 36v36",
+      "M72 36v36",
+    ]);
   });
 });

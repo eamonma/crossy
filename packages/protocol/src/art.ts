@@ -10,8 +10,9 @@ export interface ArtFrame {
 }
 
 /**
- * One layer of what is drawn on a board. A layer is named by what draws it, and a picture is the only thing
- * that does. A client passes over a layer that has no name it knows, so another can be added.
+ * A layer of what is drawn on a board that is a maker's picture. A layer is named by what draws it: this, or a
+ * drawing (`BoardLayer` in boards.ts). A client passes over one that has no name it knows, so another can be
+ * added.
  */
 export interface ArtLayer {
   /** The SHA-256 of the picture's bytes, 64 lowercase hex digits. */
@@ -46,23 +47,6 @@ export type ShownEndingPicture = string & {
 export interface ShownEndingLayer extends Omit<ArtLayer, "picture"> {
   readonly picture: ShownEndingPicture;
   readonly over?: true;
-}
-
-/** The answer of `GET /games/{id}/ending` (PROTOCOL.md section 12). */
-export interface ShownEnding {
-  readonly art: readonly ShownEndingLayer[];
-}
-
-/** The one way an ending leaves the server. Whoever calls it has made sure that the game is completed. */
-export function showEnding(layers: readonly EndingLayer[]): ShownEnding {
-  return {
-    art: layers.map(({ picture, alt, frame, over }) => ({
-      picture: picture as string as ShownEndingPicture,
-      alt,
-      frame,
-      ...(over && { over }),
-    })),
-  };
 }
 
 export const PICTURE_HASH = /^[0-9a-f]{64}$/;

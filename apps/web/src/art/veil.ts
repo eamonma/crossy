@@ -47,6 +47,20 @@ export function veilFor(
   return 1;
 }
 
+/** The same for one colour, and quick: over a drawing it is asked for every point of every square. */
+export function needOf(under: Rgb, square: Rgb, letter: Rgb): number {
+  const holds = (veil: number): boolean =>
+    contrast(letter, over(square, veil, under)) >= LETTER;
+  if (holds(0)) return 0;
+  let [low, high] = [0, 1];
+  for (let step = 0; step < 7; step += 1) {
+    const middle = (low + high) / 2;
+    if (holds(middle)) high = middle;
+    else low = middle;
+  }
+  return high;
+}
+
 /** How much of the open squares a colour, with every rarer one, must cover to count. The stars of a night
  * sky are no reason to hide the sky: a letter that meets one has its rim. */
 const RARE = 0.02;
