@@ -86,6 +86,7 @@ interface PuzzleSnapshot {
   circles: number[];
   clues: { across: []; down: [] };
   solution: (string | null)[];
+  ending?: { art: object[] };
 }
 
 /** A minimal ServerPuzzle snapshot; solution strings are server-only (INV-6). */
@@ -257,6 +258,11 @@ class TestClient {
 
   rawOfType(type: string): string[] {
     return this.received.filter((f) => f.msg.type === type).map((f) => f.raw);
+  }
+
+  /** Every frame so far, as it was sent. */
+  allRaw(): string {
+    return this.received.map((f) => f.raw).join("\n");
   }
 
   /** The negotiated WebSocket extensions (e.g. permessage-deflate), for the SP4 check. */
@@ -924,6 +930,35 @@ describe("INV-6: solutions never leave the server", () => {
       expect(cell).toEqual({ v: null, by: null });
     }
     client.close();
+  });
+
+  it("tells nobody what the puzzle ends with, or that it ends with anything, in any frame up to the last letter and after (INV-6)", async () => {
+    const userId = randomUUID();
+    const hash = "e4d1".repeat(16);
+    const gameId = await seedGame({
+      snapshot: {
+        ...puzzle(1, 1, [], ["A"]),
+        ending: {
+          art: [
+            {
+              picture: hash,
+              alt: "A heron lands",
+              frame: { x: 0, y: 0, w: 1, h: 1 },
+              over: true,
+            },
+          ],
+        },
+      },
+      members: [{ userId, role: "host" }],
+    });
+    const { client } = await connectAndHello(gameId, userId);
+    client.sendJson(placeLetter(0, "A"));
+    await client.waitForType("gameCompleted");
+    const again = await connectAndHello(gameId, userId);
+    for (const one of [client, again.client])
+      expect(one.allRaw()).not.toMatch(/e4d1|heron|"ending"/);
+    client.close();
+    again.client.close();
   });
 });
 

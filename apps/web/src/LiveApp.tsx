@@ -21,6 +21,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import type { ReactNode } from "react";
 import type { Grid } from "@crossy/engine";
 import { tabTarget } from "@crossy/engine";
 import { Copy } from "@crossy/copy/web";
@@ -28,6 +29,11 @@ import { connectToGame } from "./net/connect";
 import type { GameConnection } from "./net/connect";
 import { BoardArtProvider } from "./art/BoardArt";
 import { drawable } from "./art/pictures";
+import {
+  EndingProvider,
+  useEnding,
+  useEndingShow,
+} from "./art/ending/EndingProvider";
 import { authedFetch } from "./net/authedFetch";
 import type { Bearer } from "./net/authedFetch";
 import { mintShare, mintShareLink } from "./net/shareLink";
@@ -711,46 +717,47 @@ export function LiveApp({
   // The projector screen shares the whole loader above (auth, self-join, the live store), then
   // renders read-only: no LiveGame, so there is no key handler, cursor relay, or upgrade path.
   const { ready } = state;
-  const picture = (hash: string) =>
-    authedFetch(
-      bearer,
-      `${ready.apiBase}/games/${ready.gameId}/pictures/${hash}`,
-    );
+  const ofRoom = (leaf: string) =>
+    authedFetch(bearer, `${ready.apiBase}/games/${ready.gameId}/${leaf}`);
+  const picture = (hash: string) => ofRoom(`pictures/${hash}`);
+  const pictured = (room: ReactNode) => (
+    <BoardArtProvider puzzle={ready.puzzle} read={picture}>
+      <EndingProvider ask={() => ofRoom("ending")} read={picture}>
+        {room}
+      </EndingProvider>
+    </BoardArtProvider>
+  );
   if (party) {
-    return (
-      <BoardArtProvider puzzle={ready.puzzle} read={picture}>
-        <PartyTv
-          store={state.ready.connection.store}
-          puzzle={state.ready.puzzle}
-          gameId={state.ready.gameId}
-          code={state.ready.code}
-          name={state.ready.name}
-          solvedShareLink={solvedShareLink}
-          titles={projector.titles}
-          personalities={projector.personalities}
-          // Leaving party mode drops ?party=1 and lands back on the interactive game, the exit
-          // side of the same toggle the sidebar menu opens.
-          onExit={() =>
-            navigate(togglePartyHref(state.ready.gameId, params, false))
-          }
-        />
-      </BoardArtProvider>
+    return pictured(
+      <PartyTv
+        store={state.ready.connection.store}
+        puzzle={state.ready.puzzle}
+        gameId={state.ready.gameId}
+        code={state.ready.code}
+        name={state.ready.name}
+        solvedShareLink={solvedShareLink}
+        titles={projector.titles}
+        personalities={projector.personalities}
+        // Leaving party mode drops ?party=1 and lands back on the interactive game, the exit
+        // side of the same toggle the sidebar menu opens.
+        onExit={() =>
+          navigate(togglePartyHref(state.ready.gameId, params, false))
+        }
+      />,
     );
   }
-  return (
-    <BoardArtProvider puzzle={ready.puzzle} read={picture}>
-      <LiveGame
-        ready={ready}
-        identity={identity}
-        turnstileSiteKey={config.turnstileSiteKey}
-        navigate={navigate}
-        inShell={inShell}
-        params={params}
-        arrival={arrival}
-        headed={headed}
-        opens
-      />
-    </BoardArtProvider>
+  return pictured(
+    <LiveGame
+      ready={ready}
+      identity={identity}
+      turnstileSiteKey={config.turnstileSiteKey}
+      navigate={navigate}
+      inShell={inShell}
+      params={params}
+      arrival={arrival}
+      headed={headed}
+      opens
+    />,
   );
 }
 
@@ -1809,6 +1816,16 @@ export function LiveGame({
       : fills;
   // A TV showing the room stages the titles; this page stays quiet (endgame/titles/scene.ts).
   const tvInRoom = useTvInRoom(store);
+  // What the puzzle ends with (art/ending/): asked for once the room is solved, and the finish of a page
+  // that saw the last letter land waits for it, Crosstopher too.
+  const ending = useEnding();
+  const endingShow = useEndingShow();
+  const landed = bloomOnCompletion && store.finalCell !== null;
+  useEffect(() => {
+    if (showEndgame) endingShow?.begin(landed ? Date.now() : null, tvInRoom);
+  }, [endingShow, showEndgame, landed, tvInRoom]);
+  const finishWaits =
+    endingShow !== null && showEndgame && landed && ending.over === null;
   // The endgame's clock in the toolbar's time pill: the solve time of the moment its board
   // shows, or null for the room's own final time. Read only while the endgame is drawn.
   const [endgameClock, setEndgameClock] = useState<number | null>(null);
@@ -2053,7 +2070,7 @@ export function LiveGame({
         {/* The finish wake: once per game, on a finish seen live, the black square beside the
             last square opens its eyes (crosstopher/). A layer over the board, never in it. */}
         <WakeMount
-          bloom={bloomOnCompletion}
+          bloom={bloomOnCompletion && !finishWaits}
           finalCell={store.finalCell}
           board={puzzle}
         />
@@ -2144,7 +2161,14 @@ export function LiveGame({
           onBack={goHome}
           author={ready.puzzleAuthor}
           pictured={
-            store.status !== "completed" && drawable(puzzle.art).length > 0
+            store.status === "completed"
+              ? ending.known
+              : drawable(puzzle.art).length > 0
+          }
+          onReplayEnding={
+            showEndgame && ending.replays && !titlesPlaying
+              ? () => endingShow?.replay()
+              : undefined
           }
           note={puzzle.note}
           copyright={puzzle.copyright}

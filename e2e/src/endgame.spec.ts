@@ -20,7 +20,7 @@ import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { expectToolbarClear } from "./toolbar";
 import { atRest, frames, PINNED, settle } from "./settle";
-import { openRoom, solved, squares, typeRows } from "./room";
+import { noEnding, openRoom, solved, squares, typeRows } from "./room";
 
 let harness: SmokeHarness;
 let browser: Browser;
@@ -143,7 +143,7 @@ test("on by default: a browser that never asked gets the endgame through a live 
   const problems: string[] = [];
   a.on("pageerror", (e) => problems.push(e.message));
   a.on("console", (m) => {
-    if (m.type() === "error") problems.push(m.text());
+    if (m.type() === "error" && !noEnding(m)) problems.push(m.text());
   });
 
   // A never asks. B opts out once, by the query parameter.

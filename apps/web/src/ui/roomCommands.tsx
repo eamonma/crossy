@@ -13,6 +13,7 @@ import {
   DesktopIcon,
   ExitIcon,
   Link2Icon,
+  ResetIcon,
   Share1Icon,
 } from "@radix-ui/react-icons";
 import { Printer, TvMinimal } from "lucide-react";
@@ -66,6 +67,8 @@ export interface RoomCommandInput {
     showOnTv?: (() => void) | undefined;
     /** Absent where the toolbar has no party row. */
     party?: (() => void) | undefined;
+    /** Play what the puzzle ends with once more. Absent where there is nothing of it to replay. */
+    replayEnding?: (() => void) | undefined;
     /** Open the print options. Absent where the reader is offered no Print. */
     print?: (() => void) | undefined;
   };
@@ -154,6 +157,15 @@ export function roomCommands(input: RoomCommandInput): Command[] {
       run: on.party,
     });
   }
+  if (on.replayEnding !== undefined)
+    commands.push({
+      id: "room.replayEnding",
+      label: Copy.solve.ending.replay,
+      keywords: words(Copy.command.game.endingKeywords),
+      icon: <ResetIcon />,
+      group,
+      run: on.replayEnding,
+    });
   if (on.print !== undefined)
     commands.push({
       id: "room.print",

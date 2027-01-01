@@ -746,16 +746,17 @@ describe("threat model 3: redemption's limits, its order and the seat cap", () =
   });
 });
 
-describe("threat model 4: a seat credential reaches five routes and no other", () => {
+describe("threat model 4: a seat credential reaches six routes and no other", () => {
   const WHITELIST = new Set([
     "GET /games/:id",
     "GET /games/:id/pictures/:hash",
+    "GET /games/:id/ending",
     "GET /games/:id/picks",
     "GET /games/:id/keystrokes",
     "DELETE /screens/self",
   ]);
 
-  it("is refused 401 on every route the router holds outside the five (enumerated, not listed)", async () => {
+  it("is refused 401 on every route the router holds outside the six (enumerated, not listed)", async () => {
     const app = makeApp();
     const { gameId, host } = await room(app);
     const tv = await pairTv(app, gameId, host);

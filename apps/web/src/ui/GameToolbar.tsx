@@ -40,6 +40,7 @@ import {
   GearIcon,
   KeyboardIcon,
   Pencil1Icon,
+  ResetIcon,
   Share1Icon,
   SpeakerLoudIcon,
   SpeakerOffIcon,
@@ -653,6 +654,7 @@ export function RoomPanel({
   inviteCode,
   link,
   onEnterParty,
+  onReplayEnding,
   onPrint,
   mute = null,
   crews,
@@ -669,6 +671,8 @@ export function RoomPanel({
   inviteCode: string | null;
   link: RoomShareLink | undefined;
   onEnterParty?: (() => void) | undefined;
+  /** Plays what the puzzle ends with once more. Absent where there is nothing of it to replay. */
+  onReplayEnding?: (() => void) | undefined;
   /** Opens the print options. Absent where the reader is offered no Print. */
   onPrint?: (() => void) | undefined;
   mute?: RoomMute | null;
@@ -723,6 +727,7 @@ export function RoomPanel({
       </div>
       {(invite ||
         onEnterParty !== undefined ||
+        onReplayEnding !== undefined ||
         onPrint !== undefined ||
         mute !== null) && (
         <>
@@ -747,6 +752,13 @@ export function RoomPanel({
                 label={Copy.party.name}
                 icon={<DesktopIcon aria-hidden />}
                 onClick={onEnterParty}
+              />
+            )}
+            {onReplayEnding !== undefined && (
+              <MenuRow
+                label={Copy.solve.ending.replay}
+                icon={<ResetIcon aria-hidden />}
+                onClick={onReplayEnding}
               />
             )}
             {onPrint !== undefined && (
@@ -1383,6 +1395,7 @@ export function GameToolbar({
   roomActions = null,
   goTo,
   onEnterParty,
+  onReplayEnding,
   onPrint,
   onSettings,
   solvedShareLink,
@@ -1423,6 +1436,8 @@ export function GameToolbar({
   goTo?: { targets: ReadonlySet<string>; run: (userId: string) => void };
   /** Enters party mode (the `?party=1` projector). Absent, the row does not render. */
   onEnterParty?: (() => void) | undefined;
+  /** Plays what the puzzle ends with once more. Absent where there is nothing of it to replay. */
+  onReplayEnding?: (() => void) | undefined;
   /** Opens the print options (print/PrintOptions.tsx). Absent where the reader is offered no Print. */
   onPrint?: (() => void) | undefined;
   /** Opens Settings, from your door. */
@@ -1573,6 +1588,14 @@ export function GameToolbar({
               inviteCode={inviteCode}
               link={link}
               onEnterParty={showsOnTv ? undefined : enterParty}
+              onReplayEnding={
+                onReplayEnding === undefined
+                  ? undefined
+                  : () => {
+                      close();
+                      onReplayEnding();
+                    }
+              }
               onPrint={
                 onPrint === undefined
                   ? undefined
@@ -1838,6 +1861,7 @@ export function GameToolbar({
         link={link}
         onShowOnTv={showsOnTv ? showOnTv : undefined}
         onEnterParty={onEnterParty}
+        onReplayEnding={onReplayEnding}
         onPrint={onPrint}
       />
     </header>
@@ -1859,6 +1883,7 @@ function RoomCommands({
   link,
   onShowOnTv,
   onEnterParty,
+  onReplayEnding,
   onPrint,
 }: {
   title: string;
@@ -1871,6 +1896,7 @@ function RoomCommands({
   /** Opens the Show on a TV dialog; undefined where the room cannot be shown on a TV. */
   onShowOnTv: (() => void) | undefined;
   onEnterParty?: (() => void) | undefined;
+  onReplayEnding?: (() => void) | undefined;
   onPrint?: (() => void) | undefined;
 }) {
   const endGame = useEndGame(admin);
@@ -1896,6 +1922,7 @@ function RoomCommands({
         share: openSystemShare,
         showOnTv: onShowOnTv,
         party: onEnterParty,
+        replayEnding: onReplayEnding,
         print: onPrint,
       },
     }),

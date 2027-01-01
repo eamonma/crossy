@@ -7,6 +7,7 @@
 // live board is still not part of any view here: it arrives on the WebSocket `welcome`
 // (PROTOCOL.md §2), and this module never selects the board column.
 import { Hono } from "hono";
+import type { Context } from "hono";
 import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { Copy } from "@crossy/copy/server";
@@ -34,7 +35,7 @@ import type { AppDeps, ApiEnv } from "../context";
 import type { Db } from "../db/client";
 import { fail } from "../http/errors";
 import { publicOrigin } from "../http/origin";
-import { respondPicture } from "../pictures/reading";
+import { respondEnding, respondPicture } from "../pictures/reading";
 import { parseBefore, parseLimit } from "../http/pagination";
 import { createRateLimiter, rateLimit } from "../http/rate-limit";
 import type { RateLimiter } from "../http/rate-limit";
@@ -916,10 +917,14 @@ export function gameRoutes(
     return c.json(view);
   });
 
-  // GET /games/{id}/pictures/{hash}: a picture of the game's puzzle, for its members (PROTOCOL.md section
-  // 12, "A picture on the board"). A screen seat reads it through its own gate.
-  app.get("/:id/pictures/:hash", async (c) => {
-    const gameId = c.req.param("id");
+  // GET /games/{id}/ending and GET /games/{id}/pictures/{hash}: what a completed game's puzzle ends with, and
+  // a picture of the puzzle, for its members (PROTOCOL.md section 12, "A picture on the board"). A screen seat
+  // reads both through its own gate.
+  const forMember = async (
+    c: Context<ApiEnv>,
+    gameId: string,
+    answer: () => Promise<Response>,
+  ): Promise<Response> => {
     if (!UUID.test(gameId)) return fail(c, "GAME_NOT_FOUND", "no such game");
     const [member] = await deps.db
       .select({ userId: schema.memberships.userId })
@@ -933,7 +938,15 @@ export function gameRoutes(
       .limit(1);
     if (member === undefined)
       return fail(c, "NOT_PARTICIPANT", "not a member of this game");
-    return respondPicture(c, deps, gameId, c.req.param("hash"));
+    return answer();
+  };
+  app.get("/:id/ending", (c) => {
+    const gameId = c.req.param("id");
+    return forMember(c, gameId, () => respondEnding(c, deps, gameId));
+  });
+  app.get("/:id/pictures/:hash", (c) => {
+    const { id: gameId, hash } = c.req.param();
+    return forMember(c, gameId, () => respondPicture(c, deps, gameId, hash));
   });
 
   // GET /games/{id}/analysis: the post-game analysis bundle (design/post-game/ANALYSIS.md, the

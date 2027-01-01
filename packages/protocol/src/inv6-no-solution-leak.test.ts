@@ -6,7 +6,14 @@
 import { describe, expect, it } from "vitest";
 import { deriveMask, toClientPuzzle } from "./puzzle";
 import type { ClientPuzzle, ServerPuzzle, Solution } from "./puzzle";
-import type { ArtLayer, EndingLayer, EndingPicture } from "./art";
+import { showEnding } from "./art";
+import type {
+  ArtLayer,
+  EndingLayer,
+  EndingPicture,
+  ShownEnding,
+  ShownEndingPicture,
+} from "./art";
 import type { Board } from "./board";
 import type { ClientMessage, ServerMessage } from "./messages";
 import type {
@@ -50,7 +57,8 @@ import {
 // ContainsAnswers<T> is true iff a Solution, a Fill or an ending's picture appears anywhere in T,
 // transitively through objects and arrays (so a leak "embedded in clue structures" is caught too). All are
 // branded, so a plain string never matches; only a real solution, a maker's letter or an ending does.
-type ContainsAnswers<T> = T extends Solution | Fill | EndingPicture
+type ContainsAnswers<T> = T extends
+  Solution | Fill | EndingPicture | ShownEndingPicture
   ? true
   : T extends readonly (infer U)[]
     ? ContainsAnswers<U>
@@ -82,6 +90,8 @@ function structuralProof(): void {
   const screenPoll: IsFalse<ContainsAnswers<ScreenPollResponse>> = true;
   const screenList: IsFalse<ContainsAnswers<ScreenSeatList>> = true;
   const endingControl: IsTrue<ContainsAnswers<EndingLayer>> = true;
+  // What `GET /games/{id}/ending` answers is an answer too, so any other payload that carried it fails here.
+  const shownEndingControl: IsTrue<ContainsAnswers<ShownEnding>> = true;
   const boardArt: IsFalse<ContainsAnswers<ArtLayer>> = true;
   const serverPuzzleControl: IsTrue<ContainsAnswers<ServerPuzzle>> = true;
   const studioControl: IsTrue<ContainsAnswers<StudioDocument>> = true;
@@ -128,6 +138,7 @@ function structuralProof(): void {
     screenPoll,
     screenList,
     endingControl,
+    shownEndingControl,
     boardArt,
     serverPuzzleControl,
     studioControl,
@@ -192,6 +203,26 @@ function sampleServerPuzzle(): ServerPuzzle {
 }
 
 describe("no solution leak (INV-6, DESIGN.md §4, §7)", () => {
+  it("INV-6: an ending is shown by `showEnding`, its layers and nothing else that is with them", () => {
+    const { ending } = sampleServerPuzzle();
+    const [layer] = ending!.art;
+    const shown = showEnding([
+      { ...layer!, answer: "CAT" } as EndingLayer,
+      { picture: layer!.picture, alt: null, frame: layer!.frame },
+    ]);
+    expect(shown).toEqual({
+      art: [
+        {
+          picture: "e4d1",
+          alt: "A cat asleep",
+          frame: { x: 0, y: 0, w: 2, h: 1 },
+          over: true,
+        },
+        { picture: "e4d1", alt: null, frame: { x: 0, y: 0, w: 2, h: 1 } },
+      ],
+    });
+  });
+
   it("INV-6, INV-S10: the structural proof compiles, so no client-facing payload carries a Solution or a Fill", () => {
     // The guarantee is the successful typecheck; calling it here keeps the symbol live.
     expect(structuralProof).not.toThrow();
