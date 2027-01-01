@@ -115,6 +115,9 @@ struct ContentView: View {
             .modifier(DemoWindow())
         } else {
             ArrivalRootView()
+                #if DEBUG
+                    .modifier(FixtureWindow())
+                #endif
         }
     }
 

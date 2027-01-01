@@ -72,7 +72,10 @@ The process has one `ArrivalModel` (`shared`), because a press can start the app
 Where a person is in the signed-in app is one value, `Whereabouts` (`CrossyUI/Shell/`): the
 tab, what stands over each list, the room chosen last, the sheet that is up and what waits to
 open. Every way in and out is an `Event`, and `take` alone says where it leads, so the app
-target's shell only draws it. It knows nothing of the window's size.
+target's shell only draws it. It knows nothing of the window's size. A narrow window is the
+phone's tabs over it, and a wide one is `WideHome` (`CrossyUI/Home/`), the system's split
+view at the root of its navigation stack, which takes the phone's own pages as they are.
+`HomeWindow` says which, by width.
 
 ## 3. The GameStore (AD-1)
 

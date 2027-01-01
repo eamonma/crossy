@@ -4621,6 +4621,10 @@ public enum Copy {
             /// Note: Label over the rooms whose puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
             public static var solved: String { CopyTable.string("rooms.section.solved", "Rooms") }
 
+            /// In progress
+            /// Note: Heading for live rooms.
+            public static var live: String { CopyTable.string("rooms.section.live", "Rooms") }
+
             /// Recently solved
             /// Note: Rooms finished in the last seven days.
             public static var recent: String { CopyTable.string("rooms.section.recent", "Rooms") }
@@ -4705,6 +4709,30 @@ public enum Copy {
                 public static func years(years: Int) -> String {
                     CopyTable.format("rooms.sidebar.age.years", "Rooms", years)
                 }
+            }
+        }
+
+        /// Search rooms
+        /// Note: In the empty search field over the list of rooms on iPad. It finds a room by its name, its puzzle's title or the name of anybody in it.
+        public static var search: String { CopyTable.string("rooms.search", "Rooms") }
+
+        public enum table {
+            /// Last played {time}
+            /// Note: Under the name of a room in progress. time says when somebody last played, a phrase like "2 days ago" or "just now".
+            public static func played(time: String) -> String {
+                CopyTable.format("rooms.table.played", "Rooms", time)
+            }
+
+            /// Started {time}
+            /// Note: In place of Last played, for a room where nobody has played yet. time is a phrase like "2 days ago" or "just now".
+            public static func started(time: String) -> String {
+                CopyTable.format("rooms.table.started", "Rooms", time)
+            }
+
+            /// Ended {time}
+            /// Note: In place of Last played, for a room a host ended before the puzzle was solved. time is a phrase like "2 days ago" or "just now".
+            public static func ended(time: String) -> String {
+                CopyTable.format("rooms.table.ended", "Rooms", time)
             }
         }
     }
@@ -5335,6 +5363,10 @@ public enum Copy {
             /// Studio
             /// Note: Names the part of Crossy for making crosswords. On web, the label of its sidebar item, and its tooltip. On iPhone, the button beside the title of Puzzles that opens it. Only some accounts have it.
             public static var studio: String { CopyTable.string("shell.nav.studio", "Shell") }
+
+            /// New game
+            /// Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title. On iPad, the first row of the list beside everything else, which shows the puzzles to start one from.
+            public static var newGame: String { CopyTable.string("shell.nav.newGame", "Shell") }
         }
     }
 

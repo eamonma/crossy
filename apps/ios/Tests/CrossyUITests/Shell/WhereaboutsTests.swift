@@ -384,6 +384,45 @@ final class WhereaboutsTests: XCTestCase {
         XCTAssertEqual(place.puzzles.pages, pages)
     }
 
+    // MARK: A window with the list beside something
+
+    func test_aRoomChosenInTheList_isNotOpened_andWhatStoodBesideTheListGoes() {
+        for before in [at(), at(.crew("c")), at(.newGame(NextGame(crewId: "c")))] {
+            var place = before
+            place.take(.chose("a"))
+            XCTAssertEqual(place.choice, .room("a"))
+            XCTAssertNil(place.top)
+            XCTAssertNil(place.next)
+        }
+    }
+
+    func test_whatIsOverBothColumns_isEveryPageButTheCrewBesideTheList() {
+        XCTAssertEqual(at(.crew("c")).over, [])
+        XCTAssertEqual(at(.crew("c"), .roomHere("a")).over, [room("a")])
+        XCTAssertEqual(
+            at(.crew("c"), .floor("c", .puzzles), .roomHere("a")).over, [.crewFloor("c", .puzzles), room("a")])
+        XCTAssertEqual(at(.room("a")).over, [room("a")])
+        XCTAssertEqual(at(.studio(puzzle: nil)).over, [.studio(.puzzles)])
+        XCTAssertEqual(at(.room("a"), .puzzles).over, [], "what is in the other tab is not over this")
+    }
+
+    func test_aSwipeBackOverBothColumns_leavesTheCrewBesideTheList() {
+        var place = at(.crew("c"), .roomHere("a"))
+        place.over = []
+        XCTAssertEqual(place.rooms.pages, [.crew("c")])
+        place = at(.studio(puzzle: "p"))
+        place.over.append(.studio(.trash))
+        XCTAssertEqual(place.puzzles.pages.last, .studio(.trash))
+        XCTAssertEqual(place.puzzles.pages.count, 3)
+    }
+
+    func test_whatTheTopPageGrewOutOf_isItsOwnTabs() {
+        XCTAssertEqual(at(.room("a")).growsFrom, card("a"))
+        XCTAssertNil(at(.room("a"), .puzzles).growsFrom)
+        XCTAssertEqual(
+            at(.started("b", puzzle: "p"), tab: .puzzles).growsFrom, RoomZoomSource.sourceID(forPuzzle: "p"))
+    }
+
     // MARK: Signing out
 
     func test_signingOut_forgetsWhereTheyWere() {

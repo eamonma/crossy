@@ -6547,7 +6547,7 @@ object Copy {
 
             /**
              * New game
-             * Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title.
+             * Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title. On iPad, the first row of the list beside everything else, which shows the puzzles to start one from.
              */
             val newGame: String get() = CopyRuntime.string(R.string.shell_nav_new_game)
         }

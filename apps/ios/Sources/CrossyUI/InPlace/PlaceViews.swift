@@ -263,12 +263,14 @@ private struct PageHeading: ViewModifier {
     let places: Places
     /// What stands at the end of the title's line.
     let trailing: CGFloat
+    /// False while another page on the screen says it.
+    let isSaying: Bool
     @State private var title = PageTitleFrame()
 
     func body(content: Content) -> some View {
         content
             .environment(\.pageTitleFrame, title)
-            .overlay { Heading(places: places, title: title, trailing: trailing) }
+            .overlay { Heading(places: places, title: title, trailing: trailing, isSaying: isSaying) }
             .modifier(PageMoves(places: places))
     }
 
@@ -277,9 +279,10 @@ private struct PageHeading: ViewModifier {
         let places: Places
         let title: PageTitleFrame
         let trailing: CGFloat
+        let isSaying: Bool
 
         var body: some View {
-            let said = places.heading(inRoom: nil)
+            let said = isSaying ? places.heading(inRoom: nil) : nil
             GeometryReader { box in
                 let origin = box.frame(in: .global).origin
                 HeadingWords(
@@ -376,7 +379,12 @@ extension View {
         if let places { modifier(PageTitle(places: places)) } else { self }
     }
 
-    @ViewBuilder func pageHeading(_ places: Places?, trailing: CGFloat = 0) -> some View {
-        if let places { modifier(PageHeading(places: places, trailing: trailing)) } else { self }
+    /// `isSaying`: false for a list while the page beside it has a heading of its own.
+    @ViewBuilder func pageHeading(_ places: Places?, trailing: CGFloat = 0, isSaying: Bool = true) -> some View {
+        if let places {
+            modifier(PageHeading(places: places, trailing: trailing, isSaying: isSaying))
+        } else {
+            self
+        }
     }
 }

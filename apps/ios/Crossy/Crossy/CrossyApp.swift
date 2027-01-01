@@ -104,6 +104,7 @@ struct CrossyApp: App {
                     route(url)
                 }
         }
+        .commands { HomeCommands() }
     }
 
     /// Hand a URL to the arrival flow's pending channels. A magic link passes the

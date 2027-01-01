@@ -36,6 +36,9 @@
 /* How long ago a room was made, in years, in the narrow column beside its name in the sidebar. y abbreviates years; keep it as short as your language allows. */
 "rooms.sidebar.age.years" = "%1$lldy";
 
+/* Heading for live rooms. */
+"rooms.section.live" = "In progress";
+
 /* Rooms finished in the last seven days. */
 "rooms.section.recent" = "Recently solved";
 
@@ -53,3 +56,15 @@
 
 /* Short relative time with a unit, such as 14m. */
 "rooms.card.ago" = "%1$@ ago";
+
+/* In the empty search field over the list of rooms on iPad. It finds a room by its name, its puzzle's title or the name of anybody in it. */
+"rooms.search" = "Search rooms";
+
+/* Under the name of a room in progress. time says when somebody last played, a phrase like "2 days ago" or "just now". */
+"rooms.table.played" = "Last played %1$@";
+
+/* In place of Last played, for a room where nobody has played yet. time is a phrase like "2 days ago" or "just now". */
+"rooms.table.started" = "Started %1$@";
+
+/* In place of Last played, for a room a host ended before the puzzle was solved. time is a phrase like "2 days ago" or "just now". */
+"rooms.table.ended" = "Ended %1$@";

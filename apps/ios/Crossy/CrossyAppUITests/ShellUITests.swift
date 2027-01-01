@@ -58,7 +58,12 @@ final class ShellUITests: XCTestCase {
 
     // MARK: Links
 
-    private func url(_ text: String) throws -> URL { try XCTUnwrap(URL(string: text)) }
+    /// A link pressed somewhere else, with the app as it is: `app.open` starts the app again.
+    private func press(link: String) throws {
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: link)))
+        let asks = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if asks.waitForExistence(timeout: 5) { asks.tap() }
+    }
     private func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name] }
     private var back: XCUIElement { app.navigationBars.buttons["Back"].firstMatch }
 
@@ -70,7 +75,7 @@ final class ShellUITests: XCTestCase {
         XCTAssertTrue(tab("Puzzles").waitForExistence(timeout: 60), "no tab bar")
         tab("Puzzles").tap()
         for link in ["crossy://game?code=ABCD2345", "crossy://room/fixture-tuesday", "crossy://game?code=ABCD2346"] {
-            app.open(try url(link))
+            try press(link: link)
             XCTAssertTrue(back.waitForExistence(timeout: 20), "\(link) opened no room")
         }
         back.tap()
@@ -84,7 +89,7 @@ final class ShellUITests: XCTestCase {
         app.launchArguments = ["-i3Fixture", "-i3SignedIn", "-i3Tab", "puzzles"]
         app.launch()
         XCTAssertTrue(tab("Puzzles").waitForExistence(timeout: 60), "no tab bar")
-        app.open(try url("crossy://game?code=22222222"))
+        try press(link: "crossy://game?code=22222222")
         let code = app.textFields["Invite code or link"]
         XCTAssertTrue(code.waitForExistence(timeout: 20), "the dead link said nothing")
         code.tap()
