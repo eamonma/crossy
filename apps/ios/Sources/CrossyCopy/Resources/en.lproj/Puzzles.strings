@@ -3,8 +3,8 @@
 /* Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent. */
 "puzzles.loading" = "Loading your puzzles…";
 
-/* Shown in place of the library when the person has uploaded no puzzles. */
-"puzzles.empty" = "No puzzles yet. Puzzles you upload on the web show up here.";
+/* Shown in place of the library when the person has no puzzles. In the apps the button Open a file is above the line. The names of the formats stay as they are. */
+"puzzles.empty" = "No puzzles yet. Open a .puz, .ipuz or JSON file to start a game.";
 
 /* A puzzle's name when its file gave none. cols is the grid's width in squares, rows its height. × reads "by". */
 "puzzles.untitled" = "%1$lld × %2$lld crossword";

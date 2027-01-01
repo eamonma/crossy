@@ -3,6 +3,39 @@
 <resources>
     <!-- Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game. -->
     <string name="create_your_puzzles">Your puzzles</string>
+    <!-- Shown while a dropped, chosen, opened or pasted puzzle is being added. -->
+    <string name="create_add_adding">Adding puzzle…</string>
+    <!-- Shown while several dropped, chosen or opened files are being added, one after another. number is the file being added now and count is how many files there are, always two or more. -->
+    <string name="create_add_adding_many">Adding puzzle %1$,d of %2$,d…</string>
+    <!-- Heading over the files that need a word, after several files were dropped, chosen or opened at once. In the apps also said by itself, for one file too, to somebody who is not looking at their puzzles, such as in a room. count is how many of the files are now in the person's puzzles, ones that were there already included, one or more. -->
+    <plurals name="create_add_added">
+        <item quantity="one">%1$,d puzzle added</item>
+        <item quantity="other">%1$,d puzzles added</item>
+    </plurals>
+    <!-- The same heading when none of several files could be added. -->
+    <string name="create_add_none_added">No puzzles added</string>
+    <!-- After the words about how many puzzles were added, with a dot between, when some of several files were not. count is one or more. -->
+    <plurals name="create_add_not_added">
+        <item quantity="one">%1$,d file not added</item>
+        <item quantity="other">%1$,d files not added</item>
+    </plurals>
+    <!-- Under a file's name, when the file had something Crossy doesn't keep. The puzzle was added all the same. things is one or more of the phrases under create.left, joined as a list, as in "Added without the pictures and the difficulty rating." -->
+    <string name="create_add_without">Added without %1$s.</string>
+    <!-- Under a file's name, when the person had the puzzle in the file already. Nothing was added twice, and the puzzle is shown. -->
+    <string name="create_add_already">Already in your puzzles.</string>
+    <!-- On the sign-in screen, when somebody opened a puzzle file in Crossy while signed out. The files are kept, and are added once the person has signed in. file is the file's name, as "friday.puz", when there is one. -->
+    <plurals name="create_add_waits">
+        <item quantity="one">Sign in to add %2$s.</item>
+        <item quantity="other">Sign in to add %1$,d files.</item>
+    </plurals>
+    <!-- Button under the files that could not be added because of the network or the server. It sends those files again. -->
+    <string name="create_add_again">Try again</string>
+    <!-- Spoken label of the small × beside Adding puzzle. Puzzles that were added already stay. -->
+    <string name="create_add_stop">Stop adding puzzles</string>
+    <!-- Spoken label of the small × that puts away what was said about dropped, chosen or opened files. -->
+    <string name="create_add_close_files">Close the list of files</string>
+    <!-- Button at the top of Puzzles in the apps. It opens the phone's own file chooser, where one puzzle file or several can be chosen. -->
+    <string name="create_add_open_file">Open a file</string>
     <!-- Label of the field for naming the new room. Optional; other players see the name. On web, optional stands beside the label. -->
     <string name="create_name_label">Room name (optional)</string>
     <!-- Floating label of the field for pasting a puzzle's id, the identifier a puzzle gets when uploaded. Tapping a puzzle in the list below fills it. -->
@@ -21,4 +54,74 @@
     <string name="create_error_puzzle_not_found">The puzzle is no longer available.</string>
     <!-- Shown when starting a game failed for any other reason. -->
     <string name="create_error_unknown">Couldn\'t start the game. Try again.</string>
+    <!-- Shown when adding a puzzle failed for a reason there is no better sentence for. -->
+    <string name="create_error_not_added">Couldn\'t add the puzzle. Try again.</string>
+    <!-- Shown when the browser or the phone could not read the dropped or chosen file, or when a folder was dropped. -->
+    <string name="create_error_file_read">Couldn\'t read the file. Choose the file again.</string>
+    <!-- Shown when the crossword has a square whose answer cannot be typed. -->
+    <string name="create_error_unsolvable_square">The puzzle has a square no letter can fill, so the puzzle can\'t be solved in Crossy.</string>
+    <!-- Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today). -->
+    <plurals name="create_error_rebus_too_long">
+        <item quantity="one">One square holds too many letters. Crossy allows %1$,d character in a square at most.</item>
+        <item quantity="other">One square holds too many letters. Crossy allows %1$,d characters in a square at most.</item>
+    </plurals>
+    <!-- Shown when the crossword is wider or taller than Crossy allows. size is the limit in squares on each side (25 today). -->
+    <string name="create_error_oversize_grid">The grid is bigger than %1$,d by %1$,d, the largest size Crossy supports.</string>
+    <!-- Shown when a square in the crossword has more than one accepted answer. -->
+    <string name="create_error_ambiguous_solution">The puzzle has more than one answer for a square, which Crossy doesn\'t support yet.</string>
+    <!-- Shown when the crossword has no squares to fill. -->
+    <string name="create_error_degenerate_grid">The grid has no squares to fill.</string>
+    <!-- Shown for a diagramless crossword, one printed without its black squares, which the solver must place. -->
+    <string name="create_error_diagramless">The puzzle is diagramless, which Crossy doesn\'t support yet.</string>
+    <!-- kind is the end of the file's name with its dot, as ".pdf". The names of the formats stay as they are. -->
+    <string name="create_file_other_format">Crossy can\'t open %1$s files. Choose a .puz, .ipuz or JSON file.</string>
+    <!-- The file's name or contents promised a puzzle, and there is none in the file. The names of the formats stay as they are. -->
+    <string name="create_file_not_a_puzzle">Crossy couldn\'t find a crossword in the file. Choose a .puz, .ipuz or JSON file of a crossword.</string>
+    <!-- Shown for a file over one megabyte, a hundred times the size of a crossword. -->
+    <string name="create_file_too_big">The file is too big to be a crossword. Choose the puzzle\'s own file.</string>
+    <!-- The file is a puzzle, and part of the file is missing or has changed since the file was made. -->
+    <string name="create_file_damaged">The file is damaged. Download the file again.</string>
+    <!-- The file ends in the middle of its clues. count is how many whole clues there are, one or more. -->
+    <plurals name="create_file_cut_short">
+        <item quantity="one">The file stops after %1$,d clue. Download the file again.</item>
+        <item quantity="other">The file stops after %1$,d clues. Download the file again.</item>
+    </plurals>
+    <!-- The maker locked the answers in the file with a code. Crossy never unlocks a file. -->
+    <string name="create_file_locked">The answers are locked. Ask the maker for an unlocked file.</string>
+    <!-- The file has the grid and the clues, and some or all of the answers are missing. -->
+    <string name="create_file_no_answers">The file has no answers, and Crossy needs the answers to check the grid. Ask the maker for a file with answers.</string>
+    <!-- The file holds another kind of puzzle. kind is a fixed word from the server and is never shown. -->
+    <string name="create_file_other_kind__sudoku">The file is a sudoku. Crossy plays crosswords.</string>
+    <string name="create_file_other_kind__wordsearch">The file is a word search. Crossy plays crosswords.</string>
+    <string name="create_file_other_kind__acrostic">The file is an acrostic. Crossy plays crosswords.</string>
+    <string name="create_file_other_kind__arrowword">The file is an arrowword. Crossy plays crosswords with numbered clues.</string>
+    <string name="create_file_other_kind__other">The file isn\'t a crossword Crossy can play. Crossy plays crosswords with across and down clues.</string>
+    <!-- In a barred grid, thick lines between squares end an answer, where most crosswords have a black square. -->
+    <string name="create_file_barred">The grid has bars between squares. Crossy plays grids with black squares.</string>
+    <!-- The file has more or fewer clues than the grid has answers, or a clue with no answer. -->
+    <string name="create_file_clues">The clues don\'t match the grid. Ask the maker for a file with one clue for each answer.</string>
+    <!-- In "Added without …". Somebody had started solving the puzzle in the file. -->
+    <string name="create_left_letters">the letters already filled in</string>
+    <!-- In "Added without …". Crossy shades all the colored squares alike. -->
+    <string name="create_left_shades">the different colours of squares</string>
+    <!-- In "Added without …". Heavy lines round groups of squares. -->
+    <string name="create_left_areas">the outlines around squares</string>
+    <!-- In "Added without …". Small letters, pictures or lines in or on a square. -->
+    <string name="create_left_marks">the marks in squares</string>
+    <!-- In "Added without …". The puzzle's shape had holes, and Crossy draws a black square in each. -->
+    <string name="create_left_gaps">the gaps in the grid, now black squares</string>
+    <!-- In "Added without …". Crossy numbers the grid the usual way. -->
+    <string name="create_left_numbers">the maker\'s own numbering</string>
+    <!-- In "Added without …". Pictures in the clues, or the picture on the board. -->
+    <string name="create_left_pictures">the pictures</string>
+    <!-- In "Added without …". -->
+    <string name="create_left_sounds">the sounds in clues</string>
+    <!-- In "Added without …". Words to read after the puzzle is solved. -->
+    <string name="create_left_explanations">the maker\'s explanation of the answers</string>
+    <!-- In "Added without …". -->
+    <string name="create_left_difficulty">the difficulty rating</string>
+    <!-- In "Added without …". -->
+    <string name="create_left_words">the end of a very long note</string>
+    <!-- In "Added without …". Said once for anything there is no phrase for. -->
+    <string name="create_left_other">some details of the puzzle</string>
 </resources>
