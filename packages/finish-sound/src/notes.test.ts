@@ -55,6 +55,7 @@ describe("the notes of a puzzle", () => {
   });
 
   it("is over before the landing, in order, on squares that take a letter, whatever the grid", () => {
+    const wrong: unknown[] = [];
     let seed = 7;
     const random = (): number =>
       (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -70,21 +71,21 @@ describe("the notes of a puzzle", () => {
         ),
       );
       const notes = readNotes({ rows, cols, blocks });
-      expect(notes.length).toBeLessThanOrEqual(8);
-      let last = -1;
-      for (const { note, at, left, right, squares } of notes) {
-        expect(NOTES).toContain(note);
-        expect(at).toBeGreaterThan(last);
-        expect(at).toBeLessThan(LANDS_AT);
-        last = at;
-        expect(Math.max(left, right)).toBeLessThan(1);
-        expect(squares.length).toBeGreaterThan(0);
-        for (const cell of squares) {
-          expect(blocks.has(cell)).toBe(false);
-          expect(cell).toBeLessThan(rows * cols);
-        }
-      }
+      // One look at each grid: an assertion for every square is slow on a busy machine.
+      const isRight =
+        notes.length <= 8 &&
+        notes.every(
+          ({ note, at, left, right, squares }, k) =>
+            NOTES.includes(note) &&
+            at > (notes[k - 1]?.at ?? -1) &&
+            at < LANDS_AT &&
+            Math.max(left, right) < 1 &&
+            squares.length > 0 &&
+            squares.every((cell) => !blocks.has(cell) && cell < rows * cols),
+        );
+      if (!isRight) wrong.push({ rows, cols, blocks: [...blocks], notes });
     }
+    expect(wrong).toEqual([]);
     expect(LASTS).toBeGreaterThan(LANDS_AT);
   });
 });

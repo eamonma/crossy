@@ -1713,6 +1713,9 @@ export const slopAsks = pgTable(
     onWall: boolean("on_wall").notNull().default(true),
     // When it was hung for everyone. Null for nearly all.
     houseAt: timestamp("house_at", { withTimezone: true }),
+    // An ending is staged for the puzzle once it is done: the flag `stage-slop-endings`, as it was for the
+    // person who asked when they asked. In no answer to anybody (INV-6).
+    stagesEnding: boolean("stages_ending").notNull().default(false),
   },
   (t) => [
     uniqueIndex("slop_asks_running_person_key")
@@ -1733,6 +1736,10 @@ export const slopAsks = pgTable(
     index("slop_asks_puzzle_id_idx")
       .on(t.puzzleId)
       .where(sql`puzzle_id IS NOT NULL`),
+    // Those whose puzzle is to have an ending, which the maker looks at every second.
+    index("slop_asks_stages_ending_ended_at_idx")
+      .on(t.endedAt)
+      .where(sql`stages_ending`),
     // How long the last few of a size took.
     index("slop_asks_landed_size_ended_at_idx")
       .on(t.size, t.endedAt)
@@ -1834,6 +1841,45 @@ export const slopJobs = pgTable(
     check(
       "slop_jobs_done",
       sql`${t.state} <> 'done' OR ${t.document} IS NOT NULL`,
+    ),
+  ],
+);
+
+/**
+ * `slop_endings` (writer: the maker). What a puzzle of Slop's ends with: a show that the board puts on once it is
+ * solved (PROTOCOL.md section 12, "A show"). The row is the claim, as in `slop_jobs`. It is by puzzle and not by
+ * ask, and stays when the waiting room goes, since a puzzle can be played again by others.
+ *
+ * INV-6: an ending is an answer. The API's grant is the puzzle and its `show` and nothing else, so that one is
+ * being made, when it was begun or that it failed cannot be read by any mistake in a query. It reads the show
+ * of a game that is completed and of no other. `work` is the ideas and the first try.
+ */
+export const slopEndings = pgTable(
+  "slop_endings",
+  {
+    puzzleId: uuid("puzzle_id")
+      .primaryKey()
+      .references(() => puzzles.puzzleId, { onDelete: "cascade" }),
+    // Whose calls it is counted with. No foreign key, as on `slop_calls`.
+    askId: uuid("ask_id").notNull(),
+    // Null once a maker has given it back.
+    leasedUntil: timestamp("leased_until", { withTimezone: true }),
+    triesByStep: jsonb("tries_by_step")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    // As `readShow` (packages/stage) leaves it. Null for a puzzle that gets none.
+    show: jsonb("show"),
+    work: jsonb("work"),
+  },
+  (t) => [
+    // The two a maker might have to take up again, which it looks for every second.
+    index("slop_endings_running_idx")
+      .on(t.puzzleId)
+      .where(sql`finished_at IS NULL`),
+    check(
+      "slop_endings_show",
+      sql`${t.show} IS NULL OR ${t.finishedAt} IS NOT NULL`,
     ),
   ],
 );

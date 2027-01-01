@@ -7,16 +7,16 @@ import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { compile, migrate } from "@crossy/studio";
-import { IDEA, openBrain, taskOf, TITLE } from "./testing/brain";
+import { IDEA, openBrain, taskOf, TITLE, TURNS } from "./testing/brain";
 import { readable, startDatabase, WORDS } from "./testing/database";
 import type { Database, Job } from "./testing/database";
-import { startMessagesServer } from "./testing/messagesServer";
+import { askedIn, startMessagesServer } from "./testing/messagesServer";
 import type { MessagesServer } from "./testing/messagesServer";
 
 const KEY = "the-key-nobody-sees";
 /** Every word the maker logs by itself. */
 const OURS =
-  "slop started port taken up ask at step ms next ending why SIGTERM words grid grids crossing crude pick clues checks choose compile done true false null";
+  "slop started port taken up ask at step ms next ending why SIGTERM words grid grids crossing crude pick clues checks choose compile done true false null ending ideas stage again events cents";
 let db: Database;
 let api: MessagesServer;
 /** What the model is waited for on, when a test holds it. */
@@ -28,7 +28,7 @@ beforeAll(async () => {
   db = await startDatabase();
   const brain = openBrain();
   api = await startMessagesServer(async ({ system, messages }) => {
-    const said = { system: system[0]!.text, user: messages[0]!.content };
+    const said = { system: system[0]!.text, user: askedIn({ messages }) };
     if (hold?.task === taskOf(said)) await hold.until;
     return { text: JSON.stringify(brain(said)) };
   });
@@ -153,6 +153,27 @@ describe("the maker as it is run", () => {
     expect(
       (await db.calls(askId)).filter((call) => call.step === "words"),
     ).toHaveLength(1);
+
+    // It becomes a game, and its ending is staged with a look at real stills.
+    const puzzleId = await db.land(askId);
+    await expect
+      .poll(async () => (await db.ending(puzzleId))?.show?.events[0]?.turn, {
+        timeout: 20_000,
+      })
+      .toBe(TURNS.again);
+    const shown = api.sent.at(-1)!.messages[0]!.content;
+    expect(shown).toEqual([
+      {
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: "image/png",
+          // As every PNG opens.
+          data: expect.stringMatching(/^iVBORw0KGgo/),
+        },
+      },
+      { type: "text", text: expect.stringContaining("could not do: nothing") },
+    ]);
 
     second.process.kill("SIGTERM");
     expect(await second.exit).toBe(0);

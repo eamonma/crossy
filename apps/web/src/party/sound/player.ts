@@ -2,6 +2,8 @@
 // (a dry path and a small room into one stereo bus, then a soft safety curve and no compressor, so
 // a quiet sound stays exactly as quiet as it was set). Works on a live AudioContext and on an
 // OfflineAudioContext, which is how its renders are checked against the prototype's.
+import { mixed } from "../../finishSound/piece";
+import type { PieceFiles } from "../../finishSound/piece";
 import { isStereo, roomResponse } from "./dsp";
 import type { Sound } from "./dsp";
 import { Director } from "./director";
@@ -11,10 +13,12 @@ import type { Moment, MomentKind } from "./moments";
 
 /** How far ahead of now a moment is scheduled, so it lands on its sample and not a timer's whim. */
 const LEAD = 0.03;
+/** How long what is ringing takes to go when sound is turned off. */
+const MUTE_S = 0.2;
 
 /** A sound the player scheduled: what, when on the audio clock, and for which moment. */
 export interface Scheduled {
-  readonly name: SoundName;
+  readonly name: Play["name"];
   readonly at: number;
   readonly moment: MomentKind | "greet";
 }
@@ -41,11 +45,14 @@ export class Player {
   readonly ctx: BaseAudioContext;
   /** Voices sounding at once before new ones are dropped. An offline render lifts it. */
   maxVoices = 90;
-  private readonly buffers: Record<SoundName, AudioBuffer>;
+  private readonly buffers = new Map<Play["name"], AudioBuffer>();
+  /** What the finish is made of, once it has come. Until then a finish is silent. */
+  private piece: PieceFiles | null = null;
   private readonly volume: GainNode;
   private readonly dry: GainNode;
   private readonly room: GainNode;
   private readonly voices = new Set<{
+    name: Play["name"];
     src: AudioBufferSourceNode;
     start: number;
   }>();
@@ -62,10 +69,8 @@ export class Player {
   ) {
     this.ctx = ctx;
     this.level = volume;
-    const bufs = {} as Record<SoundName, AudioBuffer>;
     for (const [name, s] of Object.entries(sounds) as [SoundName, Sound][])
-      bufs[name] = this.buffer(s);
-    this.buffers = bufs;
+      this.buffers.set(name, this.buffer(s));
 
     const bus = ctx.createGain();
     this.volume = ctx.createGain();
@@ -96,9 +101,18 @@ export class Player {
     return () => this.listeners.delete(listener);
   }
 
+  /** The finish's files are here. They are the same for every puzzle. */
+  bring(piece: PieceFiles): void {
+    this.piece = piece;
+  }
+
   /** Sound a moment, `delay` seconds from now. */
   moment(m: Moment, delay = 0): void {
     if (this.muted) return;
+    if (m.k === "finish") {
+      if (this.piece === null) return;
+      this.buffers.set("finish", this.buffer(mixed(this.piece, m.notes)));
+    }
     const at = this.ctx.currentTime + LEAD + delay;
     for (const p of this.director.cues(m, at)) this.play(p, m.k);
   }
@@ -113,16 +127,18 @@ export class Player {
   /** Off: what is waiting is dropped and what is ringing fades in a breath. */
   setMuted(muted: boolean): void {
     this.muted = muted;
-    if (muted) this.cut();
+    if (muted) this.cut(MUTE_S);
     this.applyVolume(0.03);
   }
 
-  /** Drop every voice that has not started yet. Tails already sounding ring out. */
-  cut(now = this.ctx.currentTime): void {
+  /** Drop every voice that has not started yet, and the finish `after` so many seconds though it has: it would
+   * go on from its middle whenever sound came back. Tails already sounding ring out. */
+  cut(after = 0): void {
+    const now = this.ctx.currentTime;
     for (const v of this.voices)
-      if (v.start > now + 0.005) {
+      if (v.start > now + 0.005 || v.name === "finish") {
         try {
-          v.src.stop();
+          v.src.stop(v.start > now + 0.005 ? 0 : now + after);
         } catch {
           // not started
         }
@@ -153,11 +169,13 @@ export class Player {
 
   private play(p: Play, moment: MomentKind | "greet"): void {
     const ctx = this.ctx;
+    const buffer = this.buffers.get(p.name);
+    if (buffer === undefined) return;
     const at = Math.max(p.at, ctx.currentTime);
     // A room full of people can ask for a lot at once; past this the new voice is dropped.
     if (this.voices.size > this.maxVoices) return;
     const src = ctx.createBufferSource();
-    src.buffer = this.buffers[p.name];
+    src.buffer = buffer;
     src.playbackRate.value = p.rate ?? 1;
     let node: AudioNode = src;
     if (p.lp !== undefined) {
@@ -187,7 +205,7 @@ export class Player {
       send.gain.value = dbToGain(p.room);
       node.connect(send).connect(this.room);
     }
-    const voice = { src, start: at };
+    const voice = { name: p.name, src, start: at };
     this.voices.add(voice);
     src.onended = () => {
       this.voices.delete(voice);

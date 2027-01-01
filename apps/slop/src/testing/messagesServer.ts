@@ -15,7 +15,8 @@ export interface Sent {
   }[];
   readonly messages: readonly {
     readonly role: string;
-    readonly content: string;
+    readonly content:
+      string | readonly { readonly type: string; readonly text?: string }[];
   }[];
   readonly output_config?: {
     readonly effort?: string;
@@ -23,6 +24,13 @@ export interface Sent {
   };
   readonly [more: string]: unknown;
 }
+/** What was asked, without the pictures beside it. */
+export const askedIn = ({ messages }: Pick<Sent, "messages">): string => {
+  const { content } = messages[0]!;
+  return typeof content === "string"
+    ? content
+    : content.map(({ text = "" }) => text).join("");
+};
 export interface Usage {
   readonly input_tokens: number;
   readonly cache_creation_input_tokens: number;

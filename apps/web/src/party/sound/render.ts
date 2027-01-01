@@ -1,6 +1,8 @@
 // Gilt's moments rendered to audio faster than real time, through the same player the TV plays
 // them with, so a moment can be listened to, measured and checked against the sound prototype's
 // render without a room. Browser only (an OfflineAudioContext); `wav` is pure.
+import { readNotes } from "@crossy/finish-sound";
+import { bringPiece } from "../../finishSound/piece";
 import { buildGilt } from "./gilt";
 import type { Moment } from "./moments";
 import { Player } from "./player";
@@ -24,6 +26,12 @@ const key = (over: Partial<Extract<Moment, { k: "key" }>>): Moment => ({
   first: false,
   ...over,
 });
+
+/** A five by five with no black square finishes. */
+const FINISH: Moment = {
+  k: "finish",
+  notes: readNotes({ cols: 5, rows: 5, blocks: new Set() }),
+};
 
 /** Where square `cell` sits across a fifteen-wide board, as the study and the prototype place it. */
 const col = (cell: number): number => ((cell % 15) / 14) * 2 - 1;
@@ -91,7 +99,7 @@ export const RENDERS: readonly Render[] = [
       { m: { k: "mark", x: 0.5, n: 2 }, delay: 0.36 },
     ],
   },
-  { name: "finish", moments: [at0({ k: "finish" })] },
+  { name: "finish", moments: [at0(FINISH)] },
   // A few moments together, as the sound study hears them.
   {
     name: "arrivals",
@@ -162,7 +170,7 @@ const evening: { m: Moment; delay: number }[] = [
   ...run(52, 56, 140, 5, 0.22),
   ...run(54.6, 61, 180, 4, 0.26),
   ...run(57.2, 65, 200, 3, 0.25, 2),
-  { m: { k: "finish" }, delay: 58.2 },
+  { m: FINISH, delay: 58.2 },
 ];
 
 /** An evening in miniature, about 70 seconds: people arriving one by one and two together, a
@@ -190,6 +198,7 @@ export async function renderMoments(
   );
   const player = new Player(ctx, buildGilt(sampleRate), UNITY);
   player.maxVoices = Infinity;
+  player.bring(await bringPiece(ctx));
   if (r.greet === true) player.greet();
   for (const { m, delay } of r.moments) player.moment(m, delay);
   const out = await ctx.startRendering();

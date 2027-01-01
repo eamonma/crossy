@@ -530,6 +530,7 @@
 
   // ../../packages/protocol/src/slop/limits.ts
   var PUZZLE_USD = 1.5;
+  var MINUTE_MS = 6e4;
   var MONTH_USD = 100;
   var AT_ONCE = 2;
   var SLOP_LIMITS = {
@@ -547,7 +548,20 @@
      * dropped, which counts at the most it could have cost, about 0.37 for the model that writes.
      */
     puzzleUsd: PUZZLE_USD,
-    /** Everybody together, in any 24 hours: some 25 puzzles. */
+    /**
+     * The most the ending of one puzzle may use (design/slop/ARCHITECTURE.md section 2a). Four used 0.30, 0.46,
+     * 0.49 and 0.70. A call that stages counts at 0.56 at the most, so there is room for one that dropped. After
+     * that the first show stands, and nobody looks at it again.
+     */
+    endingUsd: 1.25,
+    /** How long an ending has from when its puzzle became a game. The three calls took two to five minutes. */
+    endingMs: 10 * MINUTE_MS,
+    /** How many endings a maker works on beside its puzzles. Nearly all of the time is the model's. */
+    endingsAtOnce: 2,
+    /**
+     * Everybody together, in any 24 hours: some 25 puzzles, or 12 with their endings. An ending is made of what
+     * puzzles leave: one is staged only while there is room for every puzzle being made and for one more.
+     */
     dayUsd: 10,
     /** Everybody together, in a calendar month (UTC), as the provider's bill has it. */
     monthUsd: MONTH_USD,

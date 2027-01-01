@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ModelCall, ModelPort, ModelReply } from "../src/index";
 
-/** Past this a call has hung. */
-const LONGEST_MS = 150_000;
+/** Past this a call has hung. A show staged again, with its stills to look at, has taken two minutes. */
+const LONGEST_MS = 300_000;
 
 const DROPPED: ModelReply = {
   ended: "dropped",
@@ -59,6 +59,26 @@ export function readPrinted(out: string): ModelReply {
   };
 }
 
+/** The last thing said, of a stream of them. Only a stream takes a picture. */
+export const lastOf = (out: string): string =>
+  out.split("\n").findLast((line) => line.includes('"type":"result"')) ?? "";
+
+/** A message with its pictures first, as the command reads one. */
+const messageOf = ({ user, pictures = [] }: ModelCall): string =>
+  `${JSON.stringify({
+    type: "user",
+    message: {
+      role: "user",
+      content: [
+        ...pictures.map(({ png }) => ({
+          type: "image",
+          source: { type: "base64", media_type: "image/png", data: png },
+        })),
+        { type: "text", text: user },
+      ],
+    },
+  })}\n`;
+
 /** `heard` is told of each call as it was asked and answered, for a folder outside the repository. */
 export function claudePrint(
   models: Readonly<Record<ModelCall["model"], string>>,
@@ -82,7 +102,9 @@ export function claudePrint(
             "--strict-mcp-config",
             "--no-session-persistence",
             ...["--system-prompt", call.system],
-            ...["--output-format", "json"],
+            ...["--input-format", "stream-json"],
+            ...["--output-format", "stream-json"],
+            "--verbose",
           ],
           { cwd, stdio: ["pipe", "pipe", "ignore"] },
         );
@@ -98,9 +120,9 @@ export function claudePrint(
           (chunk: Buffer) => (out += chunk.toString("utf8")),
         );
         child.on("error", () => end(DROPPED));
-        child.on("close", () => end(readPrinted(out)));
+        child.on("close", () => end(readPrinted(lastOf(out))));
         child.stdin.on("error", () => {});
-        child.stdin.end(call.user);
+        child.stdin.end(messageOf(call));
       }),
   };
 }

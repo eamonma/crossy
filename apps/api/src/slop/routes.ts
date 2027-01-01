@@ -18,7 +18,7 @@ import { authMiddleware } from "../auth/middleware";
 import type { ApiEnv, AppDeps } from "../context";
 import { fail } from "../http/errors";
 import { faultForLog } from "../http/fault";
-import { featuresOf, requireFeature } from "../http/features";
+import { featuresOf, requireFeature, stagesEndings } from "../http/features";
 import { clientIpKey, createRateLimiter, rateLimit } from "../http/rate-limit";
 import type { RateLimiter } from "../http/rate-limit";
 import {
@@ -106,11 +106,13 @@ export function slopRoutes(
   const mayAsk = [...isAsker, limit(10, 10 * MINUTE_MS, byUser)] as const;
 
   const allowed = async (c: Context<ApiEnv>): Promise<Allowed> => {
-    const [features, plan] = await Promise.all([
+    const [features, plan, stagesEnding] = await Promise.all([
       featuresOf(deps, c.get("identity")),
       planOf(deps, byUser(c), now()),
+      stagesEndings(deps, c.get("identity")),
     ]);
     return {
+      stagesEnding,
       making: features.includes("slopmaking"),
       allowance: allowanceOf({ features, plan }),
     };

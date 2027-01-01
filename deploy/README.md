@@ -117,7 +117,7 @@ The maker does not start without every one of these but `PORT`, and says in its 
 | `PORT`                   | no     | no             | `8080`. `/health` and nothing else. Never give the service a domain.                                                                                                   |
 | `DATABASE_URL`           | yes    | yes            | `crossy_slop` role, pooled connection (see Migrations + roles).                                                                                                        |
 | `ANTHROPIC_API_KEY`      | yes    | no             | The model provider's key. This service has the only copy.                                                                                                              |
-| `SLOP_MODEL`             | no     | no             | The exact name of the model that writes and checks. It has to take an effort, adaptive thinking and an answer held to a JSON schema.                                   |
+| `SLOP_MODEL`             | no     | no             | The exact name of the model that writes and checks. It has to take an effort, adaptive thinking, a picture and an answer held to a JSON schema.                        |
 | `SLOP_MODEL_PRICE`       | no     | no             | What that model costs, in US dollars for a million tokens: `in=<number> out=<number> read=<number> write=<number>`, where `read` and `write` are for the prompt cache. |
 | `SLOP_SMALL_MODEL`       | no     | no             | The exact name of the model that measures. It has to take an effort and adaptive thinking.                                                                             |
 | `SLOP_SMALL_MODEL_PRICE` | no     | no             | The same for the small model.                                                                                                                                          |
@@ -126,7 +126,7 @@ What may be spent is not here. It is in code, `packages/protocol/src/slop/limits
 maker have to agree on it, and changing it is a pull request. `SLOP_PUZZLE_USD` is read by nothing any more.
 
 A wrong price makes every limit wrong by as much. Change a model and its price together. Every board's level is measured against how one model writes, so a
-new one is tried with `pnpm slop:make` first.
+new one is tried with `pnpm slop:make` first, and its endings with `pnpm slop:stage`.
 
 ### CI / GitHub (not Railway service variables)
 
@@ -179,8 +179,8 @@ Once, in this order. Migration 0023 has to be in production first, which the mer
    - Build: Dockerfile, path `apps/slop/Dockerfile`. The root directory stays the repository's.
    - Watch paths, each on a line of its own: `apps/slop/**`, `packages/slop/**`, `packages/fill/**`,
      `packages/definitions/**`, `packages/clues/**`, `packages/studio/**`, `packages/protocol/**`,
-     `packages/engine/**`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.node-version`,
-     `.dockerignore`. They are what the image runs, so the maker restarts for nothing else.
+     `packages/stage/**`, `packages/boards/**`, `packages/engine/**`, `pnpm-lock.yaml`,
+     `pnpm-workspace.yaml`, `package.json`, `.node-version`, `.dockerignore`. They are what the image runs, so the maker restarts for nothing else.
    - Deploy: health check path `/health`, health check timeout 120 seconds, one replica, restart always.
    - Deploy: draining seconds 10. The maker gives its jobs back in under a second when it is told to
      stop. With none, a job waits 20 seconds for its lease to run out.
@@ -221,6 +221,12 @@ Building uses both threads fully for the time it has, and next to nothing is use
 10 seconds, and 8 more when fewer than three grids are found. Held to two processors the maker found three
 to seven grids, the first after half a second to five seconds, and seldom needed the 8 more. Held to one it
 found two or three, the first after two to ten seconds, and mostly did.
+
+**Endings.** The maker also stages an ending for a puzzle whose ask says so (`design/slop/ARCHITECTURE.md`
+section 2a). The flag `stage-slop-endings` decides, for whoever asks as they ask. With it off nobody's next
+puzzle has one within a minute, and there is nothing to set on this service. An ending uses only what
+puzzles leave: `slop spending code=noRoom` says that one went without for that reason. Drawing its stills takes
+half a second at the most and some 30 MB for that long.
 
 **To stop it,** turn the flag `slopmaking` off: nothing new is asked for within a minute and what is being
 made is finished. Taking the service down does it too. The API refuses new asks once the maker has been

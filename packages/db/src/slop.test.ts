@@ -24,7 +24,12 @@ const API_TABLES = [
   "slop_people",
   "slop_rooms",
 ] as const;
-const MAKER_TABLES = ["slop_calls", "slop_jobs", "slop_maker"] as const;
+const MAKER_TABLES = [
+  "slop_calls",
+  "slop_endings",
+  "slop_jobs",
+  "slop_maker",
+] as const;
 const TABLES = [...API_TABLES, ...MAKER_TABLES].sort();
 
 let container: StartedPostgreSqlContainer;
@@ -80,6 +85,27 @@ async function ask(
   return (rows[0] as { ask_id: string }).ask_id;
 }
 
+/** A puzzle that landed and whose ending a maker has taken up. */
+async function ending(
+  roomId?: string,
+): Promise<{ puzzleId: string; askId: string }> {
+  const askId = await ask(roomId ?? (await room()));
+  const { rows } = await api(
+    "insert into puzzles (data, made_by) values ('{}', 'slop') returning puzzle_id",
+  );
+  const puzzleId = (rows[0] as { puzzle_id: string }).puzzle_id;
+  await api(
+    "update slop_asks set ended_at = now(), ended_how = 'landed', puzzle_id = $2 where ask_id = $1",
+    [askId, puzzleId],
+  );
+  await maker(
+    `insert into slop_endings (puzzle_id, ask_id, leased_until)
+     select puzzle_id, ask_id, now() + interval '20 seconds' from slop_asks where ask_id = $1`,
+    [askId],
+  );
+  return { puzzleId, askId };
+}
+
 /** What a maker does to take an ask up: one row, and whoever gets it in has the ask. */
 const CLAIM = `insert into slop_jobs (ask_id, state, leased_until)
   values ($1, 'words', now() + interval '20 seconds') on conflict do nothing returning ask_id`;
@@ -106,6 +132,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await pool.query("delete from slop_rooms");
   await pool.query("delete from slop_calls");
+  await pool.query("delete from slop_endings");
 });
 
 describe("what each role may do (INV-7)", () => {
@@ -169,6 +196,29 @@ describe("what each role may do (INV-7)", () => {
       await expect(api(sql), sql).rejects.toThrow(DENIED);
   });
 
+  it("INV-6: the api role reads a puzzle's show, and not whether one is being made or came to nothing", async () => {
+    const { puzzleId } = await ending();
+    await maker(
+      "update slop_endings set show = '{}', finished_at = now() where puzzle_id = $1",
+      [puzzleId],
+    );
+    expect(
+      (await api("select puzzle_id, show from slop_endings")).rows,
+    ).toEqual([{ puzzle_id: puzzleId, show: {} }]);
+    for (const sql of [
+      "select * from slop_endings",
+      "select e from slop_endings e",
+      "select 1 from slop_endings where finished_at is null",
+      "select work from slop_endings",
+      "select leased_until from slop_endings",
+      "select tries_by_step from slop_endings",
+      "select ask_id from slop_endings",
+      "delete from slop_endings",
+      "update slop_endings set show = null",
+    ])
+      await expect(api(sql), sql).rejects.toThrow(DENIED);
+  });
+
   it("INV-7: the api role writes nothing of the maker's", async () => {
     const askId = await ask(await room());
     await maker(CLAIM, [askId]);
@@ -189,7 +239,7 @@ describe("what each role may do (INV-7)", () => {
       await expect(api(sql), sql).rejects.toThrow(DENIED);
   });
 
-  it("INV-7: the maker reads the asks, writes its own three tables, and has nothing else", async () => {
+  it("INV-7: the maker reads the asks, writes its own four tables, and has nothing else", async () => {
     const askId = await ask(await room());
     const asks = await maker(
       "select ask_id, words, size, level from slop_asks where ended_at is null",
@@ -406,6 +456,34 @@ describe("the rules the database holds (ARCHITECTURE.md section 5)", () => {
     ).rejects.toThrow("slop_maker_one");
   });
 
+  it("a puzzle has one ending, which has a show only once it is finished, and keeps it when its waiting room goes", async () => {
+    const roomId = await room();
+    const { puzzleId, askId } = await ending(roomId);
+    await expect(
+      maker("insert into slop_endings (puzzle_id, ask_id) values ($1, $2)", [
+        puzzleId,
+        askId,
+      ]),
+    ).rejects.toThrow("slop_endings_pkey");
+    await expect(maker("update slop_endings set show = '{}'")).rejects.toThrow(
+      "slop_endings_show",
+    );
+    await maker("update slop_endings set show = '{}', finished_at = now()");
+    await api("delete from slop_rooms where room_id = $1", [roomId]);
+    expect((await pool.query("select 1 from slop_endings")).rowCount).toBe(1);
+    await pool.query("delete from puzzles where puzzle_id = $1", [puzzleId]);
+    expect((await pool.query("select 1 from slop_endings")).rowCount).toBe(0);
+  });
+
+  it("an ask stages no ending until it says so", async () => {
+    await ask(await room());
+    const { rows } = await api("select stages_ending from slop_asks");
+    expect(rows).toEqual([{ stages_ending: false }]);
+    await expect(
+      api("update slop_asks set stages_ending = true"),
+    ).rejects.toThrow(DENIED);
+  });
+
   it("the query in deploy/README.md says what was spent", async () => {
     const readme = readFileSync(
       fileURLToPath(new URL("../../../deploy/README.md", import.meta.url)),
@@ -534,7 +612,7 @@ describe("the migration and the login", () => {
   const deploy = (file: string): string =>
     fileURLToPath(new URL(`../../../deploy/${file}`, import.meta.url));
 
-  it.each(["0023_slop", "0025_slop_spending"])(
+  it.each(["0023_slop", "0025_slop_spending", "0046_slop_endings"])(
     "%s trips the guard on its grants alone",
     (file) => {
       const text = readFileSync(`${migrationsFolder}/${file}.sql`, "utf8");

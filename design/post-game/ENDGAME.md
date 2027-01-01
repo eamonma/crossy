@@ -1227,6 +1227,42 @@ opens at the same place. On a phone's page shorter than the room needs, the boar
 and scrolls. It takes the height back once the page is still somewhere else, never while a hand or a throw
 is moving it.
 
+### 5.11 The sound of a finish
+
+When the last right letter goes in, whoever sees it happen can hear a short piano piece, **Goodnight**: two low
+chords, up to eight notes read from the puzzle's black squares over them, and one landing chord that is the
+same every time. It is about five seconds long. `vectors/finish-sound/README.md` has the rule, `packages/finish-sound`
+runs it, and the sound is eleven files in `packages/finish-sound/sounds`: the chords, and one for each note
+there can be, each already in its room. An app starts them at their times and does nothing else to them.
+
+- **Once, for a finish seen live.** Not for a room opened finished, one that a reconnect finds finished, a
+  replay, or a puzzle given up, and never twice for one finish.
+- **It starts as the finish starts to draw.** The landing is at 1.66 s, where the color is whole. Where the finish waits,
+  for an ending or for the endgame to be ready, the sound waits with it.
+- **An ending with a sound of its own goes first.** The ending says so in one place, `EndingShow.sounds()`
+  (`art/ending/show.ts`), and the piece gives way. One that is only pictures or a strip of boards has no
+  sound, so the piece plays after it with the finish.
+- **With a TV in the room every other screen is quiet** (`board.screens`, PROTOCOL.md sections 1 and 6), and the
+  TV plays the piece for everybody.
+- **It is never late and never an error.** A browser that does not let a page sound, an output that has gone, a
+  file that did not come: the finish is silent, and nothing is said of it. A tab that nobody was looking at is silent too.
+- **It tells nobody anything before the finish (INV-6).** The rule reads where a puzzle is black and nothing else.
+  Every file is fetched, whatever the puzzle, at the first press in the room, and the piece is put together only
+  once the puzzle is finished.
+
+**On the website** (`apps/web/src/finishSound`) it is off until somebody turns it on in Settings, and that browser
+remembers. Turning the switch on plays the piece once, softly. With the switch off nothing is fetched. Leaving
+the room, hiding the tab or turning the switch off ends the piece in a quarter of a second. Where a browser lets a page say so,
+other music goes on playing under it.
+
+**On a party TV** it is the TV's finish, in place of the bell's tune that Gilt had for it, played by the TV's own player and
+switched with its other sounds, which are on until somebody turns them off (`party/sound`). The website's switch
+has no say there. The files come with the TV's first press. The piece starts with the TV's finish: the
+bloom is whole after 0.35 s and holds until 2.75 s, so the landing at 1.66 s falls inside it, and where
+the board turns to clay for the titles the last tiles are coming down. The first title is at 4.25 s, and the
+titles make no sound. From the piece's start until it has rung out the TV plays nothing else, so a cup set down for
+somebody who comes in late never lands on it. It is as loud over its loudest three seconds as the tune was.
+
 ## 6. Sentences
 
 The server chooses the sentences. A pick carries them in order, each a catalog key and

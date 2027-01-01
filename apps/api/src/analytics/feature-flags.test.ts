@@ -55,6 +55,7 @@ describe("no-op feature flags", () => {
   it("has every flag off", async () => {
     expect(await createNoopFeatureFlags().on("u1")).toEqual([]);
     expect(await createNoopFeatureFlags().deluxe("u1")).toBeNull();
+    expect(await createNoopFeatureFlags().stagesEndings("u1")).toBe(false);
   });
 });
 
@@ -184,6 +185,7 @@ describe("posthog feature flags", () => {
         "slopmaking",
         "slopunlimited",
         "deluxe",
+        "stage-slop-endings",
       ],
       groups: {},
       person_properties: {},
@@ -268,5 +270,41 @@ describe("the flag deluxe", () => {
     errorsWhileComputingFlags = true;
     expect(await flags.deluxe("u2")).toBeNull();
     said.mockRestore();
+  });
+});
+
+describe("the flag stage-slop-endings", () => {
+  const FLAG = "stage-slop-endings";
+  it("is on for whom it is on for, and is no feature, so no client hears of it", async () => {
+    const { flags } = flagsOver((userId) =>
+      Promise.resolve({ slop: true, [FLAG]: userId === "asker" }),
+    );
+    expect(await flags.stagesEndings("asker")).toBe(true);
+    expect(await flags.stagesEndings("someone")).toBe(false);
+    expect(await flags.on("asker")).toEqual(["slop"]);
+  });
+
+  it("is off when PostHog does not know it, says anything but true, is slow or is down", async () => {
+    for (const reply of [
+      () => Promise.resolve({ slop: true }),
+      () => Promise.resolve({ slop: true, [FLAG]: "some" }),
+      () => Promise.reject<Reply>(new Error("ECONNREFUSED")),
+    ])
+      expect(await flagsOver(reply).flags.stagesEndings("u1")).toBe(false);
+    const slow = flagsOver(never).flags.stagesEndings("u1");
+    await vi.advanceTimersByTimeAsync(ANSWER_WAIT_MS);
+    expect(await slow).toBe(false);
+  });
+
+  it("switched off, it is off within a minute, in one request with the rest", async () => {
+    let on = true;
+    const { flags, asked } = flagsOver(() =>
+      Promise.resolve({ slop: true, [FLAG]: on }),
+    );
+    await Promise.all([flags.on("u1"), flags.stagesEndings("u1")]);
+    expect(asked).toEqual(["u1"]);
+    on = false;
+    await vi.advanceTimersByTimeAsync(ANSWER_LIFETIME_MS);
+    expect(await flags.stagesEndings("u1")).toBe(false);
   });
 });

@@ -14,6 +14,7 @@ import type { Pool } from "pg";
 import { SLOP_LIMITS } from "@crossy/protocol";
 import { compile, migrate } from "@crossy/studio";
 import type { GridPort, ModelCall, ModelReply } from "@crossy/slop";
+import { openEndings } from "./endings";
 import type { Making } from "./job";
 import { startMaker } from "./maker";
 import type { Maker } from "./maker";
@@ -94,23 +95,30 @@ const untilLetGo = (signal: AbortSignal): Promise<Answer> =>
 function start(
   model: Model,
   {
-    tables = openTables(db.pool),
+    pool = db.pool,
+    tables = openTables(pool),
     ...more
   }: Partial<Omit<Making, "model">> & {
     readonly tables?: Tables;
+    /** What the endings are held through. */
+    readonly pool?: Pool;
     readonly puzzleUsd?: number;
   } = {},
 ): Maker {
   const { puzzleUsd = 5, ...making } = more;
+  const stills = { draw: () => Promise.resolve({ png: "c3RpbGxz" }) };
   const price = { in: 1, out: 1, read: 1, write: 1 };
   const maker = startMaker(
     tables,
+    openEndings(pool),
     {
       model,
       grids,
       words,
+      stills,
       settings: {
         puzzleUsd,
+        endingUsd: 1,
         models: {
           main: { name: "writer", price },
           small: { name: "solver", price },
