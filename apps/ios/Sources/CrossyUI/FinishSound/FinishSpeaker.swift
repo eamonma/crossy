@@ -44,7 +44,10 @@ final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
     /// Counts what was asked for, so an end that comes late is known to be another piece's.
     private var turn = 0
 
-    init() {}
+    /// What is done to an engine as it is made. A test has it play to memory.
+    private let setUp: (@Sendable (AVAudioEngine) throws -> Void)?
+
+    init(setUp: (@Sendable (AVAudioEngine) throws -> Void)? = nil) { self.setUp = setUp }
 
     /// What came of the last finish, for the lab.
     static let said = OSAllocatedUnfairLock(initialState: "No finish yet.")
@@ -105,6 +108,12 @@ final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
         }
     }
 
+    /// An engine that plays to memory never says that anything was played, only that it was written.
+    private var atEnd: AVAudioPlayerNodeCompletionCallbackType { setUp == nil ? .dataPlayedBack : .dataRendered }
+
+    /// Once all that was asked for so far is done, for a test.
+    func after(_ done: @escaping @Sendable () -> Void) { queue.async(execute: done) }
+
     // MARK: - On the queue
 
     private func open() {
@@ -117,6 +126,7 @@ final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
             try? AVAudioSession.sharedInstance().setActive(true)
         #endif
         let (engine, voice) = (AVAudioEngine(), AVAudioPlayerNode())
+        try? setUp?(engine)
         engine.attach(voice)
         engine.connect(voice, to: engine.mainMixerNode, format: format)
         engine.prepare()
@@ -180,7 +190,7 @@ final class FinishSpeaker: FinishPlaying, @unchecked Sendable {
         guard let buffer = Self.buffer(score.sound.left, score.sound.right, score.rate, from: from) else { return }
         voice.stop()
         voice.volume = 1
-        voice.scheduleBuffer(buffer, at: nil, options: [], completionCallbackType: .dataPlayedBack) { [weak self] _ in
+        voice.scheduleBuffer(buffer, at: nil, options: [], completionCallbackType: atEnd) { [weak self] _ in
             self?.queue.async { if let self, self.turn == mine { self.over() } }
         }
         voice.play(at: late < 0 ? AVAudioTime(hostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: -late)) : nil)
