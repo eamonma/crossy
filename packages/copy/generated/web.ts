@@ -6470,6 +6470,11 @@ export const print = {
      * Note: On the printed page under a square code. A phone's camera on the code opens the room the page was printed from.
      */
     code: "Open the room in Crossy",
+    /**
+     * Answers
+     * Note: On the printed page beside the puzzle's title, over the filled grid. Only whoever made the puzzle can print the page.
+     */
+    answers: "Answers",
   },
 } as const;
 
