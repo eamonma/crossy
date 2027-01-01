@@ -105,7 +105,7 @@ let package = Package(
             // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
             // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyStage", "CrossyShowSound"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyStage", "CrossyShowSound", "CrossyHand"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
@@ -213,6 +213,6 @@ let package = Package(
         // pattern); the shipping CrossyUI target still may not import it (AD-2).
         .testTarget(
             name: "CrossyUITests",
-            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards"]),
+            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyHand"]),
     ]
 )

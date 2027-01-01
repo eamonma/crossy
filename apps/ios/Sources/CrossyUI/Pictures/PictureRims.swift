@@ -117,10 +117,12 @@ final class LetterRims {
         let cell: Int
         let value: String
         let isPencil: Bool
+        let hand: Path?
     }
     private struct Board: Equatable {
         let values: [Int: String]
         let pencil: Set<Int>
+        let hands: [Int: BoardHand]
         let ground: GridGround
         let pencilAlone: Bool
     }
@@ -131,7 +133,8 @@ final class LetterRims {
     /// Each letter where it stands on a bare square. A square with anything else on it covers its own (the draw
     /// pass), so where the cursor is changes nothing here.
     func paths(for frame: GridFrame, on ground: GridGround, pencilAlone: Bool = false) -> [Path] {
-        let now = Board(values: frame.values, pencil: frame.pencil, ground: ground, pencilAlone: pencilAlone)
+        let now = Board(
+            values: frame.values, pencil: frame.pencil, hands: frame.hands, ground: ground, pencilAlone: pencilAlone)
         guard now != board else { return rows.map(\.path) }
         let puzzle = frame.puzzle
         if board?.ground != ground || rows.count != puzzle.rows {
@@ -140,8 +143,12 @@ final class LetterRims {
         board = now
         for row in 0..<puzzle.rows {
             let letters = (row * puzzle.cols..<(row + 1) * puzzle.cols).compactMap { cell -> Letter? in
-                if pencilAlone, !frame.pencil.contains(cell) { return nil }
-                return frame.values[cell].map { Letter(cell: cell, value: $0, isPencil: frame.pencil.contains(cell)) }
+                let hand = frame.hands[cell]
+                // A drawing holds back what ink needs. A guess is fainter, and so is a hand in a friend's colour.
+                if pencilAlone, !frame.pencil.contains(cell), hand?.color == nil { return nil }
+                return frame.values[cell].map {
+                    Letter(cell: cell, value: $0, isPencil: frame.pencil.contains(cell), hand: hand?.path)
+                }
             }
             guard letters != rows[row].letters else { continue }
             rows[row] = (letters, path(of: letters, cols: puzzle.cols, on: ground))
@@ -152,7 +159,12 @@ final class LetterRims {
     private func path(of letters: [Letter], cols: Int, on ground: GridGround) -> Path {
         let all = CGMutablePath()
         for letter in letters {
-            let centre = SquareText.boardCentre(origin: GridModule.cellOrigin(letter.cell, cols: cols))
+            let origin = GridModule.cellOrigin(letter.cell, cols: cols)
+            if let hand = letter.hand {
+                all.addPath(hand.cgPath, transform: BoardHand.place(at: origin))
+                continue
+            }
+            let centre = SquareText.boardCentre(origin: origin)
             let weight = letter.isPencil ? ground.pencilGlyphWeight : ground.glyphWeight
             for line in SquareText.lines(letter.value, side: GridModule.unit, centre: centre) {
                 let key = PictureRims.Line(
