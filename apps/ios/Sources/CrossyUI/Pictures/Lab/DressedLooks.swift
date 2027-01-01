@@ -1,4 +1,4 @@
-// Written by apps/ios/scripts/dressed-samples.ts. Do not edit.
+// Written by packages/boards/scripts/ios-samples.ts. Do not edit.
 // swift-format-ignore-file
 
 #if DEBUG

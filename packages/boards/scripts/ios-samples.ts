@@ -1,12 +1,12 @@
 // The lab's dressed puzzles that Crossy's own looks draw, as a Swift file: each look is a rule in packages/boards that
 // runs where a puzzle is made, and the app holds no look. Run again after a look changes:
 //
-//   pnpm --filter @crossy/boards exec tsx "$PWD/apps/ios/scripts/dressed-samples.ts"
+//   pnpm --filter @crossy/boards ios-samples
 //
 // The strips are a maker's, with nothing timed or cut: the lab does both on the device (CrossyBoards, Making/).
 import { writeFileSync } from "node:fs";
-import { current, windowBox } from "../../../packages/boards/src/looks/index";
-import type { Grid } from "../../../packages/boards/src/looks/index";
+import { current, windowBox } from "../src/looks/index";
+import type { Grid } from "../src/looks/index";
 
 const gridOf = (lines: readonly string[]): Grid => ({
   cols: lines[0]!.length,
@@ -47,7 +47,7 @@ const samples = {
   windowBox: windowBox(FIFTEEN),
   windowBoxLarge: windowBox(TWENTY_FIVE),
 };
-const swift = `// Written by apps/ios/scripts/dressed-samples.ts. Do not edit.
+const swift = `// Written by packages/boards/scripts/ios-samples.ts. Do not edit.
 // swift-format-ignore-file
 
 #if DEBUG
@@ -63,7 +63,7 @@ ${Object.entries(samples)
 `;
 writeFileSync(
   new URL(
-    "../Sources/CrossyUI/Pictures/Lab/DressedLooks.swift",
+    "../../../apps/ios/Sources/CrossyUI/Pictures/Lab/DressedLooks.swift",
     import.meta.url,
   ),
   swift,
