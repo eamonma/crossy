@@ -20,6 +20,8 @@ on:
     paths:
       - "apps/ios/**"
       - "vectors/**"
+      # The files the finish plays.
+      - "packages/finish-sound/sounds/**"
       # The program CrossyStudioDesk runs is built from these.
       - "packages/studio-desk/**"
       - "packages/studio/**"
@@ -32,6 +34,8 @@ on:
     paths:
       - "apps/ios/**"
       - "vectors/**"
+      # The files the finish plays.
+      - "packages/finish-sound/sounds/**"
       # The program CrossyStudioDesk runs is built from these.
       - "packages/studio-desk/**"
       - "packages/studio/**"

@@ -83,6 +83,7 @@ import crossy.design.crosstopher.FinishWakeChooser
 import crossy.design.crosstopher.FinishWakeRun
 import crossy.design.crosstopher.MilestoneWatch
 import crossy.design.crosstopher.WakeKind
+import crossy.finishsound.FinishGrid
 import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
@@ -103,6 +104,7 @@ import crossy.store.endgame.RoomOpening
 import crossy.store.endgame.endgameData
 import crossy.store.endgame.picksOnly
 import crossy.ui.asks.width
+import crossy.ui.finishsound.rememberFinishSound
 import crossy.ui.inplace.ClueBarSays
 import crossy.ui.inplace.ClueBarState
 import crossy.ui.inplace.Place
@@ -757,6 +759,7 @@ fun RoomScreen(
         }
     }
 
+    val finishSound = rememberFinishSound(puzzle, isSolving = roomStatus == RoomStatus.ONGOING)
     LaunchedEffect(roomStatus, render.sync) {
         val step = gate.observe(roomStatus, render.sync == SyncState.LIVE)
         gate = step.gate
@@ -772,6 +775,10 @@ fun RoomScreen(
         // The §7 completion haptic rides the gate's one firing (INV-3), never the fold: the distinct
         // pattern the player renders as the board's celebration, played exactly once per completed room.
         haptics.play(SolveHaptic.COMPLETION)
+        finishSound.begin(
+            FinishGrid(geometry.cols, geometry.rows, geometry.blocks), heardLive = render.finalCell != null,
+            finishedAt = render.completedAt?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }, screens = render.screens,
+        )
         // The live finish rides the celebration gate's one firing (INV-3). A snapshot has no
         // finishing square, and Reduce Motion suppresses the wake.
         finishWakeRun.observeEdge(

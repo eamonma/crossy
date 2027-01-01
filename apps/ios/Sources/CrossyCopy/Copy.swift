@@ -5207,6 +5207,26 @@ public enum Copy {
             public static var colorsFooter: String { CopyTable.string("settings.appearance.colorsFooter", "Settings") }
         }
 
+        public enum sound {
+            public enum finish {
+                /// Play a sound when a puzzle is finished
+                /// Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
+                public static var title: String { CopyTable.string("settings.sound.finish.title", "Settings") }
+
+                /// A short piano piece, its notes read from the puzzle's black squares. With a TV in the room, only the TV plays.
+                /// Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
+                public static var on: String { CopyTable.string("settings.sound.finish.on", "Settings") }
+
+                /// Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle's black squares.
+                /// Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
+                public static var off: String { CopyTable.string("settings.sound.finish.off", "Settings") }
+            }
+
+            /// Applies to this device. Nothing plays while the device is on silent.
+            /// Note: Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android.
+            public static var deviceFooter: String { CopyTable.string("settings.sound.deviceFooter", "Settings") }
+        }
+
         public enum account {
             /// Account
             /// Note: Title of the Account page and of its row and section in Settings.

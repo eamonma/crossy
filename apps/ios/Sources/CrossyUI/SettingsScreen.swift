@@ -8,6 +8,7 @@
 //                              counted (Plan/PlanSection.swift)
 //   Reactions, Solving         the five emoji trailing; Solving bare
 //   Live Activity              a switch in place, no page (SettingsLiveActivitySection)
+//   Play a sound when a puzzle is finished   likewise (FinishSound/SettingsFinishSoundSection)
 //   Colours                    the name of the theme painting now (SettingsColorsPage)
 //   App icon                   the current icon's name and picture trailing (SettingsAppIconPage)
 //   Account                    the provider trailing, or "Guest"
@@ -196,6 +197,8 @@ public struct SettingsScreen: View {
                     onOpenSystemSettings: onOpenSystemSettings,
                     g: g)
             }
+
+            SettingsFinishSoundSection(g: g)
 
             Section {
                 NavigationLink(value: SettingsRoute.colors) {

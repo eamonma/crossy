@@ -13,11 +13,15 @@ on:
     paths:
       - "apps/android/**"
       - "vectors/**"
+      # The files the finish plays.
+      - "packages/finish-sound/sounds/**"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "apps/android/**"
       - "vectors/**"
+      # The files the finish plays.
+      - "packages/finish-sound/sounds/**"
       - ".github/workflows/android.yml"
 
 concurrency:
@@ -35,9 +39,9 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: JVM module tests (engine, protocol, store, api, session, design, party, crews, slop, floor, longplayer, hand)
+      - name: JVM module tests (engine, protocol, store, api, session, design, party, crews, slop, floor, longplayer, finishsound, hand)
         working-directory: apps/android
-        run: ./gradlew --no-daemon :engine:test :protocol:test :store:test :api:test :session:test :design:test :party:test :crews:test :slop:test :floor:test :longplayer:test :hand:test
+        run: ./gradlew --no-daemon :engine:test :protocol:test :store:test :api:test :session:test :design:test :party:test :crews:test :slop:test :floor:test :longplayer:test :finishsound:test :hand:test
       - name: UI unit tests (:ui, Robolectric)
         working-directory: apps/android
         run: ./gradlew --no-daemon :ui:testDebugUnitTest
