@@ -45,6 +45,11 @@ export interface PlaceLetterMessage {
    * INVALID_VALUE (§11).
    */
   readonly pencil?: true;
+  /**
+   * The letter as it was written, as text (PROTOCOL.md §5; D54; packages/hand). Absent when typed.
+   * The session drops one that does not read, and the letter stands.
+   */
+  readonly hand?: string;
 }
 
 /** Clear a cell (PROTOCOL.md §5). Board mutation; the value becomes null. */
@@ -159,6 +164,11 @@ export interface CellSetMessage {
    * ink and on every clear. Additive and optional (§14): an older client renders the letter as ink.
    */
   readonly pencil?: true;
+  /**
+   * The written value's hand, as its placeLetter carried it (PROTOCOL.md §6; D54). Absent on a typed
+   * letter and on every clear, so a write without one takes away the hand that was there.
+   */
+  readonly hand?: string;
 }
 
 /** Exactly one per game on a full-and-correct board (PROTOCOL.md §6; INV-3). */

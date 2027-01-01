@@ -28,6 +28,12 @@ export interface Cell {
    * `false` as absent, so ink has one shape.
    */
   readonly p?: true;
+  /**
+   * The hand a handwritten letter was written in, as text (PROTOCOL.md §4; D54; packages/hand).
+   * Absent on a typed letter, on empty cells and on black squares. Not read here: decoders pass any
+   * text on, and read anything else as absent, so a bad hand never costs the letter.
+   */
+  readonly h?: string;
 }
 
 /** A participant view at snapshot time (PROTOCOL.md §4). */
