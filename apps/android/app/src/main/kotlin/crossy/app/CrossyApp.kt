@@ -132,6 +132,7 @@ import crossy.ui.RoomAnalysis
 import crossy.ui.RoomLanding
 import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
+import crossy.ui.RoomPuzzleFacts
 import crossy.ui.RoomScreen
 import crossy.ui.RosterAvatars
 import crossy.ui.inplace.HeldInviteSays
@@ -145,6 +146,7 @@ import crossy.ui.SelfPuck
 import crossy.store.endgame.RoomOpening
 import crossy.ui.SettingsLoading
 import crossy.ui.SettingsScreen
+import crossy.ui.ShareCardAct
 import crossy.ui.ShareInvite
 import crossy.ui.ShareSheet
 import crossy.ui.ShareSheetLink
@@ -254,8 +256,7 @@ internal sealed interface Screen {
         val from: Screen = Shell,
         // The crew the room is of, for somebody in it, and who had come when the room was opened.
         val crew: CrewRoom = CrewRoom(),
-        // The puzzle's title, where it has one.
-        val puzzleTitle: String? = null,
+        val puzzleFacts: RoomPuzzleFacts = RoomPuzzleFacts(),
         // How the person came in, where it was from their crews.
         val arrival: CrewsArrival? = null,
         // The waiting room this room has grown out of left its board where it stands.
@@ -517,7 +518,7 @@ fun CrossyApp(
             opening = opening,
             from = from,
             crew = CrewRoom.of(view),
-            puzzleTitle = view.puzzleTitle,
+            puzzleFacts = RoomPuzzleFacts(view.puzzleTitle, view.puzzleAuthor),
             arrival = arrival,
             landing = landing,
             askedAbout = askedAbout,
@@ -834,6 +835,7 @@ fun CrossyApp(
                         factory = factory,
                         puzzle = s.puzzle,
                         roomName = s.name,
+                        puzzleFacts = s.puzzleFacts,
                         selfUserId = session.selfUserId ?: "you",
                         demo = s.demo,
                         gameId = s.gameId,
@@ -849,7 +851,7 @@ fun CrossyApp(
                         arrival = s.arrival,
                         landing = s.landing,
                         crewFinish = remember(crews, s.gameId, s.crew) {
-                            s.gameId?.let { CrewFinishRoom(crews, it, s.puzzleTitle, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
+                            s.gameId?.let { CrewFinishRoom(crews, it, s.puzzleFacts.title, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
                         },
                         away = away,
                         asks = asks,
@@ -1869,6 +1871,7 @@ private fun RoomHost(
     factory: RoomTransportFactory,
     puzzle: ClientPuzzle,
     roomName: String?,
+    puzzleFacts: RoomPuzzleFacts,
     selfUserId: String,
     demo: Boolean,
     // The game's REST id, the §12 room operations' key (abandon, kick, role change); null for the
@@ -2058,6 +2061,40 @@ private fun RoomHost(
             job.cancel()
         }
     }
+    // The completion share card (design/post-game/SHARE.md; Wave 14.6): mint the game's public share link
+    // (POST /games/{id}/share, member + completed gated server-side, idempotent), fetch the SERVER-rendered card PNG
+    // (the single visual source of truth, no native renderer) for the app's mode, and hand the image plus the link to
+    // the system share sheet through a narrowly-scoped FileProvider (EXTRA_STREAM the card with a per-share read
+    // grant, EXTRA_TEXT the share URL). Null for the demo room, which offers none. Every failure (a not-completed
+    // 404, offline, a card fetch fault) is logged and said by the room's notice; the person canceling the chooser is
+    // not a failure.
+    val isDark by rememberUpdatedState(ground.isDark)
+    val shareCard = remember(gameId, notices) {
+        gameId?.let { id ->
+            ShareCardAct(scope) {
+                runCatching {
+                    val share = session.api.mintShare(id)
+                    val cardUrl = ShareCard.pngUrl(share.shareUrl, if (isDark) ShareCard.Ground.DARK else ShareCard.Ground.LIGHT)
+                    val uri = withContext(Dispatchers.IO) {
+                        ShareCardExport.download(context, session.httpClient, cardUrl, ShareCard.FILE_NAME)
+                    }
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_TEXT, share.shareUrl)
+                        // The chooser reads the streamed card through this grant; ClipData carries
+                        // the same Uri so the grant applies to every target the sheet offers.
+                        clipData = ClipData.newRawUri(null, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(Intent.createChooser(send, null))
+                }.onFailure {
+                    android.util.Log.w("CrossyRoom", "share card failed: ${it::class.simpleName}")
+                    if (it !is CancellationException) notices.post(RoomNotice.SHARE_CARD_FAILED)
+                }
+            }
+        }
+    }
     // A kicked player gets the calm terminal treatment (EXPERIENCE.md §5): the room is replaced by the
     // one honest sentence and the way back to Rooms, no board left to browse (mirrors iOS SolveScreen's
     // kicked branch). Every other state renders the room.
@@ -2075,6 +2112,7 @@ private fun RoomHost(
             store = store,
             puzzle = puzzle,
             roomName = roomName,
+            puzzleFacts = puzzleFacts,
             gameId = gameId,
             onExit = onExit,
             onShare = onShare,
@@ -2159,43 +2197,7 @@ private fun RoomHost(
             fetchAnalysis = gameId?.let { id ->
                 suspend { runCatching { analysisFromView(session.api.gameAnalysis(id)) }.getOrNull() }
             },
-            // The completion share card (design/post-game/SHARE.md; Wave 14.6). The "Share card" button
-            // fires this: mint the game's public share link (POST /games/{id}/share, member +
-            // completed gated server-side, idempotent), fetch the SERVER-rendered card PNG (the single
-            // visual source of truth, no native renderer) for the app's mode (a light ground -> light,
-            // a dark ground -> dark), and hand the image plus the link to the system share sheet through a
-            // narrowly-scoped FileProvider (EXTRA_STREAM the card with a per-share read grant, EXTRA_TEXT
-            // the share URL). Null for the demo room (no gameId), so no affordance appears there. Every
-            // failure (a not-completed 404, offline, a card fetch fault) is logged and said by the room's
-            // notice; the person canceling the chooser is not a failure.
-            onShareCard = gameId?.let { id ->
-                {
-                    scope.launch {
-                        runCatching {
-                            val share = session.api.mintShare(id)
-                            val cardGround =
-                                if (ground.isDark) ShareCard.Ground.DARK else ShareCard.Ground.LIGHT
-                            val cardUrl = ShareCard.pngUrl(share.shareUrl, cardGround)
-                            val uri = withContext(Dispatchers.IO) {
-                                ShareCardExport.download(context, session.httpClient, cardUrl, ShareCard.FILE_NAME)
-                            }
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "image/png"
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                putExtra(Intent.EXTRA_TEXT, share.shareUrl)
-                                // The chooser reads the streamed card through this grant; ClipData carries
-                                // the same Uri so the grant applies to every target the sheet offers.
-                                clipData = ClipData.newRawUri(null, uri)
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            context.startActivity(Intent.createChooser(send, null))
-                        }.onFailure {
-                            android.util.Log.w("CrossyRoom", "share card failed: ${it::class.simpleName}")
-                            if (it !is CancellationException) notices.post(RoomNotice.SHARE_CARD_FAILED)
-                        }
-                    }
-                }
-            },
+            shareCard = shareCard,
         )
     }
     // The share sheet the chip opens: pure :ui over the link (ShareSheet), presented here so it can

@@ -6428,6 +6428,12 @@ object Copy {
             val hint: String get() = CopyRuntime.string(R.string.share_card_hint)
 
             /**
+             * Preparing…
+             * Note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
+             */
+            val preparing: String get() = CopyRuntime.string(R.string.share_card_preparing)
+
+            /**
              * Couldn't create the card. Try again.
              * Note: Spoken label of the Share card button when the image could not be made. Activating it tries again. On iOS also the share menu's row in its place, shown and spoken. On iOS and Android, the moment the card fails the room says it for a few seconds under its bar, and a screen reader reads it out.
              */

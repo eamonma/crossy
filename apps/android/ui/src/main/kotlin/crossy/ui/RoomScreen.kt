@@ -189,6 +189,8 @@ fun RoomScreen(
     puzzle: ClientPuzzle,
     roomName: String?,
     modifier: Modifier = Modifier,
+    // What the facts sheet says of the puzzle under the room's name.
+    puzzleFacts: RoomPuzzleFacts = RoomPuzzleFacts(),
     onExit: () -> Unit = {},
     // The room's share intent, or null when there is no code to share (the demo room). The
     // composition root builds the short link and fires the system share sheet (RoomBar surfaces it).
@@ -240,7 +242,7 @@ fun RoomScreen(
     // demo room, previews): there the affordance never appears. The composition root closes over the REST
     // mint, the server card PNG download, and the system share sheet (the server card is the single visual
     // source of truth), keeping :ui out of the REST and FileProvider rings.
-    onShareCard: (() -> Unit)? = null,
+    shareCard: ShareCardAct? = null,
     // The solve's haptic player (DESIGN.md §7; the Vibrator-and-View-backed twin of iOS
     // SolveHaptics.shared). The composition root builds it from the live View and Vibrator; previews
     // and the demo room pass the inert NONE, so nothing buzzes off-device.
@@ -1581,6 +1583,7 @@ fun RoomScreen(
                 ground = ground,
                 content = RoomFactsContent.make(
                     title,
+                    puzzleFacts,
                     // The mid-solve check record (R10).
                     checkCount = render.checkCount,
                 ),
@@ -1628,7 +1631,7 @@ fun RoomScreen(
                 // once it settles (at once on a room opened already solved).
                 settled = finishSettled,
                 onStepTick = { haptics.keyTick() },
-                onShareCard = onShareCard,
+                shareCard = shareCard,
                 reactionEmojis = reactionEmojis,
                 onReact = if (render.selfUserId != null) {
                     { emoji, cell -> fireReaction(emoji, cell ?: selection.cell) }

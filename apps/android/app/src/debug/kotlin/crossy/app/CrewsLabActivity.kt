@@ -71,6 +71,7 @@ import crossy.ui.around.AroundRoom
 import crossy.ui.copy.CopyRuntime
 import crossy.ui.RoomLanding
 import crossy.ui.RoomScreen
+import crossy.ui.ShareCardAct
 import crossy.ui.crews.CrewDestination
 import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.CrewLinkSheet
@@ -266,7 +267,7 @@ class CrewsLabActivity : ComponentActivity() {
                                             },
                                         )
                                     },
-                                    onShareCard = {},
+                                    shareCard = remember { ShareCardAct(scope) {} },
                                 )
                             }
                             return@Box

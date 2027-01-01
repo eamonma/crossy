@@ -68,6 +68,8 @@ import crossy.store.endgame.PlayerEvent
 import crossy.store.endgame.RowWord
 import crossy.store.endgame.Touch
 import crossy.ui.copy.Copy
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.MainScope
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -189,7 +191,7 @@ class FinishedRoomTests {
     // MARK: The actions under the board
 
     /** A room opened after its finish, as the server sends it, with no game behind it for the replay. */
-    private fun solved(stats: Stats? = null, onShareCard: (() -> Unit)?) = show {
+    private fun solved(stats: Stats? = null, shareCard: ShareCardAct? = null) = show {
         val store = androidx.compose.runtime.remember {
             GameStore().also {
                 val board = Board(
@@ -201,16 +203,17 @@ class FinishedRoomTests {
                 it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("ann", Role.SOLVER), board)))
             }
         }
-        RoomScreen(store = store, puzzle = PUZZLE, roomName = "Room", onShareCard = onShareCard)
+        RoomScreen(store = store, puzzle = PUZZLE, roomName = "Room", shareCard = shareCard)
     }
 
     @Test
     fun everyFinishedRoomHasItsCluesAndItsShareCard_andNoAnalysis() {
         var shared = 0
-        solved { shared += 1 }
+        solved(shareCard = ShareCardAct(MainScope()) { shared += 1 })
         compose.onNodeWithText("Analysis", ignoreCase = true).assertDoesNotExist()
         compose.onNodeWithText(Copy.share.card.action).assertIsDisplayed()
         compose.onNodeWithText(Copy.share.card.action).performClick()
+        compose.waitForIdle()
         assertEquals(1, shared)
         val action = compose.onNodeWithText(Copy.share.card.action).fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)
         assertEquals(Copy.share.card.hint, action?.label)
@@ -221,8 +224,24 @@ class FinishedRoomTests {
     }
 
     @Test
+    fun theShareCardIsMadeOnceAtATime_andTheButtonSaysThatItIs() {
+        val card = CompletableDeferred<Unit>()
+        var asked = 0
+        solved(shareCard = ShareCardAct(MainScope()) { asked += 1; card.await() })
+        compose.onNodeWithText(Copy.share.card.action).performClick()
+        compose.onNodeWithText(Copy.share.card.preparing).performClick()
+        compose.waitForIdle()
+        assertEquals(1, asked)
+        card.complete(Unit)
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.share.card.action).performClick()
+        compose.waitForIdle()
+        assertEquals(2, asked)
+    }
+
+    @Test
     fun aRoomWithNoGameBehindItOffersNoShareCard() {
-        solved(onShareCard = null)
+        solved()
         compose.onNodeWithText(Copy.solve.clueList.title).assertIsDisplayed()
         compose.onNodeWithText(Copy.share.card.action).assertDoesNotExist()
     }
@@ -230,7 +249,7 @@ class FinishedRoomTests {
     /** Two sittings a day apart are the minutes of both, as on the card and in the replay. */
     @Test
     fun theTimeIsTheTimeThePuzzleWasSolvedIn_D29() {
-        solved(Stats(solveTimeSeconds = 86_400, totalEvents = 9, participantCount = 1, checkCount = 0, activeSolveSeconds = 1_237, sittingCount = 2), onShareCard = null)
+        solved(Stats(solveTimeSeconds = 86_400, totalEvents = 9, participantCount = 1, checkCount = 0, activeSolveSeconds = 1_237, sittingCount = 2))
         compose.onNodeWithContentDescription(Copy.room.clock.solved(company = "solo", time = "20:37")).assertIsDisplayed()
     }
 
@@ -307,7 +326,7 @@ class FinishedRoomTests {
     fun everyActionUnderAFinishedRoomIsWhole_atTheLargestText() {
         for (width in listOf(360, 411)) for (remote in listOf(null, steppedOut())) {
             show(fontScale = 2f) {
-                Box(Modifier.width(width.dp)) { EndgameActions(GridGround.STUDIO, {}, {}, hasReactions = true, remote = remote) }
+                Box(Modifier.width(width.dp)) { EndgameActions(GridGround.STUDIO, {}, ShareCardAct(MainScope()) {}, hasReactions = true, remote = remote) }
             }
             for (label in listOf(Copy.solve.clueList.title, Copy.share.card.action)) {
                 compose.onNodeWithText(label, useUnmergedTree = true).assertWhole("$label at $width")

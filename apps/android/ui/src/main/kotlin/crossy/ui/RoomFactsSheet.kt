@@ -75,11 +75,12 @@ object RoomFactsClock {
     ): String = AmbientClock.display(firstFillAt, freezeAt, nowMillis)
 }
 
+/** What the sheet says of the puzzle, from the game's view. */
+data class RoomPuzzleFacts(val title: String? = null, val author: String? = null)
+
 /** The sheet's words, derived once as plain strings (twin of iOS RoomFactsContent). Mid-solve the
- *  label is the room's name and the facts the puzzle's (title, byline, date), each dropped when
- *  absent; the detail line joins them with " · ", a separator in code (a variable list of facts). The
- *  wire types carry no puzzle metadata yet, so a live sheet's detail is usually null and the label
- *  alone stands. */
+ *  label is the room's name and the facts the puzzle's (title, byline), each dropped when
+ *  absent; the detail line joins them with " · ", a separator in code (a variable list of facts). */
 data class RoomFactsContent(val label: String, val facts: List<String>, val checkedLine: String? = null) {
     /** The visible facts line, or null when there are none. */
     val detail: String? get() = if (facts.isEmpty()) null else facts.joinToString(" · ")
@@ -87,15 +88,14 @@ data class RoomFactsContent(val label: String, val facts: List<String>, val chec
     companion object {
         fun make(
             roomName: String,
-            puzzleTitle: String? = null,
-            puzzleAuthor: String? = null,
-            puzzleDate: String? = null,
+            puzzle: RoomPuzzleFacts = RoomPuzzleFacts(),
             // The room's mid-solve check record (PROTOCOL.md §10, D27; design R10): a quiet, neutral
             // line among the facts, no attribution (the wire event carries no `by`). Nil until the
             // first accepted check.
             checkCount: Int = 0,
         ): RoomFactsContent {
-            val facts = listOfNotNull(puzzleTitle, puzzleAuthor, puzzleDate).filter { it.isNotEmpty() }
+            // A room called by its puzzle's title does not say the title again under it.
+            val facts = listOfNotNull(puzzle.title.takeIf { it != roomName }, puzzle.author).filter { it.isNotEmpty() }
             return RoomFactsContent(
                 label = roomName,
                 facts = facts,
