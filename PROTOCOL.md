@@ -1931,6 +1931,8 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Printing vectors** (`vectors/printing/`, a top-level family outside `vectors/v1/`): `from.json` pins what `puzzleFrom` says of a stored puzzle and who is offered Print (section 12). `packages/protocol` runs every case, and the API and the web import it. `vectors/printing/README.md` holds the case shape.
 
+**Finish sound vectors** (`vectors/finish-sound/`, a top-level family outside `vectors/v1/`): `notes.json` pins the notes that are read from a puzzle's black squares when it is finished, when each is played and how loud. Nothing of it crosses the wire. `packages/finish-sound` runs every case and the web imports it; each phone runs them as it learns to play the piece. `vectors/finish-sound/README.md` holds the rule and the case shape.
+
 **Plan vectors** (`vectors/plans/`, a top-level family outside `vectors/v1/`): `count.json` pins which window a use falls in, how many are left and when the count resets; `follow.json` which plan an account is on after the flag was read, or was not (section 12f). `packages/protocol` runs every case and the API imports it. No client ports either. `vectors/plans/README.md` holds every case shape and rule.
 
 ## 14. Versioning
