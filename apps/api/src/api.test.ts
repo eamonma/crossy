@@ -1081,9 +1081,10 @@ describe("POST /puzzles dedup (DESIGN.md D23, PROTOCOL.md §12; INV-6)", () => {
     for (const path of ["/puzzles", "/games"])
       answers.push(await (await get(path, anas)).text());
     expect(answers.join()).toContain(puzzleId);
-    expect(answers.join()).not.toMatch(
-      /1976|Synthetic Times|Ed Itor|printed|publisher|editor/i,
-    );
+    const withoutIds = (json: string) =>
+      json.replace(/"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}"/gi, '""');
+    const metadata = /1976|Synthetic Times|Ed Itor|printed|publisher|editor/i;
+    expect(withoutIds(answers.join())).not.toMatch(metadata);
     // A room's view names the publisher, for the page somebody prints, and nothing else of the four.
     const { puzzleFrom, ...view } = (await (
       await get(`/games/${gameId}`, anas)
@@ -1093,9 +1094,7 @@ describe("POST /puzzles dedup (DESIGN.md D23, PROTOCOL.md §12; INV-6)", () => {
       publisher: "The Synthetic Times",
       addedByYou: true,
     });
-    expect(JSON.stringify(view)).not.toMatch(
-      /1976|Synthetic Times|Ed Itor|printed|publisher|editor/i,
-    );
+    expect(withoutIds(JSON.stringify(view))).not.toMatch(metadata);
   });
 
   it("D44: nothing a file says is written on a puzzle Slop made", async () => {
