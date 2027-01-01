@@ -100,7 +100,7 @@ let package = Package(
             // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
             // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
@@ -131,8 +131,9 @@ let package = Package(
         // file, copied whole, and a test holds the copy to it.
         .target(name: "CrossyLongPlayer", resources: [.copy("Resources/long-player.json")]),
         // domain: the piano piece of a finish (design/post-game/ENDGAME.md section 5.11), pure: the notes read from a
-        // puzzle's black squares, pinned by vectors/finish-sound. The twin of packages/finish-sound.
-        .target(name: "CrossyFinishSound"),
+        // puzzle's black squares, pinned by vectors/finish-sound, and the piece put together from its files. The twin of
+        // packages/finish-sound. Resources/Sounds is that package's sounds, copied whole, and a test holds the copy.
+        .target(name: "CrossyFinishSound", resources: [.copy("Resources/Sounds")]),
         // The vectors/finish-sound reader, by path as below.
         .testTarget(name: "CrossyFinishSoundTests", dependencies: ["CrossyFinishSound"]),
         // The vectors/long-player reader, located from the checkout via #filePath like VectorRunnerTests.
@@ -183,6 +184,6 @@ let package = Package(
         // pattern); the shipping CrossyUI target still may not import it (AD-2).
         .testTarget(
             name: "CrossyUITests",
-            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer"]),
+            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound"]),
     ]
 )
