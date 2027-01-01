@@ -13,12 +13,12 @@ import XCTest
 final class DeckClaimTests: XCTestCase {
     private func room(
         opening: Bool = false, status: RoomStatus = .ongoing, spectating: Bool = false,
-        sheetPresented: Bool = false,
+        hasLetters: Bool = true, sheetPresented: Bool = false,
         voiceOverRunning: Bool = false
     ) -> DeckClaimRoom {
         DeckClaimRoom(
             opening: opening, status: status, spectating: spectating,
-            sheetPresented: sheetPresented,
+            hasLetters: hasLetters, sheetPresented: sheetPresented,
             voiceOverRunning: voiceOverRunning)
     }
 
@@ -51,6 +51,15 @@ final class DeckClaimTests: XCTestCase {
     func test_sheet_releasesEverything() {
         XCTAssertEqual(DeckClaim.resolve(room(sheetPresented: true), height: 391), .none)
         XCTAssertFalse(room(sheetPresented: true).takesKeys)
+    }
+
+    // A wide window with its letters away has nothing for a floating video to rest on, and a
+    // hardware keyboard is what it is typed on.
+    func test_lettersPutAway_publishNoFrame_andKeepTheKeys() {
+        let away = room(hasLetters: false)
+        XCTAssertEqual(DeckClaim.resolve(away, height: 391), .keys)
+        XCTAssertFalse(away.deckStands)
+        XCTAssertTrue(away.takesKeys)
     }
 
     // VoiceOver asks each window what is under a finger, the keyboard's first. The room
