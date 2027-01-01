@@ -8,8 +8,9 @@ verified: 8eced56
 Status: draft 1, for owner review. Date: 2026-07-09.
 Companion: `apps/ios/EXPERIENCE.md` (product vision, flows, screens, copy).
 
-**Scope and precedence.** This document owns the look and feel of the iPhone app:
-visual identity, materials, motion, haptics. It owns no semantics. Wire behavior,
+**Scope and precedence.** This document owns the look and feel of the app on iPhone and
+iPad: visual identity, materials, motion, haptics. Where things stand in an iPad's window is
+`design/solve/UX.md`'s ("A wide window"). It owns no semantics. Wire behavior,
 navigation, and store reconciliation are owned by `PROTOCOL.md` and `vectors/`;
 architecture and the cell-module rules by the root `DESIGN.md` (sections 10, 12).
 Where this document cites those rules it links, never restates. The web client is a

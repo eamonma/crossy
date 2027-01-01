@@ -354,22 +354,61 @@ move when the clue changes.
 
 ## A wide window
 
-A window too wide for the phone's column may have a layout of its own, in
-`apps/ios/Sources/CrossyUI/Wide/`. A layout is one pure function from `WideWindow` to
-`WidePlaces`, and a view of what it puts beside the board. The places become the room's
-`SolveLayout`, so the board, the keys, the clue bar and the finish stand where they are told and
-ask nothing about the window. No layout is set yet, so today every room is the phone's.
+On an iPad, a window too wide for the phone's column has a layout of its own, in
+`apps/ios/Sources/CrossyUI/Wide/`. There are two, and a person has the one they last chose. It is
+kept on the iPad by its name (`WideChoice`), and one that cannot be read is Both lists.
 
-- **The window decides, never the device.** A layout answers to the window's size and may answer
-  with nothing, which is the phone's room, whole.
+- **Both lists** is what a wide window opens with. On its side: the board at the left, your clue at
+  the head of the column beside it, Across and Down under it in full, the verb keys at its foot, and
+  the letters along the foot of the window. People stand on the clues they are on. Upright: the
+  phone's clue bar and keys under a larger board.
+- **Both ways** has the largest board, with your clue at the left of it and the one that crosses it at
+  the right, or the two under it in an upright window. Neither moves as you type. A press on the one
+  that crosses turns to it, and a press on yours opens every clue.
+- **The menu** at the head of the room's bar has the two by name, each with a small picture. `\` goes
+  straight from one to the other, as on the web it hides the clues and brings them back. A change
+  keeps the square, the direction and a rebus that is half typed.
+
+### What a layout is
+
+A layout is one entry in `WideLayout.all`: its stored name, its name for people, its picture, its
+places, and a view of what stands beside the board. Its places are one pure function from
+`WideWindow` to `WidePlaces`, which become the room's `SolveLayout`, so the board, the keys, the clue
+bar and the finish stand where they are told and ask nothing about the window.
+
+- **The window decides, never the device.** On its side from 900 by 600 points, upright from 560 by 640. A window narrower or shorter than that is the phone's room, whole.
 - **L2 holds.** A layout is given no clue, no person and no letter.
 - **It is told whether there are keys, and never why** (`WideWindow.Holds`). `WideFenceTests` fails
-  on a layout that names a keyboard, a pen or a device.
+  on a layout that names a keyboard, a pen or a device. A layout may want no letter keys where it
+  could have them (`WideLayout.hasKeys`), and is then asked as if they were away.
+- **Nothing is over anything else**, at any window, grid and text size (`WidePlacesTests`). Every key
+  is 44 points or more. Where there is too little width for the verbs in a row they stand three over
+  three with the keys button among them, and the open fan has their places.
+- **A list follows your clue** and keeps the two after it in sight, as W5 has it in `FRAME.md`. It
+  moves only when it must.
+- **A square is at most 120 points**, where a phone's stops at 72, so that a 5 by 5 is not lost on a
+  desk.
 - **A board at rest is at rest in the next window.** A window turned or made another size opens the
   board as it would have opened there. A board somebody has zoomed keeps its zoom, and moves only as
   far as it must (`BoardWindow`).
+- **A screen reader** goes from your clue to the board, Across, Down and the keys.
+
+**The finished room** is the same in both. On its side the story stands beside the board, from the bar
+to the foot of the window, and the board is where Both lists had it with no keys. Upright the story is
+under the board, as on a phone. The menu leaves the bar, since there is nothing to choose. A page beside the
+board is tall, so Finished board stands on its line with the log over it and what follows under it, and is
+drawn up only as far as what follows needs. A finger may leave the page anywhere on that way
+(`EndgameTail`).
 
 ### The keys on a wide window
+
+The board, or the lists, have the room the letters leave, in one movement: the letters go down out of the
+window, the board grows, and what is beside it goes and comes back set for its new width, since words that
+are set again at every width on the way cannot be read. The button that brings the letters back is at the
+end of the verb keys, where it put them away.
+
+The system looks for a keyboard only once it has been asked, so the app asks as it starts
+(`HardwareKeyboards`), and a room is born knowing. It never opens with letters and then drops them.
 
 `LetterKeys` decides whether the letter keys are on the screen. Each room has one, it is pure, and
 nothing else decides it. `LetterKeysFeed` passes on what the system reports. The phone's room has its
