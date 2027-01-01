@@ -40,6 +40,25 @@ export function outlinePath(shape: Shape, squares: Iterable<number>): string {
   return d;
 }
 
+/** The hairlines that have an open square on both sides. */
+export function linesBetween({
+  cols,
+  rows,
+  blocks,
+}: Shape & { readonly blocks: ReadonlySet<number> }): string {
+  const open = (square: number): boolean => !blocks.has(square);
+  let d = "";
+  for (let square = 0; square < cols * rows; square++) {
+    if (!open(square)) continue;
+    const [x, y] = [xOf({ cols }, square), yOf({ cols }, square)];
+    if (colOf({ cols }, square) < cols - 1 && open(square + 1))
+      d += `M${x + UNIT} ${y}v${UNIT}`;
+    if (square + cols < cols * rows && open(square + cols))
+      d += `M${x} ${y + UNIT}h${UNIT}`;
+  }
+  return d;
+}
+
 /** Every hairline between squares and round the grid. A void is not part of the grid, so a line with
  * a void or the edge on both sides is not drawn. */
 export function rulesPath(

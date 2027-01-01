@@ -55,7 +55,19 @@ export interface FakeSession {
   dispose(): void;
 }
 
-export function createFakeSession(board: Board): FakeSession {
+export function createFakeSession(
+  board: Board,
+  /** What is there to begin with: who wrote each letter, which are pencil, and which a check marked wrong. */
+  {
+    by = () => "seed",
+    pencil = () => false,
+    wrong = [],
+  }: {
+    readonly by?: (cell: number) => string;
+    readonly pencil?: (cell: number) => boolean;
+    readonly wrong?: readonly number[];
+  } = {},
+): FakeSession {
   const { puzzle } = board;
   const cellCount = puzzle.cols * puzzle.rows;
 
@@ -97,7 +109,11 @@ export function createFakeSession(board: Board): FakeSession {
   function seedCells(): Map<number, Cell> {
     const seeded = new Map<number, Cell>();
     for (const [cell, value] of board.initialFills) {
-      seeded.set(cell, { v: value, by: "seed" });
+      seeded.set(cell, {
+        v: value,
+        by: by(cell),
+        ...(pencil(cell) && { p: true }),
+      });
     }
     return seeded;
   }
@@ -126,8 +142,8 @@ export function createFakeSession(board: Board): FakeSession {
         { length: cellCount },
         (_, index) => cells.get(index) ?? { v: null, by: null },
       ),
-      // The demo never checks: no standing marks, a zero count (PROTOCOL.md §4).
-      checkedWrongCells: [],
+      // The demo never checks: a zero count (PROTOCOL.md §4).
+      checkedWrongCells: [...wrong],
       checkCount: 0,
       participants,
       cursors,

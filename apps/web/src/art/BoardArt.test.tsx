@@ -9,12 +9,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
 import type { ArtLayer } from "@crossy/protocol";
+import type { BoardLayer, DrawnLayer } from "@crossy/protocol/boards";
 import { computeLayout } from "../domain/layout";
 import type { Puzzle } from "../domain/types";
 import { CrosswordGrid } from "../ui/CrosswordGrid";
 import type { PresenceEntry } from "../ui/CrosswordGrid";
 import { MePanel } from "../ui/GameToolbar";
 import { BoardArtProvider } from "./BoardArt";
+import { recordCanvases } from "./drawn/canvas.test-util";
 import { PLAIN_GRID_KEY, setPlainGrid } from "./plainGrid";
 
 const [cols, rows, blocks] = [4, 3, new Set([3, 8])];
@@ -25,7 +27,7 @@ const layer = (over: Partial<ArtLayer> = {}): ArtLayer => ({
   frame: { x: -0.5, y: -0.25, w: 5, h: 3.5 },
   ...over,
 });
-const puzzleWith = (art?: readonly ArtLayer[]): Puzzle => ({
+const puzzleWith = (art?: readonly BoardLayer[]): Puzzle => ({
   cols,
   rows,
   blocks,
@@ -263,5 +265,88 @@ describe("a screen reader", () => {
     expect(said()).toBe(Copy.solve.grid.picture);
     await draw(puzzleWith());
     expect(said()).toBeNull();
+  });
+});
+
+describe("a drawing on the board (PROTOCOL.md section 12, 'A strip of boards')", () => {
+  const river: DrawnLayer = {
+    drawing: {
+      box: [0, 0, 400, 300],
+      paths: ["M300 0 L400 0 L400 100 L300 100 Z"],
+      marks: [{ path: 0 }],
+    },
+    colors: { day: ["#14657a"], night: ["#0f4b60"] },
+    alt: "A river in the black squares",
+    frame: { x: 0, y: 0, w: 4, h: 3 },
+  };
+  const sheet = () => host.querySelector("canvas[data-drawn]");
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is there from the board's first moment, under all of it, with nothing fetched", async () => {
+    const done = recordCanvases();
+    const read = await draw(puzzleWith([river]));
+    expect(read).not.toHaveBeenCalled();
+    expect(sheet()!.nextElementSibling).toBe(host.querySelector("svg.board"));
+    expect(host.querySelector("[data-art-under]")).toBeNull();
+    expect(
+      done.filter(({ on }) => on === sheet()).map((one) => one.with),
+    ).toContain("#14657a");
+    // What says where people are covers it, as it covers a picture.
+    expect([paintOf(3), paintOf(4)]).toEqual(["transparent", "transparent"]);
+    expect([0, 5, 9].map(paintOf)).not.toContain("transparent");
+    expect(host.querySelector("desc")!.textContent).toBe(river.alt);
+  });
+
+  it("is never painted for a letter", async () => {
+    const done = recordCanvases();
+    const puzzle = puzzleWith([river]);
+    await draw(puzzle);
+    const before = done.length;
+    expect(before).toBeGreaterThan(0);
+    for (const letter of ["A", "B", "C"])
+      await act(async () =>
+        root.render(
+          <BoardArtProvider puzzle={puzzle} read={() => Promise.resolve(png())}>
+            <CrosswordGrid
+              puzzle={puzzle}
+              selection={{ cell: 1, direction: "down" }}
+              fills={new Map([[0, letter]])}
+              presence={new Map()}
+              flashes={new Map()}
+              onCellClick={noop}
+              onFlashEnd={noop}
+            />
+          </BoardArtProvider>,
+        ),
+      );
+    expect(host.querySelector(".cell-letter")!.textContent).toBe("C");
+    expect(done).toHaveLength(before);
+  });
+
+  it("keeps its place among pictures, which are drawn with it once they have come", async () => {
+    const done = recordCanvases();
+    await draw(
+      puzzleWith([river, layer({ frame: { x: 0, y: 0, w: 4, h: 3 } })]),
+    );
+    const last = done
+      .filter(({ on }) => on === sheet())
+      .map(({ what }) => what)
+      .filter((what) => what !== "fillRect");
+    expect(last.slice(-2)).toEqual(["fill", "drawImage"]);
+    expect(pictures()).toHaveLength(0);
+  });
+
+  it("Plain grid takes it off, and a layer that cannot be read was never there", async () => {
+    recordCanvases();
+    await draw(puzzleWith([river]));
+    act(() => setPlainGrid(true));
+    expect(sheet()).toBeNull();
+    expect(paintOf(3)).not.toBe("transparent");
+    act(() => setPlainGrid(false));
+    expect(sheet()).not.toBeNull();
+    await draw(
+      puzzleWith([{ ...river, colors: { day: ["teal"], night: [] } }]),
+    );
+    expect(sheet()).toBeNull();
   });
 });

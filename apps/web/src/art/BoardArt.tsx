@@ -1,28 +1,47 @@
-// What a puzzle's maker drew on the board, for every board of one room (PROTOCOL.md section 12, "A picture
-// on the board"). The provider reads the pictures once; CrosswordGrid asks for them and lays them between
-// its squares and all that is written on them. Outside a room, or with Plain grid on, there are none.
+// What is drawn on the board, for every board of one room (PROTOCOL.md section 12, "A picture on the board" and "A
+// strip of boards"). The provider reads the pictures once; CrosswordGrid asks for what there is and lays it between
+// its squares and all that is written on them. Outside a room, or with Plain grid on, there is nothing.
+//
+// A maker's pictures alone are elements of the board itself (ArtUnder). Where anything is a drawing, all of it is
+// one canvas under the board (drawn/DrawnBoard.tsx).
 import {
   createContext,
   memo,
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import type { ReactNode } from "react";
 import type { ArtFrame } from "@crossy/protocol";
+import type { DrawnLayer, On } from "@crossy/protocol/boards";
 import type { Puzzle } from "../domain/types";
 import { UNIT, xOf, yOf } from "../grid/units";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { useTheme } from "../ui/useTheme";
-import { drawable, loadPicture } from "./pictures";
+import { drawable, isDrawing, loadPicture } from "./pictures";
 import type { ReadPicture, ReadyPicture } from "./pictures";
 import { usePlainGrid } from "./plainGrid";
+import { groundOf } from "./ground";
 import { FULL_VEIL, coloursOf, veilFor } from "./veil";
-import type { Rgb } from "./veil";
 
-export type BoardArt = readonly ReadyPicture[];
+/** A picture that has come, and how it is laid where that is not plainly. */
+export type ReadyLayer =
+  | (ReadyPicture & { readonly on?: On; readonly strength?: number })
+  | DrawnLayer;
+export type BoardArt = readonly ReadyLayer[];
+/** Pictures and nothing else, each laid as it is. */
+export const onlyPictures = (
+  art: BoardArt,
+): art is readonly (ReadyPicture & { on?: never })[] =>
+  art.every(
+    (layer) =>
+      "image" in layer &&
+      layer.on === undefined &&
+      layer.strength === undefined,
+  );
 
 const ArtContext = createContext<BoardArt | null>(null);
 /** The pictures to draw on a board of this room, or null for the plain grid. */
@@ -42,30 +61,58 @@ export function BoardArtProvider({
   const reduced = useReducedMotion();
   const reading = useRef(read);
   reading.current = read;
-  const [art, setArt] = useState<BoardArt | null>(null);
-  const layers = puzzle.art;
+  const layers = drawable(puzzle.art);
+  /** The pictures, by their place among the layers, once all that will come have. */
+  const [pictures, setPictures] = useState<ReadonlyMap<
+    number,
+    ReadyPicture
+  > | null>(null);
   useEffect(() => {
-    const wanted = drawable(layers);
-    if (plain || wanted.length === 0) return;
+    if (plain || layers.every(isDrawing)) return;
     let gone = false;
-    const letGo = (pictures: readonly (ReadyPicture | null)[]): void =>
-      pictures.forEach((one) => one && URL.revokeObjectURL(one.url));
-    let held: BoardArt = [];
+    const held: string[] = [];
+    const letGo = (): void => held.forEach((url) => URL.revokeObjectURL(url));
     void Promise.all(
-      wanted.map((layer) =>
-        loadPicture(layer, (hash) => reading.current(hash), reduced),
-      ),
-    ).then((pictures) => {
-      if (gone) return letGo(pictures);
-      held = pictures.filter((one) => one !== null);
-      if (held.length > 0) setArt(held);
+      layers.map(async (layer, i) => {
+        if (isDrawing(layer)) return [];
+        const one = await loadPicture(
+          layer,
+          (hash) => reading.current(hash),
+          reduced,
+        );
+        if (one === null) return [];
+        held.push(one.url);
+        return [[i, one] as const];
+      }),
+    ).then((found) => {
+      if (gone) return letGo();
+      setPictures(new Map(found.flat()));
     });
     return () => {
       gone = true;
-      setArt(null);
-      letGo(held);
+      setPictures(null);
+      letGo();
     };
   }, [layers, plain, reduced]);
+  // A drawing came with the puzzle, so it is there from the board's first moment.
+  const art = useMemo<BoardArt | null>(() => {
+    if (plain) return null;
+    const all = layers.flatMap((layer, i): ReadyLayer[] => {
+      if (isDrawing(layer)) return [layer];
+      const picture = pictures?.get(i);
+      const { on, strength } = layer;
+      return picture === undefined
+        ? []
+        : [
+            {
+              ...picture,
+              ...(on !== undefined && { on }),
+              ...(strength !== undefined && { strength }),
+            },
+          ];
+    });
+    return all.length > 0 ? all : null;
+  }, [layers, pictures, plain]);
   return <ArtContext.Provider value={art}>{children}</ArtContext.Provider>;
 }
 
@@ -91,14 +138,9 @@ export function measure(
     canvas.width = cols * POINTS;
     canvas.height = rows * POINTS;
     const paint = canvas.getContext("2d", { willReadFrequently: true })!;
-    const style = getComputedStyle(at);
-    const fill = (name: string): Rgb => {
-      paint.fillStyle = style.getPropertyValue(name).trim();
-      paint.fillRect(0, 0, canvas.width, canvas.height);
-      return [...paint.getImageData(0, 0, 1, 1).data] as unknown as Rgb;
-    };
-    const letter = fill("--letter");
-    const square = fill("--cell-default"); // and the ground is painted
+    const { square, letter } = groundOf(at)!;
+    paint.fillStyle = `rgb(${square.join()})`;
+    paint.fillRect(0, 0, canvas.width, canvas.height);
     paint.imageSmoothingQuality = "high";
     for (const { image, frame } of art)
       paint.drawImage(
@@ -134,7 +176,7 @@ export const ArtUnder = memo(function ArtUnder({
   art,
   veiled = true,
 }: Board & {
-  art: BoardArt;
+  art: readonly ReadyPicture[];
   /** False where more is laid on these before the veil is. */
   veiled?: boolean;
 }) {

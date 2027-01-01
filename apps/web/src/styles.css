@@ -657,6 +657,10 @@
 .board [data-over-art] text.cell-mark {
   stroke-width: 2.5;
 }
+/* Over a drawing each square holds back what its letter needs (art/drawn/hold.ts), so only the faint ones do. */
+.drawn-sheet ~ .board [data-over-art] .cell-letter:not([fill*="pencil"]) {
+  stroke: none;
+}
 
 /*
  * Calling the room (design/solve/FLARE.md). No pulse, ring or flash anywhere: salience is the

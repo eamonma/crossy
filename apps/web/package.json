@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@crossy/air-hockey": "workspace:*",
+    "@crossy/boards": "workspace:*",
     "@crossy/clues": "workspace:*",
     "@crossy/copy": "workspace:*",
     "@crossy/definitions": "workspace:*",

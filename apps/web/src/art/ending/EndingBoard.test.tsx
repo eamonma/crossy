@@ -16,8 +16,12 @@ import {
   useEndingUp,
 } from "./EndingProvider";
 import { gif } from "./films.test-util";
+import { SETTLE_MS } from "./show";
 import type { EndingShow } from "./show";
+import { stepBack } from "./StripBoard";
 import { SkipEnding } from "./SkipEnding";
+import { StripLayer } from "./StripLayer";
+import { recordCanvases } from "../drawn/canvas.test-util";
 
 const [cols, rows] = [4, 3];
 const puzzle: Puzzle = {
@@ -79,6 +83,7 @@ function Room({ aside }: { aside: boolean }) {
     <>
       <div data-solve>
         <EndingPlay puzzle={puzzle} letters={letters} />
+        <StripLayer puzzle={puzzle} letters={letters} />
       </div>
       <div data-rest data-up={useEndingUp(aside) || undefined}>
         <EndingRest puzzle={puzzle} letters={letters} aside={aside} />
@@ -88,12 +93,17 @@ function Room({ aside }: { aside: boolean }) {
     </>
   );
 }
-const draw = (layers: readonly object[] = [LAYER], aside = false) =>
+const draw = (
+  layers: readonly object[] = [LAYER],
+  aside = false,
+  body: object = { art: layers },
+) =>
   act(async () =>
     root.render(
       <EndingProvider
-        ask={() => Promise.resolve(Response.json({ art: layers }))}
+        ask={() => Promise.resolve(Response.json(body))}
         read={() => Promise.resolve(new Response(new Blob([FILM])))}
+        grid={puzzle}
       >
         <Room aside={aside} />
       </EndingProvider>,
@@ -201,5 +211,156 @@ describe("an ending on the board", () => {
     act(() => show.replay());
     await pass(50);
     expect(on("rest")).not.toBeNull();
+  });
+});
+
+describe("a strip of boards (PROTOCOL.md section 12, 'Playing one')", () => {
+  const river = {
+    box: [0, 0, 400, 300],
+    paths: ["M0 0 L400 0 L400 300 Z"],
+    marks: [{ path: 0, size: [0, 1] }],
+  };
+  const bird = { ...river, marks: [{ path: 0 }] };
+  const frame = { x: 0, y: 0, w: 4, h: 3 };
+  const inks = (ink: string) => ({ day: [ink], night: [ink] });
+  const STRIP = {
+    things: [
+      { id: "a", drawing: river },
+      { id: "b", drawing: bird, over: "letters" },
+    ],
+    boards: [
+      { things: { a: { shown: 1, frame, colors: inks("#14657a") } } },
+      {
+        ms: 300,
+        hold: 300,
+        things: {
+          a: { state: 1, alt: "The river is over its banks" },
+          b: { shown: 1, frame, colors: inks("#f9a825"), alt: "A heron" },
+        },
+        lit: { cells: [0], line: "AHA" },
+      },
+    ],
+  };
+  const play = () => draw([], false, { art: [], strip: STRIP });
+  const layer = () => host.querySelector("[data-solve] .ending");
+  const letterOf = (cell: number) =>
+    layer()!.querySelector<SVGElement>(`[data-letters="${cell}"]`)!;
+
+  it("plays over the solve, the letters between what lies under them and over, and goes before the finish", async () => {
+    const done = recordCanvases();
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(60);
+    // Ready and out of sight while the last letter settles.
+    expect(layer()!.hasAttribute("data-shown")).toBe(false);
+    await pass(SETTLE_MS + 40);
+    expect(layer()!.getAttribute("data-strip")).toBe("playing");
+    const [under, over, top] = [...layer()!.querySelectorAll("canvas")];
+    expect(under!.nextElementSibling!.classList).toContain("board");
+    await pass(330);
+    const inksOn = (on: unknown) =>
+      new Set(done.filter((one) => one.on === on).map((one) => one.with));
+    expect(inksOn(under)).toContain("#14657a");
+    expect(inksOn(under)).not.toContain("#f9a825");
+    expect(inksOn(top)).toContain("#f9a825");
+    // The letter that shines is drawn with its light, and the board's own is not under it.
+    expect(
+      done.some(
+        ({ on, what, args }) =>
+          on === over && what === "fillText" && args[0] === "A",
+      ),
+    ).toBe(true);
+    expect(letterOf(0).style.visibility).toBe("hidden");
+    await pass(330);
+    expect(layer()!.getAttribute("data-strip")).toBe("going");
+    expect(show.view().over).not.toBeNull();
+  });
+
+  it("its last board is said once, the lowest first, and then what its letters spell", async () => {
+    recordCanvases();
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(SETTLE_MS + 60);
+    expect(words()).toBe("The river is over its banks A heron AHA");
+    act(() => show.skip());
+    act(() => show.replay());
+    await pass(40);
+    expect(words()).toBe("The river is over its banks A heron AHA");
+  });
+
+  it("can be skipped, and asked for again over the finished board", async () => {
+    recordCanvases();
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(SETTLE_MS + 60);
+    press("Escape");
+    expect(layer()!.getAttribute("data-strip")).toBe("going");
+    act(() => show.replay());
+    await pass(40);
+    expect(on("rest")!.getAttribute("data-strip")).toBe("playing");
+  });
+
+  it("is taken off at once by somebody who wants a plain grid after all", async () => {
+    recordCanvases();
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(SETTLE_MS + 60);
+    expect(layer()).not.toBeNull();
+    act(() => setPlainGrid(true));
+    expect(layer()).toBeNull();
+    expect(show.view().over).not.toBeNull();
+  });
+
+  it("with less motion it is the last board from its first moment, though the first was drawn to be ready", async () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes("reduced-motion"),
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    const done = recordCanvases();
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(SETTLE_MS - 100);
+    expect(done.some((one) => one.with === "#14657a")).toBe(false);
+    await pass(200);
+    expect(layer()!.hasAttribute("data-held")).toBe(true);
+    const inksOf = (sheet: unknown) =>
+      done.filter(({ on }) => on === sheet).map((one) => one.with);
+    const [under, , top] = [...layer()!.querySelectorAll("canvas")];
+    expect(inksOf(under)).toContain("#14657a");
+    expect(inksOf(top)).toContain("#f9a825");
+  });
+
+  it("with Plain grid there is none", async () => {
+    recordCanvases();
+    setPlainGrid(true);
+    await play();
+    act(() => show.begin(Date.now(), false));
+    await pass(SETTLE_MS + 60);
+    expect(layer()).toBeNull();
+    expect(words()).toBe("");
+  });
+});
+
+describe("how far the board steps back", () => {
+  const GRID = { cols: 15, rows: 15 };
+  it("not at all where all of it is in sight already", () => {
+    expect(stepBack(300, GRID, [0, 0, 0, 0], [0, 0, 0, 0])).toBeNull();
+    expect(stepBack(300, GRID, [2, 0, 0, 0], [60, 0, 0, 0])).toBeNull();
+  });
+  it("down the page first, as large as it was, where there is room under it", () => {
+    expect(stepBack(300, GRID, [5, 0, 0, 0], [40, 0, 200, 0])).toBe(
+      "translate(0.00px, 70.00px) scale(1.0000)",
+    );
+  });
+  it("and then smaller, until the top of it and the foot are both in sight", () => {
+    const said = stepBack(300, GRID, [5, 0, 0, 0], [40, 0, 10, 0])!;
+    const [, y, size] = /, (.+)px\) scale\((.+)\)/.exec(said)!.map(Number);
+    expect(size).toBeCloseTo(330 / 400, 3);
+    expect(y! - 100 * size!).toBeCloseTo(-30, 1);
+    expect(y! + 300 * size!).toBeCloseTo(300, 1);
   });
 });

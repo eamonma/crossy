@@ -10,7 +10,8 @@ import {
   TAIL_MS,
 } from "./show";
 import type { EndingView } from "./show";
-import type { Unpacked } from "./strip";
+import type { Unpacked } from "./reel";
+import { BACK_MS } from "./stripPlay";
 import { gif } from "./films.test-util";
 
 const HASH = "e4d1".repeat(16);
@@ -69,7 +70,7 @@ function room({
     void hash;
     return after(reads, new Response(new Blob([picture])));
   });
-  const show = new EndingShow({ ask, read }, () =>
+  const show = new EndingShow({ ask, read, grid: { cols: 5, rows: 5 } }, () =>
     Promise.resolve({ width: 4, height: 4 } as Unpacked),
   );
   const seen: (EndingView["shows"] | "over")[] = [];
@@ -365,5 +366,131 @@ describe("in a room with a TV, how long the whole ending takes there", () => {
     show.skip();
     await pass(10);
     expect(show.view().span).toBe(span);
+  });
+});
+
+/** A square that grows for a second, and is held for half of one. */
+const STRIP = {
+  things: [
+    {
+      id: "a",
+      drawing: {
+        box: [0, 0, 1, 1],
+        paths: ["M0 0 L1 0 L1 1 Z"],
+        marks: [{ path: 0, size: [1, 2] }],
+      },
+    },
+  ],
+  boards: [
+    {
+      things: {
+        a: {
+          shown: 1,
+          frame: { x: 0, y: 0, w: 1, h: 1 },
+          colors: { day: ["#14657a"], night: ["#0f4b60"] },
+        },
+      },
+    },
+    { ms: 1000, hold: 500, things: { a: { state: 1, alt: "A river" } } },
+  ],
+};
+const ofBoards = (strip: unknown = STRIP) => ({
+  answer: () => Response.json({ art: [], strip }),
+});
+
+describe("a strip of boards", () => {
+  it("plays from the last letter on with nothing more to fetch, and goes when the last board's hold is over", async () => {
+    const { show, seen, read } = room(ofBoards());
+    const landed = land(show);
+    await pass(SETTLE_MS - 20);
+    expect(show.view()).toMatchObject({ shows: "nothing", known: true });
+    expect(show.view().strip).not.toBeNull();
+    await pass(40);
+    expect(show.view().shows).toBe("playing");
+    await pass(500);
+    expect(show.view().strip!.ms).toBeGreaterThan(450);
+    expect(show.view().strip!.ms).toBeLessThan(560);
+    await pass(950);
+    expect(show.view()).toMatchObject({ shows: "playing", over: null });
+    await pass(80);
+    expect(seen).toEqual(["playing", "nothing", "over"]);
+    expect(show.view().over! - landed).toBeLessThan(SETTLE_MS + 1500 + 60);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("where it passes the grid, the board comes back to its place before the finish", async () => {
+    const tall = structuredClone(STRIP);
+    tall.boards[0]!.things.a.frame = { x: 0, y: -3, w: 1, h: 4 } as never;
+    const { show } = room(ofBoards(tall));
+    land(show);
+    await pass(SETTLE_MS + 1500 + BACK_MS - 40);
+    expect(show.view().shows).toBe("playing");
+    await pass(100);
+    expect(show.view().shows).toBe("nothing");
+    expect(show.view().span).toBe(SETTLE_MS + 1500 + BACK_MS);
+  });
+
+  it("a phone in a room with a TV knows from the answer how long it will be", async () => {
+    const { show } = room(ofBoards());
+    show.want({ plain: true, reduced: false });
+    land(show, true);
+    await pass(40);
+    expect(show.view()).toMatchObject({
+      shows: "nothing",
+      span: LATE_MS + 1500,
+    });
+  });
+
+  it("with less motion it is the last board, held a moment, and its clock does not run", async () => {
+    const { show, seen } = room(ofBoards());
+    show.want({ plain: false, reduced: true });
+    land(show);
+    await pass(SETTLE_MS + 30);
+    expect(show.view()).toMatchObject({ shows: "playing" });
+    expect(show.view().strip!.ms).toBe(1500);
+    await pass(STILL_MS - 60);
+    expect(seen).toEqual(["playing"]);
+    await pass(60);
+    expect(seen).toEqual(["playing", "nothing", "over"]);
+  });
+
+  it("is skipped from its first moment, and asked for again plays from its first board", async () => {
+    const { show, seen } = room(ofBoards());
+    land(show);
+    await pass(SETTLE_MS + 700);
+    show.skip();
+    expect(seen).toEqual(["playing", "nothing", "over"]);
+    show.replay();
+    await pass(20);
+    expect(show.view()).toMatchObject({ shows: "playing", again: true });
+    expect(show.view().strip!.ms).toBeLessThan(40);
+    await pass(1600);
+    expect(show.view().shows).toBe("nothing");
+  });
+
+  it("one over a limit, or that cannot be read, is no ending: the finish goes on at once", async () => {
+    for (const strip of [
+      { ...STRIP, boards: Array.from({ length: 7 }, () => ({})) },
+      { things: [], boards: [{}] },
+      "a river",
+    ]) {
+      const { show, seen } = room(ofBoards(strip));
+      const landed = land(show);
+      await pass(60);
+      expect(seen).toEqual(["over"]);
+      expect(show.view()).toMatchObject({ over: landed, known: false });
+    }
+  });
+
+  it("its pictures are fetched, and one that does not come is not drawn", async () => {
+    const picture = { id: "b", picture: HASH };
+    const { show, read } = room(
+      ofBoards({ ...STRIP, things: [...STRIP.things, picture] }),
+    );
+    land(show);
+    await pass(SETTLE_MS + 30);
+    expect(read.mock.calls).toEqual([[HASH]]);
+    expect(show.view().shows).toBe("playing");
+    expect([...show.view().strip!.pictures.keys()]).toEqual(["b"]);
   });
 });
