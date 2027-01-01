@@ -1,5 +1,5 @@
 // The Solving page's manifest (vectors/settings/solving.json; its README is the format) names
-// copy keys for every title, explanation and option the three clients draw. Each client pins its
+// copy keys for every title, line and option the three clients draw. Each client pins its
 // own registry to the manifest; this test pins the manifest to the catalog, so a key it names
 // exists and ships on every platform that carries the setting or group naming it. It also holds
 // the manifest's own shape, so a client test never has to second-guess it.
@@ -15,7 +15,6 @@ type Default = boolean | string | Readonly<Record<string, unknown>>;
 interface Option {
   readonly value: string;
   readonly label: string;
-  readonly explanation?: string;
 }
 interface Setting {
   readonly id: string;
@@ -31,7 +30,6 @@ interface Group {
   readonly id: string;
   readonly title: string;
   readonly demo: string | null;
-  readonly footer?: string;
   readonly platforms: readonly Client[];
 }
 interface Manifest {
@@ -61,18 +59,12 @@ function namedKeys(): { key: string; on: readonly Client[] }[] {
     { key: manifest.page.title, on: CLIENTS },
     { key: manifest.page.footer, on: CLIENTS },
   ];
-  for (const g of manifest.groups) {
-    keys.push({ key: g.title, on: g.platforms });
-    if (g.footer !== undefined) keys.push({ key: g.footer, on: g.platforms });
-  }
+  for (const g of manifest.groups) keys.push({ key: g.title, on: g.platforms });
   for (const s of manifest.settings) {
     for (const key of Object.values(s.copy))
       keys.push({ key, on: s.platforms });
-    for (const o of s.options ?? []) {
+    for (const o of s.options ?? [])
       keys.push({ key: o.label, on: s.platforms });
-      if (o.explanation !== undefined)
-        keys.push({ key: o.explanation, on: s.platforms });
-    }
   }
   return keys;
 }
@@ -142,11 +134,10 @@ describe("vectors/settings/solving.json: the manifest's shape", () => {
         }
       if (s.kind === "switch") {
         expect(s.options, s.id).toBeUndefined();
-        expect(Object.keys(s.copy).sort(), s.id).toEqual([
-          "off",
-          "on",
-          "title",
-        ]);
+        // A title alone, or with a line for each value.
+        expect(["title", "off on title"], s.id).toContain(
+          Object.keys(s.copy).sort().join(" "),
+        );
       } else {
         expect(s.options?.length, s.id).toBeGreaterThanOrEqual(2);
         expect(Object.keys(s.copy), s.id).toEqual(["title"]);

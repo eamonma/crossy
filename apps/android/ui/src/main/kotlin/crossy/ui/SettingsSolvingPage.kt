@@ -12,8 +12,8 @@
 //    cross-references, then Outline cursors and words. Android has no Increase Contrast signal across
 //    minSdk 29, so that switch is the whole truth here. The page footer closes this last section.
 //
-// A switch is its title over the explanation that follows the value; a choice is a segmented control
-// with the selected option's explanation beneath. Motion, the first two demos: still until touched. Changing a
+// A switch is its title, with a line under it only where the title is not enough; a choice is a
+// segmented control. Motion, the first two demos: still until touched. Changing a
 // setting whose registry entry names a demo plays that demo once, about 640 ms a step, then rests on
 // the finished diagram; Replay, above each diagram, replays. Nothing loops. When the system's
 // animator duration scale is 0 (Android's remove-animations setting) there is no playback and no
@@ -150,7 +150,7 @@ internal fun SettingsSolvingPage(
     SettingsPage(title = Copy.settings.solving.title, g = g, onBack = onBack) {
         val groups = SolvingSettingsRegistry.groups
         groups.forEachIndexed { index, group ->
-            val footer = group.footer?.text() ?: if (index == groups.lastIndex) Copy.settings.solving.footer else null
+            val footer = if (index == groups.lastIndex) Copy.settings.solving.footer else null
             SettingsGroup(
                 g,
                 header = group.title.text(),
@@ -218,7 +218,7 @@ internal fun SettingsSolvingPage(
                             val on = setting.read(prefs)
                             SolvingSwitch(
                                 title = setting.title.text(),
-                                explanation = (if (on) setting.on else setting.off).text(),
+                                line = (if (on) setting.on else setting.off)?.text(),
                                 checked = on,
                                 g = g,
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -261,7 +261,7 @@ internal fun DemoPanel(reduceMotion: Boolean, g: SettingsGround, onReplay: () ->
     }
 }
 
-/** A choice: its title, the segmented control, and the selected option's explanation beneath. A
+/** A choice: its title and the segmented control. A
  *  [markOf] answer of true or false shows "Counts" or "Ignored" under that option (the swipe pad). */
 @Composable
 private fun SolvingChoice(
@@ -292,25 +292,16 @@ private fun SolvingChoice(
                 reservesMarks = marks.any { it != null } || setting.group.demo == SolvingDemo.SWIPE_PAD,
             )
         }
-        setting.options.firstOrNull { it.value == value }?.explanation?.let { explanation ->
-            Text(
-                explanation.text(),
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                color = g.explanation,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
     }
 }
 
-/** A Solving switch: the title in the list's reading voice, the one-line explanation that follows the
- *  value beneath it, the switch trailing. The whole row is the toggle (Role.Switch), so the title and
- *  explanation merge into the one node a screen reader announces with its on/off state. */
+/** A Solving switch: the title in the list's reading voice, a [line] beneath it where the title is
+ *  not enough, the switch trailing. The whole row is the toggle (Role.Switch), so the title and the
+ *  line merge into the one node a screen reader announces with its on/off state. */
 @Composable
 private fun SolvingSwitch(
     title: String,
-    explanation: String,
+    line: String?,
     checked: Boolean,
     g: SettingsGround,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -326,7 +317,7 @@ private fun SolvingSwitch(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             SettingsLabel(title, g)
-            Text(explanation, fontSize = 13.sp, lineHeight = 18.sp, color = g.explanation)
+            if (line != null) Text(line, fontSize = 13.sp, lineHeight = 18.sp, color = g.explanation)
         }
         Switch(
             checked = checked,

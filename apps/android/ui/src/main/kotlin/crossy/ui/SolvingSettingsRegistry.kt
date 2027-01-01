@@ -20,7 +20,7 @@ class CopyRef(val key: String, val text: () -> String)
 enum class SolvingDemo(val id: String) { ROUTE("route"), CLUE_HOP("clueHop"), SWIPE_PAD("swipePad"), MAKE_ROOM("makeRoom") }
 
 /** One section of the page. */
-class SolvingGroup(val id: String, val title: CopyRef, val demo: SolvingDemo?, val footer: CopyRef? = null)
+class SolvingGroup(val id: String, val title: CopyRef, val demo: SolvingDemo?)
 
 /** Where the store keeps the settings: booleans and strings by key (SharedPreferences in the app). */
 interface SolvingStorage {
@@ -55,12 +55,13 @@ class SwitchSetting(
     override val id: String,
     override val group: SolvingGroup,
     override val title: CopyRef,
-    val on: CopyRef,
-    val off: CopyRef,
     override val storedKey: String,
     override val replays: SolvingDemo?,
     val read: (SolvingPrefs) -> Boolean,
     val write: (SolvingPrefs, Boolean) -> SolvingPrefs,
+    /** A line under a title that is not enough by itself, for each value. */
+    val on: CopyRef? = null,
+    val off: CopyRef? = null,
 ) : SolvingSetting {
     override fun load(into: SolvingPrefs, from: SolvingStorage): SolvingPrefs =
         write(into, from.getBoolean(storedKey, read(into)))
@@ -70,7 +71,7 @@ class SwitchSetting(
     override fun same(a: SolvingPrefs, b: SolvingPrefs): Boolean = read(a) == read(b)
 }
 
-class ChoiceOption(val value: String, val label: CopyRef, val explanation: CopyRef? = null)
+class ChoiceOption(val value: String, val label: CopyRef)
 
 /** How a choice is stored: a boolean (true is [whenTrue]) or a string per option value. */
 sealed interface ChoiceStorage {
@@ -116,7 +117,6 @@ object SolvingSettingsRegistry {
         "touch",
         CopyRef("settings.solving.group.touch") { S.group.touch },
         SolvingDemo.SWIPE_PAD,
-        footer = CopyRef("settings.solving.swipe.footer") { S.swipe.footer },
     )
     val board = SolvingGroup("board", CopyRef("settings.solving.board.title") { S.board.title }, SolvingDemo.MAKE_ROOM)
 
@@ -129,8 +129,6 @@ object SolvingSettingsRegistry {
             id = "skipFilledInWord",
             group = withinWord,
             title = CopyRef("settings.solving.skipFilled.title") { S.skipFilled.title },
-            on = CopyRef("settings.solving.skipFilled.on") { S.skipFilled.on },
-            off = CopyRef("settings.solving.skipFilled.off") { S.skipFilled.off },
             storedKey = "nav.skipFilledInWord",
             replays = SolvingDemo.ROUTE,
             read = { it.skipFilledInWord },
@@ -141,16 +139,8 @@ object SolvingSettingsRegistry {
             group = withinWord,
             title = CopyRef("settings.solving.endOfWord.title") { S.endOfWord.title },
             options = listOf(
-                ChoiceOption(
-                    "firstBlank",
-                    CopyRef("settings.solving.endOfWord.firstBlank") { S.endOfWord.firstBlank },
-                    CopyRef("settings.solving.endOfWord.firstBlankExplanation") { S.endOfWord.firstBlankExplanation },
-                ),
-                ChoiceOption(
-                    "nextClue",
-                    CopyRef("settings.solving.endOfWord.nextClue") { S.endOfWord.nextClue },
-                    CopyRef("settings.solving.endOfWord.nextClueExplanation") { S.endOfWord.nextClueExplanation },
-                ),
+                ChoiceOption("firstBlank", CopyRef("settings.solving.endOfWord.firstBlank") { S.endOfWord.firstBlank }),
+                ChoiceOption("nextClue", CopyRef("settings.solving.endOfWord.nextClue") { S.endOfWord.nextClue }),
             ),
             storedKey = "nav.endOfWordIsNextClue",
             storage = ChoiceStorage.Flag(whenTrue = "nextClue", whenFalse = "firstBlank"),
@@ -162,8 +152,6 @@ object SolvingSettingsRegistry {
             id = "spaceSwitchesDirection",
             group = withinWord,
             title = CopyRef("settings.solving.space.title") { S.space.title },
-            on = CopyRef("settings.solving.space.on") { S.space.on },
-            off = CopyRef("settings.solving.space.off") { S.space.off },
             storedKey = "nav.spaceSwitchesDirection",
             replays = null,
             read = { it.spaceSwitchesDirection },
@@ -173,8 +161,6 @@ object SolvingSettingsRegistry {
             id = "skipFinishedClues",
             group = betweenClues,
             title = CopyRef("settings.solving.skipFinished.title") { S.skipFinished.title },
-            on = CopyRef("settings.solving.skipFinished.on") { S.skipFinished.on },
-            off = CopyRef("settings.solving.skipFinished.off") { S.skipFinished.off },
             storedKey = "nav.skipFinishedClues",
             replays = SolvingDemo.CLUE_HOP,
             read = { it.skipFinishedClues },
@@ -184,8 +170,6 @@ object SolvingSettingsRegistry {
             id = "backspaceIntoPreviousWord",
             group = betweenClues,
             title = CopyRef("settings.solving.backspace.title") { S.backspace.title },
-            on = CopyRef("settings.solving.backspace.on") { S.backspace.on },
-            off = CopyRef("settings.solving.backspace.off") { S.backspace.off },
             storedKey = "nav.backspaceIntoPreviousWord",
             replays = SolvingDemo.CLUE_HOP,
             read = { it.backspaceIntoPreviousWord },
@@ -223,8 +207,6 @@ object SolvingSettingsRegistry {
             id = "outlinedBoardMarks",
             group = board,
             title = CopyRef("settings.solving.board.outline.title") { S.board.outline.title },
-            on = CopyRef("settings.solving.board.outline.on") { S.board.outline.on },
-            off = CopyRef("settings.solving.board.outline.off") { S.board.outline.off },
             storedKey = "board.outlinedMarks",
             replays = null,
             read = { it.outlinedMarks },

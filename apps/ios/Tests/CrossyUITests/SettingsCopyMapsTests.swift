@@ -90,40 +90,7 @@ final class SettingsCopyMapsTests: XCTestCase {
         XCTAssertFalse(ArrivalCopy.deleteFailure(forCode: "INTERNAL").contains("INTERNAL"))
     }
 
-    // MARK: - Solving: explanations follow the value
-
-    func test_eachSwitchExplanationFollowsItsValue_copyCatalog() {
-        XCTAssertEqual(ArrivalCopy.settingsSkipFilledExplanation(on: true), S.solving.skipFilled.on)
-        XCTAssertEqual(
-            ArrivalCopy.settingsSkipFilledExplanation(on: false), S.solving.skipFilled.off)
-        XCTAssertEqual(
-            ArrivalCopy.settingsEndOfWordExplanation(nextClue: true),
-            S.solving.endOfWord.nextClueExplanation)
-        XCTAssertEqual(
-            ArrivalCopy.settingsEndOfWordExplanation(nextClue: false),
-            S.solving.endOfWord.firstBlankExplanation)
-        XCTAssertEqual(ArrivalCopy.settingsBackspaceExplanation(on: true), S.solving.backspace.on)
-        XCTAssertEqual(ArrivalCopy.settingsBackspaceExplanation(on: false), S.solving.backspace.off)
-        XCTAssertEqual(ArrivalCopy.settingsSpaceExplanation(switchesDirection: true), S.solving.space.on)
-        XCTAssertEqual(
-            ArrivalCopy.settingsSpaceExplanation(switchesDirection: false), S.solving.space.off)
-    }
-
-    /// The system hold always reads as held: the screen never shows an off switch the
-    /// board is ignoring.
-    func test_theOutlineExplanationFollowsTheEffectiveMarks_copyCatalog() {
-        XCTAssertEqual(
-            ArrivalCopy.settingsOutlineMarksExplanation(on: true, heldBySystem: false),
-            S.solving.board.outline.on)
-        XCTAssertEqual(
-            ArrivalCopy.settingsOutlineMarksExplanation(on: false, heldBySystem: false),
-            S.solving.board.outline.off)
-        for on in [true, false] {
-            XCTAssertEqual(
-                ArrivalCopy.settingsOutlineMarksExplanation(on: on, heldBySystem: true),
-                S.solving.board.outline.heldBySystem)
-        }
-    }
+    // MARK: - Solving
 
     func test_eachPresetReadsItsOwnName_copyCatalog() {
         XCTAssertEqual(ArrivalCopy.settingsSwipePresetName(.relaxed), S.solving.swipe.relaxed)

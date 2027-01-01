@@ -2,8 +2,8 @@
 // (solvingRegistry.ts, pinned to vectors/settings/solving.json). The page is its groups, in the
 // manifest's order: Within a word, led by the CROSS trace, then Between clues, led by the clue
 // hop, then Board, led by the picture of the board making room. Each group is a card: the demo at
-// its head, then its settings, a switch (title over the explanation that follows the value) or a
-// choice (a segmented control with the selected option's explanation beneath). Every pref is per
+// its head, then its settings, a switch (a title, and a line under it where the title is not enough) or a
+// choice (a segmented control). Every pref is per
 // browser and client-local (useNavPrefs) and applies live. No Touch section on web.
 //
 // Motion: still until touched. At rest each demo is a finished diagram. Changing a setting whose
@@ -226,6 +226,7 @@ function SwitchRow({
 }) {
   const label = `solving-${entry.id}-label`;
   const explanation = `solving-${entry.id}-explanation`;
+  const line = on ? entry.copy.on : entry.copy.off;
   return (
     <div className="flex items-center gap-x-5 py-4">
       <div className="min-w-0 flex-1">
@@ -235,13 +236,15 @@ function SwitchRow({
         >
           {copyText(entry.copy.title)}
         </div>
-        <div id={explanation} className="mt-0.5 text-ui text-text-muted">
-          {copyText(on ? entry.copy.on : entry.copy.off)}
-        </div>
+        {line !== undefined && (
+          <div id={explanation} className="mt-0.5 text-ui text-text-muted">
+            {copyText(line)}
+          </div>
+        )}
       </div>
       <Switch
         aria-labelledby={label}
-        aria-describedby={explanation}
+        aria-describedby={line === undefined ? undefined : explanation}
         checked={on}
         onCheckedChange={onChange}
       />
@@ -259,7 +262,6 @@ function ChoiceRow({
   onChange: (value: string) => void;
 }) {
   const label = `solving-${entry.id}-label`;
-  const selected = entry.options.find((o) => o.value === value);
   return (
     <div className="py-4">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -281,11 +283,6 @@ function ChoiceRow({
           />
         </div>
       </div>
-      {selected?.explanation !== undefined && (
-        <p className="mt-2 mb-0 text-ui text-text-muted" aria-live="polite">
-          {copyText(selected.explanation)}
-        </p>
-      )}
     </div>
   );
 }

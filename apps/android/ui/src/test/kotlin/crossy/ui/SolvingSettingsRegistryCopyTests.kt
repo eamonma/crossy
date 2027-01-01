@@ -1,4 +1,4 @@
-// The Solving registry names each title, explanation and option by its catalog key (the key the
+// The Solving registry names each title, line and option by its catalog key (the key the
 // manifest, vectors/settings/solving.json, names) and reads its text through the generated Copy
 // accessor. This pins the two together: each accessor reads the resource the key names, resolved by
 // the generator's own naming (dots and camel case to snake case), so a registry entry can never show
@@ -35,13 +35,10 @@ class SolvingSettingsRegistryCopyTests {
                 add(s.title)
                 when (s) {
                     is SwitchSetting -> {
-                        add(s.on)
-                        add(s.off)
+                        s.on?.let { add(it) }
+                        s.off?.let { add(it) }
                     }
-                    is ChoiceSetting -> s.options.forEach { o ->
-                        add(o.label)
-                        o.explanation?.let { add(it) }
-                    }
+                    is ChoiceSetting -> s.options.forEach { add(it.label) }
                 }
             }
         }

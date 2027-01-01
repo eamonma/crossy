@@ -5,7 +5,6 @@
 package crossy.ui.finishsound
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,7 +21,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.finishsound.FinishGrid
-import crossy.ui.SettingsFooter
 import crossy.ui.SettingsGround
 import crossy.ui.SettingsGroup
 import crossy.ui.copy.Copy
@@ -46,7 +44,7 @@ internal fun FinishSoundSection(g: SettingsGround, speaker: FinishPlaying) {
     val context = LocalContext.current
     val isOn = rememberFinishSoundOn()
     DisposableEffect(speaker) { onDispose { speaker.stop() } }
-    SettingsGroup(g, footer = { SettingsFooter(Copy.settings.sound.deviceFooter, g) }) {
+    SettingsGroup(g) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -58,10 +56,13 @@ internal fun FinishSoundSection(g: SettingsGround, speaker: FinishPlaying) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(Copy.settings.sound.finish.title, fontSize = 17.sp, lineHeight = 22.sp, color = g.ink)
-                SettingsFooter(if (isOn) Copy.settings.sound.finish.on else Copy.settings.sound.finish.off, g)
-            }
+            Text(
+                Copy.settings.sound.finish.title,
+                modifier = Modifier.weight(1f),
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+                color = g.ink,
+            )
             Switch(checked = isOn, onCheckedChange = null)
         }
     }

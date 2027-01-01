@@ -28,8 +28,6 @@ struct SolvingGroup: Equatable, Sendable {
     /// The section title's copy key.
     let title: String
     let demo: SolvingDemo?
-    /// The section footer's copy key, if it has its own (the page footer closes the last).
-    let footer: String?
 }
 
 /// One setting on the Solving page.
@@ -38,9 +36,8 @@ struct SolvingSetting {
     struct Option: Equatable {
         /// The manifest's option value.
         let value: String
-        /// Copy keys.
+        /// A copy key.
         let label: String
-        let explanation: String?
     }
 
     enum Kind: Equatable {
@@ -60,7 +57,7 @@ struct SolvingSetting {
     let id: String
     let group: String
     let kind: Kind
-    /// Copy keys: `title`, plus `on` and `off` for a switch.
+    /// Copy keys: `title`, and `on` and `off` for a switch whose title is not enough by itself.
     let copy: [String: String]
     /// The UserDefaults key NavigationSettingsStore keeps it under.
     let storedKey: String
@@ -76,29 +73,27 @@ struct SolvingSetting {
 enum SolvingSettingsRegistry {
     static let groups: [SolvingGroup] = [
         SolvingGroup(
-            id: "withinWord", title: "settings.solving.group.withinWord", demo: .route,
-            footer: nil),
+            id: "withinWord", title: "settings.solving.group.withinWord", demo: .route),
         SolvingGroup(
-            id: "betweenClues", title: "settings.solving.group.betweenClues", demo: .clueHop,
-            footer: nil),
+            id: "betweenClues", title: "settings.solving.group.betweenClues", demo: .clueHop),
         SolvingGroup(
-            id: "touch", title: "settings.solving.group.touch", demo: .swipePad,
-            footer: "settings.solving.swipe.footer"),
+            id: "touch", title: "settings.solving.group.touch", demo: .swipePad),
         SolvingGroup(
-            id: "board", title: "settings.solving.board.title", demo: .makeRoom, footer: nil),
+            id: "board", title: "settings.solving.board.title", demo: .makeRoom),
     ]
 
     private typealias Key = NavigationSettingsStore.Key
 
-    /// A switch whose copy keys are `<prefix>.title`, `.on` and `.off`.
+    /// A switch whose copy keys are `<prefix>.title`, and where it is explained `.on` and `.off`.
     private static func toggle(
         _ id: String, group: String, copy prefix: String, storedKey: String,
         _ keyPath: ReferenceWritableKeyPath<NavigationSettingsStore, Bool>,
-        replays: SolvingDemo?, heldBySystem: Bool = false
+        replays: SolvingDemo?, explained: Bool = false, heldBySystem: Bool = false
     ) -> SolvingSetting {
-        SolvingSetting(
-            id: id, group: group, kind: .toggle,
-            copy: ["title": "\(prefix).title", "on": "\(prefix).on", "off": "\(prefix).off"],
+        var copy = ["title": "\(prefix).title"]
+        if explained { (copy["on"], copy["off"]) = ("\(prefix).on", "\(prefix).off") }
+        return SolvingSetting(
+            id: id, group: group, kind: .toggle, copy: copy,
             storedKey: storedKey, access: .toggle(keyPath), replays: replays,
             heldBySystem: heldBySystem)
     }
@@ -111,12 +106,8 @@ enum SolvingSettingsRegistry {
         SolvingSetting(
             id: "endOfWord", group: "withinWord",
             kind: .choice([
-                .init(
-                    value: "firstBlank", label: "settings.solving.endOfWord.firstBlank",
-                    explanation: "settings.solving.endOfWord.firstBlankExplanation"),
-                .init(
-                    value: "nextClue", label: "settings.solving.endOfWord.nextClue",
-                    explanation: "settings.solving.endOfWord.nextClueExplanation"),
+                .init(value: "firstBlank", label: "settings.solving.endOfWord.firstBlank"),
+                .init(value: "nextClue", label: "settings.solving.endOfWord.nextClue"),
             ]),
             copy: ["title": "settings.solving.endOfWord.title"],
             storedKey: Key.endOfWordIsNextClue,
@@ -138,9 +129,7 @@ enum SolvingSettingsRegistry {
             id: "swipeSensitivity", group: "touch",
             kind: .choice(
                 SwipeSensitivity.allCases.map {
-                    .init(
-                        value: $0.rawValue, label: "settings.solving.swipe.\($0.rawValue)",
-                        explanation: nil)
+                    .init(value: $0.rawValue, label: "settings.solving.swipe.\($0.rawValue)")
                 }),
             copy: ["title": "settings.solving.swipe.title"],
             storedKey: Key.swipeSensitivity,
@@ -155,7 +144,7 @@ enum SolvingSettingsRegistry {
         // It replays nothing: the switch moves its picture directly (MakeRoomPictureView).
         toggle(
             "makeRoom", group: "board", copy: "settings.solving.board.makeRoom",
-            storedKey: Key.makesRoom, \.makesRoom, replays: nil),
+            storedKey: Key.makesRoom, \.makesRoom, replays: nil, explained: true),
         toggle(
             "outlinedBoardMarks", group: "board", copy: "settings.solving.board.outline",
             storedKey: Key.outlinedBoardMarks, \.outlinedBoardMarks, replays: nil,

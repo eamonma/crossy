@@ -22,13 +22,12 @@ interface ManifestGroup {
   id: string;
   title: string;
   demo: string | null;
-  footer?: string;
   platforms: string[];
 }
 interface ManifestSetting {
   id: string;
   kind: "switch" | "choice";
-  options?: { value: string; label: string; explanation?: string }[];
+  options?: { value: string; label: string }[];
   default: unknown;
   group: string;
   order: number;
@@ -121,13 +120,7 @@ describe("the web's Solving registry is pinned to vectors/settings/solving.json"
       ...SOLVING_GROUPS.map((g) => g.title),
       ...SOLVING_SETTINGS.flatMap((s) => [
         ...Object.values(s.copy),
-        ...(s.kind === "choice"
-          ? s.options.flatMap((o) =>
-              o.explanation === undefined
-                ? [o.label]
-                : [o.label, o.explanation],
-            )
-          : []),
+        ...(s.kind === "choice" ? s.options.map((o) => o.label) : []),
       ]),
     ];
     for (const key of keys) expect(copyText(key), key).not.toBe("");

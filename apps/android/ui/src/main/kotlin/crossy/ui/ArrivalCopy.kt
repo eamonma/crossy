@@ -87,27 +87,6 @@ object ArrivalCopy {
         else -> Copy.settings.reactions.error.unknown
     }
 
-    /** The Skip filled switch's one-line explanation, which follows its value. */
-    fun settingsSkipFilledExplanation(on: Boolean): String =
-        if (on) Copy.settings.solving.skipFilled.on else Copy.settings.solving.skipFilled.off
-
-    /** The selected end-of-word option's explanation. */
-    fun settingsEndOfWordExplanation(nextClue: Boolean): String =
-        if (nextClue) Copy.settings.solving.endOfWord.nextClueExplanation
-        else Copy.settings.solving.endOfWord.firstBlankExplanation
-
-    /** The Backspace switch's one-line explanation, which follows its value like Skip filled's. */
-    fun settingsBackspaceExplanation(on: Boolean): String =
-        if (on) Copy.settings.solving.backspace.on else Copy.settings.solving.backspace.off
-
-    /** The Space switch's one-line explanation, which follows its value. */
-    fun settingsSpaceExplanation(switchesDirection: Boolean): String =
-        if (switchesDirection) Copy.settings.solving.space.on else Copy.settings.solving.space.off
-
-    /** The Outline switch's one-line explanation, which follows its value. */
-    fun settingsOutlineMarksExplanation(on: Boolean): String =
-        if (on) Copy.settings.solving.board.outline.on else Copy.settings.solving.board.outline.off
-
     fun settingsSwipePresetName(preset: SwipeSensitivity): String = when (preset) {
         SwipeSensitivity.RELAXED -> Copy.settings.solving.swipe.relaxed
         SwipeSensitivity.STANDARD -> Copy.settings.solving.swipe.standard

@@ -7957,16 +7957,6 @@ export const settings = {
        * Note: Switch. When on, typing skips squares that already hold a letter.
        */
       title: "Skip filled squares",
-      /**
-       * Typing moves to the next empty square in the word.
-       * Note: Explanation under the Skip filled squares switch when it is on.
-       */
-      on: "Typing moves to the next empty square in the word.",
-      /**
-       * Typing moves to the next square, filled or not.
-       * Note: Explanation under the Skip filled squares switch when it is off.
-       */
-      off: "Typing moves to the next square, filled or not.",
     },
     endOfWord: {
       /**
@@ -7980,20 +7970,10 @@ export const settings = {
        */
       firstBlank: "Back to first blank",
       /**
-       * Goes back to the word's first empty square. If the word is full, the cursor stays put.
-       * Note: Explanation shown when Back to first blank is selected.
-       */
-      firstBlankExplanation: "Goes back to the word’s first empty square. If the word is full, the cursor stays put.",
-      /**
        * Next clue
        * Note: Option. After the last square, the cursor moves on to the next clue.
        */
       nextClue: "Next clue",
-      /**
-       * Goes on to the next unfinished clue, even if this word still has blanks.
-       * Note: Explanation shown when Next clue is selected.
-       */
-      nextClueExplanation: "Goes on to the next unfinished clue, even if this word still has blanks.",
     },
     skipFinished: {
       /**
@@ -8001,16 +7981,6 @@ export const settings = {
        * Note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
        */
       title: "Skip finished clues",
-      /**
-       * Moving on skips clues that are already full.
-       * Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
-       */
-      on: "Moving on skips clues that are already full.",
-      /**
-       * Moving on stops at every clue, full or not.
-       * Note: Explanation under the Skip finished clues switch when it is off.
-       */
-      off: "Moving on stops at every clue, full or not.",
     },
     backspace: {
       /**
@@ -8018,16 +7988,6 @@ export const settings = {
        * Note: Switch. Backspace is the key name.
        */
       title: "Backspace into previous word",
-      /**
-       * From an empty first square, Backspace jumps to the end of the previous clue and clears that square.
-       * Note: Explanation under the Backspace switch when it is on.
-       */
-      on: "From an empty first square, Backspace jumps to the end of the previous clue and clears that square.",
-      /**
-       * Backspace stops at the start of the word.
-       * Note: Explanation under the Backspace switch when it is off.
-       */
-      off: "Backspace stops at the start of the word.",
     },
     space: {
       /**
@@ -8035,16 +7995,6 @@ export const settings = {
        * Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down.
        */
       title: "Space switches direction",
-      /**
-       * Space switches between across and down. The square keeps its letter.
-       * Note: Explanation under the Space switch when it is on.
-       */
-      on: "Space switches between across and down. The square keeps its letter.",
-      /**
-       * Space clears the square and moves to the next one.
-       * Note: Explanation under the Space switch when it is off.
-       */
-      off: "Space clears the square and moves to the next one.",
     },
     /**
      * Replay
@@ -8263,11 +8213,6 @@ export const settings = {
        */
       cancel: "Cancel",
     },
-    /**
-     * Saved in this browser only.
-     * Note: Footer of the Appearance section. The choice is stored in this browser only.
-     */
-    footer: "Saved in this browser only.",
   },
   sound: {
     /**
@@ -8281,22 +8226,7 @@ export const settings = {
        * Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
        */
       title: "Play a sound when you finish a puzzle",
-      /**
-       * Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.
-       * Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
-       */
-      on: "Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.",
-      /**
-       * Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.
-       * Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
-       */
-      off: "Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.",
     },
-    /**
-     * Saved in this browser only.
-     * Note: Footer of the Sound section. The choice is stored in this browser only.
-     */
-    footer: "Saved in this browser only.",
   },
   account: {
     /**

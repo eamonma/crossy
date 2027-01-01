@@ -1,4 +1,5 @@
 import CoreGraphics
+import CrossyCopy
 import CrossyDesign
 import XCTest
 
@@ -74,19 +75,11 @@ final class BoardMarkStyleTests: XCTestCase {
         XCTAssertTrue(OutlineHold.differentiateWithoutColor.isHeld)
     }
 
-    func test_outlineHold_explanation_neverClaimsIncreaseContrastWhenItIsOff() {
-        // The catalog has a held line for Increase Contrast only. Under Differentiate Without
-        // Colour alone the switch is held with the plain "on" explanation, which is true,
-        // until the owner approves a line of its own.
-        XCTAssertEqual(
-            OutlineHold.increaseContrast.explanation(on: true),
-            ArrivalCopy.settingsOutlineMarksExplanation(on: true, heldBySystem: true))
-        XCTAssertEqual(
-            OutlineHold.differentiateWithoutColor.explanation(on: true),
-            ArrivalCopy.settingsOutlineMarksExplanation(on: true, heldBySystem: false))
-        XCTAssertEqual(
-            OutlineHold.none.explanation(on: false),
-            ArrivalCopy.settingsOutlineMarksExplanation(on: false, heldBySystem: false))
+    func test_outlineHold_saysWhichSettingHoldsIt_andNothingWhereNoneDoes() {
+        let outline = Copy.settings.solving.board.outline.self
+        XCTAssertEqual(OutlineHold.increaseContrast.reason, outline.heldBySystem)
+        XCTAssertEqual(OutlineHold.differentiateWithoutColor.reason, outline.heldWithoutColor)
+        XCTAssertNil(OutlineHold.none.reason)
     }
 
     // MARK: Tint, the default: the pre-#366 grammar exactly

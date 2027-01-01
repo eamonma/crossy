@@ -194,31 +194,27 @@ describe("Settings, signed in", () => {
     expect(html).toMatch(/<kbd[^>]*>\?<\/kbd>/);
   });
 
-  it("Solving: the explanations follow the defaults, Back to first blank listed first", () => {
-    expect(page).toContain(C.solving.skipFilled.on);
+  it("Solving: Back to first blank is listed first, over a picture", () => {
     expect(
       inOrder(page, [
         C.solving.endOfWord.firstBlank,
         C.solving.endOfWord.nextClue,
       ]),
     ).toBe(true);
-    expect(page).toContain(C.solving.endOfWord.firstBlankExplanation);
     expect(html).toContain('role="img"');
   });
 
-  it("Solving: the Backspace switch sits below the end-of-word control, before the scope footer", () => {
-    expect(
-      inOrder(page, [
-        C.solving.endOfWord.title,
-        C.solving.endOfWord.firstBlankExplanation,
-        C.solving.backspace.title,
-        C.solving.backspace.off,
-        C.solving.footer,
-      ]),
-    ).toBe(true);
+  it("Solving: a title that is enough stands alone, and the one that is not has a line that describes its switch", () => {
+    const described = [
+      ...html.matchAll(/<button[^>]*role="switch"[^>]*>/g),
+    ].flatMap(
+      ([tag]) => /aria-describedby="solving-([^"]*)"/.exec(tag)?.[1] ?? [],
+    );
+    expect(described).toEqual(["makeRoom-explanation"]);
+    expect(page).toContain(C.solving.board.makeRoom.on);
   });
 
-  it("Solving: the Backspace switch is a real switch, named by its title, described by its explanation", () => {
+  it("Solving: the Backspace switch is a real switch, named by its title", () => {
     const tag =
       /<button[^>]*aria-labelledby="solving-backspaceIntoPreviousWord-label"[^>]*>/.exec(
         html,
@@ -226,17 +222,9 @@ describe("Settings, signed in", () => {
     expect(tag).toBeDefined();
     expect(tag).toContain('role="switch"');
     expect(tag).toContain('aria-checked="false"');
-    expect(tag).toContain(
-      'aria-describedby="solving-backspaceIntoPreviousWord-explanation"',
-    );
     expect(html).toMatch(
       new RegExp(
         `id="solving-backspaceIntoPreviousWord-label"[^>]*>${escape(C.solving.backspace.title)}<`,
-      ),
-    );
-    expect(html).toMatch(
-      new RegExp(
-        `id="solving-backspaceIntoPreviousWord-explanation"[^>]*>${escape(C.solving.backspace.off)}<`,
       ),
     );
   });
@@ -248,10 +236,8 @@ describe("Settings, signed in", () => {
         C.solving.skipFilled.title,
         C.solving.endOfWord.title,
         C.solving.space.title,
-        C.solving.space.off,
         C.solving.group.betweenClues,
         C.solving.skipFinished.title,
-        C.solving.skipFinished.on,
         C.solving.backspace.title,
         C.solving.footer,
       ]),
@@ -263,17 +249,9 @@ describe("Settings, signed in", () => {
     expect(tag).toBeDefined();
     expect(tag).toContain('role="switch"');
     expect(tag).toContain('aria-checked="false"');
-    expect(tag).toContain(
-      'aria-describedby="solving-spaceSwitchesDirection-explanation"',
-    );
     expect(html).toMatch(
       new RegExp(
         `id="solving-spaceSwitchesDirection-label"[^>]*>${escape(C.solving.space.title)}<`,
-      ),
-    );
-    expect(html).toMatch(
-      new RegExp(
-        `id="solving-spaceSwitchesDirection-explanation"[^>]*>${escape(C.solving.space.off)}<`,
       ),
     );
   });
@@ -282,12 +260,11 @@ describe("Settings, signed in", () => {
     expect(html).not.toContain('data-playing="true"');
   });
 
-  it("Appearance: System, Light, Dark with the scope footer", () => {
+  it("Appearance: System, Light, Dark", () => {
     expect(html).toContain(`aria-labelledby="appearance-mode-label"`);
-    expect(page).toContain(C.appearance.footer);
   });
 
-  it("Appearance: Colours by day then by night beside the mode, Studio chosen in each, OLED only by night, before the scope footer", () => {
+  it("Appearance: Colours by day then by night beside the mode, Studio chosen in each, OLED only by night", () => {
     expect(
       inOrder(page, [
         C.appearance.mode,
@@ -299,7 +276,6 @@ describe("Settings, signed in", () => {
         C.appearance.studio,
         C.appearance.pink,
         C.appearance.oled,
-        C.appearance.footer,
       ]),
     ).toBe(true);
     for (const row of ["day", "night"])
@@ -409,16 +385,14 @@ describe("Solving: the Backspace switch reads the browser's stored choice", () =
     );
   }
 
-  it("stored on: checked, with the on explanation", () => {
+  it("stored on: checked", () => {
     const html = renderSolving("1", false);
     expect(backspaceSwitch(html)).toContain('aria-checked="true"');
-    expect(text(html)).toContain(C.solving.backspace.on);
   });
 
-  it("stored off on a touch device: unchecked, with the off explanation", () => {
+  it("stored off on a touch device: unchecked", () => {
     const html = renderSolving("0", true);
     expect(backspaceSwitch(html)).toContain('aria-checked="false"');
-    expect(text(html)).toContain(C.solving.backspace.off);
   });
 
   it("nothing stored on a touch device: on, the NYT mobile default", () => {

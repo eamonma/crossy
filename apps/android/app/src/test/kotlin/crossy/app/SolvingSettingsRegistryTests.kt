@@ -44,8 +44,8 @@ class SolvingSettingsRegistryTests {
     @Test
     fun groups_areTheManifestsAndroidGroups_inOrder_withTitlesDemosAndFooters_settingsManifest() {
         assertEquals(
-            groups.map { listOf(it.str("id"), it.str("title"), it.str("demo"), it.str("footer")) },
-            SolvingSettingsRegistry.groups.map { listOf(it.id, it.title.key, it.demo?.id, it.footer?.key) },
+            groups.map { listOf(it.str("id"), it.str("title"), it.str("demo")) },
+            SolvingSettingsRegistry.groups.map { listOf(it.id, it.title.key, it.demo?.id) },
         )
     }
 
@@ -69,16 +69,17 @@ class SolvingSettingsRegistryTests {
             when (entry) {
                 is SwitchSetting -> {
                     assertEquals("switch", m.str("kind"), id)
-                    assertEquals(copy, mapOf("title" to entry.title.key, "on" to entry.on.key, "off" to entry.off.key), id)
+                    val lines = listOfNotNull(entry.on?.let { "on" to it.key }, entry.off?.let { "off" to it.key })
+                    assertEquals(copy, mapOf("title" to entry.title.key) + lines, id)
                 }
                 is ChoiceSetting -> {
                     assertEquals("choice", m.str("kind"), id)
                     assertEquals(copy, mapOf("title" to entry.title.key), id)
                     val options = m.getValue("options").jsonArray.map { o ->
                         val obj = o.jsonObject
-                        listOf(obj.str("value"), obj.str("label"), obj.str("explanation"))
+                        listOf(obj.str("value"), obj.str("label"))
                     }
-                    assertEquals(options, entry.options.map { listOf(it.value, it.label.key, it.explanation?.key) }, id)
+                    assertEquals(options, entry.options.map { listOf(it.value, it.label.key) }, id)
                 }
                 null -> Unit
             }

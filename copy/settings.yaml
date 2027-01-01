@@ -194,71 +194,32 @@ messages:
   settings.solving.skipFilled.title:
     text: Skip filled squares
     note: Switch. When on, typing skips squares that already hold a letter.
-  settings.solving.skipFilled.on:
-    text: Typing moves to the next empty square in the word.
-    note: Explanation under the Skip filled squares switch when it is on.
-  settings.solving.skipFilled.off:
-    text: Typing moves to the next square, filled or not.
-    note: Explanation under the Skip filled squares switch when it is off.
   settings.solving.endOfWord.title:
     text: At the end of a word
     note: Label of a two-option control choosing where the cursor goes after the last square of a word.
   settings.solving.endOfWord.firstBlank:
     text: Back to first blank
     note: Option. After the last square, the cursor returns to the first empty square of the same word.
-  settings.solving.endOfWord.firstBlankExplanation:
-    text: Goes back to the word's first empty square. If the word is full, the cursor stays put.
-    note: Explanation shown when Back to first blank is selected.
   settings.solving.endOfWord.nextClue:
     text: Next clue
     note: Option. After the last square, the cursor moves on to the next clue.
-  settings.solving.endOfWord.nextClueExplanation:
-    text: Goes on to the next unfinished clue, even if this word still has blanks.
-    note: Explanation shown when Next clue is selected.
   settings.solving.skipFinished.title:
     text: Skip finished clues
     note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
-  settings.solving.skipFinished.on:
-    text: Moving on skips clues that are already full.
-    note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
-  settings.solving.skipFinished.off:
-    text: Moving on stops at every clue, full or not.
-    note: Explanation under the Skip finished clues switch when it is off.
   settings.solving.backspace.title:
     text: Backspace into previous word
     note: Switch. Backspace is the key name.
-  settings.solving.backspace.on:
-    text: From an empty first square, Backspace jumps to the end of the previous clue and clears that square.
-    note: Explanation under the Backspace switch when it is on.
-  settings.solving.backspace.off:
-    text: Backspace stops at the start of the word.
-    note: Explanation under the Backspace switch when it is off.
   settings.solving.space.title:
     text: Space switches direction
     platforms: [web, ios, android]
     note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down.
-  settings.solving.space.on:
-    text: Space switches between across and down. The square keeps its letter.
-    platforms: [web, ios, android]
-    note: Explanation under the Space switch when it is on.
     overrides:
       ios:
-        text: On a hardware keyboard, Space switches between across and down. The square keeps its letter.
-        why: On iOS Space reaches the board only from a hardware keyboard; the on-screen keys have no Space.
+        text: Space bar switches direction
+        why: The keys on the screen have no Space, so the title says that the key is a keyboard's.
       android:
-        text: On a hardware keyboard, Space switches between across and down. The square keeps its letter.
-        why: On Android Space reaches the board only from a hardware keyboard; the on-screen keys have no Space.
-  settings.solving.space.off:
-    text: Space clears the square and moves to the next one.
-    platforms: [web, ios, android]
-    note: Explanation under the Space switch when it is off.
-    overrides:
-      ios:
-        text: On a hardware keyboard, Space clears the square and moves to the next one.
-        why: On iOS Space reaches the board only from a hardware keyboard; the on-screen keys have no Space.
-      android:
-        text: On a hardware keyboard, Space clears the square and moves to the next one.
-        why: On Android Space reaches the board only from a hardware keyboard; the on-screen keys have no Space.
+        text: Space bar switches direction
+        why: The keys on the screen have no Space, so the title says that the key is a keyboard's.
   settings.solving.replay:
     text: Replay
     note: Button that replays the animated diagram of the cursor's route.
@@ -383,10 +344,6 @@ messages:
     args: { preset: string }
     platforms: [ios, android]
     note: Result of a test swipe that was too slanted to count. preset is Relaxed, Standard or Precise.
-  settings.solving.swipe.footer:
-    text: How long and how straight a swipe has to be to change the clue or the direction. A quick flick can count even when it's short.
-    platforms: [ios, android]
-    note: Explanation under the swipe sensitivity section.
 
   # Solving: the board. Outlined marks are touch only.
 
@@ -417,18 +374,14 @@ messages:
     text: Outline cursors and words
     platforms: [ios, android]
     note: Switch. When on, cursors and the current word are drawn as outlines instead of tints.
-  settings.solving.board.outline.on:
-    text: Your square and word are outlined in your colour, and friends' cursors in theirs.
-    platforms: [ios, android]
-    note: Explanation under the outline switch when it is on.
-  settings.solving.board.outline.off:
-    text: Your square and word are tinted in your colour.
-    platforms: [ios, android]
-    note: Explanation under the outline switch when it is off.
   settings.solving.board.outline.heldBySystem:
     text: On because Increase Contrast is on in iOS Settings.
     platforms: [ios]
     note: Explanation under the outline switch when the iOS Increase Contrast setting forces it on. Use the name of the Increase Contrast setting from the iOS Settings app in this language.
+  settings.solving.board.outline.heldWithoutColor:
+    text: On because Differentiate Without Color is on in iOS Settings.
+    platforms: [ios]
+    note: Explanation under the outline switch when the iOS setting Differentiate Without Color forces it on. Keep the setting's name as iOS has it.
 
   # Live Activity (iOS only): a switch on the root, with its own group
 
@@ -475,10 +428,6 @@ messages:
     args: { icon: string }
     platforms: [ios]
     note: The name of one app icon, under its picture on the App icon page and beside the App icon row. Each icon shows Crosstopher, the black square with eyes, in a different room. Studio is his usual grid; First Snow has snow and a knit hat; Orbit a ring around him in space; Library spectacles and bookshelves; Drift a red scarf in snow; Windfall a fallen maple leaf; Onsen a Japanese hot-spring bath, a towel on his head. Names, so translate them as short titles; Onsen is the Japanese word, kept where the language has no better one.
-  settings.appIcon.footer:
-    text: Changes the icon on this device only.
-    platforms: [ios]
-    note: Under the icons on the App icon page. The choice is stored on this device, not the account. Use the Home Screen's name from iOS in this language.
   settings.appIcon.error:
     text: Couldn't change the icon. Try again.
     platforms: [ios]
@@ -570,14 +519,6 @@ messages:
     text: Cancel
     platforms: [web, ios, android]
     note: Button that closes the question and keeps Straw and Umber listed.
-  settings.appearance.colorsFooter:
-    text: Saved on this device only. System follows your device's light or dark setting.
-    platforms: [ios, android]
-    note: Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies.
-  settings.appearance.footer:
-    text: Saved in this browser only.
-    platforms: [web]
-    note: Footer of the Appearance section. The choice is stored in this browser only.
 
   settings.sound.title:
     text: Sound
@@ -587,30 +528,6 @@ messages:
     text: Play a sound when you finish a puzzle
     platforms: [web, ios, android]
     note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
-  settings.sound.finish.on:
-    text: Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.
-    platforms: [web, ios, android]
-    note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
-    overrides:
-      ios:
-        text: Every puzzle has its own short piano tune, read from its black squares. Some endings have their own sounds instead. With a TV in the room, only the TV plays.
-        why: On iPhone the one switch also covers the sounds of a show that a puzzle ends with. On the website a show has a button of its own, and Android plays no shows.
-  settings.sound.finish.off:
-    text: Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.
-    platforms: [web, ios, android]
-    note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
-    overrides:
-      ios:
-        text: Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares, or the sounds of its own ending.
-        why: On iPhone the one switch also covers the sounds of a show that a puzzle ends with. On the website a show has a button of its own, and Android plays no shows.
-  settings.sound.footer:
-    text: Saved in this browser only.
-    platforms: [web]
-    note: Footer of the Sound section. The choice is stored in this browser only.
-  settings.sound.deviceFooter:
-    text: Saved on this device only. You won't hear anything while the device is on silent.
-    platforms: [ios, android]
-    note: Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android.
 
   # Account
 

@@ -20,7 +20,6 @@
       "id": "touch",
       "title": "settings.solving.group.touch",
       "demo": "swipePad",
-      "footer": "settings.solving.swipe.footer",
       "platforms": ["ios", "android"]
     },
     {
@@ -38,9 +37,7 @@
       "group": "withinWord",
       "order": 1,
       "copy": {
-        "title": "settings.solving.skipFilled.title",
-        "on": "settings.solving.skipFilled.on",
-        "off": "settings.solving.skipFilled.off"
+        "title": "settings.solving.skipFilled.title"
       },
       "platforms": ["web", "ios", "android"]
     },
@@ -50,13 +47,11 @@
       "options": [
         {
           "value": "firstBlank",
-          "label": "settings.solving.endOfWord.firstBlank",
-          "explanation": "settings.solving.endOfWord.firstBlankExplanation"
+          "label": "settings.solving.endOfWord.firstBlank"
         },
         {
           "value": "nextClue",
-          "label": "settings.solving.endOfWord.nextClue",
-          "explanation": "settings.solving.endOfWord.nextClueExplanation"
+          "label": "settings.solving.endOfWord.nextClue"
         }
       ],
       "default": "firstBlank",
@@ -74,9 +69,7 @@
       "group": "withinWord",
       "order": 3,
       "copy": {
-        "title": "settings.solving.space.title",
-        "on": "settings.solving.space.on",
-        "off": "settings.solving.space.off"
+        "title": "settings.solving.space.title"
       },
       "platforms": ["web", "ios", "android"]
     },
@@ -87,9 +80,7 @@
       "group": "betweenClues",
       "order": 1,
       "copy": {
-        "title": "settings.solving.skipFinished.title",
-        "on": "settings.solving.skipFinished.on",
-        "off": "settings.solving.skipFinished.off"
+        "title": "settings.solving.skipFinished.title"
       },
       "platforms": ["web", "ios", "android"]
     },
@@ -107,9 +98,7 @@
       "group": "betweenClues",
       "order": 2,
       "copy": {
-        "title": "settings.solving.backspace.title",
-        "on": "settings.solving.backspace.on",
-        "off": "settings.solving.backspace.off"
+        "title": "settings.solving.backspace.title"
       },
       "platforms": ["web", "ios", "android"]
     },
@@ -158,9 +147,7 @@
       "group": "board",
       "order": 2,
       "copy": {
-        "title": "settings.solving.board.outline.title",
-        "on": "settings.solving.board.outline.on",
-        "off": "settings.solving.board.outline.off"
+        "title": "settings.solving.board.outline.title"
       },
       "platforms": ["ios", "android"]
     }

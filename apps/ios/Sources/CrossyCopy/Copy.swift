@@ -4905,14 +4905,6 @@ public enum Copy {
                 /// Skip filled squares
                 /// Note: Switch. When on, typing skips squares that already hold a letter.
                 public static var title: String { CopyTable.string("settings.solving.skipFilled.title", "Settings") }
-
-                /// Typing moves to the next empty square in the word.
-                /// Note: Explanation under the Skip filled squares switch when it is on.
-                public static var on: String { CopyTable.string("settings.solving.skipFilled.on", "Settings") }
-
-                /// Typing moves to the next square, filled or not.
-                /// Note: Explanation under the Skip filled squares switch when it is off.
-                public static var off: String { CopyTable.string("settings.solving.skipFilled.off", "Settings") }
             }
 
             public enum endOfWord {
@@ -4924,59 +4916,27 @@ public enum Copy {
                 /// Note: Option. After the last square, the cursor returns to the first empty square of the same word.
                 public static var firstBlank: String { CopyTable.string("settings.solving.endOfWord.firstBlank", "Settings") }
 
-                /// Goes back to the word's first empty square. If the word is full, the cursor stays put.
-                /// Note: Explanation shown when Back to first blank is selected.
-                public static var firstBlankExplanation: String { CopyTable.string("settings.solving.endOfWord.firstBlankExplanation", "Settings") }
-
                 /// Next clue
                 /// Note: Option. After the last square, the cursor moves on to the next clue.
                 public static var nextClue: String { CopyTable.string("settings.solving.endOfWord.nextClue", "Settings") }
-
-                /// Goes on to the next unfinished clue, even if this word still has blanks.
-                /// Note: Explanation shown when Next clue is selected.
-                public static var nextClueExplanation: String { CopyTable.string("settings.solving.endOfWord.nextClueExplanation", "Settings") }
             }
 
             public enum skipFinished {
                 /// Skip finished clues
                 /// Note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
                 public static var title: String { CopyTable.string("settings.solving.skipFinished.title", "Settings") }
-
-                /// Moving on skips clues that are already full.
-                /// Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
-                public static var on: String { CopyTable.string("settings.solving.skipFinished.on", "Settings") }
-
-                /// Moving on stops at every clue, full or not.
-                /// Note: Explanation under the Skip finished clues switch when it is off.
-                public static var off: String { CopyTable.string("settings.solving.skipFinished.off", "Settings") }
             }
 
             public enum backspace {
                 /// Backspace into previous word
                 /// Note: Switch. Backspace is the key name.
                 public static var title: String { CopyTable.string("settings.solving.backspace.title", "Settings") }
-
-                /// From an empty first square, Backspace jumps to the end of the previous clue and clears that square.
-                /// Note: Explanation under the Backspace switch when it is on.
-                public static var on: String { CopyTable.string("settings.solving.backspace.on", "Settings") }
-
-                /// Backspace stops at the start of the word.
-                /// Note: Explanation under the Backspace switch when it is off.
-                public static var off: String { CopyTable.string("settings.solving.backspace.off", "Settings") }
             }
 
             public enum space {
-                /// Space switches direction
+                /// Space bar switches direction
                 /// Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down.
                 public static var title: String { CopyTable.string("settings.solving.space.title", "Settings") }
-
-                /// On a hardware keyboard, Space switches between across and down. The square keeps its letter.
-                /// Note: Explanation under the Space switch when it is on.
-                public static var on: String { CopyTable.string("settings.solving.space.on", "Settings") }
-
-                /// On a hardware keyboard, Space clears the square and moves to the next one.
-                /// Note: Explanation under the Space switch when it is off.
-                public static var off: String { CopyTable.string("settings.solving.space.off", "Settings") }
             }
 
             /// Replay
@@ -5051,10 +5011,6 @@ public enum Copy {
                         CopyTable.format("settings.solving.swipe.verdict.tooDiagonal", "Settings", preset)
                     }
                 }
-
-                /// How long and how straight a swipe has to be to change the clue or the direction. A quick flick can count even when it's short.
-                /// Note: Explanation under the swipe sensitivity section.
-                public static var footer: String { CopyTable.string("settings.solving.swipe.footer", "Settings") }
             }
 
             public enum board {
@@ -5085,17 +5041,13 @@ public enum Copy {
                     /// Note: Switch. When on, cursors and the current word are drawn as outlines instead of tints.
                     public static var title: String { CopyTable.string("settings.solving.board.outline.title", "Settings") }
 
-                    /// Your square and word are outlined in your colour, and friends' cursors in theirs.
-                    /// Note: Explanation under the outline switch when it is on.
-                    public static var on: String { CopyTable.string("settings.solving.board.outline.on", "Settings") }
-
-                    /// Your square and word are tinted in your colour.
-                    /// Note: Explanation under the outline switch when it is off.
-                    public static var off: String { CopyTable.string("settings.solving.board.outline.off", "Settings") }
-
                     /// On because Increase Contrast is on in iOS Settings.
                     /// Note: Explanation under the outline switch when the iOS Increase Contrast setting forces it on. Use the name of the Increase Contrast setting from the iOS Settings app in this language.
                     public static var heldBySystem: String { CopyTable.string("settings.solving.board.outline.heldBySystem", "Settings") }
+
+                    /// On because Differentiate Without Color is on in iOS Settings.
+                    /// Note: Explanation under the outline switch when the iOS setting Differentiate Without Color forces it on. Keep the setting's name as iOS has it.
+                    public static var heldWithoutColor: String { CopyTable.string("settings.solving.board.outline.heldWithoutColor", "Settings") }
                 }
             }
         }
@@ -5137,10 +5089,6 @@ public enum Copy {
                 default: return CopyTable.string("settings.appIcon.name#other", "Settings")
                 }
             }
-
-            /// Changes the icon on this device only.
-            /// Note: Under the icons on the App icon page. The choice is stored on this device, not the account. Use the Home Screen's name from iOS in this language.
-            public static var footer: String { CopyTable.string("settings.appIcon.footer", "Settings") }
 
             /// Couldn't change the icon. Try again.
             /// Note: Shown under the icons when iOS refused to change the app icon. The previous icon stays.
@@ -5229,10 +5177,6 @@ public enum Copy {
                 /// Note: Button that closes the question and keeps Straw and Umber listed.
                 public static var cancel: String { CopyTable.string("settings.appearance.hideHidden.cancel", "Settings") }
             }
-
-            /// Saved on this device only. System follows your device's light or dark setting.
-            /// Note: Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies.
-            public static var colorsFooter: String { CopyTable.string("settings.appearance.colorsFooter", "Settings") }
         }
 
         public enum sound {
@@ -5240,19 +5184,7 @@ public enum Copy {
                 /// Play a sound when you finish a puzzle
                 /// Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
                 public static var title: String { CopyTable.string("settings.sound.finish.title", "Settings") }
-
-                /// Every puzzle has its own short piano tune, read from its black squares. Some endings have their own sounds instead. With a TV in the room, only the TV plays.
-                /// Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
-                public static var on: String { CopyTable.string("settings.sound.finish.on", "Settings") }
-
-                /// Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares, or the sounds of its own ending.
-                /// Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
-                public static var off: String { CopyTable.string("settings.sound.finish.off", "Settings") }
             }
-
-            /// Saved on this device only. You won't hear anything while the device is on silent.
-            /// Note: Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android.
-            public static var deviceFooter: String { CopyTable.string("settings.sound.deviceFooter", "Settings") }
         }
 
         public enum account {

@@ -62,10 +62,6 @@ struct SettingsColorsPage: View {
                     }
                 } header: {
                     header(dark ? Copy.settings.appearance.night : Copy.settings.appearance.day)
-                } footer: {
-                    if dark == (preference != .dark) {
-                        SettingsFooter(text: Copy.settings.appearance.colorsFooter, g: g)
-                    }
                 }
             }
 

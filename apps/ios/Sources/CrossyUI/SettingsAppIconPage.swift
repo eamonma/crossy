@@ -51,13 +51,10 @@ struct SettingsAppIconPage: View {
                         ? .easeOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0.2),
                     value: store.current)
 
-                VStack(alignment: .leading, spacing: 8) {
-                    if store.failed {
-                        SettingsErrorLine(text: Copy.settings.appIcon.error)
-                    }
-                    SettingsFooter(text: Copy.settings.appIcon.footer, g: g)
+                if store.failed {
+                    SettingsErrorLine(text: Copy.settings.appIcon.error)
+                        .padding(.horizontal, 4)
                 }
-                .padding(.horizontal, 4)
             }
             .padding(.horizontal, AppIconTileMetrics.margin)
             .padding(.top, 12)

@@ -13,6 +13,7 @@
 // The screen resolves the style (`effective`) and hands it to the grid as plain data;
 // the draw pass asks it for coats and rims and decides nothing itself.
 
+import CrossyCopy
 import CoreGraphics
 import CrossyDesign
 
@@ -130,12 +131,13 @@ public enum OutlineHold: Equatable, Sendable {
 
     public var isHeld: Bool { self != .none }
 
-    /// The switch's explanation line. The catalog has a held line for Increase Contrast
-    /// only; under Differentiate Without Colour alone the plain "on" line stands, which is
-    /// true, until a line of its own is approved.
-    public func explanation(on: Bool) -> String {
-        ArrivalCopy.settingsOutlineMarksExplanation(
-            on: on, heldBySystem: self == .increaseContrast)
+    /// Why the switch cannot be turned off, or nil where it can.
+    public var reason: String? {
+        switch self {
+        case .none: return nil
+        case .increaseContrast: return Copy.settings.solving.board.outline.heldBySystem
+        case .differentiateWithoutColor: return Copy.settings.solving.board.outline.heldWithoutColor
+        }
     }
 }
 

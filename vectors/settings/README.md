@@ -18,8 +18,7 @@ test pins every registry to this manifest.
 
 - `page`: `title` and `footer`, copy keys. The footer closes the last section.
 - `groups`: the page's sections, in page order. Each has an `id`, a `title` copy key, a
-  `demo` (or `null`), an optional `footer` copy key, and `platforms`, the clients that draw
-  it. A demo leads its section, above the settings:
+  `demo` (or `null`), and `platforms`, the clients that draw it. A demo leads its section, above the settings:
   - `route`: the CROSS trace, typed through the engine's `typingAdvance`.
   - `clueHop`: the cursor hopping clue to clue on three stacked clues, the middle one full,
     through the engine's `tabTarget` and `backspaceTarget`.
@@ -28,14 +27,15 @@ test pins every registry to this manifest.
 - `settings`: in page order. Each has:
   - `id`: the name every registry uses for it.
   - `kind`: `switch` (on or off) or `choice` (one of `options`).
-  - `options` (choice only): each a `value`, a `label` copy key and an optional
-    `explanation` copy key, in the order the control lists them.
+  - `options` (choice only): each a `value` and a `label` copy key, in the order the control
+    lists them.
   - `default`: a boolean for a switch, an option `value` for a choice. Where clients
     differ it is an object keyed by every client in `platforms`; web's entry may be
     `{ "coarsePointer", "finePointer" }`, resolved from the primary pointer.
   - `group` and `order`: its section, and its place there counting from 1.
-  - `copy`: `title`, plus `on` and `off` for a switch (the explanation follows the value);
-    a choice explains itself through its options.
+  - `copy`: `title`. A switch whose title is not enough by itself has `on` and `off` too, one line
+    under the title that follows the value. A title that says it needs no line
+    (`docs/design/copy-catalog.md`, "When to have a line at all").
   - `platforms`: the clients that carry it, a subset of its group's.
 
 Defaults are the client's, not the engine's: the engine's are in `vectors/README.md`
@@ -61,7 +61,7 @@ One entry per place; a test fails until every place has it.
    default in `packages/engine/src/navigation.ts`, cases in `vectors/v1/navigation/` (the
    `when.prefs` table in `vectors/README.md` names the key), watched failing on each
    client's runner, then the engine and the Swift and Kotlin ports.
-2. **The copy.** `title`, `on` and `off` (or the option labels) in `copy/settings.yaml`
+2. **The copy.** `title` (and the option labels) in `copy/settings.yaml`
    under `settings.solving.*`, on every platform that carries it, then `pnpm copy:gen`.
 3. **The manifest.** An entry in `settings` here, in page order, with the next `order` in
    its group. `packages/copy/src/settingsManifest.test.ts` checks the shape and that every

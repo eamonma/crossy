@@ -5973,18 +5973,6 @@ object Copy {
                  * Note: Switch. When on, typing skips squares that already hold a letter.
                  */
                 val title: String get() = CopyRuntime.string(R.string.settings_solving_skip_filled_title)
-
-                /**
-                 * Typing moves to the next empty square in the word.
-                 * Note: Explanation under the Skip filled squares switch when it is on.
-                 */
-                val on: String get() = CopyRuntime.string(R.string.settings_solving_skip_filled_on)
-
-                /**
-                 * Typing moves to the next square, filled or not.
-                 * Note: Explanation under the Skip filled squares switch when it is off.
-                 */
-                val off: String get() = CopyRuntime.string(R.string.settings_solving_skip_filled_off)
             }
 
             object endOfWord {
@@ -6001,22 +5989,10 @@ object Copy {
                 val firstBlank: String get() = CopyRuntime.string(R.string.settings_solving_end_of_word_first_blank)
 
                 /**
-                 * Goes back to the word's first empty square. If the word is full, the cursor stays put.
-                 * Note: Explanation shown when Back to first blank is selected.
-                 */
-                val firstBlankExplanation: String get() = CopyRuntime.string(R.string.settings_solving_end_of_word_first_blank_explanation)
-
-                /**
                  * Next clue
                  * Note: Option. After the last square, the cursor moves on to the next clue.
                  */
                 val nextClue: String get() = CopyRuntime.string(R.string.settings_solving_end_of_word_next_clue)
-
-                /**
-                 * Goes on to the next unfinished clue, even if this word still has blanks.
-                 * Note: Explanation shown when Next clue is selected.
-                 */
-                val nextClueExplanation: String get() = CopyRuntime.string(R.string.settings_solving_end_of_word_next_clue_explanation)
             }
 
             object skipFinished {
@@ -6025,18 +6001,6 @@ object Copy {
                  * Note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
                  */
                 val title: String get() = CopyRuntime.string(R.string.settings_solving_skip_finished_title)
-
-                /**
-                 * Moving on skips clues that are already full.
-                 * Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
-                 */
-                val on: String get() = CopyRuntime.string(R.string.settings_solving_skip_finished_on)
-
-                /**
-                 * Moving on stops at every clue, full or not.
-                 * Note: Explanation under the Skip finished clues switch when it is off.
-                 */
-                val off: String get() = CopyRuntime.string(R.string.settings_solving_skip_finished_off)
             }
 
             object backspace {
@@ -6045,38 +6009,14 @@ object Copy {
                  * Note: Switch. Backspace is the key name.
                  */
                 val title: String get() = CopyRuntime.string(R.string.settings_solving_backspace_title)
-
-                /**
-                 * From an empty first square, Backspace jumps to the end of the previous clue and clears that square.
-                 * Note: Explanation under the Backspace switch when it is on.
-                 */
-                val on: String get() = CopyRuntime.string(R.string.settings_solving_backspace_on)
-
-                /**
-                 * Backspace stops at the start of the word.
-                 * Note: Explanation under the Backspace switch when it is off.
-                 */
-                val off: String get() = CopyRuntime.string(R.string.settings_solving_backspace_off)
             }
 
             object space {
                 /**
-                 * Space switches direction
+                 * Space bar switches direction
                  * Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down.
                  */
                 val title: String get() = CopyRuntime.string(R.string.settings_solving_space_title)
-
-                /**
-                 * On a hardware keyboard, Space switches between across and down. The square keeps its letter.
-                 * Note: Explanation under the Space switch when it is on.
-                 */
-                val on: String get() = CopyRuntime.string(R.string.settings_solving_space_on)
-
-                /**
-                 * On a hardware keyboard, Space clears the square and moves to the next one.
-                 * Note: Explanation under the Space switch when it is off.
-                 */
-                val off: String get() = CopyRuntime.string(R.string.settings_solving_space_off)
             }
 
             /**
@@ -6177,12 +6117,6 @@ object Copy {
                      */
                     fun tooDiagonal(preset: String): String = CopyRuntime.string(R.string.settings_solving_swipe_verdict_too_diagonal, preset)
                 }
-
-                /**
-                 * How long and how straight a swipe has to be to change the clue or the direction. A quick flick can count even when it's short.
-                 * Note: Explanation under the swipe sensitivity section.
-                 */
-                val footer: String get() = CopyRuntime.string(R.string.settings_solving_swipe_footer)
             }
 
             object board {
@@ -6224,18 +6158,6 @@ object Copy {
                      * Note: Switch. When on, cursors and the current word are drawn as outlines instead of tints.
                      */
                     val title: String get() = CopyRuntime.string(R.string.settings_solving_board_outline_title)
-
-                    /**
-                     * Your square and word are outlined in your colour, and friends' cursors in theirs.
-                     * Note: Explanation under the outline switch when it is on.
-                     */
-                    val on: String get() = CopyRuntime.string(R.string.settings_solving_board_outline_on)
-
-                    /**
-                     * Your square and word are tinted in your colour.
-                     * Note: Explanation under the outline switch when it is off.
-                     */
-                    val off: String get() = CopyRuntime.string(R.string.settings_solving_board_outline_off)
                 }
             }
         }
@@ -6382,12 +6304,6 @@ object Copy {
                  */
                 val cancel: String get() = CopyRuntime.string(R.string.settings_appearance_hide_hidden_cancel)
             }
-
-            /**
-             * Saved on this device only. System follows your device's light or dark setting.
-             * Note: Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies.
-             */
-            val colorsFooter: String get() = CopyRuntime.string(R.string.settings_appearance_colors_footer)
         }
 
         object sound {
@@ -6397,25 +6313,7 @@ object Copy {
                  * Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
                  */
                 val title: String get() = CopyRuntime.string(R.string.settings_sound_finish_title)
-
-                /**
-                 * Every puzzle has its own short piano tune, read from its black squares. With a TV in the room, only the TV plays.
-                 * Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
-                 */
-                val on: String get() = CopyRuntime.string(R.string.settings_sound_finish_on)
-
-                /**
-                 * Puzzles finish without a sound. With the switch on, each puzzle plays a short piano tune read from its black squares.
-                 * Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
-                 */
-                val off: String get() = CopyRuntime.string(R.string.settings_sound_finish_off)
             }
-
-            /**
-             * Saved on this device only. You won't hear anything while the device is on silent.
-             * Note: Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android.
-             */
-            val deviceFooter: String get() = CopyRuntime.string(R.string.settings_sound_device_footer)
         }
 
         object account {

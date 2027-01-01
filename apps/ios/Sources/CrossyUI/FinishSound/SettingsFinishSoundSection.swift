@@ -21,14 +21,8 @@ struct SettingsFinishSoundSection: View {
     var body: some View {
         Section {
             Toggle(isOn: $isOn) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: Copy.settings.sound.finish.title)
-                        .foregroundStyle(g.ink)
-                    Text(verbatim: isOn ? Copy.settings.sound.finish.on : Copy.settings.sound.finish.off)
-                        .font(.footnote)
-                        .foregroundStyle(g.explanation)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(verbatim: Copy.settings.sound.finish.title)
+                    .foregroundStyle(g.ink)
             }
             .toggleStyle(.ink)
             .onChange(of: isOn) { _, on in
@@ -37,8 +31,6 @@ struct SettingsFinishSoundSection: View {
             .onDisappear { speaker.stop() }
             .settingsRow(g)
             .listRowInsets(EdgeInsets(top: 11, leading: 16, bottom: 12, trailing: 16))
-        } footer: {
-            SettingsFooter(text: Copy.settings.sound.deviceFooter, g: g)
         }
     }
 }

@@ -92,7 +92,7 @@ export function AppearanceSection({
       : [row("light"), row("dark")];
 
   return (
-    <Section id="appearance" title={COPY.title} footer={COPY.footer}>
+    <Section id="appearance" title={COPY.title}>
       <SettingRow
         label={COPY.mode}
         labelId="appearance-mode-label"

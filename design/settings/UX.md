@@ -133,15 +133,17 @@ what adding a setting takes).
 The page footer, per-device scope, closes the last section. Every switch is ink, never system
 green, and reads at a glance on both grounds: on is an ink track with a knob in the card's
 surface, off a faint track with a muted knob (iOS `InkSwitch`, apps/ios/DESIGN.md §5; Android
-`SolvingSwitch`). A switch is its title over a one-line explanation that follows the value; a
-choice is a segmented control with the selected option's explanation beneath.
+`SolvingSwitch`). A switch is its title and a
+choice a segmented control, with nothing under them: a name that says what it does needs no line
+(owner, 2027-01-01: "why does it need so much explaining"). Only Make room for cross-references has
+one, which follows its value, and a switch that the system holds says why.
 
 **1. Within a word.** The demo leads the section, above its controls:
 
 - The **trace**: the word CROSS on a five-square strip, R and S prefilled, typing starting
   on the O. Arcs show where the cursor goes. In-word hops arc **above** the word (Skip filled
   squares); the end-of-word move arcs **below** (At the end of a word). Step numbers appear
-  where order matters. No caption: the arcs and the selected option's explanation say it.
+  where order matters. No caption: the arcs say it.
   With Next clue selected, a detached "Next clue" square sits after the word and the final
   arc lands on it. On iOS the squares are the board's (its square tone, lattice and closing
   frame, on the room's canvas), and the cursor and word wear the marks the board draws: the
@@ -151,7 +153,7 @@ choice is a segmented control with the selected option's explanation beneath.
 - **At the end of a word**: "Back to first blank" (default, listed first) and "Next clue".
 - **Space switches direction** (default off; owner ruling 2026-12-15). It never appears in
   the trace and never replays it. On iOS and Android Space reaches the board only from a
-  hardware keyboard, and its explanation says so.
+  hardware keyboard, so it is called Space bar switches direction there.
 
 **2. Between clues.** Led by the **clue hop**: a 4 by 3 grid, three stacked across clues, the
 middle one the full word HOPS, the cursor starting on the first square. Next clue runs until
@@ -203,8 +205,6 @@ three Swipe sensitivity presets.
 - Truth by construction: the pad calls the **real classifier and tuning**
   (`SwipeClassifier` with `SwipeSensitivity.tuning`, including flick assist on the real
   predicted end translation with the 2x cap). No duplicated thresholds.
-- Footer: what sensitivity governs (next/previous clue and direction switching, flick
-  assist).
 
 **4. Board.** Its own short section, headed "Board", so it reads as about the board and not
 typing.
@@ -232,15 +232,14 @@ word the clue names.
 - Changing the switch in a room takes effect at once (SALIENCE.md Y15). Stored on the device.
 
 **Outline cursors and words** (touch platforms; 17.3) comes under it,
-built like the Backspace switch (title over a one-line explanation that follows the
-value), no diagram. Off by default: the board marks your square and word with a tint of
+built like the Backspace switch, no diagram. Off by default: the board marks your square and word with a tint of
 your color (owner ruling 2026-12-05, which reverted 17.2's outlines to an option). On:
 the outlined marks (apps/ios/DESIGN.md §2).
 
 - **Increase Contrast holds it on (iOS only).** With iOS Increase Contrast on, the board draws the
   outlined marks whatever was stored (one pure function: the switch OR Increase
   Contrast). The row shows that truth: the switch reads on, is disabled, and the
-  explanation says why. The stored choice is untouched and returns when the system
+  line under it says why, for Differentiate Without Color too. The stored choice is untouched and returns when the system
   setting goes off.
 - Changing the switch repaints an open room's board on its next render, no relaunch.
 - Footer: the page footer, per-device scope, closes this last section.
@@ -282,9 +281,8 @@ question.
 ### Sound (iOS and Android)
 
 One switch, "Play a sound when you finish a puzzle", in a group of its own on the root, in place as the one above
-is (`design/post-game/ENDGAME.md` section 5.11). On until somebody turns it off, and this device's alone. The
-line under it follows its value, in the website's words; the footer says the scope and that nothing plays on
-silent. Turning it on plays the piece once, softly.
+is (`design/post-game/ENDGAME.md` section 5.11). On until somebody turns it off, and this device's alone. It has
+no line under it and no footer. Turning it on plays the piece once, softly.
 
 ### Your plan (iOS)
 
@@ -316,7 +314,7 @@ icon.
   adds nothing to it. The ring glides between icons, or fades under Reduce Motion. A tap on the
   current icon does nothing.
 - If iOS refuses, the ring goes back and one line says the icon didn't change.
-- Footer: the scope, this device's Home Screen. Per device, never the account.
+- No footer. Per device, never the account.
 - VoiceOver reads each icon as a button by its name, the current one selected.
 
 The list is data (`AppIconCatalog.all`); the art and how to add a room are in
