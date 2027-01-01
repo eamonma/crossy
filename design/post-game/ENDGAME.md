@@ -1179,7 +1179,8 @@ and the finished board rests in everybody's colours as any other does. Anybody c
 room's menu once the titles are over, those who came later too; its last frame is held a moment and the
 colours come back. A strip's last board goes corner to corner in the finish's own wave
 (`art/ending/StripLayer.tsx`), so the colours take its place square by square and no plain board stands
-between the two.
+between the two. On iOS (`CrossyUI/Ending`) it goes corner to corner in the kiln's wave, Skip ending stands
+at the foot of the screen, and Replay ending is at the head of the finished room's clue list.
 
 The log goes on past its last row. Under Finished board (`endgame.log.finished`) come what everyone was
 like (`PERSONALITIES.md`), then the next puzzle (`PROTOCOL.md` section 12d). Both belong to the log and

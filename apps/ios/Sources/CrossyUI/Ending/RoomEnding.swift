@@ -81,16 +81,19 @@ struct RoomEndingLayer: View {
             .clipped()
             .offset(x: place.minX, y: place.minY)
             .allowsHitTesting(ending.play != nil)
-            if ending.play != nil {
-                SkipEnding(ground: ground) { ending.skip() }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: Self.button)
-                    .offset(y: foot)
-                    .transition(.opacity)
+            // By the ending's own clock alone.
+            .transaction { $0.animation = nil }
+            ZStack {
+                if ending.play != nil {
+                    SkipEnding(ground: ground) { ending.skip() }.transition(.opacity)
+                }
             }
+            .frame(maxWidth: .infinity)
+            .frame(height: Self.button)
+            .offset(y: foot)
+            .animation(.easeOut(duration: 0.2), value: ending.play != nil)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .animation(.easeOut(duration: 0.2), value: ending.play != nil)
         .onChange(of: wants, initial: true) { _, wants in
             ending.want(plain: wants.plain, lessMotion: wants.lessMotion, on: wants.ground)
         }

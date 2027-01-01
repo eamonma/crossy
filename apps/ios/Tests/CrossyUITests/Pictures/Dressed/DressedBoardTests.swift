@@ -98,6 +98,41 @@
             }
         }
 
+        /// A letter, a pan and a pinch draw the board again, all of it on the main thread. What a maker had drawn adds
+        /// pictures to lay there, and none of its shapes.
+        func test_drawingTheBoardAgainCostsTheMainThreadHardlyMore() async throws {
+            for sample in [DressedSample.lanterns, .large] {
+                let room = DressedRoom(sample)
+                let pictures = await room.pictures(on: .studio)
+                let frame = GridFrame(
+                    store: room.store, puzzle: room.puzzle, selection: GridSelection(cell: 0, isAcross: true),
+                    ground: .studio, crossReference: [], pencilOn: false)
+                func cost(_ art: BoardArt?) -> Duration {
+                    let art = art?.with(LetterRims(), frame: frame, ground: .studio)
+                    final class Least { var found = Duration.seconds(9) }
+                    let (least, clock) = (Least(), ContinuousClock())
+                    _ = Pixels(
+                        Canvas { context, size in
+                            for _ in 0..<30 {
+                                var again = context
+                                let took = clock.measure {
+                                    CrossyGridView.draw(
+                                        frame: frame, camera: GridCamera(scale: 0.72, offset: .zero), ground: .studio,
+                                        light: nil, flashes: FlashBook(), mosaic: nil, wash: nil, now: 0,
+                                        markStyle: .tint, photos: [:], flare: nil, duck: BoardDuck(), ownForward: [],
+                                        salience: nil, art: art, context: &again, viewport: size)
+                                }
+                                least.found = min(least.found, took)
+                            }
+                        }, CGSize(width: Self.side, height: Self.side))
+                    return least.found
+                }
+                let (plain, dressed) = (cost(nil), cost(pictures.art(on: .studio)))
+                print("SAY \(sample): a board on the main thread, plain \(plain), dressed \(dressed)")
+                XCTAssertLessThan(dressed, plain * 2 + .milliseconds(1))
+            }
+        }
+
         func test_stills() async throws {
             guard Pixels.stills != nil else { throw XCTSkip("DRESSED_STILLS names no folder") }
             for sample in DressedSample.allCases where sample != .moonrise {
