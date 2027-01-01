@@ -160,6 +160,8 @@ const EYES_SHOW = 0.03;
 /** What is this near to its place has not left it. */
 const NEAR = { place: 0.02, size: 0.02, turn: 0.5 } as const;
 const NOTHING = 0.001;
+/** From a letter's middle to where it is asked what it lies on, for its size. */
+const REACHES = 0.2;
 
 const byTime = (a: { at: number }, b: { at: number }): number => a.at - b.at;
 
@@ -390,18 +392,25 @@ export function openStage(show: Show, rows: readonly string[]): Stage {
         if (kind === "square" && !moved && see >= 0.5)
           ground.set(n, groundOf(color === null ? BLACK : lightnessOf(color)));
       }
-      const groundUnder = ({ pose: { x, y }, glow }: There): Ground => {
-        const torch = dark?.torch ?? null;
-        const isLit =
-          torch !== null &&
-          Math.hypot(x - torch.x, y - torch.y) <= 0.85 * torch.wide;
-        if (glow > GLOWS && dark !== null && dark.see >= 0.5 && !isLit)
-          return IN_THE_DARK;
+      const groundAt = (x: number, y: number): Ground => {
         const [c, r] = [Math.floor(x), Math.floor(y)];
         return (
           (c >= 0 && c < cast.cols ? ground.get(r * cast.cols + c) : null) ??
           OWN_PAPER
         );
+      };
+      const inkOf = ({ pose: { x, y, size }, glow, color }: There): Ink => {
+        const torch = dark?.torch ?? null;
+        const isLit =
+          torch !== null &&
+          Math.hypot(x - torch.x, y - torch.y) <= 0.85 * torch.wide;
+        if (glow > GLOWS && dark !== null && dark.see >= 0.5 && !isLit)
+          return inkOn(IN_THE_DARK, [IN_THE_DARK], color);
+        const far = REACHES * size;
+        const reaches = [-far, far].flatMap((dx) =>
+          [-far, far].map((dy) => groundAt(x + dx, y + dy)),
+        );
+        return inkOn(groundAt(x, y), reaches, color);
       };
 
       const painted = (one: There): Painted => {
@@ -427,10 +436,7 @@ export function openStage(show: Show, rows: readonly string[]): Stage {
           at,
           see,
           letter,
-          ink:
-            paper !== null
-              ? { day: printed, night: printed }
-              : inkOn(groundUnder(one), color),
+          ink: paper !== null ? { day: printed, night: printed } : inkOf(one),
           paper,
         };
       };
