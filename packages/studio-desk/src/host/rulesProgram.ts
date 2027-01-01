@@ -8,6 +8,7 @@ import {
   createDocument,
   derive,
   leftTheGrid,
+  Looks,
   merge,
   migrate,
   placeThemeEntries,
@@ -34,7 +35,7 @@ export type Question =
       readonly commands: readonly Command[];
     }
   | {
-      readonly ask: "derive" | "check" | "warnings" | "compile";
+      readonly ask: "derive" | "check" | "warnings" | "compile" | "strip";
       readonly document: StudioDocument;
     }
   | {
@@ -86,6 +87,8 @@ function answer(question: Question): unknown {
       return warnings(question.document);
     case "compile":
       return compile(question.document);
+    case "strip":
+      return Looks.stripOf(question.document.look!, question.document.grid);
     case "merge":
       return merge(question.base, question.mine, question.theirs);
     case "standing":
