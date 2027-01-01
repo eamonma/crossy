@@ -23,6 +23,7 @@ import crossy.api.TurnstileMintPolicy
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -66,6 +67,13 @@ class SwitchableTokenProvider : BearerTokenProvider {
     override suspend fun refreshedToken(): String = (delegate ?: throw SignedOutError()).refreshedToken()
 }
 
+/** Why there is somebody, or nobody. Somebody who was signed in when the app was last closed did not sign in now. */
+sealed interface IdentityChange {
+    data class Restored(val userId: String) : IdentityChange
+    data class SignedIn(val userId: String) : IdentityChange
+    data object SignedOut : IdentityChange
+}
+
 /** The app's one session object: the auth leg, the REST client, and the current identity. */
 class AppSession(
     val urls: AppUrls,
@@ -78,6 +86,8 @@ class AppSession(
     // Secure storage arrives via the port (AAD-2): the activity injects KeystoreTokenStore; the
     // default in-memory store keeps existing unit tests pure and network-free.
     private val tokenStore: TokenStore = InMemoryTokenStore(),
+    // Told once of each change of who is signed in, on the thread it happened on.
+    private val onIdentityChanged: (IdentityChange) -> Unit = {},
 ) {
     private val authClient = SupabaseAuthClient(supabaseConfig, http)
     private val ended = Channel<Unit>(Channel.CONFLATED)
@@ -86,7 +96,7 @@ class AppSession(
         authClient, tokenStore,
         onEnded = {
             // There may be no screen up to clear the session yet.
-            who.value = null
+            forgetWho()
             ended.trySend(Unit)
         },
     )
@@ -108,10 +118,7 @@ class AppSession(
     /** The signed-in user id, for seeding the room's self identity. Display only; the token is the
      *  identity authority (DESIGN.md §8). */
     var selfUserId: String? = null
-        private set(id) {
-            field = id
-            who.value = id
-        }
+        private set
 
     /** Whoever is signed in, as it changes, or null. For what goes on with no screen up. */
     val user: StateFlow<String?> get() = who
@@ -135,9 +142,7 @@ class AppSession(
      *  so it is safe on the main thread. */
     fun restore() {
         auth.restore()
-        if (auth.phase != AuthPhase.SIGNED_IN) return
-        bearer.delegate = auth
-        selfUserId = auth.userId
+        adopt(IdentityChange::Restored)
     }
 
     /** OAuth step one (Discord / Apple / Hisbaan, the split browser flow): mint the attempt and
@@ -153,10 +158,7 @@ class AppSession(
      *  shows the calm inline reason, never a crash. */
     suspend fun completeOAuth(callbackUri: String): Boolean {
         if (!auth.completeOAuth(callbackUri)) return false
-        if (auth.phase != AuthPhase.SIGNED_IN) return false
-        bearer.delegate = auth
-        selfUserId = auth.userId
-        return true
+        return adopt(IdentityChange::SignedIn)
     }
 
     /** Email OTP step one (AAD-3, mirrors #230): ask the server to email a one-time code. No bearer
@@ -178,10 +180,7 @@ class AppSession(
      *  rethrows a bad code, so a false return means the machine did not reach SIGNED_IN. */
     suspend fun verifyEmailOtp(email: String, code: String): Boolean {
         auth.verifyEmailOTP(email, code)
-        if (auth.phase != AuthPhase.SIGNED_IN) return false
-        bearer.delegate = auth
-        selfUserId = auth.userId
-        return true
+        return adopt(IdentityChange::SignedIn)
     }
 
     /** Complete a magic link by its `token_hash` (roadmap I3b): the deep-link twin of
@@ -193,10 +192,7 @@ class AppSession(
      *  staged before the redirect and [AuthSession.completeMagicLink]'s own persist is enough. */
     suspend fun completeMagicLink(tokenHash: String, type: String): Boolean {
         auth.completeMagicLink(tokenHash, type)
-        if (auth.phase != AuthPhase.SIGNED_IN) return false
-        bearer.delegate = auth
-        selfUserId = auth.userId
-        return true
+        return adopt(IdentityChange::SignedIn)
     }
 
     /** Drop the bearer and the local identity. The persisted store is wiped by the paired
@@ -207,5 +203,23 @@ class AppSession(
     fun clearSession() {
         bearer.delegate = null
         selfUserId = null
+        forgetWho()
+    }
+
+    /** The auth leg has a session: the bearer speaks for it and the self id is seeded. False when it has none. */
+    private fun adopt(change: (String) -> IdentityChange): Boolean {
+        if (auth.phase != AuthPhase.SIGNED_IN) return false
+        bearer.delegate = auth
+        val userId = auth.userId
+        selfUserId = userId
+        val before = who.getAndUpdate { userId }
+        if (userId != null && userId != before) onIdentityChanged(change(userId))
+        return true
+    }
+
+    /** Nobody is signed in any more. The server ending a session comes here before the screen clears it, and is one
+     *  change. */
+    private fun forgetWho() {
+        if (who.getAndUpdate { null } != null) onIdentityChanged(IdentityChange.SignedOut)
     }
 }
