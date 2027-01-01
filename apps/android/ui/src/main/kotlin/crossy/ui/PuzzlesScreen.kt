@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.PuzzleSummary
 import crossy.ui.copy.Copy
+import crossy.ui.crews.PlayWith
+import crossy.ui.crews.PlayWithMenu
 import crossy.ui.inplace.PageHeading
 import crossy.ui.inplace.PageMoves
 import crossy.ui.inplace.Places
@@ -97,6 +99,9 @@ fun PuzzlesScreen(
     focusId: String? = null,
     // The account has crews: a card draws its puzzle's black squares, as the New game sheet does.
     showsBlocks: Boolean = false,
+    // Who a long press on a card offers to play its puzzle with. Null, or somebody with nobody to choose
+    // between, has none.
+    playWith: PlayWith? = null,
     // Slop, for an account that has it or somebody in one of its waiting rooms (PROTOCOL.md section 12e).
     slop: SlopOnPuzzles? = null,
     // Where what a press came to is said, for the page's heading.
@@ -172,15 +177,18 @@ fun PuzzlesScreen(
                         )
                     }
                     else -> items(puzzles, key = { it.puzzleId }) { puzzle ->
-                        LibraryPuzzleCard(
-                            puzzle = puzzle,
-                            ground = ground,
-                            starting = startingId == puzzle.puzzleId,
-                            failure = startFailures[puzzle.puzzleId],
-                            onStart = { onStart(puzzle) },
-                            ringed = ringed == puzzle.puzzleId,
-                            showsBlocks = showsBlocks,
-                        )
+                        PlayWithMenu(puzzle, playWith, isStarting = startingId != null) { held ->
+                            LibraryPuzzleCard(
+                                puzzle = puzzle,
+                                ground = ground,
+                                starting = startingId == puzzle.puzzleId,
+                                failure = startFailures[puzzle.puzzleId],
+                                onStart = { onStart(puzzle) },
+                                modifier = held,
+                                ringed = ringed == puzzle.puzzleId,
+                                showsBlocks = showsBlocks,
+                            )
+                        }
                         if (puzzle.puzzleId == lastId) {
                             LaunchedEffect(lastId) { onLoadMore() }
                         }
@@ -226,12 +234,14 @@ internal fun LibraryPuzzleCard(
     starting: Boolean,
     failure: String?,
     onStart: () -> Unit,
+    modifier: Modifier = Modifier,
     // A play link's ring (iOS: a 2 pt ink stroke on the card's edge), faded in and out.
     ringed: Boolean = false,
     showsBlocks: Boolean = false,
 ) {
     val ring by animateFloatAsState(if (ringed) 1f else 0f, tween(200))
     LibraryCardFrame(
+        modifier = modifier,
         border = if (ring > 0f) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = ring)) else null,
         // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden).
         face = {

@@ -179,6 +179,7 @@ import crossy.ui.crews.NewGameModel
 import crossy.ui.crews.NextGame
 import crossy.ui.crews.NotificationAskSheet
 import crossy.ui.crews.NotificationReason
+import crossy.ui.crews.PlayWith
 import crossy.ui.crews.hasChoice
 import crossy.ui.crews.rememberCrewInvite
 import crossy.ui.floor.CrewFloorScreen
@@ -1399,6 +1400,8 @@ private fun PuzzlesHost(
         crews.onSheet(choosing != null)
         onDispose { crews.onSheet(false) }
     }
+    fun started(gameId: String, whom: NewGameModel.Whom) =
+        crews.onStarted(gameId, if (whom == NewGameModel.Whom.Anyone) CrewsArrival.BY_LINK else CrewsArrival.STARTED)
     choosing?.let { puzzle ->
         NewGameSheet(
             puzzle = puzzle,
@@ -1406,7 +1409,7 @@ private fun PuzzlesHost(
             next = crews.next,
             onStarted = { gameId, whom ->
                 choosing = null
-                crews.onStarted(gameId, if (whom == NewGameModel.Whom.Anyone) CrewsArrival.BY_LINK else CrewsArrival.STARTED)
+                started(gameId, whom)
             },
             onDismiss = { choosing = null },
         )
@@ -1457,6 +1460,18 @@ private fun PuzzlesHost(
         onPlayIntentSettled()
     }
 
+    // One start at a time: a second press while one is out does nothing (iOS PuzzlesScreen.start). [begin] answers
+    // why the game did not start, which its card says, or null.
+    fun start(puzzle: PuzzleSummary, begin: suspend () -> String?) {
+        if (startingId != null) return
+        scope.launch {
+            startingId = puzzle.puzzleId
+            startFailures = startFailures - puzzle.puzzleId
+            begin()?.let { startFailures = startFailures + (puzzle.puzzleId to it) }
+            startingId = null
+        }
+    }
+
     PuzzlesScreen(
         puzzles = puzzles,
         places = crews.model.places,
@@ -1467,14 +1482,10 @@ private fun PuzzlesHost(
         startingId = startingId,
         startFailures = startFailures,
         onStart = { puzzle ->
-            // A second tap while one start is out is a no-op (the button is disabled; this guards the
-            // closure too, iOS PuzzlesScreen.start).
             if (crews.model.hasChoice(crews.next)) {
                 choosing = puzzle
-            } else if (startingId == null) {
-                scope.launch {
-                    startingId = puzzle.puzzleId
-                    startFailures = startFailures - puzzle.puzzleId
+            } else {
+                start(puzzle) {
                     runCatching {
                         val created = session.api.createGame(CreateGameRequest(puzzle.puzzleId, null))
                         session.api.game(created.gameId)
@@ -1482,9 +1493,15 @@ private fun PuzzlesHost(
                         .onSuccess { onStarted(it) }
                         // The inline card sentence keys on the §12 code (null for network weather);
                         // the raw exception never reaches the card.
-                        .onFailure { startFailures = startFailures + (puzzle.puzzleId to it.startFailureSentence()) }
-                    startingId = null
+                        .exceptionOrNull()?.startFailureSentence()
                 }
+            }
+        },
+        playWith = PlayWith(crews.model, crews.next) { puzzle, whom ->
+            start(puzzle) {
+                val game = NewGameModel(puzzle.puzzleId, crews.model, crews.next)
+                game.start(whom)?.let { started(it, whom) }
+                game.problem
             }
         },
         onRefresh = { scope.launch { refreshing = true; reload(); refreshing = false } },

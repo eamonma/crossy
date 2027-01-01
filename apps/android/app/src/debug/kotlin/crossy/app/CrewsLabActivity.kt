@@ -82,6 +82,7 @@ import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.CrewsScreen
 import crossy.ui.crews.NewGameSheet
 import crossy.ui.crews.NextGame
+import crossy.ui.crews.PlayWith
 import crossy.ui.crews.hasChoice
 import crossy.ui.floor.CrewFloorScreen
 import crossy.ui.floor.CrewFloorVisit
@@ -306,7 +307,7 @@ class CrewsLabActivity : ComponentActivity() {
                                     places = crews.places,
                                     puzzles = puzzles, ground = ground, isLoading = false, isRefreshing = false, error = null, startingId = null,
                                     startFailures = emptyMap(), onStart = { if (crews.hasChoice(next)) choosing = it }, onRefresh = {}, onLoadMore = {},
-                                    onCreate = {}, showsBlocks = true, slop = SlopOnPuzzles(slop, onAsk = { asking = true }, onRoom = { waiting = true }, onGame = {}),
+                                    onCreate = {}, showsBlocks = true, playWith = PlayWith(crews, next) { _, _ -> }, slop = SlopOnPuzzles(slop, onAsk = { asking = true }, onRoom = { waiting = true }, onGame = {}),
                                 )
                             }
                         }
