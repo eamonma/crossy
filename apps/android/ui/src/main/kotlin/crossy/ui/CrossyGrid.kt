@@ -28,6 +28,7 @@
 
 package crossy.ui
 
+import android.graphics.Canvas as NativeCanvas
 import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -81,6 +83,9 @@ import androidx.compose.ui.unit.IntSize
 import crossy.design.Motion
 import crossy.design.RGBColor
 import crossy.ui.around.AroundLight
+import crossy.ui.pictures.BoardArt
+import crossy.ui.pictures.LetterRims
+import crossy.ui.pictures.saved
 import crossy.ui.vote.CheckWash
 import kotlin.math.exp
 
@@ -204,6 +209,9 @@ fun CrossyGrid(
     // The board takes the frame it is given and pans in it (SolveLayout.boardFrame), where a board by itself is as
     // wide as it may be and as high as its rows.
     fillsFrame: Boolean = false,
+    // What the puzzle's maker had on its board, ready for this ground (pictures/). A square with nothing of its own on it
+    // lets it through. Null is the plain grid, and so is a finished board, which has colours of its own.
+    art: BoardArt? = null,
 ) {
     val tokens = ground.tokens
     val board = ground.board
@@ -232,6 +240,12 @@ fun CrossyGrid(
                 teammateWords = TeammateWord.from(presence, geometry::wordCells, ground),
             )
         }
+    }
+
+    // The rims of what is written on a dressed board, found again only for a row whose letters change.
+    val rims = remember(geometry) { LetterRims(geometry) }
+    val rimmed = remember(rims, art, values, pencil, ground) {
+        art?.let { rims.paths(values, pencil, ground, pencilAlone = it.isDrawn) }.orEmpty()
     }
 
     // Who stands in each square with the picture their puck shows, settled before the draw so a frame only
@@ -563,6 +577,25 @@ fun CrossyGrid(
         }
         val linkedAlpha = SaliencePaint.linkedAlpha(markStyle, salienceLevel)
 
+        val lighting = light()
+        val others = lighting?.others ?: 1f
+
+        // Pass 0: what the maker had on the board, over the bare squares and the black ones.
+        fun isBare(c: Int): Boolean =
+            c != viewerSquare && c !in checkedWrong && c !in crossReference && c !in activeWord && !presence.containsKey(c)
+        val toModules: NativeCanvas.() -> Unit = {
+            translate(offX, offY)
+            scale(s, s)
+        }
+        if (art != null) paint(BoardLayer.PICTURE) {
+            // A number stands as it does in pass 4.
+            val foot = measurer.measure("1", TextStyle(fontSize = (GridModule.NUMBER_FONT_SIZE * s).toSp())).firstBaseline + 1f
+            drawContext.canvas.nativeCanvas.saved {
+                toModules()
+                art.lay(this, ground, s, rimmed.subList(visible.rowStart, visible.rowEnd), solid = others, numberFoot = foot / s)
+            }
+        }
+
         // Pass 1: cell backgrounds by the §10 precedence, over the visible window only (a zoomed 25x25
         // costs what is on screen, not 625 cells). Blocks paint recessed; playable cells paint paper,
         // then a coat of the selection color (current, then active word) or a faint teammate coat, at
@@ -576,12 +609,16 @@ fun CrossyGrid(
                 val origin = Offset(offX + col * cellPx, offY + row * cellPx)
                 val cellSize = Size(cellPx, cellPx)
                 if (c in geometry.blocks) {
-                    paint(BoardLayer.BLACK_SQUARE) { drawRect(board.block.toColor(), origin, cellSize) }
+                    if (art == null) paint(BoardLayer.BLACK_SQUARE) { drawRect(board.block.toColor(), origin, cellSize) }
                     continue
                 }
                 val isDucked = ducked(c)
                 val inWash = washed(c)
-                paint(BoardLayer.PLAIN_SQUARE) { drawRect(if (isDucked) duckedPaper else board.cell.toColor(), origin, cellSize) }
+                // So thin a coat as a call's is read over paper, never over a picture.
+                val paperAlpha = if (art == null || !isBare(c)) 1f else if (inWash) flareOpacity else 0f
+                if (paperAlpha > 0f) paint(BoardLayer.PLAIN_SQUARE) {
+                    drawRect(if (isDucked) duckedPaper else board.cell.toColor(), origin, cellSize, alpha = paperAlpha)
+                }
                 val underWash = if (inWash) 1f - flareOpacity else 1f
                 val coat = (if (isDucked) duckedTreatment else 1f) * underWash
                 when {
@@ -632,10 +669,8 @@ fun CrossyGrid(
         }
 
         // One person's squares, while their place round the board is pressed.
-        val lighting = light()
         val lit = lighting?.lit
         val litCoat = lighting?.coat?.toFloat() ?: 0f
-        val others = lighting?.others ?: 1f
         if (lit != null && litCoat > 0f) {
             for (c in lit.cells) {
                 if (c in geometry.blocks || !onScreen(c)) continue
@@ -725,7 +760,12 @@ fun CrossyGrid(
         // drawn across the whole board through the transform (a few dozen lines, clipped to the view).
         val hairline = maxOf(GridModule.HAIRLINE * s, 1f)
         val lineColor = board.gridLine.toColor()
-        paint(BoardLayer.LINES) {
+        if (art != null) paint(BoardLayer.LINES) {
+            drawContext.canvas.nativeCanvas.saved {
+                toModules()
+                art.rule(this, ground, width = hairline / s)
+            }
+        } else paint(BoardLayer.LINES) {
             for (i in 0..cols) drawLine(lineColor, Offset(offX + i * cellPx, offY), Offset(offX + i * cellPx, offY + rows * cellPx), hairline)
             for (j in 0..rows) drawLine(lineColor, Offset(offX, offY + j * cellPx), Offset(offX + cols * cellPx, offY + j * cellPx), hairline)
         }
