@@ -3,6 +3,8 @@
 
 import CrossyFinishSound
 import CrossyParty
+import CrossyProtocol
+import CrossyStage
 import XCTest
 
 @testable import CrossyUI
@@ -20,6 +22,14 @@ final class FinishSoundTests: XCTestCase {
             told.append("play")
         }
         func stop() { told.append("stop") }
+        /// Whether it can be heard.
+        var sounds = true
+        func make(_ show: StageShow) { told.append("make") }
+        func play(_ show: StageShow, from: TimeInterval, began: @escaping @MainActor @Sendable () -> Void) {
+            told.append("show")
+            if sounds { MainActor.assumeIsolated(began) }
+        }
+        func end(rings: Bool) { told.append(rings ? "rings" : "hushed") }
     }
     private let player = Player()
     private lazy var sound = FinishSound(player: player)
@@ -112,11 +122,86 @@ final class FinishSoundTests: XCTestCase {
         XCTAssertEqual(plays, 1)
     }
 
-    func test_anEndingWithItsOwnSoundGoesFirst() {
+    // MARK: - A show
+
+    /// Its first sound is a second in, and it comes home after four.
+    private let show: StageShow = {
+        var bell = StageEvent(at: 1, takes: 0)
+        bell.sound = .bell
+        return StageShow(props: [], events: [bell], home: 3.1, still: 1)
+    }()
+    private func plays(_ seconds: Double, again: Bool = false, finishedAt: Double = 60) {
+        let began = (noon + 100).timeIntervalSinceReferenceDate
+        sound.showComes(show)
+        sound.showBegins(show, at: began, again: again, finishedAt: noon + finishedAt)
+        sound.showEnds(at: noon + 100 + seconds)
+    }
+
+    func test_aShowThatIsHeardTakesTheFinishsPlace_andItsChordRingsOn() {
         solving()
-        sound.endingSounds()
+        sound.stands(isOn: true, isSolving: true, isNear: true)
+        sound.stands(isOn: true, isSolving: false, isNear: true)
+        plays(show.length / 1000 + 0.01)
         finish()
-        XCTAssertEqual(plays, 0)
+        XCTAssertEqual(player.told, ["ready", "wake", "make", "show", "rings", "rest"])
+    }
+
+    func test_aShowThatIsSkippedIsGoneInABreath_andStillTheFinishHasNoPiece() {
+        solving()
+        plays(2)
+        finish()
+        XCTAssertEqual(player.told, ["ready", "make", "show", "hushed"])
+    }
+
+    func test_oneThatIsNotHeardLeavesTheFinishItsPiece() {
+        solving()
+        // Skipped before its first sound.
+        plays(0.5)
+        finish()
+        XCTAssertEqual(player.told.suffix(2), ["hushed", "play"])
+
+        player.told = []
+        player.sounds = false
+        sound = FinishSound(player: player)
+        solving()
+        plays(show.length / 1000 + 0.01)
+        finish()
+        XCTAssertEqual(player.told.suffix(2), ["hushed", "play"])
+    }
+
+    func test_aShowIsSilentWithTheSwitchOff_withATV_andForWhoeverDidNotSeeTheFinish() {
+        solving(on: false)
+        plays(2)
+        XCTAssertFalse(player.told.contains("show"))
+
+        sound = FinishSound(player: player)
+        solving()
+        sound.hear(.snapshot(playback: nil, screens: 1))
+        plays(2)
+        XCTAssertFalse(player.told.contains("make") || player.told.contains("show"))
+
+        sound = FinishSound(player: player)
+        solving()
+        sound.goes()
+        sound.comes(at: noon + 90)
+        plays(2)
+        XCTAssertFalse(player.told.contains("show"), "finished before the app came back")
+    }
+
+    /// As on the website.
+    func test_aShowAskedForAgainIsHeardAgain() {
+        sound.stands(isOn: true, isSolving: false)
+        sound.comes(at: noon)
+        plays(show.length / 1000 + 0.01, again: true)
+        plays(2, again: true)
+        XCTAssertEqual(player.told, ["make", "show", "rings", "make", "show", "hushed"])
+    }
+
+    func test_leavingEndsAShow() {
+        solving()
+        sound.showBegins(show, at: Date().timeIntervalSinceReferenceDate, again: false, finishedAt: nil)
+        sound.goes()
+        XCTAssertEqual(player.told, ["ready", "show", "hushed", "stop"])
     }
 
     func test_leavingOrTurningTheSwitchOffEndsThePiece() {

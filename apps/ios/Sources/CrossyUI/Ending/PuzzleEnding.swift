@@ -14,6 +14,7 @@ import CoreGraphics
 import CrossyBoards
 import CrossyCopy
 import CrossyProtocol
+import CrossyStage
 import Foundation
 import Observation
 
@@ -67,6 +68,10 @@ public final class PuzzleEnding {
     var replays: Bool { isKnown && !isPlain && !(isOpened && parts.isEmpty) }
     /// All that plays, the lowest first. None until it was fetched.
     private(set) var parts: [any EndingPart] = []
+    /// The same where it is a show.
+    var show: StageShow? { (parts.first as? ShowPart)?.show }
+    /// Counts up as each play of it is made ready, which is a little before it begins.
+    private(set) var turn = 0
     private var isKnown = false
     private var isOpened = false
     private var isPlain = false
@@ -284,6 +289,7 @@ public final class PuzzleEnding {
 
     private func ready() async {
         let (still, ground) = (lessMotion, ground)
+        turn += 1
         for part in parts { await part.rewind(toLast: still, on: ground) }
     }
 

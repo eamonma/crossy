@@ -5,6 +5,7 @@
     import CrossyFinishSound
     import CrossyParty
     import CrossyProtocol
+    import CrossyStage
     import CrossyStore
     import SwiftUI
     import XCTest
@@ -20,6 +21,12 @@
             func rest() { told.append("rest") }
             func play(_ puzzle: FinishGrid, loud: Float, within: Double) { told.append("play \(puzzle.cols)") }
             func stop() { told.append("stop") }
+            func make(_ show: StageShow) { told.append("make") }
+            func play(_ show: StageShow, from: TimeInterval, began: @escaping @MainActor @Sendable () -> Void) {
+                told.append("show")
+                MainActor.assumeIsolated(began)
+            }
+            func end(rings: Bool) { told.append(rings ? "rings" : "hushed") }
         }
         private final class Link: PartyLink {
             let screens: Int
@@ -40,11 +47,17 @@
             FinishSound.speaker = { nil }
         }
 
-        private func open(_ board: SalienceBoard, screens: Int = 0) async throws {
+        private func open(
+            _ board: SalienceBoard, screens: Int = 0, ending: PuzzleEnding? = nil
+        ) async throws {
             let link = Link(screens: screens)
-            let room = SolveScreen(store: board.store, puzzle: board.puzzle)
+            // Only a room with an endgame waits for what its puzzle ends with.
+            let endgame = EndgameSource(keystrokes: { .forbidden }, picks: { .forbidden })
+            let room = SolveScreen(store: board.store, puzzle: board.puzzle, endgame: ending == nil ? nil : endgame)
                 .environment(\.roomParty, RoomParty(link: link, me: nil))
                 .environment(\.scenePhase, .active)
+                .environment(\.roomEnding, ending)
+                .environment(\._accessibilityReduceMotion, false)
             let host = NSHostingView(rootView: room)
             host.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
             let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -77,6 +90,21 @@
             XCTAssertEqual(player.told, ["ready"])
             try await finish(board.store)
             XCTAssertEqual(player.told, ["ready", "play 15"])
+        }
+
+        /// The whole of it, from the last letter to the finish after it.
+        func test_aShowIsHeardInPlaceOfThePiece_PROTOCOL12() async throws {
+            let show = Data(
+                #"{"art":[],"show":{"props":[],"events":[{"at":0.1,"sound":"bell"}],"home":1}}"#.utf8)
+            let board = SalienceBoard(size: 15, friends: [])
+            let ending = PuzzleEnding(
+                source: .init(ask: { show }, read: { _ in nil }), timing: .init(settle: 50, late: 1500, retry: 10))
+            try await open(board, ending: ending)
+            XCTAssertEqual(player.told, ["ready"])
+            try await finish(board.store)
+            for _ in 0..<12 where !player.told.contains("rings") { try await turn() }
+            try await turn()
+            XCTAssertEqual(player.told, ["ready", "make", "show", "rings"], "and nothing of the piece")
         }
 
         func test_withATVInTheRoomItIsSilent() async throws {
