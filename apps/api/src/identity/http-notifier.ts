@@ -69,5 +69,17 @@ export function createHttpMembershipNotifier(
         );
       }
     },
+    async accountGone(): Promise<void> {
+      const res = await doFetch(`${base}/internal/hands/sweep`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${config.bearer}`,
+        },
+        body: "{}",
+      });
+      if (!res.ok)
+        throw new Error(`session hands/sweep returned HTTP ${res.status}`);
+    },
   };
 }

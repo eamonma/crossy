@@ -1,6 +1,7 @@
 // Places the frame keeps for parts that are made apart from it. A place nothing is put in leaves no
 // trace on the page. What is in use is in editor/slots.ts.
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
+import type { StudioStore } from "@crossy/studio-desk/contracts";
 import type { PanelProps } from "./panel";
 
 export interface SavedListProps extends PanelProps {
@@ -13,7 +14,20 @@ export interface ClashWaysProps extends PanelProps {
   /** The clash is settled: put the line away. */
   readonly onSettled: () => void;
 }
+/** The step where a puzzle is dressed. It has the whole of the room under the bar. */
+export interface LookStepProps {
+  readonly studio: StudioStore;
+  readonly newId: () => string;
+  /** Say something to a screen reader. */
+  readonly say: (text: string) => void;
+  /** The board a problem is about, by its id, to begin at. */
+  readonly board?: string | undefined;
+  /** A phone's row of tabs, to stand under the grid as it does in every other tab. */
+  readonly tabs?: ReactNode;
+}
 export interface FrameSlots {
+  /** Look, between Clues and Review, for a maker whose puzzles can be published. */
+  readonly LookStep?: ComponentType<LookStepProps>;
   /** The foot of Errors and warnings, where Review ends. It stays in view under the list. */
   readonly ReviewFoot?: ComponentType<PanelProps>;
   /**

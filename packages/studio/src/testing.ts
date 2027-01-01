@@ -22,6 +22,7 @@ export interface Drawn {
   readonly answers?: StudioDocument["answers"];
   readonly meta?: Partial<StudioDocument["meta"]>;
   readonly autofill?: Partial<StudioDocument["autofill"]>;
+  readonly look?: StudioDocument["look"];
   readonly notes?: string;
 }
 
@@ -61,6 +62,7 @@ export function draw(drawn: Drawn): StudioDocument {
       runs: {},
       ...drawn.autofill,
     },
+    ...(drawn.look !== undefined && { look: drawn.look }),
     ...(drawn.notes !== undefined && { notes: drawn.notes }),
   };
 }
@@ -89,6 +91,8 @@ export interface Outcome {
   readonly rules?: object;
   readonly autofill?: object;
   readonly notes?: null;
+  /** Null: the puzzle is a plain one. */
+  readonly look?: StudioDocument["look"] | null;
 }
 
 export function expectOutcome(document: StudioDocument, then: Outcome): void {
@@ -100,7 +104,30 @@ export function expectOutcome(document: StudioDocument, then: Outcome): void {
   if (then.rules) expect(document.rules).toMatchObject(then.rules);
   for (const [key, value] of Object.entries(then.autofill ?? {}))
     expect(document.autofill).toHaveProperty(key, value);
+  if (then.look !== undefined) expect(document.look ?? null).toEqual(then.look);
   if (then.notes === null) expect(document).not.toHaveProperty("notes");
+}
+
+/** A change to a document before it is checked, since most broken ones cannot be drawn. */
+export interface Edit {
+  readonly at: readonly (string | number)[];
+  /** Absent: take the value out. */
+  readonly value?: unknown;
+}
+export function edited(document: unknown, edits: readonly Edit[]): unknown {
+  const copy = structuredClone(document);
+  for (const { at, value } of edits) {
+    const path = [...at];
+    const key = path.pop()!;
+    const owner = path.reduce<unknown>(
+      (part, step) => (part as Record<string | number, unknown>)[step],
+      copy,
+    ) as Record<string | number, unknown>;
+    if (value !== undefined) owner[key] = value;
+    else if (Array.isArray(owner)) owner.splice(Number(key), 1);
+    else delete owner[key];
+  }
+  return copy;
 }
 
 const here = dirname(fileURLToPath(import.meta.url));

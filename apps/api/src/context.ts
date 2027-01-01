@@ -50,6 +50,12 @@ export interface MembershipNotifier {
    * without the welcome.
    */
   liveActivityRegistered(gameId: string, userId: string): Promise<void>;
+  /**
+   * Say that an account has gone, so that the session sweeps its hands now (DESIGN.md section 8, D54). It
+   * does not say whose: the session finds that from the rows. Nobody waits for it or minds if it fails,
+   * since the session sweeps by itself as well.
+   */
+  accountGone(): Promise<void>;
 }
 
 /**

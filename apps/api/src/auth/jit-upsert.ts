@@ -36,7 +36,8 @@ import type { Db } from "../db/client";
  * upsert for them. The exception is a deletion whose vendor call failed after commit: the vendor
  * identity is live, so the token still verifies and this upsert re-fills the scrubbed columns
  * from it. A retried `DELETE /account` scrubs them again (deletion.ts). Re-mirroring here is the
- * deliberate reactivation of that account, not a leak.
+ * deliberate reactivation of that account, not a leak. `deleted_at` is not part of it: nothing here reads
+ * or clears it, so what is swept by it stays swept (D54).
  *
  * Nearly every request brings nothing the row does not have, so the row is read first and written
  * only when the upsert would change it. A conflict clause with a WHERE is not enough: it still

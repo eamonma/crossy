@@ -1,0 +1,68 @@
+[
+  {
+    "name": "§10/INV-3: a full correct board completes whether its letters are handwritten or typed, and keeps its hands",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": [],
+      "status": "ongoing",
+      "seq": 5,
+      "solution": {
+        "0": "A",
+        "1": "B"
+      },
+      "cells": {
+        "0": {
+          "v": "A",
+          "by": "u1"
+        }
+      },
+      "firstFillAt": "2027-01-01T19:00:00Z"
+    },
+    "when": [
+      {
+        "type": "placeLetter",
+        "commandId": "c1",
+        "cell": 1,
+        "value": "B",
+        "hand": "AQECZms1QGZ0zWA",
+        "by": "u2",
+        "at": "2027-01-01T19:05:00Z"
+      }
+    ],
+    "then": {
+      "events": [
+        {
+          "type": "cellSet",
+          "seq": 6,
+          "cell": 1,
+          "value": "B",
+          "by": "u2",
+          "commandId": "c1",
+          "hand": "AQECZms1QGZ0zWA"
+        },
+        {
+          "type": "gameCompleted",
+          "seq": 7
+        }
+      ],
+      "state": {
+        "status": "completed",
+        "seq": 7,
+        "filledCount": 2,
+        "cells": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "h": null
+          },
+          "1": {
+            "v": "B",
+            "by": "u2",
+            "h": "AQECZms1QGZ0zWA"
+          }
+        }
+      }
+    }
+  }
+]

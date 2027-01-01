@@ -1,6 +1,12 @@
 // What a maker would see if a version stood beside the puzzle: squares, clues, the title. What only
 // the Studio keeps, such as locks and notes, is not a difference to look at. Pure.
-import { derive, shownClue, clueText, numberAt } from "@crossy/studio";
+import {
+  canonical,
+  clueText,
+  derive,
+  numberAt,
+  shownClue,
+} from "@crossy/studio";
 import { fromFill } from "@crossy/protocol/studio";
 import type { Place, Square, StudioDocument } from "../contracts";
 
@@ -24,7 +30,18 @@ export interface Differences {
   readonly byline: Line | null;
   /** The grid has another size now. */
   readonly size: boolean;
+  /** It is dressed in another way now. */
+  readonly look: boolean;
 }
+
+/** All of a look that is seen. What the maker calls a thing is not. */
+const wears = ({ look }: StudioDocument): string =>
+  look === undefined
+    ? ""
+    : canonical({
+        ...look,
+        things: look.things.map((thing) => ({ ...thing, name: undefined })),
+      });
 
 /** A square as it is drawn. `gray`: a black square that is a suggestion. */
 function face(square: Square | undefined, gray: boolean): string {
@@ -87,5 +104,6 @@ export function differences(
     title: line("title"),
     byline: line("byline"),
     size: then.rows !== now.rows || then.cols !== now.cols,
+    look: wears(version) !== wears(puzzle),
   };
 }

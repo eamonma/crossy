@@ -1599,6 +1599,8 @@ GET /games/{id}/keystrokes       member at completion, completed game only
   clock. `correct` and `first` are the terms of section 4. A square's owner is the
   `userId` of its `first` event. No names: the device holds the roster from the game
   view.
+- **`hand`** (2027-01-01, DESIGN.md D54): on an event whose letter was handwritten, the hand
+  it was written in, as text; absent on every other. This route alone serves it.
 - **`rows`**: one per keystroke that finished a word. `event` is that keystroke's
   index; `clues` are the words it finished, across before down, then by number.
   Ascending by `event`. A word appears in at most one row, and in a completed game in

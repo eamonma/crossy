@@ -17,6 +17,8 @@ import type {
   CheckVoteOpened,
   PuzzleChecked,
 } from "@crossy/engine";
+import { readHandText } from "@crossy/hand";
+import type { HandRefusal } from "@crossy/hand";
 import type {
   Board,
   Cell,
@@ -34,9 +36,45 @@ import type {
   Stats,
 } from "@crossy/protocol";
 import type { CellSet } from "@crossy/engine";
+import type { StoredCell } from "./writer";
 
 /** A black square or a never-written cell (PROTOCOL.md §4). */
 const EMPTY_CELL: Cell = { v: null, by: null };
+
+/**
+ * A letter with a hand every reader can draw, or without one (PROTOCOL.md §5; D54). This is where a
+ * hand is read: the engine carries the text and never looks. One that does not read is left out and
+ * `refused` says why; the letter is never refused for it.
+ */
+export function withReadableHand(letter: PlaceLetterMessage): {
+  readonly letter: PlaceLetterMessage;
+  readonly refused?: HandRefusal;
+} {
+  if (letter.hand === undefined) return { letter };
+  const read = readHandText(letter.hand);
+  if (!("refused" in read)) return { letter };
+  const typed: PlaceLetterMessage & { hand?: string } = { ...letter };
+  delete typed.hand;
+  return { letter: typed, refused: read.refused };
+}
+
+/**
+ * A board with no hand of anybody in `gone`, every letter left as it is (DESIGN.md §8; D54). The same
+ * object when there was none.
+ */
+export function withoutHands(
+  state: BoardState,
+  gone: ReadonlySet<string>,
+): BoardState {
+  const theirs = [...state.cells].filter(
+    ([, { by, h }]) => h !== undefined && by !== null && gone.has(by),
+  );
+  if (theirs.length === 0) return state;
+  const cells = new Map(state.cells);
+  for (const [at, { v, by, p }] of theirs)
+    cells.set(at, { v, by, ...(p === true ? { p } : {}) });
+  return { ...state, cells };
+}
 
 /** Translate a decoded wire mutation into an engine Command, stamping server identity and clock. */
 export function toEngineCommand(
@@ -53,8 +91,12 @@ export function toEngineCommand(
       by,
       at,
     };
-    // The codec reads `false` as absent, so only a pencil write carries the key (D33).
-    return message.pencil === true ? { ...command, pencil: true } : command;
+    return {
+      ...command,
+      // The codec reads `false` as absent, so only a pencil write carries the key (D33).
+      ...(message.pencil === true ? { pencil: true } : {}),
+      ...(message.hand === undefined ? {} : { hand: message.hand }),
+    };
   }
   const command: ClearCell = {
     type: "clearCell",
@@ -86,6 +128,8 @@ export function cellSetToWire(
     at: event.at,
     // Present only on a pencil write (PROTOCOL.md §6; D33); ink and clears omit it.
     ...(event.pencil === true ? { pencil: true as const } : {}),
+    // Present only on a handwritten letter (D54).
+    ...(event.hand === undefined ? {} : { hand: event.hand }),
   };
   return firstFillAt === undefined ? frame : { ...frame, firstFillAt };
 }
@@ -227,11 +271,10 @@ export interface BoardExtras {
 }
 
 /**
- * The full per-cell array for PROTOCOL.md §4 and the game_state.board snapshot: length
- * `rows * cols`, black squares and never-written cells `{v:null, by:null}`, a written cell
- * its last `{v, by}`, plus `p: true` when pencilled (D33). The single source for both the
- * wire board and the persisted board, so a rehydrated snapshot is byte-for-byte the board
- * that was flushed (INV-5). Solution data is structurally absent: nothing here reads it
+ * The full per-cell array for PROTOCOL.md §4: length `rows * cols`, black squares and never-written cells `{v:null, by:null}`, a written cell
+ * its last `{v, by}`, plus `p: true` when pencilled (D33) and `h` when handwritten (D54). The
+ * persisted board is made from it (`storedCells`), so a rehydrated snapshot is byte-for-byte the
+ * board that was flushed (INV-5). Solution data is structurally absent: nothing here reads it
  * (INV-6).
  */
 export function boardCells(state: BoardState): Cell[] {
@@ -246,15 +289,30 @@ export function boardCells(state: BoardState): Cell[] {
     if (written === undefined) {
       cells[i] = EMPTY_CELL;
     } else {
-      // `p` rides only a pencilled letter (PROTOCOL.md §4; D33), so a board with no pencil
-      // keeps its one shape.
-      cells[i] =
-        written.p === true
-          ? { v: written.v, by: written.by, p: true }
-          : { v: written.v, by: written.by };
+      // `p` rides only a pencilled letter and `h` only a handwritten one (PROTOCOL.md §4; D33,
+      // D54), so a board with neither keeps its one shape.
+      cells[i] = {
+        v: written.v,
+        by: written.by,
+        ...(written.p === true ? { p: true as const } : {}),
+        ...(written.h === undefined ? {} : { h: written.h }),
+      };
     }
   }
   return cells;
+}
+
+/**
+ * The same cells as `game_state.board` keeps them: for a hand, only the `seq` it was written at, by which
+ * it is found again in `cell_hands` (D54). `handSeqs` has one for every cell with a hand.
+ */
+export function storedCells(
+  state: BoardState,
+  handSeqs: ReadonlyMap<number, number>,
+): StoredCell[] {
+  return boardCells(state).map(({ h, ...cell }, at) =>
+    h === undefined ? cell : { ...cell, handSeq: handSeqs.get(at)! },
+  );
 }
 
 /**

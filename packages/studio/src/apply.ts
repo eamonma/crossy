@@ -20,6 +20,7 @@ import type { AnswerCommand, Command, GridCommand } from "./commands";
 import { asThemeEntry, clampSide } from "./create";
 import { derive } from "./derive";
 import { cut, isLetters, lettersOf, LIMITS } from "./letters";
+import { withLook, withLookOnGrid } from "./look/rules";
 import { partnersOf } from "./symmetry";
 import {
   isClue,
@@ -92,6 +93,8 @@ export function apply(
       const meta = withMeta(document.meta, command.meta);
       return same(meta, document.meta) ? document : { ...document, meta };
     }
+    case "setLook":
+      return withLook(document, command.look);
     case "setNotes": {
       const notes = cut(command.notes, LIMITS.notes);
       if (notes === (document.notes ?? "")) return document;
@@ -369,8 +372,8 @@ function marked(
 }
 
 /**
- * The document with a changed grid: bars that lost a side come off (check D5) and runs with no
- * letters left are forgotten (D4).
+ * The document with a changed grid: bars that lost a side come off (check D5), runs with no letters left are
+ * forgotten (D4), and a square that is gone takes its color with it.
  */
 function withGrid(
   document: StudioDocument,
@@ -396,7 +399,7 @@ function withGrid(
     return document;
 
   const next = { ...document, grid: { ...others, rows, cols, squares } };
-  return withRunsInUse(next, runs);
+  return withLookOnGrid(withRunsInUse(next, runs));
 }
 
 /** The document with only the runs that still have letters in the grid (D4). */

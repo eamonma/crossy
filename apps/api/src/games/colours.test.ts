@@ -20,6 +20,7 @@ beforeAll(async () => {
         return Promise.resolve();
       },
       liveActivityRegistered: () => Promise.resolve(),
+      accountGone: () => Promise.resolve(),
     },
   }));
 }, BOOT_TIMEOUT_MS);

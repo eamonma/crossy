@@ -74,7 +74,8 @@ serves several routes documented near their code rather than here:
   `{shareUrl, token}` (`games/routes.ts`, design/post-game/SHARE.md).
 - `DELETE /account`: any authenticated user. Delete the caller's own account: tombstone the
   mirror row (scrub PII, keep the id), remove membership and denylist rows, run host succession
-  (DESIGN.md section 7), and remove the vendor identity behind an injected port. PROTOCOL.md
+  (DESIGN.md section 7), and remove the vendor identity behind an injected port. The session is
+  told, and erases their handwriting by itself (DESIGN.md section 8). PROTOCOL.md
   section 12 lists no account-deletion route; this is flagged for the docs ledger.
 
 - `GET /.well-known/apple-app-site-association`: public, no auth, no redirect (Apple's CDN

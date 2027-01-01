@@ -43,4 +43,6 @@ export interface LayoutControls {
   close(panel: PanelId): void;
   maximize(panel: PanelId | null): void;
   reset(): void;
+  /** Open the Look step, at one of its boards where its id is given. Absent for whoever has no such step. */
+  readonly openLook?: (board?: string) => void;
 }

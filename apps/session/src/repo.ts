@@ -1,10 +1,11 @@
 // Postgres read adapter (DESIGN.md §4 adapters, §9 read-coupling). The session service
 // owns writes to game_state and cell_events, but this slice only reads: the puzzle
 // snapshot and game_state for hydration, and memberships, the denylist, and
-// users.display_name plus users.avatar for the handshake and the participant payload
+// users.display_name plus users.avatar for the handshake and the participant payload, and
+// users.deleted_at for the hand sweep
 // (INV-8: it verifies membership, never mutates it). Writes are the write-behind flush in
 // Wave 2.2. Reads go through the least-privilege crossy_session role in production (the
-// migration's column grant limits users to display_name and avatar); the queries here stay
+// migrations' column grants limit users to those three); the queries here stay
 // within that grant. users.avatar holds a resolved URL, never an email (the API's auth port
 // hashed it), so reading it exposes no email to the session (INV-6 spirit).
 
@@ -93,6 +94,36 @@ export async function loadGameRow(
     roomName: row.name ?? null,
     inviteCode: row.invite_code,
   };
+}
+
+/** The hands of a game written at these `seq`s, by `seq` (D54). One that is gone is simply not there. */
+export async function loadHands(
+  pool: Pool,
+  gameId: string,
+  seqs: readonly number[],
+): Promise<ReadonlyMap<number, string>> {
+  if (seqs.length === 0) return new Map();
+  const { rows } = await pool.query<{ seq: unknown; hand: string }>(
+    LOAD_HANDS,
+    [gameId, seqs],
+  );
+  return new Map(rows.map((row) => [toNumber(row.seq), row.hand]));
+}
+export const LOAD_HANDS =
+  "select seq, hand from cell_hands where game_id = $1 and seq = any($2::bigint[])";
+
+/** Which of these people's accounts are gone (`users.deleted_at`; D54). */
+export async function whoIsGone(
+  pool: Pool,
+  userIds: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (userIds.length === 0) return new Set();
+  const { rows } = await pool.query<{ user_id: string }>(
+    `select user_id::text from users
+      where user_id = any($1::uuid[]) and deleted_at is not null`,
+    [userIds],
+  );
+  return new Set(rows.map((row) => row.user_id));
 }
 
 /**

@@ -122,7 +122,7 @@ function isStringArray(x: unknown): x is string[] {
   return Array.isArray(x) && x.every(isString);
 }
 
-/** Sparse map of decimal cell index to {v, by, p?} (vectors/README.md). */
+/** Sparse map of decimal cell index to {v, by, p?, h?} (vectors/README.md). */
 function isCellMap(x: unknown): boolean {
   if (!isObject(x)) return false;
   return Object.entries(x).every(([key, cell]) => {
@@ -130,7 +130,8 @@ function isCellMap(x: unknown): boolean {
     return (
       (cell.v === null || isString(cell.v)) &&
       (cell.by === null || isString(cell.by)) &&
-      (cell.p === undefined || typeof cell.p === "boolean")
+      (cell.p === undefined || typeof cell.p === "boolean") &&
+      (cell.h === undefined || cell.h === null || isString(cell.h))
     );
   });
 }
@@ -775,17 +776,20 @@ function buildBoardState(given: JsonObject): BoardState {
   const cells = new Map<number, Cell>();
   let filledCount = 0;
   const givenCells = given.cells as
-    | Record<string, { v: string | null; by: string | null; p?: boolean }>
+    | Record<
+        string,
+        { v: string | null; by: string | null; p?: boolean; h?: string }
+      >
     | undefined;
   if (givenCells !== undefined) {
     for (const [index, cell] of Object.entries(givenCells)) {
       // Absent `p` reads as ink (vectors/README.md, "Pencil encoding").
-      cells.set(
-        Number(index),
-        cell.p === true
-          ? { v: cell.v, by: cell.by, p: true }
-          : { v: cell.v, by: cell.by },
-      );
+      cells.set(Number(index), {
+        v: cell.v,
+        by: cell.by,
+        ...(cell.p === true ? { p: true as const } : {}),
+        ...(cell.h === undefined ? {} : { h: cell.h }),
+      });
       if (cell.v !== null) filledCount += 1;
     }
   }
@@ -840,6 +844,7 @@ function asCommand(w: JsonObject): Command | CheckPuzzle {
       cell: w.cell as number,
       value: w.value as string,
       ...(w.pencil === undefined ? {} : { pencil: w.pencil as boolean }),
+      ...(w.hand === undefined ? {} : { hand: w.hand as string }),
       by: w.by as string,
       at: w.at as string,
     };
@@ -891,7 +896,13 @@ function serializeState(state: BoardState): JsonObject {
   for (const [index, cell] of state.cells)
     // `p` is always serialized, absent read as false, so an ink assertion (`"p": false`)
     // compares against a real value and a pencil assertion cannot pass on a dropped flag.
-    cells[String(index)] = { v: cell.v, by: cell.by, p: cell.p === true };
+    // `h` likewise, absent read as null ("Hand encoding").
+    cells[String(index)] = {
+      v: cell.v,
+      by: cell.by,
+      p: cell.p === true,
+      h: cell.h ?? null,
+    };
   return {
     status: state.status,
     seq: state.seq,
@@ -921,12 +932,16 @@ function serializeState(state: BoardState): JsonObject {
 /**
  * An emitted event in the vectors' comparison shape: a `cellSet` always carries `pencil`,
  * absent read as false (vectors/README.md, "Pencil encoding"), so `"pencil": false` asserts
- * ink against a real value. Every other event passes through unchanged.
+ * ink against a real value, and `hand`, absent read as null ("Hand encoding"). Every other event passes through unchanged.
  */
 function serializeEvent(event: { readonly type: string }): unknown {
   if (event.type !== "cellSet") return event;
   const cellSet = event as CellSet;
-  return { ...cellSet, pencil: cellSet.pencil === true };
+  return {
+    ...cellSet,
+    pencil: cellSet.pencil === true,
+    hand: cellSet.hand ?? null,
+  };
 }
 
 /**

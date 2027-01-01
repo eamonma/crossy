@@ -4,12 +4,14 @@
 import { fromFill } from "@crossy/protocol/studio";
 import type { CluePart, StudioDocument } from "@crossy/protocol/studio";
 import type { Clue, ServerPuzzle, Solution } from "@crossy/protocol";
+import type { Strip } from "@crossy/protocol/boards";
 import { check, warnings } from "./check";
 import type { Problem, Warning } from "./check";
 import { countOf, shownClue, withNumbers } from "./clue";
 import type { NumberOf, TextPart } from "./clue";
 import { derive, numberAt } from "./derive";
 import type { PuzzleView } from "./derive";
+import { stripOf } from "./look/strip";
 
 /** What an accepted upload hands to the puzzle library, and nothing more. */
 export interface CompiledPuzzle {
@@ -21,6 +23,9 @@ export interface CompiledPuzzle {
   };
   readonly title: string | null;
   readonly author: string | null;
+  /** How its maker dressed it, for whoever cuts it in two and holds it to the limits. All of it, so it says how the
+   * puzzle ends: it is never stored or sent as it is (INV-6). Absent for a plain puzzle. */
+  readonly look?: Strip;
 }
 
 export interface PublishProblems {
@@ -51,7 +56,8 @@ export function publishProblems(
  * Every field of the result is named here and nothing is spread into it, so what this does not
  * read cannot be published: notes, candidates no entry shows, where a clue came from, settings, and
  * fields a later version adds. Of the document it reads the grid's size and squares, the title and
- * byline, the shown clue's text, and, with counts on, the answer as written or its count.
+ * byline, the shown clue's text, and, with counts on, the answer as written or its count. And the look, as shapes: what
+ * the maker calls a thing is not in it.
  */
 export function compile(
   document: StudioDocument,
@@ -113,6 +119,9 @@ export function compile(
     },
     title: lineOf(document.meta.title),
     author: lineOf(document.meta.byline),
+    ...(document.look !== undefined && {
+      look: stripOf(document.look, document.grid),
+    }),
   };
 }
 

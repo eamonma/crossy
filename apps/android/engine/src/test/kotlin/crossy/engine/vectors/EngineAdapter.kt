@@ -80,7 +80,7 @@ fun buildBoardState(given: JsonObject): BoardState {
         val by = stringField(cellObj["by"])
         val key = index.toIntOrNull() ?: return@forEach
         // Absent `p` reads as ink (vectors/README.md, "Pencil encoding").
-        cells[key] = Cell(v = v, by = by, p = boolField(cellObj["p"]))
+        cells[key] = Cell(v = v, by = by, p = boolField(cellObj["p"]), h = stringField(cellObj["h"]))
         if (v != null) filledCount += 1
     }
     // Standing check marks and the permanent count (check family; PROTOCOL §10, D32). Optional
@@ -150,6 +150,7 @@ fun asCommand(w: JsonObject): Command {
             by = by,
             at = at,
             pencil = boolField(w["pencil"]),
+            hand = stringField(w["hand"]),
         )
     } else {
         ClearCell(commandId = commandId, cell = cell, by = by, at = at)
@@ -194,6 +195,8 @@ fun serializeState(state: BoardState): JsonObject = buildJsonObject {
                 // Always serialized, absent read as false (vectors/README.md, "Pencil encoding"),
                 // so an ink assertion compares a real value and a dropped flag fails.
                 put("p", cell.p)
+                // Absent read as null ("Hand encoding").
+                put("h", cell.h)
             }
         }
     }
@@ -226,6 +229,7 @@ fun serializeCellSet(event: CellSet): JsonObject = buildJsonObject {
     put("at", event.at)
     // Always present, absent-on-the-wire read as false (vectors/README.md, "Pencil encoding").
     put("pencil", event.pencil)
+    put("hand", event.hand)
 }
 
 fun serializeEvent(event: Event): JsonObject = when (event) {

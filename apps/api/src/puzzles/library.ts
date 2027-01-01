@@ -168,7 +168,7 @@ export async function addToLibrary(
       .update(puzzles)
       .set({ retiredAt: null })
       .where(own(ownerId, puzzleId));
-  // An edition brings what the digest leaves out up to date: title, byline and the styling of clues.
+  // An edition brings what the digest leaves out up to date: title, byline, the styling of clues and the look.
   // The byline of a puzzle Slop made is not the maker's to change.
   else
     await db
@@ -199,7 +199,7 @@ export async function retireFromLibrary(
     );
 }
 
-/** Whether two of the account's puzzles differ in their clues alone. Compared in the database, so
+/** Whether two of the account's puzzles differ in their clues alone, whatever each wears. Compared in the database, so
  * neither solution is read out. */
 export async function sameButForClues(
   tx: DbTx,
@@ -208,7 +208,7 @@ export async function sameButForClues(
   otherId: string,
 ): Promise<boolean> {
   const { rows } = await tx.execute<{ grids: number }>(sql`
-    select count(distinct data - 'clues')::int as grids from puzzles
+    select count(distinct data - array['clues', 'art', 'ending'])::int as grids from puzzles
      where created_by = ${ownerId} and puzzle_id in (${puzzleId}, ${otherId})`);
   return rows[0]!.grids === 1;
 }

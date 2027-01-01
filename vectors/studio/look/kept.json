@@ -1,0 +1,228 @@
+[
+  {
+    "name": "typing, a clue, a mark, a title and a note leave the look as it was",
+    "given": { "grid": ["CAT", "O#E", "TEN"] },
+    "look": {
+      "wears": "current",
+      "things": [
+        { "id": "river", "drawn": "river", "look": true },
+        { "id": "sq1", "drawn": "squares", "name": "Petals" }
+      ],
+      "boards": [
+        { "id": "solving", "own": { "river/shown": 1, "river/colors": "red" } },
+        {
+          "id": "b2",
+          "ms": 1200,
+          "hold": 500,
+          "own": {
+            "sq1/shown": 1,
+            "sq1/open/0/1": "#ffc9a3",
+            "sq1/black/1/1": "#123456",
+            "river/strength": 0.5,
+            "board/dark": 0.5
+          },
+          "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+        },
+        {
+          "id": "solved",
+          "own": {
+            "river/state": 1,
+            "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+            "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+            "sq1/open/0/1": null,
+            "board/hidden": true,
+            "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+          },
+          "comes": {
+            "river/when": [0, 0],
+            "river/moves": [0.2, 1],
+            "board/lit/when": [0.5, 1]
+          }
+        }
+      ]
+    },
+    "when": [
+      { "type": "fill", "squares": [0], "values": ["B"] },
+      {
+        "type": "addClue",
+        "letters": "BAT",
+        "clue": {
+          "id": "c1",
+          "parts": [{ "t": "It flies" }],
+          "source": "maker"
+        }
+      },
+      { "type": "setCircle", "squares": [2], "on": true },
+      { "type": "setMeta", "meta": { "title": "Night flight" } },
+      { "type": "setNotes", "notes": "ask Mara" }
+    ],
+    "then": { "grid": ["BAT", "O#E", "TEN"] }
+  },
+  {
+    "name": "an autofill leaves the look as it was",
+    "given": { "grid": ["CAT", "O#.", "TEN"] },
+    "look": {
+      "wears": "current",
+      "things": [
+        { "id": "river", "drawn": "river", "look": true },
+        { "id": "sq1", "drawn": "squares", "name": "Petals" }
+      ],
+      "boards": [
+        { "id": "solving", "own": { "river/shown": 1, "river/colors": "red" } },
+        {
+          "id": "b2",
+          "ms": 1200,
+          "hold": 500,
+          "own": {
+            "sq1/shown": 1,
+            "sq1/open/0/1": "#ffc9a3",
+            "sq1/black/1/1": "#123456",
+            "river/strength": 0.5,
+            "board/dark": 0.5
+          },
+          "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+        },
+        {
+          "id": "solved",
+          "own": {
+            "river/state": 1,
+            "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+            "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+            "sq1/open/0/1": null,
+            "board/hidden": true,
+            "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+          },
+          "comes": {
+            "river/when": [0, 0],
+            "river/moves": [0.2, 1],
+            "board/lit/when": [0.5, 1]
+          }
+        }
+      ]
+    },
+    "when": [
+      {
+        "type": "suggest",
+        "squares": [5],
+        "values": ["E"],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "test 1",
+          "seed": 1,
+          "wordLists": [],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": { "grid": ["CAT", "O#E", "TEN"] }
+  },
+  {
+    "name": "letters typed here and a look changed there: both are kept",
+    "given": { "grid": ["CAT", "O#E", "TEN"] },
+    "look": {
+      "wears": "current",
+      "things": [{ "id": "river", "drawn": "river", "look": true }],
+      "boards": [
+        { "id": "solving", "own": { "river/shown": 1 } },
+        { "id": "solved", "own": { "river/state": 1 } }
+      ]
+    },
+    "when": [{ "type": "fill", "squares": [0], "values": ["B"] }],
+    "theirs": {
+      "wears": "current",
+      "things": [
+        { "id": "river", "drawn": "river", "look": true },
+        { "id": "sq1", "drawn": "squares", "name": "Petals" }
+      ],
+      "boards": [
+        { "id": "solving", "own": { "river/shown": 1, "river/colors": "red" } },
+        {
+          "id": "b2",
+          "ms": 1200,
+          "hold": 500,
+          "own": {
+            "sq1/shown": 1,
+            "sq1/open/0/1": "#ffc9a3",
+            "sq1/black/1/1": "#123456",
+            "river/strength": 0.5,
+            "board/dark": 0.5
+          },
+          "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+        },
+        {
+          "id": "solved",
+          "own": {
+            "river/state": 1,
+            "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+            "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+            "sq1/open/0/1": null,
+            "board/hidden": true,
+            "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+          },
+          "comes": {
+            "river/when": [0, 0],
+            "river/moves": [0.2, 1],
+            "board/lit/when": [0.5, 1]
+          }
+        }
+      ]
+    },
+    "then": { "grid": ["BAT", "O#E", "TEN"] }
+  },
+  {
+    "name": "a puzzle dressed there while it was clued here",
+    "given": { "grid": ["CAT", "O#E", "TEN"] },
+    "when": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c1",
+          "parts": [{ "t": "It purrs" }],
+          "source": "maker"
+        }
+      }
+    ],
+    "theirs": {
+      "wears": "current",
+      "things": [
+        { "id": "river", "drawn": "river", "look": true },
+        { "id": "sq1", "drawn": "squares", "name": "Petals" }
+      ],
+      "boards": [
+        { "id": "solving", "own": { "river/shown": 1, "river/colors": "red" } },
+        {
+          "id": "b2",
+          "ms": 1200,
+          "hold": 500,
+          "own": {
+            "sq1/shown": 1,
+            "sq1/open/0/1": "#ffc9a3",
+            "sq1/black/1/1": "#123456",
+            "river/strength": 0.5,
+            "board/dark": 0.5
+          },
+          "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+        },
+        {
+          "id": "solved",
+          "own": {
+            "river/state": 1,
+            "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+            "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+            "sq1/open/0/1": null,
+            "board/hidden": true,
+            "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+          },
+          "comes": {
+            "river/when": [0, 0],
+            "river/moves": [0.2, 1],
+            "board/lit/when": [0.5, 1]
+          }
+        }
+      ]
+    },
+    "then": { "grid": ["CAT", "O#E", "TEN"] }
+  }
+]

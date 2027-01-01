@@ -160,6 +160,9 @@ importers:
       '@crossy/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@crossy/hand':
+        specifier: workspace:*
+        version: link:../../packages/hand
       '@crossy/party':
         specifier: workspace:*
         version: link:../../packages/party
@@ -761,6 +764,9 @@ importers:
 
   packages/studio:
     dependencies:
+      '@crossy/boards':
+        specifier: workspace:*
+        version: link:../boards
       '@crossy/engine':
         specifier: workspace:*
         version: link:../engine

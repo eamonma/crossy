@@ -247,8 +247,9 @@ final class PuzzleEndingTests: XCTestCase {
             })[0])
         }
         XCTAssertGreaterThan(try red(0), 150)
-        for _ in 0..<50 where try red(5000) > 30 { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertLessThanOrEqual(try red(5000), 30, "the last")
+        // The night has 12 of red in it, and the blue before it 30. Frames open in their own time.
+        for _ in 0..<1000 where try red(5000) > 20 { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertLessThanOrEqual(try red(5000), 20, "the last")
         // By day a letter cannot be read on a dark picture, so the squares hold it back.
         XCTAssertGreaterThan(part.veil(on: .studio), 0.3)
         // And once more from the first.

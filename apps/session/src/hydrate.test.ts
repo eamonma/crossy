@@ -6,7 +6,7 @@
 
 import type { Stats } from "@crossy/protocol";
 import { describe, expect, it } from "vitest";
-import { hydrateGame } from "./hydrate";
+import { handSeqsOf, hydrateGame } from "./hydrate";
 import type { GameStateRow, PuzzleSnapshot } from "./hydrate";
 
 const snapshot: PuzzleSnapshot = {
@@ -279,5 +279,49 @@ describe("hydrateGame: the puzzle's words for the playback step (PROTOCOL.md §9
 
   it("§9a: a snapshot with no clues has no words, so every shown word is dropped", () => {
     expect(hydrateGame(snapshot, null).words).toEqual({ across: [], down: [] });
+  });
+});
+
+describe("hydrateGame gives a stored board its hands back (PROTOCOL.md §4; D54; INV-5)", () => {
+  const HAND = "AQECZms1QGZ0zWA"; // made up
+  const board = {
+    cells: [
+      { v: "A", by: "u1", handSeq: 4 },
+      { v: "B", by: "u1", p: true as const, handSeq: 9 },
+      { v: "C", by: "u2" },
+    ],
+    checkedWrongCells: [],
+    checkCount: 0,
+  };
+  const hydrated = (hands?: ReadonlyMap<number, string>) => {
+    const { boardState, handSeqs } = hydrateGame(
+      snapshot,
+      { ...completedRow, board },
+      null,
+      undefined,
+      hands,
+    );
+    return {
+      cells: [...boardState.cells.values()],
+      handSeqs: [...handSeqs],
+    };
+  };
+
+  it("asks for exactly the hands on the board, and for none of an older one", () => {
+    expect(handSeqsOf(board)).toEqual([4, 9]);
+    expect(handSeqsOf(completedRow.board)).toEqual([]);
+    expect(handSeqsOf(undefined)).toEqual([]);
+  });
+
+  it("puts each hand on its letter, and leaves one that is gone in print", () => {
+    expect(hydrated(new Map([[9, HAND]]))).toEqual({
+      cells: [
+        { v: "A", by: "u1" },
+        { v: "B", by: "u1", p: true, h: HAND },
+        { v: "C", by: "u2" },
+      ],
+      handSeqs: [[1, 9]],
+    });
+    expect(hydrated().handSeqs).toEqual([]);
   });
 });

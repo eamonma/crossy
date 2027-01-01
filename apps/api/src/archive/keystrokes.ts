@@ -26,25 +26,33 @@ import { asc, eq } from "drizzle-orm";
 import type { Context } from "hono";
 import { schema } from "@crossy/db";
 import { playLog, replayReactions } from "@crossy/endgame";
-import type { PlayLog, ReactionRecord, ReplayReaction } from "@crossy/endgame";
+import type {
+  PlayLog,
+  PlayLogEvent,
+  ReactionRecord,
+  ReplayReaction,
+} from "@crossy/endgame";
 import type { SolveEvent } from "@crossy/engine";
 import { REACTION_RECORD_WINDOW_MS } from "@crossy/protocol";
 import type { Db } from "../db/client";
 import { playLogInputs } from "./play-log-inputs";
 
 /**
- * The keystrokes body (PROTOCOL.md section 12): the play log, and `reactions` when the room has
- * any (D34). Absent, not empty, for a room with none, so every room finished before recording
- * shipped is served exactly the bytes it was before.
+ * The keystrokes body (PROTOCOL.md section 12): the play log, with its `hand` on a letter that was
+ * handwritten (D54), and `reactions` when the room has any (D34). Both absent, not empty, where
+ * there are none, so every room finished before either shipped is served exactly the bytes it was
+ * before.
  */
-export type KeystrokesBody = PlayLog & {
+export type KeystrokesBody = Omit<PlayLog, "events"> & {
+  readonly events: readonly (PlayLogEvent & { readonly hand?: string })[];
   readonly reactions?: readonly ReplayReaction[];
 };
 
 /** A read: the body and its entity tag. */
 export interface KeystrokesRead {
   readonly body: KeystrokesBody;
-  /** A strong entity tag that changes with each recorded reaction (PROTOCOL.md section 12). */
+  /** A strong entity tag that changes with each recorded reaction, and with each hand that is
+   * gone (PROTOCOL.md section 12). */
   readonly etag: string;
 }
 
@@ -73,6 +81,9 @@ interface Letters {
  * log, which is cached on first read. Its reactions are not frozen at completion: the session
  * records them for ten minutes more (D34), so until that window and a settle have passed each read
  * goes back to `reaction_events` (one index range scan) and only then is the whole read cached.
+ * Its hands are never cached (D54): a hand is its writer's and goes when their account does, where a
+ * letter stays. So a game that has any is read for them each time, and one that has none is frozen
+ * as before, since a completed game gains none.
  * Keyed by gameId, never invalidated, held in this process's memory. The API is the single writer
  * of its own state (INV-7), so it adds no table, no column and no cross-writer coupling.
  *
@@ -104,14 +115,21 @@ export async function gameKeystrokes(
   // Write-once (INV-4): the letters are never stale and never need invalidation.
   lettersCache.set(gameId, letters);
 
+  const hands = await readHands(db, gameId);
   const records = await readReactionRecords(db, gameId);
   const reactions = replayReactions(letters.events, records);
   const lastId = records.reduce((max, r) => Math.max(max, r.id), 0);
+  const log: KeystrokesBody =
+    hands.size === 0
+      ? letters.log
+      : { ...letters.log, events: withHands(letters, hands) };
+  const handsTag = hands.size === 0 ? "" : `.${hands.size}`;
   const read: KeystrokesRead = {
-    body: reactions.length === 0 ? letters.log : { ...letters.log, reactions },
-    etag: `"k${TAG_VERSION}.${letters.events.length}.${lastId}"`,
+    body: reactions.length === 0 ? log : { ...log, reactions },
+    etag: `"k${TAG_VERSION}.${letters.events.length}.${lastId}${handsTag}"`,
   };
   if (
+    hands.size === 0 &&
     letters.completedAt !== null &&
     nowMs >=
       letters.completedAt + REACTION_RECORD_WINDOW_MS + REACTION_SETTLE_MS
@@ -136,6 +154,34 @@ async function readLetters(db: Db, gameId: string): Promise<Letters | null> {
     events: inputs.events,
     completedAt: completedAt === null ? null : new Date(completedAt).getTime(),
   };
+}
+
+/** The log's keystrokes with their hands. The log is the raw keystrokes in `seq` order, one each. */
+function withHands(
+  letters: Letters,
+  hands: ReadonlyMap<number, string>,
+): KeystrokesBody["events"] {
+  return letters.log.events.map((event, i) => {
+    const hand = hands.get(letters.events[i]!.seq);
+    return hand === undefined ? event : { ...event, hand };
+  });
+}
+
+/**
+ * The hands of one game by `seq` (D54). Read here, apart from play-log-inputs.ts, because the picks
+ * and the share card are made from that read, and somebody's writing is for the people who were in
+ * the room. An index range scan, like the rest.
+ */
+async function readHands(
+  db: Db,
+  gameId: string,
+): Promise<ReadonlyMap<number, string>> {
+  const { seq, hand } = schema.cellHands;
+  const rows = await db
+    .select({ seq, hand })
+    .from(schema.cellHands)
+    .where(eq(schema.cellHands.gameId, gameId));
+  return new Map(rows.map((row) => [row.seq, row.hand]));
 }
 
 /**
@@ -177,7 +223,8 @@ export function respondKeystrokes(c: Context, read: KeystrokesRead): Response {
     return c.body(null, 304);
   }
   // INV-6: `PlayLog` has no field read from the solution. Every `value` is a member's typed
-  // `cell_events` value, and the solution reaches the body only as `correct` and `first`. A
+  // `cell_events` value, and the solution reaches the body only as `correct` and `first`. A hand
+  // is how that member wrote it. A
   // reaction is a user id, an emoji, a square, a count and a time.
   return c.json(read.body);
 }

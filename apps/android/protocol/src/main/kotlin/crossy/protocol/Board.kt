@@ -55,6 +55,11 @@ public data class Cell(
      * and under encodeDefaults=false ink re-encodes with no key, so `p` is never `false` on the wire.
      */
     val p: Boolean = false,
+    /**
+     * The hand a handwritten letter was written in, as text (PROTOCOL.md §4; D54), null and no key
+     * on a typed letter. Not read here: any text is passed on.
+     */
+    @Serializable(with = HandSerializer::class) val h: String? = null,
 )
 
 /**
