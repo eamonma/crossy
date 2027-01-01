@@ -11,6 +11,9 @@
 //   ans/{LETTERS}/{field}
 //   ans/{LETTERS}/clue/{id}/{field}
 //   rules/{field}  meta/{field}  autofill/{field}
+//   look/things  look/boards       ids, in order; the look exists when these do
+//   look/{field}  look/thing/{id}/{field}
+//   look/board/{id}/{field}        and look/board/{id}/own/{key} and /comes/{key}, one for each thing it says
 //   notes, and any part of the document this version does not know: one value each
 import type { StudioDocument } from "@crossy/protocol/studio";
 import { canonical } from "./canonical";
@@ -38,7 +41,7 @@ const isSuggestedBlock = (value: unknown): value is object => {
 };
 const LETTER_FIELDS = new Set(["fill", "suggested", "run", "locked", "given"]);
 const SECTIONS = ["rules", "meta", "autofill"] as const;
-const NOT_TOP = new Set<string>(["grid", "answers", ...SECTIONS]);
+const NOT_TOP = new Set<string>(["grid", "answers", "look", ...SECTIONS]);
 
 /** The rest of the document, as if it were one part. */
 function topOf(document: StudioDocument): Json {
@@ -59,6 +62,16 @@ function partsOf(document: StudioDocument): Map<string, object> {
   );
   for (const [letters, record] of Object.entries(document.answers))
     parts.set(`ans/${letters}`, record);
+  if (document.look !== undefined) {
+    const { things, boards, ...look } = document.look;
+    parts.set("look", {
+      ...look,
+      things: things.map(({ id }) => id),
+      boards: boards.map(({ id }) => id),
+    });
+    for (const thing of things) parts.set(`look/thing/${thing.id}`, thing);
+    for (const board of boards) parts.set(`look/board/${board.id}`, board);
+  }
   return parts;
 }
 
@@ -85,6 +98,12 @@ function valuesOf({ path, value }: Part): Values {
     for (const { id, ...clue } of clues)
       for (const [field, v] of Object.entries(clue))
         put(`clue/${id}/${field}`, v);
+  } else if (/^look\/(thing|board)\//.test(path)) {
+    for (const [field, v] of fields)
+      if (field === "own" || field === "comes")
+        for (const [key, said] of Object.entries(v as Json))
+          put(`${field}/${key}`, said);
+      else if (field !== "id") put(field, v);
   } else for (const [field, v] of fields) put(field, v);
   return values;
 }
@@ -103,6 +122,20 @@ function partFrom(path: string, values: Values): object {
           : { [field]: value },
       ),
     ) as object;
+  if (path.startsWith("look/board/")) {
+    const board: Json = { id: path.slice("look/board/".length) };
+    for (const [field, value] of fields) {
+      const [, part, key] = /^(own|comes)\/(.+)$/.exec(field) ?? [];
+      if (part === undefined || key === undefined) board[field] = value;
+      else board[part] = { ...(board[part] as Json | undefined), [key]: value };
+    }
+    return board;
+  }
+  if (path.startsWith("look/thing/"))
+    return {
+      id: path.slice("look/thing/".length),
+      ...Object.fromEntries(fields),
+    };
   if (!path.startsWith("ans/")) return Object.fromEntries(fields);
   const record: Json = {};
   const clues = new Map<string, Json>();
@@ -163,7 +196,9 @@ export class ChangeDoesNotFit extends Error {
 
 /** The part an address belongs to; the top of the document has none. */
 const partPath = (path: string): string | undefined =>
-  /^(?:sq\/\d+\/\d+|ans\/[^/]+|rules|meta|autofill)(?=\/)/.exec(path)?.[0];
+  /^(?:sq\/\d+\/\d+|ans\/[^/]+|look\/(?:thing|board)\/[^/]+|look|rules|meta|autofill)(?=\/)/.exec(
+    path,
+  )?.[0];
 
 /**
  * Put changes in, or take them back out. Every value is checked against the side the changes start
@@ -212,7 +247,22 @@ export function patch(
     ...Object.fromEntries(SECTIONS.map((s) => [s, parts.get(s) ?? {}])),
     grid: document.grid,
     answers: document.answers,
+    ...(document.look !== undefined && { look: document.look }),
   };
+  if (touches("look/")) {
+    const look = parts.get("look") as
+      { things: string[]; boards: string[] } | undefined;
+    const all = (kind: "thing" | "board", ids: readonly string[]) =>
+      // One that says nothing but its id has no values, and so no part.
+      ids.map((id) => parts.get(`look/${kind}/${id}`) ?? { id });
+    if (look === undefined) delete next.look;
+    else
+      next.look = {
+        ...look,
+        things: all("thing", look.things),
+        boards: all("board", look.boards),
+      };
+  }
   if (touches("ans/"))
     next.answers = Object.fromEntries(
       [...parts].flatMap(([path, value]) =>

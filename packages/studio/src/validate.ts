@@ -1,4 +1,4 @@
-// Whether a JSON value is a sound document: the checks D1 to D10 of ARCHITECTURE.md, section 8.
+// Whether a JSON value is a sound document: the checks D1 to D11 of ARCHITECTURE.md, section 8.
 // Every command keeps them (INV-S4), so a break means a damaged file or a bug, never something a
 // maker did. What a maker still has to do before publishing is `check`.
 import type {
@@ -11,6 +11,7 @@ import type {
 import { normalParts } from "./clue";
 import { same } from "./canonical";
 import { FILL_PATTERN, isLetters, lettersOf, LIMITS } from "./letters";
+import { brokenIn } from "./look/rules";
 
 export type DocumentRule =
   /** The grid's size, and one square for each place in it. */
@@ -32,7 +33,9 @@ export type DocumentRule =
   /** Excluded words are in order, once each; no answer record is empty. */
   | "D9"
   /** Sizes are within limits, and fields have the right types. */
-  | "D10";
+  | "D10"
+  /** A look has two boards or more, each thing in it has an id, and each key of a board a value it can have. */
+  | "D11";
 
 export interface Violation {
   readonly rule: DocumentRule;
@@ -193,6 +196,8 @@ export function validate(value: unknown): Violation[] {
   if (value.type !== "crossword") breaks("D10", "type");
   if (!optional(value.notes, (notes) => isText(notes, LIMITS.notes)))
     breaks("D10", "notes");
+  if (value.look !== undefined)
+    for (const at of brokenIn(value.look)) breaks("D11", at);
 
   if (!isObject(rules)) breaks("D10", "rules");
   else

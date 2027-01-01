@@ -1,0 +1,107 @@
+[
+  {
+    "name": "a line that the grid can spell",
+    "given": {
+      "grid": ["AT"],
+      "meta": { "title": "T" },
+      "answers": {
+        "AT": {
+          "clues": [
+            {
+              "id": "c",
+              "parts": [{ "t": "x" }],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "look": {
+        "things": [],
+        "boards": [
+          { "id": "solving" },
+          { "id": "solved", "own": { "board/lit": { "line": "TA" } } }
+        ]
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a line that it cannot: the letters it lacks, and the board",
+    "given": {
+      "grid": ["AT"],
+      "meta": { "title": "T" },
+      "answers": {
+        "AT": {
+          "clues": [
+            {
+              "id": "c",
+              "parts": [{ "t": "x" }],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "look": {
+        "things": [],
+        "boards": [
+          { "id": "solving" },
+          { "id": "solved", "own": { "board/lit": { "line": "TAT HAT" } } }
+        ]
+      }
+    },
+    "then": [
+      {
+        "code": "LOOK_LINE_NOT_IN_GRID",
+        "letters": ["T", "H", "A", "T"],
+        "data": { "board": "solved", "line": "TAT HAT" }
+      }
+    ]
+  },
+  {
+    "name": "no word of a line while a square is empty",
+    "given": {
+      "grid": ["A."],
+      "meta": { "title": "T" },
+      "look": {
+        "things": [],
+        "boards": [
+          { "id": "solving" },
+          { "id": "solved", "own": { "board/lit": { "line": "TO" } } }
+        ]
+      }
+    },
+    "then": [{ "code": "SQUARE_EMPTY", "squares": [1] }]
+  },
+  {
+    "name": "an ending of 18.8 seconds",
+    "given": {
+      "grid": ["AT"],
+      "meta": { "title": "T" },
+      "answers": {
+        "AT": {
+          "clues": [
+            {
+              "id": "c",
+              "parts": [{ "t": "x" }],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares" }],
+        "boards": [
+          { "id": "solving", "own": { "sq1/shown": 1 } },
+          { "id": "m", "ms": 9000, "own": { "sq1/open/0/0": "#ffc9a3" } },
+          { "id": "solved", "ms": 9000, "own": { "sq1/open/0/1": "#ffc9a3" } }
+        ]
+      }
+    },
+    "then": [
+      { "code": "LOOK_TOO_LONG", "data": { "seconds": 18.8, "max": 15 } }
+    ]
+  }
+]

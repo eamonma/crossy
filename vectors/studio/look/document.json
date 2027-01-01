@@ -1,0 +1,905 @@
+[
+  {
+    "name": "the look of a puzzle that wears one",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [{ "id": "river", "drawn": "river", "look": true }],
+        "boards": [
+          { "id": "solving", "own": { "river/shown": 1 } },
+          { "id": "solved", "own": { "river/state": 1 } }
+        ]
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "everything a board can say",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a drawing and a way of coming that are not known yet are kept",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "x", "drawn": "snow-fall" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "x/shown": 1, "x/sound": 3 },
+            "comes": { "x/way": "spiral" }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a colored square that is black, or past the grid, is passed over and breaks nothing: an older app may have changed the grid",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "sq1", "drawn": "squares", "name": "Petals" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/1/1": "#ffc9a3",
+              "sq1/open/9/9": "#ffc9a3"
+            }
+          },
+          { "id": "solved" }
+        ]
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a look is things and boards",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [{ "at": ["look"], "value": 7 }],
+    "then": [{ "rule": "D11", "at": "look" }]
+  },
+  {
+    "name": "one board is not an ending",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [
+      {
+        "at": ["look", "boards"],
+        "value": [{ "id": "solving", "own": { "river/shown": 1 } }]
+      }
+    ],
+    "then": [{ "rule": "D11", "at": "look/boards" }]
+  },
+  {
+    "name": "seven boards",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [
+      {
+        "at": ["look", "boards"],
+        "value": [
+          { "id": "b0" },
+          { "id": "b1" },
+          { "id": "b2" },
+          { "id": "b3" },
+          { "id": "b4" },
+          { "id": "b5" },
+          { "id": "b6" }
+        ]
+      }
+    ],
+    "then": [{ "rule": "D11", "at": "look/boards" }]
+  },
+  {
+    "name": "two boards with one id",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [{ "at": ["look", "boards", 1, "id"], "value": "solving" }],
+    "then": [{ "rule": "D11", "at": "look/board/solving" }]
+  },
+  {
+    "name": "two things with one id",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [{ "at": ["look", "things", 1, "id"], "value": "river" }],
+    "then": [
+      { "rule": "D11", "at": "look/thing/river" },
+      { "rule": "D11", "at": "look/board/b2/own/sq1/shown" },
+      { "rule": "D11", "at": "look/board/b2/own/sq1/open/0/1" },
+      { "rule": "D11", "at": "look/board/b2/own/sq1/black/1/1" },
+      { "rule": "D11", "at": "look/board/b2/comes/sq1/way" },
+      { "rule": "D11", "at": "look/board/b2/comes/sq1/when" },
+      { "rule": "D11", "at": "look/board/solved/own/sq1/open/0/1" }
+    ]
+  },
+  {
+    "name": "a thing with the board's own name",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [
+      {
+        "at": ["look", "things"],
+        "value": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" },
+          { "id": "board", "drawn": "squares" }
+        ]
+      }
+    ],
+    "then": [{ "rule": "D11", "at": "look/thing/board" }]
+  },
+  {
+    "name": "a thing that nothing draws",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [{ "at": ["look", "things", 0, "drawn"] }],
+    "then": [{ "rule": "D11", "at": "look/thing/river" }]
+  },
+  {
+    "name": "a name that is not a line",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [{ "at": ["look", "things", 1, "name"], "value": 7 }],
+    "then": [{ "rule": "D11", "at": "look/thing/sq1" }]
+  },
+  {
+    "name": "more than all of something",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [
+      { "at": ["look", "boards", 2, "own", "river/state"], "value": 1.5 }
+    ],
+    "then": [{ "rule": "D11", "at": "look/board/solved/own/river/state" }]
+  },
+  {
+    "name": "a color that is no color",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [
+      { "at": ["look", "boards", 1, "own", "sq1/open/0/1"], "value": "peach" }
+    ],
+    "then": [{ "rule": "D11", "at": "look/board/b2/own/sq1/open/0/1" }]
+  },
+  {
+    "name": "more colors by day than by night",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [
+      {
+        "at": ["look", "boards", 2, "own", "river/colors"],
+        "value": { "day": ["#000000"], "night": [] }
+      }
+    ],
+    "then": [{ "rule": "D11", "at": "look/board/solved/own/river/colors" }]
+  },
+  {
+    "name": "a frame that is too far from the grid",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [
+      { "at": ["look", "boards", 2, "own", "river/frame", "x"], "value": -26 }
+    ],
+    "then": [{ "rule": "D11", "at": "look/board/solved/own/river/frame" }]
+  },
+  {
+    "name": "letters that are both a line and squares",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [
+      { "at": ["look", "boards", 2, "own", "board/lit", "line"], "value": "HI" }
+    ],
+    "then": [{ "rule": "D11", "at": "look/board/solved/own/board/lit" }]
+  },
+  {
+    "name": "a time that is not one",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [{ "at": ["look", "boards", 1, "ms"], "value": -1 }],
+    "then": [{ "rule": "D11", "at": "look/board/b2" }]
+  },
+  {
+    "name": "a part of the time that ends before it begins",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "wears": "current",
+        "things": [
+          { "id": "river", "drawn": "river", "look": true },
+          { "id": "sq1", "drawn": "squares", "name": "Petals" }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": { "river/shown": 1, "river/colors": "red" }
+          },
+          {
+            "id": "b2",
+            "ms": 1200,
+            "hold": 500,
+            "own": {
+              "sq1/shown": 1,
+              "sq1/open/0/1": "#ffc9a3",
+              "sq1/black/1/1": "#123456",
+              "river/strength": 0.5,
+              "board/dark": 0.5
+            },
+            "comes": { "sq1/way": "left", "sq1/when": [0, 0.5] }
+          },
+          {
+            "id": "solved",
+            "own": {
+              "river/state": 1,
+              "river/colors": { "day": ["#000000"], "night": ["#ffffff"] },
+              "river/frame": { "x": 0, "y": -1, "w": 3, "h": 3 },
+              "sq1/open/0/1": null,
+              "board/hidden": true,
+              "board/lit": { "squares": ["0/0", "2/2"], "upTo": 1 }
+            },
+            "comes": {
+              "river/when": [0, 0],
+              "river/moves": [0.2, 1],
+              "board/lit/when": [0.5, 1]
+            }
+          }
+        ]
+      }
+    },
+    "edit": [
+      { "at": ["look", "boards", 1, "comes", "sq1/when"], "value": [0.5, 0.2] }
+    ],
+    "then": [{ "rule": "D11", "at": "look/board/b2/comes/sq1/when" }]
+  }
+]
