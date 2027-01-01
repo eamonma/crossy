@@ -22,6 +22,7 @@
     "@crossy/definitions": "workspace:*",
     "@crossy/engine": "workspace:*",
     "@crossy/fill": "workspace:*",
+    "@crossy/finish-sound": "workspace:*",
     "@crossy/icons": "workspace:*",
     "@crossy/long-player": "workspace:*",
     "@crossy/party": "workspace:*",

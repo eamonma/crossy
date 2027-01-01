@@ -8269,6 +8269,35 @@ export const settings = {
      */
     footer: "Applies to this browser.",
   },
+  sound: {
+    /**
+     * Sound
+     * Note: Title of the Sound section, and its link in the list of sections. It has one switch.
+     */
+    title: "Sound",
+    finish: {
+      /**
+       * Play a sound when a puzzle is finished
+       * Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
+       */
+      title: "Play a sound when a puzzle is finished",
+      /**
+       * A short piano piece, its notes read from the puzzle's black squares. With a TV in the room, only the TV plays.
+       * Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
+       */
+      on: "A short piano piece, its notes read from the puzzle’s black squares. With a TV in the room, only the TV plays.",
+      /**
+       * Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle's black squares.
+       * Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
+       */
+      off: "Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle’s black squares.",
+    },
+    /**
+     * Applies to this browser.
+     * Note: Footer of the Sound section. The choice is stored in this browser only.
+     */
+    footer: "Applies to this browser.",
+  },
   account: {
     /**
      * Account

@@ -261,6 +261,9 @@ importers:
       '@crossy/fill':
         specifier: workspace:*
         version: link:../../packages/fill
+      '@crossy/finish-sound':
+        specifier: workspace:*
+        version: link:../../packages/finish-sound
       '@crossy/icons':
         specifier: workspace:*
         version: link:../../packages/icons
