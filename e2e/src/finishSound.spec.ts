@@ -1,7 +1,7 @@
 // The sound of a finish on the website (design/post-game/ENDGAME.md section 5.11). Its switch is in Settings, off in
 // a browser that never chose, and stays as it was set. With it on, a finish seen live starts one piece, as the finish
 // starts to draw; with it off none, and no file of it is ever asked for. What is watched is what the page hands to
-// the browser's own audio, and not how loud that is.
+// the browser's own audio, and not how loud that is. A party TV plays the same piece, by its own switch, which is on.
 //
 // No backend: the built client, with the API and the session's socket answered from this file.
 // CROSSY_STILLS=<dir> also writes the switch on a phone and a desk.
@@ -170,8 +170,11 @@ async function visit(context: BrowserContext): Promise<Visit> {
 const heard = (page: Page): Promise<Heard> =>
   page.evaluate(() => window.__heard);
 
-/** Come to the room. `isOver`: it was finished before. */
-async function enter(page: Page, isOver = false): Promise<void> {
+/** Come to the room. `isOver`: it was finished before. `asTv`: this screen shows the room to everybody. */
+async function enter(
+  page: Page,
+  { isOver = false, asTv = false } = {},
+): Promise<void> {
   await page.route(`${API}/**`, (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS")
@@ -211,7 +214,7 @@ async function enter(page: Page, isOver = false): Promise<void> {
     });
   });
   await page.goto(
-    `${web.url}/game/${GAME}?api=${encodeURIComponent(API)}&token=${TOKEN}`,
+    `${web.url}/game/${GAME}?api=${encodeURIComponent(API)}&token=${TOKEN}${asTv ? "&party=1" : ""}`,
   );
   await live(page);
 }
@@ -316,7 +319,7 @@ test("with the switch on, a finish seen live starts one piece as it starts to dr
   expect(Math.abs(started[0]!.at - drawn!)).toBeLessThan(200);
 
   const later = await visit(context);
-  await enter(later.page, true);
+  await enter(later.page, { isOver: true });
   await expect(later.page.locator("[data-testid=endgame]")).toBeVisible();
   await later.page.mouse.click(5, 5);
   await staysAt(async () => (await heard(later.page)).started.length, 0, 600);
@@ -331,6 +334,31 @@ test("with the switch off, a finish starts nothing and no file of it is asked fo
   await finish(page);
   expect((await heard(page)).started).toHaveLength(0);
   expect(files.size).toBe(0);
+  await context.close();
+});
+
+test("a TV plays the same piece for its finish, by its own switch, and brings all of it at its first press", async () => {
+  const context = await browser.newContext({ ...PINNED, viewport: { width: 1920, height: 1080 } }); // prettier-ignore
+  const { page, files } = await visit(context);
+  await enter(page, { asTv: true });
+  expect(files.size).toBe(0);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => files.size).toBe(11);
+  // Its sounds are made, and it has said hello.
+  await expect
+    .poll(async () => (await heard(page)).started.length)
+    .toBeGreaterThan(0);
+  const pieces = async () =>
+    (await heard(page)).started.filter(
+      ({ seconds }) => Math.abs(seconds - 5.2) < 0.01,
+    ).length;
+  expect(await pieces()).toBe(0);
+  await page.evaluate(
+    (cell) => window.__crossy!.store.placeLetter(cell, "A"),
+    LAST,
+  );
+  await expect(page.locator("[data-phase=finish]")).toBeVisible();
+  await staysAt(pieces, 1, 600);
   await context.close();
 });
 
