@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@crossy/auth": "workspace:*",
+    "@crossy/boards": "workspace:*",
     "@crossy/copy": "workspace:*",
     "@crossy/db": "workspace:*",
     "@crossy/endgame": "workspace:*",

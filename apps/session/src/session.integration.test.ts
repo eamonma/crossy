@@ -86,7 +86,8 @@ interface PuzzleSnapshot {
   circles: number[];
   clues: { across: []; down: [] };
   solution: (string | null)[];
-  ending?: { art: object[] };
+  art?: object[];
+  ending?: { art: object[]; strip?: object };
 }
 
 /** A minimal ServerPuzzle snapshot; solution strings are server-only (INV-6). */
@@ -959,6 +960,66 @@ describe("INV-6: solutions never leave the server", () => {
       expect(one.allRaw()).not.toMatch(/e4d1|heron|"ending"/);
     client.close();
     again.client.close();
+  });
+
+  it("a puzzle with a strip of boards sends the frames of one without, from the welcome to the finish (INV-6)", async () => {
+    const frame = { x: 0, y: 0, w: 2, h: 1 };
+    const colors = { day: ["#14657a"], night: ["#0f4b60"] };
+    const drawing = { box: [0, 0, 2, 1], paths: ["M0 0 L2 0 L2 1 Z"] };
+    const art = [
+      {
+        drawing: { ...drawing, marks: [{ path: 0 }] },
+        colors,
+        alt: null,
+        frame,
+      },
+    ];
+    const strip = {
+      things: [
+        {
+          id: "a",
+          drawing: { ...drawing, marks: [{ path: 0, size: [1, 3] }] },
+        },
+        { id: "b", picture: "e4d1".repeat(16), over: "letters" },
+      ],
+      boards: [
+        { things: { a: { shown: 1, frame, colors } } },
+        {
+          ms: 900,
+          things: { a: { state: 1 }, b: { shown: 1, frame, alt: "A heron" } },
+          lit: { cells: [0, 1], line: "HERON" },
+        },
+      ],
+    };
+    /** Everything a room sends one person, with each id, time, name and person's color as one word. */
+    const said = async (ending?: PuzzleSnapshot["ending"]) => {
+      const userId = randomUUID();
+      const gameId = await seedGame({
+        snapshot: {
+          ...puzzle(1, 2, [], ["A", "B"]),
+          art,
+          ...(ending && { ending }),
+        },
+        members: [{ userId, role: "host" }],
+      });
+      const { client } = await connectAndHello(gameId, userId);
+      client.sendJson(placeLetter(0, "A"));
+      await client.waitForType("cellSet");
+      client.sendJson(placeLetter(1, "B"));
+      await client.waitForType("gameCompleted");
+      const again = await connectAndHello(gameId, userId);
+      const raw = client.allRaw() + again.client.allRaw();
+      client.close();
+      again.client.close();
+      return raw
+        .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "id")
+        .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "time")
+        .replace(/"Player-[0-9a-f]{4}"/g, '"a name"')
+        .replace(/"color":"#[0-9A-Fa-f]{6}"/g, '"color":"theirs"');
+    };
+    const plain = await said();
+    expect(await said({ art: [], strip })).toBe(plain);
+    expect(plain).not.toMatch(/14657a|drawing|strip|heron/i);
   });
 });
 
