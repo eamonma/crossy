@@ -151,7 +151,8 @@ light a color is, `l`, is `0.3 r + 0.59 g + 0.11 b` of 0 to 1. What a letter sta
 square its middle is in, or of a black square that has not left that place (0.1 where it has no color), or 1 by day and 0.19 by
 night. It is 0.05 in both when the letter glows, the dark is 0.5 or
 more and the torch is not on it, which it is within 0.85 of its width. A letter has the color it was given when that
-is 0.25 or more from what it stands on. One that glows with no color is `#ffd766`, until half of the way
+is 0.25 or more from what it stands on at two or more of four points, each `0.2 * size` from its middle to one side and
+as much up or down, so one that lies across an edge has it where half of it can be read. One that glows with no color is `#ffd766`, until half of the way
 back is done. Any other is null on the app's
 own paper, and elsewhere `#1c1a17` where that is over 0.5 and `#f1eee6` where it is under.
 

@@ -1,0 +1,102 @@
+[
+  { "name": "nothing at all", "bytes": "", "why": "short" },
+  { "name": "version 0", "bytes": "00", "why": "version" },
+  { "name": "a later version", "bytes": "02010180080140", "why": "version" },
+  {
+    "name": "a later version, and nothing after it",
+    "bytes": "02",
+    "why": "version"
+  },
+  { "name": "a version and nothing after it", "bytes": "01", "why": "short" },
+  { "name": "a count of no lines", "bytes": "0100", "why": "none" },
+  {
+    "name": "a count of no lines, with something after it",
+    "bytes": "010080080140",
+    "why": "none"
+  },
+  {
+    "name": "one line too many",
+    "bytes": "010d0180080140018008014001800801400180080140018008014001800801400180080140018008014001800801400180080140018008014001800801400180080140",
+    "why": "lines"
+  },
+  {
+    "name": "one line too many, and nothing after it",
+    "bytes": "010d",
+    "why": "lines"
+  },
+  { "name": "a count of no points", "bytes": "010100", "why": "none" },
+  {
+    "name": "a second line of no points",
+    "bytes": "0102018008014000",
+    "why": "none"
+  },
+  {
+    "name": "one point too many in a line",
+    "bytes": "0101418008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140",
+    "why": "points"
+  },
+  {
+    "name": "one point too many, and none of them there",
+    "bytes": "010141",
+    "why": "points"
+  },
+  {
+    "name": "one point too many in two lines",
+    "bytes": "010240800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801408008014080080140800801400180080140",
+    "why": "points"
+  },
+  { "name": "no lines where one is counted", "bytes": "0101", "why": "short" },
+  { "name": "a point cut off", "bytes": "010101800801", "why": "short" },
+  { "name": "a point missing", "bytes": "01010280080140", "why": "short" },
+  { "name": "a line missing", "bytes": "01020180080140", "why": "short" },
+  { "name": "one byte left over", "bytes": "0101018008014000", "why": "over" },
+  {
+    "name": "a line left over",
+    "bytes": "010101800801400180080140",
+    "why": "over"
+  },
+  { "name": "no text", "text": "", "why": "short" },
+  { "name": "one character", "text": "A", "why": "text" },
+  { "name": "padding", "text": "AQEBgBABwA==", "why": "text" },
+  { "name": "a space after it", "text": "AQEBgBABwA ", "why": "text" },
+  { "name": "a new line after it", "text": "AQEBgBABwA\n", "why": "text" },
+  { "name": "the other base64's plus", "text": "AQEB+BABwA", "why": "text" },
+  { "name": "the other base64's slash", "text": "AQEB/BABwA", "why": "text" },
+  {
+    "name": "a letter that is not ASCII",
+    "text": "AQEB\u00e9BABwA",
+    "why": "text"
+  },
+  { "name": "a full-width A", "text": "AQEB\uff21BABwA", "why": "text" },
+  {
+    "name": "one character past a whole number of bytes",
+    "text": "AQEBgBABwAAAA",
+    "why": "text"
+  },
+  {
+    "name": "bits left over in the last character",
+    "text": "AQEBgBABwB",
+    "why": "text"
+  },
+  {
+    "name": "text that is good, of bytes that run out",
+    "text": "AQECgAgBQA",
+    "why": "short"
+  },
+  {
+    "name": "one character too long",
+    "text": "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "why": "long"
+  },
+  {
+    "name": "longer, and not base64url past its start",
+    "text": "AQAA!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+    "why": "long"
+  },
+  { "name": "a later version", "text": "AgEBgAgBQA", "why": "version" },
+  {
+    "name": "a later version, longer than this one may be",
+    "text": "AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "why": "version"
+  }
+]

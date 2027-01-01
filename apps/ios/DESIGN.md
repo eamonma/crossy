@@ -549,8 +549,8 @@ pop at the welcome, after the push. The fix is TRUE DATA, not the retired placeh
 the list row now carries every member's full identity (`{userId, name, avatarUrl,
 role}`) and the member-only invite code (the §12 row expand, wired ahead of this seam),
 so a CARD-TAP arrival is born with players + share STANDING, identity-true from the
-row's member stack. The tap records the card's members and code beside the path (the
-`roomZoomSourceID` precedent, keyed by gameId, cleared on sign-out); RealRoom seeds the
+row's member stack. The tap records the card's members and code as it opens the room
+(keyed by gameId, cleared on sign-out); RealRoom seeds the
 store's roster from them at construction (each member not-yet-heard-from at `connected:
 false`, name/avatarUrl/role TRUE from the wire; GameStore.seedRoster stays gated to
 `connecting`, the welcome stays the authority) and takes the seeded invite code so the
@@ -776,9 +776,11 @@ never imitated: on 26
 it is the system's Liquid Glass; on 18 through 25 it is the plain material tab
 bar, the same one-fallback rule as all chrome. The selected tab wears ink, not
 the system blue (chrome stays achromatic; people and the destructive tone are the
-only color). Only Rooms navigates: a room pushes inside that tab and hides the
-bar, because the board and deck own the whole screen (the full-bleed ruling), and
-the bar returns on pop. (From 2026-07-10 to 2026-12-16 Settings was a tab and the
+only color). Each tab has a stack of its own: a room pushes inside the tab it was
+opened in and hides the bar, because the board and deck own the whole screen (the
+full-bleed ruling), and the bar returns on pop. `Whereabouts`
+(`Sources/CrossyUI/Shell/`) alone says where a press, a link, a notification or an
+answer leads, and its tests are the list of them. (From 2026-07-10 to 2026-12-16 Settings was a tab and the
 account puck was retired; the puck is back, beside the title rather than in the
 bar's corner, which Join holds.) New game is not a tab: an action is not a
 place, and it rides the create-flow slice, inheriting the standing bottom slot

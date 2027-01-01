@@ -1469,6 +1469,57 @@
     }
   },
   {
+    "name": "a letter across an edge has its color where that can be read on half of what it lies on",
+    "given": {
+      "rows": ["CAT", "O#O", "WIN"],
+      "show": {
+        "props": [],
+        "events": [
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["cells in row 0"],
+            "color": "#ffffff"
+          },
+          { "at": 0, "for": 0, "who": ["square 1 1"], "see": 0 },
+          {
+            "at": 0,
+            "for": 0,
+            "who": ["letter 2 1"],
+            "to": [1, 0.5],
+            "size": 2,
+            "color": "#b3261e"
+          },
+          {
+            "at": 1,
+            "for": 0,
+            "who": ["letter 2 1"],
+            "to": [1, 0.95]
+          }
+        ],
+        "home": 2
+      }
+    },
+    "then": {
+      "length": 2900,
+      "still": 2000,
+      "at": [
+        {
+          "ms": 500,
+          "letters": {
+            "7": { "ink": { "day": "#b3261e", "night": "#b3261e" } }
+          }
+        },
+        {
+          "ms": 1500,
+          "letters": {
+            "7": { "ink": { "day": "#b3261e", "night": null } }
+          }
+        }
+      ]
+    }
+  },
+  {
     "name": "a letter that glowed is in its own ink again by half of the way back",
     "given": {
       "rows": ["CAT", "O#O", "WIN"],

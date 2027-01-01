@@ -111,6 +111,8 @@ public struct RoomsScreen: View {
     private let crews: CrewsOnRooms?
     /// What somebody asked this account about (design/solve/ASKING.md A20).
     private let asks: AskHomeModel?
+    /// The rooms have been read again, and these are their rows, before and after.
+    private let onListed: (RoomsReading) -> Void
     /// How tall each note is on the page, for what it turns into.
     @State private var noteHeights: [String: CGFloat] = [:]
     /// The cards of rooms the reader is not in, in the order they stand.
@@ -139,8 +141,10 @@ public struct RoomsScreen: View {
         account: AccountIdentity? = nil,
         onOpenSettings: (() -> Void)? = nil,
         crews: CrewsOnRooms? = nil,
-        asks: AskHomeModel? = nil
+        asks: AskHomeModel? = nil,
+        onListed: @escaping (RoomsReading) -> Void = { _ in }
     ) {
+        self.onListed = onListed
         self.crews = crews
         self.asks = asks
         self.loadPage = loadPage
@@ -500,7 +504,11 @@ public struct RoomsScreen: View {
     // MARK: - Paging
 
     private func reload() async {
+        let was = HomeShelves(list.rows, now: .now).order
         guard await list.reload(page) else { return }
+        onListed(
+            RoomsReading(
+                was: was, now: HomeShelves(list.rows, now: .now).order, isWhole: list.nextBefore == nil))
         // The next first load draws this shelf's shape, zero included (rule 4).
         listShapes.remember(rooms: RoomsShelfShape(rooms: list.rows))
     }

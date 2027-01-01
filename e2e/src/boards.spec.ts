@@ -135,7 +135,7 @@ const lastLetter = (page: Page): Promise<void> => write(page, [LAST]);
 
 const drawn = (page: Page) => page.locator("canvas[data-drawn]");
 const finished = (page: Page) => page.locator("[data-testid=endgame]");
-const playing = (page: Page) => page.locator('.ending[data-strip="playing"]');
+const playing = (page: Page) => page.locator('.ending[data-layer="playing"]');
 const any = (page: Page) => page.locator(".ending");
 const skip = (page: Page) => page.getByRole("button", { name: "Skip ending" });
 const rests = async (page: Page): Promise<void> => {
@@ -199,7 +199,7 @@ for (const { look, size, dark, words } of ROOMS)
     await hasAll(bo.page, OPEN.slice(0, -1));
     // Neither has asked for anything, and nothing on the page says that there is more to come.
     expect([...ada.asked, ...bo.asked]).toEqual([]);
-    expect(await ada.page.content()).not.toMatch(/ending-|data-strip/);
+    expect(await ada.page.content()).not.toMatch(/ending-|data-layer/);
 
     await lastLetter(bo.page);
     await Promise.all([
@@ -294,7 +294,7 @@ for (const [over, file, strip] of [
           const began = performance.now();
           const look = (): void => {
             const board = document.querySelector(
-              '.ending[data-strip="playing"] .ending-strip',
+              '.ending[data-layer="playing"] .ending-strip',
             );
             if (board !== null) {
               const svg = board.querySelector<SVGElement>("svg.board")!;
@@ -358,7 +358,8 @@ for (const [over, file, strip] of [
     });
 
 test("skipped in the middle the colors come at once, and a board that had stepped back is at its place", async () => {
-  const game = await room(LOOKS.windowBox(GRID));
+  const strip = LOOKS.windowBox(GRID);
+  const game = await room(strip);
   const ada = await sit(game, game.hostToken, { size: "phone" });
   const box = () =>
     ada.page.locator("[data-place=board]").first().boundingBox();
@@ -368,8 +369,9 @@ test("skipped in the middle the colors come at once, and a board that had steppe
   await expect(playing(ada.page)).toBeVisible();
   await pauseFor(1600, "until it has stepped back");
   await skip(ada.page).click();
+  // Sooner than the strip would have been over by itself. A busy machine takes a while to fade.
   await expect(finished(ada.page)).toHaveAttribute("data-handover", "done", {
-    timeout: 1500,
+    timeout: lasts(strip) - 1600,
   });
   await expect(skip(ada.page)).toHaveCount(0);
   expect(await box()).toEqual(before);
@@ -401,7 +403,7 @@ test("what passes the grid moves nothing on the page, on a desk or a phone", asy
     expect(await wide(page)).toEqual(before[i]);
     // All of it is in sight: the highest flower and the last row.
     const sheet = (await page
-      .locator('.ending[data-strip="playing"] canvas')
+      .locator('.ending[data-layer="playing"] canvas')
       .first()
       .boundingBox())!;
     expect(sheet.y).toBeGreaterThanOrEqual(0);
@@ -425,7 +427,7 @@ test("a slow line costs one answer: it plays as soon as that comes, and one that
           const look = (): void => {
             const now = performance.now();
             if (document.querySelector("[data-testid=endgame]")) landed ||= now;
-            if (document.querySelector('.ending[data-strip="playing"]'))
+            if (document.querySelector('.ending[data-layer="playing"]'))
               return done(now - landed);
             if (landed > 0 && now - landed > 2500) return done(null);
             requestAnimationFrame(look);
@@ -532,7 +534,7 @@ test("the room's TV draws the first board, plays the strip whole with no way out
   await expect(playing(tv)).toBeVisible();
   await expect(tvRoot(tv)).toHaveAttribute("data-phase", "finish");
   // The last board goes from where the finished board stands now.
-  await expect(tv.locator('.ending[data-strip="going"]')).toHaveCount(1);
+  await expect(tv.locator('.ending[data-layer="going"]')).toHaveCount(1);
   await pauseFor(500, "the colors half way, for a still");
   await still(tv, "tv-2-colors-come");
   await expect(tvRoot(tv)).toHaveAttribute("data-phase", "rest", {

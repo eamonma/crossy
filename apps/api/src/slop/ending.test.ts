@@ -184,11 +184,19 @@ describe("GET /games/{id}/ending", () => {
       alt: null,
       frame: { x: 0, y: 0, w: 9, h: 9 },
     };
-    await h.admin.query(
-      `update games set puzzle_snapshot = jsonb_set(puzzle_snapshot, '{ending}', $2) where game_id = $1`,
-      [gameId, JSON.stringify({ art: [layer] })],
-    );
+    const has = (ending: object) =>
+      h.admin.query(
+        `update games set puzzle_snapshot = jsonb_set(puzzle_snapshot, '{ending}', $2) where game_id = $1`,
+        [gameId, JSON.stringify(ending)],
+      );
+    const told = async () => (await ending(mara, gameId)).json();
+    await has({ art: [layer] });
     await h.solve(gameId);
-    expect(await (await ending(mara, gameId)).json()).toEqual({ art: [layer] });
+    expect(await told()).toEqual({ art: [layer] });
+    const strip = { things: [], boards: [{}, { ms: 100 }] };
+    await has({ art: [], strip });
+    expect(await told()).toEqual({ art: [], strip });
+    await has({ art: [] });
+    expect(await told()).toEqual({ art: [], show: SHOW });
   });
 });

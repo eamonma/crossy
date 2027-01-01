@@ -668,6 +668,15 @@ export class SmokeHarness {
     );
   }
 
+  /** Stage how a game's puzzle ends: a show, kept where Slop's maker keeps one. */
+  async stage(gameId: string, show: unknown): Promise<void> {
+    await this.query(
+      `insert into slop_endings (puzzle_id, ask_id, show, finished_at)
+       select puzzle_id, gen_random_uuid(), $2::jsonb, now() from games where game_id = $1`,
+      [gameId, JSON.stringify(show)],
+    );
+  }
+
   /** What the session writes when a host ends a game that is not solved. */
   async giveUp(gameId: string): Promise<void> {
     await this.query(
