@@ -78,7 +78,7 @@ A damaged byte inside a point is a point in another place, and nothing here noti
 ## The longest
 
 270 bytes: 2, then 12 lines and 64 points of 4. Each count is checked before anything is made for it, so what a reader makes
-is never more than that whatever it is sent. A letter is usually about 60 bytes.
+is never more than that whatever it is sent. Made-up letters come to about 60 bytes each once points are left out.
 
 ## As text
 
@@ -132,8 +132,9 @@ bit, and a last bit can decide whether a line is cut.
 
 A pen gives 240 points a second and a letter needs about 15. Which are left out is the writer's business: a reader draws
 what it is sent. `thinned` keeps the edge of the ink within 0.005 squares of where it was, counting both how far the line
-moved and how much thinner or wider it became. That is one point on a square 200 points wide, and is not seen there
-without laying one over the other. Where a hand still has more than 64 points it is thinned further until it has not.
+moved and how much thinner or wider it became, and rounding to the format's numbers may add 0.003. On a square 200 points
+wide 0.005 is one point, and is not seen without laying one over the other. Where a hand still has more than 64 points it is
+thinned further until it has not.
 
 A writer draws what it will send, read back from its bytes, so that it sees what everybody sees.
 
