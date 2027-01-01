@@ -329,6 +329,18 @@
 /* Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies. */
 "settings.appearance.colorsFooter" = "Applies to this device. System follows your device's light or dark setting.";
 
+/* Switch. The sound is a short piano piece. Turning the switch on plays it once. */
+"settings.sound.finish.title" = "Play a sound when a puzzle is finished";
+
+/* Explanation under the switch when it is on. TV means a television or other big screen that shows the room. */
+"settings.sound.finish.on" = "A short piano piece, its notes read from the puzzle's black squares. With a TV in the room, only the TV plays.";
+
+/* Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed. */
+"settings.sound.finish.off" = "Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle's black squares.";
+
+/* Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android. */
+"settings.sound.deviceFooter" = "Applies to this device. Nothing plays while the device is on silent.";
+
 /* Title of the Account page and of its row and section in Settings. */
 "settings.account.title" = "Account";
 

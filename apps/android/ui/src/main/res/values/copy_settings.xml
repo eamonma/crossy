@@ -215,6 +215,14 @@
     <string name="settings_appearance_hide_hidden_cancel">Cancel</string>
     <!-- Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies. -->
     <string name="settings_appearance_colors_footer">Applies to this device. System follows your device\'s light or dark setting.</string>
+    <!-- Switch. The sound is a short piano piece. Turning the switch on plays it once. -->
+    <string name="settings_sound_finish_title">Play a sound when a puzzle is finished</string>
+    <!-- Explanation under the switch when it is on. TV means a television or other big screen that shows the room. -->
+    <string name="settings_sound_finish_on">A short piano piece, its notes read from the puzzle\'s black squares. With a TV in the room, only the TV plays.</string>
+    <!-- Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed. -->
+    <string name="settings_sound_finish_off">Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle\'s black squares.</string>
+    <!-- Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android. -->
+    <string name="settings_sound_device_footer">Applies to this device. Nothing plays while the device is on silent.</string>
     <!-- Title of the Account page and of its row and section in Settings. -->
     <string name="settings_account_title">Account</string>
     <!-- Line naming how the person signed in. Discord, Apple and Hisbaan are brand names; email is the generic sign-in by email code. -->

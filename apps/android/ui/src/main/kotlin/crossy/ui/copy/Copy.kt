@@ -6390,6 +6390,34 @@ object Copy {
             val colorsFooter: String get() = CopyRuntime.string(R.string.settings_appearance_colors_footer)
         }
 
+        object sound {
+            object finish {
+                /**
+                 * Play a sound when a puzzle is finished
+                 * Note: Switch. The sound is a short piano piece. Turning the switch on plays it once.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.settings_sound_finish_title)
+
+                /**
+                 * A short piano piece, its notes read from the puzzle's black squares. With a TV in the room, only the TV plays.
+                 * Note: Explanation under the switch when it is on. TV means a television or other big screen that shows the room.
+                 */
+                val on: String get() = CopyRuntime.string(R.string.settings_sound_finish_on)
+
+                /**
+                 * Puzzles finish in silence. The sound is a short piano piece, its notes read from the puzzle's black squares.
+                 * Note: Explanation under the switch when it is off. Keep this line about as long as the one for on, so the switch stays put when pressed.
+                 */
+                val off: String get() = CopyRuntime.string(R.string.settings_sound_finish_off)
+            }
+
+            /**
+             * Applies to this device. Nothing plays while the device is on silent.
+             * Note: Under the switch for the sound of a finished puzzle, on a phone or tablet. The choice is stored on this device only. On silent means the silent setting of iOS, or silent or vibrate on Android.
+             */
+            val deviceFooter: String get() = CopyRuntime.string(R.string.settings_sound_device_footer)
+        }
+
         object account {
             /**
              * Account
