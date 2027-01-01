@@ -225,6 +225,8 @@ struct RoomBarInputs {
     /// Open the clue list from the bar: the endgame room only (EndgameClueList.standsInBar),
     /// whose record takes the clue slot's space. Nil stands no pill.
     let onOpenClueList: (() -> Void)?
+    /// A wide window's layouts (Wide/). Nil stands no menu, as on every phone.
+    var wideOffer: WideOffer? = nil
     let onTapTimePill: () -> Void
     let shareCode: String?
     let shareUrlString: String?
@@ -291,6 +293,12 @@ struct RoomBarInputs {
                 ToolbarSpacer(.fixed, placement: .topBarLeading)
                 ToolbarItem(placement: .topBarLeading) {
                     ClueListPill(ground: inputs.ground, action: open)
+                }
+            }
+            if let offer = inputs.wideOffer {
+                ToolbarSpacer(.fixed, placement: .topBarLeading)
+                ToolbarItem(placement: .topBarLeading) {
+                    WideMenu(ground: inputs.ground, offer: offer)
                 }
             }
             // The trailing pieces arrive per the seeded-birth rule (DESIGN.md §4
@@ -382,6 +390,11 @@ struct RoomToolbarFallback: ToolbarContent {
         if let open = inputs.onOpenClueList {
             ToolbarItem(placement: BarPlacement.leading) {
                 ClueListPill(ground: inputs.ground, action: open)
+            }
+        }
+        if let offer = inputs.wideOffer {
+            ToolbarItem(placement: BarPlacement.leading) {
+                WideMenu(ground: inputs.ground, offer: offer)
             }
         }
         // The trailing pieces gate per the seeded-birth rule here too (DESIGN.md §4

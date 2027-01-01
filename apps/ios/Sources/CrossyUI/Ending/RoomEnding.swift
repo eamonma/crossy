@@ -68,9 +68,24 @@ struct RoomEndingLayer: View {
     private static let button: CGFloat = 44
     private static let air: CGFloat = 12
 
+    /// Where the way out is: in the middle under the board. Where the finished room's page is beside the board it is in
+    /// the page's place, which is empty until the finish, and over the page's controls for an ending asked for again.
+    static func wayOut(_ layout: SolveLayout, again: Bool) -> CGRect {
+        let foot = layout.screen.height - layout.safeArea.bottom - air - button
+        let page = EndgameSurface.page(in: layout)
+        guard page.isBeside(layout.gridViewport) else {
+            return CGRect(
+                x: 0, y: again ? layout.gridViewport.maxY + air : foot, width: layout.screen.width, height: button)
+        }
+        return CGRect(
+            x: page.frame.minX, y: again ? EndgameDock(page: page).bar.minY - air - button : foot,
+            width: page.frame.width, height: button)
+    }
+
     var body: some View {
         let place = place
-        let foot = again ? layout.gridViewport.maxY + Self.air : layout.screen.height - layout.safeArea.bottom - Self.air - Self.button
+        let way = Self.wayOut(layout, again: again)
+        let foot = EndgameSurface.page(in: layout).isBeside(layout.gridViewport) ? place.maxY : way.minY
         ZStack(alignment: .topLeading) {
             EndingStage(
                 ending: ending, puzzle: puzzle, letters: letters, ground: ground,
@@ -88,9 +103,8 @@ struct RoomEndingLayer: View {
                     SkipEnding(ground: ground) { ending.skip() }.transition(.opacity)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: Self.button)
-            .offset(y: foot)
+            .frame(width: way.width, height: way.height)
+            .offset(x: way.minX, y: way.minY)
             .animation(.easeOut(duration: 0.2), value: ending.play != nil)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

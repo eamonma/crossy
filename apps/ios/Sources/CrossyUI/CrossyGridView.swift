@@ -101,6 +101,8 @@ public struct CrossyGridView: View {
     /// Stepping back from the board to everyone round it (Around/). Nil where there is no room to.
     private var around: AroundBoard?
     private var isBare = false
+    /// The board stands up between the bar's buttons, and a tap on the bar there is its own (RoomBarGap).
+    private var isUpInTheBar = false
     /// The maker's pictures, and what is said of them (Pictures/). Nil for the plain grid.
     private var art: BoardArt?
     private var artWords: String?
@@ -229,6 +231,13 @@ public struct CrossyGridView: View {
     func around(_ around: AroundBoard?) -> CrossyGridView {
         var view = self
         view.around = around
+        return view
+    }
+
+    /// The same board, with its top between the bar's buttons or under the bar.
+    func upInTheBar(_ isUp: Bool) -> CrossyGridView {
+        var view = self
+        view.isUpInTheBar = isUp
         return view
     }
 
@@ -443,6 +452,14 @@ public struct CrossyGridView: View {
                     tapped(value.location, camera: drawn, picture: picture, limits: limits)
                 }
             )
+            .background {
+                if isUpInTheBar {
+                    RoomBarGap { point in
+                        guard !menuIsUp else { return }
+                        tapped(point, camera: drawn, picture: picture, limits: limits)
+                    }
+                }
+            }
             // Pinch and pan are ONE gesture, so a two-finger pinch solves scale
             // and centroid-pan together off one frozen base, never two gestures
             // racing the same camera against separate bases. The drag reports the

@@ -1,62 +1,46 @@
-// A wide window's places as the room's layout, which every piece of the room already reads. All of the difference
-// from a phone is settled here, as the layout is made: what reads it asks the same questions of both.
+// The layouts a wide window has: one list, and one entry in it for each. Adding one is an entry here and files of its
+// own. The room, the keys, the menu in the bar and the other layouts know nothing of it. Which of them a person has is
+// WideChoice's.
 
-import CoreGraphics
+import CrossyCopy
+import SwiftUI
 
-extension SolveLayout {
-    init(_ places: WidePlaces, in window: WideWindow) {
-        self.places = places
-        screen = window.screen
-        safeArea = window.safeArea
-        deviceClass = .large
-        let size = min(window.textSize.rawValue + places.typeSteps, SlotTypeScale.clamp.rawValue)
-        slotType = SlotTypeScale(SlotTextSize(rawValue: size) ?? window.textSize)
-        deckDrop = 0
+struct WideLayout: Identifiable, Sendable {
+    /// What is stored for it. Once shipped it never changes.
+    let id: String
+    let name: @MainActor @Sendable () -> String
+    /// A little picture of it, in the menu and the bar.
+    let picture: WidePicture
+    /// It has the letter keys wherever there are any. One that wants none is always asked as if they were away.
+    var hasKeys = true
+    /// Where everything stands, solved with keys or with none. The finished room's story is the same in all of them.
+    let solving: @Sendable (WideSums) -> WidePlaces
+    /// What it puts beside the board.
+    let beside: @MainActor @Sendable (BesideBoard) -> AnyView
 
-        boardBand = places.board
-        gridViewport = CGRect(x: places.board.minX, y: 0, width: places.board.width, height: places.board.maxY)
-        boardDrawing = gridViewport
-        clueSlot = places.clue
-        words = places.words
-        (bay, story) = (places.story, places.story)
+    /// The board, and every clue beside it. It is what a wide window opens with.
+    static let lists = WideLayout(
+        id: "lists", name: { Copy.solve.wideLayout.lists }, picture: .lists, solving: { ListsPlaces.of($0) }
+    ) { AnyView(ListsBeside(space: $0.space, clue: $0.clue, lists: $0.lists)) }
 
-        // Put away, the letters are under the window's foot, where they go down to and come up from.
-        let letters =
-            places.letters
-            ?? WidePlaces.Letters(x: 0, y: window.screen.height, width: window.screen.width, keyHeight: 0, rowPitch: 0)
-        letterRows = (0..<3).map(letters.row)
-        deck = letterRows[0].union(letterRows[2])
-        systemBottomLetterRowEstimate = letterRows[2].midY
-        metrics = SolveClassMetrics(letters, clueHeight: places.clue.height)
-        pictureInPictureRestLine = letterRows[0].minY - Self.airOverLetters
+    /// The largest board, and the two clues through your square.
+    static let ways = WideLayout(
+        id: "ways", name: { Copy.solve.wideLayout.ways }, picture: .ways, solving: { WaysPlaces.of($0) }
+    ) { AnyView(WaysBeside(space: $0.space, clue: $0.clue, lists: $0.lists)) }
 
-        verbRow = places.verbs
-        let keys = VerbKeys(in: places.verbs, alike: VerbKeys.areCramped(in: places.verbs))
-        reactionKey = keys.reaction
-        previousKey = keys.previous
-        directionBar = keys.direction
-        nextKey = keys.next
-        pencilKey = keys.pencil
+    static let all = [lists, ways]
+
+    /// The layout stored by this name. One that cannot be read is Both lists.
+    static func named(_ id: String?) -> WideLayout { all.first { $0.id == id } ?? lists }
+
+    /// Nil for a window the phone's room suits better.
+    func places(in window: WideWindow) -> WidePlaces? {
+        let holds = window.holds == .keys && !hasKeys ? .noKeys : window.holds
+        guard let sums = WideSums(window.holding(holds)) else { return nil }
+        if holds == .story { return sums.story() }
+        var places = solving(sums)
+        // With no keys to bring back there is no button for them.
+        if !hasKeys { places.keysButton = nil }
+        return places
     }
-
-    /// Between the letters and a floating video.
-    private static let airOverLetters: CGFloat = 8
-
-    /// The board itself, as its camera opens it: the whole grid, or what is in sight of one too
-    /// large to read whole.
-    func restingBoard(rows: Int, cols: Int) -> CGRect {
-        GridCamera.initial(
-            viewport: gridViewport.size, rows: rows, cols: cols, occlusion: gridOcclusion(rows: rows, cols: cols)
-        )
-        .frame(rows: rows, cols: cols)
-        .offsetBy(dx: gridViewport.minX, dy: gridViewport.minY)
-        .intersection(boardBand)
-    }
-
-    /// The letter keys stand.
-    var hasLetters: Bool { places == nil || places?.letters != nil }
-    /// The clue is in the phone's clue bar, and not set by a layout.
-    var hasClueBar: Bool { places?.clueSetter != .layout }
-    /// The board goes on under the clue bar, to the keys (L4).
-    var drawsUnderClueBar: Bool { boardDrawing.maxY > gridViewport.maxY }
 }

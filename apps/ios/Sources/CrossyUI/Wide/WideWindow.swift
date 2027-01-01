@@ -23,6 +23,10 @@ struct WideWindow: Equatable, Sendable {
     let rows: Int
     let cols: Int
     let holds: Holds
+
+    func holding(_ holds: Holds) -> WideWindow {
+        WideWindow(screen: screen, safeArea: safeArea, textSize: textSize, rows: rows, cols: cols, holds: holds)
+    }
 }
 
 extension WideWindow.Holds {
@@ -65,6 +69,8 @@ struct WidePlaces: Equatable, Sendable {
     /// Where the clue is, and where whatever has the clue's words for a moment stands.
     var clue: CGRect
     var clueSetter = ClueSetter.room
+    /// The lists of clues, for a layout that has them in sight.
+    var lists: CGRect?
     /// How many of the system's text sizes the clue's type is over a phone's.
     var typeSteps = 0
     /// Nil wherever the window holds no keys.
@@ -72,6 +78,8 @@ struct WidePlaces: Equatable, Sendable {
     /// The button that puts the keys away and brings them back. Nil where there is no room for it.
     var keysButton: CGRect?
     var verbs: CGRect
+    /// The verbs are three over three (VerbBlock), and the keys button is the sixth key of them.
+    var verbsAreInTwoRows = false
     /// What is said to somebody with no keys at all: that they are watching, or that the room has ended.
     var words: CGRect
     /// The finished room's story.
