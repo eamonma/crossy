@@ -517,18 +517,13 @@ public struct CrossyGridView: View {
                 pinchOwner = nil
                 around?.model.release()
             }
-            .onChange(of: viewport) { _, size in
-                self.camera = self.camera.map { self.limits(size, heldReach).clamped($0) }
-            }
-            // The standing insets change only with real layout (rotation, a
-            // terminal reshape): re-clamp in place, exactly like a viewport
-            // change, and never while a gesture owns the camera.
-            .onChange(of: occlusion) { _, next in
-                guard dragBase == nil else { return }
+            // The window changes only with real layout: a turn, a window dragged to another size, the keys going
+            // or coming back, a terminal reshape.
+            .onChange(of: BoardWindow(viewport: viewport, occlusion: occlusion)) { was, next in
                 self.camera = self.camera.map {
-                    BoardLimits(
-                        viewport: viewport, rows: puzzle.rows, cols: puzzle.cols, occlusion: next, reach: heldReach
-                    ).clamped($0)
+                    next.refitted(
+                        $0, from: was, rows: puzzle.rows, cols: puzzle.cols, reach: heldReach,
+                        isHeld: dragBase != nil)
                 }
             }
             // Plain grid, a finish, or a picture that did not come: the camera goes to where the
