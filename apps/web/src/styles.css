@@ -657,8 +657,9 @@
 .board [data-over-art] text.cell-mark {
   stroke-width: 2.5;
 }
-/* Over a drawing each square holds back what its letter needs (art/drawn/hold.ts), so only the faint ones do. */
-.drawn-sheet ~ .board [data-over-art] .cell-letter:not([fill*="pencil"]) {
+/* Over a drawing each square holds back what its letter needs (art/drawn/hold.ts), so only the faint ones do: a guess,
+ * and a hand in a friend's colour. */
+.drawn-sheet ~ .board [data-over-art] .cell-letter[fill="var(--letter)"] {
   stroke: none;
 }
 

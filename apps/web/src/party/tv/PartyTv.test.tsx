@@ -7,7 +7,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { boardById } from "../../domain/boards";
 import { GameStore } from "../../store/gameStore";
+import { A_HAND, I_HAND } from "../../grid/hands.test-util";
+import { handPath } from "../../grid/parts/handPath";
 import { PartyTv } from "./PartyTv";
+import { tvColor } from "./tvColor";
 
 const board = boardById("mini");
 const puzzle = board.puzzle;
@@ -224,6 +227,46 @@ describe("PartyTv", () => {
     expect(board).toMatch(
       /fill="var\(--letter\)"[^>]*>(?:<tspan[^>]*>)?Q(?:<\/tspan>)?<\/text>/,
     );
+  });
+
+  it("D54: a letter written by hand is drawn as it was written, in its writer's colour, on the board and in the clues' squares", () => {
+    const cells = empty();
+    const [a, b] = [...Array(CELLS).keys()].filter(
+      (i) => !puzzle.blocks.has(i),
+    );
+    cells[a!] = { v: "A", by: "ada", h: A_HAND };
+    cells[b!] = { v: "I", by: "bo", p: true, h: I_HAND };
+    const at = { cells, firstFillAt: "2026-12-15T20:00:00Z" };
+    const [theirs, guess] = [A_HAND, I_HAND].map((text) => handPath(text)!);
+    const roll = tv(at);
+    const from = roll.indexOf('class="tv-solve-board"');
+    const board = roll.slice(from, roll.indexOf("</svg>", from));
+    const fill = (html: string, path: string) =>
+      [...html.matchAll(/<path[^>]*>/g)]
+        .map(([tag]) => tag)
+        .filter((tag) => tag.includes(`d="${path}"`))
+        .map((tag) => /fill="([^"]*)"/.exec(tag)![1]);
+    expect(fill(board, theirs!)).toEqual([tvColor("#e5484d")]);
+    expect(fill(board, guess!)).toEqual(["var(--letter-pencil)"]);
+    // In the squares of both its words.
+    const page = tv({
+      ...at,
+      screenOptions: { openClues: true, joinCode: false },
+    });
+    const open = page.slice(page.indexOf('class="tv-open-clues"'));
+    expect(fill(open, theirs!)).toEqual(Array(2).fill(tvColor("#e5484d")));
+    expect(fill(open, guess!)).toEqual(Array(2).fill("currentColor"));
+    expect(open).not.toMatch(/<span>[AI]<\/span>/);
+  });
+
+  it("D54: on the finished board a hand is ink, over its writer's colour", () => {
+    const cells = filled("ada").map((cell) =>
+      cell.v === null ? cell : { ...cell, h: A_HAND },
+    );
+    const html = tv({ status: "completed", cells });
+    const hands = html.match(/data-hand="[^>]*/g) ?? [];
+    expect(hands).toHaveLength(cells.filter((cell) => cell.v !== null).length);
+    for (const hand of hands) expect(hand).toContain('fill="var(--letter)"');
   });
 
   it("§9b: with the join code on, the roll seats the QR with the room's code from the board", () => {

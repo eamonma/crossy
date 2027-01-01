@@ -13,7 +13,8 @@ import type { FlareShown } from "../../flare/model";
 import { ClueText } from "../../ui/ClueText";
 import type { BoardFlare } from "../../ui/CrosswordGrid";
 import { joinList } from "../../ui/listJoin";
-import { RebusText, rebusStyle } from "../../ui/RebusText";
+import { rebusStyle } from "../../ui/RebusText";
+import { ClueLetter } from "./ClueLetter";
 import { clueSquares } from "./clueView";
 import type { SquareMarks } from "./clueView";
 
@@ -107,11 +108,7 @@ export function TvCall({
                     } as CSSProperties
                   }
                 >
-                  {s.letter !== null && (
-                    <span>
-                      <RebusText value={s.letter} />
-                    </span>
-                  )}
+                  <ClueLetter square={s} ink />
                 </span>
               );
             },

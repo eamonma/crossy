@@ -836,6 +836,8 @@ apps/web/src/grid/
   layers/               Paper, Blocks, Tint, Wash, EntryBand, CursorSquare, Rules, Bars,
                         Circles, Rails, Corners, Letters, Over, StreamLetters, Outline, Frame
   parts/                rebusFace, SquareValue, ShadedCircle               (moved from ui/)
+                        handPath, HandLetter                               a letter written by hand
+  hands.tsx             HandsProvider, useHands                            a room's handwritten letters
 
 apps/web/src/ui/CrosswordGrid.tsx          the solve board                 (stays)
 apps/web/src/endgame/StageBoard.tsx        the stage board                 (stays)

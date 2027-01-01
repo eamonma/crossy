@@ -15,6 +15,7 @@ import type {
   Stage,
 } from "@crossy/stage";
 import type { Puzzle } from "../../domain/types";
+import type { Hands } from "../../grid/hands";
 import { widthOf } from "../drawn/fit";
 import { groundOf } from "../ground";
 import type { Room } from "../room";
@@ -70,6 +71,7 @@ export class StagePainter {
     private readonly play: StagePlay,
     private readonly puzzle: Puzzle,
     private readonly letters: ReadonlyMap<number, string>,
+    private readonly hands: Hands,
     private readonly sheets: Sheets,
   ) {
     this.stage = openStage(play.show, rowsOf(puzzle, letters));
@@ -156,7 +158,7 @@ export class StagePainter {
     one: Painted,
     colors: StageColors,
   ): void {
-    const { puzzle, letters } = this;
+    const { puzzle, letters, hands } = this;
     if (one.what === "dark") return paintDark(paint, lie, puzzle, one);
     if (one.what === "prop") return paintProp(paint, lie, one);
     const see = one.see * nearness(one.at, puzzle);
@@ -165,7 +167,8 @@ export class StagePainter {
       return paintSquare(paint, lie, { ...one, see }, colors);
     const away = awayOf(one.at, middleOf(puzzle, one.n));
     const value = letters.get(one.n) ?? "";
-    paintLetter(paint, lie, { ...one, see }, value, away, colors);
+    const hand = hands.get(one.n)?.path;
+    paintLetter(paint, lie, { ...one, see }, value, away, colors, hand);
   }
 
   /** The squares that changed, each whole. One is left alone for as long as it is as the board has it. */

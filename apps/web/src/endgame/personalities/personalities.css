@@ -202,7 +202,7 @@
   & .eg-wash[data-wash]:not([fill]) {
     opacity: 0 !important;
   }
-  & > g > text {
+  & > g > :is(text, [data-hand]) {
     fill: color-mix(in srgb, var(--letter) 50%, var(--cell-default));
   }
   & > g[data-on] .eg-wash[data-wash] {
@@ -211,14 +211,14 @@
     stroke: color-mix(in srgb, var(--lit) 80%, var(--cell-block));
     stroke-width: 1;
   }
-  & > g[data-on] > text {
+  & > g[data-on] > :is(text, [data-hand]) {
     fill: var(--lit-ink);
   }
   &[data-rest] .eg-dots {
     opacity: 0;
   }
 }
-.eg-board > g > text {
+.eg-board > g > :is(text, [data-hand]) {
   transition: fill 250ms ease-out;
 }
 

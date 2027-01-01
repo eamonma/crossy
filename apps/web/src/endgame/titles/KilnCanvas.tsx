@@ -13,6 +13,7 @@ import type { CSSProperties, RefObject } from "react";
 import { ANIMALS, stillUrl, thrownUrl } from "./animals";
 import type { Px } from "./animals";
 import type { KilnFrame } from "./fired";
+import { useHands } from "../../grid/hands";
 import { KilnPainter, paintFrom } from "./kilnDraw";
 import type { Board, FigureStills, Paint, TileStills } from "./kilnDraw";
 import bisqueUrl from "./kiln/bisque.webp";
@@ -224,6 +225,7 @@ export function KilnCanvas({
         : new KilnPainter(tile, (kind) => figureRef.current(kind)),
     [tile],
   );
+  const hands = useHands();
   const paint = useRef<{ key: string; paint: Paint } | null>(null);
 
   useLayoutEffect(() => {
@@ -239,10 +241,10 @@ export function KilnCanvas({
       paint.current = { key, paint: paintFrom(el.parentElement ?? el) };
     const g = el.getContext("2d");
     if (g === null) return;
-    painter.draw(g, paint.current.paint, board, place, frame, {
+    painter.draw(g, paint.current.paint, { ...board, hands }, place, frame, {
       base,
       oy: oy * size.dpr,
-      key: `${key}:${board.letters.size}`,
+      key: `${key}:${board.letters.size}:${hands.size}`,
     });
   });
 

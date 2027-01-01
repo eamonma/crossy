@@ -7,6 +7,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Puzzle } from "../../domain/types";
 import { sameLetters } from "../../domain/letters";
+import { useHands } from "../../grid/hands";
 import { CrosswordGrid } from "../../ui/CrosswordGrid";
 import { useTheme } from "../../ui/useTheme";
 import type { Past } from "../drawn/board";
@@ -57,6 +58,7 @@ export function StripBoard({
   const over = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
   const { theme, palette } = useTheme();
+  const hands = useHands();
   const { cols, rows, blocks } = puzzle;
   const drawing = useRef<StripPainter | null>(null);
   const past = useMemo(
@@ -74,6 +76,7 @@ export function StripBoard({
       play,
       { cols, rows, blocks },
       letters,
+      hands,
       past,
       ground,
       {
@@ -99,7 +102,7 @@ export function StripBoard({
       off();
       painter.close();
     };
-  }, [show, play, letters, past, cols, rows, blocks, theme, palette]);
+  }, [show, play, letters, hands, past, cols, rows, blocks, theme, palette]);
   useLayoutEffect(() => {
     drawing.current?.plays(playing);
   });

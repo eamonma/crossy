@@ -10,9 +10,13 @@
 //   a correct letter  the letter over a wash of the square's owner's colour, whoever typed
 //                     the standing letter
 //   a wrong letter    the letter inside a ring in the typist's colour, no wash
+// A letter written by hand is drawn so where it is the one that stands in the finished board. One
+// that was written over since is in print: what was written then is not the board's to know.
 // Right and wrong differ by fill against ring. Identity colours are the only chroma; nothing
 // borrows red. The board is excluded from session capture, as the solve board is (INV-6).
 import { paintRebus } from "../grid/parts/rebusFace";
+import { useHands } from "../grid/hands";
+import { HandLetter } from "../grid/parts/HandLetter";
 import { SquareValue } from "../grid/parts/SquareValue";
 import { PLACE } from "../grid/corners";
 import { outlinePath, squaresPath } from "../grid/paths";
@@ -98,6 +102,7 @@ export const StageBoard = memo(
       wash: (SVGRectElement | null)[];
       ring: (SVGRectElement | null)[];
       text: (SVGTextElement | null)[];
+      hand: (SVGPathElement | null)[];
       cache: string[];
       flash: SVGRectElement[];
       flashNext: number;
@@ -106,12 +111,14 @@ export const StageBoard = memo(
       wash: [],
       ring: [],
       text: [],
+      hand: [],
       cache: [],
       flash: [],
       flashNext: 0,
       index: -1,
     });
     const { cols, rows } = puzzle;
+    const hands = useHands();
     // Kept in a ref so the imperative API always paints with the current rules.
     const rules = useRef({ log, colorOf, puzzle });
     rules.current = { log, colorOf, puzzle };
@@ -124,12 +131,16 @@ export const StageBoard = memo(
         let fill = "";
         let ring = "";
         let value = "";
+        let written = false;
         if (ev !== null && ev.value !== null) {
           // A correct letter wears its square's owner, whoever typed the standing letter.
           if (ev.correct) fill = color(playLog?.ownerOf(cell) ?? ev.userId);
           else ring = color(ev.userId);
           value = ev.value;
-          key = `${value}|${fill}|${ring}`;
+          written =
+            n.hand[cell] !== undefined &&
+            (playLog === null || ev === playLog.standing(cell, playLog.count));
+          key = `${value}|${fill}|${ring}|${written}`;
         }
         if (n.cache[cell] === key) return;
         n.cache[cell] = key;
@@ -141,6 +152,11 @@ export const StageBoard = memo(
         wash.style.opacity = fill ? String(WASH_ALPHA) : "0";
         if (ring) ringEl.setAttribute("stroke", ring);
         ringEl.style.opacity = ring ? "1" : "0";
+        const hand = n.hand[cell];
+        if (hand) {
+          hand.style.display = written ? "" : "none";
+          text.style.display = written ? "none" : "";
+        }
         if (text.dataset["value"] !== value) {
           text.dataset["value"] = value;
           paintRebus(
@@ -267,6 +283,7 @@ export const StageBoard = memo(
       n.wash = [];
       n.ring = [];
       n.text = [];
+      n.hand = [];
       n.cache = [];
       svg.querySelectorAll<SVGRectElement>("[data-wash]").forEach((el) => {
         n.wash[Number(el.dataset["wash"])] = el;
@@ -277,6 +294,9 @@ export const StageBoard = memo(
       svg.querySelectorAll<SVGTextElement>("[data-letter]").forEach((el) => {
         n.text[Number(el.dataset["letter"])] = el;
       });
+      svg.querySelectorAll<SVGPathElement>("[data-hand]").forEach((el) => {
+        n.hand[Number(el.dataset["hand"])] = el;
+      });
       n.flash = [...svg.querySelectorAll<SVGRectElement>("[data-flash]")];
       n.index = -1;
       if (log === null) return;
@@ -286,7 +306,7 @@ export const StageBoard = memo(
       api.paint(log.count, false);
       svg.getBoundingClientRect();
       svg.toggleAttribute("data-first", false);
-    }, [api, puzzle, log]);
+    }, [api, puzzle, log, hands]);
 
     useLayoutEffect(() => {
       api.setLabel(label);
@@ -301,6 +321,7 @@ export const StageBoard = memo(
         const number = puzzle.numbers.get(cell);
         // Without keystrokes the letters are the game view's, drawn once and left alone.
         const still = log === null ? (letters?.get(cell) ?? "") : "";
+        const hand = hands.get(cell);
         out.push(
           <g key={cell}>
             <rect
@@ -368,14 +389,29 @@ export const StageBoard = memo(
                   data-y0={y}
                   data-value={still}
                   fill="var(--letter)"
+                  {...(hand !== undefined && { style: { display: "none" } })}
                 />
+                {hand !== undefined && (
+                  <HandLetter
+                    path={hand.path}
+                    value={
+                      letters?.get(cell) ??
+                      log?.standing(cell, log.count)?.value ??
+                      ""
+                    }
+                    left={x}
+                    top={y}
+                    data-hand={cell}
+                    fill="var(--letter)"
+                  />
+                )}
               </>
             )}
           </g>,
         );
       }
       return out;
-    }, [puzzle, cols, rows, log, letters]);
+    }, [puzzle, cols, rows, log, letters, hands]);
 
     const dotMarks = useMemo(
       () =>
