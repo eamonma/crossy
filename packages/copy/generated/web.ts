@@ -8272,7 +8272,7 @@ export const settings = {
   sound: {
     /**
      * Sound
-     * Note: Title of the Sound section, and its link in the list of sections. It has one switch.
+     * Note: Title of the Sound section, and its link in the list of sections. It has one switch. The phone apps have the switch alone, with no title.
      */
     title: "Sound",
     finish: {

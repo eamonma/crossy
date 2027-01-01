@@ -92,17 +92,24 @@ final class WideLayoutTests: XCTestCase {
         }
     }
 
-    func test_theVerbKeysFillTheirRow_andNoneIsTooSmallToPress_A11() {
-        for width in [250, 270, 326, 330, 395, 700] as [CGFloat] {
-            let row = CGRect(x: 900, y: 500, width: width, height: 52)
-            let keys = VerbKeys(in: row, alike: VerbKeys.areCramped(in: row))
-            let all = [keys.reaction, keys.previous, keys.direction, keys.next, keys.pencil]
-            XCTAssertEqual(all[0].minX, row.minX)
-            XCTAssertEqual(all[4].maxX, row.maxX, accuracy: 0.001, "\(width)")
-            for (a, b) in zip(all, all.dropFirst()) {
-                XCTAssertEqual(b.minX - a.maxX, DeckLayout.keySpacing, accuracy: 0.001)
+    func test_theVerbsInTwoRowsFillTheirBlock_andTheFanStandsInTheirPlaces_A11() {
+        for width in [200, 257, 340] as [CGFloat] {
+            let block = CGRect(x: 900, y: 500, width: width, height: 110)
+            let verbs = VerbBlock(in: block)
+            let keys = verbs.keys
+            let all = [keys.reaction, keys.pencil, verbs.upper[2], keys.previous, keys.direction, keys.next]
+            XCTAssertEqual(all.dropFirst().reduce(all[0]) { $0.union($1) }, block)
+            for key in all {
+                XCTAssertGreaterThanOrEqual(key.width, 44)
+                XCTAssertEqual(key.height, 52)
             }
-            for key in all { XCTAssertGreaterThanOrEqual(key.width, 44, "\(width)") }
+            let fan = verbs.fan(count: 5, withCall: true)
+            XCTAssertEqual(fan.slots.count, 5)
+            for slot in fan.slots + [fan.call] {
+                XCTAssertGreaterThanOrEqual(slot.width, 44)
+                XCTAssertTrue(block.insetBy(dx: -0.01, dy: -0.01).contains(slot))
+                XCTAssertFalse(slot.insetBy(dx: 0.5, dy: 0.5).intersects(keys.reaction), "the reaction key stays")
+            }
         }
     }
 
@@ -123,6 +130,26 @@ final class WideLayoutTests: XCTestCase {
             XCTAssertEqual(layout.keyboardClaim.height, 0)
         }
         each { _, _, layout in XCTAssertTrue(layout.hasLetters) }
+    }
+
+    /// A layout may want no letter keys where there could be some. It has their room, and the rest of the room does
+    /// without them as it does when they are away.
+    func test_aLayoutMayWantNoKeysAlthoughNoneAreAway() throws {
+        let bare = WideLayout(
+            id: "bare", name: { "" }, picture: .lists, hasKeys: false, solving: { ListsPlaces.of($0) },
+            beside: { _ in fatalError("never drawn") })
+        for screen in Self.windows {
+            let places = try XCTUnwrap(bare.places(in: window(screen, holds: .keys)))
+            XCTAssertNil(places.keysButton, "there is nothing for it to bring back")
+            XCTAssertEqual(places.board, WideLayout.lists.places(in: window(screen, holds: .noKeys))?.board)
+            let layout = SolveLayout(places, in: window(screen, holds: .keys))
+            XCTAssertFalse(layout.hasLetters)
+            let room = DeckClaimRoom(
+                opening: false, status: .ongoing, spectating: false, hasLetters: layout.hasLetters,
+                sheetPresented: false)
+            XCTAssertEqual(DeckClaim.resolve(room, height: layout.keyboardClaim.height), .keys)
+            XCTAssertEqual(bare.places(in: window(screen, holds: .story)), WideLayout.lists.places(in: window(screen, holds: .story)))
+        }
     }
 
     /// A floating video stands just over the letters, wherever the clue is.

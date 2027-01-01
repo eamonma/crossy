@@ -135,7 +135,7 @@ struct EndgameListForm: View {
                     }
                 }
                 if let scene, let parts {
-                    let frame = EndgameStory.frame(viewport: viewport, dock: dock)
+                    let frame = EndgameStory.frame(viewport: viewport, dock: dock, page: place)
                     EndgameStory(
                         scene: scene, size: frame.size, actions: storyActions(parts), still: true,
                         remote: remote.flatMap { $0.face == .hidden ? nil : $0 }

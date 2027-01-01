@@ -112,6 +112,7 @@ struct ContentView: View {
                 DemoRoomView()
                     .modifier(RoomNavBarChrome())
             }
+            .modifier(DemoWindow())
         } else {
             ArrivalRootView()
         }

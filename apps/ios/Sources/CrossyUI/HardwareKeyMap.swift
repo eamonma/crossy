@@ -95,15 +95,18 @@ public struct HardwareKeyContext: Equatable, Sendable {
     /// Whether this seat may open a rebus entry: a host or solver in an ongoing room (R4).
     /// When it may not, Escape and Insert stay the system's.
     public var canCompose: Bool
+    /// A wide window, which has another layout to change to (Wide/).
+    public var canChangeLayout: Bool
 
     public init(
         rebusOpen: Bool = false, fanOpen: Bool = false, clueListOpen: Bool = false,
-        canCompose: Bool = true
+        canCompose: Bool = true, canChangeLayout: Bool = false
     ) {
         self.rebusOpen = rebusOpen
         self.fanOpen = fanOpen
         self.clueListOpen = clueListOpen
         self.canCompose = canCompose
+        self.canChangeLayout = canChangeLayout
     }
 }
 
@@ -133,6 +136,8 @@ public enum HardwareKeyAction: Equatable, Sendable {
     case commitRebus
     case closeFan
     case closeClueList
+    /// `\`: a wide window's other layout, the web's key for the clues. The room's, and no move on the board.
+    case changeLayout
     /// Consumed with no effect: Space and Insert inside an open entry (R11).
     case hold
 
@@ -161,6 +166,8 @@ public enum HardwareKeyMap {
         case .character("."):
             // The pencil toggle (D33). Inside an entry it flips the entry's mode (R11).
             return .togglePencil
+        case .character("\\"):
+            return context.canChangeLayout ? .changeLayout : nil
         case .character(let raw):
             // One ASCII letter or digit, folded ASCII-only (INV-1) by the deck's own
             // normalizer; anything else, accented letters included, is the system's.
@@ -228,7 +235,7 @@ extension SelectionModel {
             commitRebus()
         case .hold:
             break
-        case .closeFan, .closeClueList:
+        case .closeFan, .closeClueList, .changeLayout:
             return false
         }
         return true
