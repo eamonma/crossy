@@ -43,6 +43,8 @@ final class RealRoom {
     /// The maker's pictures on the board, read as this member and kept on the device (PROTOCOL.md section 12, "A
     /// picture on the board").
     let pictures: BoardPictures
+    /// What the puzzle ends with, asked for once it is solved (PROTOCOL.md section 12, "An ending").
+    let ending: PuzzleEnding
     /// This device's own switches, for the one that is in the room itself, Plain grid.
     let prefs: NavigationSettingsStore
     /// Asking one person about one clue, and being asked (PROTOCOL.md section 12h).
@@ -186,9 +188,11 @@ final class RealRoom {
         roomName = ""
         api = CrossyAPIClient(baseURL: apiBaseURL, tokenProvider: tokenProvider)
         self.prefs = prefs ?? NavigationSettingsStore()
-        pictures = BoardPictures { [api] hash in
+        let read: BoardPictures.Read = { [api] hash in
             await shelf.picture(hash) { try await api.gamePicture(gameId: gameId, hash: hash) }
         }
+        pictures = BoardPictures(read: read)
+        self.ending = PuzzleEnding(source: .init(ask: { [api] in try await api.gameEnding(gameId) }, read: read))
         asks = AskRoomModel(port: RealRoomAsks(api: api, gameId: gameId))
         asks.stand(in: notice)
         crewInvite = CrewInviteModel(gameId: gameId)
@@ -252,7 +256,7 @@ final class RealRoom {
         let mapped = RoomMapping.map(view)
         puzzle = mapped.puzzle
         clues = mapped.clues
-        pictures.lay(view.puzzle.art ?? [], on: mapped.puzzle)
+        pictures.lay(view.puzzle.art, on: mapped.puzzle)
         roomName = RoomFactsContent.roomLabel(
             name: view.name, puzzleTitle: view.puzzleTitle,
             cols: mapped.puzzle.cols, rows: mapped.puzzle.rows)

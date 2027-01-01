@@ -4,6 +4,26 @@
 import CrossyDesign
 import SwiftUI
 
+/// How solid what is drawn past each side of the grid is, 0 to 1.
+struct PastSeen: Equatable, Sendable {
+    var left = 1.0
+    var top = 1.0
+    var right = 1.0
+    var bottom = 1.0
+
+    static let all = PastSeen()
+
+    /// What lies past each side of a grid this large, out of all that is drawn.
+    func bands(of all: CGRect, past grid: CGSize) -> [(band: CGRect, see: Double)] {
+        [
+            (CGRect(x: all.minX, y: all.minY, width: all.width, height: -all.minY), top),
+            (CGRect(x: all.minX, y: grid.height, width: all.width, height: all.maxY - grid.height), bottom),
+            (CGRect(x: all.minX, y: 0, width: -all.minX, height: grid.height), left),
+            (CGRect(x: grid.width, y: 0, width: all.maxX - grid.width, height: grid.height), right),
+        ].filter { !$0.0.isEmpty && $0.1 > 0 }
+    }
+}
+
 struct BoardArt: Sendable {
     struct Picture: Sendable {
         let image: Image
@@ -13,6 +33,9 @@ struct BoardArt: Sendable {
 
     /// The first is drawn lowest.
     let pictures: [Picture]
+    /// Where its maker had the board drawn: the squares and all that lies on them, in one (Drawn/). There are no
+    /// `pictures` then, and each square has its own veil in it.
+    var sheets: DrawnSheets?
     let squares: PictureSquares
     /// How strong the open squares' own colour lies over the pictures (PictureVeil).
     let veil: Double
@@ -21,12 +44,14 @@ struct BoardArt: Sendable {
     /// All that shows of the pictures, in module units; nil for all there is. The board that steps back draws in
     /// what passes its edge, since everyone stands there (Around/).
     var shown: CGRect?
+    /// How solid what is drawn past the grid is (`BoardLimits.pastSeen`).
+    var past = PastSeen.all
 
     /// With the pictures drawn in to the grid's edge as the board steps back: `depth` is 1 at its own size.
     func drawnIn(to puzzle: GridPuzzle, depth: Double) -> BoardArt {
         guard depth < 1 else { return self }
         let grid = CGRect(origin: .zero, size: GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols))
-        let reach = BoardReach(of: pictures.map(\.frame), past: grid)
+        let reach = BoardReach(of: pictures.map(\.frame) + (sheets.map { [$0.frame] } ?? []), past: grid)
         let out = CGFloat(max(0, depth))
         var art = self
         art.shown = CGRect(
@@ -40,7 +65,8 @@ struct BoardArt: Sendable {
     @MainActor
     func with(_ rims: LetterRims, frame: GridFrame, ground: GridGround) -> BoardArt {
         var art = self
-        art.letters = rims.paths(for: frame, on: ground)
+        // Over a drawing each square holds back what its letter needs, so only the faint ones stand on a rim.
+        art.letters = rims.paths(for: frame, on: ground, pencilAlone: sheets != nil)
         return art
     }
 }

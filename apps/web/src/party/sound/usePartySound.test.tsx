@@ -42,6 +42,9 @@ vi.mock("./player", () => ({
   },
 }));
 vi.mock("../../finishSound/piece", () => ({ bringPiece: stand.bringPiece }));
+vi.mock("../../art/ending/sound/useShowSound", () => ({
+  useShowSound: () => {},
+}));
 vi.mock("../../art/ending/EndingProvider", () => ({
   useEndingShow: () => ENDING,
 }));

@@ -39,6 +39,7 @@ include(":slop")
 include(":floor")
 include(":longplayer")
 include(":finishsound")
+include(":hand")
 
 // Android (Compose)
 include(":ui")

@@ -13,13 +13,23 @@ enum PictureFile {
     /// The first frame of a picture that lies `across` by `down` squares, or nil when it will not open. It has
     /// the pixels that the closest zoom shows on this display, and never more than the file has.
     static func open(_ data: Data, across: Double, down: Double, displayScale: CGFloat) -> CGImage? {
-        guard let file = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-            let kind = CGImageSourceGetType(file) as String?, kinds.contains(kind),
-            let image = CGImageSourceCreateImageAtIndex(file, 0, nil), image.width > 0, image.height > 0
-        else { return nil }
         let closest = GridCamera.maxCellPoints * displayScale
-        let scale = min(
-            1, max(across * closest / CGFloat(image.width), down * closest / CGFloat(image.height)))
+        return source(data).flatMap { open($0, 0, size: CGSize(width: across * closest, height: down * closest)) }
+    }
+
+    /// Nil for what the server never keeps.
+    static func source(_ data: Data) -> CGImageSource? {
+        guard let file = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+            let kind = CGImageSourceGetType(file) as String?, kinds.contains(kind)
+        else { return nil }
+        return file
+    }
+
+    /// One frame, whole, with the pixels that `size` asks for and never more than the file has.
+    static func open(_ file: CGImageSource, _ frame: Int, size: CGSize) -> CGImage? {
+        guard let image = CGImageSourceCreateImageAtIndex(file, frame, nil), image.width > 0, image.height > 0
+        else { return nil }
+        let scale = min(1, max(size.width / CGFloat(image.width), size.height / CGFloat(image.height)))
         let width = max(1, Int((CGFloat(image.width) * scale).rounded(.up)))
         let height = max(1, Int((CGFloat(image.height) * scale).rounded(.up)))
         return drawn(width: width, height: height) { context in

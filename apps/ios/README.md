@@ -45,6 +45,9 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
   `CrossyUI/Floor`.
 - **`CrossySlop`**: what a waiting room shows, green on `vectors/slop`, with its patterns and Snake. Drawn by
   `CrossyUI/Slop`.
+- **`CrossyBoards`**: a dressed puzzle's boards: what of them can be read, where everything is at a given millisecond
+  and what a drawing paints, green on `vectors/boards`. It is told the time and draws nothing.
+- **`CrossyStage`**: the same for a show a board puts on once it is solved, green on `vectors/stage`.
 
 `VectorRunnerTests` runs the conformance vectors; the other seven suites
 (`CrossyProtocolTests` through `CrossyUITests`) pin their own targets.

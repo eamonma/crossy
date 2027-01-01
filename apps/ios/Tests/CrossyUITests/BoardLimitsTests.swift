@@ -277,4 +277,17 @@ final class BoardLimitsTests: XCTestCase {
             XCTAssertFalse(touch.contains(CGPoint(x: 40, y: layout.letterRows[0].minY - 2)), "above the keys")
         }
     }
+
+    /// What its maker had drawn past the grid is there where there is room for most of it, and else not at all.
+    func test_whatPassesTheGridShowsOnlyWhereMostOfItIsInTheWindow_PROTOCOL12() {
+        let limits = BoardLimits(
+            viewport: CGSize(width: 390, height: 480), rows: 15, cols: 15, occlusion: GridOcclusion(top: 90, bottom: 0),
+            reach: BoardReach(top: 180))
+        XCTAssertEqual(limits.pastSeen(limits.opening), PastSeen(top: 0))
+        let whole = limits.clamped(GridCamera(scale: limits.minScale, offset: .zero))
+        XCTAssertEqual(limits.pastSeen(whole), .all)
+        // Close up, and panned to the flowers.
+        let near = limits.clamped(GridCamera(scale: 1, offset: CGPoint(x: -60, y: 400)))
+        XCTAssertEqual(limits.pastSeen(near).top, 1)
+    }
 }

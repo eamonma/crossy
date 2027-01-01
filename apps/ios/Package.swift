@@ -42,6 +42,9 @@ let package = Package(
         .library(name: "CrossyFloor", targets: ["CrossyFloor"]),
         .library(name: "CrossyLongPlayer", targets: ["CrossyLongPlayer"]),
         .library(name: "CrossyFinishSound", targets: ["CrossyFinishSound"]),
+        .library(name: "CrossyBoards", targets: ["CrossyBoards"]),
+        .library(name: "CrossyStage", targets: ["CrossyStage"]),
+        .library(name: "CrossyHand", targets: ["CrossyHand"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -100,7 +103,7 @@ let package = Package(
             // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
             // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards", "CrossyStage"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
@@ -136,6 +139,24 @@ let package = Package(
         .target(name: "CrossyFinishSound", resources: [.copy("Resources/Sounds")]),
         // The vectors/finish-sound reader, by path as below.
         .testTarget(name: "CrossyFinishSoundTests", dependencies: ["CrossyFinishSound"]),
+        // domain: a dressed puzzle's boards (PROTOCOL.md §12, "A strip of boards"), pure: what of them can be read,
+        // where everything is at a given millisecond and what a drawing paints, pinned by vectors/boards. It is told
+        // the time and draws nothing. The twin of packages/boards.
+        .target(name: "CrossyBoards", dependencies: ["CrossyProtocol"]),
+        // The vectors/boards reader, by path as above.
+        .testTarget(name: "CrossyBoardsTests", dependencies: ["CrossyBoards", "CrossyProtocol"]),
+        // domain: the show a board puts on once its puzzle is solved (PROTOCOL.md §12, "A show"), pure: what of one
+        // can be read, and where everything is at a given millisecond, pinned by vectors/stage. The twin of
+        // packages/stage. CrossyBoards for how a path is read.
+        .target(name: "CrossyStage", dependencies: ["CrossyProtocol", "CrossyBoards"]),
+        // The vectors/stage reader, by path as above.
+        .testTarget(name: "CrossyStageTests", dependencies: ["CrossyStage", "CrossyBoards", "CrossyProtocol"]),
+        // domain: a handwritten letter (packages/hand/HAND.md), pure, no Foundation: its bytes, its text, and the shape to
+        // fill, whole or up to a moment. The twin of packages/hand, pinned by vectors/hand. Writing/ leaves out the points
+        // nobody can see, and nothing that reads or draws a letter uses it.
+        .target(name: "CrossyHand"),
+        // The vectors/hand reader, by path as below, and the thinning's own tests.
+        .testTarget(name: "CrossyHandTests", dependencies: ["CrossyHand"]),
         // The vectors/long-player reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyLongPlayerTests", dependencies: ["CrossyLongPlayer"]),
         .testTarget(name: "CrossyFloorTests", dependencies: ["CrossyFloor", "CrossyLongPlayer"]),
@@ -184,6 +205,6 @@ let package = Package(
         // pattern); the shipping CrossyUI target still may not import it (AD-2).
         .testTarget(
             name: "CrossyUITests",
-            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound"]),
+            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor", "CrossyLongPlayer", "CrossyFinishSound", "CrossyBoards"]),
     ]
 )

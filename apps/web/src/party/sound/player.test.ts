@@ -2,7 +2,7 @@
 // when, and that off means silent. The sound itself is checked in a browser against the
 // prototype's render.
 import { describe, expect, it } from "vitest";
-import { blank } from "./dsp";
+import { blank } from "../../sound/dsp";
 import { SOUND_NAMES } from "./gilt";
 import type { SoundName } from "./gilt";
 import type { PieceFiles } from "../../finishSound/piece";
@@ -31,6 +31,7 @@ function fakeContext(now = 2) {
   });
   const ctx = {
     currentTime: now,
+    state: "running",
     sampleRate: 8000,
     destination: node(),
     createGain: node,
@@ -114,6 +115,22 @@ describe("Player", () => {
     player.setMuted(false);
     player.greet();
     expect(started).toHaveLength(2);
+  });
+
+  it("plays a show's own sounds by name through the same room, and takes one back", () => {
+    const { ctx, started } = fakeContext(2);
+    const player = new Player(ctx, sounds);
+    const heard: Scheduled[] = [];
+    player.subscribe((one) => heard.push(one));
+    expect(player.cue({ name: "show bell 84", in: 0.1, db: 0 })).toBeNull();
+    player.add("show bell 84", blank(8000, 0.01));
+    const cue = player.cue({ name: "show bell 84", in: 0.1, db: 0, room: -6 });
+    expect(started.map(({ at }) => at)).toEqual([2.1]);
+    expect(heard).toEqual([{ name: "show bell 84", at: 2.1, moment: "show" }]);
+    expect(() => cue!.fade(0.1)).not.toThrow();
+    player.setMuted(true);
+    expect(player.cue({ name: "show bell 84", in: 0, db: 0 })).toBeNull();
+    expect(started).toHaveLength(1);
   });
 
   it("plays the finish as one sound put together from the piece's files, for whatever notes the puzzle has", () => {

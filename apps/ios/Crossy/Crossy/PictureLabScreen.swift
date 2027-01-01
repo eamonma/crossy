@@ -16,25 +16,43 @@ import SwiftUI
 
 struct PictureLabScreen: View {
     @AppStorage(PictureLab.key) private var isOn = false
-    @State private var open: PictureLab?
+    @State private var open: Opened?
+    @State private var isSolved = false
+
+    /// A room to open, by its launch line.
+    private struct Opened: Identifiable {
+        let arguments: [String]
+        var id: [String] { arguments }
+    }
     @State private var sound = ""
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
+                    Toggle(isOn: $isSolved) { Text(verbatim: "Open solved, as if you came later").font(.body) }
+                    ForEach(DressedSample.allCases) { sample in
+                        Button {
+                            open = Opened(arguments: sample.arguments(solved: isSolved))
+                        } label: {
+                            row(Self.title(sample), Self.hint(sample))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Text(verbatim: "Dressed puzzles")
+                } footer: {
+                    Text(
+                        verbatim:
+                            "One letter to go, and the cursor is on its square: the word is in the line above. Replay ending is at the head of the finished room's clue list. \(EndingFrames.said)"
+                    )
+                }
+                Section {
                     ForEach(PictureLab.allCases) { picture in
                         Button {
-                            open = picture
+                            open = Opened(arguments: picture.arguments)
                         } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: Self.title(picture)).font(.title3.weight(.semibold))
-                                    .foregroundStyle(.primary)
-                                Text(verbatim: Self.hint(picture)).font(.body).foregroundStyle(.secondary)
-                            }
-                            .padding(.vertical, 12)
-                            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-                            .contentShape(Rectangle())
+                            row(Self.title(picture), Self.hint(picture))
                         }
                         .buttonStyle(.plain)
                     }
@@ -67,12 +85,44 @@ struct PictureLabScreen: View {
                 }
             }
             .navigationTitle(Text(verbatim: "Pictures on the board"))
-            .fullScreenCover(item: $open) { picture in
+            .fullScreenCover(item: $open) { room in
                 NavigationStack {
-                    DemoRoomView(arguments: picture.arguments, onBack: { open = nil })
+                    DemoRoomView(arguments: room.arguments, onBack: { open = nil })
                         .modifier(RoomNavBarChrome())
                 }
             }
+        }
+    }
+
+    private func row(_ title: String, _ hint: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: title).font(.title3.weight(.semibold)).foregroundStyle(.primary)
+            Text(verbatim: hint).font(.body).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private static func title(_ sample: DressedSample) -> String {
+        switch sample {
+        case .current: "Current"
+        case .windowBox: "Window Box"
+        case .lanterns: "Lanterns"
+        case .quilt: "Quilt"
+        case .large: "Window Box, 25 by 25"
+        case .moonrise: "Moonrise"
+        }
+    }
+
+    private static func hint(_ sample: DressedSample) -> String {
+        switch sample {
+        case .current: "A river in the black squares. The last letter is T, and it floods. Ends on SPAT."
+        case .windowBox: "Leaves in the black squares. The last letter is T, and flowers open over the board."
+        case .lanterns: "A lamp in every black square. The last letter is T, and night falls."
+        case .quilt: "Strong colors under every letter, as quiet as they may be while you solve. Last letter T."
+        case .large: "The heaviest there is, for how fast it plays. The letters are no words: the last is E."
+        case .moonrise: "A plain board that ends with a moving picture. Last letter T."
         }
     }
 

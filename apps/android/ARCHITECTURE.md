@@ -48,6 +48,7 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 | `:floor`       | domain           | kotlinx.ser                                                       | `CrossyFloor`       | yes      |
 | `:longplayer`  | domain           | kotlinx.ser                                                       | none yet            | yes      |
 | `:finishsound` | domain           | nothing                                                           | `CrossyFinishSound` | yes      |
+| `:hand`        | domain           | nothing                                                           | `CrossyHand`        | yes      |
 | `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound | `CrossyUI`          | no       |
 | `:app`         | composition root | everything                                                        | app target          | no       |
 
@@ -100,6 +101,10 @@ puzzle's black squares, and the piece as one sound out of its files. It runs `ve
 nothing. The files are `packages/finish-sound/sounds` itself, a folder of `:ui`'s assets, so there is no copy to hold to
 it. `:ui`'s `crossy.ui.finishsound` decodes them, says when the piece is heard, and plays it. Its decoding is tested on
 an emulator (`FinishSoundFilesTests`), which CI does not run.
+
+`:hand` carries a handwritten letter (`packages/hand/HAND.md`): its bytes, its text and the shape to fill, whole or up
+to a moment. It is the website's `packages/hand` function by function and runs every file of `vectors/hand`. Like
+`:engine` it declares no main dependency, and its guard test holds that.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
