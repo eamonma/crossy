@@ -333,7 +333,7 @@ messages:
     text: This puzzle can't be read.
     note: Heading when what is saved is damaged and cannot be opened.
   studio.damaged.body:
-    text: The puzzle's saved data is damaged, but is still in this browser.
+    text: The puzzle's saved data is damaged, but still in this browser.
     note: Under that heading.
     overrides:
       ios:

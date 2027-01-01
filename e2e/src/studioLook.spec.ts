@@ -105,7 +105,7 @@ test("a puzzle is dressed from nothing, published, and read back", async () => {
   await page.getByRole("radio", { name: "Look", exact: true }).click();
   await page.getByRole("radio", { name: "Window Box" }).click();
   await button(page, "Solved").click();
-  await button(page, "Color squares").click();
+  await button(page, "Colour squares").click();
   const board = page.locator('.st-look [role="grid"]');
   const at = (await board.boundingBox())!;
   const middle = at.y + at.height / 6;
@@ -114,7 +114,7 @@ test("a puzzle is dressed from nothing, published, and read back", async () => {
   await page.mouse.move(at.x + (at.width * 5) / 6, middle, { steps: 6 });
   await page.mouse.up();
   await expect(board.getByRole("gridcell").first()).toHaveAccessibleName(
-    "1, C, colored Peach",
+    "1, C, coloured Peach",
   );
   await button(page, /^Letters/).click();
   const line = page.getByLabel("Type a line, or press letters on the grid");
@@ -167,7 +167,7 @@ test("a puzzle is dressed from nothing, published, and read back", async () => {
   await expect(page.getByRole("radio", { name: "Window Box" })).toBeChecked();
   await button(page, "Solved").click();
   await expect(board.getByRole("gridcell").first()).toHaveAccessibleName(
-    /colored Peach/,
+    /coloured Peach/,
   );
 
   // Another color alone is for the rooms to come.

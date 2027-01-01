@@ -46,7 +46,7 @@ export const browserExtension = {
       prompt: "Sign in to add puzzles to your Crossy library.",
       checking: "Checking your Crossy sign-in…",
       needsAccess: "Crossy needs permission to reach its servers to sign you in.",
-      finishInWindow: "Finish signing in in the window that opened, then reopen this popup.",
+      finishInWindow: "Finish signing in with the window that opened, then reopen this popup.",
       finishInTab: "Enter the code from your email in the tab that opened.",
     },
     connect: {
@@ -107,7 +107,7 @@ export const browserExtension = {
       badApiBase: "The API base override must be an http(s) URL.",
       badAuthBase: "The auth base override must be an http(s) URL.",
       saved: "Saved.",
-      savedWithoutAccess: "Saved, but a host permission was declined; you will be asked again on use.",
+      savedWithoutAccess: "Saved, but you didn't allow access to a host. Crossy asks again the next time.",
       wasReset: "Reset to production defaults.",
     },
   },
@@ -119,7 +119,7 @@ export const common = {
   errors: {
     network: "Couldn't reach Crossy. Check your connection and try again.",
     unauthorized: "Your sign-in expired. Sign in again.",
-    fullAccountRequired: "This needs a signed-in account.",
+    fullAccountRequired: "Guests can't do that. Sign in first.",
     unknown: "Something went wrong. Try again.",
   },
   someone: "Someone",
@@ -132,9 +132,9 @@ export const create = {
     rebusTooLong: (args: { max: number }): string => {
       switch (plural.select(args.max)) {
         case "one":
-          return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " character per square.";
+          return "One square holds too many letters. Crossy allows " + integer.format(args.max) + " character in a square at most.";
         default:
-          return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " characters per square.";
+          return "One square holds too many letters. Crossy allows " + integer.format(args.max) + " characters in a square at most.";
       }
     },
     oversizeGrid: (args: { size: number }): string => "The grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", the largest size Crossy supports.",

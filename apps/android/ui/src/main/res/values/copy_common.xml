@@ -16,7 +16,7 @@
     <!-- Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, changing a crew, or adding a crossword from the browser extension. -->
     <string name="common_errors_unauthorized">Your sign-in expired. Sign in again.</string>
     <!-- Shown when a guest tried something only a full account can do, such as adding a crossword from the browser extension. Guests can watch a game but not start one. -->
-    <string name="common_errors_full_account_required">This needs a signed-in account.</string>
+    <string name="common_errors_full_account_required">Guests can\'t do that. Sign in first.</string>
     <!-- Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list, opening a room, or adding a crossword from the browser extension. -->
     <string name="common_errors_unknown">Something went wrong. Try again.</string>
     <!-- A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game. -->

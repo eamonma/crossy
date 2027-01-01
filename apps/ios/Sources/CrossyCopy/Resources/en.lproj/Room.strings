@@ -115,16 +115,16 @@
 "room.around.now" = "Your colour is %1$@";
 
 /* Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board. */
-"room.around.taken" = "Somebody else has %1$@ now";
+"room.around.taken" = "Someone else has %1$@ now";
 
 /* Under Your colour when the change did not reach the server. */
-"room.around.failed" = "Your colour did not change. Try again.";
+"room.around.failed" = "Couldn't change your colour. Try again.";
 
 /* Under Your colour in a room where twelve people or more wear all twelve colours. */
 "room.around.full" = "Every colour is taken";
 
 /* Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people. */
-"room.around.fullCrew" = "Every colour is taken until somebody leaves %1$@";
+"room.around.fullCrew" = "Every colour is taken until someone leaves %1$@";
 
 /* A player's colour inside a sentence. colour is one of the twelve player colours. */
 "room.colour.name#violet" = "violet";
@@ -170,7 +170,7 @@
 "room.endGame.title" = "End this game for everyone?";
 
 /* Body of the confirmation for ending the game. */
-"room.endGame.body" = "This ends the game for everyone in the room.";
+"room.endGame.body" = "Solving stops for the whole room, and you can't reopen the game.";
 
 /* Button that ends the game for everyone in the room. */
 "room.endGame.confirm" = "End game";

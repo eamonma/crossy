@@ -91,7 +91,7 @@ class YourColourTests {
         val m = model()
         m.open()
         m.take(9)
-        assertEquals("Your colour did not change. Try again.", m.said())
+        assertEquals("Couldn't change your colour. Try again.", m.said())
         m.letGo()
         m.press()
         assertEquals("Pink", m.said())
@@ -126,7 +126,7 @@ class YourColourTests {
         answers += RoomColourChange.Taken(RoomColour(3, listOf(2)))
         m.take(9)
         assertEquals(3, slot)
-        assertEquals("Somebody else has sky blue now", m.said())
+        assertEquals("Someone else has sky blue now", m.said())
         assertEquals(listOf(2), m.free)
         assertEquals(1, asked, "its own answer is enough")
     }
@@ -139,7 +139,7 @@ class YourColourTests {
         m.open()
         m.take(9)
         assertEquals(3, slot)
-        assertEquals("Your colour did not change. Try again.", m.said())
+        assertEquals("Couldn't change your colour. Try again.", m.said())
         assertEquals(listOf(2, 9), m.free.sorted())
     }
 
@@ -148,7 +148,7 @@ class YourColourTests {
         asks += RoomColour(3, listOf(2))
         assertEquals("Pink, in Tuesday crew too", model(crew(4)).also { it.open() }.said())
         asks += RoomColour(3, emptyList())
-        assertEquals("Every colour is taken until somebody leaves Tuesday crew", model(crew(12)).also { it.open() }.said())
+        assertEquals("Every colour is taken until someone leaves Tuesday crew", model(crew(12)).also { it.open() }.said())
         asks += RoomColour(3, emptyList())
         assertEquals("Every colour is taken", model().also { it.open() }.said())
     }

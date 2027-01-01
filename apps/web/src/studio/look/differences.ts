@@ -10,7 +10,7 @@ type Grid = StudioDocument["grid"];
 export interface Difference {
   /** "Red", "Moved", "12 squares". */
   readonly word: string;
-  /** What the press is called: "Same color as While solving". */
+  /** What the press is called: "Same colour as While solving". */
   readonly same: string;
   readonly undo: (look: Look) => Look;
 }

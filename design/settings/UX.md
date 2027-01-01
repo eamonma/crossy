@@ -281,7 +281,7 @@ question.
 
 ### Sound (iOS and Android)
 
-One switch, "Play a sound when a puzzle is finished", in a group of its own on the root, in place as the one above
+One switch, "Play a sound when you finish a puzzle", in a group of its own on the root, in place as the one above
 is (`design/post-game/ENDGAME.md` section 5.11). On until somebody turns it off, and this device's alone. The
 line under it follows its value, in the website's words; the footer says the scope and that nothing plays on
 silent. Turning it on plays the piece once, softly.
@@ -396,7 +396,7 @@ above the column and scrolls away with it.
   rule, same still-until-touched motion and `prefers-reduced-motion` behavior), then Board. No Touch
   section.
 - Appearance: System / Light / Dark segmented control.
-- Sound: one switch, Play a sound when a puzzle is finished, off until somebody turns it on
+- Sound: one switch, Play a sound when you finish a puzzle, off until somebody turns it on
   (`design/post-game/ENDGAME.md` section 5.11). Turning it on plays the piece once, softly: people hear what
   they turned on, and a browser wants a press before it lets a page sound.
 - Account: Sign out and Delete account rows, as above.

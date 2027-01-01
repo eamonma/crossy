@@ -233,7 +233,7 @@ for (const size of Object.keys(SIZES)) {
       /^mail-attachment\.puz/,
       /^nine-by-nine\.ipuz\s*The file is a sudoku\./,
       /^scan-of-the-paper\.pdf\s*Crossy can’t open \.pdf files\./,
-      /^four-seasons\.ipuz\s*Added without the different colors of squares\./,
+      /^four-seasons\.ipuz\s*Added without the different colours of squares\./,
     ]);
     // Every byte came as it is in the file, and the PDF never left the browser.
     expect(posted.slice(2).map((one) => one.document)).toEqual(

@@ -204,7 +204,7 @@ messages:
     platforms: [server]
     note: The browser tab's title on a share link's page, and the title a search engine shows. title is the puzzle's title, else the room's name, else the untitled line (share.card.untitled). A tab shows about 30 characters; keep the name Crossy last so the title leads.
   share.page.imageAlt:
-    text: "{title} as a record half out of its sleeve. The sleeve is the finished grid, each square in the color of whoever filled it, and the line on the record has the same colors in the order they went in. No letters."
+    text: "{title} as a record half out of its sleeve. The sleeve is the finished grid, each square in the colour of whoever filled it, and the line on the record has the same colours in the order they went in. No letters."
     args: { title: string }
     platforms: [server]
     note: The spoken description of the picture, in a share link's preview and at the top of its page. On the page the names follow as text. title is the puzzle's title or the untitled line.
