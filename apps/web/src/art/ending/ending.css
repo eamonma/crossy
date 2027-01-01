@@ -37,6 +37,10 @@ div:has(> .ending[data-layer="playing"]) > :not(.ending) {
   visibility: hidden;
   transition: visibility 0s 320ms;
 }
+/* With less motion the last board takes longer to cover it. */
+div:has(> .ending[data-layer="playing"][data-held]) > :not(.ending) {
+  transition-delay: 600ms;
+}
 /* A TV's board has a halo of its own, which would stay where the board was. */
 .tv .tv-board:has(> .ending[data-layer="playing"]) {
   box-shadow: none;
