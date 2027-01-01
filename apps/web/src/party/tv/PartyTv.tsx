@@ -53,6 +53,7 @@ import {
   RECONNECT_OVERLAY_GRACE_MS,
   useDelayedFlag,
 } from "../../hooks/useDelayedFlag";
+import { HandsProvider } from "../../grid/hands";
 import { EndingPlay } from "../../art/ending/EndingBoard";
 import { EndingLayer } from "../../art/ending/EndingLayer";
 import {
@@ -64,6 +65,7 @@ import { proposalLine } from "../../ui/checkVote/voteView";
 import { formatDuration, useRoomClockSeconds } from "../../ui/gameTime";
 import { Logo } from "../../ui/primitives";
 import { visibleCheckMarks } from "../../ui/roomActions";
+import { useRoomHands } from "../../ui/roomHands";
 import { connectionLine, roomTitle } from "../../ui/roomLines";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { useWakeLock } from "../../ui/useWakeLock";
@@ -322,6 +324,13 @@ export function PartyTv({
   }, [people]);
   // The roster's night colours, the darker lifted for the TV (tvColor.ts).
   const onNight = useMemo(() => (wireColor: string) => tvColor(wireColor), []);
+  // The letters written by hand (D54), each in its writer's colour: nobody is at this screen whose own is ink.
+  const hands = useRoomHands(
+    store,
+    version,
+    puzzle.cols * puzzle.rows,
+    colorOf,
+  );
   const cast = useMemo(
     () => castOf(people, store.selfUserId),
     [people, store.selfUserId],
@@ -435,7 +444,7 @@ export function PartyTv({
     shown: solved ? (follow?.shown ?? null) : null,
     puzzle,
     player: shot !== null ? (screening?.player ?? null) : null,
-    finished: { letters: fills, writers },
+    finished: { letters: fills, writers, hands },
     reduced,
   });
   const subtitle =
@@ -597,7 +606,7 @@ export function PartyTv({
       />
     ) : null;
 
-  return (
+  const room = (
     <div
       className="tv"
       data-theme="dark"
@@ -877,6 +886,7 @@ export function PartyTv({
       />
     </div>
   );
+  return <HandsProvider value={hands}>{room}</HandsProvider>;
 }
 
 /** The lobby's corner: the QR that joins the room as a solver (the host's Share link, byte for

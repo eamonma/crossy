@@ -43,6 +43,8 @@ import {
   WASH_ALPHA,
 } from "./mosaicReveal";
 import { isolationAlpha } from "./mosaicIsolation";
+import { useHands } from "../grid/hands";
+import { HandLetter } from "../grid/parts/HandLetter";
 import { SquareValue } from "../grid/parts/SquareValue";
 import { PLACE } from "../grid/corners";
 import { UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
@@ -175,6 +177,7 @@ export function ContributionMosaic({
   ariaLabel,
 }: ContributionMosaicProps) {
   const { cols, rows } = puzzle;
+  const hands = useHands();
   const cells = useMemo(
     () =>
       mosaicCells({
@@ -191,7 +194,7 @@ export function ContributionMosaic({
   // Refs to each cell's animated nodes, so the arc can set per-cell delays imperatively (the same
   // shape plate-study.html uses; React drives the static frame, the arc drives the sweep).
   const rectRefs = useRef(new Map<number, SVGRectElement>());
-  const letterRefs = useRef(new Map<number, SVGTextElement>());
+  const letterRefs = useRef(new Map<number, SVGElement>());
 
   // The blurred settled layer (the clip group). Its `opacity` is the arc/settled channel, written
   // imperatively like the rects' (React renders it once at 0 and never rewrites it); the inner
@@ -591,6 +594,18 @@ export function ContributionMosaic({
         const x = cell.col * UNIT;
         const y = cell.row * UNIT;
         const number = puzzle.numbers.get(cell.index);
+        const hand = hands.get(cell.index);
+        const letter = {
+          left: x,
+          top: y,
+          ref: (el: SVGElement | null) => {
+            if (el) letterRefs.current.set(cell.index, el);
+            else letterRefs.current.delete(cell.index);
+          },
+          className: "mosaic-letter",
+          fill: ONSCREEN_INK,
+          style: initialLetterStyle,
+        };
         return (
           <g key={cell.index}>
             {number !== undefined && (
@@ -609,20 +624,12 @@ export function ContributionMosaic({
                 {number}
               </text>
             )}
-            {cell.letter !== null && (
-              <SquareValue
-                value={cell.letter}
-                left={x}
-                top={y}
-                ref={(el) => {
-                  if (el) letterRefs.current.set(cell.index, el);
-                  else letterRefs.current.delete(cell.index);
-                }}
-                className="mosaic-letter"
-                fill={ONSCREEN_INK}
-                style={initialLetterStyle}
-              />
-            )}
+            {cell.letter !== null &&
+              (hand === undefined ? (
+                <SquareValue value={cell.letter} {...letter} />
+              ) : (
+                <HandLetter path={hand.path} value={cell.letter} {...letter} />
+              ))}
           </g>
         );
       })}

@@ -108,6 +108,8 @@ import { GROUP_PAST, buildRoster, cluePresence } from "./ui/roster";
 import type { SolverEntry } from "./ui/roster";
 import { referencedCells, referencedKeys } from "./ui/clueRefs";
 import { useBoardSalience } from "./ui/useBoardSalience";
+import { HandsProvider } from "./grid/hands";
+import { friendsInk, useRoomHands } from "./ui/roomHands";
 import { Keyboard } from "./ui/Keyboard";
 import { useBoardFollow } from "./ui/boardFollow";
 import { SpectateBanner } from "./ui/SpectateBanner";
@@ -1179,6 +1181,21 @@ export function LiveGame({
     return map;
   }, [store, version, puzzle]);
 
+  // The ones written by hand (D54), for every board of this room: a friend's in their colour, this person's in ink.
+  const handColor = useCallback(
+    (userId: string) =>
+      userId === store.selfUserId
+        ? null
+        : friendsInk(boardColor(store.participants, userId, isDark)),
+    [store, store.participants, store.selfUserId, isDark],
+  );
+  const hands = useRoomHands(
+    store,
+    version,
+    puzzle.cols * puzzle.rows,
+    handColor,
+  );
+
   // A pencil letter is a letter: it counts as filled for navigation like ink (D33).
   const filled = useMemo(() => new Set(fills.keys()), [fills]);
 
@@ -2068,7 +2085,7 @@ export function LiveGame({
   // at the bottom. Inside: chrome row, clue strip (or the mobile clue bar), then the board in
   // calm space with the clue rail to its right. The board always fits the viewport on desktop
   // (.board-fit resolves against both axes of its stage).
-  return (
+  const room = (
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
       // A spectator has no keys, so a phone's board may take their room too (styles.css,
@@ -2655,4 +2672,5 @@ export function LiveGame({
       {asks.menu}
     </div>
   );
+  return <HandsProvider value={hands}>{room}</HandsProvider>;
 }

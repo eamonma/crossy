@@ -17,6 +17,8 @@ import {
   scopeOf,
 } from "../scripts/ds-theme";
 import { contrastRatio } from "./ui/checkVote/voteView";
+import { IDENTITY_ROSTER } from "./ui/identityRoster";
+import { HAND_SHARE } from "./ui/roomHands";
 import { PALETTES, PALETTE_MODES, type Palette } from "./ui/themeModel";
 
 const decls = declarations(parseTokens(readFileSync(TOKENS_PATH, "utf8")));
@@ -193,5 +195,19 @@ describe("token contrast: pencil graphite clears 3:1 on the open, word and check
         contrastRatio(graphite, open),
         `${look} graphite reads softer than ink`,
       ).toBeLessThan(contrastRatio(hex(look, "--letter"), open) / 2);
+    });
+});
+
+describe("token contrast: a friend's handwriting stands on its square in every color there is (D54, WCAG 1.4.11)", () => {
+  for (const look of LOOKS)
+    it(look, () => {
+      for (const slot of IDENTITY_ROSTER) {
+        // friendsInk's own mix.
+        const ink = over(slot[modeOf(look)], HAND_SHARE, hex(look, "--letter"));
+        expect(
+          contrastRatio(ink, hex(look, "--cell-default")),
+          `${look} ${slot.name}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
     });
 });
