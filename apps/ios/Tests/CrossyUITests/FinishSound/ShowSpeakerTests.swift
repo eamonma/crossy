@@ -100,7 +100,7 @@ final class ShowSpeakerTests: XCTestCase {
         speaker.end(rings: true)
         // Longer than a fade takes, and heard all the while.
         for _ in 0..<15 {
-            XCTAssertGreaterThan(loudest(try heard(0.05)), 0.02)
+            XCTAssertGreaterThan(loudest(try heard(0.02)), 0.02)
             try await Task.sleep(for: .milliseconds(20))
         }
         // It is let go as soon as all of it was written, and then there is nothing to ask.
