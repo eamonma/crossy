@@ -585,6 +585,9 @@ messages:
   studioLook.preview.skip:
     text: "Skip"
     note: "Button under the board in the preview, while the ending plays. A room has the same button."
+  studioLook.preview.outside:
+    text: "Drawings outside the grid show when the puzzle is solved."
+    note: "Under the board in the preview, before the ending. A room gives the board its whole width while people solve, so there is seldom room above it."
   studioLook.preview.nothing:
     text: "Nothing happens once this puzzle is solved."
     note: "Under the board in the preview of a puzzle with no ending."

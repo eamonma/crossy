@@ -40,6 +40,8 @@ export {
   lookOfDrawing,
 } from "./kit";
 export type { Drawn } from "./kit";
+export { PAINTS } from "./paints";
+export type { PaintName } from "./paints";
 export { MOST } from "./rules";
 export { spell } from "./spell";
 export { litOn, stripOf } from "./strip";

@@ -150,6 +150,7 @@ describe("border-strong is reserved for control boundaries", () => {
     "styles.css": 1, // .field: the input's inset outline
     "ui/Home.tsx": 1, // the room card's hover border
     "reactions/Keycap.tsx": 1, // the keycap outline
+    "studio/look/look.css": 3, // a slider's thumb, twice, and a paint to pick
     "plan/plan.css": 1, // a plan's squares: a puzzle to open, or an outline that is a place's only edge
     "slop/slop.css": 2, // the words' field, and the hover border of the card on home
     // The Studio: the lines that resize panels, a hidden panel's chip.

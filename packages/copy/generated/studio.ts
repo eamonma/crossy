@@ -4590,6 +4590,11 @@ export const studioLook = {
      */
     skip: "Skip",
     /**
+     * Drawings outside the grid show when the puzzle is solved.
+     * Note: Under the board in the preview, before the ending. A room gives the board its whole width while people solve, so there is seldom room above it.
+     */
+    outside: "Drawings outside the grid show when the puzzle is solved.",
+    /**
      * Nothing happens once this puzzle is solved.
      * Note: Under the board in the preview of a puzzle with no ending.
      */
@@ -5907,6 +5912,11 @@ export const studioVersions = {
    * Note: When the grid's size has changed since the version.
    */
   size: "The grid is another size now.",
+  /**
+   * The look is different now.
+   * Note: When the puzzle is dressed in another way than the version: its drawings, its colored squares or its ending. Look is a step of making a puzzle.
+   */
+  look: "The look is different now.",
   /**
    * {count, plural, one {# clue is different} other {# clues are different}} now:
    * Note: Over the list of clues that differ.
