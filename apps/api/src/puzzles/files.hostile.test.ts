@@ -4,9 +4,8 @@ import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PUZZLE_FILE_MAX_BYTES } from "@crossy/protocol";
-import { parseClueRuns } from "./clue-runs";
+import { parseClueRuns, readNote } from "@crossy/puzzle-files";
 import { translateIpuz } from "./ipuz";
-import { readNote } from "./prose";
 import { translatePuz } from "./puz";
 
 const cases = (name: string) =>
