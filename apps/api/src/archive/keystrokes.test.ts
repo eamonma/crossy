@@ -550,6 +550,47 @@ describe("GET /games/{id}/keystrokes carries the room's reactions (PROTOCOL.md s
   });
 });
 
+describe("GET /games/{id}/keystrokes carries the hands letters were written in (PROTOCOL.md section 12; D54)", () => {
+  const HAND = "AQECZms1QGZ0zWA"; // made up
+  const writeByHand = (gameId: string, seqs: readonly number[]) =>
+    adminPool.query(
+      `insert into cell_hands (game_id, seq, user_id, hand)
+       select game_id, seq, user_id, $2 from cell_events
+        where game_id = $1 and seq = any($3)`,
+      [gameId, HAND, seqs],
+    );
+
+  it("gives a handwritten letter its hand and a typed one no key, and a room with none the body it had", async () => {
+    const { gameId, host, mate } = await completedGame();
+    const typed = await keystrokes(gameId, host.token);
+    expect(await typed.json()).toEqual(referenceLog(host.id, mate.id));
+    await writeByHand(gameId, [1, 3]);
+    const res = await keystrokes(gameId, mate.token);
+    const log = referenceLog(host.id, mate.id);
+    expect(await res.json()).toEqual({
+      ...log,
+      events: log.events.map((event, i) =>
+        i === 0 || i === 2 ? { ...event, hand: HAND } : event,
+      ),
+    });
+  });
+
+  it("serves no hand that has gone, and its tag says so, however long ago the game ended", async () => {
+    const { gameId } = await completedGame();
+    await writeByHand(gameId, [1, 3]);
+    const later = Date.now() + 24 * 60 * 60 * 1000;
+    const before = await gameKeystrokes(db, gameId, later);
+    await adminPool.query(
+      "delete from cell_hands where game_id = $1 and seq = 1",
+      [gameId],
+    );
+    const after = await gameKeystrokes(db, gameId, later);
+    expect(before?.body.events.filter((e) => e.hand === HAND)).toHaveLength(2);
+    expect(after?.body.events.filter((e) => e.hand === HAND)).toHaveLength(1);
+    expect(after?.etag).not.toBe(before?.etag);
+  });
+});
+
 describe("GET /games/{id}/keystrokes gates (ENDGAME.md sections 7.3, 7.4; INV-6)", () => {
   it("INV-6: an ongoing game is GAME_NOT_FOUND and serves no keystroke", async () => {
     const host = await account();

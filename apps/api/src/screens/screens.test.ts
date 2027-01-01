@@ -77,6 +77,7 @@ const membershipNotifier: MembershipNotifier = {
     notifyCalls.push({ gameId, change });
   },
   async liveActivityRegistered() {},
+  async accountGone() {},
 };
 
 function makeApp(): Hono<ApiEnv> {

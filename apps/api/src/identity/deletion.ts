@@ -12,11 +12,11 @@
 // event log stays contiguous through deletion (DESIGN.md §9). Host succession (DESIGN.md §7)
 // runs for every game the departing user hosts; a game with no eligible successor is
 // auto-abandoned so it is never left unadministrable.
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import type { AppDeps } from "../context";
 import type { DbTx } from "../db/client";
-import { notifyMembership } from "./notify";
+import { notifyAccountGone, notifyMembership } from "./notify";
 import { succeedHost } from "./succession";
 
 /**
@@ -85,12 +85,21 @@ export async function deleteAccount(
     await tx
       .delete(schema.gameDenylist)
       .where(eq(schema.gameDenylist.userId, userId));
-    // Tombstone: scrub PII, keep the stable id. cell_events is left untouched (DESIGN.md §9).
+    // Tombstone: scrub PII, keep the stable id, and write down that the account is gone, by the
+    // database's clock. cell_events is left untouched (DESIGN.md §9).
     await tx
       .update(schema.users)
-      .set({ displayName: null, avatar: null, chosenSlot: null })
+      .set({
+        displayName: null,
+        avatar: null,
+        chosenSlot: null,
+        deletedAt: sql`now()`,
+      })
       .where(eq(schema.users.userId, userId));
   });
+
+  // Their hands are the session's to erase, which it does for everybody with a `deleted_at` (DESIGN.md §8, D54).
+  notifyAccountGone(deps);
 
   // Auto-abandon before the vendor call so a vendor fault cannot leave a game unadministrable.
   for (const gameId of abandoned) {
