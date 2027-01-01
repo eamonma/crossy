@@ -264,7 +264,7 @@ module.exports = {
         "packages/slop makes a puzzle from a few typed words (design/slop/ARCHITECTURE.md section 2). " +
         "The model, the threads, the words, the clock and the seed are handed to its steps, so a " +
         "service can save after each and a test can run the whole with no model. Only src/node, which " +
-        "opens files and threads, may use node builtins, and no step imports it. Test files and the " +
+        "opens files and threads and draws stills, may use node builtins, and no step imports it. Test files and the " +
         "command in scripts may import more.",
       severity: "error",
       from: {
@@ -273,7 +273,7 @@ module.exports = {
       },
       to: {
         pathNot:
-          "^(packages/slop/src/(?!node/)|packages/(clues|definitions|fill|protocol|studio)/src/(?!pack\\.|local\\.)|@crossy/(clues|definitions|fill|protocol(/studio)?|studio)$)",
+          "^(packages/slop/src/(?!node/)|packages/(clues|definitions|fill|protocol|stage|studio)/src/(?!pack\\.|local\\.)|@crossy/(clues|definitions|fill|protocol(/stage|/studio)?|stage|studio)$)",
       },
     },
     {
