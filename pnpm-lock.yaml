@@ -200,9 +200,6 @@ importers:
       '@anthropic-ai/sdk':
         specifier: 1.24.0
         version: 1.24.0(zod@3.25.76)
-      '@crossy/definitions':
-        specifier: workspace:*
-        version: link:../../packages/definitions
       '@crossy/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -690,9 +687,15 @@ importers:
       '@crossy/protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@crossy/stage':
+        specifier: workspace:*
+        version: link:../stage
       '@crossy/studio':
         specifier: workspace:*
         version: link:../studio
+      '@resvg/resvg-js':
+        specifier: ^2.6.2
+        version: 2.6.2
       tsx:
         specifier: ^4.19.0
         version: 4.23.0

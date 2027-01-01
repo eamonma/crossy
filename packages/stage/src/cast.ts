@@ -82,10 +82,10 @@ export function castOf(rows: readonly string[], show: Show): Cast {
 
   const answers = answersIn(rows, cols);
   const byName = new Map(all.map((actor) => [actor.name, actor]));
-  const find = (name: string): readonly Actor[] => {
-    const one = byName.get(name);
+  const find = (said: string): readonly Actor[] => {
+    const one = byName.get(said);
     if (one !== undefined) return [one];
-    const [kinds = "", how, which = "", n] = name.split(" ");
+    const [kinds = "", how, which = "", n] = said.split(" ");
     const kind = kinds.slice(0, -1);
     const like = all.filter((actor) => actor.kind === kind);
     if (how === undefined) return like;

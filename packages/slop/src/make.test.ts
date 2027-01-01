@@ -4,7 +4,7 @@ import { make, runStep } from "./make";
 import type { ModelCall, ModelReply, Tools } from "./ports";
 import { ASKED, define, ROWS } from "./testBoard";
 import { NEW_WORK } from "./work";
-import type { Asked, Task, Work } from "./work";
+import type { Asked, EndingStep, Task, Work } from "./work";
 
 /** Three grids, since the builder goes on when it has found fewer. */
 const FOUND = [ROWS, ROWS, ROWS].map((rows) => ({ set: 0, rows }));
@@ -25,7 +25,9 @@ const WORDS = {
 const texts = (id: string): string[] =>
   [0, 1, 2].map((rank) => `Xq${id.toLowerCase()}n${rank}`);
 
-type Script = Partial<Record<Task, (call: ModelCall, nth: number) => unknown>>;
+type Script = Partial<
+  Record<Exclude<Task, EndingStep>, (call: ModelCall, nth: number) => unknown>
+>;
 
 function tools(script: Script = {}, more: Partial<Tools> = {}) {
   const calls: ModelCall[] = [];
@@ -74,7 +76,8 @@ function tools(script: Script = {}, more: Partial<Tools> = {}) {
         calls.push(call);
         const nth = counts.get(call.task) ?? 0;
         counts.set(call.task, nth + 1);
-        const said = (script[call.task] ?? usual[call.task])(call, nth);
+        const task = call.task as keyof Script;
+        const said = (script[task] ?? usual[task])(call, nth);
         const reply: ModelReply = {
           ended: "done",
           text: typeof said === "string" ? said : JSON.stringify(said),

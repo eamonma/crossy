@@ -18,6 +18,14 @@ export interface Model {
 const LONGEST_MS = 100_000;
 /** Twice the longest answer seen, thinking included. */
 const MOST_TOKENS = 16_000;
+/** A show is the longest answer there is: up to 11,000 tokens in 96 seconds, and once 18,000 in 149. */
+const STAGING = { ms: 240_000, tokens: 24_000 } as const;
+const isStaging = ({ task }: ModelCall): boolean =>
+  task === "stage" || task === "again";
+const mostTokens = (call: ModelCall): number =>
+  isStaging(call) ? STAGING.tokens : MOST_TOKENS;
+/** What one picture can count for, whatever its size: the API makes a larger one smaller. */
+const PICTURE_TOKENS = 5_000;
 /** What the API reads that is not in the call: how an answer is to be formed, and the like. A guess, high. */
 const UNSAID_TOKENS = 1_000;
 /** How long a busy API is left alone before the steps try once more: what it asks for, up to `pauseMs`. */
@@ -61,12 +69,13 @@ type Used = Pick<ModelReply, "tokensIn" | "tokensCached" | "tokensOut" | "usd">;
 function usedBy(
   { usage, stop_reason }: Pick<Anthropic.Message, "usage" | "stop_reason">,
   price: Price,
+  most: number,
 ): Used {
   const read = usage.cache_read_input_tokens ?? 0;
   const write = usage.cache_creation_input_tokens ?? 0;
   const fresh = usage.input_tokens;
   const out = usage.output_tokens;
-  const written = typeof stop_reason === "string" ? out : MOST_TOKENS;
+  const written = typeof stop_reason === "string" ? out : most;
   return {
     tokensIn: fresh + write + read,
     tokensCached: read,
@@ -83,16 +92,33 @@ function usedBy(
 const usedNothing = { tokensIn: 0, tokensCached: 0, tokensOut: 0 } as const;
 
 /** No token is less than a byte of what is sent. */
-const mostOf = ({ task, system, user }: ModelCall, price: Price): number => {
+const mostOf = (call: ModelCall, price: Price): number => {
+  const { task, system, user, pictures = [] } = call;
   const form = FORMS[task];
   const sent = [system, user, form === undefined ? "" : JSON.stringify(form)];
   const bytes = sent.reduce((sum, one) => sum + Buffer.byteLength(one), 0);
   return (
-    ((bytes + UNSAID_TOKENS) * Math.max(price.in, price.write, price.read) +
-      MOST_TOKENS * price.out) /
+    ((bytes + pictures.length * PICTURE_TOKENS + UNSAID_TOKENS) *
+      Math.max(price.in, price.write, price.read) +
+      mostTokens(call) * price.out) /
     1_000_000
   );
 };
+
+/** The pictures first, which is how they are read best. */
+const contentOf = ({
+  user,
+  pictures = [],
+}: ModelCall): Anthropic.MessageParam["content"] =>
+  pictures.length === 0
+    ? user
+    : [
+        ...pictures.map(({ png }): Anthropic.ImageBlockParam => ({
+          type: "image",
+          source: { type: "base64", media_type: "image/png", data: png },
+        })),
+        { type: "text", text: user },
+      ];
 
 const ENDED: Partial<Record<Anthropic.StopReason, ModelReply["ended"]>> = {
   end_turn: "done",
@@ -103,7 +129,7 @@ export function openModel(
   { apiKey, models }: Pick<Config, "apiKey" | "models">,
   {
     baseURL,
-    longestMs = LONGEST_MS,
+    longestMs,
     pauseMs = PAUSE_MS,
   }: {
     readonly baseURL?: string;
@@ -129,11 +155,16 @@ export function openModel(
         return { ended: "dropped", text: "", ...usedNothing, usd: 0 };
       const { name, price } = models[call.model];
       const format = FORMS[call.task];
-      const either = AbortSignal.any([signal, AbortSignal.timeout(longestMs)]);
+      const either = AbortSignal.any([
+        signal,
+        AbortSignal.timeout(
+          longestMs ?? (isStaging(call) ? STAGING.ms : LONGEST_MS),
+        ),
+      ]);
       const stream = client.messages.stream(
         {
           model: name,
-          max_tokens: MOST_TOKENS,
+          max_tokens: mostTokens(call),
           thinking: { type: "adaptive" },
           system: [
             {
@@ -142,7 +173,7 @@ export function openModel(
               cache_control: { type: "ephemeral" },
             },
           ],
-          messages: [{ role: "user", content: call.user }],
+          messages: [{ role: "user", content: contentOf(call) }],
           output_config: {
             effort: call.effort,
             ...(format !== undefined && {
@@ -160,7 +191,7 @@ export function openModel(
           text: said.content
             .map((block) => (block.type === "text" ? block.text : ""))
             .join(""),
-          ...usedBy(said, price),
+          ...usedBy(said, price, mostTokens(call)),
         };
       } catch (error) {
         if (!signal.aborted) {
@@ -176,7 +207,7 @@ export function openModel(
                 ...usedNothing,
                 usd: wasNeverTaken(error) ? 0 : mostOf(call, price),
               }
-            : usedBy(begun, price);
+            : usedBy(begun, price, mostTokens(call));
         return { ended: "dropped", text: "", ...used };
       }
     },

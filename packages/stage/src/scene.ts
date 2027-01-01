@@ -317,16 +317,18 @@ export function openStage(show: Show, rows: readonly string[]): Stage {
       x += by * Math.sin(71 * time + actor.number);
       y += by * Math.cos(57 * time + 2 * actor.number);
     }
+    const glow = from("glow", 0);
     return {
       part,
       pose: { x, y, turn, size },
       see: clamp(from("see", actor.kind === "prop" ? 0 : 1)),
-      glow: from("glow", 0),
+      glow,
       eyes: from("eyes", 0),
       paper: from("paper", 0),
       color:
         back > 0.5
-          ? (part.colors.filter(({ at }) => at <= t).at(-1)?.color ?? null)
+          ? (part.colors.filter(({ at }) => at <= t).at(-1)?.color ??
+            (actor.kind === "letter" && glow > GLOWS ? GLOW : null))
           : null,
       moved,
     };
@@ -428,10 +430,7 @@ export function openStage(show: Show, rows: readonly string[]): Stage {
           ink:
             paper !== null
               ? { day: printed, night: printed }
-              : inkOn(
-                  groundUnder(one),
-                  color ?? (one.glow > GLOWS ? GLOW : null),
-                ),
+              : inkOn(groundUnder(one), color),
           paper,
         };
       };

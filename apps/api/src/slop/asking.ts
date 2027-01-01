@@ -70,6 +70,8 @@ export interface Allowed {
   readonly making: boolean;
   /** How many puzzles it may have. Null when nobody counts them. */
   readonly allowance: Allowance | null;
+  /** What it asks for now gets an ending. Written with the ask and told to nobody (INV-6). */
+  readonly stagesEnding: boolean;
 }
 
 /**
@@ -103,7 +105,7 @@ async function standingOf(
 export async function askingFor(
   deps: Deps,
   userId: string,
-  { making, allowance }: Allowed,
+  { making, allowance }: Omit<Allowed, "stagesEnding">,
   now: Date,
 ): Promise<SlopAsking> {
   const { db } = deps;
@@ -149,7 +151,7 @@ export async function ask(
   deps: Deps,
   userId: string,
   request: Omit<AskSlopRequest, "crewId">,
-  { making, allowance, ...where }: Allowed & Where,
+  { making, allowance, stagesEnding, ...where }: Allowed & Where,
   now: Date,
 ): Promise<Asked | Refusal> {
   const { db } = deps;
@@ -182,7 +184,7 @@ export async function ask(
     if (!making || (await isSilent(db, now))) return { error: "SLOP_CLOSED" };
 
     const asked = await db.transaction((tx) =>
-      writeAsk(tx, userId, request, allowance, where, now),
+      writeAsk(tx, userId, { ...request, stagesEnding }, allowance, where, now),
     );
     if (asked === null) continue;
     if ("error" in asked) return asked;
@@ -203,7 +205,13 @@ export async function ask(
 async function writeAsk(
   tx: DbTx,
   userId: string,
-  { words, size, level, wordsPrivate }: Omit<AskSlopRequest, "crewId">,
+  {
+    words,
+    size,
+    level,
+    wordsPrivate,
+    stagesEnding,
+  }: Omit<AskSlopRequest, "crewId"> & Pick<Allowed, "stagesEnding">,
   allowance: Allowance | null,
   where: Where,
   now: Date,
@@ -258,6 +266,7 @@ async function writeAsk(
     size,
     level,
     askedAt: now,
+    stagesEnding,
   });
   if (askId === null) {
     if (into === null) await removeRoom(tx, roomId);

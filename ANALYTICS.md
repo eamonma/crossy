@@ -120,18 +120,25 @@ PostHog holds the rules; the API reads them and nothing else does. Clients read 
 from `GET /me` (PROTOCOL.md section 12, "Features"), so the server and the client agree,
 an ad blocker cannot hide a feature, and the API can refuse a gated route.
 
-| Flag            | Turns on                                                                                                                                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `studio`        | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself opens for any full account ("The Studio" above) |
-| `crews`         | making a crew (PROTOCOL.md section 12d). Nothing else about crews asks for it                                                                                                                                             |
-| `slop`          | the gallery and asking for a puzzle (PROTOCOL.md section 12e). Waiting, joining by the link and playing ask for no flag                                                                                                   |
-| `slopunlimited` | not being held to a number of puzzles. The limits on what Slop spends hold for everybody                                                                                                                                  |
-| `slopmaking`    | anything new being made. Off, the gallery stays open and an ask is answered `SLOP_CLOSED`; what is being made finishes                                                                                                    |
-| `deluxe`        | the plan Deluxe, for one account at a time (PROTOCOL.md section 12f). It is not a feature: it is in no list of them and `GET /me` never names it                                                                          |
+| Flag                 | Turns on                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `studio`             | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself opens for any full account ("The Studio" above)                                                                                                                       |
+| `crews`              | making a crew (PROTOCOL.md section 12d). Nothing else about crews asks for it                                                                                                                                                                                                                                                                   |
+| `slop`               | the gallery and asking for a puzzle (PROTOCOL.md section 12e). Waiting, joining by the link and playing ask for no flag                                                                                                                                                                                                                         |
+| `slopunlimited`      | not being held to a number of puzzles. The limits on what Slop spends hold for everybody                                                                                                                                                                                                                                                        |
+| `slopmaking`         | anything new being made. Off, the gallery stays open and an ask is answered `SLOP_CLOSED`; what is being made finishes                                                                                                                                                                                                                          |
+| `deluxe`             | the plan Deluxe, for one account at a time (PROTOCOL.md section 12f). It is not a feature: it is in no list of them and `GET /me` never names it                                                                                                                                                                                                |
+| `stage-slop-endings` | an ending, staged by Slop, for each puzzle the person asks for while it is on (PROTOCOL.md section 12, "A show"). Read as they ask and written with the ask, so everybody in a room gets the same. Off, new puzzles finish as any do within a minute; one that was asked for before keeps its ending. It is not a feature: no client is sent it |
 
-- **Names.** One lowercase word where one will do. But for `deluxe`, the flag's key in PostHog is the
-  feature's name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`
-  is off. Adding one is an edit to that list, to PROTOCOL.md and to the table above.
+- **Names.** A flag's name has a verb and says what happens when the flag is on: `stage-slop-endings`,
+  lowercase, its words joined by hyphens. It never says what is turned off, so there is no `disable-` and
+  no `hide-`: off is always the quiet state, the one that no answer gives. This holds for every new flag.
+  The ones named before it, which are in the table, keep their names.
+- **Where a flag lives.** A flag is boolean: any value but `true` is off. One that a client has to know of
+  is a feature, and its key in PostHog is the feature's name in `packages/protocol/src/features.ts`. Adding
+  one is an edit to that list, to PROTOCOL.md and to the table above. One that is the server's business
+  alone, as `deluxe` and `stage-slop-endings` are, is read by its own function of the port
+  (`apps/api/src/analytics/feature-flags.ts`) and is in no list a client gets.
 - **What off means.** The feature does not exist for that account: no link to it, its code is
   never downloaded, its web address shows home, and its API routes answer the same 404 as an
   unknown route. Off is the answer whenever there is doubt: no `POSTHOG_TOKEN`, no such flag,

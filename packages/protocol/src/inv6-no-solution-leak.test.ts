@@ -26,6 +26,8 @@ import type {
 } from "./boards";
 import { showEnding } from "./ending";
 import type { PuzzleEnding, ShownEnding, ShownEndingStrip } from "./ending";
+import { showStaged } from "./stage";
+import type { EndingShow, StagedEnding } from "./stage";
 import type { Board } from "./board";
 import type { ClientMessage, ServerMessage } from "./messages";
 import type {
@@ -66,7 +68,7 @@ import {
 
 // --- Compile-time structural proof ---
 //
-// ContainsAnswers<T> is true iff a Solution, a Fill or an ending's picture appears anywhere in T,
+// ContainsAnswers<T> is true iff a Solution, a Fill or any part of an ending appears anywhere in T,
 // transitively through objects and arrays (so a leak "embedded in clue structures" is caught too). All are
 // branded, so a plain string never matches; only a real solution, a maker's letter or an ending does.
 //
@@ -81,6 +83,8 @@ type ContainsAnswers<T> = T extends
   | ShownEndingPicture
   | EndingStrip
   | ShownEndingStrip
+  | EndingShow
+  | StagedEnding["show"]
   ? true
   : T extends Drawing<StillMark>
     ? false
@@ -119,6 +123,9 @@ function structuralProof(): void {
   // What `GET /games/{id}/ending` answers is an answer too, so any other payload that carried it fails here.
   const shownEndingControl: IsTrue<ContainsAnswers<ShownEnding>> = true;
   // The board being solved may be drawn on, by a picture or by a drawing that never moves.
+  // A show spells its puzzle's letters, kept or shown.
+  const showControl: IsTrue<ContainsAnswers<{ show: EndingShow }>> = true;
+  const stagedControl: IsTrue<ContainsAnswers<StagedEnding>> = true;
   const boardArt: IsFalse<ContainsAnswers<ArtLayer>> = true;
   const boardLayer: IsFalse<ContainsAnswers<BoardLayer>> = true;
   const drawnLayer: IsFalse<ContainsAnswers<DrawnLayer>> = true;
@@ -185,6 +192,8 @@ function structuralProof(): void {
     screenList,
     endingControl,
     shownEndingControl,
+    showControl,
+    stagedControl,
     boardArt,
     boardLayer,
     drawnLayer,
@@ -334,6 +343,14 @@ describe("no solution leak (INV-6, DESIGN.md §4, §7)", () => {
         },
         { picture: "e4d1", alt: null, frame: { x: 0, y: 0, w: 2, h: 1 } },
       ],
+    });
+  });
+
+  it("INV-6: a show is shown by `showStaged`, with no layers beside it", () => {
+    const show = { props: [], events: [], home: 5, still: 4 };
+    expect(showStaged(show as unknown as EndingShow)).toEqual({
+      art: [],
+      show,
     });
   });
 

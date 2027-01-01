@@ -10,12 +10,14 @@ import type { Context } from "hono";
 import { schema } from "@crossy/db";
 import { PICTURE_HASH, showEnding } from "@crossy/protocol";
 import type { PuzzleEnding } from "@crossy/protocol";
+import { showStaged } from "@crossy/protocol/stage";
+import type { EndingShow } from "@crossy/protocol/stage";
 import type { ApiEnv, AppDeps } from "../context";
 import { fail } from "../http/errors";
 import { pictureType } from "./clean";
 import { pictureStore } from "./store";
 
-const { games, gameState } = schema;
+const { games, gameState, slopEndings } = schema;
 
 /** Whether the game's puzzle shows this picture to its people now. Asked in SQL, so that no solution and
  * no ending enters the process. */
@@ -74,8 +76,10 @@ export async function respondPicture(
 
 /**
  * Answer with what the game's puzzle ends with, or with the one answer for every game that shows nothing:
- * not solved yet, given up, or a puzzle that has no ending. Until the game is completed the puzzle is not
- * looked into at all, so the answer takes as long whatever is in it (INV-6).
+ * not solved yet, given up, or a puzzle that has no ending. Until the game is completed neither the puzzle nor
+ * what Slop staged for it is looked into at all, so the answer takes as long whatever is there (INV-6).
+ *
+ * A puzzle ends with its maker's own ending where it has one, and with Slop's show where it has none.
  */
 export async function respondEnding(
   c: Context<ApiEnv>,
@@ -88,16 +92,29 @@ export async function respondEnding(
         when ${gameState.completedAt} is not null
         then ${games.puzzleSnapshot} -> 'ending'
       end`,
+      // A part of a CASE that is not come to is not run.
+      show: sql<EndingShow | null>`case
+        when ${gameState.completedAt} is not null
+        then (select ${slopEndings.show} from ${slopEndings}
+               where ${slopEndings.puzzleId} = ${games.puzzleId})
+      end`,
     })
     .from(games)
     .leftJoin(gameState, eq(gameState.gameId, games.gameId))
     .where(eq(games.gameId, gameId))
     .limit(1);
   const ending = found?.ending ?? null;
-  if (ending === null || (ending.art.length === 0 && !ending.strip)) {
+  const show = found?.show ?? null;
+  // What a maker gave the puzzle comes before what Slop staged for it.
+  const own =
+    ending !== null && (ending.art.length > 0 || ending.strip)
+      ? showEnding(ending)
+      : null;
+  const shown = own ?? (show === null ? null : showStaged(show));
+  if (shown === null) {
     c.header("cache-control", "no-store");
     return fail(c, "ENDING_NOT_FOUND", "no ending to show");
   }
   c.header("cache-control", "private, no-cache");
-  return c.json(showEnding(ending));
+  return c.json(shown);
 }

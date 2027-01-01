@@ -20,6 +20,17 @@ export function featuresOf(
   return deps.featureFlags.on(identity.userId);
 }
 
+/** Whether a puzzle that the caller asks for now gets an ending. It is no feature: no answer says so. */
+export async function stagesEndings(
+  deps: FlagDeps,
+  identity: Pick<Identity, "userId" | "isAnonymous">,
+): Promise<boolean> {
+  return (
+    !identity.isAnonymous &&
+    (await deps.featureFlags?.stagesEndings(identity.userId)) === true
+  );
+}
+
 /**
  * Middleware for a route behind a feature, installed after `authMiddleware`, which sets the
  * identity it reads. A caller without the feature gets the app's own not-found answer, so the route

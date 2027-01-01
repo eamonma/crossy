@@ -295,6 +295,13 @@
       "when": 1798676159273,
       "tag": "0045_crew_stones_by_day",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798785327280,
+      "tag": "0046_slop_endings",
+      "breakpoints": true
     }
   ]
 }

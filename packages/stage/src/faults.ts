@@ -9,10 +9,10 @@ export function faultsOf(
 ): readonly string[] {
   const faults = new Set<string>();
   const show = readShow(value, (fault) => faults.add(fault));
-  for (const name of show === null ? [] : openStage(show, rows).nobody) {
-    const [, how, answer] = name.split(" ");
+  for (const who of show === null ? [] : openStage(show, rows).nobody) {
+    const [, how, answer] = who.split(" ");
     faults.add(
-      how === "of" ? `there is no answer ${answer!}` : `nobody is "${name}"`,
+      how === "of" ? `there is no answer ${answer!}` : `nobody is "${who}"`,
     );
   }
   return [...faults];

@@ -70,7 +70,8 @@ default in code, and nor does what a token of each costs, which is a setting bes
 on money means nothing without the two agreeing.
 
 **The steps are `packages/slop`,** which is handed the model, the threads, the words, a clock and a seed.
-`pnpm slop:make` runs all of them on one machine and prints what each took.
+`pnpm slop:make` runs all of them on one machine and prints what each took. `pnpm slop:stage` does the same for
+the ending of a puzzle it made (section 2a).
 
 ## 1a. What may be spent
 
@@ -89,6 +90,8 @@ knows a number: each is told what is left.
 | the day's money and the month's, for everybody | API        | the same                                                |
 | the most one puzzle may use                    | maker      | before every call, with the calls in hand at their most |
 | the month's money, and a little over           | maker      | before every call, as it is written down                |
+| the most one ending may use                    | maker      | before every call of an ending's                        |
+| the day and the month, less room for puzzles   | maker      | the same, under the lock that asking takes              |
 
 **One count.** `slop_calls` is the only record of money. The API adds it up each time and keeps no total of
 its own that could drift.
@@ -117,6 +120,12 @@ none in hand and still no room, the ask fails.
 
 **The maker's own look at the month** is for the day the API is wrong. It is over the API's by what a maker
 has in its hands, so it never stops a puzzle the API was right to take.
+
+**An ending is paid for out of what puzzles leave.** A call of one is made only when what was spent, what the
+asks that are running hold, one more puzzle and the call at its most all fit in the day and in the month. It
+looks and writes under the lock that asking takes, so an ask that is being written and an ending never both
+take the last room, and no ask is turned away for an ending that began after it could have been made. So an
+ending is never in the API's sum of what is held: it is there as its calls, once they are written down.
 
 **Hearing of it.** The maker looks every minute and logs `slop spending` with a code and how many puzzles, at
 half, four fifths and all of the day (`dayHalf`, `dayMost`, `dayAll`) and of the month (`monthHalf`,
@@ -151,6 +160,52 @@ arrives as an ordinary answer, so each call reads for that first.
 
 **Published clues are nowhere in this,** in the product or the repository. The writer is told that a clue
 of more than four words that comes to it whole is somebody's, and to write another.
+
+## 2a. The ending
+
+When a puzzle of Slop's is solved its board puts on a short show (PROTOCOL.md section 12, "A show"; DESIGN.md
+D53). It is the puzzle's punchline, thought of from its own words: a black square grows a beak and honks, since
+the grid has no K. Slop thinks of it and directs it while people are solving.
+
+|     | Step    | What it does                                                                                                                          | When it gives nothing                    |
+| --- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| 1   | `ideas` | one call for three ideas that are unlike each other, best first. Those whose line cannot be spelled, or may not be read, are left out | no ending                                |
+| 2   | `stage` | one call that stages the best idea that is left, as a show                                                                            | no ending                                |
+| 3   | `again` | twenty stills of that show are drawn, and one call sees them, is told what the stage could not do, and gives the whole show once more | the first show stands, and is the ending |
+
+A call that is busy, drops or gives nothing that can be read is made once more, as a puzzle's is. In a trial of
+four puzzles the three took two to four minutes and 0.30 to 0.70, nearly all of it for what was written: a show is
+4,000 to 15,000 tokens with its thinking. `SLOP_LIMITS` has what follows from that.
+
+**It is work of its own, after the puzzle's.** The maker looks for a puzzle that became a game, whose ask says so
+and that has no ending, and only when a place for a puzzle is free and nobody is waiting for one. Two can be staged
+beside two puzzles, since nearly all of the time is the model's. It is held as a puzzle is: a lease of 20 seconds,
+a step saved after each call, each call written down before it is made, a step started twice at most. It has ten
+minutes from when the puzzle became a game. Out of time, the best there is stands. A deploy in the middle gives it
+back, and the next maker carries on. Nothing of it can change a puzzle's row, and when there is none nobody is told.
+
+**What it may use.** The title, the idea where it passed, the answers and the clues. What was typed is given to it
+only where everybody may read it: when Slop made the puzzle as it was asked for, the words name nobody, and the
+person who asked does not keep them. Somebody who shows words that name a friend can keep them again a minute
+later, and an ending is made once, so words that name anybody are never given at all. A line that the letters
+spell passes `linePasses` as a title does, and its letters have to be in the grid, each square once.
+
+**Something sad gets something tender.** That is in what the model is told, `packages/slop/src/ending/prompts.ts`,
+and those words are what made the endings good. A change to them is tried on real puzzles and looked at.
+
+**Nothing in a show is trusted.** `packages/stage` reads it as it reads one off the wire, and what is kept is what
+is left. What was passed over is told to the director and to no log, since it can quote an answer.
+
+**The stills** are SVG from `packages/stage`, drawn by `@resvg/resvg-js` off the thread that renews the leases, with
+the faces in `packages/slop/src/node/faces` (OFL) and none of the machine's.
+
+**Who has one.** `slop_asks.stages_ending` is the flag `stage-slop-endings` as it was for the person who asked, when
+they asked (ANALYTICS.md, "Feature flags"). So everybody in a room gets the same, whoever they are.
+
+**Who can tell** (INV-6). Nobody, before the game is completed. The API has a grant on the puzzle's id and the show,
+and on no column that says one is being made or came to nothing. It reads the show inside the condition that the
+game is completed, so the answer takes as long whatever is there. What it costs is in `slop_calls`, which no answer
+quotes.
 
 ## 3. A room before there is a puzzle
 
@@ -258,17 +313,18 @@ to name the model's provider, with what is sent, before anyone new can ask.
 
 ## 5. Data
 
-Seven tables and one nullable column. One writer each (INV-7).
+Eight tables and one nullable column. One writer each (INV-7).
 
-| Table            | Writer | Holds                                                                                                                                                                                                                                 |
-| ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `slop_rooms`     | API    | `room_id`, `token` (unique), `host_id`, `created_at`, `closed_at`, `game_id` null, `crew_id` null                                                                                                                                     |
-| `slop_people`    | API    | `(room_id, user_id)`, `joined_at`, `seen_at` (written at most every 5 s), `start_ask`, `start_cell`                                                                                                                                   |
-| `slop_asks`      | API    | `ask_id`, `room_id`, `asked_by`, `words` (null once erased), `words_private` (null while nobody has chosen), `size`, `level`, `asked_at`, `ended_at`, `ended_how` (`landed`, `stopped`, `failed`), `puzzle_id`, `on_wall`, `house_at` |
-| `slop_paintings` | API    | `game_id`, who was first right in each square, no letters. Written once, on the first look after the solve                                                                                                                            |
-| `slop_jobs`      | maker  | `ask_id` (key), `state`, `leased_until`, `tries_by_step`, `checked`, `names_someone`, `title`, `idea`, `turned`, `patterns`, `mask`, `failed`, `finished_at`, `document`, and `work`: words, grid and clues so far                    |
-| `slop_calls`     | maker  | one row a model call, written before it is made: `ask_id`, `step`, `model`, tokens in, out and cached, `usd`, `ms`, `ended` (`begun` until it has), `at`. No text, and kept when the waiting room goes                                |
-| `slop_maker`     | maker  | one row: `beat_at`, and `told`, when each spending line was last logged                                                                                                                                                               |
+| Table            | Writer | Holds                                                                                                                                                                                                                                                  |
+| ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `slop_rooms`     | API    | `room_id`, `token` (unique), `host_id`, `created_at`, `closed_at`, `game_id` null, `crew_id` null                                                                                                                                                      |
+| `slop_people`    | API    | `(room_id, user_id)`, `joined_at`, `seen_at` (written at most every 5 s), `start_ask`, `start_cell`                                                                                                                                                    |
+| `slop_asks`      | API    | `ask_id`, `room_id`, `asked_by`, `words` (null once erased), `words_private` (null while nobody has chosen), `size`, `level`, `asked_at`, `ended_at`, `ended_how` (`landed`, `stopped`, `failed`), `puzzle_id`, `on_wall`, `house_at`, `stages_ending` |
+| `slop_paintings` | API    | `game_id`, who was first right in each square, no letters. Written once, on the first look after the solve                                                                                                                                             |
+| `slop_jobs`      | maker  | `ask_id` (key), `state`, `leased_until`, `tries_by_step`, `checked`, `names_someone`, `title`, `idea`, `turned`, `patterns`, `mask`, `failed`, `finished_at`, `document`, and `work`: words, grid and clues so far                                     |
+| `slop_endings`   | maker  | `puzzle_id` (key), `ask_id`, `leased_until`, `tries_by_step`, `finished_at`, `show`, and `work`: the ideas and the first try (section 2a). Kept with the puzzle when the waiting room goes                                                             |
+| `slop_calls`     | maker  | one row a model call, written before it is made: `ask_id`, `step`, `model`, tokens in, out and cached, `usd`, `ms`, `ended` (`begun` until it has), `at`. No text, and kept when the waiting room goes                                                 |
+| `slop_maker`     | maker  | one row: `beat_at`, and `told`, when each spending line was last logged                                                                                                                                                                                |
 
 `puzzles.made_by` is null, or `slop`: the label, kept where no change of a title or a byline reaches.
 
@@ -276,8 +332,9 @@ Rules the database holds: one running ask for each person (a partial unique inde
 `ended_at` is null); one running ask for each waiting room, the same way; `words` between 3 and 140
 characters; `size` 9 or 15; `level` one of three; `token` matches `^[A-Za-z0-9_-]{22}$`.
 
-**Grants.** A new role, `crossy_slop`, reads `slop_asks`, writes its own three tables, and has nothing
-else: not `users`, `games` or `puzzles`. The API reads the maker's tables, but for `slop_jobs.work`.
+**Grants.** A new role, `crossy_slop`, reads `slop_asks`, writes its own four tables, and has nothing
+else: not `users`, `games` or `puzzles`. The API reads the maker's tables, but for `slop_jobs.work`, and of
+`slop_endings` only `puzzle_id` and `show`.
 `crossy_session` and `authenticated` get nothing.
 
 **The maker says a job failed in its own table** and the API copies that to `slop_asks` when it next looks,
@@ -293,11 +350,11 @@ match never overwrites.
 **Accepted by checks, and labelled.** INV-S12 says an unaccepted letter or clue is never published. In the
 Studio a person accepts. Here Slop's checks do, and `made_by` says so.
 
-| What happens                    | Result                                                                                                                                                                                                                                      |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The asker deletes their account | The words are erased, what was made of them follows within a minute (title, idea, `turned`, `document`, `work`), and the author becomes "Slop". A running ask stops and waiting rooms close. The puzzle stays for whoever is playing.       |
-| The asker takes it off the wall | `on_wall` is false. Rooms playing it go on.                                                                                                                                                                                                 |
-| Time passes                     | `work` and `patterns` go a day after the ask ends, looked for every minute. Waiting rooms with no game go after a week, looked for every hour. When a puzzle that counted goes with one, `plan_uses` keeps who and when, and no word of it. |
+| What happens                    | Result                                                                                                                                                                                                                                                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The asker deletes their account | The words are erased, what was made of them follows within a minute (title, idea, `turned`, `document`, `work`, an ending's `work`, and an ending not finished), and the author becomes "Slop". A running ask stops and waiting rooms close. The puzzle stays for whoever is playing, and its ending with it. |
+| The asker takes it off the wall | `on_wall` is false. Rooms playing it go on.                                                                                                                                                                                                                                                                   |
+| Time passes                     | `work` and `patterns` go a day after the ask ends, and an ending's `work` a day after it is finished, looked for every minute. Waiting rooms with no game go after a week, looked for every hour. When a puzzle that counted goes with one, `plan_uses` keeps who and when, and no word of it.                |
 
 ## 6. The gallery
 
