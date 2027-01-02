@@ -21,8 +21,18 @@ class StudioDocument internal constructor(val json: JsonObject) : Unlogged() {
     val answers: Map<String, AnswerRecord> = json.getValue("answers").obj!!.mapValues { AnswerRecord(it.value.obj!!) }
 
     /** Published with the puzzle. */
-    val title: String get() = json["meta"].obj?.get("title").string.orEmpty()
-    val byline: String get() = json["meta"].obj?.get("byline").string.orEmpty()
+    val title: String get() = meta("title").orEmpty()
+    val byline: String get() = meta("byline").orEmpty()
+    internal val copyright: String get() = meta("copyright").orEmpty()
+
+    /** The note to solvers. */
+    internal val blurb: String get() = meta("blurb").orEmpty()
+
+    /** The name came in with a file, and the maker has not said that it is theirs. */
+    internal val isBylineFromFile: Boolean get() = meta("bylineFrom") != null
+    internal val isCopyrightFromFile: Boolean get() = meta("copyrightFrom") != null
+
+    private fun meta(line: String): String? = json["meta"].obj?.get(line).string
 
     /** Print (3,5) after each clue. */
     internal val printsCounts: Boolean get() = json["rules"].obj?.isTrue("enumerations") == true

@@ -19,6 +19,7 @@ import crossy.ui.GridSelection
 import crossy.ui.RosterMember
 import crossy.ui.copy.Copy
 import crossy.ui.directionCode
+import crossy.ui.prose
 
 object AskWords {
     fun name(name: String?): String = name?.takeIf { it.isNotBlank() } ?: Copy.common.someone
@@ -70,7 +71,7 @@ class AskClues(private val across: List<FlareClue>, private val down: List<Flare
     private fun side(isAcross: Boolean) = if (isAcross) across else down
 
     private companion object {
-        fun List<Clue>.of(isAcross: Boolean) = filter { it.cellIndices.isNotEmpty() }.map { FlareClue(it.number, isAcross, it.text, it.cellIndices) }
+        fun List<Clue>.of(isAcross: Boolean) = filter { it.cellIndices.isNotEmpty() }.map { FlareClue(it.number, isAcross, it.prose, it.cellIndices) }
     }
 }
 

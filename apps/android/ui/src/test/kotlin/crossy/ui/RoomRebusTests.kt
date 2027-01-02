@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import crossy.protocol.Board
@@ -139,7 +140,7 @@ class RoomRebusTests {
     @Test
     fun theClueStaysInItsSlot_whileComposing_R8() {
         open()
-        val slot = compose.onNode(hasContentDescription(clueBarSpeech(ActiveClue(1, true, "Pet"))))
+        val slot = compose.onNode(hasContentDescription(clueBarSpeech(ActiveClue(1, true, AnnotatedString("Pet")))))
         val before = slot.getBoundsInRoot()
         press(Copy.solve.rebus.start)
         assertEquals(before, slot.getBoundsInRoot())
@@ -234,7 +235,7 @@ class RoomRebusTests {
         compose.runOnIdle { rebus.action() }
         compose.waitForIdle()
         key(Copy.solve.rebus.commit).assertExists()
-        val slot = compose.onNode(hasContentDescription(clueBarSpeech(ActiveClue(1, true, "Pet"))))
+        val slot = compose.onNode(hasContentDescription(clueBarSpeech(ActiveClue(1, true, AnnotatedString("Pet")))))
         assertTrue(slot.fetchSemanticsNode().config[SemanticsActions.CustomActions].any { it.label == Copy.solve.rebus.commit })
     }
 

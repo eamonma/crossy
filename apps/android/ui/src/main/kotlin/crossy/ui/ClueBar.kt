@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -74,7 +75,10 @@ import crossy.ui.copy.Copy
 
 /** The active clue in plain values: its number, its direction and its prose. A null clue renders an
  *  empty bar so the room chrome keeps its height before a clue resolves. */
-data class ActiveClue(val number: Int, val isAcross: Boolean, val text: String) {
+data class ActiveClue(val number: Int, val isAcross: Boolean, val prose: AnnotatedString) {
+    /** Its words alone, for TalkBack. */
+    val text: String get() = prose.text
+
     /** The bar's fixed-width tag, `12A` (solve.clueTag, design/solve/UX.md's clue slot). */
     val tag: String get() = Copy.solve.clueTag(number = number, direction = directionCode(isAcross))
 }
@@ -203,7 +207,7 @@ internal fun ClueSlot(
         }
         if (mark != null && clue != null && !isSaying) {
             AskBarMark(
-                mark, FlareClue(clue.number, clue.isAcross, clue.text, emptyList()), ground, asks.avatars,
+                mark, FlareClue(clue.number, clue.isAcross, clue.prose, emptyList()), ground, asks.avatars,
                 Modifier.align(Alignment.TopEnd).offset(x = (-12).dp - reserve, y = BAR_FACE * -0.5f),
             )
         }
@@ -270,14 +274,14 @@ private fun clueSetting(clue: ActiveClue?, layout: SolveLayout, maxClueNumber: I
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val widthPx = with(density) { textWidth.dp.roundToPx() }.coerceAtLeast(1)
-    val text = clue?.text
-    val (regular, small) = remember(text, widthPx, regularStyle, smallStyle) {
-        if (text == null) {
+    val prose = clue?.prose
+    val (regular, small) = remember(prose, widthPx, regularStyle, smallStyle) {
+        if (prose == null) {
             1 to 1
         } else {
             val constraints = Constraints(maxWidth = widthPx)
-            val r = measurer.measure(text, regularStyle, constraints = constraints).lineCount
-            val sm = if (scale.step == scale.clue) r else measurer.measure(text, smallStyle, constraints = constraints).lineCount
+            val r = measurer.measure(prose, regularStyle, constraints = constraints).lineCount
+            val sm = if (scale.step == scale.clue) r else measurer.measure(prose, smallStyle, constraints = constraints).lineCount
             r to sm
         }
     }
@@ -316,7 +320,7 @@ private fun ClueSlotWords(clue: ActiveClue?, ground: GridGround, scale: SlotType
             content = {
                 Text(clue.tag, color = tokens.number.toColor(), style = tagStyle(scale), maxLines = 1)
                 Text(
-                    clue.text,
+                    clue.prose,
                     color = tokens.ink.toColor(),
                     style = setting.style,
                     maxLines = step.lineLimit,

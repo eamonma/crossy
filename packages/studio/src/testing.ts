@@ -23,6 +23,7 @@ export interface Drawn {
   readonly meta?: Partial<StudioDocument["meta"]>;
   readonly autofill?: Partial<StudioDocument["autofill"]>;
   readonly look?: StudioDocument["look"];
+  readonly kept?: StudioDocument["kept"];
   readonly notes?: string;
 }
 
@@ -63,6 +64,7 @@ export function draw(drawn: Drawn): StudioDocument {
       ...drawn.autofill,
     },
     ...(drawn.look !== undefined && { look: drawn.look }),
+    ...(drawn.kept !== undefined && { kept: drawn.kept }),
     ...(drawn.notes !== undefined && { notes: drawn.notes }),
   };
 }

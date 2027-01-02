@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -236,6 +237,13 @@ private class DismissedRows {
     fun of(row: ClueBrowserRow): Int? = px[row.number to row.isAcross]
 }
 
+private val ROW_NUMBER = 13.sp
+
+/** The column of a list's numbers, the same on every row: twice as wide as the numbers are tall, which
+ *  holds three digits at any text size. */
+@Composable
+private fun numberColumn(): Dp = with(LocalDensity.current) { ROW_NUMBER.toDp() } * 2
+
 @Composable
 private fun ClueRow(row: ClueBrowserRow, ground: GridGround, onJump: (ClueBrowserRow) -> Unit, asks: ClueRowAsks?, done: DismissedRows) {
     val tokens = ground.tokens
@@ -276,16 +284,18 @@ private fun ClueRow(row: ClueBrowserRow, ground: GridGround, onJump: (ClueBrowse
         Text(
             "${row.number}",
             color = tokens.number.toColor(),
-            fontSize = 13.sp,
+            fontSize = ROW_NUMBER,
             fontWeight = FontWeight.SemiBold,
             style = TextStyle.Default.withTabularNumerals(),
-            // As wide as three digits at any text size, and on the clue's first line.
-            modifier = Modifier.width(with(LocalDensity.current) { 26.sp.toDp() }).alignByBaseline().alpha(strength),
+            maxLines = 1,
+            softWrap = false,
+            // On the clue's first line.
+            modifier = Modifier.width(numberColumn()).alignByBaseline().alpha(strength),
             textAlign = TextAlign.End,
         )
         Column(Modifier.weight(1f).alignByBaseline()) {
             Text(
-                row.text,
+                row.prose,
                 color = tokens.ink.toColor(),
                 fontSize = 14.sp,
                 fontWeight = if (row.isCurrent) FontWeight.SemiBold else FontWeight.Normal,

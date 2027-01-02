@@ -20,6 +20,9 @@ enum class ProblemCode {
     ANSWER_FORM_GUESSED,
     TITLE_MISSING,
 
+    /** A name on the puzzle came in with a file, and the maker has not said that it is theirs. */
+    NAME_FROM_FILE,
+
     /** A room cannot play these yet. */
     NOT_PLAYABLE_BARS,
     NOT_PLAYABLE_GIVEN,
@@ -33,7 +36,12 @@ data class Problem(
     val entries: List<Place> = emptyList(),
     /** `OVERSIZE_GRID`: its rows and columns. */
     val size: Pair<Int, Int>? = null,
+    /** `NAME_FROM_FILE`: the names as they stand. */
+    val names: NamesFromFile? = null,
 )
+
+/** Null: that line was written here, or there is none. */
+data class NamesFromFile(val byline: String?, val copyright: String?) : Unlogged()
 
 /** The most rows or columns a room plays (DESIGN.md, D13). */
 internal const val PLAYABLE_SIDE = 25
@@ -61,6 +69,13 @@ internal fun problemsOf(document: StudioDocument, entries: PuzzleEntries): List<
     }
     if (document.printsCounts) answers(ProblemCode.ANSWER_FORM_GUESSED) { it?.count == null }
     if (trimmed(document.title).isEmpty()) add(Problem(ProblemCode.TITLE_MISSING))
+    if (document.isBylineFromFile || document.isCopyrightFromFile) {
+        val names = NamesFromFile(
+            byline = document.byline.takeIf { document.isBylineFromFile },
+            copyright = document.copyright.takeIf { document.isCopyrightFromFile },
+        )
+        add(Problem(ProblemCode.NAME_FROM_FILE, names = names))
+    }
     squares(ProblemCode.NOT_PLAYABLE_BARS) { it.hasBar }
     squares(ProblemCode.NOT_PLAYABLE_GIVEN) { it.isGiven }
     if (document.rows > PLAYABLE_SIDE || document.cols > PLAYABLE_SIDE) {

@@ -100,7 +100,7 @@ internal fun AskLineView(
                         Text(back, color = ink, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     } else if (titleLines <= 2 && showing.clue.text.isNotBlank()) {
                         Text(
-                            showing.clue.text, color = FlarePaint.lineQuiet(ground).toColor(), fontSize = 13.sp, lineHeight = 16.sp,
+                            showing.clue.prose, color = FlarePaint.lineQuiet(ground).toColor(), fontSize = 13.sp, lineHeight = 16.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }

@@ -6,10 +6,9 @@ import type { PuzLosses } from "@crossy/puzzle-files";
 import { derive, isBlank, shownClue } from "@crossy/studio";
 import type { PuzzleView } from "@crossy/studio";
 import { writeCrossyFile } from "./crossyFile";
-import { toFile } from "./toFile";
+import { fileOf } from "./toFile";
 
-export const FILE_KINDS = ["puz", "ipuz", "crossy"] as const;
-export type FileKind = (typeof FILE_KINDS)[number];
+export type FileKind = "puz" | "ipuz" | "crossy";
 
 /** What a maker is told before they choose. */
 export interface ExportNews {
@@ -28,7 +27,7 @@ export function exportNews(
   view: PuzzleView = derive(document),
 ): ExportNews {
   const { numbers, notInGrid } = view;
-  const file = toFile(document, view);
+  const file = fileOf(document, view);
   const waiting = new Set(notInGrid);
   const records = Object.entries(document.answers);
   const spare = records.flatMap(([letters, record]) => {
@@ -59,9 +58,9 @@ export function writeFile(
   const utf8 = (text: string) => new TextEncoder().encode(text);
   switch (kind) {
     case "puz":
-      return writePuz(toFile(document, view));
+      return writePuz(fileOf(document, view));
     case "ipuz":
-      return utf8(writeIpuz(toFile(document, view)));
+      return utf8(writeIpuz(fileOf(document, view)));
     case "crossy":
       return utf8(writeCrossyFile(document));
   }

@@ -3,7 +3,7 @@
 // derive each row's render facts (current / crossing / dimmed / referenced), the row the list opens at and
 // where a pressed one lands. The washes are achromatic emphasis (DESIGN.md §3): the current word leans on a quiet ink
 // wash, the crossing word on half of one, a referenced clue on a fainter rung, and a fully filled
-// word de-emphasizes. Pure and Compose-free, so tests pin the wash and jump rules without a view.
+// word de-emphasizes. Pure: nothing here draws, so tests pin the wash and jump rules without a view.
 //
 // The referenced set speaks the "18A"/"18D" key scheme ClueRefs.referencedKeys emits, so a row checks
 // its own key against it (self already excluded there). A press lands where the next and previous keys do,
@@ -11,6 +11,7 @@
 
 package crossy.ui
 
+import androidx.compose.ui.text.AnnotatedString
 import crossy.protocol.Clue
 import crossy.protocol.ClueName
 import crossy.protocol.Direction
@@ -20,7 +21,7 @@ import crossy.ui.asks.AskMark
  *  lookup on tap; a row is never both current and referenced (current wins). */
 data class ClueBrowserRow(
     val number: Int,
-    val text: String,
+    val prose: AnnotatedString,
     val isAcross: Boolean,
     val cells: List<Int>,
     val isCurrent: Boolean,
@@ -31,6 +32,9 @@ data class ClueBrowserRow(
     val mark: AskMark? = null,
 ) {
     val firstCell: Int get() = cells.firstOrNull() ?: 0
+
+    /** The clue's words alone, for TalkBack. */
+    val text: String get() = prose.text
 }
 
 object ClueBrowser {
@@ -64,7 +68,7 @@ object ClueBrowser {
             val isReferenced = !isCurrent && key in referenced
             ClueBrowserRow(
                 number = clue.number,
-                text = clue.text,
+                prose = clue.prose,
                 isAcross = isAcross,
                 cells = clue.cellIndices,
                 isCurrent = isCurrent,
