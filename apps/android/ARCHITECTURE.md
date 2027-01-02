@@ -113,9 +113,11 @@ read, where everything on a strip is at a millisecond, and which shapes a drawin
 `:ui`'s `crossy.ui.pictures` draws it on the board people solve on: once, away from the main thread, into pictures that
 `CrossyGrid` lays under everything that says something, each open square holding back what its letter needs.
 `crossy.ui.ending` is what a solved puzzle ends with. `PuzzleEnding` is the host: when one plays, what waits for it, and
-how it is skipped and replayed. `EndingPiece` is a thing that plays there, `EndingStage` its canvas, and `StripEnding`
-the first kind; another kind is read and opened in `EndingAnswer`. The tests' puzzles are `fixtures/boards`, which
-`apps/web/scripts/android-boards.ts` writes.
+how it is skipped and replayed. `EndingPiece` is a thing that plays there and `EndingStage` its canvas; each kind is read
+and opened in `EndingAnswer`. `StripEnding` is a strip of boards, with all that never moves drawn once. `PicturesEnding` is
+a maker's own pictures, whose files `Film` takes apart, since the system plays a moving one by its own clock. The puzzles
+in `fixtures/boards` are written by `apps/web/scripts/android-boards.ts` and `scripts/moonrise.py`, for the tests and for
+the debug build's `DressedLabActivity`, which also logs an ending's frame times.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
