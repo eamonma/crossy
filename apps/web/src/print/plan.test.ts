@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { computeLayout } from "../domain/layout";
 import type { Puzzle } from "../domain/types";
-import { PAPERS, planPages } from "./plan";
+import { PAPERS, planAnswers, planPages } from "./plan";
 import type { Box, Item, Measure, Plan } from "./plan";
 
 /** A puzzle of this shape with a clue of `letters` characters for every word. */
@@ -125,6 +125,51 @@ for (const paper of Object.values(PAPERS))
         expect(plan.pt).toBeGreaterThanOrEqual(7);
       });
   });
+
+describe("the answers, for whoever made the puzzle", () => {
+  /** An answer is as long as its entry. */
+  const answersOf = (puzzle: Puzzle): Puzzle => {
+    const answered = (clues: Puzzle["acrossClues"]) =>
+      clues.map((one) => ({ ...one, text: "X".repeat(one.cells.length) }));
+    return {
+      ...puzzle,
+      acrossClues: answered(puzzle.acrossClues),
+      downClues: answered(puzzle.downClues),
+    };
+  };
+  const shapes: [string, Puzzle, number][] = [
+    ["a 5 by 5", puzzleOf(5, 5), 1],
+    ["a 15 by 15", puzzleOf(15, 15), 1],
+    ["a 21 by 21", puzzleOf(21, 21), 1],
+    ["a 25 by 25 of short entries", puzzleOf(25, 25), 2],
+    ["a 4 by 25", puzzleOf(4, 25), 1],
+    ["a 50 by 50", puzzleOf(50, 50), 2],
+  ];
+  for (const paper of Object.values(PAPERS))
+    it.each(shapes)(
+      `on ${paper.name}, %s: the grid at the head, and every answer once`,
+      (_, puzzle, least) => {
+        const answers = answersOf(puzzle);
+        const plan = planAnswers(answers, paper, measure());
+        if (least === 1) expect(plan.sheets).toHaveLength(1);
+        else expect(plan.sheets.length).toBeGreaterThanOrEqual(least);
+        expect(
+          itemsOf(plan).filter(({ kind }) => kind === "clue"),
+        ).toHaveLength(answers.acrossClues.length + answers.downClues.length);
+        const [first] = plan.sheets;
+        const grid = first!.grid!;
+        for (const column of first!.columns) {
+          expect(column.y).toBeGreaterThan(grid.y + grid.height);
+          expect(column.y + column.height).toBeLessThanOrEqual(
+            paper.height - paper.margin + 0.1,
+          );
+        }
+        expect(grid.x + grid.width).toBeLessThanOrEqual(
+          paper.width - paper.margin,
+        );
+      },
+    );
+});
 
 describe("the everyday page of a 15 by 15", () => {
   it("is the designer's: the grid at the foot, Across in the first two columns and Down in the last two", () => {

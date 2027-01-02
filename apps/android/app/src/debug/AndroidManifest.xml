@@ -47,6 +47,11 @@
             android:name=".VoteLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The lab of dressed puzzles (DressedLabActivity): one letter to go, and then the puzzle's ending. -->
+        <activity
+            android:name=".DressedLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The crews lab (CrewsLabActivity): made-up crews and invitations on the real screens. -->
         <activity
             android:name=".CrewsLabActivity"

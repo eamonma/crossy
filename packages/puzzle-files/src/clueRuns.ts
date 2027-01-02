@@ -284,3 +284,23 @@ export function parseClueRuns(raw: string): ClueRuns {
   });
   return { text, runs: emitted };
 }
+
+const ESCAPES: Readonly<Record<string, string>> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+/** Plain text as markup that reads back as that text. */
+export const escapeText = (text: string): string =>
+  text.replace(/[&<>]/g, (c) => ESCAPES[c]!);
+
+/** Runs as markup: `parseClueRuns` gives the same runs back, in the one form the laws above make. */
+export const writeClueRuns = (runs: readonly ClueRun[]): string =>
+  runs
+    .map(({ t, s = [] }) =>
+      s.reduceRight(
+        (inside, style) => `<${style}>${inside}</${style}>`,
+        escapeText(t),
+      ),
+    )
+    .join("");

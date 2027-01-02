@@ -333,6 +333,7 @@ function expandBoard(
     participants: [],
     cursors: [],
     recentCommandIds: board.recentCommandIds ?? [],
+    checkVote: board.checkVote ?? null,
     stats: null,
   };
 }
@@ -461,6 +462,16 @@ function runCase(c: JsonObject): void {
         );
       } else if (step.type === "clearCell") {
         store.clearCell(step.cell as number, step.commandId as string);
+      } else if (step.type === "checkPuzzle") {
+        store.checkPuzzle(step.commandId as string);
+      } else if (step.type === "castCheckVote") {
+        store.castCheckVote(
+          step.voteSeq as number,
+          step.approve as boolean,
+          step.commandId as string,
+        );
+      } else if (step.type === "react") {
+        store.react(step.emoji as string, step.cell as number);
       } else {
         throw new Error(`unhandled local stimulus type "${String(step.type)}"`);
       }
@@ -601,9 +612,9 @@ describe('client-store runner strictness (vectors/README.md "Pencil encoding")',
 });
 
 describe("client-store vectors execute against the real store (INV-10; sync states live/resyncing/reconnecting)", () => {
-  it("executes all 33 cases (14 Wave 1.1e + 6 first-fill-at + 8 pencil + 5 hand), skipped clusters aside; a vector addition updates this count deliberately", () => {
+  it("executes all 42 cases (14 Wave 1.1e + 6 first-fill-at + 8 pencil + 5 hand + 9 reconnecting), skipped clusters aside; a vector addition updates this count deliberately", () => {
     const total = executed.reduce((n, f) => n + f.cases.length, 0);
-    expect(total).toBe(33);
+    expect(total).toBe(42);
   });
 
   for (const file of files) {

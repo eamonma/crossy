@@ -37,4 +37,15 @@ extension BearerTokenProviding {
     public func refreshedToken() async throws -> String {
         try await currentToken()
     }
+
+    /// The bearer token, or nil when nobody is signed in. For a caller that stops at a sign-out
+    /// and tries again after anything else (the socket's hello): whatever but `SignedOutError`
+    /// is thrown on (INV-11).
+    public func tokenIfSignedIn() async throws -> String? {
+        do {
+            return try await currentToken()
+        } catch is SignedOutError {
+            return nil
+        }
+    }
 }

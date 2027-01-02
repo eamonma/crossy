@@ -99,11 +99,10 @@ import {
 import { SolvingNow, SolvingNowPlaceholder } from "./ui/SolvingNow";
 import { useBearer } from "./ui/useResource";
 import { useNavPrefs } from "./ui/useNavPrefs";
-import { emptyPlayableCount, visibleCheckMarks } from "./ui/roomActions";
-import { useCheckVote } from "./ui/checkVote/useCheckVote";
+import { useRoomVote } from "./ui/checkVote/useRoomVote";
 import { CheckVoteSurface, Proscenium } from "./ui/checkVote/CheckVoteSurface";
 import { VoteBoardOverlay } from "./ui/checkVote/VoteBoardOverlay";
-import { isSoloElector } from "./ui/checkVote/voteView";
+import { roomPlaces } from "./ui/roomPlaces";
 import { GROUP_PAST, buildRoster, cluePresence } from "./ui/roster";
 import type { SolverEntry } from "./ui/roster";
 import { referencedCells, referencedKeys } from "./ui/clueRefs";
@@ -131,10 +130,6 @@ import { lettersLeft } from "./endgame/playLog";
 import { useTvInRoom } from "./party/remote/useTvInRoom";
 import { caughtUpAt } from "./endgame/titles/scene";
 import { useRoomPicks } from "./endgame/useRoomPicks";
-import {
-  useDelayedFlag,
-  RECONNECT_OVERLAY_GRACE_MS,
-} from "./hooks/useDelayedFlag";
 import type { PanelTab } from "./ui/PanelTabs";
 import type { AnalysisTab } from "./ui/Clues";
 import { SIGN_IN_CTA, SignInButtons, guestPathReady } from "./ui/AuthBar";
@@ -155,7 +150,9 @@ import {
   showsAbandonedNotice,
 } from "./ui/terminalRoom";
 import { roomName } from "./domain/roomName";
-import { connectionLine, roomTitle } from "./ui/roomLines";
+import { roomTitle } from "./ui/roomLines";
+import { ConnectionPill } from "./ui/ConnectionPill";
+import { RoomTray } from "./ui/RoomTray";
 
 import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
@@ -1060,14 +1057,6 @@ export function LiveGame({
   const whoIsKnown = !awaitingFirstSync || store.participants.length > 0;
   // The time of a room that is over, or may be, comes with the welcome.
   const timeUnknown = bare || (awaitingFirstSync && frozen);
-  // The status pill renders only after a non-live sync state has held past the grace window, so a
-  // routine edge proxy cycle (recovery ~200ms) never flashes it; it hides the instant we recover.
-  // The two non-live states collapse to one boolean here, so a resyncing <-> reconnecting bounce
-  // shares a single grace timer.
-  const showReconnectPill = useDelayedFlag(
-    store.sync === "resyncing" || store.sync === "reconnecting",
-    RECONNECT_OVERLAY_GRACE_MS,
-  );
   const isSpectator = role === "spectator";
   const wideKeys = useWideKeys();
   /** The on-screen keys of a wide screen are this person's here, while there is something to type. */
@@ -1204,71 +1193,12 @@ export function LiveGame({
     return pencilCells(store, puzzle.cols * puzzle.rows, store.status);
   }, [store, version, puzzle]);
 
-  // The standing room-check marks, overlay-suppressed (PROTOCOL.md §10, R6): a cell with a
-  // pending optimistic entry renders the overlay, not the mark. Suppression is display only;
-  // the store's set is untouched and heals back if the pending command dies.
-  const checkMarks = useMemo(() => {
-    void version;
-    return visibleCheckMarks(store.checkedWrongCells, store.overlay);
-  }, [store, version]);
-  // The marked puzzle is built AFTER voteView below, so a passed reveal can hold each standing red
-  // mark back until its own gold wash lands (the spoil fix); see markedPuzzle.
-
-  // The check row's gate, derived from SEQUENCED state only (R9), matching the server's own
-  // grid-full gate: a just-typed optimistic letter leaves the row disabled for a beat.
-  const emptyCount = useMemo(() => {
-    void version;
-    return emptyPlayableCount(
-      puzzle.cols * puzzle.rows,
-      puzzle.blocks,
-      (cell) => store.sequencedValue(cell),
-    );
-  }, [store, version, puzzle]);
-
-  // The confirmed check (R2): re-derive fullness from the store at the confirm tap — not from
-  // the render-time prop — so a teammate emptying a cell between render and confirm falls back
-  // quietly (the dialog closes, the row is already disabled again). If the server still
-  // rejects, the store's rejection path is a silent no-op by design.
-  const requestCheck = useCallback((): boolean => {
-    const empty = emptyPlayableCount(
-      puzzle.cols * puzzle.rows,
-      puzzle.blocks,
-      (cell) => store.sequencedValue(cell),
-    );
-    if (empty > 0) return false;
-    store.checkPuzzle();
-    return true;
-  }, [store, puzzle]);
-
-  // The check-vote surface (PROTOCOL.md §6, §10; D32). The store owns the vote; this view owns the
-  // ceremony (the Proscenium, the chips, the reveal). Solo detection keeps the confirm dialog and
-  // suppresses all vote chrome for the auto-pass; a real vote drives the whole surface.
-  const voteView = useCheckVote({
-    store,
-    selfUserId: store.selfUserId,
-  });
-  const solo = useMemo(() => {
-    void version;
-    return isSoloElector(store.participants, store.selfUserId);
-  }, [store, version]);
-  // A real (non-solo) vote is open: gate the propose control (a fresh proposal needs a fresh hold).
-  const voteOpen = voteView.active && voteView.phase === "open";
-  const voteOnTray = useDesk() && voteView.active;
-
-  // The grid's marks. During a passed reveal (non-reduced) the hook hands back the wrong cells that
-  // have washed in so far; the rest of the standing red is held so the gold wash never plays over
-  // already-red cells (the spoil fix). Otherwise the standing marks paint as usual. Only the grid
-  // takes the marked puzzle: other consumers key memos off `puzzle`, whose identity must not churn.
-  const displayMarks = useMemo(() => {
-    const revealed = voteView.revealedWrongCells;
-    if (revealed === null) return checkMarks;
-    const gated = new Set<number>();
-    for (const cell of checkMarks) if (revealed.has(cell)) gated.add(cell);
-    return gated;
-  }, [checkMarks, voteView.revealedWrongCells]);
+  // The check vote (ui/checkVote/). Only the grid takes the marked puzzle: other consumers key memos off
+  // `puzzle`, whose identity must not churn.
+  const vote = useRoomVote({ store, puzzle });
   const markedPuzzle = useMemo(
-    () => ({ ...puzzle, wrong: displayMarks }),
-    [puzzle, displayMarks],
+    () => ({ ...puzzle, wrong: vote.marks }),
+    [puzzle, vote.marks],
   );
 
   const presence = useMemo(() => {
@@ -1587,7 +1517,8 @@ export function LiveGame({
     [referenced, puzzle],
   );
 
-  // The people door's Go to: anyone with a live cursor, while the game is on (SolvingNow's rule).
+  // The people door's Go to: anyone with a live cursor, while the game is on. It goes by the room as it is then.
+  const go = useLatest(goToTeammate);
   const goTo = useMemo(() => {
     const targets = new Set<string>();
     if (store.status === "ongoing") {
@@ -1599,11 +1530,10 @@ export function LiveGame({
       targets,
       run: (userId: string) => {
         const entry = roster.solvers.find((s) => s.userId === userId);
-        if (entry !== undefined) goToTeammate(entry);
+        if (entry !== undefined) go.current(entry);
       },
     };
-    // goToTeammate reads only setSelection and the grid ref, both stable.
-  }, [roster, store.status]);
+  }, [roster, store.status, go]);
 
   const elapsed = useRoomClockSeconds({
     firstFillAt: store.firstFillAt,
@@ -1748,22 +1678,6 @@ export function LiveGame({
         ?.querySelector(`[data-square="${cell}"]`)
         ?.getBoundingClientRect() ?? null,
   });
-  // It speaks only to a lost-then-recovering connection: `resyncing` (a gap) and `reconnecting` (a post-drop
-  // backoff). The honest first connect is `connecting`, which the dimmed board says. It waits out the grace
-  // window so a routine proxy cycle stays silent, and its words follow the live state once it shows.
-  const connectionPill = (
-    <span
-      data-part="connection"
-      aria-live="polite"
-      className="inline-block rounded-full border border-border bg-panel px-3 py-0.5 text-caption font-semibold text-text-muted shadow-md"
-    >
-      {connectionLine(store.sync)}
-    </span>
-  );
-  // What lies over the reactions. A call is gone soonest and goes first. A vote has its time, and an ask waits.
-  const onTray =
-    flare.line ?? (voteOnTray ? <Proscenium view={voteView} /> : asks.line);
-  const trayCovered = flare.covered || asks.covered || voteOnTray;
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
   // already fetches the same (cached) endpoint for its owner map, so this is a cheap cache hit. Gated
@@ -1913,15 +1827,23 @@ export function LiveGame({
         : owners,
     [endgame, owners],
   );
+  const desk = useDesk();
+  const places = roomPlaces({
+    vote: vote.standing,
+    called: flare.line !== null,
+    asked: asks.line !== null,
+    desk,
+    listOpen: sheetOpen,
+    completed: boardCompleted,
+    endgame: showEndgame,
+    titlesPlaying,
+  });
   const around = useStepBack({
     frame: frameRef,
     members,
     selfId: ready.selfId,
     live: !awaitingFirstSync,
-    // Not over the titles, nor over anything the panel of a room with no endgame draws on the board.
-    clear: boardCompleted
-      ? showEndgame && !titlesPlaying
-      : !sheetOpen && !voteView.active,
+    clear: places.stepBack,
     over: frozen,
     painted: boardCompleted,
     opens:
@@ -2181,11 +2103,7 @@ export function LiveGame({
             status: store.status,
             spectator: isSpectator,
             sync: store.sync,
-            emptyCount,
-            checkCount: store.checkCount,
-            onCheckPuzzle: requestCheck,
-            solo,
-            voteOpen,
+            ...vote.control,
           }}
           pencil={pencilShown ? pencilToggle : null}
           keys={
@@ -2358,7 +2276,7 @@ export function LiveGame({
               data-bare={bare ? "" : undefined}
             >
               <div data-place="band">
-                <CheckVoteSurface view={voteView} />
+                <CheckVoteSurface view={vote.view} />
                 <DynamicClueBar
                   clue={activeClue}
                   note={puzzle.note}
@@ -2517,11 +2435,8 @@ export function LiveGame({
                           onDone={rebus.press}
                         />
                       )}
-                      {/* The reveal wash across the wrong cells on a passed vote. Decorative and
-                      pointer-transparent; the vote's state lives in the Proscenium text and the
-                      polite live region (PROTOCOL.md §6; D32; the UX spec). */}
                       <VoteBoardOverlay
-                        view={voteView}
+                        view={vote.view}
                         cols={puzzle.cols}
                         rows={puzzle.rows}
                       />
@@ -2558,39 +2473,31 @@ export function LiveGame({
                 to the current cursor cell, which survives completion. Drawn from the first frame
                 and held like the grid until the first welcome, so its arrival never moves the
                 board: on a desk the stage centres the board and this row together. */}
-                <div data-place="tray" className={cn(TRAY_ROW, "relative")}>
-                  {/* A call to the room lies over this row while it lasts (FlareLine), never in
-                  the flow, so nothing moves; the tray steps out under it and back after. */}
-                  <div className="relative">
-                    {/* Astride the row's edge: over no clue and no letter. */}
-                    {showReconnectPill && (
-                      <div className="pointer-events-none absolute inset-x-0 -top-2 z-1 flex justify-center">
-                        {connectionPill}
-                      </div>
-                    )}
-                    <div
-                      className="flare-tray"
-                      data-covered={trayCovered || undefined}
-                      inert={trayCovered}
-                    >
-                      <ReactionTray
-                        options={reactionSet.options}
-                        disabled={awaitingFirstSync}
-                        onReact={(emoji) =>
-                          reactions.send(emoji, selection.cell)
-                        }
-                        hold={cellHold(reactions, selection.cell)}
-                        trailing={flare.button}
-                      />
-                    </div>
-                    {asks.small}
-                  </div>
-                  {onTray !== null && (
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      {onTray}
-                    </div>
-                  )}
-                </div>
+                <RoomTray
+                  line={
+                    places.overReactions &&
+                    {
+                      call: flare.line,
+                      vote: <Proscenium view={vote.view} />,
+                      ask: asks.line,
+                    }[places.overReactions]
+                  }
+                  covered={
+                    places.overReactions === "vote" ||
+                    flare.covered ||
+                    asks.covered
+                  }
+                  small={asks.small}
+                  sync={store.sync}
+                >
+                  <ReactionTray
+                    options={reactionSet.options}
+                    disabled={awaitingFirstSync}
+                    onReact={(emoji) => reactions.send(emoji, selection.cell)}
+                    hold={cellHold(reactions, selection.cell)}
+                    trailing={flare.button}
+                  />
+                </RoomTray>
                 {/* What a screen reader hears of a call, quietly and after the person's own
                 typing (F18). */}
                 <p className="sr-only" aria-live="polite">
@@ -2656,10 +2563,11 @@ export function LiveGame({
         <RemoveDialog remove={remove} />
         {inviteCrew.dialog}
 
-        {showEndgame && showReconnectPill && (
-          <div className="pointer-events-none absolute inset-x-0 top-12 z-[var(--z-toast)] flex justify-center">
-            {connectionPill}
-          </div>
+        {showEndgame && (
+          <ConnectionPill
+            sync={store.sync}
+            className="top-12 z-[var(--z-toast)]"
+          />
         )}
       </div>
 

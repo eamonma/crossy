@@ -76,6 +76,7 @@ export interface RowActions {
   readonly onOpen: (puzzle: PuzzleSummary) => void;
   readonly onRename: (puzzle: PuzzleSummary) => void;
   readonly onDuplicate: (puzzle: PuzzleSummary) => void;
+  readonly onExport: (puzzle: PuzzleSummary) => void;
   readonly onDelete: (puzzle: PuzzleSummary) => void;
   readonly onSaveToAccount: (puzzle: PuzzleSummary) => void;
 }
@@ -244,6 +245,11 @@ function Options({
           onSelect={() => void (chosen.current = actions.onDuplicate)}
         >
           {words.duplicate}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => void (chosen.current = actions.onExport)}
+        >
+          {Copy.studioFiles.export.row}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem

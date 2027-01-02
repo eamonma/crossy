@@ -13,7 +13,7 @@ import { layOut, loadFaces } from "./layOut";
 import { PAPERS } from "./plan";
 import type { Paper, Plan } from "./plan";
 import { PrintedPages } from "./PrintedPages";
-import type { PageWords } from "./PrintedPages";
+import type { PageWords, Printable } from "./PrintedPages";
 import { EVERYDAY } from "./styles";
 import type { PageStyle } from "./styles";
 
@@ -24,20 +24,29 @@ const keepsTheEdges = (): boolean =>
 const papers = (): readonly Paper[] =>
   keepsTheEdges() ? [PAPERS.inside] : [PAPERS.a4, PAPERS.letter];
 
-/** What the page is of, for somebody who may be offered Print and for whoever uses the browser's own. */
-export interface Printable {
-  readonly puzzle: Puzzle;
-  readonly words: PageWords;
+/** A room's blank pages, for somebody who may be offered Print and for whoever uses the browser's own. */
+export function useRoomPages({
+  puzzle,
+  words: { title, byline, copyright, link },
+}: {
+  puzzle: Puzzle;
+  words: PageWords;
+}): readonly Printable[] {
+  return useMemo(
+    () => [{ puzzle, words: { title, byline, copyright, link } }],
+    [puzzle, title, byline, copyright, link],
+  );
 }
 
+const laidOut = new WeakMap<Printable, readonly Plan[]>();
 /** The pages for each paper, laid out the first time they are asked for. */
-export function usePlans({ puzzle, words }: Printable): () => readonly Plan[] {
-  const { title, byline, copyright, link } = words;
-  return useMemo(() => {
-    let plans: readonly Plan[] | null = null;
-    return () =>
-      (plans ??= layOut(puzzle, { title, byline, copyright, link }, papers()));
-  }, [puzzle, title, byline, copyright, link]);
+export function plansOf(printable: Printable): readonly Plan[] {
+  let plans = laidOut.get(printable);
+  if (plans === undefined) {
+    plans = layOut(printable, papers());
+    laidOut.set(printable, plans);
+  }
+  return plans;
 }
 
 /** The style the next print is in, when it is the button's. */
@@ -60,16 +69,20 @@ export function printIn(style: PageStyle): void {
   if (over) asked = null;
 }
 
-export function RoomPrint({ puzzle, words }: Printable) {
-  const plansOf = usePlans({ puzzle, words });
+export const RoomPrint = (room: { puzzle: Puzzle; words: PageWords }) => (
+  <PrintOnRequest pages={useRoomPages(room)} />
+);
+
+/** What prints, for as long as this is on the page, one thing after another. */
+export function PrintOnRequest({ pages }: { pages: readonly Printable[] }) {
   const [printing, setPrinting] = useState<PageStyle | null>(null);
-  const latest = useRef(plansOf);
-  latest.current = plansOf;
+  const latest = useRef(pages);
+  latest.current = pages;
   useEffect(() => {
     void loadFaces();
     const root = document.documentElement;
     const begin = (): void => {
-      latest.current();
+      latest.current.forEach(plansOf);
       flushSync(() => setPrinting(asked ?? EVERYDAY));
       root.dataset["printing"] = "";
     };
@@ -90,18 +103,16 @@ export function RoomPrint({ puzzle, words }: Printable) {
     <div className="print-root" aria-hidden>
       {/* The page's own margins are in the layout. The paper is left to whoever has the printer. */}
       <style>{"@page { size: portrait; margin: 0 }"}</style>
-      {plansOf().map((plan) => (
-        <div
-          key={plan.paper.name}
-          className="print-paper"
-          data-paper={plan.paper.name}
-        >
-          <PrintedPages
-            puzzle={puzzle}
-            plan={plan}
-            words={words}
-            ink={printing.ink}
-          />
+      {papers().map(({ name }, i) => (
+        <div key={name} className="print-paper" data-paper={name}>
+          {pages.map((one, k) => (
+            <PrintedPages
+              key={k}
+              {...one}
+              plan={plansOf(one)[i]!}
+              ink={printing.ink}
+            />
+          ))}
         </div>
       ))}
     </div>,

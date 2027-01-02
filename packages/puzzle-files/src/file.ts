@@ -16,11 +16,16 @@ export const fromAnswer = (answer: FileAnswer): string =>
 
 export interface FileOpenSquare {
   readonly kind: "open";
-  /** The square is right with each of these. The file's own comes first. */
+  /** The square is right with each of these. The file's own comes first. None: nobody has filled it. */
   readonly answers: readonly FileAnswer[];
   readonly circle?: true;
   /** A colour as the file says it, in upper case, or `highlight` for one the file leaves open. */
   readonly shade?: string;
+  /** The answer is shown from the start. */
+  readonly given?: true;
+  /** A bar between this square and the one to its right. */
+  readonly barRight?: true;
+  readonly barBelow?: true;
 }
 /** A `void` is not part of the grid at all. */
 export type FileSquare =
@@ -35,6 +40,10 @@ export interface FileEntry {
   readonly clue: string;
   /** The length of the answer, as the file has it: "3,5". */
   readonly enumeration?: string;
+  /** The answer as people write it: "ice cream". */
+  readonly answer?: FileAnswer;
+  /** Plain text, for whoever has solved the puzzle. It says the answer, so it is one (INV-6). */
+  readonly explanation?: FileAnswer;
 }
 
 export interface PuzzleFile {
@@ -59,6 +68,8 @@ export interface PuzzleFile {
   readonly date: string | null;
   /** What the file has that nothing above holds. */
   readonly beyond: ReadonlySet<LeftOut>;
+  /** What one program says for itself, in fields named in a domain of its own: `com.example:notes`. */
+  readonly extensions?: Readonly<Record<string, unknown>>;
 }
 
 /** Why a file is not read. Each is an error of PROTOCOL.md section 12 too. */
@@ -97,6 +108,10 @@ export type FileRead =
 export interface Room {
   /** The most rows or columns. It bounds everything that is done square by square. */
   readonly maxSide: number;
+  /** Bars between squares, where a grid has them in place of black squares. */
+  readonly bars: boolean;
+  /** Squares without an answer, where some have one. */
+  readonly emptySquares: boolean;
   /** Their own word on the squares, asked once every square is read and before any clue is. */
   readonly refuses: (squares: readonly FileSquare[]) => FileRefusal | null;
 }

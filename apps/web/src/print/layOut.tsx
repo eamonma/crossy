@@ -1,12 +1,12 @@
 // The pages of one puzzle on one paper: plan.ts asked, with the words measured in this browser as the page
-// sets them. The two styles of page are laid out alike, and a plan is kept for the puzzle it is of.
+// sets them. The two styles of page are laid out alike, and a plan is kept for what it is of.
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import type { Puzzle } from "../domain/types";
-import { planPages } from "./plan";
+import { planAnswers, planPages } from "./plan";
 import type { Item, Measure, Paper, Plan } from "./plan";
 import { PageHeader, PageItem } from "./PrintedPages";
-import type { PageWords } from "./PrintedPages";
+import type { PageWords, Printable } from "./PrintedPages";
 
 const PX_PER_MM = 96 / 25.4;
 const heightOf = (el: Element | null): number =>
@@ -97,15 +97,16 @@ function measuring<T>(
   }
 }
 
-/** The puzzle's pages on each of these papers. Draws, so it is never called while React does. */
+/** The pages on each of these papers. Draws, so it is never called while React does. */
 export const layOut = (
-  puzzle: Puzzle,
-  words: PageWords,
+  { puzzle, words, answers }: Printable,
   papers: readonly Paper[],
 ): readonly Plan[] =>
   measuring(puzzle, words, (measure) =>
     papers.map((paper) =>
-      planPages(puzzle, paper, measure, words.link !== null),
+      answers
+        ? planAnswers(puzzle, paper, measure)
+        : planPages(puzzle, paper, measure, words.link !== null),
     ),
   );
 
