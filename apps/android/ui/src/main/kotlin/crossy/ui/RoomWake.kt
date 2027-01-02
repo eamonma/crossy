@@ -1,7 +1,7 @@
 // Crosstopher on a room's board, all of it but how he is drawn (FinishWakeLayer.kt): when he wakes, which black square he
 // is, and when he sleeps again. He glances at half and at three quarters of a solve, wakes at a finish seen live, and wakes
-// each time the replay lands the last letter. RoomScreen makes one and says where WakeLayer stands, over the solving board
-// and over the finished one, so that a finish's look goes on from the one to the other.
+// each time the replay lands the last letter. RoomScreen makes one and says where BoardWakeLayer stands, over the solving
+// board and over the finished one, so that a finish's look goes on from the one to the other.
 //
 // Where it meets the rest of the room: the finish says that it has come ([finished]), once, and the endgame's replay that
 // it got there ([replayed]). Nothing else in the room asks about him.
@@ -115,6 +115,6 @@ internal fun rememberRoomWake(store: GameStore, geometry: GridGeometry, gameId: 
 
 /** Him, while he is up. Over the solving board he goes by its [camera], and over the finished one he may fit it. */
 @Composable
-internal fun WakeLayer(wake: RoomWake, geometry: GridGeometry, ground: GridGround, modifier: Modifier = Modifier, camera: GridCamera? = null, fitBoard: Boolean = false) {
+internal fun BoardWakeLayer(wake: RoomWake, geometry: GridGeometry, ground: GridGround, modifier: Modifier = Modifier, camera: GridCamera? = null, fitBoard: Boolean = false) {
     BoardWakeLayer(wake.shown ?: return, geometry, ground, modifier, camera, fitBoard = fitBoard)
 }
