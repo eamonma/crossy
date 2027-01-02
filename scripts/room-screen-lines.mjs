@@ -15,7 +15,7 @@ const screens = [
   },
   {
     file: "apps/android/ui/src/main/kotlin/crossy/ui/RoomScreen.kt",
-    lines: 1699,
+    lines: 1654,
   },
 ];
 

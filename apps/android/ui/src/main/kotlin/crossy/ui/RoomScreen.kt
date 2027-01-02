@@ -84,9 +84,6 @@ import crossy.protocol.Clue
 import crossy.protocol.GameStatus
 import crossy.protocol.Role
 import crossy.protocol.RoomColour
-import crossy.protocol.RouteResult
-import crossy.protocol.WirePersonality
-import crossy.protocol.WireTitles
 import crossy.store.BoardNavigation
 import crossy.store.GameStore
 import crossy.store.RenderModel
@@ -94,8 +91,6 @@ import crossy.store.SyncState
 import crossy.store.endgame.EndgameData
 import crossy.store.endgame.Reveal
 import crossy.store.endgame.RoomOpening
-import crossy.store.endgame.endgameData
-import crossy.store.endgame.picksOnly
 import crossy.ui.asks.width
 import crossy.ui.finishsound.rememberFinishSound
 import crossy.ui.inplace.ClueBarSays
@@ -106,8 +101,6 @@ import crossy.ui.inplace.RoomSays
 import crossy.ui.inplace.Says
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -469,16 +462,6 @@ fun RoomScreen(
     // resync provably cannot touch it, and it fires the mosaic bloom and confetti exactly once per
     // completed room, never on a reconnect into an already-solved one.
     val roomStatus = RoomStatus.from(render.status)
-    // Who solved each square first, asked once per completed room as the status turns, whether at a live
-    // finish or on opening a solved room.
-    val analysisModel = remember(puzzle) { AnalysisModel() }
-    // Who solved the puzzle, for the sealed pill: the distinct first-correct owners once they have come,
-    // the frozen stats' writer count before.
-    val company = solvedCompany(analysisModel.bundle, render.stats?.participantCount)
-    LaunchedEffect(roomStatus) {
-        if (roomStatus != RoomStatus.COMPLETED) analysisModel.forget()
-        else if (fetchAnalysis != null) analysisModel.load { fetchAnalysis() }
-    }
     var gate by remember(puzzle) { mutableStateOf(CelebrationGate()) }
     // When the mosaic's bloom began, set by the gate's one firing (INV-3); null in a room opened solved.
     var bloomStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
@@ -498,46 +481,18 @@ fun RoomScreen(
     // a room already solved (there is no moment to wait on).
     var finishSettled by remember(puzzle) { mutableStateOf(false) }
 
-    // The endgame (Wave 18.6), once completed. Both reads are asked together and the bay waits for both,
-    // so it never shows one form and then another (ENDGAME.md section 3).
+    // The endgame (Wave 18.6), once completed.
     val finished = roomStatus == RoomStatus.COMPLETED
-    var endgameState by remember(puzzle) { mutableStateOf<EndgameData>(EndgameData.Loading) }
-    // The room's titles ride the picks (ENDGAME.md section 5.9); none for a room stored before them.
-    var endgameTitles by remember(puzzle) { mutableStateOf<WireTitles?>(null) }
-    // And what everyone was like (PERSONALITIES.md), none from a server that predates them.
-    var endgamePeople by remember(puzzle) { mutableStateOf<List<WirePersonality>>(emptyList()) }
-    LaunchedEffect(finished) {
-        // They go out with the first word that the room is over, which may be before its socket's. A welcome that
-        // says otherwise puts them back (INV-3: its finish is still to come).
-        if (!finished) {
-            endgameState = EndgameData.Loading
-            endgameTitles = null
-            endgamePeople = emptyList()
-            return@LaunchedEffect
-        }
-        coroutineScope {
-            val keystrokes = async { endgame.keystrokes() }
-            val picks = async { endgame.picks() }
-            val answer = picks.await()
-            endgameState = endgameData(keystrokes.await(), answer.picksOnly())
-            endgameTitles = (answer as? RouteResult.Ok)?.data?.titles
-            endgamePeople = (answer as? RouteResult.Ok)?.data?.personalities.orEmpty()
-        }
-    }
+    val answers = rememberFinishAnswers(puzzle, endgame, fetchAnalysis, isOver = finished)
     val reader = render.selfUserId ?: me
     // The room as it was opened, while its answers come.
     val opened = FinishedOpening(
-        status = roomStatus, sync = render.sync, sawSolve = gate.sawSolve, endingUnsaid = endingUnsaid, data = endgameState,
-        analysisIsComing = fetchAnalysis != null && analysisModel.isComing, firstAnswerSaidWho = FinishedOpening.saysWho(render.participants, reader),
+        status = roomStatus, sync = render.sync, sawSolve = gate.sawSolve, endingUnsaid = endingUnsaid, data = answers.data,
+        analysisIsComing = answers.areOwnersComing, firstAnswerSaidWho = FinishedOpening.saysWho(render.participants, reader),
     )
     val isWelcomed = render.sync != SyncState.CONNECTING
     val bare = opened.isBare
-    // Before the welcome the play log's own letters stand for the room's.
-    val finishedLetters = when {
-        opened.boardWaits -> emptyMap()
-        isWelcomed -> values
-        else -> remember(endgameState) { (endgameState as? EndgameData.Play)?.keystrokes?.letters().orEmpty() }
-    }
+    val finishedLetters = answers.letters(room = values.takeIf { isWelcomed }, waits = opened.boardWaits)
     val pictures = remember(puzzle) { BoardPictures(geometry, BoardReading.layers(puzzle.art), dressing.readPicture) }
     // What the puzzle ends with. The finish waits for it from the very moment of the last letter, before it has been
     // asked for, so that nothing of the finish is seen.
@@ -566,8 +521,8 @@ fun RoomScreen(
     val endgameRoster = remember(render.participants) {
         render.participants.map { EndgamePerson(it.userId, it.displayName, it.color) }
     }
-    val personalities = remember(endgamePeople, reader, render.completedAt, celebrationFired) {
-        PersonalitiesStaging(endgamePeople, reader, render.completedAt, live = celebrationFired)
+    val personalities = remember(answers.people, reader, render.completedAt, celebrationFired) {
+        PersonalitiesStaging(answers.people, reader, render.completedAt, live = celebrationFired)
     }
     var titlesRun by remember(puzzle) { mutableStateOf(true) }
     // What the finish offers its people, who are known by the welcome or by an answer before it that names them all.
@@ -577,8 +532,8 @@ fun RoomScreen(
     // How this phone stages the titles, decided once the finish has fired and they are there, whichever is last: alone in
     // the room or not, with a TV paired or not. Only at a finish this phone saw land: a room opened afterwards plays none
     // by itself, nor does one opened to watch its replay.
-    val revealScene = remember(endgameTitles, celebrationFired) {
-        val titles = endgameTitles
+    val revealScene = remember(answers.titles, celebrationFired) {
+        val titles = answers.titles
         if (titles == null || titles.reveal.isEmpty() || endgame.opening.asked == RoomOpening.REPLAY) {
             null
         } else {
@@ -649,9 +604,9 @@ fun RoomScreen(
     // ruling 2026-07-13): before it the bloom paints the sequenced event log's last writer, and once GET
     // /analysis resolves it repaints in first-correct owner color. Both are a cell->userId map, so the
     // GridMosaic seam takes either; the bundle joins the key so the bloom repaints the frame it arrives on.
-    val mosaic = remember(render.cells, render.participants, ground, bloomStartedAt, analysisModel.bundle) {
+    val mosaic = remember(render.cells, render.participants, ground, bloomStartedAt, answers.owners) {
         bloomStartedAt?.let { startedAt ->
-            val writers = analysisModel.bundle?.owners ?: sequencedWriters(render.cells)
+            val writers = answers.owners ?: sequencedWriters(render.cells)
             MosaicWash(colors = GridMosaic.colors(writers, render.participants, ground), startedAt = startedAt)
         }
     }
@@ -1042,7 +997,7 @@ fun RoomScreen(
             freezeAt = render.completedAt ?: render.abandonedAt,
             solvedSeconds = render.stats?.headlineSolveSeconds,
             ground = ground,
-            company = company,
+            company = answers.company(wrote = render.stats?.participantCount),
             // The welcome brings the time a finished room took, and says whether there is one that runs.
             timeKnown = isWelcomed || !(finished || bare),
             avatars = avatars,
@@ -1149,16 +1104,16 @@ fun RoomScreen(
                     }
                 },
                 onReplayFinish = wake::replayed,
-                titles = endgameTitles?.let { titles ->
+                titles = answers.titles?.let { titles ->
                     TitlesStaging(
                         titles = titles,
                         scene = revealScene,
                         me = reader,
-                        solveSeconds = (endgameState as? EndgameData.Play)?.keystrokes?.durationSeconds,
+                        solveSeconds = answers.solveSeconds,
                         finishAt = finishAt,
                     )
                 },
-                owners = analysisModel.bundle?.owners,
+                owners = answers.owners,
                 onCeremony = { held -> ceremony = held },
                 onTitles = { titlesRun = it },
                 personalities = personalities,
