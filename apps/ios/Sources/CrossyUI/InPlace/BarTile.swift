@@ -48,6 +48,13 @@ struct BarTile: Equatable {
         width = max(Self.narrowest, ceil(max(faces, words)) + 12)
     }
 
+    /// The way back to the clue the reader left. Nil where no clue is.
+    static func back(to left: GridSelection, clues: ClueBook, slot: CGRect, type: SlotTypeScale) -> BarTile? {
+        clues.clue(at: left.cell, isAcross: left.isAcross).map {
+            BarTile(.back, tag: $0.tag, label: Copy.room.flare.back(label: $0.spokenName), slot: slot, type: type)
+        }
+    }
+
     var frame: CGRect {
         CGRect(
             x: slot.maxX - Self.inset - width, y: slot.minY + Self.inset, width: width,

@@ -14,6 +14,7 @@
 // drives from onChange.
 
 import CrossyDesign
+import CrossyProtocol
 import CrossyStore
 import Foundation
 import Observation
@@ -25,6 +26,14 @@ public enum RoomStatus: Equatable, Sendable {
     case ongoing
     case completed
     case abandoned
+
+    init(_ status: GameStatus) {
+        switch status {
+        case .ongoing: self = .ongoing
+        case .completed: self = .completed
+        case .abandoned: self = .abandoned
+        }
+    }
 }
 
 /// The exactly-once celebration derivation (INV-3). A pure fold over observed

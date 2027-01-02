@@ -10,6 +10,7 @@
 import CrossyCopy
 import CrossyDesign
 import CrossyProtocol
+import CrossyStore
 
 /// A member's live cursor as the roster needs it (PROTOCOL.md §4, §9: `board.cursors`
 /// carries `{userId, cell, direction}` for every connected solver, best-effort,
@@ -91,6 +92,18 @@ extension RosterMember {
         RosterMember(
             userId: userId, displayName: Copy.common.someone, wireColor: "", avatarUrl: nil, isHost: false,
             isSpectator: false, connected: true)
+    }
+}
+
+extension GameStore {
+    func member(_ userId: String) -> RosterMember {
+        participants.first { $0.userId == userId }.map { RosterMember($0) } ?? .departed(userId)
+    }
+
+    /// This person is in the room, and not to watch.
+    var isSeated: Bool {
+        guard sync != .connecting, let selfUserId else { return false }
+        return !member(selfUserId).isSpectator
     }
 }
 

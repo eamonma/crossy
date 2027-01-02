@@ -9,8 +9,32 @@
     /// The bar starts and ends nearer the edges of the list than the search under it does. These bring what is in it
     /// in to the search's own edges.
     enum HomeBar {
-        static let leading: CGFloat = 7
+        /// The face is 5 points in from the edge of its button.
+        static var leading: CGFloat {
+            if #available(iOS 26.0, *) { 1 } else { 7 }
+        }
         static let trailing: CGFloat = 12
+    }
+
+    /// Whoever is signed in. A face is a circle already, so it has none of the bar's glass round it, as on a phone.
+    struct AccountItem: ToolbarContent {
+        let identity: AccountIdentity?
+        let ground: GridGround
+        let action: () -> Void
+
+        var body: some ToolbarContent {
+            let item = ToolbarItem(placement: .topBarLeading) {
+                if let identity {
+                    AccountButton(identity: identity, ground: ground, after: 14, action: action)
+                        .padding(.leading, HomeBar.leading)
+                }
+            }
+            if #available(iOS 26.0, *) {
+                item.sharedBackgroundVisibility(.hidden)
+            } else {
+                item
+            }
+        }
     }
 
     struct NewGameItem: ToolbarContent {

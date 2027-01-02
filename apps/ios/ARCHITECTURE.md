@@ -121,15 +121,15 @@ shape.
 ### A feature of a room
 
 `SolveScreen` places things and passes on what the hands do. A feature that stands in the room has an
-owner of its own, and the check vote is the first (`Vote/`):
+owner of its own. The check vote (`Vote/`) and calls to the room (`Flare/`) have one:
 
-- `RoomVote` has all of the vote's state and decides everything about it. It is given the store, a clock, and
-  what it is felt and heard by, so `RoomVoteTests` runs a whole vote with no screen.
-- `VoteLayer` draws it. `VoteListens` is how it hears the store's state, as one value and in one order.
-- The rest of the room reads `footprint` and nothing else of it: how much of the clue bar's end it takes, whether
-  it has words for the bar, when the marks come in.
+- `RoomVote` and `RoomFlare` have all of their feature's state and decide everything about it. Each is given the
+  store, a clock, and what it is felt and heard by (`RoomSenses`), so its tests run all of it with no screen.
+- `VoteLayer` and `FlareLayer` draw them. `VoteListens` and `FlareListens` are how they hear what the store keeps and
+  what the room is.
+- The rest of the room reads `footprint` and nothing else of them, such as whether there are words for the clue bar.
 - What two features both want is settled by a function of its own. `ClueBarWords` says who has the clue bar's words.
-- Each of the store's callbacks has one listener, and the vote's four belong to `RoomVote`.
+- Each of the store's callbacks has one listener: the vote's four are `RoomVote`'s, and `onFlare` is `RoomFlare`'s.
 
 ## 4. Ports and adapters
 

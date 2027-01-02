@@ -8,7 +8,6 @@ import CrossyProtocol
 import CrossyStore
 import Foundation
 import Observation
-import SwiftUI
 
 /// The vote that is open, as one reader has it.
 struct OpenVote: Equatable {
@@ -48,12 +47,6 @@ struct OpenVote: Equatable {
     }
 }
 
-/// What a vote does to the hand and says aloud. A test feels and listens instead.
-struct VoteSenses {
-    var feel: @MainActor (SolveHaptic) -> Void = { SolveHaptics.shared.play($0) }
-    var say: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
-}
-
 @MainActor
 @Observable
 final class VoteKeys {
@@ -80,7 +73,7 @@ final class VoteKeys {
     @ObservationIgnored private var lingering: Task<Void, Never>?
     @ObservationIgnored private var wording: Task<Void, Never>?
     @ObservationIgnored private var warning: Task<Void, Never>?
-    @ObservationIgnored private let senses: VoteSenses
+    @ObservationIgnored private let senses: RoomSenses
     @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let newId: () -> String
@@ -90,7 +83,7 @@ final class VoteKeys {
     static let wordStands = 1.7
 
     init(
-        senses: VoteSenses = VoteSenses(), sleep: (@MainActor (Duration) async throws -> Void)? = nil,
+        senses: RoomSenses = RoomSenses(), sleep: (@MainActor (Duration) async throws -> Void)? = nil,
         now: @escaping () -> Date = { .now }, newId: @escaping () -> String = { UUID().uuidString.lowercased() }
     ) {
         self.senses = senses
