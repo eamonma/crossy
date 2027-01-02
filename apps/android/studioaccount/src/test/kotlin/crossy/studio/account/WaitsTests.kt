@@ -65,7 +65,7 @@ class WaitsTests {
         assertNull(phone.puzzles.unanswered)
     }
 
-    /** INV-11: the sign-in is not taken, and it is still the same maker's list, with their work in it. */
+    /** INV-11: the sign-in is not taken, and the list and the work are still the same maker's. */
     @Test
     fun whenTheSignInIsNotTaken_thePuzzleWaitsForOne_andTheListStaysItsMakers_INV11() = inWorld {
         val phone = phone()
