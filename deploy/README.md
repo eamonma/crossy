@@ -454,6 +454,8 @@ actions, in order:
 2. Railway queues deployments only for services whose watch patterns match the changes.
 3. Wait for CI holds those deployments until all GitHub Actions workflows finish. A failed
    migration workflow blocks deployment; migration runs must never be cancelled.
+   Railway deploys a commit whose other runs were cancelled, so each commit on main has a
+   concurrency group of its own and no later merge cancels its checks.
 4. Railway builds each selected service with its committed Dockerfile and deploys it behind
    its existing domains. Health checks must pass before the replacement serves traffic.
 5. Run `deploy/verify.mjs` to confirm HTTPS, WebSocket negotiation, and private-port isolation.

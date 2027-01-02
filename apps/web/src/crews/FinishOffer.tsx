@@ -457,6 +457,11 @@ function CrewOffer({
       null,
     );
   const count = toAdd.length;
+  // Some of a larger crew may want one of their own, though not of a puzzle that is that crew's already.
+  const makes =
+    count > 0 ||
+    not.size > 0 ||
+    (room.crew === null && near.missing.length > 0);
   const withAsked = {
     name: crew.name,
     people: [...crew.people, ...extra.filter((one) => asked.has(one.userId))],
@@ -545,7 +550,7 @@ function CrewOffer({
       <Way main={count === 0} ref={next} disabled={busy} onClick={choose}>
         {C.next}
       </Way>
-      {(count > 0 || not.size > 0) && (
+      {makes && (
         <Way disabled={busy} onClick={onNewCrew}>
           {C.newCrew}
         </Way>
@@ -721,7 +726,7 @@ function KeepTable({
             <DialogDescription id={hint}>{C.name.body}</DialogDescription>
             {near !== null && (
               <p role="status" className="m-0 text-ui text-text">
-                {(same ? C.name.same : C.name.near)({
+                {(near.extra.length === 0 ? C.name.same : C.name.near)({
                   crew: crewName(near.crew, you),
                 })}
               </p>

@@ -252,14 +252,14 @@
         func testTheClueBarSaysIt_andTheNextKeyGivesTheClueBack() async throws {
             let rig = await AskRoomRig().settled()
             let before = rig.pixels().tiffRepresentation
-            rig.notice.post(.askDismissed(label: "36 Down"), undo: {}, gone: {})
+            rig.notice.places.post("Inviting Sunday crew", at: .room(rig.notice.gameId), undo: {})
             _ = await rig.settled()
             XCTAssertNotEqual(rig.pixels().tiffRepresentation, before)
-            try save(rig, "room-dismissed")
+            try save(rig, "room-inviting")
             rig.chrome.scriptDeckTouch(.letter("K"), down: true)
             _ = await rig.settled()
             XCTAssertNotNil(rig.notice.said, "Undo is small, and still there")
-            try save(rig, "room-dismissed-typing")
+            try save(rig, "room-inviting-typing")
             rig.notice.post(.linkCopied)
             _ = await rig.settled()
             rig.chrome.scriptDeckTouch(.letter("K"), down: false)
@@ -279,9 +279,9 @@
                     rig.ahead.seconds = 60
                     await rig.until("and small") { !rig.asks.line.isWhole }
                 }
-                rig.notice.post(.askDismissed(label: "36 Down"), undo: {}, gone: {})
+                rig.notice.post(.endGameFailed)
                 _ = await rig.settled()
-                try? save(rig, "room-dismissed-asked-\(asked)")
+                try? save(rig, "room-failed-asked-\(asked)")
                 return rig.pixels(scale: 1)
             }
             let slot = AskRoomRig().layout.clueSlot

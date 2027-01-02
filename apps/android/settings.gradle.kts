@@ -40,6 +40,8 @@ include(":floor")
 include(":longplayer")
 include(":finishsound")
 include(":hand")
+include(":studio")
+include(":studioaccount")
 
 // Android (Compose)
 include(":ui")

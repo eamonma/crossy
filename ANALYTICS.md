@@ -102,16 +102,25 @@ puzzle becomes is `room_created`, like any other, and coming into it is `room_jo
 ## The port standard
 
 Every codebase consumes an Analytics port; the vendor SDK is confined to the adapter
-directories (`apps/web/src/analytics`, the server equivalents
-`apps/api/src/analytics` and `apps/session/src/analytics`, and on iOS
-`Crossy/Analytics`). dependency-cruiser fails lint on a PostHog import anywhere else
-(`posthog-sdk-only-in-analytics-adapters`); on iOS the boundary is the linker's: the
-SDK links to the app target alone, so neither the widget nor the Swift packages can
-import it. Absent or empty analytics config selects a no-op adapter, so dev, tests,
-previews, and a deploy without a token never touch the vendor. On web and the services
-the token arrives via env at container start (config.json on web), never baked into
-the JS bundle; on iOS it is committed config (CrossyConfig.plist), the
-publishable-key footing, since a phc token is write-only and public by design.
+directories (`apps/web/src/analytics`, the server equivalents `apps/api/src/analytics`
+and `apps/session/src/analytics`, on iOS `Crossy/Analytics`, and on Android
+`crossy.app.analytics`). dependency-cruiser fails lint on a PostHog import anywhere else
+(`posthog-sdk-only-in-analytics-adapters`); on iOS the boundary is the linker's: the SDK
+links to the app target alone, so neither the widget nor the Swift packages can import
+it. Android has no vendor SDK: its adapter speaks PostHog's capture API, since the SDK
+also asks for feature flags and project settings and not all of that can be turned off.
+Absent or empty analytics config selects a no-op adapter, so dev, tests, previews, and a
+deploy without a token never touch the vendor. On web and the services the token arrives
+via env at container start (config.json on web), never baked into the JS bundle; on iOS
+it is committed config (CrossyConfig.plist), and on Android too (`POSTHOG_TOKEN` in
+`app/build.gradle.kts`), the publishable-key footing, since a phc token is write-only
+and public by design.
+
+On Android an event carries its name, its moment, whose it is, and `$os_name`,
+`$os_version` and `$app_version`; nothing else goes with it. Signing in also sends
+PostHog's own `$identify`, which joins what was done on the phone before to the account.
+A debug build sends nothing, whatever its config, and a test holds Android's names to
+the clients' rows of the table above.
 
 ## Feature flags
 

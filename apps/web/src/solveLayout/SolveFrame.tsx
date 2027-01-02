@@ -27,6 +27,7 @@ import { solve } from "./layout";
 import type { Ask, Rect, Shape, Solved } from "./layout";
 import { holdOf, layoutStore, useLayouts } from "./layoutStore";
 import { BoardLine } from "./BoardLine";
+import { useToastsOnTray } from "./toastsOnTray";
 import "./frame.css";
 
 export const shapeOf = (puzzle: Puzzle): Shape => ({
@@ -147,6 +148,7 @@ export function SolveFrame({
   }, [solving]);
 
   const arranging = solving && state !== null;
+  useToastsOnTray(ref, arranging ? state.solved.tray : null);
   useEffect(() => {
     if (!arranging) return;
     const onKeyDown = (e: KeyboardEvent): void => {

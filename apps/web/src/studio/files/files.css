@@ -21,7 +21,7 @@
   touch-action: manipulation;
 }
 /* The radio button is the card: unseen, and as big as what is pressed. */
-.sf-kind > input {
+.sf-kind-button {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -34,10 +34,6 @@
   border-color: var(--color-text);
   box-shadow: inset 0 0 0 1px var(--color-text);
 }
-.sf-kind:has(:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
 @media (hover: hover) {
   .sf-kind:not(:has(:checked)):hover {
     background: var(--color-fill-quiet);
@@ -46,13 +42,13 @@
 .sf-kind-name {
   color: var(--color-text);
   font-size: var(--text-ui);
-  font-weight: 600;
-  line-height: 1.25rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-ui--line-height);
 }
 .sf-kind-says {
   color: var(--color-text-muted);
   font-size: var(--text-caption);
-  line-height: 1rem;
+  line-height: var(--text-caption--line-height);
 }
 
 /* While a file is dragged over the page. */
@@ -90,7 +86,7 @@
   display: flex;
   gap: var(--spacing-2);
   font-size: var(--text-ui);
-  line-height: 1.25rem;
+  line-height: var(--text-ui--line-height);
   overflow-wrap: anywhere;
 }
 .sf-line > svg {

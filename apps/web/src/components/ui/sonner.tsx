@@ -52,6 +52,8 @@ const DURATION: Record<ToastTone, number> = {
 function above(gap: string): string {
   return `calc(max(var(--keys-inset, 0px), env(safe-area-inset-bottom)) + var(--stay-inset, 0px) + ${gap})`;
 }
+/** A wide room has a place of its own for them (solveLayout/toastsOnTray.ts). */
+const foot = `var(--toasts-foot, ${above("var(--spacing-5)")})`;
 
 export function Toaster({ className, ...props }: ToasterProps) {
   const { theme } = useTheme();
@@ -60,7 +62,7 @@ export function Toaster({ className, ...props }: ToasterProps) {
       theme={theme}
       className={cn("toaster", className)}
       position="bottom-center"
-      offset={{ bottom: above("var(--spacing-5)") }}
+      offset={{ bottom: foot }}
       mobileOffset={{
         bottom: above("var(--spacing-3)"),
         left: "var(--spacing-3)",
