@@ -29,6 +29,7 @@ import type {
   StudioDocument,
 } from "../contracts";
 import type { Exported } from "../files/ExportDialog";
+import { useOpenFile } from "../files/useOpenFile";
 import { laterDialog } from "../later";
 import { DeletePublished } from "../publishing/DeletePublished";
 import { useKeptFocus } from "../useKeptFocus";
@@ -95,6 +96,7 @@ export function PuzzleList({
   navigate,
   starting,
   now,
+  newId,
 }: {
   repository: PuzzleRepository;
   account?: MakerPuzzles | undefined;
@@ -104,6 +106,7 @@ export function PuzzleList({
   /** The page New puzzle opens. */
   starting: boolean;
   now: () => number;
+  newId: () => string;
 }) {
   const [shelf, load] = useShelf(repository, account);
   const kept = useKeptFocus<HTMLDivElement>({ lines: true });
@@ -172,13 +175,20 @@ export function PuzzleList({
     );
   };
 
+  const putIn = async (document: StudioDocument): Promise<void> => {
+    const id = await repository.create(document);
+    // Going back from a puzzle made on the page for one skips that page.
+    navigate(studioHref(params, id), { replace: starting });
+  };
+  const fromFile = useOpenFile({
+    newId,
+    onOpen: async (document) => void (await attempt(() => putIn(document))),
+  });
   /** Make the puzzle and open it, or say why not. */
   const create = async (document: StudioDocument): Promise<void> => {
     setMakeError(null);
     try {
-      const id = await repository.create(document);
-      // Going back from a puzzle made on the page for one skips that page.
-      navigate(studioHref(params, id), { replace: starting });
+      await putIn(document);
     } catch (error) {
       setMakeError(reasonOf(error));
     }
@@ -213,10 +223,15 @@ export function PuzzleList({
       action={
         ready !== null &&
         !waits && (
-          <Button size="lg" onClick={() => navigate(studioNewHref(params))}>
-            <PlusIcon />
-            {words.new}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="lg" variant="secondary" onClick={fromFile.choose}>
+              {Copy.studioFiles.opening.show}
+            </Button>
+            <Button size="lg" onClick={() => navigate(studioNewHref(params))}>
+              <PlusIcon />
+              {words.new}
+            </Button>
+          </div>
         )
       }
     >
@@ -229,6 +244,7 @@ export function PuzzleList({
             setMakeError(null);
             setMaking({ word });
           }}
+          onOpenFile={fromFile.choose}
           error={making === null ? makeError : null}
         >
           {isEmpty && deleted}
@@ -296,6 +312,7 @@ export function PuzzleList({
         }}
         onCreate={(puzzle) => create(makePuzzle(puzzle))}
       />
+      {fromFile.boxes}
       <ExportDialog
         open={exporting !== null}
         onOpenChange={(open) => !open && setExporting(null)}

@@ -107,8 +107,13 @@ export type PuzzleCommand =
       settings: Partial<Pick<AutofillSettings, "minScore" | "wordLists">>;
     }
   | { type: "setRule"; rules: Partial<Rules> }
-  /** "" takes an optional line out. */
-  | { type: "setMeta"; meta: Partial<Meta> }
+  /** "" takes an optional line out. A byline or a copyright line that changes is the maker's own from then on. */
+  | {
+      type: "setMeta";
+      meta: Partial<Omit<Meta, "bylineFrom" | "copyrightFrom">>;
+    }
+  /** The names that came in with a file are the maker's, alone or with others. */
+  | { type: "ownNames" }
   /** How the puzzle is dressed, whole: `look/edit.ts` has every change a maker can make to one. Null, or a look with
    * nothing in it: a plain puzzle. What changed is told by its addresses, so this is no larger a step than it is. */
   | { type: "setLook"; look: Look | null }

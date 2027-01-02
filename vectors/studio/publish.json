@@ -798,7 +798,7 @@
     }
   },
   {
-    "name": "INV-S12: nothing private is published, and neither is what waits outside the grid",
+    "name": "INV-S12: nothing private is published, and neither is what waits outside the grid; the copyright line and the note to solvers are for everybody",
     "given": {
       "grid": ["CAT"],
       "notes": "SECRET",
@@ -854,8 +854,8 @@
         "title": "Pets",
         "byline": "",
         "editor": "SECRET",
-        "copyright": "SECRET",
-        "blurb": "SECRET",
+        "copyright": " © 2026  A. Maker ",
+        "blurb": "Mind the\n\n\n\ngap. ",
         "date": "SECRET"
       },
       "autofill": {
@@ -885,6 +885,8 @@
             ],
             "down": []
           },
+          "note": "Mind the\n\ngap.",
+          "copyright": "© 2026 A. Maker",
           "solution": ["C", "A", "T"]
         },
         "features": {

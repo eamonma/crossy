@@ -116,59 +116,106 @@ export function madeUpFile({
         editor: named,
         date: orNull(fc.constantFrom("2026-02-28", "1976-12-05")),
         look: fc.boolean(),
+        /** Opened from an ipuz file with more in it than is understood. */
+        more: fc.boolean(),
       })
-      .map(({ rows, cols, all, bars, said, look, ...rest }): PuzzleFile => {
-        const drawn = all.slice(0, rows * cols);
-        const isOpen = (i: number): boolean => drawn[i]?.kind === "open";
-        const squares = drawn.map((one, i): FileSquare => {
-          if (one.kind !== "open") return one;
-          const { letters: answer, given, barRight, barBelow, ...marks } = one;
-          return {
-            ...only(marks),
-            kind: "open",
-            answers: answer === undefined ? [] : [toAnswer(answer)],
-            ...only({
-              given: answer === undefined ? undefined : given,
-              // A bar has an open square on both sides.
-              barRight:
-                bars && i % cols < cols - 1 && isOpen(i + 1)
-                  ? barRight
-                  : undefined,
-              barBelow: bars && isOpen(i + cols) ? barBelow : undefined,
-            }),
+      .map(
+        ({ rows, cols, all, bars, said, look, more, ...rest }): PuzzleFile => {
+          const drawn = all.slice(0, rows * cols);
+          const isOpen = (i: number): boolean => drawn[i]?.kind === "open";
+          const squares = drawn.map((one, i): FileSquare => {
+            if (one.kind !== "open") return one;
+            const {
+              letters: answer,
+              given,
+              barRight,
+              barBelow,
+              ...marks
+            } = one;
+            return {
+              ...only(marks),
+              kind: "open",
+              answers:
+                answer === undefined
+                  ? []
+                  : [answer, ...(more && i % 5 === 0 ? ["Q"] : [])].map(
+                      toAnswer,
+                    ),
+              ...only({
+                given: answer === undefined ? undefined : given,
+                // A bar has an open square on both sides.
+                barRight:
+                  bars && i % cols < cols - 1 && isOpen(i + 1)
+                    ? barRight
+                    : undefined,
+                barBelow: bars && isOpen(i + cols) ? barBelow : undefined,
+              }),
+            };
+          });
+          const { across, down } = entriesOf(rows, cols, squares);
+          const entry = (
+            { number, squares }: (typeof across)[number],
+            i: number,
+          ): FileEntry => {
+            const { clue, enumeration, answer, explanation } = said[i]!;
+            return {
+              number,
+              squares,
+              clue,
+              ...(more &&
+                i % 4 === 0 && { kept: { image: "a.png", tags: [1] } }),
+              ...only({
+                enumeration,
+                answer: answer === undefined ? undefined : toAnswer(answer),
+                explanation:
+                  explanation === undefined ? undefined : toAnswer(explanation),
+              }),
+            };
           };
-        });
-        const { across, down } = entriesOf(rows, cols, squares);
-        const entry = (
-          { number, squares }: (typeof across)[number],
-          i: number,
-        ): FileEntry => {
-          const { clue, enumeration, answer, explanation } = said[i]!;
           return {
-            number,
+            rows,
+            cols,
             squares,
-            clue,
-            ...only({
-              enumeration,
-              answer: answer === undefined ? undefined : toAnswer(answer),
-              explanation:
-                explanation === undefined ? undefined : toAnswer(explanation),
+            across: across.map(entry),
+            down: down.map((one, i) => entry(one, across.length + i)),
+            ...rest,
+            beyond: new Set(),
+            ...(more && {
+              kept: {
+                fields: {
+                  kind: ["http://ipuz.org/crossword/crypticcrossword#1"],
+                  difficulty: "<b>Hard</b>",
+                  zones: [{ rect: [1, 1, 1, 1] }],
+                },
+                squares: new Map(
+                  squares.flatMap((one, i) =>
+                    one.kind !== "void" && i % 3 === 0
+                      ? [
+                          [
+                            i,
+                            {
+                              cell: { style: { mark: { TR: "x" } }, hint: [i] },
+                              solution: { style: { color: 3 } },
+                            },
+                          ],
+                        ]
+                      : [],
+                  ),
+                ),
+                headings: { down: "Vertical" },
+              },
+            }),
+            ...(look && {
+              extensions: {
+                "com.example:look": {
+                  value: { things: ["river", 1, null] },
+                  goesWith: "puzzle",
+                },
+              },
             }),
           };
-        };
-        return {
-          rows,
-          cols,
-          squares,
-          across: across.map(entry),
-          down: down.map((one, i) => entry(one, across.length + i)),
-          ...rest,
-          beyond: new Set(),
-          ...(look && {
-            extensions: { "com.example:look": { things: ["river", 1, null] } },
-          }),
-        };
-      })
+        },
+      )
       // A file with no letter in it is refused, and so is one with an X in every square.
       .filter(({ squares }) =>
         squares.some((one) => one.kind === "open" && one.answers.length > 0),

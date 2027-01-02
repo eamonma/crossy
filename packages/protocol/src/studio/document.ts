@@ -29,9 +29,34 @@ export interface StudioDocument {
   autofill: AutofillSettings;
   /** How it is dressed. Absent for a plain puzzle. */
   look?: Look;
+  /** What the file it was opened from held that the Studio has no use for. Absent where there was nothing. */
+  kept?: KeptFile;
   /** The maker's private notes. Never published. */
   notes?: string;
 }
+
+/**
+ * The parts of a file that the Studio does not understand, as the file had them, to be written back when the same
+ * kind of file is made again. It is a stranger's data: it is kept within a limit (check D12), never shown or run,
+ * and never published (INV-S12).
+ */
+export interface KeptFile {
+  from: "ipuz";
+  /** The file's own fields, by name. */
+  fields?: KeptFields;
+  /** What one program said for itself, by its name for the field, and which fields it goes with: once one of those
+   * is another, it is no longer true. `*` is any of them. */
+  extensions?: Record<string, { value: unknown; goesWith: string }>;
+  /** A square's fields, by its row and column: "3/4". */
+  squares?: Record<string, KeptFields>;
+  /** A clue's fields, by the clue's id. */
+  clues?: Record<string, KeptFields>;
+  /** What the two lists of clues are called, where that is not Across and Down. */
+  headings?: { across?: string; down?: string };
+  /** What each of the file's fields was when the puzzle was opened, as a short string, to tell which have changed. */
+  was?: Record<string, string>;
+}
+export type KeptFields = Record<string, unknown>;
 
 export type Square = Block | { kind: "void" } | OpenSquare;
 /** A black square. */
@@ -107,8 +132,12 @@ export type CluePart =
 export interface Meta {
   title: string;
   byline: string;
+  /** The byline is the one in the file the puzzle was opened from, and nobody here has said that it is theirs. */
+  bylineFrom?: "file";
   editor?: string;
   copyright?: string;
+  /** The same of the copyright line. */
+  copyrightFrom?: "file";
   /** A note shown to solvers. */
   blurb?: string;
   /** An ISO date. */

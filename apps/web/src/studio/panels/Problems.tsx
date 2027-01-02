@@ -352,6 +352,7 @@ function Finding({
       return document
         .querySelector<HTMLInputElement>(".st-title-field")
         ?.focus();
+    if (finding.code === "NAME_FROM_FILE") return layout.openSettings?.();
     if (finding.code === "THEME_ENTRY_NOT_IN_GRID")
       return goToPanel({ layout, form }, "themeEntries");
     if (isOfLook(finding))
@@ -380,6 +381,7 @@ function Finding({
   const goes =
     places.length > 0 ||
     finding.code === "TITLE_MISSING" ||
+    finding.code === "NAME_FROM_FILE" ||
     finding.code === "THEME_ENTRY_NOT_IN_GRID" ||
     (isOfLook(finding) && layout.openLook !== undefined);
   const body = (

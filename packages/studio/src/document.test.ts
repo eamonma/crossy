@@ -18,12 +18,13 @@ interface DocumentCase {
   readonly then: readonly Violation[];
 }
 
-describe("vectors/studio/document.json", () => {
-  for (const c of readVectors<DocumentCase>("document.json"))
-    it(c.name, () => {
-      expect(validate(edited(draw(c.given), c.edit ?? []))).toEqual(c.then);
-    });
-});
+for (const file of ["document.json", "files/document.json"])
+  describe(`vectors/studio/${file}`, () => {
+    for (const c of readVectors<DocumentCase>(file))
+      it(c.name, () => {
+        expect(validate(edited(draw(c.given), c.edit ?? []))).toEqual(c.then);
+      });
+  });
 
 describe("vectors/studio/create.json", () => {
   interface CreateCase {
