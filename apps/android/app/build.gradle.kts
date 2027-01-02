@@ -171,6 +171,8 @@ dependencies {
     // The Studio's lab (StudioLabActivity), until there is a button for it. SQLite comes with the app, for its undo steps.
     debugImplementation(project(":studioui"))
     debugImplementation(libs.sqlite.bundled)
+    // The hands bench writes letters by nobody's hand.
+    debugImplementation(project(":hand"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

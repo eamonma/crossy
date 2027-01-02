@@ -76,9 +76,6 @@ Rejected:
 | Settings load              | Not audited                        | Not audited                     | Its own rows, bars for the person |
 | The name check             | Not audited                        | Not audited                     | A spinner after the 150 ms wait   |
 
-The Analysis panel's loading line is left alone: the endgame replaces that panel on
-every surface (ROADMAP Phase 18).
-
 ## Later
 
 Drawing the last session's list from a persisted cache would remove most skeletons after

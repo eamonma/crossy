@@ -174,16 +174,11 @@ describe("the Settings copy ratchet", () => {
       ]);
     });
 
-  // The post-game (19.3): the completed panel's tabs, the analysis, the ribbon, the solved board,
-  // and the share and copy buttons.
+  // The finish's bloom, the finished board's own words, and the copy buttons.
   const postGame = [
-    "ui/PanelTabs.tsx",
-    "ui/AnalysisPanel.tsx",
-    "ui/MomentumRibbon.tsx",
-    "ui/CompletedMosaic.tsx",
-    "ui/ContributionMosaic.tsx",
+    "endgame/FinishBloom.tsx",
+    "endgame/BloomBoard.tsx",
     "ui/CopyButton.tsx",
-    "share/ShareCardButton.tsx",
   ];
   for (const file of postGame)
     it(`fails on the post-game's ${file}`, async () => {
@@ -192,9 +187,8 @@ describe("the Settings copy ratchet", () => {
       expect(await flagged('<b aria-label="Panel view" />', path)).toEqual([1]);
     });
 
-  // Surfaces not yet moved stay outside until they move. The completion overlay is demo only,
-  // left for later with completionStats.ts.
-  const notYet = ["ui/Completion.tsx", "components/ui/button.tsx"];
+  // Surfaces not yet moved stay outside until they move.
+  const notYet = ["components/ui/button.tsx"];
   for (const file of notYet)
     it(`leaves ${file} alone until its surface moves`, async () => {
       const path = `${ROOT}apps/web/src/${file}`;
@@ -211,9 +205,6 @@ describe("the Settings copy ratchet", () => {
     "ui/clueLines.ts",
     "ui/checkVote/voteView.ts",
     "ui/checkVote/useCheckVote.ts",
-    "ui/analysisReadout.ts",
-    "ui/titlesReadout.ts",
-    "ui/sittingsReadout.ts",
   ];
 
   it("finds a prose literal in a helper", async () => {

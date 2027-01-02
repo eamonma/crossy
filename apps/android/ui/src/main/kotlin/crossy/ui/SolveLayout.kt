@@ -121,6 +121,10 @@ data class SolveLayout(
     /** The whole deck: the letter rows through the verb row. */
     val deck: Rect get() = letterRows[0].spanning(verbRow)
 
+    /** The open clue list (17.4): from the clue slot's foot over the whole deck to the safe area's, at the slot's
+     *  width, so the board stays whole while somebody chooses a clue. */
+    val clueList: Rect get() = Rect(clueSlot.left, clueSlot.bottom, clueSlot.right, max(clueSlot.bottom, screenHeight - safeArea.bottom))
+
     /** The letter rows alone: where a deck-less state (Watching, the abandoned notice) stands. */
     val letterDeck: Rect get() = letterRows[0].spanning(letterRows[2])
 

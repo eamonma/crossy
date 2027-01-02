@@ -4705,6 +4705,12 @@ object Copy {
             val invitation: String get() = CopyRuntime.string(R.string.notifications_ask_invitation)
 
             /**
+             * Follow the puzzle while you're away
+             * Note: The same title for someone who has just left a puzzle that is not finished, the first time they do. With notifications on, an Android phone shows how full the grid is and who is in the room once the person leaves Crossy, and tells them when it is solved.
+             */
+            val leftGame: String get() = CopyRuntime.string(R.string.notifications_ask_left_game)
+
+            /**
              * Not now
              * Note: The other button of that sheet. It closes the sheet, which does not come back.
              */
@@ -6669,7 +6675,7 @@ object Copy {
         object card {
             /**
              * Share card
-             * Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. In the analysis header on the web, and in the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
+             * Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it. In the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
              */
             val action: String get() = CopyRuntime.string(R.string.share_card_action)
 
@@ -6678,6 +6684,12 @@ object Copy {
              * Note: Spoken hint of the Share card button. The image shows the solved board colored by who solved each square, with no letters.
              */
             val hint: String get() = CopyRuntime.string(R.string.share_card_hint)
+
+            /**
+             * Preparing…
+             * Note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
+             */
+            val preparing: String get() = CopyRuntime.string(R.string.share_card_preparing)
 
             /**
              * Couldn't create the card. Try again.
@@ -7552,8 +7564,14 @@ object Copy {
             val show: String get() = CopyRuntime.string(R.string.solve_clue_list_show)
 
             /**
+             * Hide the clues
+             * Note: VoiceOver hint on the clue bar while the clue list is open. A tap closes the list.
+             */
+            val hide: String get() = CopyRuntime.string(R.string.solve_clue_list_hide)
+
+            /**
              * Clues
-             * Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
+             * Note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
              */
             val title: String get() = CopyRuntime.string(R.string.solve_clue_list_title)
 

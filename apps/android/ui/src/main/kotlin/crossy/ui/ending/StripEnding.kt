@@ -86,7 +86,7 @@ private class StripScene(
     private val hold = StripHold(strip, DressedPainter(squares, things), ground)
     private val painter: DressedPainter
     private val board = WrittenBoard(
-        squares, solved.letters, moving = strip.boards.flatMap { it.gone?.cells.orEmpty() + it.lit?.cells.orEmpty() }.toSet(), ground, solved.closest,
+        squares, solved, moving = strip.boards.flatMap { it.gone?.cells.orEmpty() + it.lit?.cells.orEmpty() }.toSet(), ground,
     )
 
     init {

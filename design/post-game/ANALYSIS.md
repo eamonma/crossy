@@ -30,6 +30,10 @@ block. Analysis is the default tab on completion. Clue chrome stays available
 post-completion: the Clues tab keeps live clue navigation beside Analysis (#280), and on
 Clues the board is the plain solved grid, so jumping to a clue highlights its answer.
 
+Amended 2027-01-01: on the web the Analysis tab, its ribbon, its replay and the sandbox's completion popup are
+gone. Every finished room there is the endgame (`ENDGAME.md`), which reads only `owners` from the bundle: the
+bloom's colours, and whose squares are whose for somebody without the play log.
+
 Amended 2026-07-16 (owner ruling) for solver titles, the per-person superlatives that
 replace the person moment cards: titles count, they never interpret (an argmax over a
 countable fact, never an inferred causal story); one title per solver, at most; a title may

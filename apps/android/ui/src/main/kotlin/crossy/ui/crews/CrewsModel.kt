@@ -104,6 +104,9 @@ sealed interface NotificationReason {
 
     /** They are in none, and somebody has invited them. */
     data object Invited : NotificationReason
+
+    /** They have left a game that is still going. */
+    data object LeftGame : NotificationReason
 }
 
 /** Where the person is, as the app's shell knows it. */
@@ -215,6 +218,9 @@ class CrewsModel(
 
     /** This account has answered about notifications on this phone, and is not asked again. */
     private var answeredNotifications by mutableStateOf(false)
+
+    /** Since the app opened. Whoever has no crews leaves games too. */
+    private var hasLeftGame by mutableStateOf(false)
 
     /** How many crews to hold a place for until the crews are read. Null holds none. */
     var blanks by mutableStateOf<Int?>(null)
@@ -345,6 +351,7 @@ class CrewsModel(
         marked.clear()
         hidesCard = false
         answeredNotifications = false
+        hasLeftGame = false
         blanks = null
         owed.clear()
         reading += 1
@@ -476,13 +483,21 @@ class CrewsModel(
         shelf.hideCard(you)
     }
 
-    /** Why this person would want notifications, until they have answered here once: they have a crew, however
-     *  and wherever they came into it, or somebody has invited them. Null asks nothing. */
+    /** Why this person would want notifications, until they have answered here once: they have just left a game
+     *  that is still going, or they have a crew, however and wherever they came into it, or somebody has invited
+     *  them. Null asks nothing. */
     val notificationReason: NotificationReason?
         get() = when {
-            !isOn || answeredNotifications -> null
+            answeredNotifications -> null
+            hasLeftGame -> NotificationReason.LeftGame
+            !isOn -> null
             else -> known.firstOrNull()?.let(NotificationReason::InCrew) ?: NotificationReason.Invited.takeIf { waiting > 0 }
         }
+
+    /** The person has left a game that is still going. */
+    fun leftGame() {
+        hasLeftGame = true
+    }
 
     /** The question about notifications was answered or put away, whichever way. */
     fun answerNotifications() {

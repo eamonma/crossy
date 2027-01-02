@@ -83,6 +83,8 @@ fun RoomBar(
     // first fill and stops at the terminal instant (completedAt, or abandonedAt for a host-ended room).
     firstFillAt: String?,
     freezeAt: String?,
+    // The time the puzzle was solved in (Stats.headlineSolveSeconds), once the room has said it.
+    solvedSeconds: Int? = null,
     ground: GridGround,
     // Who solved the puzzle, the sealed pill's select code (solvedCompany); unread while the game is on.
     company: String,
@@ -164,7 +166,7 @@ fun RoomBar(
             RosterCluster(members, ground, avatars, onStepBack) { rosterOpen = true }
             if (onShare != null) ShareChip(ground, onShare)
             Box(if (timeKnown) Modifier else Modifier.alpha(0f).clearAndSetSemantics {}) {
-                RoomTimePill(sync, status, firstFillAt, freezeAt, ground, reconnectRetryAt, company, onTapTime)
+                RoomTimePill(sync, status, firstFillAt, freezeAt, solvedSeconds, ground, reconnectRetryAt, company, onTapTime)
             }
         }
     }
@@ -313,6 +315,7 @@ private fun RoomTimePill(
     status: GameStatus,
     firstFillAt: String?,
     freezeAt: String?,
+    solvedSeconds: Int?,
     ground: GridGround,
     reconnectRetryAt: Long?,
     company: String,
@@ -329,7 +332,7 @@ private fun RoomTimePill(
             delay(1000)
         }
     }
-    val clock = AmbientClock.display(firstFillAt, freezeAt, now)
+    val clock = AmbientClock.display(solvedSeconds, firstFillAt, freezeAt, now)
     val speech = timePillSpeech(status, sync, clock, company)
     Surface(
         color = tokens.cell.toColor(),

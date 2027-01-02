@@ -8,7 +8,7 @@ import type { GridWord, RowWord } from "./logRows";
 import type { RenderedPick, SentencePart } from "./sentences";
 import { clockDigits, isSaid } from "./sentences";
 import type { ClueRef } from "./wire";
-import { WASH_ALPHA } from "../ui/mosaicReveal";
+import { WASH_ALPHA } from "./bloomDrawing";
 import { sentencesOf } from "./told";
 import type { Mark } from "./wordStory";
 import { squareFaces } from "./goRows";

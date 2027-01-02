@@ -206,7 +206,13 @@ class ClueProseOnScreenTests {
     fun theBarFitsTheWordsAsTheyAreDrawn() {
         val layout = SolveLayout.make(411f, 860f, SolveSafeArea(0f, 0f))
         var clue by mutableStateOf(ActiveClue(1, true, AnnotatedString("")))
-        show { ClueSlot(layout, clue, GridGround.STUDIO, maxClueNumber = 9, Modifier.size(layout.clueSlot.width.dp, layout.clueSlot.height.dp)) }
+        val nobody = ClueRowAsks(RosterAvatars.none, onAsk = null, onDismiss = {}, places = null, gameId = "")
+        show {
+            ClueSlot(
+                layout, clue, GridGround.STUDIO, maxClueNumber = 9, rememberClueListMotion(),
+                Modifier.size(layout.clueSlot.width.dp, layout.clueSlot.height.dp), asks = nobody,
+            )
+        }
         fun drawn(text: String, vararg styles: String): TextLayoutResult {
             clue = ActiveClue(1, true, clueProse(text, listOf(ClueRun(text, styles.toList()))))
             compose.waitForIdle()

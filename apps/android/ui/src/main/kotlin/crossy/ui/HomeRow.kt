@@ -100,7 +100,7 @@ private fun lerp(a: Rect, b: Rect, t: Float): Rect =
 fun fixedSp(dpValue: Float): TextUnit = with(LocalDensity.current) { dpValue.dp.toSp() }
 
 /** The chrome spring (response 0.30, no overshoot) and the key press's quicker one (0.14). */
-private const val CHROME_STIFFNESS = 438.6f
+internal const val CHROME_STIFFNESS = 438.6f
 private const val PRESS_STIFFNESS = 2014f
 
 /** The keys' surface: the deck's quiet tint laid over the canvas, opaque, so pieces that pass over one
