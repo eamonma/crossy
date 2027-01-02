@@ -21,16 +21,24 @@ fun StudioScreen(home: StudioHome, ground: GridGround, onLeave: () -> Unit) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { home.isInFront(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { home.isInFront(false) }
+    var isInDeleted by rememberSaveable { mutableStateOf(false) }
     fun back() {
-        if (open == null) return onLeave()
-        open = null
-        home.close()
+        if (isInDeleted) isInDeleted = false
+        else if (open == null) onLeave()
+        else {
+            open = null
+            home.close()
+        }
     }
     BackHandler(onBack = ::back)
     val id = open
     // Each size of text here has its own line, and not the one of Material's body text.
     val words = LocalTextStyle.current.copy(lineHeight = TextUnit.Unspecified, letterSpacing = TextUnit.Unspecified)
     CompositionLocalProvider(LocalTextStyle provides words) {
-        if (id == null) PuzzleList(home, paint, { open = it }, ::back) else PuzzlePage(home, id, paint, ::back)
+        when {
+            id != null -> PuzzlePage(home, id, paint, ::back)
+            isInDeleted -> RecentlyDeleted(home, paint, ::back)
+            else -> PuzzleList(home, paint, { open = it }, { isInDeleted = true }, ::back)
+        }
     }
 }

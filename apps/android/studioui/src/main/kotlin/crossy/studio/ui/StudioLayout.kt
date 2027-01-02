@@ -44,6 +44,11 @@ data class StudioLayout(
     /** The panel is beside the grid and not under it. */
     val isBeside: Boolean,
 ) {
+    /** Where every word that fits is listed: over the card in a pane that has the height, and then always. Else where the keys are. */
+    val wordsAreBeside: Boolean get() = isBeside && card.top - panel.top >= WORDS_LEAST
+    val words: Rect
+        get() = if (wordsAreBeside) Rect(panel.left, panel.top, panel.right, card.top - GAP) else Rect(panel.left, card.bottom + GAP, panel.right, panel.bottom)
+
     /** Beside a panel, a grid that is lower than its pane starts where the panel does. Under it there is only air. */
     fun gridAtTheTop(rows: Int, cols: Int): StudioLayout =
         if (!isBeside) this else copy(grid = grid.copy(bottom = min(grid.bottom, grid.top + grid.width * rows / cols)))
@@ -73,6 +78,9 @@ data class StudioLayout(
         private const val PANE_LEAST = 320f
         private const val PANE_MOST = 440f
         private const val PANE_SHARE = 0.46f
+
+        /** Three words and the head over them. */
+        private const val WORDS_LEAST = 210f
 
         private const val EDGE = 12f
         private const val GAP = 8f

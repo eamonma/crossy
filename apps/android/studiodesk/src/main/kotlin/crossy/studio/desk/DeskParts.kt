@@ -425,6 +425,22 @@ data class DeskReview(
     data class Place(val square: Int, val dir: DeskDirection? = null)
 }
 
+/** What a search did to the letters, step by step (packages/studio-desk/src/host/story.ts). */
+@Serializable
+data class DeskStory(
+    /**
+     * Numbers end to end. A step is: 1 for a word that failed and else 0, the entry, how many squares changed, a square and its
+     * letter's code for each (0: taken out), then how long the failed word is and its letters' codes.
+     */
+    val steps: List<Int>,
+    /** The step to ask from next. */
+    val next: Int,
+    /** The squares of each entry the steps name. Told with the first step. */
+    val entries: List<List<Int>>?,
+    /** By square: the step that gave it the letter it ended with, or -1. Told once the search is over. */
+    val settled: List<Int>?,
+) : Unlogged()
+
 /** What would become of what has been written so far as a new theme entry. */
 @Serializable
 data class DeskWritten(val letters: Int, val can: Boolean, val says: String)

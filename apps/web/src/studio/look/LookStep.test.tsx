@@ -65,7 +65,12 @@ async function open(
   Step: NonNullable<FrameSlots["LookStep"]> = LookStep,
 ): Promise<void> {
   store = fakeStudio({ ...drawn(ROWS), ...over });
-  const notice = { elsewhere: false, copyId: null, account: null };
+  const notice = {
+    elsewhere: false,
+    copyId: null,
+    account: null,
+    asking: false,
+  };
   const puzzle = {
     store,
     notice: { read: () => notice, subscribe: () => () => {} },

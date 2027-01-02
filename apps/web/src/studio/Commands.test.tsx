@@ -115,7 +115,12 @@ async function open(
   );
   await act(async () => grid().focus());
 }
-let notice: PuzzleNotice = { elsewhere: false, copyId: null, account: null };
+let notice: PuzzleNotice = {
+  elsewhere: false,
+  copyId: null,
+  account: null,
+  asking: false,
+};
 const grid = () => document.querySelector<HTMLElement>('[role="grid"]')!;
 const looks = () => drawing(store.read().document);
 const key = (name: string, held: KeyboardEventInit = {}) =>
