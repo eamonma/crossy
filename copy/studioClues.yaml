@@ -8,7 +8,7 @@
 # Read from other surfaces: an entry's name is solve.clueName and its short form solve.clueTag;
 # lists of names are common.list.
 surface: studioClues
-platforms: [web, ios]
+platforms: [web, ios, android]
 banned:
   slot: Say entry. A slot is the filler's word.
   removes: No change to the grid removes a clue. Say it is kept and comes back with its answer.
@@ -145,7 +145,7 @@ messages:
   studioClues.entry.position:
     text: "{index} of {total}"
     args: { index: number, total: number }
-    platforms: [web]
+    platforms: [web, android]
     note: Where the entry is in the clue list, like 8 of 80.
   studioClues.entry.themeEntry:
     text: Theme entry

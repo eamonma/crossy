@@ -3,8 +3,14 @@ package crossy.studio.desk
 import crossy.studio.draw
 import crossy.studio.opened
 import crossy.studio.readJson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -51,6 +57,31 @@ class StudioDeskTests {
         isWritten.complete(Unit)
         desk.settle()
         assertEquals(listOf("AB."), document.grid)
+    }
+
+    /** From wherever they ask: what was being done, what waited behind it, and what is asked after. */
+    @Test
+    fun whoeverWaitsIsLetGoWhenTheDeskCloses() = onDesk {
+        open("...")
+        val isWriting = CompletableDeferred<Unit>()
+        write = {
+            isWriting.complete(Unit)
+            awaitCancellation()
+        }
+        supervisorScope {
+            val asked = listOf<suspend () -> Any?>(
+                { desk.pressed(DeskPress.key("A")) }, { desk.pressed(DeskPress.key("B")) }, { desk.commands(listOf("history.undo")) },
+                { desk.settle() }, { desk.create(DeskNewPuzzle(3, 3, "custom", "none", emptyList())) },
+            ).map { ask -> async { ask() } }
+            isWriting.await()
+            desk.close()
+            for (one in asked + async { desk.pressed(DeskPress.key("C")) }) assertTrue(one.ends() is CancellationException)
+        }
+    }
+
+    private suspend fun Deferred<*>.ends(): Throwable? = withTimeout(5_000) {
+        join()
+        runCatching { await() }.exceptionOrNull()
     }
 
     @Test
