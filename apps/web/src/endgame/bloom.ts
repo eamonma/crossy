@@ -1,6 +1,5 @@
-// Today's completion drawing on the endgame's board: the room's own bloom (CompletedMosaic,
-// unchanged) draws in the board's place on a live finish, ink, then the sweep into full owner
-// colour, then the held peak. At its settle beat it lifts off the endgame's board. Pure.
+// The finish's bloom over the endgame's board (FinishBloom.tsx draws it): on a live finish it stands in the board's
+// place while the colours sweep in and hold, and lifts off once they have let go. Pure.
 //
 //   drawing   the bloom is on the board
 //   lifting   it fades off the endgame's board (LIFT_MS)
@@ -9,7 +8,7 @@
 export type BloomPhase = "drawing" | "lifting" | "gone";
 
 export type BloomEvent =
-  /** The mosaic's beat: `settled` is true from its settle beat on. */
+  /** `settled` is true once its colours have let go. */
   | { kind: "beat"; settled: boolean }
   /** The person started something on the board: play, a word, a step. */
   | { kind: "board" }

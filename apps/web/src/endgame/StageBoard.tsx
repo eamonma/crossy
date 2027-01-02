@@ -30,7 +30,7 @@ import {
   useRef,
 } from "react";
 import type { Puzzle } from "../domain/types";
-import { WASH_ALPHA } from "../ui/mosaicReveal";
+import { WASH_ALPHA } from "./bloomDrawing";
 import { ShadedCircle } from "../grid/parts/ShadedCircle";
 import type { PlayLog } from "./playLog";
 import type { Keystroke } from "./wire";

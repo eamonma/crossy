@@ -20,7 +20,7 @@ import { UNIT } from "../../grid/units";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Clue, Puzzle } from "../../domain/types";
-import { SETTLED_WASH_ALPHA, WASH_ALPHA } from "../../ui/mosaicReveal";
+import { SETTLED_WASH_ALPHA, WASH_ALPHA } from "../../endgame/bloomDrawing";
 import type { ShownWord } from "../follower/follower";
 import type { ScreenPlayer } from "../follower/screen";
 import { momentAt } from "../follower/wordPage";

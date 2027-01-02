@@ -157,7 +157,6 @@ describe("parseRoute (paths select the surface)", () => {
     expect(parseRoute("/", p("?puzzles=1"))).toEqual({ kind: "puzzles" });
     expect(parseRoute("/", p("?create=1"))).toEqual({ kind: "create" });
     expect(parseRoute("/", p("?demo=1"))).toEqual({ kind: "demo" });
-    expect(parseRoute("/", p("?loupe=1"))).toEqual({ kind: "loupe-lab" });
     // The endgame's review lab is a value of the demo parameter, so it stays a dev surface.
     expect(parseRoute("/", p("?demo=endgame&room=big"))).toEqual({
       kind: "endgame-lab",
@@ -171,7 +170,7 @@ describe("parseRoute (paths select the surface)", () => {
       kind: "rebus-lab",
     });
     expect(parseRoute("/", p("?demo=1"))).toEqual({ kind: "demo" });
-    // The endgame's opt-out is not a route: a game link with it is still the game.
+    // A link kept from when this asked for the old finished room is still the game.
     expect(parseRoute("/game/g-1", p("?endgame=0"))).toEqual({
       kind: "game",
       gameId: "g-1",
@@ -329,10 +328,6 @@ describe("canonicalHref (one-time redirect of legacy URLs to the path form)", ()
   it("maps ?puzzles=1 and ?create=1 to their paths", () => {
     expect(canonicalHref("/", p("?puzzles=1"))).toBe("/puzzles");
     expect(canonicalHref("/", p("?create=1"))).toBe("/new");
-  });
-
-  it("leaves the loupe lab on its explicit query URL", () => {
-    expect(canonicalHref("/", p("?loupe=1"))).toBeNull();
   });
 
   it("keeps the play intent when canonicalizing a legacy ?puzzles=1 link", () => {

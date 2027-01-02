@@ -30,8 +30,8 @@ export interface SolveHandover {
   readonly keyboard: ReactNode;
   /** They stood under the frame of a wide screen, so the board was placed over them (FRAME.md W8). */
   readonly keysStood?: boolean;
-  /** Today's completion drawing (LiveApp's CompletedMosaic with the bloom), reporting when it
-   * reaches its settle beat. The board draws it in place; it lifts once settled. `plain` draws it
+  /** The finish's bloom (FinishBloom.tsx), which says when its colours have let go. The board draws it in
+   * place; it lifts once settled. `plain` draws it
    * in no one's colour: a quiet phone's live finish (ENDGAME.md ruling 52). */
   readonly bloom: (
     onSettled: (settled: boolean) => void,

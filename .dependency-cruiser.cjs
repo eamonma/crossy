@@ -672,7 +672,7 @@ module.exports = {
       to: {
         path: "^apps/web/src/(endgame/|input/|LiveApp)",
         pathNot:
-          "^apps/web/src/endgame/(StageBoard\\.tsx|bloom\\.ts|personalities/reader\\.ts|titles/[^/]+)$",
+          "^apps/web/src/endgame/(StageBoard\\.tsx|bloom(Drawing)?\\.ts|personalities/reader\\.ts|titles/[^/]+)$",
       },
     },
     {

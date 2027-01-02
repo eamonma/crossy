@@ -8,7 +8,6 @@ const places = (over: Partial<RoomNow> = {}) =>
     vote: "none",
     listOpen: false,
     completed: false,
-    endgame: false,
     titlesPlaying: true,
     ...over,
   });
@@ -29,18 +28,15 @@ describe("stepping back to everyone round the board", () => {
     expect(places({ listOpen: true }).stepBack).toBe(false);
   });
 
-  it("on a finished board waits for its titles, and is not for one under the panel", () => {
-    const finished = { completed: true, endgame: true };
-    expect(places(finished).stepBack).toBe(false);
-    expect(places({ ...finished, titlesPlaying: false }).stepBack).toBe(true);
-    expect(
-      places({ completed: true, endgame: false, titlesPlaying: false })
-        .stepBack,
-    ).toBe(false);
+  it("on a finished board waits for its titles", () => {
+    expect(places({ completed: true }).stepBack).toBe(false);
+    expect(places({ completed: true, titlesPlaying: false }).stepBack).toBe(
+      true,
+    );
   });
 
   it("a finished room does not ask after a vote or the list, which are over", () => {
-    const finished = { completed: true, endgame: true, titlesPlaying: false };
+    const finished = { completed: true, titlesPlaying: false };
     expect(places({ ...finished, vote: "closing" }).stepBack).toBe(true);
     expect(places({ ...finished, listOpen: true }).stepBack).toBe(true);
   });
