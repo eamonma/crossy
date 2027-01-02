@@ -653,9 +653,11 @@ public struct SolveScreen: View {
                         // one board for a screen reader, not two.
                         .accessibilityHidden(stickersOnStage)
                     if keepsTheSlot, layout.drawsUnderClueBar {
-                        BoardFoot(
-                            layout: layout, ground: ground,
-                            isPictured: roomPictures?.isDrawn(in: status) == true)
+                        RoomPart {
+                            BoardFoot(
+                                layout: layout, ground: ground,
+                                isPictured: roomPictures?.isDrawn(in: status) == true)
+                        }
                     }
                 }
             }
@@ -668,7 +670,7 @@ public struct SolveScreen: View {
             if let wide, let places = layout.places, !opening, keepsTheSlot {
                 // It does not move with the board: words set again at every width on the way cannot be read. What
                 // was there goes, and then what is there comes.
-                wide.beside(besideBoard(layout: layout, window: window, places: places))
+                RoomPart { wide.beside(besideBoard(layout: layout, window: window, places: places)) }
                     .id(BesideKey(hasLetters: layout.hasLetters, layout: wide.offer?.chosen))
                     .transition(
                         .asymmetric(
@@ -684,7 +686,7 @@ public struct SolveScreen: View {
             // crossfade while the reaction key stands (nothing reflows: the board keeps
             // its solving frame, Home Row superseding the 2026-07-10 reshape).
             if !opening && keepsTheSlot {
-                instrument(layout: layout, status: status, spectating: spectating)
+                RoomPart { instrument(layout: layout, status: status, spectating: spectating) }
                     .accessibilitySortPriority(layout.places == nil ? 0 : BesideReading.keys)
                     .modifier(LettersAway(turn: vote.turn))
                     .modifier(instrumentUnderList(layout: layout))
@@ -707,16 +709,16 @@ public struct SolveScreen: View {
             // the settle beat, never one frame behind a reported frame.
             if !opening && postGame.showsEndgame {
                 // The reaction key lives in the endgame's own glass (EndgameReactions.swift).
-                endgameLayer(layout: layout)
+                RoomPart { endgameLayer(layout: layout) }
                     .environment(\.writtenHands, store.finishedHands(puzzle))
                 // Stickers ride over the stage while it covers the board (18.5.4).
                 if stickersOnStage {
-                    endgameStickers(layout: layout)
+                    RoomPart { endgameStickers(layout: layout) }
                 }
             }
 
             if !opening && keepsTheSlot, layout.hasClueBar {
-                clueChrome(layout: layout, status: status)
+                RoomPart { clueChrome(layout: layout, status: status) }
                     .transition(.opacity)
                     // VoiceOver reaches the slot, the hub, before the board
                     // (ACCESSIBILITY.md, the VoiceOver model).
@@ -724,7 +726,7 @@ public struct SolveScreen: View {
             }
 
             if !opening, barWords == .person, let person = aroundPicked {
-                aroundLine(person, layout: layout)
+                RoomPart { aroundLine(person, layout: layout) }
                     .accessibilitySortPriority(0.5)
             }
 
@@ -739,19 +741,21 @@ public struct SolveScreen: View {
                 asking: asking, slot: lineSlot(layout), slotType: layout.slotType, ground: ground,
                 hasBar: barWords == .ask, clueSlot: layout.clueSlot, avatars: avatarCache, onPress: pressAsk)
 
-            barTileLayer(layout: layout)
+            RoomPart { barTileLayer(layout: layout) }
 
             if !opening, postGame.showsEndgame, let roomEnding {
-                RoomEndingLayer(
-                    ending: roomEnding, puzzle: puzzle, letters: finishedLetters, ground: ground,
-                    pictures: roomPictures, layout: layout, isAtRest: endgameRests)
+                RoomPart {
+                    RoomEndingLayer(
+                        ending: roomEnding, puzzle: puzzle, letters: finishedLetters, ground: ground,
+                        pictures: roomPictures, layout: layout, isAtRest: endgameRests)
+                }
             }
 
-            if !opening && keepsTheSlot { clueBarSays(layout: layout) }
+            if !opening && keepsTheSlot { RoomPart { clueBarSays(layout: layout) } }
 
             // The check vote (PROTOCOL.md §10, D32): two keys where the letters are, or a small pair in the clue bar.
             // Nothing for a solo electorate.
-            if !opening && keepsTheSlot { voteLayer(layout: layout) }
+            if !opening && keepsTheSlot { RoomPart { voteLayer(layout: layout) } }
 
             #if DEBUG
                 // The rest line (evidence only): where a floating video's bottom edge
@@ -771,23 +775,7 @@ public struct SolveScreen: View {
         .animation(.easeOut(duration: 0.16), value: aroundPicked?.userId)
         // The endgame room's clue list (18.5.4), resting in the record's space.
         .sheet(isPresented: $clueListPresented) { endgameClueList(layout: layout) }
-        .sheet(isPresented: Binding(get: { finishOffer?.isMaking == true }, set: { finishOffer?.isMaking = $0 })) {
-            if let finishOffer, let room = finishedRoom {
-                MakeCrewForm(finishOffer.form(at: room)) { crewFinish?.made($0, finishOffer) }
-            }
-        }
-        .confirmationDialog(
-            finishOffer?.question?.title ?? "",
-            isPresented: Binding(
-                get: { finishOffer?.question != nil }, set: { if !$0 { finishOffer?.question = nil } }),
-            titleVisibility: .visible, presenting: finishOffer?.question
-        ) { question in
-            Button(question.yes, role: .destructive) {
-                if let finishOffer, let room = finishedRoom { Task { await finishOffer.confirm(at: room) } }
-            }
-        } message: { question in
-            Text(verbatim: question.body)
-        }
+        .modifier(FinishAsks(offer: finishOffer, room: { finishedRoom }))
         // The withheld birth's settle beat (the one-host arrival) rides one spring for
         // the whole room: the grid and the clue slot fade in place, the instrument
         // rises. Scoped to the stack, not a layer, so nothing on the beat pops in
