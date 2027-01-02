@@ -42,6 +42,7 @@ import {
   writeClue,
   isOfLook,
 } from "@crossy/studio-desk";
+import { LookBoundary } from "../look/LookBoundary";
 import { BOOK, panelTitle } from "../panels";
 import { AutofillOptions } from "../panels/AutofillOptions";
 import { ProblemsAnnouncer } from "../panels/Problems";
@@ -441,6 +442,18 @@ export function Editor({
   );
   const close = (): void => setDialog(null);
   const { ClashWays } = slots;
+  const lookTabs = phone ? (
+    <PhoneTabs
+      tabs={TABS}
+      current={phoneTab}
+      look={{ open: true, onOpen: () => openLook() }}
+      onSelect={(tab) => {
+        setLooking(null);
+        setPhoneTab(tab);
+      }}
+    />
+  ) : undefined;
+
   return (
     <div ref={main} className="st-editor" data-typing={typing || undefined}>
       <TopBar
@@ -545,29 +558,18 @@ export function Editor({
         phoneTab={phoneTab}
         onPhoneTab={setPhoneTab}
         look={hasLook ? { open: false, onOpen: () => openLook() } : undefined}
+        covered={inLook}
         cover={
-          inLook && (
-            <div className="st-panel st-look">
+          LookStep !== undefined && (
+            <LookBoundary open={inLook} tabs={lookTabs}>
               <LookStep
                 studio={studio}
                 newId={device.newId}
                 say={setSaid}
-                board={looking.board}
-                {...(phone && {
-                  tabs: (
-                    <PhoneTabs
-                      tabs={TABS}
-                      current={phoneTab}
-                      look={{ open: true, onOpen: () => openLook() }}
-                      onSelect={(tab) => {
-                        setLooking(null);
-                        setPhoneTab(tab);
-                      }}
-                    />
-                  ),
-                })}
+                board={looking?.board}
+                {...(lookTabs !== undefined && { tabs: lookTabs })}
               />
-            </div>
+            </LookBoundary>
           )
         }
         typing={typing}
