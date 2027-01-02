@@ -71,7 +71,7 @@ function Row({
                 e.preventDefault();
                 onLink(s.link!.section);
               }}
-              className="text-text-accent underline-offset-2 hover:underline focus-visible:rounded-2 focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none"
+              className="text-text-accent rounded-2 underline-offset-2 hover:underline"
             >
               {s.link.label}
             </a>

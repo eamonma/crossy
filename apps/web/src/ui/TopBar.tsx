@@ -45,7 +45,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onHome}
-          className="inline-flex items-center rounded-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="inline-flex items-center rounded-3"
           aria-label={Copy.shell.home}
         >
           <Logo />

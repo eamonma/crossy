@@ -321,7 +321,10 @@ export function StudioBoard({
             )}
             {composing !== undefined && (
               <Named layer="cursor">
-                <Ring square={composing.cell} paint="var(--color-focus-ring)" />
+                <Ring
+                  square={composing.cell}
+                  paint="var(--color-border-active)"
+                />
               </Named>
             )}
             <Frame pattern={pattern} />

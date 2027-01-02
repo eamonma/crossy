@@ -14,7 +14,7 @@ import {
 import "./makersNote.css";
 
 const LINE =
-  "hit-target-y flex w-full items-center gap-1.5 text-left text-ui font-medium text-text-muted outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-focus-ring";
+  "hit-target-y focus-inset flex w-full items-center gap-1.5 text-left text-ui font-medium text-text-muted hover:text-text";
 
 export function MakersNote({
   note,
@@ -61,7 +61,7 @@ export function MakersNoteBar({ note }: { note: string | undefined }) {
           data-part="note"
           className={cn(
             LINE,
-            "justify-center border-b border-dashed border-border-dashed py-1.5 focus-visible:ring-inset md:hidden",
+            "justify-center border-b border-dashed border-border-dashed py-1.5 md:hidden",
           )}
         >
           {Copy.solve.note}
@@ -72,7 +72,7 @@ export function MakersNoteBar({ note }: { note: string | undefined }) {
         <div className="makers-note-over">
           <p
             tabIndex={0}
-            className="makers-words p-2 text-body text-text outline-none"
+            className="makers-words focus-inset rounded-2 p-2 text-body text-text"
           >
             {note}
           </p>

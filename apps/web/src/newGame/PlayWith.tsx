@@ -35,7 +35,7 @@ export function PlayWith({
         );
   const count = crews.filter((one) => one.whom.kind === "crew").length;
   const option = (one: Company): ReactNode => (
-    <label key={one.key} className="ng-person">
+    <label key={one.key} className="ng-person focus-host">
       <span className="ng-person-mark">
         <Mark company={one} you={game.you} />
       </span>

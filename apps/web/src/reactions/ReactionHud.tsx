@@ -139,7 +139,7 @@ function Ring({
             title={
               hold === undefined ? undefined : Copy.room.reactions.holdHint
             }
-            className="pointer-events-auto absolute flex flex-col items-center gap-0.5 rounded-2 border border-border bg-panel px-1 py-1 shadow-md transition-transform duration-100 ease-[var(--ease-out)] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="pointer-events-auto absolute flex flex-col items-center gap-0.5 rounded-2 border border-border bg-panel px-1 py-1 shadow-md transition-transform duration-100 ease-[var(--ease-out)] active:scale-90"
             style={{
               left: `${v.x * RING_RADIUS_REM}rem`,
               top: `${v.y * RING_RADIUS_REM}rem`,

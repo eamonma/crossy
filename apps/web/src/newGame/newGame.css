@@ -315,7 +315,6 @@
   font-size: var(--text-body);
   line-height: 1.5rem;
   font-weight: 600;
-  outline: none;
 }
 .ng-people {
   display: flex;
@@ -330,6 +329,7 @@
   padding: 0;
 }
 .ng-person {
+  outline-offset: -2px;
   display: flex;
   align-items: center;
   gap: var(--spacing-3);
@@ -396,13 +396,6 @@
 }
 .ng-person:has(:checked) {
   background: var(--color-fill-quiet);
-}
-.ng-person:has(:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
-}
-.ng-person > input:focus-visible {
-  outline: none;
 }
 @media (hover: hover) {
   .ng-person:hover {
@@ -489,10 +482,6 @@
   border-radius: var(--radius-3);
   color: var(--color-text-muted);
   text-align: left;
-  outline: none;
-}
-.ng-who:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 .ng-who > svg {
   flex: none;
@@ -593,6 +582,7 @@
   font-weight: 400;
 }
 .ng-puzzle {
+  outline-offset: -2px;
   position: relative;
   display: grid;
   grid-template-columns: 3rem minmax(0, 1fr);
@@ -655,10 +645,6 @@
 }
 .ng-puzzle:has(:checked) .ng-puzzle-title {
   font-weight: 600;
-}
-.ng-puzzle:has(:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
 }
 @media (hover: hover) {
   .ng-puzzle:not(:has(:checked)):hover {
@@ -855,10 +841,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
-}
-.ng-news > ul:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
 }
 .ng-news li {
   display: flex;

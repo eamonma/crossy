@@ -1012,7 +1012,7 @@ function DemoApp({
       </div>
 
       <div
-        className="board-wrap relative outline-none max-w-[620px] mx-auto"
+        className="board-wrap relative max-w-[620px] mx-auto"
         ref={gridRef}
         tabIndex={0}
         onKeyDown={onKeyDown}

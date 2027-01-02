@@ -6,7 +6,7 @@
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
 surface: studio
-platforms: [web, ios]
+platforms: [web, ios, android]
 banned:
   slot: Say entry. A slot is a word inside autofill's code.
   cell: Say square.
@@ -25,6 +25,9 @@ messages:
     note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
     overrides:
       ios:
+        text: "Saved on this phone only."
+        why: The app keeps them on a phone, and has no browser.
+      android:
         text: "Saved on this phone only."
         why: The app keeps them on a phone, and has no browser.
   studio.list.goneFromAccount:
@@ -82,7 +85,7 @@ messages:
   studio.list.options:
     text: "Options for {title}"
     args: { title: string }
-    platforms: [web]
+    platforms: [web, android]
     note: Spoken label of the button on each puzzle that opens its menu. title is the puzzle's title.
   studio.list.rename:
     text: Rename
@@ -339,6 +342,9 @@ messages:
       ios:
         text: "The puzzle's saved data is damaged, but is still on this phone."
         why: The app keeps them on a phone, and has no browser.
+      android:
+        text: "The puzzle's saved data is damaged, but is still on this phone."
+        why: The app keeps them on a phone, and has no browser.
   studio.damaged.action:
     text: Studio
     platforms: [web]
@@ -356,6 +362,9 @@ messages:
     note: A line over the grid when two tabs saved the same puzzle.
     overrides:
       ios:
+        text: "This puzzle was changed before what you last typed was saved. Your version is saved as a separate puzzle."
+        why: There are no tabs. It happens when letters could not be saved, and are found the next time the puzzle opens.
+      android:
         text: "This puzzle was changed before what you last typed was saved. Your version is saved as a separate puzzle."
         why: There are no tabs. It happens when letters could not be saved, and are found the next time the puzzle opens.
   studio.kept.action:
@@ -384,6 +393,9 @@ messages:
       ios:
         text: "This puzzle was also changed on another device. The copy here is the one that was kept."
         why: The app has no list of versions yet, so it does not send anybody to one.
+      android:
+        text: "This puzzle was also changed on another device. The copy here is the one that was kept."
+        why: The app has no list of versions yet, so it does not send anybody to one.
   studio.account.deleted:
     text: This puzzle was deleted on another device. Your copy is still here.
     note: A line over the grid. The button beside it is Restore puzzle.
@@ -398,6 +410,9 @@ messages:
     note: A line over the grid when the page is older than the account's copy. The button beside it is Reload.
     overrides:
       ios:
+        text: "Update Crossy to keep saving to your account. Your changes are saved on this device."
+        why: There is no page to reload. The app is updated.
+      android:
         text: "Update Crossy to keep saving to your account. Your changes are saved on this device."
         why: There is no page to reload. The app is updated.
   studio.account.tooLarge:
