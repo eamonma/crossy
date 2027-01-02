@@ -86,11 +86,11 @@
         /// `hasAnalysis`: it asks who was right first, too.
         /// `crews`: the reader's, and the one the room is of.
         /// `late`: how long its ending is waited for, in ms. `screens`: TVs in the room. `isStill`: less motion.
-        /// `hasPage`: it finishes on the finished page, and not on its board alone.
+        /// `hasPage`: it finishes on the finished page, and not on its board alone. `hasLog`: the log is theirs to see.
         /// `isSaidToBeOver`: what led into the room said that it is solved, before `welcome`, which says that it is not.
         init(
             hasEnding: Bool, hasAnalysis: Bool = false, crews: (CrewsModel, RoomCrew)? = nil, isSaidToBeOver: Bool = false,
-            late: Double = 60_000, screens: Int = 0, isStill: Bool = false, hasPage: Bool = true
+            late: Double = 60_000, screens: Int = 0, isStill: Bool = false, hasPage: Bool = true, hasLog: Bool = true
         ) {
             let phone = FinishedRoomRig.Phone.proMax
             FinishSound.speaker = { [speaker] in speaker }
@@ -102,6 +102,9 @@
             var given: @MainActor () -> Void = {}
             var asks: @MainActor (WritableKeyPath<(log: Int, picks: Int, analysis: Int, ending: Int), Int>) -> Void = { _ in }
             if isSaidToBeOver {
+                // Everybody's name and colour with it, as the first answer has them.
+                store.seedRoster(FinishedRoomRig.welcome(fixture, here: 0).board.participants)
+                chrome.me = fixture.members.first?.userId
                 store.seed(.completed(at: FinishedRoomRig.completedAt))
             } else {
                 store.receive(.welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: false)))
@@ -122,7 +125,7 @@
                         keystrokes: {
                             await MainActor.run { asks(\.log) }
                             await reads.pass()
-                            return .ok(keystrokes)
+                            return hasLog ? .ok(keystrokes) : .forbidden
                         },
                         picks: {
                             await MainActor.run { asks(\.picks) }
