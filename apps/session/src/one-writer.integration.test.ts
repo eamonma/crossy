@@ -1,6 +1,7 @@
-// Two processes with one game (DESIGN.md §9; INV-7), which is what a deploy is for a few seconds. Against a
-// real Postgres as the crossy_session role. Two registries on one database are two processes; the last test
-// starts whole servers with a socket on each. No silent skips: without a container runtime the suite fails.
+// Two processes with one game (DESIGN.md §9; INV-7), which is what a deploy is for a few seconds, and what a
+// process that is stopping does with a letter that comes late (INV-5). Against a real Postgres as the
+// crossy_session role. Two registries on one database are two processes; the last tests start whole servers
+// with a socket on each. No silent skips: without a container runtime the suite fails.
 
 import { randomUUID } from "node:crypto";
 import { createFakeAuthProvider } from "@crossy/auth";
@@ -388,6 +389,15 @@ async function socketOn(server: SessionServer, gameId: string) {
       frames.filter((frame) => frame.type === type),
     closed: () => vi.waitFor(() => expect(closedWith).not.toBeNull()),
     closedWith: () => closedWith,
+    /** Once the server has read everything sent before, or has closed the socket. */
+    heard: async () => {
+      let answered = false;
+      socket.once("pong", () => (answered = true));
+      socket.ping();
+      await vi.waitFor(() =>
+        expect(answered || closedWith !== null).toBe(true),
+      );
+    },
   };
 }
 
@@ -455,3 +465,85 @@ describe("INV-7: two servers on one database, with somebody on each", () => {
 });
 const isAnotherWriter = (logged: unknown) =>
   logged instanceof AnotherWriterError;
+
+/** Do something while every save of this game has to wait, its stored row being held until then. */
+async function whileHeld(
+  gameId: string,
+  act: () => Promise<void>,
+): Promise<void> {
+  const client = await admin.connect();
+  try {
+    await client.query("begin");
+    await client.query("select from game_state where game_id = $1 for update", [
+      gameId,
+    ]);
+    await act();
+  } finally {
+    await client.query("rollback");
+    client.release();
+  }
+}
+
+/** A room that has a stored row, so that it can be held. */
+async function roomWithALetter(): Promise<string> {
+  const gameId = await room();
+  const before = await loaded(processOn(), gameId);
+  await before.submit(somebody(bo), letter(0, "A"));
+  await before.drain();
+  return gameId;
+}
+
+describe("INV-5: a server that is stopping loses no letter it told a room about", () => {
+  it("takes nothing more in a room it has saved, while it still saves another", async () => {
+    const server = await serverWith(1_000);
+    const [saved, held] = [await room(), await roomWithALetter()];
+    // Rooms are saved in the order they were opened.
+    const early = await comeIn(server, saved, ana);
+    const late = await comeIn(server, held, bo);
+    early.send(letter(0, "A"));
+    late.send(letter(1, "B"));
+    await vi.waitFor(() => {
+      expect(early.got("cellSet")).toHaveLength(1);
+      expect(late.got("cellSet")).toHaveLength(1);
+    });
+
+    let stopped = Promise.resolve();
+    await whileHeld(held, async () => {
+      stopped = server.drain();
+      await vi.waitFor(async () => expect((await kept(saved)).lastSeq).toBe(1));
+      early.send(letter(1, "B"));
+      await early.heard();
+    });
+    await stopped;
+
+    expect((await kept(saved)).lastSeq).toBe(early.got("cellSet").length);
+    expect((await kept(held)).lastSeq).toBe(2);
+    await early.closed();
+    expect(early.closedWith()).toBe(1001);
+  });
+
+  it("lets nobody in once it has begun to stop, whose letters it would not save", async () => {
+    const server = await serverWith(1_000);
+    const [fresh, held] = [await room(), await roomWithALetter()];
+    const late = await comeIn(server, held, bo);
+    late.send(letter(1, "B"));
+    await vi.waitFor(() => expect(late.got("cellSet")).toHaveLength(1));
+    // Their socket is open, and their hello is still on its way.
+    const arriving = await socketOn(server, fresh);
+
+    let stopped = Promise.resolve();
+    await whileHeld(held, async () => {
+      stopped = server.drain();
+      arriving.send(await hello(ana));
+      await vi.waitFor(() =>
+        expect(
+          arriving.closedWith() ?? arriving.got("welcome").length,
+        ).toBeTruthy(),
+      );
+    });
+    await stopped;
+
+    expect(arriving.got("welcome")).toEqual([]);
+    expect(arriving.closedWith()).toBe(1001);
+  });
+});

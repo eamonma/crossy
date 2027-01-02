@@ -1581,14 +1581,34 @@ export class GameActor {
   }
 
   /**
-   * Drain to durability (DESIGN.md §6, INV-5): used on SIGTERM and passivation. Posts a
+   * Drain to durability (DESIGN.md §6, INV-5): used on passivation. Posts a
    * final flush behind any in-flight mutation on the mailbox, so nothing accepted is lost. Stays are not
    * in it (`writeStays`, `endStays`), so no letter waits behind one.
    */
   async drain(): Promise<void> {
     this.cancelFlushTimer();
     await this.mailbox.post(() => this.doFlush());
-    // The reaction lane drains after the letters, with every record still open (D34).
+    await this.drainReactions();
+  }
+
+  /**
+   * Drain as the server stops (SIGTERM), and let everybody go in the same turn of the mailbox. The server
+   * has other rooms to save after this one, and no letter may be taken in the meantime that nothing would
+   * save (INV-5). If the flush fails they are let go too: the process is about to end.
+   */
+  async retire(): Promise<void> {
+    await this.mailbox.post(async () => {
+      try {
+        await this.doFlush();
+      } finally {
+        this.letGo("server shutdown");
+      }
+    });
+    await this.drainReactions();
+  }
+
+  /** The reaction lane drains after the letters, with every record still open (D34). */
+  private async drainReactions(): Promise<void> {
     if (this.reactionTimer !== null) {
       clearTimeout(this.reactionTimer);
       this.reactionTimer = null;
