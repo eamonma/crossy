@@ -156,7 +156,7 @@ async function main(): Promise<void> {
     void (async () => {
       try {
         await server.drain();
-        pushEmitter.stop();
+        await pushEmitter.stop();
         authPort.stop();
         // Flush the buffered analytics queue before the process exits; without this the
         // tail of captured events is dropped (the SDK buffers in memory).
