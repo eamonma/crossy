@@ -27,6 +27,9 @@ apps/extension/public/_locales/
 # layout and a drift test holds it byte for byte.
 apps/web/src/tokens.generated.css
 
+# Written by apps/web/scripts/android-boards.ts, a line to a puzzle.
+apps/android/fixtures/boards/
+
 # The tokens the extension copies from that file (apps/extension/scripts/tokens.ts), held the
 # same way.
 apps/extension/public/tokens.css

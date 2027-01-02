@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -181,6 +182,9 @@ fun RoomFactsSheet(
     // Whether this person has muted the room's clues (design/solve/ASKING.md A21). Null has no switch.
     isMuted: Boolean? = null,
     onMute: (Boolean) -> Unit = {},
+    // Whether this person leaves the maker's pictures out (pictures/). Null has no switch.
+    isPlainGrid: Boolean? = null,
+    onPlainGrid: (Boolean) -> Unit = {},
 ) {
     val tokens = ground.tokens
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -251,7 +255,7 @@ fun RoomFactsSheet(
             // The operations block (the check above end-game, R7): air, one hairline, air, then the
             // rows, rendered only when at least one stands. The check row's remaining-cells hint sits
             // INSIDE the standard row height at the trailing edge, no extra slot.
-            if (operations.hasAny || isMuted != null) {
+            if (operations.hasAny || isMuted != null || isPlainGrid != null) {
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -355,7 +359,8 @@ fun RoomFactsSheet(
                         }
                     }
                 }
-                if (isMuted != null) MuteRow(isMuted, ground, onMute)
+                if (isPlainGrid != null) SwitchRow(Copy.solve.plainGrid, isPlainGrid, ground, onPlainGrid)
+                if (isMuted != null) SwitchRow(Copy.asking.mute.mute, isMuted, ground, onMute, line = Copy.asking.mute.footer)
                 if (operations.canEndGame) {
                     Row(
                         modifier = Modifier
@@ -415,19 +420,19 @@ fun RoomFactsSheet(
     }
 }
 
-/** The person's own switch for the room's notifications, on when the room is muted. */
+/** One of the person's own switches for this room, with a [line] under its name where that does not say it all. */
 @Composable
-private fun MuteRow(isMuted: Boolean, ground: GridGround, onMute: (Boolean) -> Unit) {
+private fun SwitchRow(name: String, isOn: Boolean, ground: GridGround, onChange: (Boolean) -> Unit, line: String? = null) {
     val tokens = ground.tokens
     Row(
-        Modifier.fillMaxWidth().toggleable(isMuted, role = Role.Switch, onValueChange = onMute).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(isOn, role = Role.Switch, onValueChange = onChange).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(Copy.asking.mute.mute, color = tokens.ink.toColor(), fontSize = 16.sp, fontWeight = FontWeight.Medium)
-            Text(Copy.asking.mute.footer, color = CrewColors.quiet(ground), fontSize = 13.sp, lineHeight = 18.sp)
+            Text(name, color = tokens.ink.toColor(), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            line?.let { Text(it, color = CrewColors.quiet(ground), fontSize = 13.sp, lineHeight = 18.sp) }
         }
-        Switch(isMuted, onCheckedChange = null)
+        Switch(isOn, onCheckedChange = null)
     }
 }
