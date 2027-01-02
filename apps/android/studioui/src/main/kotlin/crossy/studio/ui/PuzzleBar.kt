@@ -84,8 +84,7 @@ private fun StepName(name: String, left: Int?, isHere: Boolean) {
     }
 }
 
-/** Review comes with publishing. */
-private val STEPS = listOf(DeskStep.THEME, DeskStep.FILL, DeskStep.CLUES)
+private val STEPS = DeskStep.entries
 
 private val DeskStep.title: String
     get() = when (this) {

@@ -20,6 +20,10 @@ class StudioWays(
     val onLeave: () -> Unit,
     /** The account does not take this phone's sign-in. */
     val onSignIn: () -> Unit,
+    /** To a room on what was published, and back here after. */
+    val onRoom: (gameId: String) -> Unit,
+    /** The system's share sheet, with the link this code is the end of. */
+    val onShare: (code: String) -> Unit,
     /** The puzzle that is on screen now, to come back to. Null: the list is. */
     val onPuzzle: (id: String?) -> Unit = {},
 )
@@ -47,7 +51,7 @@ fun StudioScreen(home: StudioHome, ground: GridGround, ways: StudioWays, at: Str
     val words = LocalTextStyle.current.copy(lineHeight = TextUnit.Unspecified, letterSpacing = TextUnit.Unspecified)
     CompositionLocalProvider(LocalTextStyle provides words) {
         when {
-            id != null -> PuzzlePage(home, id, paint, onPuzzle = { open = it }, ways.onSignIn, ::back)
+            id != null -> PuzzlePage(home, id, paint, onPuzzle = { open = it }, ways.onSignIn, RoomWays({ ways.onRoom(it.gameId) }, { ways.onShare(it.code) }), ::back)
             isInDeleted -> RecentlyDeleted(home, paint, ::back)
             else -> PuzzleList(home, paint, { open = it }, { isInDeleted = true }, ways.onSignIn, ::back)
         }

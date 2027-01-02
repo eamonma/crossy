@@ -19,6 +19,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import crossy.studio.Opened
 import crossy.studio.StudioDocument
 import crossy.studio.account.MemoryAccount
+import crossy.studio.account.MemoryPublishing
 import crossy.studio.account.NoAnswer
 import crossy.studio.account.Refusal
 import crossy.studio.openDocument
@@ -47,7 +48,7 @@ class StudioLabActivity : ComponentActivity() {
             val isDark = intent.getBooleanExtra("dark", isSystemInDarkTheme())
             SystemBarsFollow(isDark)
             val ground = if (isDark) GridGround.OBSERVATORY else GridGround.STUDIO
-            CrossyTheme(ground) { StudioHost(studio, ground, at = null, onLeave = ::finish, onSignIn = { StudioLab.signInAgain() }) }
+            CrossyTheme(ground) { StudioHost(studio, ground, at = null, onLeave = ::finish, onSignIn = { StudioLab.signInAgain() }, onRoom = {}) }
         }
     }
 
@@ -60,6 +61,7 @@ class StudioLabActivity : ComponentActivity() {
 private object StudioLab {
     private const val MAKER = "maker"
     private val server = MemoryAccount(System::currentTimeMillis)
+    private val online = MemoryPublishing(server)
     private var signedIn: String? = null
     private var unanswered: NoAnswer? = null
     private var isSlow = false
@@ -69,7 +71,7 @@ private object StudioLab {
 
     private fun make(context: Context): StudioInApp {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        val ports = studioPorts(context, scope, folder(context), PrefsKeptWords(words(context))) { server.port(it, ::carry) }
+        val ports = studioPorts(context, scope, folder(context), PrefsKeptWords(words(context)), account = { server.port(it, ::carry) }, publishing = { online.port(it, ::carry) })
         return StudioInApp(StudioDoor(ports) { signedIn })
     }
 

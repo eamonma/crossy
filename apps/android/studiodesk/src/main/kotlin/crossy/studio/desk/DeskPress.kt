@@ -85,6 +85,12 @@ class DeskPress internal constructor(internal val json: JsonObject) : Unlogged()
         fun title(title: String) = meta("title", title)
         fun byline(byline: String) = meta("byline", byline)
 
+        /** To whoever solves the puzzle. */
+        fun note(note: String) = meta("blurb", note)
+
+        /** The names that came with a file are the maker's, alone or with others. */
+        fun ownNames() = change("ownNames")
+
         private fun meta(field: String, text: String) =
             change("setMeta", "meta" to JsonObject(mapOf(field to JsonPrimitive(text))), join = field)
 

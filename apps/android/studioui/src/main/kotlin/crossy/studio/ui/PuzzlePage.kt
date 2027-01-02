@@ -40,7 +40,8 @@ import kotlinx.coroutines.launch
 /** One puzzle, from the phone or the account, or what to say when it does not open. */
 @Composable
 internal fun PuzzlePage(
-    home: StudioHome, id: String, paint: StudioPaint, onPuzzle: (String) -> Unit, onSignIn: () -> Unit, onBack: () -> Unit,
+    home: StudioHome, id: String, paint: StudioPaint, onPuzzle: (String) -> Unit, onSignIn: () -> Unit, rooms: RoomWays,
+    onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var tries by remember(id) { mutableIntStateOf(0) }
@@ -57,7 +58,7 @@ internal fun PuzzlePage(
                 onTryAgain = { scope.launch { puzzle.saveAgain() } },
                 onPuzzle,
             )
-            PuzzleScreen(puzzle, paint, ways, onBack)
+            PuzzleScreen(puzzle, paint, ways, rooms, onBack)
         }
         else -> {
             val context = LocalContext.current

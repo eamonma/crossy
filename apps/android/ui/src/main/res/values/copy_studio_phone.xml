@@ -86,6 +86,12 @@
     <string name="studio_phone_review_by">By</string>
     <!-- Inside the empty title field. -->
     <string name="studio_phone_review_title_prompt">Needed to publish</string>
+    <!-- Under the byline of a puzzle that was opened from a file. The switch under this line is studioControls.setup.mine. -->
+    <string name="studio_phone_review_from_file">The name on this puzzle came with the file. To publish, say that you made the puzzle, or write your own byline.</string>
+    <!-- Over the grid, when publishing finishes while the person is at another step, as it does once a phone is back online. -->
+    <string name="studio_phone_review_is_published">Your puzzle is published.</string>
+    <!-- The same, when publishing came to nothing. A press says why. -->
+    <string name="studio_phone_review_is_not_published">Your puzzle isn\'t published.</string>
     <!-- Button that opens the system's share sheet with the link to the room. -->
     <string name="studio_phone_review_share_link">Share link</string>
     <!-- The direction of the entry being filled, on the key that turns to the crossing entry. Also the heading over the across clues. -->

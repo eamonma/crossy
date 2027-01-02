@@ -11,6 +11,8 @@ import crossy.studio.Opened
 import crossy.studio.account.AccountPort
 import crossy.studio.account.KeptWords
 import crossy.studio.account.MemoryAccount
+import crossy.studio.account.MemoryPublishing
+import crossy.studio.account.PublishingPort
 import crossy.studio.account.PuzzleDatabase
 import crossy.studio.desk.DeskNewPuzzle
 import crossy.studio.desk.DeskPress
@@ -51,6 +53,8 @@ class ServerInAFile(private val file: File) {
         null
     }
 
+    fun publishing(account: String): PublishingPort = MemoryPublishing(server).port(account)
+
     companion object {
         const val MAKER = "maker"
     }
@@ -69,7 +73,7 @@ class StudioOnPhone(context: Context, folder: File, server: ServerInAFile?) {
     private val signedIn = server?.let { ServerInAFile.MAKER }
     val door = StudioDoor(
         StudioPorts(
-            scope, { server!!.port(it) },
+            scope, { server!!.port(it) }, { server!!.publishing(it) },
             { PuzzleDatabase(folder, BundledSQLiteDriver(), System::currentTimeMillis) { UUID.randomUUID().toString() } },
             SandboxHost(context), StudioFiles.inAssets(context), words, { TYPING }, { error(it) },
         ),

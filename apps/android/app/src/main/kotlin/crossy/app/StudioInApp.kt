@@ -4,6 +4,7 @@
 package crossy.app
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
@@ -19,6 +20,7 @@ import crossy.api.StudioAccountHttp
 import crossy.protocol.MeResponse
 import crossy.studio.account.AccountPort
 import crossy.studio.account.KeptWords
+import crossy.studio.account.PublishingPort
 import crossy.studio.account.PuzzleDatabase
 import crossy.studio.desk.DeskTyping
 import crossy.studio.desk.SandboxHost
@@ -29,6 +31,7 @@ import crossy.studio.ui.StudioPorts
 import crossy.studio.ui.StudioScreen
 import crossy.studio.ui.StudioWays
 import crossy.ui.GridGround
+import crossy.ui.ShareInvite
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -93,10 +96,12 @@ class StudioInApp(val door: StudioDoor) {
 internal const val STUDIO_PREFS = "crossy.studio"
 
 /** The Studio over this phone. `account`: one maker's puzzles in their account. */
-internal fun studioPorts(context: Context, scope: CoroutineScope, folder: File, words: KeptWords, account: (String) -> AccountPort): StudioPorts {
+internal fun studioPorts(
+    context: Context, scope: CoroutineScope, folder: File, words: KeptWords, account: (String) -> AccountPort, publishing: (String) -> PublishingPort,
+): StudioPorts {
     val choices = SharedPrefsNavigationBackend(context.getSharedPreferences(ReactionSettingsStore.PREFS_NAME, Context.MODE_PRIVATE))
     return StudioPorts(
-        scope, account, { PuzzleDatabase(folder, BundledSQLiteDriver(), System::currentTimeMillis) { UUID.randomUUID().toString() } },
+        scope, account, publishing, { PuzzleDatabase(folder, BundledSQLiteDriver(), System::currentTimeMillis) { UUID.randomUUID().toString() } },
         SandboxHost(context), StudioFiles.inAssets(context), words,
         // Read again for each puzzle: Settings may have been since.
         typing = { NavigationSettingsStore(choices).forStudio() },
@@ -111,9 +116,9 @@ internal fun studioOf(context: Context, session: AppSession): StudioInApp {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val signedIn = { session.user.value }
     // The file is in the phone's backups: a puzzle that is in no account is nowhere else.
-    val ports = studioPorts(context, scope, File(context.filesDir, "studio"), PrefsKeptWords(context.getSharedPreferences(STUDIO_PREFS, Context.MODE_PRIVATE))) { account ->
-        StudioAccountHttp(account, session.urls.apiBaseUrl, session.tokens, signedIn, session.httpClient)
-    }
+    val http = { account: String -> StudioAccountHttp(account, session.urls.apiBaseUrl, session.tokens, signedIn, session.httpClient) }
+    val words = PrefsKeptWords(context.getSharedPreferences(STUDIO_PREFS, Context.MODE_PRIVATE))
+    val ports = studioPorts(context, scope, File(context.filesDir, "studio"), words, account = http, publishing = http)
     return StudioInApp(StudioDoor(ports, signedIn)).also { studio ->
         scope.launch { session.user.collect { user -> if (user == null) studio.door.forget() else studio.door.expect(user) } }
     }
@@ -132,9 +137,10 @@ private fun NavigationSettingsStore.forStudio() = DeskTyping(
 
 /** `at`: the puzzle to begin on. */
 @Composable
-internal fun StudioHost(studio: StudioInApp, ground: GridGround, at: String?, onLeave: () -> Unit, onSignIn: () -> Unit) {
+internal fun StudioHost(studio: StudioInApp, ground: GridGround, at: String?, onLeave: () -> Unit, onSignIn: () -> Unit, onRoom: (gameId: String) -> Unit) {
     val home = remember(studio) { studio.comesIn() }
-    val context = LocalContext.current.applicationContext
+    val screen = LocalContext.current
+    val context = screen.applicationContext
     DisposableEffect(home) {
         val network = context.getSystemService(ConnectivityManager::class.java)
         val handler = Handler(context.mainLooper)
@@ -147,5 +153,11 @@ internal fun StudioHost(studio: StudioInApp, ground: GridGround, at: String?, on
             studio.goesOut()
         }
     }
-    StudioScreen(home, ground, StudioWays(onLeave, onSignIn, onPuzzle = { studio.puzzleId = it }), at)
+    StudioScreen(home, ground, StudioWays(onLeave, onSignIn, onRoom, onShare = { screen.shareInvite(it) }, onPuzzle = { studio.puzzleId = it }), at)
+}
+
+/** The room's link, on the system's share sheet. */
+private fun Context.shareInvite(code: String) {
+    val link = ShareInvite.url(AppConfig.inviteHost(), code) ?: return
+    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null))
 }

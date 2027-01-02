@@ -4,6 +4,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import crossy.studio.NodeProcess
 import crossy.studio.account.KeptWords
 import crossy.studio.account.MemoryAccount
+import crossy.studio.account.MemoryPublishing
 import crossy.studio.account.NoAnswer
 import crossy.studio.account.PuzzleDatabase
 import crossy.studio.account.ShownPuzzle
@@ -46,6 +47,7 @@ class TestHome(private val folder: File, private val scope: CoroutineScope, host
 
     /** The accounts it reaches. Two phones can share them. */
     var server = MemoryAccount(System::currentTimeMillis)
+    var online = MemoryPublishing(server)
     var signedIn: String? = null
 
     /** What the account answers to everything, when that is nothing. */
@@ -60,7 +62,7 @@ class TestHome(private val folder: File, private val scope: CoroutineScope, host
 
     private fun door() = StudioDoor(
         StudioPorts(
-            scope, { server.port(it, ::carry) },
+            scope, { server.port(it, ::carry) }, { online.port(it, ::carry) },
             { PuzzleDatabase(folder, BundledSQLiteDriver(), System::currentTimeMillis) { UUID.randomUUID().toString() } },
             { host.start() }, StudioFiles({ NodeProcess.PROGRAM }, ::putWords), words, { TYPING }, { faults += it },
         ),

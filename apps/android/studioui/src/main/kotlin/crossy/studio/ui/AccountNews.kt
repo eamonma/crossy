@@ -1,6 +1,7 @@
 package crossy.studio.ui
 
 import crossy.studio.account.PageState
+import crossy.studio.account.PublishStop
 import crossy.studio.account.Refusal
 import crossy.studio.account.SyncStatus
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,10 @@ internal sealed interface AccountSays {
 
     /** Something was pressed here, and was not done. */
     data class Failed(val why: ListTrouble) : AccountSays
+
+    /** The press of Publish has been answered, and the maker was at another step. */
+    data object Published : AccountSays
+    data class NotPublished(val why: PublishStop) : AccountSays
 
     /** What goes on until somebody does something about that, or the network is back. */
     sealed interface Lasting : AccountSays

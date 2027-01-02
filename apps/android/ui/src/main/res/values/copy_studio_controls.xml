@@ -34,6 +34,10 @@
     <string name="studio_controls_setup_byline">Byline</string>
     <!-- Inside the byline field when it is empty. -->
     <string name="studio_controls_setup_byline_placeholder">Your name</string>
+    <!-- Switch under the byline and the copyright line, there only while one of them is still as it was in the file the puzzle was opened from. Until the switch is on or the line is changed, the puzzle can't be published. -->
+    <string name="studio_controls_setup_mine">I made the puzzle, alone or with others</string>
+    <!-- Label of the field for what the maker writes to whoever solves the puzzle. -->
+    <string name="studio_controls_setup_solvers_note">Note to solvers</string>
     <!-- Button that closes the box and changes nothing. -->
     <string name="studio_controls_setup_cancel">Cancel</string>
 </resources>

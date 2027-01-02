@@ -1,15 +1,20 @@
 package crossy.studio.ui
 
 import crossy.studio.StudioDocument
+import crossy.studio.account.OpenPublishing
 import crossy.studio.account.OpenPuzzle
 import crossy.studio.account.PageState
+import crossy.studio.account.PublishingState
 import crossy.studio.account.PuzzleEditor
+import crossy.studio.account.Room
+import crossy.studio.account.RoomState
 import crossy.studio.desk.DeskAutofill
 import crossy.studio.desk.DeskCommand
 import crossy.studio.desk.DeskPart
 import crossy.studio.desk.DeskPlace
 import crossy.studio.desk.DeskPress
 import crossy.studio.desk.DeskPuzzle
+import crossy.studio.desk.DeskReview
 import crossy.studio.desk.DeskSaying
 import crossy.studio.desk.DeskState
 import crossy.studio.desk.DeskStep
@@ -36,6 +41,7 @@ import kotlinx.coroutines.launch
 class StudioPuzzle internal constructor(
     private val page: OpenPuzzle,
     private val desk: StudioDesk,
+    private val online: OpenPublishing,
     private val places: StudioPlaces,
     private val scope: CoroutineScope,
     now: () -> Long,
@@ -68,6 +74,20 @@ class StudioPuzzle internal constructor(
     /** What there is to say of this puzzle and its maker's account. */
     internal val notice: StateFlow<AccountNotice?> get() = news.notice
     private val hearing = scope.launch { page.state.collect(news::hear) }
+
+    val publishing: StateFlow<PublishingState> get() = online.state
+
+    /** A press can be answered long after, when the maker is at another step. In Review it is on screen already. */
+    private var isPublishing = online.state.value.publishing != null
+    private val hearingPublished = scope.launch {
+        online.state.collect {
+            val isBusy = it.publishing != null
+            if (isPublishing && !isBusy && shownStep.value != DeskStep.REVIEW) {
+                news.say(it.stop?.let(AccountSays::NotPublished) ?: AccountSays.Published)
+            }
+            isPublishing = isBusy
+        }
+    }
 
     private val keepingPlace = scope.launch {
         desk.state.map { it.place?.run { PuzzleToOpen.At(cursor, direction) } }.distinctUntilChanged().collect { keepPlace() }
@@ -239,6 +259,50 @@ class StudioPuzzle internal constructor(
         if (panel == "fill") showWords(true) else if (isField) writing.value = true
     }
 
+    // MARK: Review, and publishing
+
+    /** How often each thing in the list was pressed, which goes to its next place each time. */
+    private val visited = mutableMapOf<String, Int>()
+    private fun next(id: String, count: Int): Int = (visited[id] ?: -1).plus(1).also { visited[id] = it } % count
+
+    internal fun goTo(row: DeskReview.Row) {
+        if (row.about != DeskStep.REVIEW) go(row.about)
+        val place = row.places.ifEmpty { return }.let { it[next(row.id, it.size)] }
+        val entry = puzzle?.entries.orEmpty().indexOfFirst { it.dir == place.dir && it.squares.first() == place.square }
+        press(if (entry >= 0) DeskPress.entry(entry) else DeskPress.square(place.square))
+    }
+
+    internal fun goToClueWarning() {
+        go(DeskStep.CLUES)
+        scope.launch {
+            desk.settle()
+            val warned = desk.state.value.clues?.warnings.orEmpty().withIndex().filter { it.value.isNotEmpty() }.map { it.index }
+            if (warned.isNotEmpty()) press(DeskPress.entry(warned[next("clues", warned.size)]))
+        }
+    }
+
+    /** What is on screen, tidied, is what is published. */
+    internal fun publish() {
+        scope.launch {
+            press(DeskPress.leaveClue())
+            try {
+                desk.settle()
+            } catch (_: NoEngine) {
+                // Everything typed is on the page already.
+            }
+            online.publish()
+        }
+    }
+    internal fun withdraw() {
+        scope.launch { online.withdraw() }
+    }
+
+    /** The room that was started. Null: none was, and `publishing` says why. */
+    internal suspend fun startRoom(): Room? {
+        online.startRoom()
+        return (online.state.value.room as? RoomState.Open)?.room?.takeIf { online.state.value.stop == null }
+    }
+
     // MARK: Keeping it
 
     /** On the phone when this returns, or `kept` says why not. The next letter waits for it. */
@@ -277,6 +341,8 @@ class StudioPuzzle internal constructor(
         }
         keepingPlace.cancel()
         hearing.cancel()
+        hearingPublished.cancel()
+        online.close()
         page.close()
     }
 
