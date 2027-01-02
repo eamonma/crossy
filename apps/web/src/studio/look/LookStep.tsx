@@ -33,6 +33,7 @@ import { LETTERS, OnBoard } from "./OnBoard";
 import { FIRST_PAINT, paintName } from "./paints";
 import { BoardPanel, LettersPanel } from "./panels/BoardPanels";
 import { StepPanel } from "./panels/StepPanel";
+import { BACKGROUND } from "./panels/PatternParts";
 import { ThingPanel } from "./panels/ThingPanel";
 import { createPlay } from "./play";
 import { Preview } from "./Preview";
@@ -60,6 +61,7 @@ export default function LookStep({
   studio,
   newId: newLongId,
   say,
+  mayDescribe = false,
   board: first,
   tabs,
 }: LookStepProps) {
@@ -92,6 +94,8 @@ export default function LookStep({
   const [picked, setPicked] = useState<string | null>(() =>
     first === undefined ? null : LETTERS,
   );
+  /** The part of the picked pattern that was pressed on the board. */
+  const [part, setPart] = useState<string | null>(null);
   const [paint, setPaint] = useState<string | null>(FIRST_PAINT);
   const [cursor, setCursor] = useState(0);
   const [holding, setHolding] = useState(false);
@@ -201,8 +205,9 @@ export default function LookStep({
     }));
   }, [look, play, end]);
 
-  const pick = (id: string | null): void => {
+  const pick = (id: string | null, part: string | null = null): void => {
     setPicked(id);
+    setPart(part);
     if (between || play.read().ms !== null) toBoard(k);
   };
   /** A look that is put on shows its ending once, and the grid goes back to the board it was on. */
@@ -238,6 +243,12 @@ export default function LookStep({
     edit(Looks.putOn(look, k, { id, drawn }, ends ? { state: 1 } : {}));
     setAt({ board: k });
     setPicked(id);
+  };
+  const addPattern = (): void => {
+    const id = newId();
+    edit(Looks.putPattern(look, k, id, words.parts.dots));
+    setAt({ board: k });
+    pick(id);
   };
   const takeOffPicked = (): void => {
     if (thing === undefined) return;
@@ -299,11 +310,30 @@ export default function LookStep({
       if (x < f.x || y < f.y || x > f.x + f.w || y > f.y + f.h) continue;
       // In its banks a river is where the black squares are, and so are leaves.
       const flooded = Looks.readOf<number>(flat, id, "state") > 0.2;
-      if (!Looks.canMove(drawn) && !black && !(drawn === "river" && flooded))
-        continue;
+      const isHere =
+        one.pattern?.over === "open"
+          ? !black
+          : black || Looks.canMove(drawn) || (drawn === "river" && flooded);
+      if (!isHere) continue;
       return id;
     }
     return k > 0 && cell !== null && board.letters.has(cell) ? LETTERS : null;
+  };
+  /** A press picks what is there, and of a pattern the part that was pressed. */
+  const pickAt = (x: number, y: number, cell: number | null): void => {
+    const id = under(x, y, cell);
+    const one = look.things.find((thing) => thing.id === id);
+    pick(
+      id,
+      one?.pattern === undefined
+        ? null
+        : (Looks.partUnder(
+            one,
+            grid,
+            [x, y],
+            Looks.readOf<number>(flat, one.id, "state"),
+          ) ?? BACKGROUND),
+    );
   };
   const hit = (
     e: PointerEvent,
@@ -399,7 +429,7 @@ export default function LookStep({
       const { x, y, cell } = hit(e);
       if (lettering && !disabled && cell !== null && board.letters.has(cell))
         return pressLetter(cell);
-      pick(under(x, y, cell));
+      pickAt(x, y, cell);
     },
     onPointerCancel: (): void => {
       swipe.current = null;
@@ -435,10 +465,7 @@ export default function LookStep({
       dab(cursor);
       stroke.current = null;
     } else if (lettering) pressLetter(cursor);
-    else
-      pick(
-        under((cursor % cols) + 0.5, Math.floor(cursor / cols) + 0.5, cursor),
-      );
+    else pickAt((cursor % cols) + 0.5, Math.floor(cursor / cols) + 0.5, cursor);
   };
 
   // ---- Keys for the whole step
@@ -663,6 +690,7 @@ export default function LookStep({
             }
             onSquares={() => add(Looks.SQUARES)}
             onDrawing={add}
+            onPattern={mayDescribe ? addPattern : undefined}
           />
         </aside>
         <aside className="sl-right">
@@ -716,8 +744,10 @@ export default function LookStep({
               k={k}
               thing={thing}
               paint={paint}
+              part={part}
               disabled={disabled}
               onPaint={setPaint}
+              onLook={edit}
               onSet={(property, value, gesture) =>
                 setOn(Looks.keyOf(thing.id, property), value, gesture)
               }

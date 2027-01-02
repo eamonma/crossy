@@ -217,6 +217,7 @@ fun SettingsScreen(
             SettingsRoute.ACCOUNT -> SettingsAccountPage(
                 provider = identity.provider,
                 isGuest = identity.isGuest,
+                features = identity.features,
                 onSignOut = onSignOut,
                 onDeleteAccount = onDeleteAccount,
                 g = g,
