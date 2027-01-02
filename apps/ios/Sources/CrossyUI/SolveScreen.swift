@@ -175,13 +175,8 @@ public struct SolveScreen: View {
     @State private var vote: RoomVote
     @State private var relay = CursorRelayThrottle()
     @State private var relayTrailing: Task<Void, Never>?
-    /// The reaction sticker book (Wave 7.5; PROTOCOL.md §9): beside the store, never
-    /// inside it (D24). The grid renders it; the fan and the store's fan-out feed it.
-    @State private var reactions = ReactionModel()
-    /// The fan's grammar (pure; ReactionFanModel). Owned here so the room's one
-    /// dismissal seam can close a standing fan like any transient. Rebuilt when the
-    /// personal set changes (below), so a Settings edit reaches an open room live.
-    @State private var fan: ReactionFanModel
+    /// Reacting: the fan, and everybody's stickers (Reactions/).
+    @State private var reactions: RoomReactions
     /// The personal reaction set (D25), the shared store the composition root also
     /// feeds Settings, so the fan wears the person's own five and follows an edit
     /// live. nil (a rig with no store) reads the default five.
@@ -314,11 +309,6 @@ public struct SolveScreen: View {
         self.endgame = endgame
         self.reactionSets = reactionSets
         self.swipeTuning = swipeTuning
-        // The fan is born wearing the personal five (or the defaults); the onChange
-        // below re-dresses it if the set changes while the room stands.
-        _fan = State(
-            initialValue: ReactionFanModel(
-                emojis: reactionSets?.slots ?? ReactionPolicy.defaultSet))
         let selection = model ?? SelectionModel(store: store, puzzle: puzzle)
         _model = State(initialValue: selection)
         _pen = State(
@@ -327,6 +317,10 @@ public struct SolveScreen: View {
         let flare = RoomFlare(store: store, selection: selection, notice: self.notice)
         _flare = State(initialValue: flare)
         _asking = State(initialValue: RoomAsking(store: store, selection: selection, flare: flare))
+        _reactions = State(
+            initialValue: RoomReactions(
+                store: store, selection: selection, flare: flare,
+                five: reactionSets?.slots ?? ReactionPolicy.defaultSet))
         _chrome = State(initialValue: chrome ?? RoomChromeModel())
         // A composition root that also drives the island snapshot passes the SAME cache it
         // hands `.solveActivity`, so the island writer reads the very images the room already
@@ -348,11 +342,12 @@ public struct SolveScreen: View {
         return room
     }
 
-    /// The same room with calls the caller holds, to feel and hear them from outside.
-    func calling(_ flare: RoomFlare) -> SolveScreen {
+    /// The same room with calls and reactions the caller holds, to feel and hear them from outside.
+    func calling(_ flare: RoomFlare, reacting reactions: RoomReactions) -> SolveScreen {
         var room = self
         room._flare = State(initialValue: flare)
         room._asking = State(initialValue: RoomAsking(store: store, selection: model, flare: flare))
+        room._reactions = State(initialValue: reactions)
         return room
     }
 
@@ -569,7 +564,7 @@ public struct SolveScreen: View {
         // The scripted fan (evidence only): each step is the call the key's gesture
         // makes, under the same animation.
         .onChange(of: chrome.reactionFanRequest) { _, _ in
-            applyScriptedFanStep(chrome.reactionFanStep)
+            reactions.play(chrome.reactionFanStep)
         }
         // A scripted endgame intent (evidence only), run as the matching touch would.
         // A scripted room intent (evidence only): the bar's clue list, or the Share… row.
@@ -596,6 +591,7 @@ public struct SolveScreen: View {
         }
         .modifier(VoteListens(vote: vote))
         .modifier(FlareListens(flare: flare, sight: flareSight))
+        .modifier(ReactionListens(reactions: reactions, puzzle: puzzle, sets: reactionSets))
         .modifier(
             AskListens(asking: asking, sight: askSight, avatars: avatarCache) {
                 dismissTransients()
@@ -609,27 +605,10 @@ public struct SolveScreen: View {
             // keep the generators warm (the KeyHaptics discipline).
             observeHaptics()
             SolveHaptics.shared.prepare()
-            wireReactionSink()
-            flare.onKeyCalled = {
-                withAnimation(flare.isStill ? nil : .crossyChrome) { fan.called(holding: fan.phase == .heldOpen) }
-            }
             wireMilestones()
         }
-        // The sink closes over the grid it validates against, so the live room's
-        // retarget from the 1x1 stand-in must re-wire it (the stand-in would drop
-        // every reaction as out of range forever). The milestone glance reads the grid too.
-        .onChange(of: puzzle) { _, _ in
-            wireReactionSink()
-            wireMilestones()
-        }
-        // The personal set changed while the room stands (a Settings edit, or /me
-        // landing after the push): re-dress the fan with the new five (D25). The
-        // rebuild closes an open fan, which is the safe reading of a set change
-        // mid-gesture; receive-side rendering is untouched (receive-any, §9).
-        .onChange(of: reactionSets?.slots) { _, slots in
-            guard let slots, fan.emojis != slots else { return }
-            fan = ReactionFanModel(emojis: slots)
-        }
+        // The milestone glance reads the grid, and a live room stands before its puzzle has loaded.
+        .onChange(of: puzzle) { _, _ in wireMilestones() }
         .onDisappear {
             finishOffer?.hasLeft = true
             relayTrailing?.cancel()
@@ -1023,7 +1002,7 @@ public struct SolveScreen: View {
     /// The room's open surfaces and the seat's right to compose, for the hardware keys.
     private var hardwareKeyContext: HardwareKeyContext {
         HardwareKeyContext(
-            rebusOpen: model.isRebusActive, fanOpen: fan.isOpen,
+            rebusOpen: model.isRebusActive, fanOpen: reactions.fan.isOpen,
             clueListOpen: chrome.isBrowserOpen, canCompose: canComposeRebus, canChangeLayout: canChangeLayout)
     }
 
@@ -1071,7 +1050,7 @@ public struct SolveScreen: View {
             crossReference: clues.cells(of: referencedIds),
             // While the endgame's stage covers the board, the stickers ride over the stage
             // instead (endgameStickers), never drawn twice.
-            reactions: stickersOnStage ? nil : reactions,
+            reactions: stickersOnStage ? nil : reactions.stickers,
             finishWake: finishWake,
             mosaicStartedAt: completion.mosaicStartedAt,
             // The bloom's colors are first-correct owners once GET /analysis
@@ -1218,8 +1197,8 @@ public struct SolveScreen: View {
             // still close it. A reaction lands where the endgame's target rule says, since the
             // endgame shows no cursor; the cursor is its last resort.
             reactions: EndgameReactionKey(
-                fan: $fan, cursor: model.selection.cell,
-                send: { emoji, cell in fireReaction(emoji, cell: cell) }),
+                fan: Bindable(reactions).fan, cursor: model.selection.cell,
+                send: { emoji, cell in reactions.fire(emoji, at: cell) }),
             // Watch replay's arrival: the replay plays from the top, once.
             takeOpening: { chrome.takeOpening() },
             // The titles reveal: after a live finish it meets the TV's, from the finish this phone
@@ -1256,15 +1235,6 @@ public struct SolveScreen: View {
         }
         .onPreferenceChange(EndgameKilnReleasedKey.self) { released in
             Task { @MainActor in endgameKilnReleased = released }
-        }
-        // The standing fan's idle life (~3 s), as the verb row's key keeps it.
-        .task(id: fan.openedAt) {
-            guard fan.openedAt != nil else { return }
-            try? await Task.sleep(for: .seconds(ReactionFanModel.tapOpenIdleSeconds))
-            guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .crossyChrome) {
-                fan.idleExpired(at: Date().timeIntervalSinceReferenceDate)
-            }
         }
     }
 
@@ -1397,7 +1367,7 @@ public struct SolveScreen: View {
     private func endgameStickers(layout: SolveLayout) -> some View {
         let viewport = layout.gridViewport
         return StageStickers(
-            reactions: reactions, puzzle: puzzle,
+            reactions: reactions.stickers, puzzle: puzzle,
             camera: EndgameRoomReactions.stageCamera(
                 layout: layout, rows: puzzle.rows, cols: puzzle.cols),
             around: around, reduceMotion: reduceMotion
@@ -1888,7 +1858,7 @@ public struct SolveScreen: View {
     private func voteLayer(layout: SolveLayout) -> some View {
         VoteLayer(
             vote: vote, layout: layout, ground: ground,
-            isBusy: model.isRebusActive || isClueListOpen || fan.isOpen || factsPresented,
+            isBusy: model.isRebusActive || isClueListOpen || reactions.fan.isOpen || factsPresented,
             hasBar: barWords == .voteResult, barEnd: clueBar.tile,
             // The newest thing has the clue bar's words, and an Undo that is still open is small beside them.
             onWords: goOnFromMessage)
@@ -1938,7 +1908,7 @@ public struct SolveScreen: View {
         // A standing (tap-opened) fan yields to intent like any transient (DESIGN.md
         // §4): the touch closes it AND lands. The fan's own surface never routes
         // here (its overlay stands outside the chrome's dismiss gestures).
-        withAnimation(reduceMotion ? nil : .crossyChrome) { fan.tapAway() }
+        reactions.tapAway()
     }
 
     /// A hardware key's action (HardwareKeyMap): Escape closes the room's own surfaces;
@@ -1946,7 +1916,7 @@ public struct SolveScreen: View {
     private func performHardwareKey(_ action: HardwareKeyAction) -> Bool {
         switch action {
         case .closeFan:
-            withAnimation(reduceMotion ? nil : .crossyChrome) { fan.tapAway() }
+            reactions.tapAway()
             return true
         case .closeClueList:
             chrome.pourBackMeltUnlessDragging(animated: !reduceMotion)
@@ -2003,58 +1973,6 @@ public struct SolveScreen: View {
             cell: selection.cell, direction: selection.isAcross ? .across : .down)
     }
 
-    // MARK: - Reactions (Wave 7.5; PROTOCOL.md §9, D24)
-
-    /// The fan fired: send-gate on the fan's own slots (§9: only sending is gated,
-    /// and the fan wears the personal set, D25) plus the emoji-shape rule the wire
-    /// gate applies, so an out-of-set or malformed grapheme never leaves the client.
-    /// Then echo locally through the model (which owns the 5/s cap) and put the frame
-    /// on the wire at the CURSOR cell — the reaction is anchored where you stand. A
-    /// capped attempt sends nothing anywhere. Spectators react by design (§9), so
-    /// unlike the cursor relay nothing here checks the seat.
-    private func fireReaction(_ emoji: String) {
-        fireReaction(emoji, cell: model.selection.cell)
-    }
-
-    /// The same send at a named square: the endgame, which shows no cursor, names it by its
-    /// target rule (EndgameReactionTarget).
-    private func fireReaction(_ emoji: String, cell: Int) {
-        guard fan.emojis.contains(emoji), ReactionSetSpec.isReactionEmoji(emoji) else { return }
-        guard
-            reactions.send(
-                userId: store.selfUserId ?? "you", emoji: emoji, cell: cell,
-                at: Date().timeIntervalSinceReferenceDate)
-        else { return }
-        store.react(emoji: emoji, cell: cell)
-        SolveHaptics.shared.play(.reactionSent)
-    }
-
-    /// A scripted fan step (the demo's `-demoFanScript`, evidence only): the model call
-    /// the reaction key's gesture makes for it, under the fan's own animation, firing
-    /// through the same send path.
-    private func applyScriptedFanStep(_ step: ReactionFanScriptStep) {
-        var effect = ReactionFanModel.Effect.none
-        withAnimation(reduceMotion ? nil : .crossyChrome) {
-            switch step {
-            case .hold:
-                fan.holdBegan()
-            case .slide(let index):
-                if fan.phase != .heldOpen { fan.holdBegan() }
-                fan.holdMoved(over: index)
-            case .release(let index, let onKey):
-                effect = fan.holdEnded(
-                    over: index, onButton: onKey, at: Date().timeIntervalSinceReferenceDate)
-            case .tapEmoji(let index):
-                effect = fan.tapEmoji(at: index)
-            case .callDown:
-                flare.keyDown()
-            case .callUp:
-                flare.keyUp(fromSlide: fan.phase == .heldOpen)
-            }
-        }
-        if case .fire(let emoji) = effect { fireReaction(emoji) }
-    }
-
     /// The milestone glance (CrosstopherMilestone.swift): each live fill goes to the board's wake
     /// model, which glances at half and three quarters of the fill, once per milestone per game in
     /// the session (keyed by the room's code), and never while the finish wake is up.
@@ -2067,30 +1985,6 @@ public struct SolveScreen: View {
             finishWake.observeFill(
                 cell: cell, filled: filled, before: before, reduceMotion: reduce,
                 cols: puzzle.cols, rows: puzzle.rows, blocks: puzzle.blocks, memoryKey: key)
-        }
-    }
-
-    /// Inbound reactions land here (GameStore.onReaction, the onConflictFlash
-    /// pattern): render any well-formed emoji (receive-any, §9) whose cell exists on
-    /// this grid, and tap softly when it lands on or beside the active word (the
-    /// proximity gate; toggleable, default on). Re-wired on a puzzle change because
-    /// the closure captures the grid it validates against (the live room retargets
-    /// from the 1x1 stand-in when REST lands).
-    private func wireReactionSink() {
-        let puzzle = self.puzzle
-        store.onReaction = { notice in
-            guard notice.cell >= 0, notice.cell < puzzle.cellCount,
-                !puzzle.blocks.contains(notice.cell)
-            else { return }
-            reactions.receive(
-                userId: notice.userId, emoji: notice.emoji, cell: notice.cell,
-                at: Date().timeIntervalSinceReferenceDate)
-            if ReactionSettings.receiveHapticsEnabled,
-                ReactionProximity.landsNearActiveWord(
-                    cell: notice.cell, selection: model.selection, puzzle: puzzle)
-            {
-                SolveHaptics.shared.play(.reactionLanded)
-            }
         }
     }
 
@@ -2187,12 +2081,12 @@ public struct SolveScreen: View {
             deckZone(layout: layout, status: status, spectating: spectating)
                 .simultaneousGesture(TapGesture().onEnded { dismissTransients() })
             ReactionKeyFan(
-                fan: $fan, ground: ground, layout: layout,
+                fan: Bindable(reactions).fan, ground: ground, layout: layout,
                 showsVerbKeys: status == .ongoing && !spectating,
                 isAcross: model.selection.isAcross,
                 isPencilOn: model.isPencilOn,
                 onVerb: pressVerb,
-                onFire: fireReaction,
+                onFire: { reactions.fire($0) },
                 call: flare.face(on: ground, fill: chrome.callFillOverride),
                 onCallDown: flare.keyDown,
                 onCallUp: flare.keyUp,
@@ -2201,7 +2095,7 @@ public struct SolveScreen: View {
         .overlay {
             // Among verbs in two rows, its place is the open fan's.
             if status == .ongoing, !spectating, let place = layout.places?.keysButton,
-                !(fan.isOpen && layout.verbBlock != nil)
+                !(reactions.fan.isOpen && layout.verbBlock != nil)
             {
                 KeysButton(place: place, areShown: layout.hasLetters, ground: ground) { tellKeys(.button) }
                     .transition(.opacity)
@@ -2267,7 +2161,7 @@ public struct SolveScreen: View {
     /// Whether the letter rows stand free for a held key: nothing covers them and
     /// nothing has replaced them.
     private func deckTakesHold(status: RoomStatus, spectating: Bool) -> Bool {
-        status == .ongoing && !spectating && !fan.isOpen
+        status == .ongoing && !spectating && !reactions.fan.isOpen
             && !chrome.isBrowserOpen && !vote.footprint.hasKeyboard
     }
 
