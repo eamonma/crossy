@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Copy as Shared } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
-import { Segmented } from "../../ui/settings/layout";
+import { Segmented } from "@/components/ui/segmented";
 import { CapsLabel, cx } from "../../ui/primitives";
 import { hasText, offeredClue, recordOf, shownClue } from "@crossy/clues";
 import type {

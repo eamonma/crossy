@@ -38,7 +38,8 @@ import {
   tapCrosstopher,
   type Taps,
 } from "./crosstopherUnlock";
-import { Section, Segmented, SettingRow } from "./layout";
+import { Section, SettingRow } from "./layout";
+import { Segmented } from "@/components/ui/segmented";
 
 const COPY = Copy.settings.appearance;
 const LONG_PRESS_MS = 500;

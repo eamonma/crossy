@@ -195,71 +195,6 @@
 }
 
 /* ---- New puzzle ---- */
-.st-sizes {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--spacing-2);
-}
-.st-sizes-named {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.st-size {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-1);
-  padding: var(--spacing-3) var(--spacing-1);
-  border-radius: var(--radius-4);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-  text-align: center;
-  cursor: pointer;
-}
-.st-size:has(:checked) {
-  background: var(--color-fill-gold);
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
-}
-.st-size:has(:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-.st-size-picture {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: var(--spacing-8);
-  height: var(--spacing-8);
-}
-.st-size-any {
-  width: 100%;
-  height: 100%;
-  border: 1px dashed var(--color-border-dashed);
-}
-.st-select {
-  position: relative;
-  display: block;
-}
-.st-select > select {
-  width: 100%;
-  min-height: var(--spacing-7);
-  padding: 0 var(--spacing-6) 0 var(--spacing-2);
-  appearance: none;
-  font-size: var(--text-body);
-  text-overflow: ellipsis;
-}
-.st-select > svg {
-  position: absolute;
-  top: 50%;
-  right: var(--spacing-2);
-  color: var(--color-text-muted);
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-.st-textarea {
-  padding: var(--spacing-2);
-  font-size: var(--text-body);
-  line-height: 1.5rem;
-  resize: vertical;
-}
 
 /* ---- An open puzzle: the bar ---- */
 .st-editor {
@@ -400,105 +335,16 @@
   align-items: center;
   gap: var(--spacing-1);
 }
-.st-segments {
-  display: flex;
-  flex: none;
-  padding: 2px;
-  border-radius: var(--radius-5);
-  background: var(--color-fill-quiet);
-}
-.st-segment {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  height: 32px;
-  padding: 0 var(--spacing-2);
-  border: 0;
-  border-radius: var(--radius-4);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--text-ui);
-  white-space: nowrap;
-  outline: none;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard);
-}
-.st-segment::after {
-  content: "";
-  position: absolute;
-  inset: calc((32px - var(--grid-touch-target)) / 2) 0;
-}
-.st-segment[aria-checked="true"] {
-  background: var(--color-panel);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-text);
-}
-.st-segment:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
-}
 .st-layout-picture {
   flex: none;
   width: 22px;
   height: 16px;
-}
-/* A step: its name, then how much it has left. */
-.st-step {
-  gap: 6px;
-  padding: 0 var(--spacing-3);
-}
-.st-step-left {
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-}
-.st-step-done {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--color-success-text);
-}
-.st-more-layouts {
-  gap: var(--spacing-1);
-  height: 36px;
-  padding: 0 var(--spacing-3);
-  border-radius: var(--radius-5);
-}
-.st-more-layouts[data-current],
-.st-more-layouts[data-state="open"] {
-  background: var(--color-fill-quiet);
-  color: var(--color-text);
-}
-/* The bar gives up the counts, then the menu's name, before it gives up a step. */
-@container st-bar (max-width: 58.5rem) {
-  .st-step {
-    padding: 0 var(--spacing-2);
-  }
-  .st-step-left,
-  .st-step-done {
-    display: none;
-  }
 }
 
 /* The narrowest window that is not a phone, beside the app's sidebar. */
 @container st-bar (max-width: 45rem) {
   .st-title {
     min-width: 5.5rem;
-  }
-  .st-step {
-    padding: 0 var(--spacing-1);
-  }
-}
-/* With Look there are five steps, and in the same room the menu gives up its name. */
-@container st-bar (max-width: 50rem) {
-  .st-bar-group:has([data-layout="look"]) {
-    & .st-step {
-      padding: 0 var(--spacing-1);
-    }
-    & .st-more-layouts {
-      gap: 0;
-      font-size: 0;
-    }
   }
 }
 
@@ -732,34 +578,6 @@
   cursor: grab;
   touch-action: none;
 }
-.st-tabs {
-  display: flex;
-  min-width: 0;
-}
-.st-tab {
-  position: relative;
-  flex: 0 1 auto;
-  min-width: 0;
-  padding: 0 10px;
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--text-ui);
-  font-weight: var(--font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  outline: none;
-  touch-action: none;
-}
-.st-tab[aria-selected="true"] {
-  box-shadow: inset 0 -2px 0 var(--color-text);
-  color: var(--color-text);
-}
-.st-tab:focus-visible {
-  border-radius: var(--radius-3);
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
-}
 .st-more {
   width: 32px;
   margin-left: auto;
@@ -830,8 +648,6 @@
   box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 @media (hover: hover) and (pointer: fine) {
-  .st-segment:hover,
-  .st-tab:hover,
   .st-more:hover,
   .st-collapsed:hover,
   .st-rail-name:not(:disabled):hover {
@@ -1011,11 +827,6 @@
       no-repeat scroll,
     var(--color-background);
 }
-.st-phone-tabs .st-tab {
-  flex: none;
-  min-width: 44px;
-  touch-action: auto;
-}
 .st-phone-keys {
   position: absolute;
   right: 0;
@@ -1036,42 +847,6 @@
 }
 
 /* ---- The layouts box ---- */
-.st-layouts {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-4);
-  list-style: none;
-}
-.st-layouts > li {
-  display: flex;
-  align-items: center;
-  padding-right: var(--spacing-2);
-}
-.st-layouts > li + li {
-  border-top: 1px solid var(--color-border);
-}
-.st-layouts > li[data-current] {
-  background: var(--color-fill-gold);
-}
-.st-layouts-row {
-  display: flex;
-  flex: 1;
-  align-items: flex-start;
-  gap: var(--spacing-3);
-  min-width: 0;
-  min-height: 44px;
-  padding: var(--spacing-3);
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  text-align: left;
-  outline: none;
-}
-.st-layouts-row:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
-}
 
 /* ---- Statistics ---- */
 .st-stats {
@@ -1257,7 +1032,6 @@
   .st-notice-card {
     animation: none;
   }
-  .st-segment,
   .st-line::after,
   .st-handle-grip,
   .st-drop {

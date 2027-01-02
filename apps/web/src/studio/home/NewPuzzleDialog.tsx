@@ -11,7 +11,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Symmetry } from "../contracts";
-import { Select } from "../Select";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { SizeChoice } from "./SizeChoice";
 import {
   MAX_SIDE,
@@ -102,7 +103,7 @@ function Form({
     >
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-ui font-medium">{words.size}</legend>
-        <div className="st-sizes">
+        <div className="grid grid-cols-4 gap-2">
           {NAMED.map((name) => (
             <SizeChoice
               key={name}
@@ -187,9 +188,8 @@ function Form({
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${id}-theme`}>{words.theme}</Label>
-        <textarea
+        <Textarea
           id={`${id}-theme`}
-          className="field st-textarea"
           rows={3}
           spellCheck={false}
           placeholder={words.themePlaceholder}

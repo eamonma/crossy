@@ -937,19 +937,17 @@
   "apps/web/src/studio/studio.css": {
     "focus-ring": {
       ":focus { box-shadow }": 1,
-      ":focus-visible { box-shadow }": 9,
-      ":focus-visible { outline }": 2,
-      "{ outline: none }": 13
+      ":focus-visible { box-shadow }": 6,
+      ":focus-visible { outline }": 1,
+      "{ outline: none }": 10
     },
     "line-height": {
-      "font-size: var(--text-body)": 1,
-      "font-size: var(--text-caption)": 3,
+      "font-size: var(--text-caption)": 2,
       "font-size: var(--text-lead)": 1,
-      "font-size: var(--text-ui)": 7,
+      "font-size: var(--text-ui)": 5,
       "line-height: 1.125rem": 2,
       "line-height: 1.25rem": 3,
       "line-height: 1.375rem": 1,
-      "line-height: 1.5rem": 1,
       "line-height: 1rem": 1
     },
     "primitive-for-role": {
@@ -967,10 +965,8 @@
       "input { padding-inline }": 1
     },
     "spacing": {
-      "gap: 6px": 1,
       "margin-bottom: 1rem": 1,
       "padding-left: 6px": 1,
-      "padding: 10px": 1,
       "padding: 15px": 1,
       "padding: 20px": 2,
       "padding: 6px": 2,

@@ -6,6 +6,7 @@ import { Copy } from "@crossy/copy/studio";
 import { exportNews, fileName, writeFile } from "@crossy/studio-formats";
 import type { ExportNews, FileKind } from "@crossy/studio-formats";
 import { Button } from "@/components/ui/button";
+import { ChoiceCard } from "@/components/ui/choice-card";
 import {
   Dialog,
   DialogContent,
@@ -112,19 +113,18 @@ function Choices({
       <fieldset className="sf-kinds">
         <legend className="sr-only">{words.export.kind}</legend>
         {KINDS.map((one) => (
-          <label key={one} className="sf-kind">
-            <input
-              type="radio"
-              name={id}
-              checked={one === kind}
-              onChange={() => {
-                setKind(one);
-                setFailed(false);
-              }}
-            />
-            <span className="sf-kind-name">{words.export[one].name}</span>
-            <span className="sf-kind-says">{words.export[one].says}</span>
-          </label>
+          <ChoiceCard
+            key={one}
+            name={id}
+            checked={one === kind}
+            onChange={() => {
+              setKind(one);
+              setFailed(false);
+            }}
+            says={words.export[one].says}
+          >
+            {words.export[one].name}
+          </ChoiceCard>
         ))}
       </fieldset>
       <div className="sf-news" aria-live="polite">

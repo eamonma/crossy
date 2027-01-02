@@ -23,7 +23,8 @@ import {
   needsSquare,
   readSide,
 } from "../home/newPuzzle";
-import { Select } from "../Select";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import {
   cutBy,
   hasFileName,
@@ -143,9 +144,8 @@ function Form({
       )}
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${id}-blurb`}>{setup.solversNote}</Label>
-        <textarea
+        <Textarea
           id={`${id}-blurb`}
-          className="field st-textarea"
           rows={2}
           maxLength={5000}
           value={typed.blurb}
@@ -220,9 +220,8 @@ function Form({
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${id}-notes`}>{setup.notes}</Label>
-        <textarea
+        <Textarea
           id={`${id}-notes`}
-          className="field st-textarea"
           rows={3}
           value={typed.notes}
           onChange={(e) => set({ notes: e.target.value })}

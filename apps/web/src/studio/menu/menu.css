@@ -256,12 +256,6 @@
   letter-spacing: 0.06em;
   text-overflow: ellipsis;
 }
-.st-tools .st-segments {
-  margin-right: var(--spacing-1);
-}
-.st-tools .st-segment {
-  height: 28px;
-}
 .st-tools-group [aria-pressed="true"] {
   background: var(--color-fill-gold-strong);
 }

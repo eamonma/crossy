@@ -191,7 +191,7 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "Home notes when any key was last pressed, so an invitation that arrives never moves the page under a hand. It takes no key.",
   },
-  "ui/settings/layout.tsx": {
+  "components/ui/segmented.tsx": {
     widget: "Segmented, a radio group: arrows move the choice.",
   },
   "ui/settings/ProfileSection.tsx": {

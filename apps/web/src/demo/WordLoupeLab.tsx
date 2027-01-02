@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { useMemo, useRef, useState } from "react";
 import type { Direction } from "@crossy/engine";
 import type { Clue } from "../domain/types";
@@ -321,8 +322,8 @@ export function WordLoupeLab() {
               </div>
               <label className="mt-3 block text-ui font-medium">
                 Clue and edge case
-                <select
-                  className="mt-1.5 h-9 w-full rounded-2 border border-border bg-background px-3 text-ui outline-none focus-visible:ring-3 focus-visible:ring-focus-ring/50"
+                <Select
+                  className="mt-1.5"
                   value={activeKey}
                   onChange={(event) => {
                     const clue = allClues.find(
@@ -336,7 +337,7 @@ export function WordLoupeLab() {
                       {clueLabel(clue)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Button variant="secondary" onClick={() => moveFocus(-1)}>
