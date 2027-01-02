@@ -9,13 +9,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.clipRect
+import crossy.ui.pictures.BoardReach
 
 internal object BoardWindow {
     /** What is seen of the board in a frame [width] by [height], in dp from the frame's corner: null for all of it.
      *  [away] is how far the board has stepped back, from 0 to 1. */
-    fun of(camera: GridCamera?, width: Float, height: Float, rows: Int, cols: Int, away: Float = 0f): Rect? {
+    fun of(camera: GridCamera?, width: Float, height: Float, rows: Int, cols: Int, away: Float = 0f, reach: BoardReach = BoardReach.NONE): Rect? {
         if (width <= 0f || height <= 0f) return null
-        val seen = (camera ?: GridCamera.initial(width, height, rows, cols)).clamped(width, height, rows, cols)
+        val limits = BoardLimits(width, height, rows, cols, reach = reach)
+        val seen = limits.clamped(camera ?: limits.opening)
         val cell = GridModule.UNIT * seen.scale
         val board = Rect(seen.offsetX, seen.offsetY, seen.offsetX + cols * cell, seen.offsetY + rows * cell)
         if (board.width <= width + EXACT && board.height <= height + EXACT) return null
@@ -32,8 +34,10 @@ internal object BoardWindow {
 }
 
 /** Draws what is on the board through its [BoardWindow]. On the grid's own frame, or on one laid out as it is. */
-internal fun Modifier.throughBoardWindow(geometry: GridGeometry, camera: () -> GridCamera?, away: () -> Float = { 0f }): Modifier = drawWithContent {
-    val window = BoardWindow.of(camera(), size.width / density, size.height / density, geometry.rows, geometry.cols, away())
+internal fun Modifier.throughBoardWindow(
+    geometry: GridGeometry, camera: () -> GridCamera?, away: () -> Float = { 0f }, reach: BoardReach = BoardReach.NONE,
+): Modifier = drawWithContent {
+    val window = BoardWindow.of(camera(), size.width / density, size.height / density, geometry.rows, geometry.cols, away(), reach)
     if (window == null) {
         drawContent()
     } else {

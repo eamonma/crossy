@@ -17,7 +17,10 @@ class BoardVectorTests {
     @Test
     fun theFamilyIsWhatThisReaderKnows_andTwoFilesOfItAreTheServers_PROTOCOL12() {
         val player = setOf("holds.json", "squares.json", "moments.json", "drawings.json", "reading.json", "limits.json")
-        assertEquals(player + setOf("README.md", "steps.json", "cut.json"), BoardVectors.folder.list()!!.toSet())
+        // Not run here: how long a change takes when its maker has not said, and how a strip is cut in two before it is
+        // sent. The server does both once, and an app that only plays strips has nothing to run them on.
+        val server = setOf("steps.json", "cut.json")
+        assertEquals(player + server + "README.md", BoardVectors.folder.list()!!.toSet())
     }
 
     @TestFactory

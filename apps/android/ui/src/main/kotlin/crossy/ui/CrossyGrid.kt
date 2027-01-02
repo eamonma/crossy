@@ -84,6 +84,7 @@ import crossy.design.Motion
 import crossy.design.RGBColor
 import crossy.ui.around.AroundLight
 import crossy.ui.pictures.BoardArt
+import crossy.ui.pictures.BoardReach
 import crossy.ui.pictures.LetterRims
 import crossy.ui.pictures.saved
 import crossy.ui.vote.CheckWash
@@ -212,6 +213,8 @@ fun CrossyGrid(
     // What the puzzle's maker had on its board, ready for this ground (pictures/). A square with nothing of its own on it
     // lets it through. Null is the plain grid, and so is a finished board, which has colours of its own.
     art: BoardArt? = null,
+    // How far it passes the grid, which the camera may go to (BoardLimits). Known before [art] is.
+    reach: BoardReach = BoardReach.NONE,
 ) {
     val tokens = ground.tokens
     val board = ground.board
@@ -304,17 +307,24 @@ fun CrossyGrid(
         while (true) withFrameNanos { now = reactionNow() }
     }
 
+    // The reach the camera is held to: the board's own, or while it goes from one to another (Plain grid, a picture that
+    // did not come) both. Then the camera lands where the new limits have it.
+    var heldReach by remember(geometry) { mutableStateOf(reach) }
+    fun limits(width: Int, height: Int, to: BoardReach = heldReach) = BoardLimits(width / density, height / density, rows, cols, occlusion, to)
+    // Where the camera glides to, or null while it stands or a finger has it.
+    var glide by remember(geometry) { mutableStateOf<GridCamera?>(null) }
+
     // Report the live camera up to the room so a sibling overlay can ride the same transform (iOS
     // hands its resolved camera to the sticker layer). Null at rest, so the overlay keeps its own
     // fit math and nothing changes; once a gesture or follow glide stores one, the report clamps
     // against the measured viewport exactly as the draw does, so the overlay and the draw can never
     // disagree on where a cell sits. rememberUpdatedState keeps the latest callback without re-keying.
     val onCameraUpdated = rememberUpdatedState(onCamera)
-    LaunchedEffect(camera, viewportPx) {
+    LaunchedEffect(camera, viewportPx, heldReach) {
         onCameraUpdated.value(
-            camera?.let {
-                if (viewportPx.width == 0 || viewportPx.height == 0) it
-                else it.clamped(viewportPx.width / density, viewportPx.height / density, rows, cols, occlusion)
+            if (viewportPx.width == 0 || viewportPx.height == 0) camera
+            else limits(viewportPx.width, viewportPx.height).let { limits ->
+                camera?.let(limits::clamped) ?: limits.opening.takeIf { heldReach != BoardReach.NONE }
             },
         )
     }
@@ -328,32 +338,36 @@ fun CrossyGrid(
     LaunchedEffect(selection, viewportPx, geometry) {
         val sel = selection ?: return@LaunchedEffect
         if (viewportPx.width == 0 || viewportPx.height == 0 || interacting) return@LaunchedEffect
-        val vw = viewportPx.width / density
-        val vh = viewportPx.height / density
-        val start = (camera ?: GridCamera.initial(vw, vh, rows, cols, occlusion))
-            .clamped(vw, vh, rows, cols, occlusion)
-        val target = start.following(
-            activeWord, sel.cell, vw, vh, rows, cols,
-            occlusion = occlusion, keepClear = keepClear,
-        ) ?: return@LaunchedEffect
-        if (reduceMotion) {
-            camera = target
-            return@LaunchedEffect
-        }
+        val limits = limits(viewportPx.width, viewportPx.height)
+        limits.following(limits.clamped(camera ?: limits.opening), activeWord, sel.cell, keepClear)?.let { glide = it }
+    }
+    LaunchedEffect(reach, viewportPx) {
+        if (reach == heldReach || viewportPx.width == 0 || viewportPx.height == 0) return@LaunchedEffect
+        val (now, next) = limits(viewportPx.width, viewportPx.height) to limits(viewportPx.width, viewportPx.height, to = reach)
+        val target = now.landing(now.clamped(camera ?: now.opening), next)
+        heldReach = heldReach.union(reach)
+        glide = target
+    }
+    val reachNow by rememberUpdatedState(reach)
+    LaunchedEffect(glide, interacting) {
+        val target = glide ?: return@LaunchedEffect
+        val limits = limits(viewportPx.width, viewportPx.height)
+        val start = limits.clamped(camera ?: limits.opening)
+        if (reduceMotion) camera = target
         val began = withFrameNanos { it }
-        while (true) {
-            if (interacting) break // a pinch or drag took the camera mid-flight
-            val nowNanos = withFrameNanos { it }
-            val fraction = chromeSettleFraction((nowNanos - began) / 1_000_000_000.0).toFloat()
-            camera = start.interpolated(target, fraction)
-            if (fraction >= 1f) break
+        // A pinch or drag takes the camera mid-flight.
+        while (!interacting && camera != target) {
+            val fraction = chromeSettleFraction((withFrameNanos { it } - began) / 1_000_000_000.0).toFloat()
+            camera = if (fraction < 1f) start.interpolated(target, fraction) else target
         }
+        glide = null
+        heldReach = reachNow
     }
 
     Canvas(
         modifier = modifier
             .then(if (fillsFrame) Modifier else Modifier.aspectRatio(cols.toFloat() / rows.toFloat()))
-            .throughBoardWindow(geometry, camera = { camera }, away = away)
+            .throughBoardWindow(geometry, camera = { camera }, away = away, reach = heldReach)
             // The board's one accessible element (a Canvas has no per-cell nodes; iOS labels the whole
             // grid too). It names the shape, carries the cursor cell as a live state line, and announces
             // politely as the cursor travels so TalkBack can drive the solve.
@@ -373,8 +387,6 @@ fun CrossyGrid(
             .pointerInput(geometry, occlusion) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val vw = size.width / density
-                    val vh = size.height / density
                     // The edge-pop gutter (iOS popGutterWidth = 24): a drag that starts in the 24dp
                     // horizontal edge bands belongs to the system back gesture, so this recognizer
                     // yields it (a tap there still places the cursor: the tap recognizer is not
@@ -427,16 +439,12 @@ fun CrossyGrid(
                                 // position (centroid - pan) lands under their live position at the new
                                 // scale, so a drifting centroid pans and the zoom anchors on the
                                 // fingers.
-                                val before = camera
-                                    ?: GridCamera.initial(vw, vh, rows, cols, occlusion)
-                                val after = before.pinched(
-                                    magnification = zoom,
-                                    startCentroidX = (centroid.x - pan.x) / density,
-                                    startCentroidY = (centroid.y - pan.y) / density,
-                                    centroidX = centroid.x / density,
-                                    centroidY = centroid.y / density,
-                                    viewportWidth = vw, viewportHeight = vh, rows = rows, cols = cols,
-                                    occlusion = occlusion,
+                                val limits = limits(size.width, size.height)
+                                val before = camera ?: limits.opening
+                                val after = if (zoom == 1f) limits.panned(before, pan.x / density, pan.y / density) else limits.pinched(
+                                    before, zoom,
+                                    startX = (centroid.x - pan.x) / density, startY = (centroid.y - pan.y) / density,
+                                    liveX = centroid.x / density, liveY = centroid.y / density,
                                 )
                                 if (after != before) {
                                     camera = after
@@ -479,11 +487,9 @@ fun CrossyGrid(
             // pan or a swipe). A hold is a press kept within the touch slop for HOLD_MILLIS (ASKING.md A1); once it
             // fires, the rest of the gesture is its own, so the lift neither taps nor swipes.
             .pointerInput(geometry, occlusion) {
+                fun standing(): GridCamera = limits(size.width, size.height).let { it.clamped(camera ?: it.opening) }
                 fun cellAt(offset: Offset): Int? {
-                    val vw = size.width / density
-                    val vh = size.height / density
-                    val cam = (camera ?: GridCamera.initial(vw, vh, rows, cols, occlusion))
-                        .clamped(vw, vh, rows, cols, occlusion)
+                    val cam = standing()
                     val cell = cam.cell(offset.x / density, offset.y / density, rows, cols) ?: return null
                     return cell.takeIf { it !in geometry.blocks }
                 }
@@ -494,9 +500,14 @@ fun CrossyGrid(
                     // fired while the finger stayed down.
                     val tapped: Boolean? = withTimeoutOrNull(HOLD_MILLIS) { pressOutcome(down.id, down.position, slop) }
                     when (tapped) {
-                        true -> cellAt(down.position)?.let { onCellTapState.value(it) }
+                        true -> {
+                            // Out where all of a picture shows, the squares may be too small to choose one.
+                            val back = limits(size.width, size.height).comingIn(standing(), down.position.x / density, down.position.y / density)
+                            if (back != null) glide = back else cellAt(down.position)?.let { onCellTapState.value(it) }
+                        }
                         false -> Unit
                         null -> {
+                            if (!limits(size.width, size.height).canPress(standing())) return@awaitEachGesture
                             val cell = cellAt(down.position) ?: return@awaitEachGesture
                             holding = true
                             try {
@@ -519,8 +530,8 @@ fun CrossyGrid(
         val vh = size.height / density
         // Resolve the camera against the true measured size every frame (iOS re-clamps in body): null
         // opens at the fit-to-width rest, centered, so nothing moves until a gesture stores a camera.
-        val cam = (camera ?: GridCamera.initial(vw, vh, rows, cols, occlusion))
-            .clamped(vw, vh, rows, cols, occlusion)
+        val limits = limits(size.width.toInt(), size.height.toInt())
+        val cam = limits.clamped(camera ?: limits.opening)
         // px per module unit and the board origin in px: every draw position is offset + unit * s.
         val s = cam.scale * density
         val cellPx = GridModule.UNIT * s
@@ -592,7 +603,8 @@ fun CrossyGrid(
             val foot = measurer.measure("1", TextStyle(fontSize = (GridModule.NUMBER_FONT_SIZE * s).toSp())).firstBaseline + 1f
             drawContext.canvas.nativeCanvas.saved {
                 toModules()
-                art.lay(this, ground, s, rimmed.subList(visible.rowStart, visible.rowEnd), solid = others, numberFoot = foot / s)
+                art.lay(this, s, limits.pastSeen(cam), drawnIn = away())
+                art.rim(this, ground, rimmed.subList(visible.rowStart, visible.rowEnd), solid = others, numberFoot = foot / s)
             }
         }
 

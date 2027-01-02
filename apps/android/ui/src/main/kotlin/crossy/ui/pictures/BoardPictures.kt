@@ -5,11 +5,13 @@
 package crossy.ui.pictures
 
 import android.graphics.Bitmap
+import android.graphics.RectF
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import crossy.boards.ArtLayer
+import crossy.ui.GridCamera
 import crossy.ui.GridGeometry
 import crossy.ui.GridGround
 import crossy.ui.copy.Copy
@@ -33,12 +35,20 @@ internal class BoardPictures(
     private var board: DressedBoard? = null
     private var drawn by mutableStateOf<Drawn?>(null)
 
+    /** What [reach] is, once it is known which pictures came. */
+    private var came by mutableStateOf<BoardReach?>(null)
+    private val bounds = RectF(0f, 0f, GridCamera.boardWidth(geometry.cols), GridCamera.boardHeight(geometry.rows))
+
     /** The puzzle is dressed, whether or not it is drawn so. */
     val isDressed: Boolean get() = layers.isNotEmpty()
 
     /** What is said of it to somebody who cannot see it, drawn or not. */
     val words: String?
         get() = layers.map { it.alt ?: Copy.solve.grid.picture }.distinct().takeIf { it.isNotEmpty() }?.joinToString(" ")
+
+    /** How far it passes the grid. The puzzle says where everything goes, so the board opens where it will stay and does
+     *  not move as the pictures come. One that does not come is not reached for. */
+    val reach: BoardReach get() = came ?: BoardReach.of(layers.map { it.frame }, bounds)
 
     /** What to draw on this ground, or null for the plain grid. The colours of day are never under the letters of night. */
     fun art(ground: GridGround): BoardArt? = drawn?.takeIf { it.ground == ground }?.art
@@ -53,7 +63,10 @@ internal class BoardPictures(
             return
         }
         if (drawn?.let { it.ground == ground && it.isSharp } == true) return
-        val board = board ?: open(closest).also { board = it }
+        val board = board ?: open(closest).also {
+            board = it
+            came = it.reach
+        }
         if (board.isEmpty) return
         val held = withContext(away) { board.held(ground) }
         val first = withContext(away) { BoardSheets.first(board, ground, held) }
