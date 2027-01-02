@@ -7,7 +7,7 @@ import process from "node:process";
 const screens = [
   {
     file: "apps/web/src/LiveApp.tsx",
-    lines: 2676,
+    lines: 2609,
   },
 ];
 
