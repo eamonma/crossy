@@ -112,8 +112,12 @@ function Choices({
       <fieldset className="sf-kinds">
         <legend className="sr-only">{words.export.kind}</legend>
         {KINDS.map((one) => (
-          <label key={one} className="sf-kind">
+          <label
+            key={one}
+            className="sf-kind has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring"
+          >
             <input
+              className="sf-kind-button"
               type="radio"
               name={id}
               checked={one === kind}
