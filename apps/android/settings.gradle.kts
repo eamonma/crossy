@@ -41,6 +41,7 @@ include(":longplayer")
 include(":finishsound")
 include(":hand")
 include(":boards")
+include(":studio")
 
 // Android (Compose)
 include(":ui")

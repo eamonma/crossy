@@ -1,0 +1,16 @@
+{
+  "reason": "What :studio has no port of. These rules are decided by the desk (packages/studio-desk) and the server, which run packages/studio itself, and nothing in the app asks for them with no desk. Each of these files is played against the program the app ships with (ProgramVectorTests), as every other file here is. The iPhone app ports more of them than it calls.",
+  "files": {
+    "commands.json": "What a maker's command does to a document. Where a case lists the addresses that changed, :studio's own changes are held to them.",
+    "create.json": "A new puzzle. The desk makes the document.",
+    "place.json": "Theme entries put in the grid and moved.",
+    "standing.json": "What stands in the grid, for the filler.",
+    "left.json": "Theme entries a change took out.",
+    "warnings.json": "Broken rules and repeats, which stop nothing.",
+    "look/commands.json": "Dressing a puzzle. The app keeps a look whole, as it keeps any field it does not know (look/kept.json).",
+    "look/document.json": "Whether a look is sound. The server checks it at every save.",
+    "look/merge.json": "Two devices' changes inside one look. Here a look is one value: two devices that changed it clash, and both are kept.",
+    "look/check.json": "What of a look stops a puzzle being published. The server says it.",
+    "look/strip.json": "The boards a look is published as, which only the server makes."
+  }
+}

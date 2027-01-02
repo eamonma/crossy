@@ -15,6 +15,15 @@ on:
       - "vectors/**"
       # The files the finish plays.
       - "packages/finish-sound/sounds/**"
+      # The Studio's program is built from these.
+      - "packages/studio-desk/**"
+      - "packages/studio/**"
+      - "packages/fill/**"
+      - "packages/clues/**"
+      - "packages/typing/**"
+      - "packages/definitions/**"
+      # The names analytics may send.
+      - "ANALYTICS.md"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
@@ -22,11 +31,21 @@ on:
       - "vectors/**"
       # The files the finish plays.
       - "packages/finish-sound/sounds/**"
+      # The Studio's program is built from these.
+      - "packages/studio-desk/**"
+      - "packages/studio/**"
+      - "packages/fill/**"
+      - "packages/clues/**"
+      - "packages/typing/**"
+      - "packages/definitions/**"
+      # The names analytics may send.
+      - "ANALYTICS.md"
       - ".github/workflows/android.yml"
 
+# Every commit on main finishes its run; see ci.yml.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   jvm-vectors:
@@ -34,14 +53,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # For the Studio's program, which :studio's tests play the shared cases on.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: JVM module tests (engine, protocol, store, api, session, design, party, crews, slop, floor, longplayer, finishsound, hand, boards)
+      - name: JVM module tests (engine, protocol, store, api, session, design, party, crews, slop, floor, longplayer, finishsound, hand, boards, studio)
         working-directory: apps/android
-        run: ./gradlew --no-daemon :engine:test :protocol:test :store:test :api:test :session:test :design:test :party:test :crews:test :slop:test :floor:test :longplayer:test :finishsound:test :hand:test :boards:test
+        run: ./gradlew --no-daemon :engine:test :protocol:test :store:test :api:test :session:test :design:test :party:test :crews:test :slop:test :floor:test :longplayer:test :finishsound:test :hand:test :boards:test :studio:test
       - name: UI unit tests (:ui, Robolectric)
         working-directory: apps/android
         run: ./gradlew --no-daemon :ui:testDebugUnitTest
