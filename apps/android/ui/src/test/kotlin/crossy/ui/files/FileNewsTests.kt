@@ -53,6 +53,8 @@ class FileNewsTests {
         )
         assertEquals("${Copy.create.add.added(count = 2)} · ${Copy.create.add.notAdded(count = 1)}", news.head)
         assertEquals(listOf("b.puz" to true, "a.puz" to false), news.lines.map { it.file to it.isRefusal })
+        assertTrue(news.hasRefusals)
+        assertFalse(FileNews(listOf("a.puz" to addedPuzzle("1", leftOut = listOf("letters")))).hasRefusals)
         assertEquals(listOf("1", "2"), news.puzzleIds)
         val none = FileNews(listOf("a" to refused(APIErrorCode.DIAGRAMLESS), "b" to refused(APIErrorCode.BARRED_GRID)))
         assertEquals(Copy.create.add.noneAdded, none.head)

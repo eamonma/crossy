@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import crossy.ui.R
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewCloseButton
+import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewMainButton
 import crossy.ui.currentGround
 import crossy.ui.inplace.noticePaper
@@ -78,7 +81,7 @@ private fun FileRowLine(words: String, modifier: Modifier, picture: @Composable 
 @Composable
 private fun FileIcon(@DrawableRes icon: Int, modifier: Modifier = Modifier, isQuiet: Boolean = false) = Icon(
     painterResource(icon), contentDescription = null, modifier,
-    tint = if (isQuiet) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+    tint = if (isQuiet) CrewColors.quiet(currentGround()) else MaterialTheme.colorScheme.onSurface,
 )
 
 /** What became of the files somebody opened: each file's name, and under it what is wrong and what to do, or what was
@@ -99,18 +102,23 @@ internal fun FileNewsCard(news: FileNews, files: PuzzleFilesModel, modifier: Mod
     }
 }
 
+private val FileLine = 20.sp
+
 @Composable
 private fun FileNewsLine(line: FileNews.Line) {
     Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        FileIcon(if (line.isRefusal) R.drawable.file_refused else R.drawable.file_info, Modifier.size(18.dp), isQuiet = !line.isRefusal)
+        // As tall as the first line of words, so that it stands beside that one at any text size.
+        Box(Modifier.height(with(LocalDensity.current) { FileLine.toDp() }), contentAlignment = Alignment.Center) {
+            FileIcon(if (line.isRefusal) R.drawable.file_refused else R.drawable.file_info, Modifier.size(18.dp), isQuiet = !line.isRefusal)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (line.file.isNotEmpty()) {
                 Text(
-                    line.file, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    line.file, fontSize = 14.sp, lineHeight = FileLine, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            Text(line.says, fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(line.says, fontSize = 14.sp, lineHeight = FileLine, color = CrewColors.quiet(currentGround()))
         }
     }
 }

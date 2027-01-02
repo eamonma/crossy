@@ -51,9 +51,7 @@ fun CreateGameScreen(
     var name by remember { mutableStateOf("") }
     val list = rememberLazyListState()
     LaunchedEffect(chosenId, puzzles) {
-        // One that was pressed is on the screen already.
-        val at = chosenId?.let { playFocusItem(puzzles, it, above = 2) } ?: return@LaunchedEffect
-        if (list.layoutInfo.visibleItemsInfo.none { it.index == at }) list.animateScrollToItem(at)
+        chosenId?.let { playFocusItem(puzzles, it, above = 2) }?.let { list.bringIntoSight(it) }
     }
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),

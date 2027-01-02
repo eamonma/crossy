@@ -36,6 +36,9 @@ class FileNews(answers: List<Pair<String, FileAnswer>>) {
         }
     }.sortedByDescending { it.isRefusal }
 
+    /** Something has to be read before the puzzles are looked at. */
+    val hasRefusals: Boolean get() = lines.firstOrNull()?.isRefusal == true
+
     /** Some were not added, and may be if they are sent again. */
     val canTryAgain: Boolean = answers.any { (_, answer) -> answer is FileAnswer.Refused && answer.why.mayPass }
 

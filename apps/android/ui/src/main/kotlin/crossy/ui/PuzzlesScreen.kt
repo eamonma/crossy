@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,10 +114,13 @@ fun PuzzlesScreen(
     val lastId = puzzles.lastOrNull()?.puzzleId
     val listState = rememberLazyListState()
     var ringed by remember { mutableStateOf<String?>(null) }
+    // What is said at the top of a file that was not added is read before its neighbours are looked at.
+    val hasRefusals = files?.files?.news?.hasRefusals == true
+    LaunchedEffect(hasRefusals) { if (hasRefusals) listState.animateScrollToItem(0) }
     LaunchedEffect(focusId) {
         val id = focusId ?: return@LaunchedEffect
         val item = playFocusItem(puzzles, id, above = listOf(true, files != null, hasSlop).count { it }) ?: return@LaunchedEffect
-        listState.animateScrollToItem(item)
+        if (!hasRefusals) listState.bringIntoSight(item)
         ringed = id
         delay(PLAY_RING_MS)
         if (ringed == id) ringed = null
@@ -211,6 +216,20 @@ private const val PLAY_RING_MS = 1_800L
  *  rings. */
 internal fun playFocusItem(puzzles: List<PuzzleSummary>, puzzleId: String, above: Int): Int? =
     puzzles.indexOfFirst { it.puzzleId == puzzleId }.takeIf { it >= 0 }?.plus(above)
+
+/** Scroll to an item that is not wholly in sight, and no further than it takes, so that what stands over the first
+ *  cards (Open a file, and what is said of the files) stays in sight with them. */
+internal suspend fun LazyListState.bringIntoSight(item: Int) {
+    // The list may have been given its items in this same moment.
+    withFrameNanos {}
+    val info = layoutInfo
+    val at = info.visibleItemsInfo.firstOrNull { it.index == item }
+    if (at != null && at.offset >= info.viewportStartOffset && at.offset + at.size <= info.viewportEndOffset) return
+    if (item <= firstVisibleItemIndex) return animateScrollToItem(item)
+    val size = at?.size ?: info.visibleItemsInfo.lastOrNull()?.size ?: 0
+    // Half a card more, so that it does not stand on the very edge.
+    animateScrollToItem(item, scrollOffset = size * 3 / 2 - info.viewportSize.height)
+}
 
 /** The library's first load: [count] loading cards, the first carrying the region's one label. A
  *  remembered zero draws no card, only the label, since the empty state is what will land. */

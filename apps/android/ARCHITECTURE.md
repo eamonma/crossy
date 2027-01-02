@@ -74,6 +74,12 @@ answer, how the patterns tried are played, which joke is on, and snake. It runs 
 `screen` and `asked` cases. No IO, no clock, no chance of its own (a roll is an argument), no Android.
 `:ui`'s `crossy.ui.slop` wires it in over the `SlopPort` that `:app` fills.
 
+`:ui`'s `crossy.ui.files` takes a puzzle file from the press on it to the server: which format it is sent as, by how it
+begins and no further (INV-6), what is said of it, and `PuzzleFilesModel`, which holds the files on their way.
+`:app`'s `crossy.app.files` has the phone's side: what an intent lends, reading it, and the shelf on disk. There is one
+model in the process (`CrossyApplication`), since a lent file has to be read whether or not a screen is up. Nothing of a
+file is logged.
+
 `:floor` carries how a crew's solved puzzles lie round its table and how everything on that floor moves
 (PROTOCOL.md 12d, "Puzzles laid out"): the crystal, the slabs, the animals, the table that is turned back in
 time, the bell and the light, stepped with the time passed in, with what is felt and heard told as numbers. Its one
