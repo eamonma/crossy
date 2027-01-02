@@ -6,7 +6,7 @@
 import { Copy } from "@crossy/copy/web";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CheckVoteSurface } from "./CheckVoteSurface";
+import { CheckVoteSurface, Proscenium } from "./CheckVoteSurface";
 import { VoteChips } from "./VoteChips";
 import type { CheckVoteView } from "./useCheckVote";
 import type { ElectorChip } from "./voteView";
@@ -27,6 +27,14 @@ vi.mock("@crossy/copy/web", async (orig) => {
 afterEach(() => {
   proposal.fake = null;
 });
+
+/** A desk's and a phone's, which the page has one of. */
+const Surfaces = (of: { view: CheckVoteView }) => (
+  <>
+    {of.view.active && <Proscenium {...of} />}
+    <CheckVoteSurface {...of} />
+  </>
+);
 
 const chips: ElectorChip[] = [
   {
@@ -91,7 +99,7 @@ function proposalSpans(html: string): [string, string][] {
 
 describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX spec beat 2)", () => {
   it("renders the proposal line, chips, and both verbs", () => {
-    const html = renderToStaticMarkup(<CheckVoteSurface view={view()} />);
+    const html = renderToStaticMarkup(<Surfaces view={view()} />);
     expect(html).toContain(Copy.check.vote.proposal({ name: "Ana" }));
     expect(html).toContain(Copy.check.vote.checkIt);
     expect(html).toContain(Copy.check.vote.keepSolving);
@@ -99,7 +107,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
 
   it("INV-10 the Check verb carries the primary button's own white label, no local ink", () => {
     // The white-on-solid floor is held in tokens.test.ts; a local color here would bypass it.
-    const html = renderToStaticMarkup(<CheckVoteSurface view={view()} />);
+    const html = renderToStaticMarkup(<Surfaces view={view()} />);
     const buttons = [...html.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)];
     const checks = buttons.filter(
       ([, , text]) => text === Copy.check.vote.checkIt,
@@ -113,7 +121,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
 
   it("truncates only the NAME span, never the verb phrase (Wave 15.7)", () => {
     const html = renderToStaticMarkup(
-      <CheckVoteSurface
+      <Surfaces
         view={view({
           proposal: { self: false, name: "A very long teammate name here" },
         })}
@@ -133,7 +141,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
   });
 
   it("the mobile strip hides the words around the name below sm, never the name (U1, U8)", () => {
-    const html = renderToStaticMarkup(<CheckVoteSurface view={view()} />);
+    const html = renderToStaticMarkup(<Surfaces view={view()} />);
     const strip = html.split('class="vote-surface-enter md:hidden')[1] ?? "";
     expect(strip).toContain(
       '<span class="min-w-0 max-w-[14ch] truncate">Ana</span>',
@@ -144,7 +152,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
   it("follows the message when a translation moves the name last", () => {
     proposal.fake = ({ name }) => `Asked by ${name}`;
     const spans = proposalSpans(
-      renderToStaticMarkup(<CheckVoteSurface view={view()} />),
+      renderToStaticMarkup(<Surfaces view={view()} />),
     );
     expect(spans.map(([, t]) => t)).toEqual(["Asked by", "Ana"]);
     expect(spans[1]?.[0]).toContain("truncate");
@@ -153,7 +161,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
   it("follows the message when a translation moves the name first", () => {
     proposal.fake = ({ name }) => `${name}, asked to check`;
     const spans = proposalSpans(
-      renderToStaticMarkup(<CheckVoteSurface view={view()} />),
+      renderToStaticMarkup(<Surfaces view={view()} />),
     );
     expect(spans.map(([, t]) => t)).toEqual(["Ana", ", asked to check"]);
   });
@@ -161,16 +169,14 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
   it("renders a name holding the split marker intact, as text in its own span", () => {
     const name = "Ana\u00000\u0000Bo";
     const html = renderToStaticMarkup(
-      <CheckVoteSurface view={view({ proposal: { self: false, name } })} />,
+      <Surfaces view={view({ proposal: { self: false, name } })} />,
     );
     expect(proposalSpans(html).map(([, t]) => t)).toContain(name);
   });
 
   it("an unknown asker reads check.vote.proposalUnknown as one line", () => {
     const html = renderToStaticMarkup(
-      <CheckVoteSurface
-        view={view({ proposal: { self: false, name: null } })}
-      />,
+      <Surfaces view={view({ proposal: { self: false, name: null } })} />,
     );
     expect(html).toContain(
       `truncate font-medium text-text text-ui">${Copy.check.vote.proposalUnknown}</span>`,
@@ -179,7 +185,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
 
   it("the proposer sees check.vote.waiting and NO verbs (owner ruling, no self-echo)", () => {
     const html = renderToStaticMarkup(
-      <CheckVoteSurface
+      <Surfaces
         view={view({
           role: "proposer",
           showVerbs: false,
@@ -198,14 +204,14 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
 
   it("an observer (late joiner / spectator) sees the surface read-only, no verbs", () => {
     const html = renderToStaticMarkup(
-      <CheckVoteSurface view={view({ role: "observer", showVerbs: false })} />,
+      <Surfaces view={view({ role: "observer", showVerbs: false })} />,
     );
     expect(html).not.toContain(Copy.check.vote.checkIt);
   });
 
   it("a ballot in flight keeps the verbs mounted but disabled in place (no unmount slide)", () => {
     const html = renderToStaticMarkup(
-      <CheckVoteSurface
+      <Surfaces
         view={view({ showVerbs: true, pending: true, verbsDisabled: true })}
       />,
     );
@@ -217,7 +223,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
 
   it("a locally-expired-but-unclosed vote disables the verbs (no live verb on a lapsed vote)", () => {
     const html = renderToStaticMarkup(
-      <CheckVoteSurface view={view({ verbsDisabled: true })} />,
+      <Surfaces view={view({ verbsDisabled: true })} />,
     );
     expect(html).toContain(Copy.check.vote.checkIt);
     expect(html).toContain("disabled");
@@ -227,7 +233,7 @@ describe("the Proscenium offers the ballot to a not-yet-voted elector (the UX sp
 describe("resolution and recess (beats 4-5)", () => {
   it("the passed reveal shows its resolution line, no verbs", () => {
     const checking = renderToStaticMarkup(
-      <CheckVoteSurface
+      <Surfaces
         view={view({
           phase: "revealing",
           showVerbs: false,
@@ -243,7 +249,7 @@ describe("resolution and recess (beats 4-5)", () => {
     const line = Copy.check.vote.closed({ reason: "rejected" });
     const tally = Copy.check.vote.tally({ approvals: 1, needed: 2 });
     const html = renderToStaticMarkup(
-      <CheckVoteSurface
+      <Surfaces
         view={view({
           phase: "recess",
           showVerbs: false,
@@ -258,7 +264,7 @@ describe("resolution and recess (beats 4-5)", () => {
 
   it("renders nothing but the live region when inactive", () => {
     const html = renderToStaticMarkup(
-      <CheckVoteSurface view={view({ active: false })} />,
+      <Surfaces view={view({ active: false })} />,
     );
     expect(html).not.toContain(Copy.check.vote.checkIt);
     expect(html).not.toContain("Ana");

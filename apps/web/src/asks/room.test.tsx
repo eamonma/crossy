@@ -856,6 +856,60 @@ describe("A11 to A15 being asked", () => {
   });
 });
 
+describe("A27 the clue comes first", () => {
+  it("A27: a lost connection is said at the reactions, and not over the clue", async () => {
+    await open();
+    await act(async () => store.connectionLost());
+    await wait(5000);
+    const said = document.querySelector("[data-part=connection]")!;
+    expect(said.textContent).toBe(Copy.room.connection.reconnecting);
+    expect(said.closest("[data-place=tray]")).not.toBeNull();
+    await act(async () => root.render(null));
+  });
+
+  it("A27: a vote to check stands over the reactions, and the clue stays in its place", async () => {
+    await open();
+    const band = () => document.querySelector("[data-place=band]")!.textContent;
+    const tray = () => document.querySelector("[data-place=tray]")!;
+    const clue = band();
+    await act(async () =>
+      store.receive({
+        type: "checkVoteOpened",
+        seq: ++seq,
+        by: "mara",
+        electorate: ["mara", "me"],
+        needed: 2,
+        commandId: "vote",
+        at: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 30_000).toISOString(),
+      }),
+    );
+    expect(tray().textContent).toContain(Copy.check.vote.checkIt);
+    expect(tray().querySelector(".flare-tray")!.hasAttribute("inert")).toBe(
+      true,
+    );
+    // The phone's own strip is in the page too, out of sight.
+    expect(band()).toContain(clue);
+    expect(
+      document.querySelector("[data-place=band] [data-part=clue-band]")!
+        .className,
+    ).toContain("md:flex");
+    // A call is gone soonest and goes first, and an ask waits for its turn.
+    await notice("mara", 4, "across");
+    expect(document.querySelector("[data-ask-line]")).toBeNull();
+    await act(async () =>
+      store.receive({
+        type: "flare",
+        userId: "mara",
+        cell: 15,
+        direction: "across",
+      }),
+    );
+    expect(tray().textContent).not.toContain(Copy.check.vote.checkIt);
+    expect(document.querySelector("[data-flare-line]")).not.toBeNull();
+  });
+});
+
 describe("A18, A19 arriving by an ask", () => {
   it("A18: the room opens on the clue's first empty square, in its direction, and says so to the room", async () => {
     await open({

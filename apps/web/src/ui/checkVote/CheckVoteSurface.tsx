@@ -1,7 +1,7 @@
-// The vote surface (the UX spec, beats 2-5). Desktop: the PROSCENIUM, the room-chrome strip above
-// the grid transformed into the vote surface, full width, directly above the board (it replaces the
-// clue strip and returns it on close). Mobile: a slim strip docked above the active-clue bar. One
-// component, one store, one set of copy; the desktop bar and the mobile strip differ only in density.
+// The vote surface (the UX spec, beats 2-5), which never takes the clue's place (design/solve/ASKING.md
+// A27). In the solve page's frame it lies over the reactions, where a call's line does, and the reactions
+// are back on close. On a phone it is a slim strip over the clue bar. One store, one set of copy; the two
+// differ only in density.
 //
 // Input discipline (the UX spec): the verbs are keyboard-reachable buttons but focus is NEVER stolen
 // (nothing here calls .focus()), so a solver typing into the grid loses no keystroke when the vote
@@ -20,15 +20,16 @@ import { PersonAvatar } from "../PersonAvatar";
 import { Button } from "@/components/ui/button";
 
 // The strip caps the chip row so the verbs are never pushed off a 390px screen (U8 mobile; the verb
-// must never be unreachable). The Proscenium is uncapped: desktop has the room to show every face.
+// must never be unreachable). Over the reactions of a desk there is room to show every face.
 const STRIP_CHIP_CAP = 3;
 
 /** The proposal line. One message, check.vote.proposal, split at the name (richText.ts): the NAME
  * rides its own truncate span; the words around it are separate, un-truncated spans, so a long name
  * can never swallow the verb (Wave 15.7), wherever a translation puts it. The proposer sees
  * check.vote.waiting with no self-echo (owner ruling), and an unknown asker the whole
- * check.vote.proposalUnknown sentence, each one truncating line. `dense` lets the mobile strip drop
- * the words around the name below `sm`, keeping the name and the chips and verbs on one line. */
+ * check.vote.proposalUnknown sentence, each one truncating line. Where it is narrow the words around the name
+ * go, keeping the name and the chips and verbs on one line: `dense`, the phone's strip, below `sm`, and else
+ * in a place under 32rem. */
 function ProposalLine({
   proposal,
   dense,
@@ -60,7 +61,7 @@ function ProposalLine({
           // The flex gap spaces the pieces, so the text's own edge spaces go.
           <span
             key={i}
-            className={`shrink-0 whitespace-nowrap text-text-muted ${dense ? "hidden sm:inline" : ""}`}
+            className={`shrink-0 whitespace-nowrap text-text-muted hidden ${dense ? "sm:inline" : "@lg:inline"}`}
           >
             {part.text.trim()}
           </span>
@@ -77,7 +78,7 @@ function ProposerAvatar({ view }: { view: CheckVoteView }) {
   const color = identityColor(proposer.color, isDark);
   return (
     <PersonAvatar
-      className="shrink-0 ring-2 ring-panel"
+      className="hidden shrink-0 ring-2 ring-panel @lg:inline-flex"
       initial={proposer.initial}
       avatarUrl={proposer.avatarUrl}
       color={color}
@@ -133,39 +134,41 @@ function Resolution({ view }: { view: CheckVoteView }) {
   );
 }
 
-// One fixed band height across idle (ClueStrip), open (Proscenium), and resolution, so the board
-// never lurches as the bar swaps (Wave 15.7 layout stability). The ClueStrip is a text-lead/7 line
-// (1.75rem) plus py-1.5 (0.75rem) plus its 1px dashed rule; the Proscenium and the resolution bar
-// match it exactly here. Vertically centered so the shorter contents sit steady in the band.
-const VOTE_BAND_MIN_H = "min-h-[calc(1.75rem+0.75rem+1px)]";
-
-function ProsceniumBar({ view }: { view: CheckVoteView }) {
-  const open = view.phase === "open";
+/** The Proscenium: over the reactions of the solve page's frame (solveLayout/SolveFrame.tsx), as wide as their
+ * row. */
+export function Proscenium({ view }: { view: CheckVoteView }) {
   return (
-    <div
-      className={`vote-surface-enter hidden md:flex items-center gap-3 px-4 py-1.5 border-b border-dashed border-border-dashed bg-panel ${VOTE_BAND_MIN_H}`}
-    >
-      {open ? (
-        <>
-          <ProposerAvatar view={view} />
-          <ProposalLine proposal={view.proposal} dense={false} />
-          <div className="flex min-w-0 flex-1 items-center justify-center">
-            <VoteChips chips={view.chips} />
-          </div>
-          {view.showVerbs && <Verbs view={view} size="sm" />}
-        </>
-      ) : (
-        <Resolution view={view} />
-      )}
+    <div className="@container w-full max-w-3xl">
+      <div className="vote-surface-enter pointer-events-auto flex h-10.5 items-center gap-3 rounded-3 border border-border bg-panel px-3 shadow-sm">
+        {view.phase === "open" ? (
+          <>
+            <ProposerAvatar view={view} />
+            <ProposalLine proposal={view.proposal} dense={false} />
+            <div className="hidden min-w-0 flex-1 items-center justify-center @lg:flex">
+              <VoteChips chips={view.chips} />
+            </div>
+            {/* Beside the board of a low window there is a phone's width, and a phone's faces. */}
+            <div className="ml-auto shrink-0 @lg:hidden">
+              <VoteChips chips={view.chips} max={STRIP_CHIP_CAP} />
+            </div>
+            {view.showVerbs && <Verbs view={view} size="sm" />}
+          </>
+        ) : (
+          <Resolution view={view} />
+        )}
+      </div>
     </div>
   );
 }
+
+// The strip is as tall as the clue bar's one line, open or resolved, so nothing under it moves a second time.
+const STRIP_MIN_H = "min-h-[calc(1.75rem+0.75rem+1px)]";
 
 function VoteStrip({ view }: { view: CheckVoteView }) {
   const open = view.phase === "open";
   return (
     <div
-      className={`vote-surface-enter md:hidden flex items-center gap-2 px-3 py-1.5 border-b border-dashed border-border-dashed bg-panel ${VOTE_BAND_MIN_H}`}
+      className={`vote-surface-enter md:hidden flex items-center gap-2 px-3 py-1.5 border-b border-dashed border-border-dashed bg-panel ${STRIP_MIN_H}`}
     >
       {open ? (
         <>
@@ -182,33 +185,20 @@ function VoteStrip({ view }: { view: CheckVoteView }) {
   );
 }
 
-/** Renders both the desktop Proscenium and the mobile strip (mutually exclusive by breakpoint), plus
- * the polite live region. Mounts only when the view is active. */
+/** The phone's strip, and the polite live region of both. */
 export function CheckVoteSurface({ view }: { view: CheckVoteView }) {
-  if (!view.active) {
-    // Keep the live region mounted so an announcement that lands as the surface withdraws is not
-    // dropped; it is empty when idle.
-    return (
-      <div
-        className="sr-only"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      />
-    );
-  }
   return (
     <>
+      {/* It is there when idle too, so an announcement that lands as the surface withdraws is not dropped. */}
       <div
         className="sr-only"
         role="status"
         aria-live="polite"
         aria-atomic="true"
       >
-        {view.ariaMessage}
+        {view.active && view.ariaMessage}
       </div>
-      <ProsceniumBar view={view} />
-      <VoteStrip view={view} />
+      {view.active && <VoteStrip view={view} />}
     </>
   );
 }

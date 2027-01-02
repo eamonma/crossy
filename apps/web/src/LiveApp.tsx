@@ -101,7 +101,7 @@ import { useBearer } from "./ui/useResource";
 import { useNavPrefs } from "./ui/useNavPrefs";
 import { emptyPlayableCount, visibleCheckMarks } from "./ui/roomActions";
 import { useCheckVote } from "./ui/checkVote/useCheckVote";
-import { CheckVoteSurface } from "./ui/checkVote/CheckVoteSurface";
+import { CheckVoteSurface, Proscenium } from "./ui/checkVote/CheckVoteSurface";
 import { VoteBoardOverlay } from "./ui/checkVote/VoteBoardOverlay";
 import { isSoloElector } from "./ui/checkVote/voteView";
 import { GROUP_PAST, buildRoster, cluePresence } from "./ui/roster";
@@ -147,7 +147,7 @@ import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SolveFrame, blankShape, shapeOf } from "./solveLayout/SolveFrame";
-import { useOpensWithKeys, useWideKeys } from "./solveLayout/desk";
+import { useDesk, useOpensWithKeys, useWideKeys } from "./solveLayout/desk";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
 import {
   keyboardRetired,
@@ -1253,6 +1253,7 @@ export function LiveGame({
   }, [store, version]);
   // A real (non-solo) vote is open: gate the propose control (a fresh proposal needs a fresh hold).
   const voteOpen = voteView.active && voteView.phase === "open";
+  const voteOnTray = useDesk() && voteView.active;
 
   // The grid's marks. During a passed reveal (non-reduced) the hook hands back the wrong cells that
   // have washed in so far; the rest of the standing red is held so the gold wash never plays over
@@ -1747,6 +1748,22 @@ export function LiveGame({
         ?.querySelector(`[data-square="${cell}"]`)
         ?.getBoundingClientRect() ?? null,
   });
+  // It speaks only to a lost-then-recovering connection: `resyncing` (a gap) and `reconnecting` (a post-drop
+  // backoff). The honest first connect is `connecting`, which the dimmed board says. It waits out the grace
+  // window so a routine proxy cycle stays silent, and its words follow the live state once it shows.
+  const connectionPill = (
+    <span
+      data-part="connection"
+      aria-live="polite"
+      className="inline-block rounded-full border border-border bg-panel px-3 py-0.5 text-caption font-semibold text-text-muted shadow-md"
+    >
+      {connectionLine(store.sync)}
+    </span>
+  );
+  // What lies over the reactions. A call is gone soonest and goes first. A vote has its time, and an ask waits.
+  const onTray =
+    flare.line ?? (voteOnTray ? <Proscenium view={voteView} /> : asks.line);
+  const trayCovered = flare.covered || asks.covered || voteOnTray;
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
   // already fetches the same (cached) endpoint for its owner map, so this is a cheap cache hit. Gated
@@ -2223,9 +2240,6 @@ export function LiveGame({
           />
         )}
 
-        {/* The vote surface sits where the chrome strip does, above the grid: on desktop the
-            Proscenium replaces the clue strip (hidden while active); on mobile a slim strip docks
-            above the active-clue bar, which stays. It returns the chrome on close. */}
         {showEndgame ? (
           // The endgame takes the finished room's body from the first completed frame, in the
           // solving room's own frame, so nothing the solve placed moves (endgame/EndgameRoom.tsx).
@@ -2349,9 +2363,6 @@ export function LiveGame({
                   clue={activeClue}
                   note={puzzle.note}
                   completed={boardCompleted}
-                  // Hide the ClueStrip for the surface's WHOLE life, not just the open phase, so the bar swap
-                  // is one-for-one across open -> resolution -> withdrawal and the board never lurches.
-                  hideStripOnDesktop={voteView.active}
                   // A finished room's entry lands on Analysis, the post-game default; Clues is one tap away.
                   onOpen={() => openSheetTo(sheetEntryTab(store.status))}
                   onPrev={() => stepClue("backward")}
@@ -2551,10 +2562,16 @@ export function LiveGame({
                   {/* A call to the room lies over this row while it lasts (FlareLine), never in
                   the flow, so nothing moves; the tray steps out under it and back after. */}
                   <div className="relative">
+                    {/* Astride the row's edge: over no clue and no letter. */}
+                    {showReconnectPill && (
+                      <div className="pointer-events-none absolute inset-x-0 -top-2 z-1 flex justify-center">
+                        {connectionPill}
+                      </div>
+                    )}
                     <div
                       className="flare-tray"
-                      data-covered={flare.covered || asks.covered || undefined}
-                      inert={flare.covered || asks.covered}
+                      data-covered={trayCovered || undefined}
+                      inert={trayCovered}
                     >
                       <ReactionTray
                         options={reactionSet.options}
@@ -2568,9 +2585,9 @@ export function LiveGame({
                     </div>
                     {asks.small}
                   </div>
-                  {(flare.line ?? asks.line) !== null && (
+                  {onTray !== null && (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      {flare.line ?? asks.line}
+                      {onTray}
                     </div>
                   )}
                 </div>
@@ -2639,19 +2656,9 @@ export function LiveGame({
         <RemoveDialog remove={remove} />
         {inviteCrew.dialog}
 
-        {/* The status pill speaks only to a lost-then-recovering connection: `resyncing`
-            (a gap) and `reconnecting` (a post-drop backoff). The honest first connect is
-            `connecting`, covered by the pre-welcome de-emphasis above, so it never shows
-            the pill (item 3). It waits out the grace window (showReconnectPill) so a routine
-            proxy cycle stays silent; the text still switches with the live sync state once shown. */}
-        {showReconnectPill && (
-          <div
-            className="absolute top-12 inset-x-0 flex justify-center z-[var(--z-toast)] pointer-events-none"
-            aria-live="polite"
-          >
-            <span className="inline-block px-3 py-0.5 rounded-full border border-border bg-panel shadow-md text-text-muted text-caption font-semibold">
-              {connectionLine(store.sync)}
-            </span>
+        {showEndgame && showReconnectPill && (
+          <div className="pointer-events-none absolute inset-x-0 top-12 z-[var(--z-toast)] flex justify-center">
+            {connectionPill}
           </div>
         )}
       </div>

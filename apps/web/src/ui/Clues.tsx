@@ -187,14 +187,10 @@ export function fitBand(el: HTMLElement): void {
  * long one steps down the type scale and never moves the board. */
 export function ClueStrip({
   clue,
-  hidden = false,
   loading = false,
   onOpen,
 }: {
   clue: Clue | undefined;
-  /** Hidden on desktop while the check vote takes the band (it replaces this chrome, then returns
-   * it on close). The mobile clue bar is untouched. */
-  hidden?: boolean;
   /** The room's loading skeleton. */
   loading?: boolean;
   /** Opens every clue, where the frame has no room for the lists: an upright tablet over its keys. */
@@ -226,7 +222,7 @@ export function ClueStrip({
   return (
     <div
       data-part="clue-band"
-      className={`${hidden ? "md:hidden" : "md:flex"} hidden min-h-0 flex-1 items-center`}
+      className="hidden min-h-0 flex-1 items-center md:flex"
     >
       <div className="flex w-full min-w-0 items-baseline">
         {loading ? (
@@ -411,7 +407,6 @@ export function ActiveClueHeader({
   clue,
   note,
   completed,
-  hideStripOnDesktop = false,
   onOpen,
   onPrev,
   onNext,
@@ -420,15 +415,13 @@ export function ActiveClueHeader({
   /** The maker's, which a phone has a line for here. */
   note?: string | undefined;
   completed: boolean;
-  /** Hide the desktop clue strip while the vote Proscenium occupies its band. */
-  hideStripOnDesktop?: boolean;
   onOpen: () => void;
   onPrev: () => void;
   onNext: () => void;
 }) {
   return (
     <>
-      <ClueStrip clue={clue} hidden={hideStripOnDesktop} onOpen={onOpen} />
+      <ClueStrip clue={clue} onOpen={onOpen} />
       <ClueBar
         clue={clue}
         completed={completed}
