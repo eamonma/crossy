@@ -66,9 +66,9 @@ final class RoomVote {
 
     init(
         store: GameStore, senses: VoteSenses = VoteSenses(),
-        sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        now: @escaping () -> Date = { .now }
+        sleep: (@MainActor (Duration) async throws -> Void)? = nil, now: @escaping () -> Date = { .now }
     ) {
+        let sleep = sleep ?? { try await Task.sleep(for: $0) }
         (self.store, self.senses, self.sleep, self.now) = (store, senses, sleep, now)
         keys = VoteKeys(senses: senses, sleep: sleep, now: now)
         turn = KeyTurn(sleep: sleep)
@@ -255,12 +255,8 @@ final class RoomVote {
 
     private func person(_ userId: String) -> Participant? { store.participants.first { $0.userId == userId } }
 
-    /// Somebody who has left since has no name and their own colour.
     private func member(_ userId: String) -> RosterMember {
-        person(userId).map { RosterMember($0) }
-            ?? RosterMember(
-                userId: userId, displayName: Copy.common.someone, wireColor: "", avatarUrl: nil, isHost: false,
-                isSpectator: false, connected: true)
+        person(userId).map { RosterMember($0) } ?? .departed(userId)
     }
 
     /// The vote as the store has it. One found in a snapshot ends by its own `expiresAt`.

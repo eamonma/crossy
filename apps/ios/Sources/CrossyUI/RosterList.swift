@@ -85,6 +85,13 @@ extension RosterMember {
             isHost: person.role == .host, isSpectator: person.role == .spectator, connected: person.connected,
             cursor: cursor)
     }
+
+    /// Somebody the room has no more, by the colour their id has and never by the id.
+    static func departed(_ userId: String) -> RosterMember {
+        RosterMember(
+            userId: userId, displayName: Copy.common.someone, wireColor: "", avatarUrl: nil, isHost: false,
+            isSpectator: false, connected: true)
+    }
 }
 
 public enum RosterList {
