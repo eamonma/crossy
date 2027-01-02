@@ -83,7 +83,6 @@
   position: relative;
   display: flex;
   border-radius: 999px;
-  outline: none;
   touch-action: manipulation;
   transition: scale 140ms var(--ease-out);
 }
@@ -95,11 +94,6 @@
 }
 .called-line-face:active {
   scale: 0.94;
-}
-.called-line-face:focus-visible {
-  box-shadow:
-    0 0 0 2px var(--color-panel),
-    0 0 0 4px var(--color-focus-ring);
 }
 @media (hover: hover) {
   .called-line-face:hover {
@@ -135,7 +129,6 @@
   border-radius: var(--radius-3);
   background: var(--color-panel);
   box-shadow: var(--shadow-sm);
-  outline: none;
   cursor: pointer;
   touch-action: manipulation;
   translate: 0 -50%;
@@ -160,9 +153,6 @@
 .ask-small-more {
   color: var(--color-text-muted);
   font-weight: var(--font-weight-semibold);
-}
-.ask-small:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 @media (hover: hover) {
   .ask-small:hover {
@@ -209,7 +199,6 @@
   height: 1.25rem;
   border-radius: var(--radius-2);
   color: var(--color-text-subtle);
-  outline: none;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -225,9 +214,6 @@
   position: absolute;
   inset: -4px -12px -4px -8px;
   content: "";
-}
-.ask-row-dismiss:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 @media (pointer: coarse) {
   .ask-row-dismiss > svg {
@@ -304,15 +290,12 @@
   border-color: var(--color-border-dashed);
 }
 .ask-card-open {
+  outline-offset: -2px;
   position: absolute;
   inset: 0;
   z-index: 1;
   border-radius: inherit;
   cursor: pointer;
-  outline: none;
-}
-.ask-card-open:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .ask-card-puzzle {
   display: flex;

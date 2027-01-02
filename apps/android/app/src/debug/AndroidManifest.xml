@@ -82,6 +82,20 @@
                 <data android:scheme="crossy" android:host="debug" />
             </intent-filter>
         </activity>
+        <!-- The Studio (StudioLabActivity): a maker's puzzles on this phone. A link opens it too, for a phone with no
+             computer beside it. -->
+        <activity
+            android:name=".StudioLabActivity"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="crossy" android:host="studio-lab" />
+            </intent-filter>
+        </activity>
         <!-- The show lab (ShowLabActivity): what a solved board puts on. A link opens it too. -->
         <activity
             android:name=".ShowLabActivity"

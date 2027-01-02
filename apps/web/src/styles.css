@@ -54,6 +54,9 @@
 /* Toasts: the look and the clocks of the system Toaster (components/ui/sonner.tsx). */
 @import "./components/ui/sonner.css";
 
+/* The focus ring, for everything the keyboard can be on. */
+@import "./components/ui/focus-ring.css";
+
 /* Match the dark-mode mechanism App.tsx already uses (data-theme on <html>) instead of
    Tailwind's default .dark class or bare prefers-color-scheme. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -89,7 +92,7 @@
 @layer base {
   * {
     box-sizing: border-box;
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
 
   html {
@@ -186,6 +189,13 @@
   height: var(--key-hit);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  /* Round the cap, in the gap between two. */
+  outline-offset: calc(var(--key-gap) / -2);
+}
+/* The ring takes the cap's corners. Only while it is there: a round corner takes no touch, and between two rows
+   that would be a place where a touch does nothing. */
+.key:focus-visible {
+  border-radius: var(--radius-4);
 }
 
 .key-cap {
@@ -233,7 +243,7 @@
   text-transform: uppercase;
 }
 .rebus-open {
-  background: var(--color-focus-ring);
+  background: var(--color-border-active);
   color: var(--cell-default);
 }
 
@@ -304,18 +314,17 @@
   }
 }
 
-/* Board focus: the outer frame turns gold instead of a halo ring (v2's gameboard puts
-   outline: none on the wrapper; the frame is the one place focus may speak). */
+/* The board's ring is its own frame, which turns gold while it takes the keys: it holds them all
+   through a solve, and a second line round it would shout. */
 .board-wrap:focus-visible {
   outline: none;
 }
 
 .board-wrap:focus-visible .board-frame {
-  stroke: var(--color-focus-ring);
+  stroke: var(--color-border-active);
 }
 
-/* The v2 input surface: hairline inset ring that turns gold on focus. One recipe for
-   every text input and textarea (create form, share link), matching TextField in v2. */
+/* A text area, a select, or a box round an input: a hairline, with the focus ring hard against it. */
 .field {
   background: var(--color-panel);
   border: none;
@@ -323,20 +332,11 @@
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
   color: var(--color-text);
   font-family: var(--font-sans);
-  transition: box-shadow var(--duration-fast) var(--ease-standard);
+  outline-offset: 0;
 }
 
 .field::placeholder {
   color: var(--color-sand-9);
-}
-
-.field:focus,
-.field:focus-visible,
-.field:focus-within {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 1px var(--color-gold-8),
-    0 0 0 2px var(--color-gold-5);
 }
 
 /*
@@ -430,7 +430,7 @@
   border-radius: var(--radius-4);
   background: var(--cell-default);
   box-shadow:
-    0 0 0 2px var(--color-focus-ring),
+    0 0 0 2px var(--color-border-active),
     var(--shadow-md);
   color: var(--letter);
   font-family: var(--font-sans);
@@ -496,9 +496,9 @@
 }
 .rebus-lens-letters[data-selected] {
   border-radius: 3px;
-  background: color-mix(in srgb, var(--color-focus-ring) 28%, transparent);
+  background: color-mix(in srgb, var(--color-border-active) 28%, transparent);
   box-shadow: 0 0 0 2px
-    color-mix(in srgb, var(--color-focus-ring) 28%, transparent);
+    color-mix(in srgb, var(--color-border-active) 28%, transparent);
 }
 .rebus-lens-placeholder {
   color: var(--color-text-muted);
@@ -510,7 +510,7 @@
   height: 0.86em;
   margin-inline-start: 2px;
   border-radius: 1px;
-  background: var(--color-focus-ring);
+  background: var(--color-border-active);
   animation: rebus-caret 1s steps(1) infinite;
 }
 .rebus-lens-placeholder + .rebus-lens-caret {

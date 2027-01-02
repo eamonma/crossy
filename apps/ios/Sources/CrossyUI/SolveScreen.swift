@@ -858,7 +858,7 @@ public struct SolveScreen: View {
                     .accessibilitySortPriority(1)
             }
 
-            if !opening, let person = aroundPicked, flareLine == nil, !isBarSaying {
+            if !opening, let person = aroundPicked, flareWhole == nil, !isBarSaying {
                 aroundLine(person, layout: layout)
                     .accessibilitySortPriority(0.5)
             }
@@ -994,12 +994,7 @@ public struct SolveScreen: View {
     }
 
     private var penOnBoard: PenOnBoard {
-        PenOnBoard(pen: pen, writes: penWrites, comeBack: { around.close() }) { cell in
-            dismissTransients()
-            actInRoom()
-            model.tap(cell: cell)
-            tellKeys(.fingerOnBoard)
-        }
+        PenOnBoard(pen: pen, writes: penWrites, comeBack: { around.close() })
     }
 
     private func penObservers(_ content: some View) -> some View {
@@ -1016,10 +1011,7 @@ public struct SolveScreen: View {
             .onDisappear { pen.finish() }
             .onChange(of: store.status) { _, status in if status != .ongoing { pen.stop() } }
             .onChange(of: store.sync) { _, sync in if sync == .live, scenePhase == .active { pen.returns() } }
-            .onChange(of: isWide) { _, isWide in
-                pen.finish()
-                if !isWide { pen.putAway() }
-            }
+            .onChange(of: isWide) { _, _ in pen.finish() }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active: pen.returns()
@@ -1027,7 +1019,7 @@ public struct SolveScreen: View {
                 default: pen.finish()
                 }
             }
-            .onChange(of: chrome.penRequest) { _, _ in pen.rehearse(chrome.penScript) }
+            .onChange(of: chrome.penRequest) { _, _ in pen.rehearse(chrome.penScript) { chrome.penDone += 1 } }
     }
 
     /// The window has a layout, and the room is not yet its story, which is the same in both.
@@ -2994,6 +2986,7 @@ public struct SolveScreen: View {
         actInRoom()
         model.tap(cell: cell)
         pen.ask(cell)
+        pen.fingerHasIt()
         if isWide { tellKeys(.fingerOnBoard) }
     }
 
