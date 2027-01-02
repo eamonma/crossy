@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -71,14 +73,15 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: Accoun
             .gridAtTheTop(picture.rows, picture.cols)
         if (layout.bar.height > 0) PuzzleBar(step, state, paint, puzzle::go, puzzle::run, onBack, Modifier.layoutFrame(layout.bar))
         val grid = @Composable { modifier: Modifier ->
-            StudioGrid(
-                picture, paint, hands, motion, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
-                gridActions(state, puzzle::press), onHold = haptics::keyTick, modifier,
-            )
-        }
-        val notice = @Composable {
-            val says by puzzle.accountSays.collectAsStateWithLifecycle()
-            AccountNotice(says, paint, ways, puzzle::putNewsAway, Modifier.layoutFrame(layout.grid))
+            Box(modifier, Alignment.BottomCenter) {
+                StudioGrid(
+                    picture, paint, hands, motion, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
+                    gridActions(state, puzzle::press), onHold = haptics::keyTick, Modifier.matchParentSize(),
+                )
+                val says by puzzle.accountSays.collectAsStateWithLifecycle()
+                // A grid that made room for a keyboard can be lower than what is said, which then goes on over the bar.
+                AccountNotice(says, paint, ways, puzzle::putNewsAway, Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true))
+            }
         }
         if (step == DeskStep.FILL) {
             grid(Modifier.layoutFrame(layout.grid))
@@ -96,7 +99,6 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: Accoun
                 state, layout, paint, haptics, puzzle::press, puzzle::blackKey, puzzle::commands,
                 isRefused = { puzzle.state.value.says.any { it.kind == DeskSaying.Kind.REFUSAL } },
             )
-            notice()
             return@BoxWithConstraints
         }
         // Back puts the keyboard away and leaves the field as it was, so the field is let go of here.

@@ -19,6 +19,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import crossy.studio.account.NoAnswer
+import crossy.studio.account.Refusal
+import crossy.studio.account.Waits
 import crossy.studio.desk.DeskAutofill
 import crossy.studio.desk.DeskState
 import crossy.studio.desk.DeskStep
@@ -154,6 +157,43 @@ class ReadAloudTests {
         assertTrue("$said", "Restore Untitled" in said)
         assertFalse("$said", "Restore" in said)
         assertTrue("$said", said.indexOf("Recently deleted") < said.indexOf("Restore Untitled"))
+    }
+
+    /** To sign in again comes before the puzzles that wait for that, and what a puzzle waits for is read with its name. */
+    @Test
+    fun whatAnAccountLacksIsReadWithThePuzzle_andSigningInComesFirst_INV11() {
+        val phone = TestHome(folder.newFolder(), scope, NodeHost(), emptyList()).apply { unanswered = NoAnswer.NotSignedIn }
+        val home = inTurn {
+            phone.signIn("me")
+            phone.door.enter().also { home ->
+                home.create(TestHome.MINI)
+                home.until("it waits") { it.kept.singleOrNull()?.waits == Waits.SIGN_IN }
+            }
+        }
+        var pressed = 0
+        show { PuzzleList(home, paint, {}, {}, { pressed += 1 }, {}) }
+        val said = spoken().map { it.words }
+        val (why, button, puzzle) = listOf(Copy.studio.account.signIn, "Sign in", "Untitled, 5 × 5, 0% filled, Changes not in your account yet").map(said::indexOf)
+        assertTrue("$said", why in 0 until button && button < puzzle)
+        compose.onNodeWithText("Sign in").performClick()
+        assertEquals(1, pressed)
+    }
+
+    @Test
+    fun whatIsSaidOverTheGridHasItsWayAndAWayToPutItAside() {
+        val did = mutableListOf<String>()
+        val ways = AccountWays({ did += "sign in" }, { did += "restore" }, { did += "save" }, { did += "again" }, { did += it })
+        for ((says, words) in listOf(
+            AccountSays.SignIn to "Sign in", AccountSays.Deleted to "Restore puzzle", AccountSays.Gone to "Save to your account",
+            AccountSays.Refused(Refusal.TOO_MANY) to "Try again", AccountSays.KeptApart("copy") to "Open your version",
+        )) {
+            show { AccountNotice(says, paint, ways, { did += "put aside" }, Modifier) }
+            val said = spoken().map { it.words }
+            assertEquals("$said", 3, said.size)
+            assertTrue("$said", "Dismiss" in said)
+            compose.onNodeWithText(words).performClick()
+        }
+        assertEquals(listOf("sign in", "restore", "save", "again", "copy").flatMap { listOf("put aside", it) }, did)
     }
 
     /** The last puzzle goes, and the words of the empty list, the bar that says so and the way to what was deleted share the screen. */
