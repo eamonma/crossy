@@ -129,18 +129,15 @@ export function useCheckVote(input: {
   // Refs so the close handler reads the latest vote/marks without re-subscribing.
   const lastVoteRef = useRef<OpenCheckVote | null>(vote);
   lastVoteRef.current = vote;
-  const lastOpenedSeqRef = useRef<number | null>(vote?.openedSeq ?? null);
 
-  // A new vote just opened: advance the beat machine to "open".
+  // A vote just opened, or a server that lost its last moments took one up again: the beat machine
+  // stands at "open".
+  const openedSeq = vote?.openedSeq;
   useEffect(() => {
-    if (vote === null) return;
-    if (lastOpenedSeqRef.current === vote.openedSeq && phase === "open") return;
-    if (lastOpenedSeqRef.current !== vote.openedSeq) {
-      lastOpenedSeqRef.current = vote.openedSeq;
-      setPhase("open");
-      setClose(null);
-    }
-  }, [vote, phase]);
+    if (openedSeq === undefined) return;
+    setPhase("open");
+    setClose(null);
+  }, [openedSeq]);
 
   // The vote-closed signal drives the reveal (passed) or the recess (failed/cancelled). Captured
   // from the store's forward, because the store clears `checkVote` on close.

@@ -691,6 +691,18 @@ describe("arriving, leaving and coming back", () => {
     expect(await drawnAtRest()).toBe(atRest);
   });
 
+  it("one the server takes up again after it closed can be answered", async () => {
+    await open();
+    await hear(opened("mara"));
+    const vote = store.checkVote!;
+    await hear(closed("failed", "REJECTED"));
+    await hear(welcome({ vote }));
+    await wait(3_000);
+    expect(heard()).toBe(V.proposal({ name: "Mara" }));
+    await press(verbs()[0]!);
+    expect(sent("castCheckVote")).toHaveLength(1);
+  });
+
   it("one that closed while away is gone, with no line, and its marks are there", async () => {
     await open();
     await hear(opened("mara"));
