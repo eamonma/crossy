@@ -267,7 +267,9 @@ class AskRoomTests {
         receive()
         node("Leon Fischer asked you about 2 Down").assertExists()
         key("Q").performClick()
-        step(300)
+        // The press is heard, and then the line goes all the way.
+        step()
+        step(600)
         assertEquals("Q", store.render.value.renderValue(0))
         node("Leon Fischer asked you about 2 Down").assertDoesNotExist()
         val was = gridState()
@@ -277,7 +279,8 @@ class AskRoomTests {
         assertEquals(was, gridState())
         node("Leon Fischer asked you about 2 Down").assertExists()
         board().performTouchInput { down(centre(4)); up() }
-        step(300)
+        step()
+        step(600)
         node("Leon Fischer asked you about 2 Down").assertDoesNotExist()
         small().assertExists()
     }
