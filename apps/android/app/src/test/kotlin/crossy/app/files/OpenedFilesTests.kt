@@ -116,6 +116,8 @@ class OpenedFilesTests {
             null, Intent(Intent.ACTION_MAIN), Intent(Intent.ACTION_VIEW, Uri.parse("crossy://game/a?code=AB23CD45")), Intent(Intent.ACTION_SEND),
             Intent(Intent.ACTION_VIEW, Uri.parse("file:///data/data/${context.packageName}/a.puz")),
             Intent(Intent.ACTION_VIEW, Uri.parse("content://${context.packageName}.fileprovider/a.puz")),
+            // Android reads what is before the @ as whose phone profile it is, and the provider is the same one.
+            Intent(Intent.ACTION_VIEW, Uri.parse("content://0@${context.packageName}.fileprovider/a.puz")),
             Intent(Intent.ACTION_VIEW, address("a")).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY),
         )) assertEquals("$intent", emptyList<Uri>(), OpenedFiles.of(intent, context))
     }

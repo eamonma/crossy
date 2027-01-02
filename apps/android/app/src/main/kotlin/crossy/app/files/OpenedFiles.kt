@@ -18,6 +18,7 @@ internal object OpenedFiles {
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
             else -> emptyList()
         }
-        return uris.filter { it.scheme == "content" && it.authority?.startsWith(context.packageName) == false }
+        // The host, and not the whole authority, which may begin with a phone profile: content://0@party.crossy.app.
+        return uris.filter { it.scheme == "content" && it.host?.startsWith(context.packageName) == false }
     }
 }
