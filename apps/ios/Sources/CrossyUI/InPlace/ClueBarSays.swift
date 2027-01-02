@@ -7,20 +7,14 @@ import CrossyDesign
 import CrossyProtocol
 import SwiftUI
 
-/// Who has the clue bar's words, and what stands small at its end.
+/// The message in the clue bar: whether it has the words (ClueBarWords), or stands small at the end.
 @MainActor
 @Observable
 final class ClueBarState {
-    /// A message has the words.
-    private(set) var hasMessage = false
-    /// What a check vote came to has them.
-    private(set) var hasResult = false
-    var isSaying: Bool { hasMessage || hasResult }
-    /// How much of the bar's end a small message takes, and the vote's small pair of keys, which is outermost.
+    /// The message has the words.
+    private(set) var isSaying = false
+    /// How much of the bar's end a small message takes.
     private(set) var tile: CGFloat = 0
-    private(set) var pair: CGFloat = 0
-    /// Everything the person has done in the room, counted. What a vote came to stands until the next.
-    private(set) var acts = 0
     /// The message stands small, because the person went on with the puzzle.
     private(set) var isSmall = false
     /// The clue is under a message that a finger is taking away, and is back before it has gone.
@@ -56,16 +50,10 @@ final class ClueBarState {
         tell(said)
     }
 
-    func act() { acts += 1 }
-
-    func sayResult(_ says: Bool) { if hasResult != says { hasResult = says } }
-
-    func standPair(_ width: CGFloat) { if pair != width { pair = width } }
-
     private func tell(_ said: PlaceMessage?) {
         let says = said != nil && !isSmall && !isLeaving
         let end = said != nil && isSmall ? Self.small + 6 : 0
-        if hasMessage != says { hasMessage = says }
+        if isSaying != says { isSaying = says }
         if tile != end { tile = end }
     }
 }

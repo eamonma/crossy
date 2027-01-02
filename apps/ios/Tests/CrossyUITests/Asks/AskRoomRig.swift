@@ -34,8 +34,9 @@
             var heard: [String] = []
         }
         let senses = Senses()
+        let vote: RoomVote
         /// The reader's side of a vote, to answer one as their keys do.
-        let voteKeys: VoteKeys
+        var voteKeys: VoteKeys { vote.keys }
         /// The welcome the room opened with.
         private(set) var last: WelcomeMessage!
         private let window: NSWindow
@@ -68,14 +69,15 @@
             let notice = RoomNoticeModel(places: Places(announce: { _ in }), gameId: "rig")
             self.notice = notice
             let asks = asks
-            voteKeys = VoteKeys(
+            vote = RoomVote(
+                store: store,
                 senses: VoteSenses(
                     feel: { [senses] in senses.felt.append($0) }, say: { [senses] in senses.heard.append($0) }))
             let room = SolveScreen(
                 store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
                 notice: notice
             )
-            .voting(voteKeys)
+            .voting(vote)
             .environment(\.askRoom, asks)
             .environment(\.crewFinish, finish)
             .environment(\.crewInvite, invite)

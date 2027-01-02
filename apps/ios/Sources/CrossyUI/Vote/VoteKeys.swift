@@ -3,6 +3,7 @@
 // a connection that dropped took it with it, which the vote in the next snapshot shows, and the server takes one of
 // the two.
 
+import CrossyCopy
 import CrossyProtocol
 import CrossyStore
 import Foundation
@@ -59,7 +60,7 @@ final class VoteKeys {
     /// What the question's line says in place of the question.
     enum Word { case given, notSent }
 
-    private(set) var vote: OpenVote?
+    private(set) var vote: OpenVote? { didSet { if vote?.end != oldValue?.end { warnBeforeTheEnd() } } }
     /// Given here, and not yet said back by the room.
     private(set) var mine: Bool?
     /// The keys stay a moment to be seen: everybody goes to their side, or the asker's face to theirs.
@@ -67,7 +68,7 @@ final class VoteKeys {
     /// The small pair was pressed, or the way back to the letters was.
     private(set) var isOpened = false
     private(set) var isPutAway = false
-    private(set) var word: Word?
+    private(set) var word: Word? { didSet { if let word, word != oldValue { senses.say(VoteWords.said(word)) } } }
     /// The server does not take a ballot from this person.
     private(set) var isShutOut = false
 
@@ -78,8 +79,10 @@ final class VoteKeys {
     @ObservationIgnored private var sent: String?
     @ObservationIgnored private var lingering: Task<Void, Never>?
     @ObservationIgnored private var wording: Task<Void, Never>?
-    @ObservationIgnored let senses: VoteSenses
+    @ObservationIgnored private var warning: Task<Void, Never>?
+    @ObservationIgnored private let senses: VoteSenses
     @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
+    @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let newId: () -> String
 
     static let askerSees = 1.8
@@ -88,10 +91,11 @@ final class VoteKeys {
 
     init(
         senses: VoteSenses = VoteSenses(), sleep: (@MainActor (Duration) async throws -> Void)? = nil,
-        newId: @escaping () -> String = { UUID().uuidString.lowercased() }
+        now: @escaping () -> Date = { .now }, newId: @escaping () -> String = { UUID().uuidString.lowercased() }
     ) {
         self.senses = senses
         self.sleep = sleep ?? { try await Task.sleep(for: $0) }
+        self.now = now
         self.newId = newId
         face.onAnswer = { [weak self] in self?.give($0) }
         face.onTried = { [weak self] in self?.say(.given) }
@@ -130,6 +134,18 @@ final class VoteKeys {
         face.stop()
         face.begin(counted: next.ballot.map { $0 ? .check : .keep }, end: next.end)
         if isNew, next.isAsker { linger(Self.askerSees) }
+    }
+
+    /// Whoever does not see a face fall is told.
+    private func warnBeforeTheEnd() {
+        warning?.cancel()
+        guard let end = vote?.end else { return }
+        let wait = end.timeIntervalSince(now()) - 10
+        guard wait > 0 else { return }
+        warning = Task { [weak self, sleep] in
+            guard (try? await sleep(.seconds(wait))) != nil, !Task.isCancelled, let self, hasAnswerToGive else { return }
+            senses.say(Copy.check.vote.announce.tenSeconds)
+        }
     }
 
     private func rest() {

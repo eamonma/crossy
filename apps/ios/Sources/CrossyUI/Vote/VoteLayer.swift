@@ -77,18 +77,17 @@ struct VoteCameTo: Equatable {
 // MARK: - The vote in the room
 
 struct VoteLayer: View {
-    let keys: VoteKeys
-    let turn: KeyTurn
-    let bar: ClueBarState
+    let vote: RoomVote
     let layout: SolveLayout
     let ground: GridGround
-    let model: CheckVoteModel?
-    let act: CheckVoteAct
-    let me: String?
     /// Half a rebus, the clue list, the fan or the facts are what the hands are on.
     let isBusy: Bool
-    let isListOpen: Bool
-    let member: (String) -> RosterMember
+    /// The clue bar's words are the vote's (ClueBarWords).
+    let hasBar: Bool
+    /// What else stands at the bar's end.
+    let barEnd: CGFloat
+    /// It has something new to say in the bar.
+    let onWords: () -> Void
 
     /// What the vote was, drawn until the keyboard is back.
     private struct Last {
@@ -99,76 +98,45 @@ struct VoteLayer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
 
-    private var people: [Voter] {
-        guard let model else { return [] }
-        return model.electors.map { one in
-            let isMe = one.userId == me
-            let own: ElectorBallot? = isMe ? keys.answer.map { $0 ? .approved : .rejected } : nil
-            return Voter(
-                member: member(one.userId), ballot: own ?? one.ballot, isMe: isMe, isAsker: one.userId == model.proposerId)
-        }
+    private var hands: VoteHands {
+        VoteHands(hasLetters: layout.hasLetters, isBusy: isBusy, hasVoiceOver: hasVoiceOver)
     }
-
-    private var question: String {
-        guard let model else { return "" }
-        var now = model
-        // The reader's own answer is in before the room says it back.
-        if keys.answer != nil, let me { now = model.answered(by: me) }
-        return VoteWords.question(now, word: keys.word, hasAnswered: keys.answer != nil) { member($0).displayName }
-    }
-
-    private var wantsKeys: Bool {
-        // With no letters to turn into two keys, the small pair is the way to answer.
-        layout.hasLetters && keys.wantsKeys(isBusy: isBusy, isRested: turn.isRested, hasVoiceOver: hasVoiceOver)
-    }
-
-    private var showsPair: Bool { keys.isOpen && !wantsKeys }
 
     var body: some View {
         let deck = layout.deck
         let slot = layout.clueSlot
+        let keys = vote.keys
+        let isOpen = vote.isOpen
+        let people = vote.people
+        let showsPair = vote.showsPair
         ZStack {
             TurnedKeys(
-                turn: turn, layout: layout, ground: ground, people: keys.isOpen ? people : last?.people ?? [],
-                face: keys.face, vote: keys.vote?.id, question: keys.isOpen ? question : last?.question ?? "",
-                showsSides: keys.isOpen ? keys.showsSides : true, onLetters: keys.toLetters)
+                turn: vote.turn, layout: layout, ground: ground, people: isOpen ? people : last?.people ?? [],
+                face: keys.face, vote: keys.vote?.id, question: isOpen ? vote.question : last?.question ?? "",
+                showsSides: isOpen ? keys.showsSides : true, onLetters: keys.toLetters)
                 .frame(width: deck.width, height: deck.height)
                 .position(x: deck.midX, y: deck.midY)
             if showsPair {
                 VotePair(
                     people: people, ground: ground, height: slot.height - 10, showsSides: keys.showsSides,
-                    question: model?.question ?? "", onOpen: keys.open,
+                    question: vote.model?.question ?? "", onOpen: keys.open,
                     onAnswer: keys.hasAnswerToGive ? { keys.give($0) } : nil)
                     .position(x: slot.maxX - 5 - VotePair.width / 2, y: slot.midY)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
             }
             VoteResult(
-                slot: slot, slotType: layout.slotType, ground: ground, act: act, isOpen: keys.isOpen, bar: bar,
-                isListOpen: isListOpen)
+                cameTo: vote.cameTo, hasBar: hasBar, slot: slot, slotType: layout.slotType, ground: ground,
+                end: barEnd + vote.footprint.barEnd)
         }
         .animation(reduceMotion ? .easeOut(duration: 0.18) : .checkVoteArrival, value: showsPair)
-        .onChange(of: wantsKeys, initial: true) { _, wants in
-            turn.go(toKeys: wants, reduceMotion: reduceMotion)
+        .onChange(of: hands, initial: true) { _, hands in vote.told(hands) }
+        .onChange(of: vote.wantsKeys, initial: true) { _, wants in
+            vote.turn.go(toKeys: wants, reduceMotion: reduceMotion)
             if wants { SolveHaptics.shared.prepare() }
         }
-        .onChange(of: showsPair, initial: true) { _, shows in bar.standPair(shows ? VotePair.width + 6 : 0) }
-        .onChange(of: people) { _, now in if keys.isOpen { last = Last(people: now, question: question) } }
-        .onChange(of: keys.word) { _, word in
-            guard let word else { return }
-            keys.senses.say(VoteWords.said(word))
-        }
-        .task(id: keys.vote?.end) { await warn() }
-        .onDisappear { bar.standPair(0) }
-    }
-
-    /// Whoever does not see a face fall is told.
-    private func warn() async {
-        guard let end = keys.vote?.end else { return }
-        let wait = end.timeIntervalSinceNow - 10
-        guard wait > 0 else { return }
-        try? await Task.sleep(for: .seconds(wait))
-        guard !Task.isCancelled, keys.hasAnswerToGive else { return }
-        keys.senses.say(Copy.check.vote.announce.tenSeconds)
+        .onChange(of: people) { _, now in if isOpen { last = Last(people: now, question: vote.question) } }
+        .onChange(of: vote.cameTo) { _, words in if words != nil { onWords() } }
+        .onDisappear { vote.told(nil) }
     }
 }
 
@@ -219,71 +187,36 @@ private struct TurnedKeys: View {
 /// Said by the clue bar in its own glass, and there until the person does something in the room, so that
 /// whoever looked away reads it when they look back.
 private struct VoteResult: View {
+    let cameTo: VoteCameTo?
+    let hasBar: Bool
     let slot: CGRect
     let slotType: SlotTypeScale
     let ground: GridGround
-    let act: CheckVoteAct
-    let isOpen: Bool
-    let bar: ClueBarState
-    let isListOpen: Bool
-    @State private var said: VoteCameTo?
-    @State private var since = Date.distantPast
-    @State private var going: Task<Void, Never>?
-    /// Long enough to be read by somebody who was looking.
-    static let least = 1.6
+    /// What stands small at the end: an Undo, and the vote's own pair.
+    let end: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            if let said, !bar.hasMessage, !isListOpen {
+            if let cameTo, hasBar {
                 // The clue's own size and weight, where the clue is.
                 HStack(spacing: 10) {
-                    Text(verbatim: said.text)
-                    if let more = said.more { Text(verbatim: more).foregroundStyle(ground.crewQuiet) }
+                    Text(verbatim: cameTo.text)
+                    if let more = cameTo.more { Text(verbatim: more).foregroundStyle(ground.crewQuiet) }
                     Spacer(minLength: 0)
                 }
                 .font(.system(size: slotType.clue, weight: .medium))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .padding(.horizontal, ClueSlotContent.horizontalPadding)
-                // Clear of an Undo that is small at the end.
-                .padding(.trailing, bar.tile + bar.pair)
-                .id(said.text)
+                .padding(.trailing, end)
+                .id(cameTo.text)
                 .transition(PlaceTurn.transition(reduceMotion))
             }
         }
         .frame(width: slot.width, height: slot.height)
         .position(x: slot.midX, y: slot.midY)
-        .animation(reduceMotion ? .easeOut(duration: 0.15) : .crossyChrome, value: said)
+        .animation(reduceMotion ? .easeOut(duration: 0.15) : .crossyChrome, value: cameTo)
         .allowsHitTesting(false)
-        .onChange(of: act) { _, act in
-            guard let next = VoteWords.said(act) else {
-                // What it came to stands on. A check that never came back does not.
-                if said?.isPassing == true { clear() }
-                return
-            }
-            going?.cancel()
-            (said, since) = (next, Date())
-            bar.sayResult(true)
-        }
-        .onChange(of: bar.acts) { if said?.isPassing == false { leave() } }
-        .onChange(of: isOpen) { _, open in if open { clear() } }
-        .onDisappear { clear() }
-    }
-
-    private func leave() {
-        let left = Self.least - Date().timeIntervalSince(since)
-        guard left > 0 else { return clear() }
-        going?.cancel()
-        going = Task {
-            try? await Task.sleep(for: .seconds(left))
-            if !Task.isCancelled { clear() }
-        }
-    }
-
-    private func clear() {
-        going?.cancel()
-        said = nil
-        bar.sayResult(false)
     }
 }
