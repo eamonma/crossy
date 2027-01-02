@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { AccountUnreachable } from "./contracts";
 import { fakeServices } from "./contracts/fakes";
 import type { StudioDevice } from "./device";
@@ -113,13 +114,10 @@ async function reload(): Promise<void> {
 
 /** Wait for this to hold, however slow the machine: every wait here is for a state. */
 const until = (check: () => void): Promise<void> =>
-  vi.waitFor(
-    async () => {
-      await doing(async () => {});
-      check();
-    },
-    { timeout: 15_000 },
-  );
+  waitFor(async () => {
+    await doing(async () => {});
+    check();
+  });
 
 const named = (name: string | RegExp, role = "*"): HTMLElement | undefined =>
   [...document.querySelectorAll<HTMLElement>(role)].find((element) => {

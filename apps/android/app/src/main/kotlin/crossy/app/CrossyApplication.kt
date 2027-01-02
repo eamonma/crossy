@@ -94,6 +94,9 @@ class CrossyApplication : Application() {
             .also { files -> scope.launch { session.user.collect(files::account) } }
     }
 
+    /** The Studio, for an account that has the feature. Nothing of it is read or made before somebody goes in. */
+    val studio: StudioInApp by lazy { studioOf(this, session) }
+
     override fun onCreate() {
         super.onCreate()
         CopyRuntime.install(this)

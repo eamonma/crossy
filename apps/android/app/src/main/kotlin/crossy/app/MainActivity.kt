@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
                 away = LiveRoomsInApp(app.liveRooms, app.liveRoomPhone),
                 files = app.files,
                 pictures = app.pictures,
+                studio = app.studio,
             )
         }
     }

@@ -14,6 +14,7 @@
 
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Pool } from "pg";
 import { WebSocket } from "ws";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
@@ -4547,7 +4548,7 @@ describe("stays: when people were in a room (DESIGN.md §9, D41)", () => {
     try {
       const { ana, gameId } = await twoSeats();
       const a = (await connectAndHelloOn(srv, gameId, ana)).client;
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(said.mock.calls.flat().join()).toMatch(/stay write failed/),
       );
       for (const [cell, letter] of ["A", "B", "C"].entries())
@@ -4617,12 +4618,10 @@ describe("stays: when people were in a room (DESIGN.md §9, D41)", () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
       closed();
       // The room it woke goes back to sleep, which it never does with somebody in it.
-      await vi.waitFor(() => expect(srv.liveActorCount()).toBe(1), {
+      await waitFor(() => expect(srv.liveActorCount()).toBe(1), {
         interval: 1,
       });
-      await vi.waitFor(() => expect(srv.liveActorCount()).toBe(0), {
-        timeout: 5000,
-      });
+      await waitFor(() => expect(srv.liveActorCount()).toBe(0));
       expect(await staysIn(gameId)).toEqual([]);
     } finally {
       await srv.close();

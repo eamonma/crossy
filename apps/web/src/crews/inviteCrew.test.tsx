@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { Crew, RoomCrew } from "@crossy/protocol";
 import { dismissToasts, Toaster } from "@/components/ui/sonner";
 import { SharePanel } from "../ui/GameToolbar";
@@ -387,7 +388,7 @@ describe("with the panel put away", () => {
     await here.press("Invite Sunday crew");
     await here.close();
     page = null;
-    await vi.waitFor(() => expect(asked()).toEqual([INVITE]), 5000);
+    await waitFor(() => expect(asked()).toEqual([INVITE]));
   });
 
   it("is never sent once the puzzle is solved, which has its own way to add a crew", async () => {

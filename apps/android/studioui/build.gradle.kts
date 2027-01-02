@@ -45,6 +45,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(testFixtures(project(":studio")))
+    testImplementation(testFixtures(project(":studioaccount")))
     testImplementation(libs.sqlite.bundled.jvm)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -57,6 +58,7 @@ dependencies {
     testRuntimeOnly(libs.junit.vintage.engine)
     // On an emulator: a maker's app that is killed as they type (KilledAppTests).
     androidTestImplementation(libs.sqlite.bundled)
+    androidTestImplementation(testFixtures(project(":studioaccount")))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
 }

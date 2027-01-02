@@ -199,15 +199,23 @@ plays every scenario of `vectors/studio/desk` with node for an engine, and `Sand
 process in the middle of presses, a search and a save, and logs times and sizes. That one needs an emulator, and CI does not
 run it: `./gradlew :studiodesk:connectedDebugAndroidTest`.
 
-`:studioui` is the Studio's screens: the list of puzzles, and the open one with its steps. `StudioHome` is one visit, and
+`:studioui` is the Studio's screens: the list of puzzles, and the open one with its steps. `StudioDoor` is all there is of it
+before somebody goes in: who it is shown to, and whether their account is being deleted. `StudioHome` is one visit, and
 outlives the screens over it, so turning the phone closes no puzzle; `StudioPuzzle` is the open one, which joins the desk to
 the page that keeps it. A letter is drawn, then written down, and only then is the next press taken, so an app that is killed
-can lose the letter that is being written and no other. `KilledAppTests` kills one twelve times to hold that, on an emulator.
+can lose the letter that is being written and no other. `KilledAppTests` kills one twelve times to hold that, on an emulator, and
+twelve times more with a save to the account on its way.
 The grid draws from a `GridScene`, which `GridMotion` moves: autofill's letters become the puzzle's when the last of them is in
 the grid, or at once when nobody is looking any more.
 The keys are `:ui`'s own, at the solving room's frames on a phone that stands; `StudioLayout` has the grid beside the panel on a
 wide screen and lower keys on a small one, and the grid is there in all of them. The grid is its own, since a maker's square
-says more than a solver's, and `GridHands` is what a finger on it does. Until there is a button for it, only a debug build has it: `StudioLabActivity`.
+says more than a solver's, and `GridHands` is what a finger on it does. `StudioInApp` in `:app` gives it the account and a
+folder, and `StudioLabActivity` is the same screens over an account that is made up, in a debug build.
+
+The desk answers from another process, so a letter can be on its way when another device's changes arrive, and what comes back
+is the whole puzzle as it was. So an answer from the account waits until nothing is in the desk's line (`PuzzleEditor.isQuiet`),
+and the changes go into the line ahead of the next press. The iPhone and the website need no such wait: their desk answers in the
+same turn.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over

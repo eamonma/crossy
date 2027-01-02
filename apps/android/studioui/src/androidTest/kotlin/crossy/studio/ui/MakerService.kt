@@ -7,27 +7,57 @@ import android.os.IBinder
 import android.os.Process
 import android.os.SystemClock
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import crossy.studio.Opened
+import crossy.studio.account.AccountPort
 import crossy.studio.account.KeptWords
-import crossy.studio.account.MakerPuzzles
+import crossy.studio.account.MemoryAccount
 import crossy.studio.account.PuzzleDatabase
-import crossy.studio.account.StudioSession
-import crossy.studio.account.StudioTime
 import crossy.studio.desk.DeskNewPuzzle
 import crossy.studio.desk.DeskPress
 import crossy.studio.desk.DeskStep
 import crossy.studio.desk.DeskTyping
 import crossy.studio.desk.SandboxHost
 import crossy.studio.desk.StudioFiles
+import crossy.studio.openDocument
+import crossy.studio.readJson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
 
-/** The Studio as the app has it, over one folder, with nobody signed in. */
-class StudioOnPhone(context: Context, folder: File) {
+/**
+ * The accounts of a server that outlives the app. Each answer takes a while, as over a network, and what it was asked is on the
+ * server whether the app is there to hear or not.
+ */
+class ServerInAFile(private val file: File) {
+    private val server = MemoryAccount(System::currentTimeMillis).apply {
+        if (file.exists()) file.readLines().map { it.split('\t') }.forEach { (id, revision, document) ->
+            puzzles[id] = MemoryAccount.Kept(MAKER, revision.toInt(), (openDocument(readJson(document)) as Opened.Document).document, 0, 0)
+        }
+    }
+    val puzzles: Map<String, MemoryAccount.Kept> get() = server.puzzles
+
+    fun port(account: String): AccountPort = server.port(account) { deliver ->
+        delay(15)
+        deliver()
+        val next = File(file.path + ".next")
+        next.writeText(server.puzzles.entries.joinToString("\n") { (id, kept) -> "$id\t${kept.revision}\t${kept.document.json}" })
+        next.renameTo(file)
+        delay(15)
+        null
+    }
+
+    companion object {
+        const val MAKER = "maker"
+    }
+}
+
+/** The Studio as the app has it, over one folder. `server`: a maker is signed in, with their account there. */
+class StudioOnPhone(context: Context, folder: File, server: ServerInAFile?) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val words = object : KeptWords {
         private val words = mutableMapOf<String, String>()
@@ -36,12 +66,18 @@ class StudioOnPhone(context: Context, folder: File) {
             if (word == null) words -= name else words[name] = word
         }
     }
+    private val signedIn = server?.let { ServerInAFile.MAKER }
+    val door = StudioDoor(
+        StudioPorts(
+            scope, { server!!.port(it) },
+            { PuzzleDatabase(folder, BundledSQLiteDriver(), System::currentTimeMillis) { UUID.randomUUID().toString() } },
+            SandboxHost(context), StudioFiles.inAssets(context), words, { TYPING }, { error(it) },
+        ),
+        { signedIn },
+    )
     val home: StudioHome = run {
-        val time = StudioTime(scope, System::currentTimeMillis)
-        val session = StudioSession({ null }, { null }, words, time)
-        val database = PuzzleDatabase(folder, BundledSQLiteDriver(), System::currentTimeMillis) { UUID.randomUUID().toString() }
-        val puzzles = MakerPuzzles(database, Dispatchers.IO.limitedParallelism(1), session, { error("nobody is signed in") }, time)
-        StudioHome(StudioPorts(scope, puzzles, session, SandboxHost(context), StudioFiles.inAssets(context), words, { TYPING }, { error(it) }))
+        if (signedIn != null) door.account(signedIn, listOf("studio"), isGuest = false)
+        door.enter()
     }
 
     private companion object {
@@ -58,7 +94,8 @@ class MakerService : Service() {
 
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
         val folder = File(intent.getStringExtra("folder")!!)
-        val home = StudioOnPhone(this, File(folder, "puzzles")).home
+        val server = if (intent.getBooleanExtra("account", false)) ServerInAFile(File(folder, "server")) else null
+        val home = StudioOnPhone(this, File(folder, "puzzles"), server).home
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
             val id = home.create(DeskNewPuzzle(SIDE, SIDE, "custom", "none", emptyList()))
             val puzzle = (home.open(id) as OpenedStudio.Open).puzzle
@@ -66,6 +103,8 @@ class MakerService : Service() {
             val answered = File(folder, "answered")
             answered.appendText("${Process.myPid()} $id\n")
             for (i in 0 until ROUNDS * SIDE * SIDE) {
+                // Sent over and over, and not once it is quiet, so that most letters are typed beside a save.
+                if (i % 5 == 0) home.isOnline()
                 val square = i % (SIDE * SIDE)
                 val letter = letterAt(i)
                 puzzle.pressed(DeskPress.square(square))
