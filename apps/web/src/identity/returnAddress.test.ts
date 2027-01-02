@@ -3,8 +3,9 @@
 // call what they carry `code`, and the vendor's server writes over whatever was there.
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { comingBack, goingAway } from "./returnAddress";
+import { codeOn, comingBack, goingAway } from "./returnAddress";
 import { createSupabaseIdentity } from "./supabaseAdapter";
+import type { SessionChangeCause } from "./types";
 
 const INVITED = "/game/g1?code=ABCD2345&name=Ada";
 
@@ -70,6 +71,8 @@ describe("an invite through signing in", () => {
       "fetch",
       vi.fn(() => Promise.resolve(exchange())),
     );
+    // Each visit is a page of its own, and one that has been left hears nothing of the next.
+    vi.stubGlobal("BroadcastChannel", undefined);
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -85,6 +88,44 @@ describe("an invite through signing in", () => {
       expect(here()).toBe(INVITED);
     },
   );
+
+  // The vendor says SIGNED_IN of a session it kept, on every page load, as it does of one just made.
+  describe("says why there is a session (ANALYTICS.md, signed_in)", () => {
+    /** The page as it loads where the browser now is, and every cause the app is told. */
+    async function load(): Promise<SessionChangeCause[]> {
+      const causes: SessionChangeCause[] = [];
+      const { identity } = visit();
+      identity.onChange((_, cause) => causes.push(cause));
+      await identity.load();
+      return causes;
+    }
+    async function signInAndComeBack(): Promise<SessionChangeCause[]> {
+      const before = visit();
+      await before.identity.load();
+      await before.identity.signInWithProvider("discord");
+      sentBack(before.left());
+      return load();
+    }
+
+    it("a return from the provider is a sign-in, once", async () => {
+      expect(await signInAndComeBack()).toEqual(["signed_in"]);
+    });
+
+    it.each(["/", INVITED])(
+      "a later load of %s restores what it kept, and is no sign-in",
+      async (address) => {
+        await signInAndComeBack();
+        window.history.replaceState(null, "", address);
+        expect(await load()).toEqual(["restored"]);
+      },
+    );
+
+    it("a return that failed restores who was signed in before, and is no sign-in", async () => {
+      await signInAndComeBack();
+      exchange = () => answer({ code: 400, msg: "spent" }, 400);
+      expect(await signInAndComeBack()).toEqual(["restored"]);
+    });
+  });
 
   it("comes back with the invite when the sign-in fails, never with the vendor's code in its place", async () => {
     const before = visit();
@@ -115,5 +156,11 @@ describe("the two addresses", () => {
     expect(comingBack("/game/g1?invite=ABCD2345")).toBe(
       "/game/g1?code=ABCD2345",
     );
+  });
+
+  it("reads a code off any address a browser can be on", () => {
+    expect(codeOn("/game/g1?name=Ada&code=ABCD2345")).toBe("ABCD2345");
+    for (const address of ["/", "//", "/lobby?name=Ada"])
+      expect(codeOn(address)).toBeNull();
   });
 });

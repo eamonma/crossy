@@ -28,3 +28,9 @@ export const goingAway = (address: string): string =>
  * vendor's, from a sign-in that failed. */
 export const comingBack = (address: string): string =>
   rename(address, AWAY, OURS);
+
+/** What an address holds under `code`. The vendor takes its own away once it has made a session of it. */
+export function codeOn(address: string): string | null {
+  const [, query = ""] = address.split("?", 2);
+  return new URLSearchParams(query).get(OURS);
+}

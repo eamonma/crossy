@@ -3,6 +3,7 @@
 
 package crossy.app
 
+import crossy.app.analytics.ANALYTICS_PREFS
 import crossy.app.liveroom.LIVE_ROOM_PREFS
 import crossy.app.notifications.PUSH_PREFS
 import crossy.api.CrossyApiError
@@ -137,16 +138,16 @@ class SlopInAppTests {
     }
 
     @Test
-    fun `the links, and what the server believes of this phone, and its air hockey, are kept out of backups and out of a move to another, and nothing else is`() {
+    fun `the links, and what the server believes of this phone, and its air hockey and analytics, are kept out of backups and out of a move to another, and nothing else is`() {
         fun rules(name: String) = File("src/main/res/xml/$name.xml").readText()
         val now = rules("data_extraction_rules")
-        for (prefs in listOf(SLOP_PREFS, PUSH_PREFS, LIVE_ROOM_PREFS, HOCKEY_PREFS)) {
+        for (prefs in listOf(SLOP_PREFS, PUSH_PREFS, LIVE_ROOM_PREFS, HOCKEY_PREFS, ANALYTICS_PREFS)) {
             val exclude = """<exclude domain="sharedpref" path="$prefs.xml" />"""
             assertEquals(2, now.split(exclude).size - 1, "the cloud and the other phone")
             assertTrue(exclude in rules("backup_rules"))
         }
-        assertEquals(8, now.split("<exclude ").size - 1)
-        assertEquals(4, rules("backup_rules").split("<exclude ").size - 1)
+        assertEquals(10, now.split("<exclude ").size - 1)
+        assertEquals(5, rules("backup_rules").split("<exclude ").size - 1)
         val manifest = File("src/main/AndroidManifest.xml").readText()
         assertTrue("android:dataExtractionRules=\"@xml/data_extraction_rules\"" in manifest)
         assertTrue("android:fullBackupContent=\"@xml/backup_rules\"" in manifest)
