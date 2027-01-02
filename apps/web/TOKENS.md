@@ -896,23 +896,29 @@ meta files and the components' exports together
 - `src/components/ui/badge.tsx`: `Badge`
 - `src/components/ui/button.tsx`: `Button`
 - `src/components/ui/card.tsx`: `Card`
+- `src/components/ui/choice-card.tsx`: `ChoiceCard`
 - `src/components/ui/command.tsx`: `Command`
 - `src/components/ui/dialog.tsx`: `Dialog`
 - `src/components/ui/dropdown-menu.tsx`: `DropdownMenu`
 - `src/components/ui/input.tsx`: `Input`
 - `src/components/ui/label.tsx`: `Label`
+- `src/components/ui/list-row.tsx`: `ListRow`
 - `src/components/ui/popover.tsx`: `Popover`
+- `src/components/ui/segmented.tsx`: `Segmented`
+- `src/components/ui/select.tsx`: `Select`
 - `src/components/ui/separator.tsx`: `Separator`
 - `src/components/ui/sheet.tsx`: `Sheet`
 - `src/components/ui/sidebar.tsx`: `Sidebar`
 - `src/components/ui/skeleton.tsx`: `Skeleton`
 - `src/components/ui/sonner.tsx`: `Toaster`
 - `src/components/ui/switch.tsx`: `Switch`
+- `src/components/ui/tabs.tsx`: `Tabs`
+- `src/components/ui/textarea.tsx`: `Textarea`
 - `src/components/ui/tooltip.tsx`: `Tooltip`
 - `src/ui/primitives.tsx`: `Divider`, `CapsLabel`
 - `src/reactions/Keycap.tsx`: `Keycap`
 - `src/ui/CopyButton.tsx`: `CopyButton`
-- `src/ui/settings/layout.tsx`: `Segmented`, `Spinner`, `InlineError`
+- `src/ui/settings/layout.tsx`: `Spinner`, `InlineError`
 
 A compound component is listed by its root; its parts (`DialogContent`, `SheetHeader`)
 come from the same file.

@@ -26,7 +26,7 @@ import {
   type StudioStore,
 } from "../contracts";
 import { useSource } from "../../grid/source";
-import { Segmented } from "../../ui/settings/layout";
+import { Segmented } from "@/components/ui/segmented";
 import { createClueBook } from "./clueBook";
 import { ClueList } from "./ClueList";
 import { ClueReview } from "./ClueReview";
