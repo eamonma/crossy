@@ -36,7 +36,7 @@ describe("the copy catalog on web", () => {
   it("reads the web override, not the base text", () => {
     expect(Copy.settings.solving.footer).toBe("Saved in this browser only.");
     expect(Copy.settings.reactions.editInstruction).toBe(
-      "Click an emoji to replace it.",
+      "Click an emoji to choose another.",
     );
   });
 

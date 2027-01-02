@@ -1,5 +1,5 @@
 // Calling the room (design/solve/FLARE.md F1 to F5): the call key at the end of the reaction
-// row says "I am here, look at me". Its grammar is pure, the ReactionFanModel discipline: the
+// row calls the room over to your square. Its grammar is pure, the ReactionFanModel discipline: the
 // key's gesture only reports touches, and this decides. A hold of about half a second sends,
 // with a fill that tracks it; an early release sends nothing; a plain tap sends nothing and
 // teaches the hold; assistive activation sends at once, since a hold is hard to perform there

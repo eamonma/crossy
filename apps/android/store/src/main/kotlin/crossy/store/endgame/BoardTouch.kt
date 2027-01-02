@@ -1,5 +1,5 @@
 // What a touch on the board is (design/post-game/ENDGAME-SURFACE.md section 2.4). One rule, play
-// running or not (owner ruling 2026-12-13: a board tap skipping play ahead was "undefined behavior").
+// running or not (owner ruling 2026-12-13: a board tap never skips play ahead).
 // Pure: a touch's travel and length in, a meaning out. Twin of apps/ios
 // Sources/CrossyUI/EndgameTouch.swift's `board`.
 

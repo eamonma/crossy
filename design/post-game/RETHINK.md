@@ -1,9 +1,8 @@
 # Endgame rethink: audit, principles, directions
 
 **Status: pinned (owner, 2026-12-05).** Not normative and not scheduled. The owner's
-ruling on reading it: "I like the replay as the centre, but this direction requires
-substantial craft. I think we need to give this a great amount of attention; put a pin
-in this for now." Nothing here overrides `ANALYSIS.md`, `REPLAY.md`, `TITLES.md`,
+ruling on reading it: the replay is the right centre, but it will take a great deal of
+care to make well, so it waits until it can have that. Nothing here overrides `ANALYSIS.md`, `REPLAY.md`, `TITLES.md`,
 `SHARE.md` or `SITTINGS.md`; where a direction would overturn a recorded ruling it says
 so. Pick this up as its own phase, starting from section 6.
 

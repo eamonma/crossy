@@ -2,8 +2,7 @@
 //  CrossyWidgets.swift
 //  CrossyWidgets
 //
-//  The Live Activity is Quarters (owner ruling 2026-12-14, "let's do quarters for dynamic
-//  island"): Crosstopher, asleep, holds the island's leading edge and the room's fill reads as a
+//  The Live Activity is Quarters (owner ruling 2026-12-14): Crosstopher, asleep, holds the island's leading edge and the room's fill reads as a
 //  whole percentage and four quarter bars. He wakes, eyes only, for a beat when something happens
 //  in the room the person left (a join, half, three quarters, the finish) and sleeps again; the
 //  rules are IslandWake (CrossyProtocol) and the memory between renders is IslandWakeStore

@@ -162,8 +162,8 @@ final class EndgameDockTests: XCTestCase {
         }
     }
 
-    // Play does not travel (owner, device review 2026-12-13: "animating the play button doesn't
-    // make sense"). Paper's play sits in the middle and Story's leads, and as a word opens or
+    // Play does not travel (owner, device review 2026-12-13: the movement meant nothing).
+    // Paper's play sits in the middle and Story's leads, and as a word opens or
     // closes the faces change in place: one quick cross-fade on the chrome timing, nothing
     // carried across the bar. Under Reduce Motion, a plain short fade.
     func test_facesChangeInPlace_playDoesNotTravel_aCrossFadeOnTheChromeTiming() {

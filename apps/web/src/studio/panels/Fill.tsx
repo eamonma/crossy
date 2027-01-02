@@ -25,9 +25,12 @@ import {
   suggestionsIn,
   themeEntriesOf,
 } from "@crossy/studio-desk";
-import { usePreferences, useSession, useStudio } from "../contracts";
-import type { EntryView, PanelProps, PuzzleView } from "../contracts";
+import { usePreferences, useStudio } from "../contracts";
+import type { EntryView, PanelProps } from "../contracts";
 import { DefinitionLine, useDefinitions } from "../definitions";
+import { isStep } from "../layout/presets";
+import { PanelHead } from "../parts/Head";
+import { PanelFoot } from "../parts/PanelFoot";
 import { AutofillOptions, AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
 import { FillWords } from "./FillWords";
@@ -42,7 +45,6 @@ export function Fill(props: PanelProps) {
   const { autofill } = services;
   const ref = useRef<HTMLDivElement>(null);
   const shown = useShown(ref);
-  const view = useStudio(studio, (s) => s.view);
   const entry = useSelected(studio);
   // Other words for a filled entry, asked for by its letters: a new answer starts closed.
   const [others, setOthers] = useState<string | null>(null);
@@ -68,26 +70,15 @@ export function Fill(props: PanelProps) {
     <div ref={ref} className="sw-panel" data-form={props.form}>
       <div className="sw-top">
         {entry === undefined || waiting ? (
-          <h2 className="m-0 text-body font-semibold">
-            {Copy.studio.panels.fill.title}
-          </h2>
+          <PanelHead>{Copy.studio.panels.fill.title}</PanelHead>
         ) : (
-          <>
-            <h2
-              ref={heading}
-              tabIndex={-1}
-              className="m-0 flex items-baseline gap-2 text-body font-semibold outline-none"
-            >
-              {nameOf(entry)}
-              <span className="text-caption font-normal text-text-muted">
-                {text.entry.length({ count: entry.squares.length })}
-              </span>
-            </h2>
-            {/* On a phone the grid is right above, and the words need the room. */}
-            {props.form === "desktop" && (
-              <EntrySquares {...{ studio, entry, view }} />
-            )}
-          </>
+          <PanelHead
+            ref={heading}
+            letters={entry.pattern}
+            fact={text.entry.length({ count: entry.squares.length })}
+          >
+            {nameOf(entry)}
+          </PanelHead>
         )}
         <FillRun {...{ studio, autofill }} />
         {waiting ? (
@@ -119,34 +110,6 @@ export function Fill(props: PanelProps) {
         )}
       </div>
       <Foot {...props} entry={entry} busy={busy} />
-    </div>
-  );
-}
-
-function EntrySquares({
-  studio,
-  entry,
-  view,
-}: Pick<PanelProps, "studio"> & { entry: EntryView; view: PuzzleView }) {
-  const cursor = useSession(studio.session, (s) => s.cursor);
-  const { letters, suggested } = view.slices;
-  return (
-    // The grid says all of this to a screen reader. This is for the eye and the mouse.
-    <div className="sw-squares" aria-hidden>
-      {entry.squares.map((square) => (
-        <button
-          key={square}
-          type="button"
-          tabIndex={-1}
-          aria-current={square === cursor || undefined}
-          data-suggested={suggested.has(square) || undefined}
-          onClick={() =>
-            studio.session.set({ cursor: square, direction: entry.dir })
-          }
-        >
-          {letters.get(square)}
-        </button>
-      ))}
     </div>
   );
 }
@@ -206,8 +169,8 @@ function FilledEntry({
         )}
         {clearable.length > 0 && (
           <Button
-            variant="quietLink"
-
+            variant="ghost"
+            size="lg"
             disabled={!editable}
             onClick={() => studio.run({ type: "clear", squares: clearable })}
           >
@@ -242,9 +205,9 @@ function Foot({
   busy,
 }: PanelProps & { entry: EntryView | undefined; busy: boolean }) {
   const { autofill } = services;
-  const step = useSyncExternalStore(
+  const { current: step, panels } = useSyncExternalStore(
     layout.subscribe,
-    () => layout.read().current,
+    layout.read,
   );
   const [options, setOptions] = useState(false);
   const view = useStudio(studio, (s) => s.view);
@@ -278,14 +241,17 @@ function Foot({
     around: entry !== undefined &&
       around.length > 0 && {
         name: text.fill.autofillEntry({ entry: nameOf(entry) }),
+        short: text.fill.around({ entry: nameOf(entry) }),
         can: ready,
         run: () => autofill.start({ squares: around }),
       },
-    hardest: !full && {
-      name: text.fill.goHardest,
-      can: hardest !== null,
-      run: () => hardest !== null && goToEntry(studio, hardest),
-    },
+    // In the steps it is at the top of To do, one press away from anywhere.
+    hardest: !full &&
+      !(form === "desktop" && (isStep(step) || panels.includes("todo"))) && {
+        name: text.fill.goHardest,
+        can: hardest !== null,
+        run: () => hardest !== null && goToEntry(studio, hardest),
+      },
     accept: suggestions.length > 0 && {
       name: text.fill.acceptAll,
       can: editable,
@@ -301,7 +267,7 @@ function Foot({
       (action) => action !== false,
     );
     return (
-      <div className="sw-foot">
+      <PanelFoot>
         {first !== false && <Act {...first} variant="default" />}
         {act.hardest !== false && <Act {...act.hardest} variant="quietLink" />}
         <DropdownMenu>
@@ -331,11 +297,11 @@ function Foot({
           open={options}
           onOpenChange={setOptions}
         />
-      </div>
+      </PanelFoot>
     );
   }
   return (
-    <div className="sw-foot">
+    <PanelFoot>
       {full ? (
         <>
           {act.accept !== false && <Act {...act.accept} variant="default" />}
@@ -351,24 +317,33 @@ function Foot({
         {act.hardest !== false && <Act {...act.hardest} variant="quietLink" />}
         <AutofillOptionsButton {...{ studio, services }} short />
       </span>
-    </div>
+    </PanelFoot>
   );
 }
 
 function Act({
   name,
+  short,
   can,
   run,
   variant,
 }: {
   name: string;
+  /** Beside a button that says the rest. */
+  short?: string;
   can: boolean;
   run: () => void;
   variant: "default" | "secondary" | "quietLink";
 }) {
   return (
-    <Button variant={variant} size="lg" disabled={!can} onClick={run}>
-      {name}
+    <Button
+      variant={variant}
+      size="lg"
+      disabled={!can}
+      aria-label={short === undefined ? undefined : name}
+      onClick={run}
+    >
+      {short ?? name}
     </Button>
   );
 }

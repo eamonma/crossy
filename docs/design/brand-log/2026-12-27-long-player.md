@@ -4,10 +4,10 @@ date: 2026-12-27
 ---
 
 Long Player, the back of a crew's solved puzzle: a black glazed disc in the porcelain, and in it one line that winds in,
-every square in the order it was placed, in the colour of whoever placed it. The owner, from six that could be held
-and turned: "lets use the long player on all platforms".
+every square in the order it was placed, in the colour of whoever placed it. Chosen from six that could be held
+and turned.
 
-What was asked for with it is that the back be "visually consistent across platforms".
+It goes to web, iOS and Android, and has to look the same on each.
 
 Not chosen, all six built in the same clay and the same light:
 

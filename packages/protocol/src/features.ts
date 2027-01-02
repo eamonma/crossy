@@ -9,6 +9,7 @@ export const FEATURES = [
   "slop",
   "slopmaking",
   "slopunlimited",
+  "suggest-looks",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];

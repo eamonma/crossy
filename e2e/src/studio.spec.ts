@@ -81,7 +81,9 @@ test("a puzzle made on a phone is all there after a reload, with no server", asy
   await expect(letters).toHaveText(filled!);
   await tab("Theme").tap();
   for (const answer of ["Cafe", "ice tea"])
-    await expect(page.locator(`input[value="${answer}"]`)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: new RegExp(answer) }),
+    ).toBeVisible();
   await tab("Clues").tap();
   await page.getByRole("button", { name: "All clues" }).tap();
   await expect(page.getByText("Written on a phone")).toBeVisible();

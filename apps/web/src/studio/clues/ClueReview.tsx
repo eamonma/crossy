@@ -4,29 +4,26 @@ import { useId, useState } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Copy as Shared } from "@crossy/copy/web";
 import { Label } from "@/components/ui/label";
+import { ListRow, ListRowTag, ListRowText } from "@/components/ui/list-row";
 import { Switch } from "@/components/ui/switch";
 import { Segmented } from "@/components/ui/segmented";
-import { cx } from "../../ui/primitives";
 import { plainText, recordOf, shownClue } from "@crossy/clues";
 import type { Dir } from "@crossy/clues";
-import { countsText } from "./ClueList";
 import { ClueLine, Difficulty, StateMark } from "./marks";
 import { useSource } from "../../grid/source";
 import type { MutableSource } from "../../grid/source";
 import { useClueDesk } from "./useClueDesk";
 import { nameOf as entryName, warningText } from "@crossy/studio-desk";
 import type { ClueFilter } from "@crossy/studio-desk";
+import { PanelHead, SectionHead } from "../parts/Head";
 import "./clues.css";
 
 const text = Copy.studioClues;
 
 export function ClueReview({
-  title,
   filters,
   onEdit,
 }: {
-  /** The puzzle's name. */
-  title: string;
   /** Which clues are listed. */
   filters: MutableSource<ClueFilter>;
   /** Open an entry's page, which is now the one in hand. */
@@ -50,9 +47,9 @@ export function ClueReview({
     );
     return (
       <section key={dir} className="min-w-0">
-        <h2 className="m-0 border-b border-dashed border-border-dashed pb-2 font-sans text-body font-semibold text-text">
+        <SectionHead>
           {Shared.solve.direction.name({ direction: dir })}
-        </h2>
+        </SectionHead>
         {list.length === 0 ? (
           <p className="m-0 mt-3 text-ui text-text-muted">
             {filter === "warnings"
@@ -81,19 +78,9 @@ export function ClueReview({
   return (
     <section aria-label={text.review.title} className="sc-review">
       <header className="flex flex-col gap-3">
-        {title !== "" && (
-          <h1 className="m-0 font-sans text-title font-semibold text-text">
-            {title}
-          </h1>
-        )}
-        <p className="m-0 text-ui text-text-muted">
-          {[
-            text.list.final({ final: counts.final, total: counts.total }),
-            countsText(counts),
-          ]
-            .filter((part) => part !== "")
-            .join(" · ")}
-        </p>
+        <PanelHead>
+          {text.list.final({ final: counts.final, total: counts.total })}
+        </PanelHead>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <Segmented<ClueFilter>
             ariaLabel={text.review.show}
@@ -107,6 +94,7 @@ export function ClueReview({
               { value: "noClue", label: text.review.noClue({ count: noClue }) },
             ]}
             onChange={filters.set}
+            wrap
           />
           <Label htmlFor={switchId}>
             <Switch
@@ -146,33 +134,30 @@ function Line({
         : text.noClueYet
       : plainText(clue.parts, numbers);
   return (
-    <li className="border-b border-border py-1">
-      <button
-        type="button"
+    <li>
+      <ListRow
         aria-label={text.review.edit({ entry: entryName(entry), clue: words })}
         onClick={onEdit}
-        className="sc-review-line focus-inset w-full rounded-3 px-1 py-2 text-left text-ui hover:bg-fill-quiet"
       >
-        <span className="font-medium text-text tabular-nums">
-          {entry.number}
-        </span>
-        <span className={cx(clue === null ? "text-text-muted" : "text-text")}>
-          {clue === null ? words : <ClueLine clue={clue} numbers={numbers} />}
-        </span>
+        <ListRowTag>{entry.number}</ListRowTag>
+        <ListRowText>
+          {clue === null ? (
+            <span className="text-text-muted">{words}</span>
+          ) : (
+            <ClueLine clue={clue} numbers={numbers} />
+          )}
+        </ListRowText>
         <StateMark state={states[index]!} />
-      </button>
+      </ListRow>
       {answersShown && (
-        <p className="sc-review-more m-0 flex flex-wrap items-center gap-x-3 pb-1 text-caption text-text-muted">
+        <p className="m-0 pl-7 flex flex-wrap items-center gap-x-3 pb-1 text-caption text-text-muted">
           <span className="font-mono">{entry.pattern}</span>
           <Difficulty value={clue?.difficulty} />
           {record?.note !== undefined && <span>{record.note}</span>}
         </p>
       )}
       {(warnings[index] ?? []).map((warning, i) => (
-        <p
-          key={i}
-          className="sc-review-more m-0 pb-1 text-caption text-text-accent"
-        >
+        <p key={i} className="m-0 pl-7 pb-1 text-caption text-text-muted">
           {warningText(warning, entries)}
         </p>
       ))}

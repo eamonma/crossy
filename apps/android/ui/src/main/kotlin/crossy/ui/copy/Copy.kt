@@ -6106,7 +6106,7 @@ object Copy {
             val howToSend: String get() = CopyRuntime.string(R.string.settings_reactions_how_to_send)
 
             /**
-             * Tap an emoji to replace it.
+             * Tap an emoji to choose another.
              * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
              */
             val editInstruction: String get() = CopyRuntime.string(R.string.settings_reactions_edit_instruction)
@@ -7883,6 +7883,20 @@ object Copy {
              * Note: Button beside a message that something was not saved or not read.
              */
             val retry: String get() = CopyRuntime.string(R.string.studio_storage_retry)
+        }
+
+        object start {
+            /**
+             * Start with a word
+             * Note: Label of the field for a word or phrase the new puzzle will have in it. The grid beside the field shows the word as it is typed, then black squares round it.
+             */
+            val word: String get() = CopyRuntime.string(R.string.studio_start_word)
+
+            /**
+             * pigeon midnight snack trombone goose chase
+             * Note: Words that type themselves into the grid, one after another, until the person types one: an everyday word or phrase on each line, none longer than 15 letters.
+             */
+            val examples: String get() = CopyRuntime.string(R.string.studio_start_examples)
         }
 
         object create {

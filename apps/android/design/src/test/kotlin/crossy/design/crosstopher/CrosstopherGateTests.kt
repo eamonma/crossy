@@ -67,7 +67,7 @@ class CrosstopherGateTests {
         assertEquals(0, run.plays)
     }
 
-    /** The web's wakeBeats.ts: awake about seven seconds (the owner's "6 to 8", 2026-12-14). */
+    /** The web's wakeBeats.ts: awake about seven seconds (owner ruling 2026-12-14). */
     @Test
     fun theWakesBeatsMatchTheWeb() {
         assertEquals(FinishWakeBeats.Phase.ENTER, FinishWakeBeats.phase(0.0))

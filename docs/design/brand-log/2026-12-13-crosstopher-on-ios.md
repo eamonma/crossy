@@ -3,7 +3,7 @@ verdict: liked
 date: 2026-12-13
 ---
 
-Crosstopher on iOS (2026-12-13): "can we replace the crossy type intro on ios with him".
+Crosstopher on iOS (2026-12-13): he takes the place of the typed intro, as the owner asked.
 Welcome opens on him, not on CROSSY typing into cells: large across the top in his room
 (the Scene's phone crop, `scene-wide`; the web's `stub` set stood in until it landed),
 body still, eyes only. Asleep when the screen appears, he wakes once and looks at the gold seat, the one

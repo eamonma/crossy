@@ -4,7 +4,7 @@ date: 2026-12-15
 ---
 
 Putting a room on a TV from the web, and the party TV's own controls (2026-12-15, a prototype of
-three directions for each): "good. implement these".
+three directions for each). One pick for each was approved to build.
 
 - **Entry, for the web member's Show on a TV.** One small dialog. The code is six of the board's
   squares and the sixth one sends. An accepted code holds for a beat, then the dialog closes itself

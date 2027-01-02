@@ -114,8 +114,8 @@ final class DeckLayoutTests: XCTestCase {
     /// The verb row's proportions (owner, 2026-12-06): the reaction key and the pencil
     /// key keep the specials' width, so they stack under REBUS and backspace; previous
     /// and next are `verbArrowRatio` of it, and the bar takes what is left, so the row
-    /// still fills the width exactly. The pencil key's width comes out of the bar
-    /// ("direction switching does not need to be this big").
+    /// still fills the width exactly. The pencil key's width comes out of the bar,
+    /// which can spare it.
     func test_verbRow_reactionKeyArrowsBarAndPencilFillTheWidthExactly_D33() {
         XCTAssertEqual(DeckLayout.verbArrowRatio, 1.7)
         for width in widths {
