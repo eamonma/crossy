@@ -31,17 +31,12 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -68,8 +63,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -92,7 +85,6 @@ import crossy.ui.inplace.DynamicClueBar
 import crossy.ui.inplace.Place
 import crossy.ui.inplace.Places
 import crossy.ui.inplace.RoomSays
-import crossy.ui.inplace.Says
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -1227,14 +1219,11 @@ fun RoomScreen(
                                     onHeldBackspace = { latestPerformKey.value(HardwareKeyAction.HeldBackspace) },
                                     onRepeatTick = { haptics.repeatTick() },
                                 )
-                                // The spectator edge (iOS watchingZone): the Watching line and Join in stand in
-                                // the letter rows' frame.
                                 DeckState.WATCHING -> Box(Modifier.layoutFrame(solveLayout.letterDeck), contentAlignment = Alignment.Center) {
-                                    WatchingZone(ground, roomNotices, onJoinIn)
+                                    WatchingWords(ground, roomNotices, onJoinIn)
                                 }
-                                // A host-ended room's one quiet line where the letters stood.
                                 DeckState.ENDED -> Box(Modifier.layoutFrame(solveLayout.letterDeck), contentAlignment = Alignment.Center) {
-                                    AbandonedNotice(ground)
+                                    EndedWords(ground)
                                 }
                             }
                         }
@@ -1347,48 +1336,6 @@ private fun GraphicsLayerScope.standsBack(stepping: AroundModel, place: BoardPla
 /** The room bar's back chevron and its gap (RoomBar): the line that says someone is here starts after
  *  them, so the way out of the room never leaves. */
 private const val FLARE_LINE_START: Float = 12f + 28f + 6f
-
-/** The spectator edge (iOS SolveScreen `watchingZone`; EXPERIENCE.md Watching): the full live room,
- *  read-only, one affordance. The quiet Watching word names the seat and the Join in pill promotes it
- *  (changeRole spectator -> solver, the only server-supported transition, PROTOCOL.md §12); the words
- *  are plain (ID-5). Sits where the deck would, so the room's shape holds when the seat changes. */
-@Composable
-private fun WatchingZone(ground: GridGround, notices: RoomNoticeModel, onJoinIn: () -> Unit) {
-    val tokens = ground.tokens
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(tokens.canvas.toColor())
-            .padding(horizontal = 10.dp)
-            .padding(top = 10.dp, bottom = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            Copy.room.spectator.status,
-            color = tokens.number.toColor(),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-        )
-        Says(notices.places, Place.JoinIn(notices.gameId), Modifier.fillMaxWidth()) { Surface(
-            color = tokens.cell.toColor(),
-            contentColor = tokens.ink.toColor(),
-            shape = RoundedCornerShape(23.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .pointerInput(Unit) { detectTapGestures { onJoinIn() } },
-        ) {
-            Text(
-                Copy.room.spectator.joinIn,
-                color = tokens.ink.toColor(),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
-            )
-        } }
-    }
-}
 
 /** The board's spoken state as the cursor moves: row and column from 1 at the top left, the square's
  *  letter (a rebus square's letters) or that it is empty, and the direction typing moves. */

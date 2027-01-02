@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test
 
 class RoomCopyRatchetTests {
     private val wholeFiles = listOf(
-        "RoomScreen.kt", "RoomBar.kt", "RoomWeather.kt", "TerminalChrome.kt", "ShareSheet.kt",
+        "RoomScreen.kt", "RoomBar.kt", "RoomWeather.kt", "RoomWords.kt", "TerminalChrome.kt", "ShareSheet.kt",
         "RosterMenu.kt", "RosterPuck.kt", "RoomFactsSheet.kt", "CrossyGrid.kt", "ClueBrowser.kt",
         "KeyDeck.kt", "RebusField.kt", "vote/CheckVotePresentation.kt", "vote/TwoKeys.kt", "vote/VotePair.kt", "vote/VoteLayer.kt",
         "ReactionFan.kt", "ReactionStickerLayer.kt", "AmbientClock.kt", "CopyLists.kt", "ClueBar.kt",
