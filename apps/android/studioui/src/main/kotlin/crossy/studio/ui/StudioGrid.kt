@@ -3,14 +3,9 @@ package crossy.studio.ui
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,9 +24,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -42,18 +38,19 @@ import crossy.ui.GridModule
 import crossy.ui.drawFace
 
 /**
- * The grid and the hands on it: a press takes the cursor to a square, two fingers zoom, and one moves a grid that is larger
- * than its place. Something that covers its foot, such as a keyboard, leaves the squares as large as they were: what the
- * maker is at is brought into sight. `restHeight` is the height it has with nothing over it.
+ * The grid and the hands on it. Something that covers its foot, such as a keyboard, leaves the squares as large as they were:
+ * what the maker is at is brought into sight. `restHeight` is the height it has with nothing over it.
  */
 @Composable
 internal fun StudioGrid(
     picture: GridPicture,
     paint: StudioPaint,
+    hands: GridHands,
     restHeight: Dp,
     name: String,
     at: String,
-    onSquare: (Int) -> Unit,
+    actions: List<CustomAccessibilityAction>,
+    onHold: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.clipToBounds()) {
@@ -64,40 +61,39 @@ internal fun StudioGrid(
         // What is smaller than its place is in the middle of it, and the rest is held at its edges.
         fun settled(camera: GridCamera) = if (high >= restHeight.value) camera.clamped(wide, high, rows, cols) else camera.held(wide, high, rows, cols)
         val camera = settled(zoomed ?: rest)
-        LaunchedEffect(picture.cursor, picture.entry, high) {
-            val cursor = picture.cursor ?: return@LaunchedEffect
-            camera.following(picture.entry, cursor, wide, high, rows, cols)?.let { zoomed = it.copy(scale = camera.scale) }
+        LaunchedEffect(picture.follows, high) {
+            val (word, square) = picture.follows ?: return@LaunchedEffect
+            camera.following(word, square, wide, high, rows, cols)?.let { zoomed = it.copy(scale = camera.scale) }
         }
         val latest by rememberUpdatedState(camera)
-        val press by rememberUpdatedState(onSquare)
         val letters = remember(paint) { GridLetters(paint) }
+        val buzz by rememberUpdatedState(onHold)
+        val spoken = Modifier.semantics {
+            contentDescription = name
+            stateDescription = at
+            liveRegion = LiveRegionMode.Polite
+            customActions = actions
+        }
+        // A hand that is drawing starts at the grid's edge as often as not, where the system listens for Back. It gives way for as
+        // much of an edge as it allows.
+        val edges = if (hands.isDrawing) Modifier.systemGestureExclusion() else Modifier
         Canvas(
-            Modifier.fillMaxSize()
-                .semantics {
-                    contentDescription = name
-                    stateDescription = at
-                    liveRegion = LiveRegionMode.Polite
-                }
-                .pointerInput(rows, cols) {
-                    detectTapGestures { p -> latest.cell(p.x / density, p.y / density, rows, cols)?.let { press(it) } }
-                }
-                .pointerInput(rows, cols, wide, high) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        do {
-                            val event = awaitPointerEvent()
-                            val middle = event.calculateCentroid(useCurrent = false)
-                            val (zoom, pan) = event.calculateZoom() to event.calculatePan()
-                            if (middle == Offset.Unspecified || zoom == 1f && pan == Offset.Zero) continue
-                            val now = middle + pan
-                            zoomed = latest.pinched(
-                                zoom, middle.x / density, middle.y / density, now.x / density, now.y / density, wide, high, rows, cols,
-                            )
-                            event.changes.forEach { if (it.positionChanged()) it.consume() }
-                        } while (event.changes.any { it.pressed })
+            Modifier.fillMaxSize().then(edges).then(spoken).pointerInput(rows, cols, wide, high, hands) {
+                val place = object : GridPlace {
+                    override fun square(at: Offset) = latest.cell(at.x / density, at.y / density, rows, cols)
+                    override fun nearest(at: Offset): Int {
+                        val side = GridModule.UNIT * latest.scale * density
+                        val row = ((at.y - latest.offsetY * density) / side).toInt().coerceIn(0, rows - 1)
+                        return row * cols + ((at.x - latest.offsetX * density) / side).toInt().coerceIn(0, cols - 1)
                     }
-                },
-        ) { drawStudioGrid(picture, paint, camera, letters) }
+
+                    override fun moved(zoom: Float, from: Offset, to: Offset) {
+                        zoomed = latest.pinched(zoom, from.x / density, from.y / density, to.x / density, to.y / density, wide, high, rows, cols)
+                    }
+                }
+                gridGestures(place, hands, onHold = { buzz() })
+            },
+        ) { drawStudioGrid(picture, paint, camera, letters, hands.stroke) }
     }
 }
 
@@ -119,6 +115,7 @@ internal class GridLetters(paint: StudioPaint) {
     val own = pen(paint.ink, paint.ground.glyphWeight)
     val suggested = pen(paint.suggested, SUGGESTED_WEIGHT)
     val ownOnCursor = pen(paint.onCursor, paint.ground.glyphWeight)
+    val inTheWay = pen(paint.trouble, paint.ground.glyphWeight)
     val suggestedOnCursor = pen(paint.onCursor.copy(alpha = 0.6f), SUGGESTED_WEIGHT)
     val number = pen(paint.number, NUMBER_WEIGHT).apply { textAlign = Paint.Align.LEFT }
     val numberOnCursor = pen(paint.onCursor.copy(alpha = 0.75f), NUMBER_WEIGHT).apply { textAlign = Paint.Align.LEFT }
@@ -129,7 +126,9 @@ internal class GridLetters(paint: StudioPaint) {
     }
 }
 
-private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, camera: GridCamera, letters: GridLetters) {
+private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, camera: GridCamera, letters: GridLetters, stroke: BlackStroke?) {
+    // A stroke is drawn as it goes, and is the puzzle's once the finger lifts.
+    val blocks = if (stroke == null) picture.blocks else if (stroke.adding) picture.blocks + stroke.squares else picture.blocks - stroke.squares.toSet()
     val puzzle = picture.puzzle
     val cols = picture.cols
     val side = GridModule.UNIT * camera.scale * density
@@ -138,7 +137,7 @@ private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, c
     fun corner(square: Int) = Offset(left + square % cols * side, top + square / cols * side)
     fun isSeen(square: Int) = square / cols in seen.rowStart until seen.rowEnd && square % cols in seen.colStart until seen.colEnd
     fun coat(squares: Collection<Int>, color: Color) {
-        for (square in squares) if (isSeen(square) && square !in picture.blocks) drawRect(color, corner(square), Size(side, side))
+        for (square in squares) if (isSeen(square) && square !in blocks) drawRect(color, corner(square), Size(side, side))
     }
 
     drawRect(
@@ -150,10 +149,12 @@ private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, c
     coat(picture.crossing, paint.crossing)
     coat(picture.entry, paint.entry)
     coat(puzzle.shaded, paint.shade)
+    coat(picture.held.keys - picture.clash, paint.held)
+    coat(picture.clash, paint.stuck)
     for (square in puzzle.circled) if (isSeen(square)) {
         drawCircle(paint.quiet, side * 0.45f, corner(square) + Offset(side / 2, side / 2), style = Stroke(maxOf(1f, side * 0.03f)))
     }
-    for (square in picture.blocks) if (isSeen(square)) {
+    for (square in blocks - picture.held.keys) if (isSeen(square)) {
         // One that autofill put in is loose in its square, like a tile nobody has pressed home.
         val isLoose = square in puzzle.suggestedBlocks
         val inset = if (isLoose) side * LOOSE else 0f
@@ -161,9 +162,14 @@ private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, c
         drawRect(if (square in puzzle.voids) paint.canvas else color, corner(square) + Offset(inset, inset), Size(side - inset * 2, side - inset * 2))
     }
     picture.cursor?.takeIf(::isSeen)?.let { cursor ->
-        if (cursor !in picture.blocks) drawRect(paint.cursor, corner(cursor), Size(side, side))
+        if (cursor !in blocks) drawRect(paint.cursor, corner(cursor), Size(side, side))
         else drawRect(paint.cursor, corner(cursor) + Offset(side * 0.06f, side * 0.06f), Size(side * 0.88f, side * 0.88f), style = Stroke(side * 0.1f))
     }
+
+    for (square in picture.ends) if (isSeen(square)) {
+        drawRect(paint.block.copy(alpha = 0.7f), corner(square) + Offset(side * 0.16f, side * 0.16f), Size(side * 0.68f, side * 0.68f))
+    }
+    for (square in picture.area) if (isSeen(square)) drawRect(paint.area, corner(square), Size(side, side))
 
     val hair = maxOf(1f, 0.75f * density)
     for (col in seen.colStart..seen.colEnd) {
@@ -181,20 +187,24 @@ private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, c
     letters.numberOnCursor.textSize = small
     for (row in seen.rowStart until seen.rowEnd) for (col in seen.colStart until seen.colEnd) {
         val square = row * cols + col
-        if (square in picture.blocks) continue
+        val held = picture.held[square]
+        if (square in blocks && held == null) continue
         val at = corner(square)
         val isCursor = square == picture.cursor
         picture.numbers[square]?.let {
             canvas.drawText(it, at.x + side * 0.07f, at.y + side * 0.04f + small * 0.9f, if (isCursor) letters.numberOnCursor else letters.number)
         }
-        val letter = puzzle.letters[square]
+        val letter = held ?: puzzle.letters[square]
         if (letter.isNotEmpty()) {
             val isSuggested = square in puzzle.suggested
             val pen = when {
+                held != null -> if (square in picture.clash) letters.inTheWay else letters.ownOnCursor
                 isCursor -> if (isSuggested) letters.suggestedOnCursor else letters.ownOnCursor
                 else -> if (isSuggested) letters.suggested else letters.own
             }
             drawFace(canvas, letter, at.x, at.y, side, pen)
+            // A rebus is open: what is typed goes on in this square.
+            if (held != null && isCursor) drawLine(pen.toComposeColor(), at + Offset(side * 0.2f, side * 0.9f), at + Offset(side * 0.8f, side * 0.9f), side * 0.05f)
         } else if (square in picture.few && !isCursor) {
             drawCircle(paint.attention, side * 0.065f, at + Offset(side * 0.86f, side * 0.15f))
         }
@@ -209,6 +219,8 @@ private fun DrawScope.drawStudioGrid(picture: GridPicture, paint: StudioPaint, c
         }
     }
 }
+
+private fun Paint.toComposeColor() = Color(color)
 
 /** How far in from its square's edge a suggested black square stands. */
 private const val LOOSE = 0.13f

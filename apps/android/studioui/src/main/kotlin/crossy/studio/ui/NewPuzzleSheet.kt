@@ -1,6 +1,5 @@
 package crossy.studio.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,15 +9,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -131,37 +124,8 @@ private fun Side(name: String, value: Int, paint: StudioPaint, onValue: (Int) ->
 
 @Composable
 private fun SymmetryRow(symmetry: String, paint: StudioPaint, onChoose: (String) -> Unit) {
-    var isOpen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(Copy.studio.create.symmetry, Modifier.weight(1f), color = paint.ink, fontSize = 16.sp)
-        Box {
-            TextButton({ isOpen = true }) {
-                Text(symmetryName(symmetry), color = paint.ink)
-                Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = paint.ink)
-            }
-            DropdownMenu(isOpen, { isOpen = false }) {
-                for (one in SYMMETRIES) {
-                    DropdownMenuItem({ Text(symmetryName(one)) }, {
-                        isOpen = false
-                        onChoose(one)
-                    })
-                }
-            }
-        }
-    }
-}
-
-private val SYMMETRIES = listOf("rotational", "leftRight", "upDown", "quarterTurn", "diagonal", "antiDiagonal", "none")
-
-private fun symmetryName(symmetry: String): String {
-    val words = Copy.studio.symmetry
-    return when (symmetry) {
-        "rotational" -> words.rotational
-        "leftRight" -> words.leftRight
-        "upDown" -> words.upDown
-        "quarterTurn" -> words.quarterTurn
-        "diagonal" -> words.diagonal
-        "antiDiagonal" -> words.antiDiagonal
-        else -> words.none
+        SymmetryButton(symmetry, paint, onChoose)
     }
 }

@@ -59,6 +59,7 @@ internal fun ThemeStep(
     onAdd: suspend (String) -> Boolean,
     onWritten: suspend (String) -> DeskWritten?,
 ) {
+    state.hand?.let { return HandPanel(it, state, paint, onPress) }
     val entries = state.puzzle?.themeEntries.orEmpty()
     val (placed, waiting) = entries.partition { it.entry != null }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
@@ -165,6 +166,11 @@ private fun ThemeControls(entry: DeskPuzzle.ThemeEntry, paint: StudioPaint, onPr
             colors = SwitchDefaults.colors(uncheckedTrackColor = paint.canvas, uncheckedBorderColor = paint.quiet, uncheckedThumbColor = paint.quiet),
         )
         Text(Copy.studioWords.theme.revealer, Modifier.weight(1f), color = paint.ink, fontSize = 15.sp)
+        val words = Copy.studioPhone.theme
+        StudioButton(
+            if (entry.entry == null) Copy.studioControls.hand.placeShort else words.move, paint, isEnabled = !entry.tooLong,
+            spoken = if (entry.entry == null) words.placeNamed(entry.written) else words.moveNamed(entry.written),
+        ) { onPress(DeskPress.lift(entry.letters)) }
         TextButton(
             { onPress(DeskPress.removeTheme(entry.letters)) },
             Modifier.semantics { contentDescription = Copy.studioWords.theme.remove(entry.written) },

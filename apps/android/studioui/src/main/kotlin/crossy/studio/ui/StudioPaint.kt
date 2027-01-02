@@ -22,6 +22,9 @@ data class StudioPaint(val ground: GridGround) {
     val quiet = ground.tokens.ink.mixed(ground.tokens.canvas, if (ground.isDark) 0.34 else 0.36).toColor()
     val line = ground.tokens.gridLine.toColor()
 
+    /** A button that is not the next thing to press. */
+    val button = ink.copy(alpha = if (ground.isDark) 0.16f else 0.08f).compositeOver(canvas)
+
     val square = ground.board.cell.toColor()
     val block = ground.board.block.toColor()
     val lattice = ground.board.gridLine.toColor()
@@ -36,6 +39,10 @@ data class StudioPaint(val ground: GridGround) {
     val crossing = coat(ink, 0.05f)
     val shade = coat(ink, 0.16f)
     val onCursor = Color.Black
+
+    /** A theme entry over the grid, and an area. */
+    val held = coat(gold, 0.55f)
+    val area = gold.copy(alpha = 0.3f)
 
     /** Gold dark enough to read as words on paper. */
     val attention = either(0xFF7A570D, 0xFFD9A43A)

@@ -95,7 +95,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
             }
         },
         snackbarHost = {
-            SnackbarHost(snacks) { Snackbar(it, containerColor = paint.ink, contentColor = paint.canvas, actionColor = paint.canvas) }
+            SnackbarHost(snacks, Modifier.padding(bottom = 10.dp)) { Snackbar(it, containerColor = paint.ink, contentColor = paint.canvas, actionColor = paint.canvas) }
         },
         containerColor = paint.canvas,
     ) { inside ->
