@@ -31,6 +31,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,6 +69,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -83,7 +85,6 @@ import androidx.compose.ui.util.lerp
 import crossy.design.RGBColor
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Place a child at a layout frame, in dp, inside the box the frames are measured in. */
@@ -132,9 +133,27 @@ class DeckRepeat {
 
 // MARK: - The letter rows
 
+/** [LetterRows] where the room has them. */
+@Composable
+internal fun LetterRows(
+    layout: SolveLayout,
+    ground: GridGround,
+    rebusActive: Boolean,
+    repeat: DeckRepeat,
+    onKey: (DeckKey) -> Unit,
+    onKeyTick: () -> Unit,
+    onHeldBackspace: () -> Boolean,
+    onRepeatTick: () -> Unit,
+) = LetterRows(
+    layout.letterDeck, layout.metrics.keyHeight, layout.metrics.rowPitch, ground, rebusActive, repeat, onKey, onKeyTick, onHeldBackspace, onRepeatTick,
+)
+
+/** The three rows of letters in [deck], each key [keyHeight] high and a row every [rowPitch]. */
 @Composable
 fun LetterRows(
-    layout: SolveLayout,
+    deck: Rect,
+    keyHeight: Float,
+    rowPitch: Float,
     ground: GridGround,
     rebusActive: Boolean,
     repeat: DeckRepeat,
@@ -145,19 +164,17 @@ fun LetterRows(
     onRepeatTick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val deck = layout.letterDeck
-    val m = layout.metrics
     val w = deck.width
     val scope = rememberCoroutineScope()
     val heldStep by rememberUpdatedState(onHeldBackspace)
     val repeatTick by rememberUpdatedState(onRepeatTick)
-    Box(modifier.layoutFrame(deck)) {
+    Box(Modifier.layoutFrame(deck).then(modifier)) {
         for (row in DeckLayout.LETTER_ROWS.indices) {
             var x = if (row == 1) (w - DeckLayout.rowWidth(1, w)) / 2 else 0f
-            val y = m.rowPitch * row
+            val y = rowPitch * row
             for (key in DeckLayout.keys(row)) {
                 val kw = if (key is DeckKey.Letter) DeckLayout.keyWidth(w) else DeckLayout.specialKeyWidth(w)
-                val frame = Rect(x, y, x + kw, y + m.keyHeight)
+                val frame = Rect(x, y, x + kw, y + keyHeight)
                 DeckKeyCap(
                     frame = frame,
                     ground = ground,
@@ -211,15 +228,19 @@ fun DeckKeyCap(
     onDown: () -> Unit,
     onUp: () -> Unit = {},
     modifier: Modifier = Modifier,
-    face: @Composable () -> Unit,
+    // A key with more to offer when it is held does its own work as the finger lifts.
+    onHold: (() -> Unit)? = null,
+    face: @Composable BoxScope.() -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val currentDown by rememberUpdatedState(onDown)
     val currentUp by rememberUpdatedState(onUp)
+    val currentHold by rememberUpdatedState(onHold)
     val scale by animateFloatAsState(if (pressed) 0.93f else 1f, spring(1f, PRESS_STIFFNESS), label = "key-press")
     Box(
-        modifier
+        Modifier
             .layoutFrame(frame)
+            .then(modifier)
             .scale(scale)
             .clip(keyShape)
             .background(if (pressed) keyPressedSurface(ground) else keySurface(ground))
@@ -227,12 +248,16 @@ fun DeckKeyCap(
                 contentDescription = label
                 role = Role.Button
                 onClick { currentDown(); currentUp(); true }
+                if (onHold != null) onLongClick { currentHold?.invoke(); true }
             }
-            .pointerInput(Unit) {
+            .pointerInput(onHold != null) {
+                val holds = onHold != null
                 detectTapGestures(
+                    onLongPress = if (holds) ({ currentHold?.invoke() }) else null,
+                    onTap = if (holds) ({ currentDown() }) else null,
                     onPress = {
                         pressed = true
-                        currentDown()
+                        if (!holds) currentDown()
                         tryAwaitRelease()
                         pressed = false
                         currentUp()
@@ -316,14 +341,6 @@ internal fun VerbRow(
         if (reduceMotion) tween(150) else spring(1f, CHROME_STIFFNESS),
         label = "verbRowFaces",
     )
-
-    // The standing fan's idle life (~3 s): the model validates, so a stale timer is a no-op.
-    LaunchedEffect(fan.openedAt) {
-        val opened = fan.openedAt ?: return@LaunchedEffect
-        if (fan.phase != ReactionFanModel.Phase.TAP_OPEN) return@LaunchedEffect
-        delay((ReactionFanModel.TAP_OPEN_IDLE_SECONDS * 1000).toLong())
-        currentOnFan(currentFan.idleExpired(opened + ReactionFanModel.TAP_OPEN_IDLE_SECONDS))
-    }
 
     val count = fan.emojis.size
     val closed = layout.verbRowFrames(fanOpen = false, count = count).pieces
@@ -794,7 +811,7 @@ private fun CallKeyCap(
                 .background(call.colour.toColor()),
             contentAlignment = Alignment.Center,
         ) {
-            Text(call.initial, color = ground.initialInk(call.colour).toColor(), fontSize = fixedSp(12f), fontWeight = FontWeight.Bold)
+            Text(call.initial, color = ground.initialInk(call.colour).toColor(), fontSize = fixedSp(12f), lineHeight = fixedLine(12f, 24f), fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -8,7 +8,7 @@ An invite link's 1200x630 preview image (`apps/web/public/og-invite.jpg`): the S
 gold cell slid out of its slot toward you, as a chair is pulled out from a table. Crosstopher sits
 beside the empty slot, awake. The preview's title says it: "Saved you a seat" (`join.link.title`).
 
-The owner's ruling, 2026-12-14: "let's do the pulled out invite card". Chosen over Saved seat (the
+The owner's ruling, 2026-12-14: Pulled out. Chosen over Saved seat (the
 Scene's room with the line set in type beside him), Panton (the grid as a floor, a bone S-chair on
 the gold cell) and Lamp's on (lights off by moonlight, the gold cell as the lamp).
 

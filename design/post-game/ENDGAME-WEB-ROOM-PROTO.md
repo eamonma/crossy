@@ -16,7 +16,7 @@ current row from its first frame, and the capsule's end buttons must nest in its
 
 Round 1 put the endgame in
 the real room in three variants (Today, Column, Sheet). The owner's verdict: the jump from the full
-solving board to a smaller board in another layout was "horrible"; Column is the base; the tick
+solving board to a smaller board in another layout was very bad; Column is the base; the tick
 must not move when a word opens; the playhead belongs in the column; the hover did not say which
 direction a click takes; Paper and Story looked inconsistent. This round builds Column only, to
 those notes.
@@ -81,7 +81,7 @@ Paper (the log of moments) and Story (one word) are one column in one frame
 - **The header line**, Story's only: the pager "‹ 29 Down ›" in the rail's caps at the rows' x (the
   ‹ hangs in the margin), and a quiet × at the trailing edge. Esc closes. Paper sets no header: its
   name, "The solve, word by word", is the log's accessible name and is never set in type (the
-  owner, 2026-12-13: "do we really need the eyebrow text here?"), so its rows and margin rule run
+  owner, 2026-12-13, saw no use for it on screen), so its rows and margin rule run
   to the column's top. Paper's "+0:58" stamp stands alone where Story keeps its ×. The line and
   the caption room keep their place in the column, so nothing moves when a word opens.
 - **The margin rule**, with the times hung right-aligned before it (as on iOS Paper), and the
@@ -146,7 +146,7 @@ step in Story, and the room's own final time on the finished board.
 
 ## The completion drawing (round 3)
 
-The owner: "i still like the drawing of full colour upon game completion". Today's room draws it on
+The owner wanted to keep the moment when the whole board fills with colour. Today's room draws it on
 a live finish: `LiveApp` puts `CompletedMosaic` with `bloom` on `EndgameStage` until the mosaic
 reports its settle beat, then swaps in `Endgame`. The arc is `ContributionMosaic`'s: ink, a diagonal
 sweep into each square's full owner colour with the letters gone (about 1.7 s), the peak held
@@ -338,8 +338,7 @@ reaches the toolbar through an `onClock` prop, not a window global.
   board's rect never moves through it, and the bar at 320 in Paper and Story.
 
 **Changed since: the clue list is a page (2026-12-14).** The owner's ruling on four directions
-built behind a picker: "page is good". The sheet above was rejected ("this yee yee ass sheet that
-pops up in the endgame"), and so were Card (a finder grown from the clue circle) and Board (no
+built behind a picker was for Page. The sheet above was rejected outright, as crude, and so were Card (a finder grown from the clue circle) and Board (no
 list, a dial of clues on the capsule's third face). In the finished room the clue list is now a
 third page of the column, after Paper and Story, in their frame (`CluePage.tsx`). It fades in
 place over the page it covers, which goes inert, and nothing rises over the board. Story's header

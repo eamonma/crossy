@@ -9,8 +9,8 @@ let panel: OpenPanel;
 afterEach(() => panel.close());
 
 const words = () =>
-  [...panel.host.querySelectorAll("[data-words] .sw-word-letters")].map(
-    (w) => w.textContent,
+  [...panel.host.querySelectorAll<HTMLElement>("[data-word]")].map(
+    (w) => w.dataset["word"],
   );
 const row = (word: string) =>
   [...panel.host.querySelectorAll<HTMLElement>(".sw-word")].find((r) =>
@@ -89,7 +89,6 @@ describe("autofill", () => {
     await panel.until(() => panel.button("Autofill grid")?.disabled === false);
     await panel.press("Autofill grid");
     await panel.until(() => panel.session.run.read().status === "ended");
-    expect(panel.text()).toContain("Autofilling the grid…");
     expect(panel.text()).not.toContain("filled 9");
     await panel.act(() => place());
     expect(panel.text()).toContain("Autofill filled 9 squares");

@@ -7,8 +7,8 @@ verified: 8506b79
 
 The web's signed-out pages (the landing, the invite, the email link page and the room that won't
 open) wear the "Scene" shell: his plate bleeds to the edge, down the left half of a wide window and
-across the top of a phone, and the page stands beside it (`apps/web/src/ui/scene/`). The owner's
-ruling, 2026-12-13: "scene is best. lets do it sans tilt just eyes". His body never turns; only his
+across the top of a phone, and the page stands beside it (`apps/web/src/ui/scene/`). The owner
+chose it on 2026-12-13, and a body that holds still. His body never turns; only his
 eyes may move. Two layers: the stills, his eyes baked in the `watching` expression, are the first
 paint; on a desk the live component (`apps/web/src/crosstopher/`, `<Crosstopher set="scene-tall">`
 or `"scene-wide"`) lands over them from the eyes=0 plate sets rendered here and draws his eyes

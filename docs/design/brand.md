@@ -13,8 +13,9 @@ rediscovering it.
 **The dated log lives in `docs/design/brand-log/`**, one file per owner reaction, so
 parallel sessions never edit the same lines. To record a reaction, add
 `docs/design/brand-log/YYYY-MM-DD-<slug>.md` with `verdict: liked` or `verdict: rejected`
-and the date in its front matter, the title and the owner's words as the body. Do not
-append dated entries to this file. The lists below hold only undated, standing taste.
+and the date in its front matter, the title, and what was decided and why as the body, in
+our own words: never quote the owner, since this repo is public. Do not append dated
+entries to this file. The lists below hold only undated, standing taste.
 
 ## The identity
 
@@ -71,8 +72,7 @@ no header mark.
   half, three quarters and the finish of a room the person left (2026-12-14, below).
   Never under Reduce Motion.
 - **Real surfaces only.** Put him where Crossy already has a surface. Do not
-  invent screens or states to give him somewhere to appear ("let's not get ahead
-  of ourselves").
+  invent screens or states to give him somewhere to appear.
 - **One Crosstopher per screen.** No mouth, limbs, speech or letters. Gold is only
   ever the cell he watches.
 - **Android gets him in 3D** as adaptive layers; only the themed monochrome layer
@@ -90,26 +90,25 @@ no header mark.
 
 ## What the owner liked
 
-- The 3D aesthetic: porcelain and glaze, rendered with restraint. "Play with
-  materials more, and make it less busy."
-- A hand-set wobble in the grid: "more character".
+- The 3D aesthetic: porcelain and glaze, rendered with restraint. Explore the
+  materials and leave out detail.
+- A hand-set wobble in the grid, for the life it gives him.
 - One glint, on the gold only.
 - Big, cute eyes. A calm, deep black face.
 - The portrait crop: him large, the gold a full-height column beside him.
 - Lights-off dark modes.
-- The 3D scene set (share card, store hero, the moments sharing one camera):
-  "I like this aesthetic."
+- The 3D scene set (share card, store hero, the moments sharing one camera).
 - Among flat marks: the tilted black and gold square, and the Kanizsa "Four
   Corners".
-- The Disco Grid (the previous icon), "especially in 3D".
+- The Disco Grid (the previous icon), most of all when rendered.
 
 ## What the owner rejected
 
 - Glossy keycap lumps, and anything that reads as a keycap or a die.
 - Word tricks, letter puns and letters inside a mark.
 - Coloured grid tiles. Excessive glints and sparkle. Square softbox reflections.
-- A literal mirror ball. Anything that "kinda looks slop".
-- Dark icons that look "unpressable, disabled", and anemic grey tinted versions.
+- A literal mirror ball. Anything that looks machine-made and careless.
+- Dark icons that look switched off, and anemic grey tinted versions.
 - Sheen across Crosstopher's face.
 - An ink-dark dark mode, where the grid goes to ink and only the eyes stay lit.
 - Invented screens and states.

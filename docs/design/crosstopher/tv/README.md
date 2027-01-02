@@ -11,7 +11,7 @@ finish while his eyes close in arcs. No wall of cells, no gold cell beside him, 
 every edge of the still fades into the TV's ground (`#121118`), so on the screen he is in the room,
 not in a framed picture. Between the lobby and the finish the TV carries the flat mark instead.
 
-The owner's ruling, 2026-12-15: "front row is excellent", from a sheet of three directions. It
+The owner's ruling, 2026-12-15: Front row, a clear favourite from a sheet of three directions. It
 replaced the Scene plate the TV wore at the lobby and finish, so the TV has a picture of its own.
 
 Square on, not turned to the board: turned, his depth reads as a keycap (`../README.md`, "What was

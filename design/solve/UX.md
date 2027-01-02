@@ -4,7 +4,7 @@ status: normative
 
 # The solve screen: Home Row (iOS layout contract)
 
-Owner ruling 2026-12-05: "let's implement A". Direction A, Home Row, from the solve
+Owner ruling 2026-12-05: build direction A, Home Row, from the solve
 screen rethink. This document is normative for the layout of the iOS solve screen. It
 owns where things sit and what may move; `apps/ios/DESIGN.md` still owns materials,
 motion and haptics, and `PROTOCOL.md` owns every wire behavior. The web UI is not a
@@ -97,8 +97,8 @@ the whole band and pans inside it, as today. The zoom model is out of scope here
 
 ### The board past its window
 
-The owner, 2026-12-30, on a phone: "zooming in, we used to have the grid appear under the
-clue bar (but this seems to have disappeared". The board's drawing runs from the screen's top
+The owner, 2026-12-30, on a phone, missed a zoomed board passing behind the clue bar, as it
+once did. The board's drawing runs from the screen's top
 edge to the deck's top (`boardDrawing`). Its window does not change with that: where a fitting
 board rests, how far a pan goes, which square the camera brings in and which square a finger
 may press are all measured against the band, and the rest of the drawing counts as covered
@@ -180,9 +180,9 @@ The **verb row** sits in the system keyboard's space-bar position. Left to right
 
 The reaction key is as wide as REBUS (1.5 letter units plus half a spacing), so it
 stacks under it. Previous and next are each 1.7 times the reaction key
-(`DeckLayout.verbArrowRatio`), and the bar takes what remains (owner, 2026-12-06: "Let's
-also make the left and right arrows wider, and shrink the space bar. Direction switching
-does not need to be this big."). Before, all three keys were the reaction key's width and
+(`DeckLayout.verbArrowRatio`), and the bar takes what remains (owner, 2026-12-06: the
+arrows were too narrow, and the bar had more room than turning the cursor deserves).
+Before, all three keys were the reaction key's width and
 the bar 190, 199 and 226 pt.
 
 | Verb row (pt)  | Compact (375) | Standard (390) | Large (440) |

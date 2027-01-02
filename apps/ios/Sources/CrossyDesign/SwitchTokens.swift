@@ -1,5 +1,5 @@
-// The switch's paint (apps/ios/DESIGN.md §5, "The switch"; owner, 2026-12-06: "why are
-// the switches white in the settings?"). Chrome is achromatic, so a switch is ink, never
+// The switch's paint (apps/ios/DESIGN.md §5, "The switch"; 2026-12-06, after the
+// owner questioned the system's white ones). Chrome is achromatic, so a switch is ink, never
 // system green. The system knob is always white, and Observatory's ink is bone, so a
 // tinted system switch drew a white knob on a white track. These tokens give each state
 // its own knob, the Android twin's grammar (SettingsSolvingPage.kt `SolvingSwitch`):

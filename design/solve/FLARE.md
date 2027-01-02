@@ -4,11 +4,10 @@ status: normative
 
 # Calling the room: the flare
 
-Owner direction, in their words: "i think the foundational interaction should be \"i am here,
-look at me\"", for "calling a discussion for a particular one", held "for fixed moment", "a
-moment and easily ignored". It "should definitely highlight the clue and position", it
-"should get a way to go to clue highlight", and it never moves anyone else's cursor. "pulse
-is very not salient for a busy board." The room's TV shows it too.
+Owner direction: at its root a person tells the room where they are and asks for its eyes, to
+talk over one clue. It lasts a set, short time and costs nothing to ignore. It marks both the
+clue and the square, it offers a way to get there, and it never moves anyone else's cursor. It
+does not pulse, since that is lost on a full board. The room's TV shows it too.
 
 This document is the shared behaviour the web, iOS and Android build from. It owns what a
 flare does and when; each platform owns its own joinery. The web UI is not a visual spec for
@@ -157,7 +156,7 @@ on the TV is interactive and nothing is sent back.
 
 ## What this does not do
 
-- It never moves another person's cursor. Going is always the viewer's choice (owner: "no").
+- It never moves another person's cursor. Going is always the viewer's choice (owner ruling).
 - No sound, no badge, no count of flares, no history. Missed is missed.
 - It is not recorded and plays no part in the endgame or its replay. The button is gone once the
   puzzle is solved.

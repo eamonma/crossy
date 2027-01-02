@@ -184,6 +184,7 @@ describe("posthog feature flags", () => {
         "slop",
         "slopmaking",
         "slopunlimited",
+        "suggest-looks",
         "deluxe",
         "stage-slop-endings",
       ],

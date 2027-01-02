@@ -196,7 +196,7 @@ data class ReactionEvent(val userId: String, val emoji: String, val cell: Int)
 
 /**
  * An inbound flare to fan out to the room's flare shelf (PROTOCOL.md §6, §9; design/solve/FLARE.md):
- * another member saying "I am here, look at me" at a square and a direction. Like a reaction the
+ * another member calling the room over to a square and a direction. Like a reaction the
  * store holds NOTHING for it: never sequenced, never in a snapshot, and it moves no cursor (F7). The
  * shelf in `:ui` owns the clock, replace and join.
  */

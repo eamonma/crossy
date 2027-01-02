@@ -5,7 +5,7 @@ verified: 21b3c0a
 
 # The copy catalog
 
-Status: ADOPTING (owner direction 2026-12-06: "let's proceed"). The catalog, the generator,
+Status: ADOPTING (owner approval 2026-12-06). The catalog, the generator,
 the drift check and the per-platform proofs exist; Settings, arrival, shell, the lobby (rooms,
 join, create, puzzles), the room (room, solve, check, party) and the completion moment and
 post-game (completion, analysis, titles, share) read the catalog on web, iOS and Android, and the
@@ -26,11 +26,11 @@ and the key deck stays A to Z.
 
 The owner's three points, and how this answers each:
 
-1. "It should match." One key per concept; every platform reads the same text unless an
+1. The platforms say the same thing. One key per concept; every platform reads the same text unless an
    override says why not. The drift check fails CI when an output strays from the catalog.
-2. "The copy is slop anyway." Nothing preserves today's wording string by string. Settings
+2. The wording of the day was poor and not worth keeping. Nothing preserves it string by string. Settings
    moved over as the Settings redesign worded it; a voice pass is a later, separate change.
-3. "A central repo for all the stuff, then marginal things for platform-specific copy." The
+3. One place holds the words, and a platform keeps only what is particular to it. The
    catalog is the center; `overrides` and `platforms` are the margins.
 
 This is `vectors/` applied to words: shared normative ground, every implementation held to it
@@ -211,12 +211,13 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                                          |
 | `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)                               |
 | `loose-it`                                   | a sentence opens with "It" or "It's"; name the thing                                                                                           |
+| `ends-in-it`                                 | a sentence ends in "in it", "on it", "for it" and the like; use the exact word. A verb and "it", as in "We solved it.", is fine                |
 | `label-it`                                   | a text with no full stop, such as a button, ends in "it" or "them"; name the thing                                                             |
 | `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                                               |
 | `ellipsis`                                   | a "…" anywhere but the end of a text, on an entry with neither mark, or an entry with both                                                     |
 | `banned-term`                                | a text uses a term from its surface's `banned` list, or a banned term has no reason                                                            |
 
-The last seven are the house rules. They read literal text only, base and every override, with
+The last eight are the house rules. They read literal text only, base and every override, with
 the plural or select lifted so each branch is a whole sentence: never a note, a `why`, an arg
 name, ICU syntax or a branch key. Unchecked, because no mechanical test is reliable: sentence
 case (proper nouns and key names like Backspace defeat a heuristic), the solver's vocabulary
@@ -231,7 +232,12 @@ the same sentence and nothing else in the sentence could be meant. "Fill an entr
 is fine. "Type the code, or turn it on in Settings" is not: the camera was in the sentence before.
 Repeat the noun, or join the two sentences so no pronoun is needed. A button is read alone, so its
 own words name the thing: "Check puzzle", never "Check it". The lint catches a sentence that opens
-with "It" and a label that ends in "it" or "them". The rest is for whoever writes and reviews.
+with "It", one that ends in "in it" or "on it", and a label that ends in "it" or "them". The rest is for whoever writes and
+reviews.
+
+**Use the exact word.** "The board is full", never "every square has something in it". A sentence
+that leans on "something", "a thing" or a last "in it" is usually missing a verb or a noun. Find the word,
+and the sentence gets shorter.
 
 ### When to have a line at all
 
@@ -535,8 +541,8 @@ email code, the web email link page, the web guest path and the first-run name p
 chrome labels. Each key in `shell.nav` names a place, so the tab or sidebar item and the title
 of the screen it opens read the same key.
 
-Unlike Settings, these moved with their wording reconciled, the owner's direction ("it should
-match", "the copy is slop anyway"). Where platforms said one thing differently, one wording
+Unlike Settings, these moved with their wording reconciled, the owner's direction (points 1 and 2
+of section 1). Where platforms said one thing differently, one wording
 won, chosen in order: true to what the code does, the Settings voice (plain, calm, sentence
 case, no exclamation, no em dash), then the shorter. Accidents of capitalization or spacing
 were unified. No string that already matched was rewritten; the voice pass is later. A key
