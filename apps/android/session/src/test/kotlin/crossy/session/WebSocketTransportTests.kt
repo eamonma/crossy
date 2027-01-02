@@ -114,13 +114,14 @@ class WebSocketTransportTests {
     }
 
     @Test
-    fun throwingTokenProviderFoldsToSignedOut_PROTOCOL2() = stackTest(tokenThrows = true) {
+    fun aTokenThatCouldNotBeReadIsAFailedDial_neverASignOut_INV11() = stackTest(tokenThrows = true) {
         try {
             transport.connect()
             fail("connect must throw when the provider throws")
-        } catch (_: WebSocketTransportException.SignedOut) {
-            // The web transport folds a throwing provider into signed-out; mirrored.
+        } catch (e: WebSocketTransportException.DialFailed) {
+            assertEquals("provider blew up", e.cause?.message, "the driver sleeps and dials again")
         }
+        assertTrue(reader.awaitCompletion(), "a spent transport's stream is finished")
     }
 
     @Test

@@ -42,6 +42,8 @@ import crossy.protocol.ShareResponse
 import crossy.protocol.UpdateDisplayNameRequest
 import crossy.protocol.UpdateReactionSetRequest
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -171,6 +173,30 @@ public class CrossyApiClient(
     public suspend fun endgamePicksBody(gameId: String): String =
         perform(Endpoint("GET", listOf("games", gameId, "picks"))).first.decodeToString()
 
+    /** `GET /games/{id}/pictures/{hash}`: the bytes of a picture on the puzzle's board (section 12, "A picture on the
+     *  board"). [PictureShelf] keeps them. */
+    public suspend fun gamePicture(gameId: String, hash: String): ByteArray =
+        perform(Endpoint("GET", listOf("games", gameId, "pictures", hash))).first
+
+    /** `GET /games/{id}/ending`: what a completed game's puzzle ends with, unread, or null for none (section 12, "Reading
+     *  an ending"). It is an answer, so it is asked for once the game is completed and never before (INV-6). A refusal of
+     *  any other kind than that there is none to give this person is thrown: the room did not say. */
+    public suspend fun gameEnding(gameId: String): JsonElement? {
+        val body = try {
+            perform(Endpoint("GET", listOf("games", gameId, "ending"))).first
+        } catch (refused: CrossyApiError.Api) {
+            return if (refused.status in 400..499) null else throw refused
+        } catch (refused: CrossyApiError.InvalidResponse) {
+            return if (refused.status in 400..499) null else throw refused
+        }
+        return try {
+            ProtocolJson.parseToJsonElement(body.decodeToString())
+        } catch (_: SerializationException) {
+            // What cannot be read was never said, and asking again would bring the same.
+            null
+        }
+    }
+
     /** `POST /games/{id}/role`: self role change. The only server-supported transition is spectator
      *  to solver; any other target is refused `VALIDATION`, and a guest is refused
      *  `FULL_ACCOUNT_REQUIRED`. */
@@ -298,10 +324,13 @@ public class CrossyApiClient(
         val path: List<String>,
         val query: List<Pair<String, String>> = emptyList(),
         val body: ByteArray? = null,
-        val ifNoneMatch: String? = null,
+        val headers: Map<String, String> = emptyMap(),
         val signedIn: Boolean = true,
         val secret: Boolean = false,
     )
+
+    /** The condition of a read that names the tag of the last answer, when there was one. */
+    internal fun unless(tag: String?): Map<String, String> = tag?.let { mapOf("If-None-Match" to it) }.orEmpty()
 
     /** One raw trip: the body, the HTTP status, and the parsed Retry-After delay (only meaningful on
      *  a 429). Threaded so `outcome` can lift a 429 into [CrossyApiError.RateLimited] with the header
@@ -428,7 +457,7 @@ public class CrossyApiClient(
             .method(endpoint.method, requestBody)
             .header("Accept", "application/json")
             .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
-            .apply { endpoint.ifNoneMatch?.let { header("If-None-Match", it) } }
+            .apply { for ((name, value) in endpoint.headers) header(name, value) }
             .build()
 
         val response = try {

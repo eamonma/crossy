@@ -34,24 +34,26 @@ Gradle modules; arrows point inward only. An undeclared module dependency is an
 unresolved import at compile time, so `settings.gradle.kts` plus each module's
 dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS.
 
-| module         | ring             | imports                                                           | iOS twin            | JVM-pure |
-| -------------- | ---------------- | ----------------------------------------------------------------- | ------------------- | -------- |
-| `:engine`      | domain           | nothing                                                           | `CrossyEngine`      | yes      |
-| `:protocol`    | domain edge      | kotlinx.ser                                                       | `CrossyProtocol`    | yes      |
-| `:store`       | application      | engine, protocol                                                  | `CrossyStore`       | yes      |
-| `:api`         | adapter          | protocol                                                          | `CrossyAPI`         | yes      |
-| `:session`     | adapter          | store, protocol                                                   | `CrossySession`     | yes      |
-| `:design`      | adapter          | nothing                                                           | `CrossyDesign`      | yes      |
-| `:party`       | domain           | nothing                                                           | none yet            | yes      |
-| `:crews`       | domain           | protocol                                                          | `CrossyCrews`       | yes      |
-| `:slop`        | domain           | protocol                                                          | `CrossySlop`        | yes      |
-| `:floor`       | domain           | kotlinx.ser                                                       | `CrossyFloor`       | yes      |
-| `:longplayer`  | domain           | kotlinx.ser                                                       | none yet            | yes      |
-| `:finishsound` | domain           | nothing                                                           | `CrossyFinishSound` | yes      |
-| `:hand`        | domain           | nothing                                                           | `CrossyHand`        | yes      |
-| `:studio`      | domain           | engine, kotlinx.ser                                               | `CrossyStudio`      | yes      |
-| `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound | `CrossyUI`          | no       |
-| `:app`         | composition root | everything                                                        | app target          | no       |
+| module           | ring             | imports                                                                   | iOS twin              | JVM-pure |
+| ---------------- | ---------------- | ------------------------------------------------------------------------- | --------------------- | -------- |
+| `:engine`        | domain           | nothing                                                                   | `CrossyEngine`        | yes      |
+| `:protocol`      | domain edge      | kotlinx.ser                                                               | `CrossyProtocol`      | yes      |
+| `:store`         | application      | engine, protocol                                                          | `CrossyStore`         | yes      |
+| `:api`           | adapter          | protocol, studioaccount                                                   | `CrossyAPI`           | yes      |
+| `:session`       | adapter          | store, protocol                                                           | `CrossySession`       | yes      |
+| `:design`        | adapter          | nothing                                                                   | `CrossyDesign`        | yes      |
+| `:party`         | domain           | nothing                                                                   | none yet              | yes      |
+| `:crews`         | domain           | protocol                                                                  | `CrossyCrews`         | yes      |
+| `:slop`          | domain           | protocol                                                                  | `CrossySlop`          | yes      |
+| `:floor`         | domain           | kotlinx.ser                                                               | `CrossyFloor`         | yes      |
+| `:longplayer`    | domain           | kotlinx.ser                                                               | none yet              | yes      |
+| `:finishsound`   | domain           | nothing                                                                   | `CrossyFinishSound`   | yes      |
+| `:hand`          | domain           | nothing                                                                   | `CrossyHand`          | yes      |
+| `:studio`        | domain           | engine, kotlinx.ser                                                       | `CrossyStudio`        | yes      |
+| `:studioaccount` | application      | studio, coroutines, androidx.sqlite                                       | `CrossyStudioAccount` | yes      |
+| `:boards`        | domain           | kotlinx.ser                                                               | `CrossyBoards`        | yes      |
+| `:ui`            | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound, boards | `CrossyUI`            | no       |
+| `:app`           | composition root | everything                                                                | app target            | no       |
 
 `:engine` carries the D32 vote machine (Vote.kt ports `applyWithVote`, #320); the
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
@@ -107,6 +109,18 @@ an emulator (`FinishSoundFilesTests`), which CI does not run.
 to a moment. It is the website's `packages/hand` function by function and runs every file of `vectors/hand`. Like
 `:engine` it declares no main dependency, and its guard test holds that.
 
+`:boards` carries a dressed puzzle (PROTOCOL.md section 12, "A strip of boards"): how a layer, a drawing or a strip is
+read, where everything on a strip is at a millisecond, and which shapes a drawing paints. It is the player's half of
+`packages/boards` and runs the files of `vectors/boards` marked "player"; `steps.json` and `cut.json` are the server's.
+`:ui`'s `crossy.ui.pictures` draws it on the board people solve on: once, away from the main thread, into pictures that
+`CrossyGrid` lays under everything that says something, each open square holding back what its letter needs.
+`crossy.ui.ending` is what a solved puzzle ends with. `PuzzleEnding` is the host: when one plays, what waits for it, and
+how it is skipped and replayed. `EndingPiece` is a thing that plays there and `EndingStage` its canvas; each kind is read
+and opened in `EndingAnswer`. `StripEnding` is a strip of boards, with all that never moves drawn once. `PicturesEnding` is
+a maker's own pictures, whose files `Film` takes apart, since the system plays a moving one by its own clock. The puzzles
+in `fixtures/boards` are written by `apps/web/scripts/android-boards.ts` and `scripts/moonrise.py`, for the tests and for
+the debug build's `DressedLabActivity`, which also logs an ending's frame times.
+
 `:studio` carries the rules of a puzzle being made that hold with no desk to ask (`design/studio/ARCHITECTURE.md`): what a
 sound document is, opening an old one, two devices' changes as one, what stops a puzzle being published, and the short
 string that tells whether a published one has changed. A document is the JSON it came as, so a field this app does not know
@@ -114,6 +128,16 @@ goes back as it was written (INV-S15). Every other rule is the desk's (`design/s
 not port: `studio/vectors.skip.json` lists those files of `vectors/studio` with the reason for each, and
 `ProgramVectorTests` plays every file, those included, against the program the app ships with. Its tests need node and
 `pnpm install`, since Gradle's `studioProgram` task builds that program from `packages/studio-desk`.
+
+`:studioaccount` keeps a maker's puzzles on the phone and in step with their account, and publishes them (sections 4.3 and 5
+of the same document). `PuzzleDatabase` is one SQLite file, written at every change before anything is sent and only from the
+revision a save names (INV-S6). `SyncState` is pure, with the time and the merge passed in, and `RunningSync` does what it
+decides, with what is remembered written down before each call. `MakerPuzzles` is one list of what is on the phone and in the
+account, and whose puzzle is whose (INV-S10); `OpenPuzzle` is one open page, and `OpenPublishing` its press of Publish, whose
+key outlives the app. Everything but the storage runs on one thread, the scope in `StudioTime`, whose dispatcher is the main
+one and not the immediate one. SQLite comes with the app (`BundledSQLiteDriver`): undo steps run to megabytes, and the
+phone's own reads no row past two. `:api`'s `StudioAccountHttp` fills both ports over the routes of PROTOCOL.md section 12c.
+Nothing here needs the desk: the list, saving and syncing work on a phone that cannot run it.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over

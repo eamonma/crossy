@@ -397,7 +397,7 @@ export function translateNyt(body: unknown): IngestResult {
       if (clue === null) return null;
       // The v6 `text[0].plain` is already plain per the reference, but funnel it through the
       // shared markup seam anyway so any residual entities decode and the {text, runs} contract
-      // is uniform across formats (clue-runs.ts).
+      // is uniform across formats (clueRuns.ts).
       built.push(buildRunClue(run.number, clue.text, run.cells));
     }
     return built;

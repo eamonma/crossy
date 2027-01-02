@@ -4,6 +4,7 @@
 //
 // Facts about the puzzle and nothing about a solution (INV-6). Only a room's view says one of them, the
 // publisher (PROTOCOL.md section 12, `puzzleFrom`).
+import { calendarDay, isoDay } from "@crossy/puzzle-files";
 
 export interface Printed {
   /** The day it is dated, `YYYY-MM-DD`, on the publisher's own calendar. */
@@ -31,23 +32,6 @@ export const WEEKDAYS = [
   "Friday",
   "Saturday",
 ] as const;
-
-/** A day there is on the calendar, held at midnight UTC, or null for 30 February. No clock is read. */
-export function calendarDay(
-  year: number,
-  month: number,
-  day: number,
-): Date | null {
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-    ? date
-    : null;
-}
-
-const isoDay = (day: Date | null): string | null =>
-  day === null ? null : day.toISOString().slice(0, 10);
 
 /** A `YYYY-MM-DD` string as a day, or null. */
 export function readIsoDay(raw: unknown): Date | null {

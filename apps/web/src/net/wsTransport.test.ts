@@ -170,6 +170,32 @@ function deferredTokens(): {
   return { getToken, deferreds };
 }
 
+describe("the hello comes first (PROTOCOL.md section 2)", () => {
+  it("a frame sent while the token is still being read does not go out ahead of the hello", async () => {
+    const { getToken, deferreds } = deferredTokens();
+    const { sockets, transport } = makeTransport(getToken);
+    const typesSent = (socket: FakeSocket) =>
+      socket.sent.map((frame) => (JSON.parse(frame) as { type: string }).type);
+
+    transport.connect();
+    sockets[0]!.open();
+    transport.send({ type: "requestSync" });
+    expect(sockets[0]!.sent).toEqual([]);
+
+    deferreds[0]!.resolve("jwt");
+    await flush();
+    transport.send({ type: "requestSync" });
+    expect(typesSent(sockets[0]!)).toEqual(["hello", "requestSync"]);
+
+    // The next socket has its own hello to wait for.
+    sockets[0]!.drop();
+    await flush();
+    sockets[1]!.open();
+    transport.send({ type: "requestSync" });
+    expect(sockets[1]!.sent).toEqual([]);
+  });
+});
+
 describe("INV-11: sessions outlive access tokens (a transient token failure is not a sign-out)", () => {
   it("INV-11: a thrown token drops the socket into backoff and the retried hello lands, never a dead stop", async () => {
     let call = 0;

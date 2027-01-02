@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "lint": "node scripts/test-waits.mjs && eslint . --pass-on-unpruned-suppressions && pnpm boundaries",
+    "lint": "node scripts/test-waits.mjs && node scripts/room-screen-lines.mjs && eslint . --pass-on-unpruned-suppressions && pnpm boundaries",
     "boundaries": "depcruise packages apps --config .dependency-cruiser.cjs",
     "ds:validate": "pnpm --filter @crossy/web ds:validate",
     "typecheck": "pnpm -r typecheck",

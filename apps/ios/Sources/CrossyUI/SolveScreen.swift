@@ -934,7 +934,8 @@ public struct SolveScreen: View {
             clue: ClueHere(
                 yours: clues.current(for: selection),
                 crossing: clues.clue(at: selection.cell, isAcross: !selection.isAcross),
-                cell: selection.cell, isAcross: selection.isAcross, isCovered: isClueCovered, slot: slotAccessibility,
+                cell: selection.cell, isAcross: selection.isAcross, isCovered: isClueCovered,
+                end: barEnd(layout: layout), slot: slotAccessibility,
                 turn: { actBeside { act(.toggleDirection) } }),
             lists: ClueLists(
                 across: rows(clues.across), down: rows(clues.down),
@@ -1040,10 +1041,15 @@ public struct SolveScreen: View {
             marks: askMarks(filled: filledCells),
             asking: clueAsking,
             onDismissAsk: { askRoom?.dismiss($0.ref) },
-            askReserve: askReserve(layout: layout) + clueBar.tile + vote.footprint.barEnd)
+            askReserve: barEnd(layout: layout))
     }
 
     private func askReserve(layout: SolveLayout) -> CGFloat { askTile(layout: layout)?.reserve ?? 0 }
+
+    /// Everything small at the clue's end, which its words keep clear of.
+    private func barEnd(layout: SolveLayout) -> CGFloat {
+        askReserve(layout: layout) + clueBar.tile + vote.footprint.barEnd
+    }
 
     /// The clue bar has a message in it and not the clue. As the heading of the clue list it has the clue.
     private var isBarSaying: Bool { barWords != .clue }
@@ -1065,10 +1071,10 @@ public struct SolveScreen: View {
     /// the person asks for, has the words before it.
     private func clueBarSays(layout: SolveLayout) -> some View {
         let isOther = flareLine != nil || aroundPicked != nil
-        let isAside = isClueListOpen || clueBar.isSmall && isOther
+        let isAside = isClueListOpen || clueBar.tile > 0 && isOther
         return ClueBarSays(
             places: notice.places, gameId: notice.gameId, bar: clueBar, slot: lineSlot(layout),
-            slotType: layout.slotType, end: askReserve(layout: layout)
+            slotType: layout.slotType, end: askTile(layout: layout).map { $0.width + AskLineTile.gap } ?? 0
         ) { person, clue in
             if let askRoom { Task { await askRoom.ask(person, about: clue) } }
         }

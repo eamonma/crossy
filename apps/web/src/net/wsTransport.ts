@@ -63,6 +63,8 @@ export class WsTransport implements GameTransport {
   private readonly schedule = new BackoffSchedule();
   private socket: WebSocket | null = null;
   private openedAt = 0;
+  /** Whether this socket has had its hello, which must be its first frame (PROTOCOL.md section 2). */
+  private helloSent = false;
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private closedDeliberately = false;
@@ -77,6 +79,7 @@ export class WsTransport implements GameTransport {
       this.options.createSocket ?? ((url: string) => new WebSocket(url));
     const socket = create(this.options.url);
     this.socket = socket;
+    this.helloSent = false;
 
     socket.onopen = () => {
       this.openedAt = Date.now();
@@ -174,15 +177,20 @@ export class WsTransport implements GameTransport {
         utcOffsetMinutes: -new Date().getTimezoneOffset(),
       }),
     );
+    this.helloSent = true;
     this.heartbeat = setInterval(() => {
       this.send({ type: "heartbeat" });
     }, HEARTBEAT_INTERVAL_MS);
   }
 
-  /** Best-effort send: with no open socket the frame drops, and the overlay plus
-   * snapshot reconciliation recover any mutation (PROTOCOL.md section 8). */
+  /** Best-effort send: with no open socket, or one that has not had its hello, the frame drops,
+   * and the overlay plus snapshot reconciliation recover any mutation (PROTOCOL.md section 8). */
   send(message: ClientMessage): void {
-    if (this.socket === null || this.socket.readyState !== WebSocket.OPEN) {
+    if (
+      this.socket === null ||
+      this.socket.readyState !== WebSocket.OPEN ||
+      !this.helloSent
+    ) {
       return;
     }
     this.socket.send(encode(message));

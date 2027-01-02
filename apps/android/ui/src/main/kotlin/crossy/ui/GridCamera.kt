@@ -151,8 +151,8 @@ data class GridCamera(val scale: Float, val offsetX: Float, val offsetY: Float) 
             spanMinY = minY, spanMaxY = minY + GridModule.UNIT,
             cellMinX = minX, cellMaxX = minX + GridModule.UNIT,
             cellMinY = minY, cellMaxY = minY + GridModule.UNIT,
-            viewportWidth, viewportHeight, rows, cols, margin, occlusion, keepClear,
-        )
+            viewportWidth, viewportHeight, margin, margin, occlusion, keepClear,
+        ).clamped(viewportWidth, viewportHeight, rows, cols, occlusion).takeIf { it != this }
     }
 
     /** The minimal pan that brings the whole current WORD into the window when it fits, and otherwise
@@ -165,6 +165,14 @@ data class GridCamera(val scale: Float, val offsetX: Float, val offsetY: Float) 
         word: Iterable<Int>, cursor: Int, viewportWidth: Float, viewportHeight: Float,
         rows: Int, cols: Int, margin: Float = FOLLOW_MARGIN,
         occlusion: GridOcclusion = GridOcclusion.NONE, keepClear: GridOcclusion? = null,
+    ): GridCamera? = followed(word, cursor, viewportWidth, viewportHeight, rows, cols, margin, margin, occlusion, keepClear)
+        ?.clamped(viewportWidth, viewportHeight, rows, cols, occlusion)?.takeIf { it != this }
+
+    /** The same pan before the board's edges hold it, for a board whose edges are elsewhere (BoardLimits). Null for a
+     *  cursor off the board. */
+    internal fun followed(
+        word: Iterable<Int>, cursor: Int, viewportWidth: Float, viewportHeight: Float, rows: Int, cols: Int,
+        marginX: Float, marginY: Float, occlusion: GridOcclusion, keepClear: GridOcclusion?,
     ): GridCamera? {
         if (cursor < 0 || cursor >= rows * cols) return null
         val count = rows * cols
@@ -187,36 +195,35 @@ data class GridCamera(val scale: Float, val offsetX: Float, val offsetY: Float) 
             spanMinY = min(loMinY, hiMinY), spanMaxY = max(loMinY, hiMinY) + GridModule.UNIT,
             cellMinX = curMinX, cellMaxX = curMinX + GridModule.UNIT,
             cellMinY = curMinY, cellMaxY = curMinY + GridModule.UNIT,
-            viewportWidth, viewportHeight, rows, cols, margin, occlusion, keepClear,
+            viewportWidth, viewportHeight, marginX, marginY, occlusion, keepClear,
         )
     }
 
     /** Shared follow solver: pan so the span (a whole word) enters the window with `margin`, falling
      *  back per axis to the cursor cell when the word is too wide. `keepClear` is the live cover the
-     *  cursor must escape (the larger cover per edge); the final clamp rides the standing `occlusion`,
+     *  cursor must escape (the larger cover per edge); the callers' final clamp rides the standing `occlusion`,
      *  so clue growth can only rescue the cursor, never shove a pinned board (twin of GridCamera
-     *  .followed). Returns null when the target equals `this`. */
+     *  .followed). */
     private fun followed(
         spanMinX: Float, spanMaxX: Float, spanMinY: Float, spanMaxY: Float,
         cellMinX: Float, cellMaxX: Float, cellMinY: Float, cellMaxY: Float,
-        viewportWidth: Float, viewportHeight: Float, rows: Int, cols: Int,
-        margin: Float, occlusion: GridOcclusion, keepClear: GridOcclusion?,
-    ): GridCamera? {
+        viewportWidth: Float, viewportHeight: Float,
+        marginX: Float, marginY: Float, occlusion: GridOcclusion, keepClear: GridOcclusion?,
+    ): GridCamera {
         val live = keepClear ?: occlusion
         val clearTop = max(live.top, occlusion.top)
         val clearBottom = max(live.bottom, occlusion.bottom)
-        val target = GridCamera(
+        return GridCamera(
             scale = scale,
             offsetX = followedAxis(
                 offsetX, spanMinX * scale, spanMaxX * scale, cellMinX * scale, cellMaxX * scale,
-                viewportWidth, margin,
+                viewportWidth, marginX,
             ),
             offsetY = followedAxis(
                 offsetY, spanMinY * scale, spanMaxY * scale, cellMinY * scale, cellMaxY * scale,
-                viewportHeight, margin, clearTop, clearBottom,
+                viewportHeight, marginY, clearTop, clearBottom,
             ),
-        ).clamped(viewportWidth, viewportHeight, rows, cols, occlusion)
-        return if (target == this) null else target
+        )
     }
 
     /** Straight-line interpolation toward another camera, fraction clamped: the follow animator's step

@@ -9,7 +9,7 @@ export type {
 } from "./commands";
 export { ChangeDoesNotFit, diff, patch } from "./changes";
 export type { Change } from "./changes";
-export { canonical } from "./canonical";
+export { canonical, fingerprint } from "./canonical";
 export { check, warnings } from "./check";
 export type { Problem, ProblemCode, Warning, WarningCode } from "./check";
 export { createDocument, presetRules } from "./create";
@@ -30,11 +30,11 @@ export type {
 } from "./derive";
 export { compile, NotPublishable, publishProblems } from "./publish";
 export type { CompiledPuzzle, PublishProblems } from "./publish";
-export { clueText, isBlank, normalParts, shownClue } from "./clue";
-export { lettersOf } from "./letters";
+export { clueText, countOf, isBlank, normalParts, shownClue } from "./clue";
+export { cut, FILL_PATTERN, isLetters, lettersOf, LIMITS } from "./letters";
 export * as Looks from "./look/index";
 export { partnersOf } from "./symmetry";
-export { validate } from "./validate";
+export { isShallow, validate } from "./validate";
 export type { DocumentRule, Violation } from "./validate";
 export {
   HISTORY_LIMIT,

@@ -76,11 +76,18 @@ fun draw(drawn: JsonObject): JsonObject {
             "answers" to (drawn["answers"] ?: JsonObject(emptyMap())),
             "meta" to fields("meta", """{"title":"","byline":""}"""),
             "autofill" to fields("autofill", """{"wordLists":[],"minScore":50,"excluded":[],"runs":{}}"""),
-        ) + drawn.filterKeys { it == "look" || it == "notes" },
+        ) + drawn.filterKeys { it == "look" || it == "notes" || it == "kept" },
     )
 }
 
 fun draw(text: String): JsonObject = draw(Json.parseToJsonElement(text).jsonObject)
+
+/** A sound document, or a failure that says what is wrong with it: a test may print what the app may not. */
+fun opened(json: JsonElement?): StudioDocument = when (val opened = openDocument(json)) {
+    is Opened.Document -> opened.document
+    is Opened.Damaged -> error("not a sound document: ${opened.broken.map { "${it.rule} ${it.at}" }}")
+    Opened.MadeByNewer -> error("a newer document")
+}
 
 /** The document's grid as `draw` reads it. A rebus shows its first letter. */
 fun drawing(document: JsonObject): List<String> {
