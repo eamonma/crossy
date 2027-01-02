@@ -59,15 +59,19 @@ messages:
         why: On iOS this is a VoiceOver hint, which describes the result in the third person and ends with a full stop, per Apple's guidelines.
   solve.clueList.hide:
     text: Hides the clue list.
-    platforms: [ios]
+    platforms: [ios, android]
     note: VoiceOver hint on the clue bar while the clue list is open. A tap closes the list.
+    overrides:
+      android:
+        text: Hide the clues
+        why: TalkBack's word for what a press on the bar does, an action beside solve.clueList.show and not a sentence.
   solve.clueList.name:
     text: Clue list
     platforms: [ios]
     note: A VoiceOver action on the clue bar that opens or closes the list of every clue. Voice Control also answers to it.
   solve.clueList.title:
     text: Clues
-    note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
+    note: Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame.
   solve.wideLayout.title:
     text: Layout
     platforms: [ios]
@@ -192,7 +196,7 @@ messages:
     note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
   solve.ending.show:
     text: The puzzle ends with a short show on its board.
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: Spoken once, never visible, when the ending of a solved puzzle is a show. For some ten seconds the letters and the black squares of the board move, and then all of them are back in their places. Nothing says more exactly what happens in it.
   solve.ending.soundOn:
     text: Turn sound on

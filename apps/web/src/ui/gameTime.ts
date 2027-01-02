@@ -7,8 +7,6 @@
 // other clients' facts sheets show, never the 20:33:11 the wall measured. Displayed with tabular
 // numerals so the digits never jitter.
 import { useEffect, useState } from "react";
-import { headlineSolveSeconds } from "./sittingsReadout";
-import type { SolveTimeStats } from "./sittingsReadout";
 
 /** Whole seconds between two ISO instants, floored, never negative. */
 function secondsBetween(startIso: string, endMs: number): number {
@@ -25,6 +23,25 @@ export function formatDuration(totalSeconds: number): string {
   const sec = s % 60;
   const pad = (n: number): string => String(n).padStart(2, "0");
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}
+
+/** The stats fields the headline reads (the protocol Stats, PROTOCOL §4): the wall-clock time
+ * that always exists and the additive active time that may not (frozen pre-D29 rows). */
+export interface SolveTimeStats {
+  readonly solveTimeSeconds: number;
+  readonly activeSolveSeconds?: number;
+}
+
+/**
+ * The headline solve seconds (D29: active time is THE time): `activeSolveSeconds` when the stats
+ * carry it, else the wall-clock `solveTimeSeconds` (stats frozen before sittings shipped are
+ * never backfilled, PROTOCOL §4). A malformed active value falls back too, never a NaN headline.
+ */
+function headlineSolveSeconds(stats: SolveTimeStats): number {
+  const active = stats.activeSolveSeconds;
+  return typeof active === "number" && Number.isFinite(active)
+    ? active
+    : stats.solveTimeSeconds;
 }
 
 /** The wire facts the room clock reads: the board's three timestamps and its stats (PROTOCOL.md

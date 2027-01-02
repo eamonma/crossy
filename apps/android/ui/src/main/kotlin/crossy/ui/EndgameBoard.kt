@@ -43,6 +43,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import crossy.protocol.EndgameKeystroke
 import crossy.store.endgame.PlayLog
+import crossy.ui.hands.LocalFinishedHands
+import crossy.ui.hands.drawHand
 import crossy.ui.personalities.PersonalityLight
 import crossy.ui.personalities.PersonalityPaint
 import crossy.ui.personalities.rememberPersonalityLooks
@@ -212,6 +214,7 @@ internal fun EndgameBoard(
     light: PersonalityLight? = null,
 ) {
     val looksNow = rememberPersonalityLooks(light)
+    val hands = LocalFinishedHands.current
     val measurer = rememberTextMeasurer()
     val glyphs = remember(ground) { GlyphCache() }
     val colors = remember(people) { HashMap<String?, androidx.compose.ui.graphics.Color>() }
@@ -326,10 +329,15 @@ internal fun EndgameBoard(
                 )
             }
             // Every square on the type ladder, as the solve board sets it (design/solve/REBUS.md R24).
+            // The letter that stands in the finished board is in the hand it was written in (D54). One that was
+            // written over since is in print: what was written then is not the board's to know.
+            val hand = hands[c]?.takeIf { log == null || standing == log.standing(c, log.count) }
             if (!value.isNullOrEmpty()) for (look in looks.all) {
                 val isLit = look.light != null && c in look.light.cells
                 val share = look.weight * if (look.light == null || isLit) 1f else PersonalityLight.REST_INK
-                drawSquareValue(value, origin.x, origin.y, unit = s, alpha = share * if (log != null) fade(c) else 1f) { line, sizePx, tracked ->
+                val alpha = share * if (log != null) fade(c) else 1f
+                if (hand != null) drawHand(hand, origin.x, origin.y, cell, if (isLit) litInk else ink, alpha)
+                else drawSquareValue(value, origin.x, origin.y, unit = s, alpha = alpha) { line, sizePx, tracked ->
                     glyphs.layouts.getOrPut("$line|$sizePx|$tracked|$isLit") {
                         measurer.measure(line, squareValueStyle(if (isLit) litInk else ink, sizePx, glyphWeight, tracked) { it.toSp() })
                     }

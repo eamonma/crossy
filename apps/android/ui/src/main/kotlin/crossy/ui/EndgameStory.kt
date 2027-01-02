@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -168,7 +169,7 @@ internal fun standingAt(keys: List<EndgameKeystroke>, cells: List<Int>, step: In
 @Composable
 internal fun WordStoryView(
     word: RowWord,
-    clueText: String,
+    clue: AnnotatedString,
     parts: StoryParts,
     ring: WordRing?,
     log: PlayLog,
@@ -287,9 +288,9 @@ internal fun WordStoryView(
         Column(
             Modifier
                 .padding(horizontal = 8.dp)
-                .semantics(mergeDescendants = true) { heading(); contentDescription = StoryText.heading(label, clueText) },
+                .semantics(mergeDescendants = true) { heading(); contentDescription = StoryText.heading(label, clue.text) },
         ) {
-            Text(clueText.ifEmpty { label }, color = ink, style = EndgameType.caption)
+            Text(clue.ifEmpty { AnnotatedString(label) }, color = ink, style = EndgameType.caption)
             val times = StoryText.times(story)
             if (times.isNotEmpty()) {
                 Text(times, color = muted, style = EndgameType.small, modifier = Modifier.padding(top = 2.dp))

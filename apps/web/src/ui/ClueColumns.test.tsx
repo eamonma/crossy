@@ -11,7 +11,6 @@ import { SolveFrame, blankShape } from "../solveLayout/SolveFrame";
 import { LAYOUT_KEY, layoutStore } from "../solveLayout/layoutStore";
 import { PlacePictures } from "../solveLayout/PlacePictures";
 import { ClueColumns, ClueStrip } from "./Clues";
-import type { AnalysisTab } from "./Clues";
 import { clueRowLabel } from "./clueLines";
 
 const across: Clue = {
@@ -149,26 +148,6 @@ describe("the clues out of sight", () => {
     key({ key: "\\", metaKey: true });
     expect(list("across")).not.toBeNull();
     field.remove();
-  });
-});
-
-describe("a completed room without the endgame", () => {
-  const tab = (value: AnalysisTab["value"]): AnalysisTab => ({
-    value,
-    onChange: () => {},
-    content: <p>The analysis</p>,
-  });
-  it("has the analysis in the story's place, and keeps the list on the other side", () => {
-    draw({ analysisTab: tab("analysis") });
-    expect(list("story")!.textContent).toContain("The analysis");
-    expect(list("down")).toBeNull();
-    expect(list("across")).not.toBeNull();
-  });
-  it("has the clues back under the same tabs", () => {
-    draw({ analysisTab: tab("clues") });
-    expect(list("story")!.querySelectorAll("[role=tab]")).toHaveLength(2);
-    expect(list("story")!.textContent).not.toContain("The analysis");
-    expect(list("down")).not.toBeNull();
   });
 });
 

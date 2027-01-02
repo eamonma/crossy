@@ -15,10 +15,10 @@ final class AskLineTests: XCTestCase {
     private let elsewhere = ClueName(number: 1, direction: .down)
 
     /// A line that is seen from the start.
-    private func seen(_ clues: ClueEntry..., at now: TimeInterval = 0) -> AskLine {
+    private func seen(_ clues: ClueEntry...) -> AskLine {
         var line = AskLine()
-        line.see(true, at: now)
-        for clue in clues { line.arrive(clue, by: [greg], at: now) }
+        line.see(true)
+        for clue in clues { line.arrive(clue, by: [greg]) }
         return line
     }
 
@@ -31,50 +31,47 @@ final class AskLineTests: XCTestCase {
         XCTAssertNil(line.ends, "nothing of it is over because time ran out")
     }
 
-    func test_A25_theFirstKeyAfterFiveSeconds_makesItSmall_andOneBeforeDoesNot() {
+    /// The clue comes first (A27).
+    func test_A25_A27_theFirstKey_makesItSmall() {
         var line = seen(clue)
-        line.act(on: elsewhere, at: 4.9)
-        XCTAssertTrue(line.isWhole)
-        line.act(on: elsewhere, at: 5)
+        line.act(on: elsewhere)
         XCTAssertFalse(line.isWhole)
         XCTAssertEqual(line.showing?.clue.id, "4A", "small, and still there")
-        line.act(on: elsewhere, at: 60)
+        line.act(on: elsewhere)
         XCTAssertEqual(line.showing?.clue.id, "4A")
-    }
-
-    func test_A25_theFiveSeconds_areCountedOnlyWhileItCanBeSeen() {
-        var line = seen(clue)
-        line.see(false, at: 3)
-        XCTAssertFalse(line.isSeen)
-        line.act(on: elsewhere, at: 50)
-        line.see(true, at: 100)
-        line.act(on: elsewhere, at: 101.9)
-        XCTAssertTrue(line.isWhole, "three seconds, and not yet two more")
-        line.act(on: elsewhere, at: 102)
-        XCTAssertFalse(line.isWhole)
     }
 
     func test_A25_A14_aCallGoesFirst_andTheLineIsBackAsItWas() {
         var line = AskLine()
-        line.see(false, at: 0)
-        line.arrive(clue, by: [greg], at: 0)
+        line.see(false)
+        line.arrive(clue, by: [greg])
         XCTAssertFalse(line.isSeen)
-        line.see(true, at: 900)
+        line.see(true)
         XCTAssertTrue(line.isWhole && line.isSeen, "however long it waited")
-        line.act(on: elsewhere, at: 905)
-        line.see(false, at: 906)
-        line.see(true, at: 912)
+        line.act(on: elsewhere)
+        line.see(false)
+        line.see(true)
         XCTAssertFalse(line.isWhole, "small before the call, and small after")
+    }
+
+    /// Whoever goes on solving under a call does not have the next line over their clue.
+    func test_A27_aKeyUnderACall_makesTheLineThatWaitsSmallToo() {
+        var line = AskLine()
+        line.arrive(clue, by: [greg])
+        line.act(on: elsewhere)
+        line.see(true)
+        XCTAssertFalse(line.isWhole)
+        XCTAssertNotNil(line.showing)
     }
 
     // MARK: - A25: opened again
 
     func test_A25_openedAgain_theNextKeyMakesItSmallAtOnce() {
         var line = seen(clue)
-        line.act(on: elsewhere, at: 6)
+        line.act(on: elsewhere)
         line.open()
         XCTAssertTrue(line.isWhole)
-        line.act(on: elsewhere, at: 6.1)
+        line.act(on: elsewhere)
         XCTAssertFalse(line.isWhole)
     }
 
@@ -82,13 +79,11 @@ final class AskLineTests: XCTestCase {
 
     func test_A25_severalClues_areOneSmallThing_theLatestAndHowManyMore() {
         var line = seen(clue)
-        line.act(on: elsewhere, at: 6)
-        line.arrive(other, by: [ana], at: 7)
+        line.act(on: elsewhere)
+        line.arrive(other, by: [ana])
         XCTAssertEqual(line.showing?.clue.id, "3D")
         XCTAssertTrue(line.isWhole, "a new ask is a whole line of its own")
-        line.act(on: elsewhere, at: 8)
-        XCTAssertTrue(line.isWhole, "with five seconds of its own")
-        line.act(on: elsewhere, at: 12)
+        line.act(on: elsewhere)
         XCTAssertEqual(line.more, 1)
         _ = line.dismiss(other.ref)
         XCTAssertEqual(line.showing?.clue.id, "4A")
@@ -103,12 +98,12 @@ final class AskLineTests: XCTestCase {
         XCTAssertFalse(line.isWhole)
     }
 
-    func test_A12_twoPeopleAskingTheSame_areOneLine_withFiveSecondsAgain() {
+    func test_A12_twoPeopleAskingTheSame_areOneLine_wholeAgain() {
         var line = seen(clue)
-        line.arrive(clue, by: [ana, greg], at: 4)
+        line.act(on: elsewhere)
+        line.arrive(clue, by: [ana, greg])
         XCTAssertEqual(line.showing?.people.map(\.userId), ["ana", "greg"])
         XCTAssertEqual(line.more, 0)
-        line.act(on: elsewhere, at: 6)
         XCTAssertTrue(line.isWhole)
     }
 
@@ -126,6 +121,7 @@ final class AskLineTests: XCTestCase {
         XCTAssertEqual(line.press(selection: away, filled: [3], at: 4), there)
         line.stand(on: clue.ref)
         XCTAssertEqual(line.action(selection: there, filled: [3], at: 5), .back(away))
+        XCTAssertFalse(line.isWhole, "whoever goes to a clue goes to read it (A27)")
         XCTAssertEqual(line.ends, 8)
         line.expire(at: 7.9)
         XCTAssertNotNil(line.showing, "the way back stands four seconds")
@@ -133,10 +129,10 @@ final class AskLineTests: XCTestCase {
         XCTAssertNil(line.showing)
     }
 
-    func test_A14_A25_aKeyAtTheClue_givesTheClueBackAtOnce() {
+    func test_A14_A25_aKeyAtTheClue_endsTheWayBack() {
         var line = seen(clue)
         _ = line.press(selection: away, filled: [], at: 1)
-        line.act(on: clue.ref, at: 1.2)
+        line.act(on: clue.ref)
         XCTAssertNil(line.showing)
     }
 
@@ -158,9 +154,8 @@ final class AskLineTests: XCTestCase {
     /// Asked about the clue they are on: the line is read there, and leaves the mark behind.
     func test_A25_onTheClueAlready_isGoneWithTheKeyThatWouldMakeItSmall() {
         var line = seen(clue)
-        line.act(on: clue.ref, at: 3)
         XCTAssertTrue(line.isWhole)
-        line.act(on: clue.ref, at: 5)
+        line.act(on: clue.ref)
         XCTAssertNil(line.showing)
     }
 
@@ -184,7 +179,7 @@ final class AskLineTests: XCTestCase {
         XCTAssertEqual(line.showing, whole.showing)
         XCTAssertTrue(line.isWhole)
         XCTAssertEqual(line.more, 1)
-        line.act(on: elsewhere, at: 7)
+        line.act(on: elsewhere)
         let small = line.dismiss(clue.ref)
         line.restore(small)
         XCTAssertEqual(line.more, 1)

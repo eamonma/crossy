@@ -96,12 +96,12 @@ reads it at all.
 Superseded in part 2026-12-05 (owner ruling, Home Row; `design/solve/UX.md` owns the
 layout now): the board no longer runs to the deck's top under a floating clue bar. One
 pure layout function (SolveLayout) gives the board its own band between the toolbar
-and a constant clue slot, so no chrome covers a cell at rest and the feather is gone.
+and a constant dynamic clue bar, so no chrome covers a cell at rest and the feather is gone.
 The constant-built law above survives in a stronger form: the board's frame is a
 function of screen size and safe area only. A board panned past fit may still draw
 under the transparent toolbar until the zoom model lands (queued).
 Amended 2026-12-30 (the owner on a phone: "zooming in, we used to have the grid appear under
-the clue bar (but this seems to have disappeared"): a zoomed board is drawn under the clue slot
+the clue bar (but this seems to have disappeared"): a zoomed board is drawn under the dynamic clue bar
 again, to the deck's top and never under a key. The band still sets where the board rests and
 how far it pans, so nothing at rest is covered and nothing moved. A veil under the slot's glass
 keeps the clue readable, and the board fades into the canvas in the gap above the keys
@@ -115,7 +115,7 @@ and down axis judged independently, so the answer reads whole. A word too wide (
 too tall) for the window falls back to single-cell follow on that axis, tracking the
 cursor. The clue-bar keep-clear rescue stays single-cell: a wrapped clue's taller bar
 pans only the selected cell clear (above), never the whole word. (Retired 2026-12-05,
-Home Row: the clue slot no longer covers the board, so there is nothing to rescue.)
+Home Row: the dynamic clue bar no longer covers the board, so there is nothing to rescue.)
 
 **The board makes room** (owner direction 2026-12-20; `design/solve/SALIENCE.md` is the rule,
 `vectors/salience/` pins it). While your clue names another clue and a friend is on the
@@ -279,9 +279,9 @@ the page moves for a message or for its going, and no message is queued behind a
 - **The type.** A message is set as the words it stands in for: the note's 13 pt semibold,
   a crew's name, the page's 14 pt sentence, the clue. Undo has the size and weight of its
   message in the quiet ink, as Dismiss has, on 44 points.
-- **In a room** the next key gives the clue back. A dismissed clue never takes the bar: its Undo is small
-  at the end from the start (`design/solve/ASKING.md` A26). An Undo that is still open, or a failure,
-  stays small at the end of the bar. Somebody calling the room has the bar first.
+- **In a room** the clue comes first (`design/solve/ASKING.md` A27). The first press gives the clue back: a
+  key, a square, an arrow, a swipe, or the words themselves. A dismissed clue never takes the bar: its Undo is
+  small at the end from the start. An Undo that is still open, or a failure, stays small at the end of the bar. Somebody calling the room has the bar first.
   The newest message has the words. A crew about to be invited waits under a newer one with
   its time stopped, and is there again after it.
 - **Anything new** calls `Places.post` with a place. There is no line over the tabs and no
@@ -292,11 +292,11 @@ The standing pieces:
 | piece        | register | notes                                                            |
 | ------------ | -------- | ---------------------------------------------------------------- |
 | room bar     | frosted  | a cluster: a back button (circular standing glass), time (weather dot, reconnect countdown, the ambient clock; always tappable; sealed with a quiet check at completion, the bare frozen clock after an abandonment), players (pucks, overflow count) |
-| clue bar     | frosted  | the clue slot (2026-12-05, Home Row, `design/solve/UX.md`): constant height per device class, all text, the label run in at a fixed position, one type step from 15 to 13 pt on compact and standard phones; previous and next moved to the deck's verb row. Supersedes the breathing bar (owner ruling 2026-07-10, the ClueFitLab verdict) and the feather it floated on |
+| clue bar     | frosted  | the dynamic clue bar (2026-12-05, Home Row, `design/solve/UX.md`): constant height per device class, all text, the label run in at a fixed position, one type step from 15 to 13 pt on compact and standard phones; previous and next moved to the deck's verb row. Supersedes the breathing bar (owner ruling 2026-07-10, the ClueFitLab verdict) and the feather it floated on |
 | sheets       | frosted  | clue browser; a custom overlay panel (SP-i1), a morph target below. The roster and the share pill ride system menus instead; the facts card is a plain system sheet (RoomFactsSheet, PR #203; the earlier metaball note superseded, §4 amendment 2026-07-12) |
 | key deck     | clear    | interactive pucks over solid canvas, never over the grid (ID-4); four rows since 2026-12-05: three letter rows at the system keyboard's height and a verb row (reaction key, previous, direction bar, next) in the space bar's place, the arrows 1.7 times the reaction key and the bar the rest since 2026-12-06 (`design/solve/UX.md`) |
 | two keys     | clear    | the key deck while the room asks whether to check its puzzle: Keep solving and Check puzzle in the letters' material, with a socket between them for the person's own face. The glass does not answer a finger; the key's colour does, in the key's shape (`design/check-vote/UX.md` U11) |
-| rebus lens   | clear    | momentary, standing beside its square off the word being solved, ringed in the cursor's gold (`design/solve/REBUS.md` R6). Replaces the interim field in the clue slot's frame |
+| rebus lens   | clear    | momentary, standing beside its square off the word being solved, ringed in the cursor's gold (`design/solve/REBUS.md` R6). Replaces the interim field in the dynamic clue bar's frame |
 | island       | system   | the room condensed; shares capsule geometry with the room bar    |
 
 **The room bar is a cluster** (owner ruling 2026-07-10). Three small standing
@@ -598,9 +598,9 @@ chrome spring: the grid fades IN PLACE (its constant top edge untouched, §2), t
 deck rises from the bottom edge (the system keyboard's grammar; removals keep the
 quiet crossfade), the clue bar fades on its own presence one frame behind. (Amended
 17.1b: in practice only the board and the letters animated; the reaction key and the
-clue slot sat outside the beat's animation and popped, and the letters rose from a full
+dynamic clue bar sat outside the beat's animation and popped, and the letters rose from a full
 screen height below. The whole stack rides the beat now, the deck and reaction key rise
-as one instrument from just below the screen, and the clue slot fades in place with
+as one instrument from just below the screen, and the dynamic clue bar fades in place with
 the board; §7.) Second,
 the way home: the zoom's interactive pop was real but starved, because the grid
 camera's one-point drag claimed every touch on the board (hiding the system back
@@ -1112,7 +1112,7 @@ reduced-motion equivalent that crossfades instead of moving.
   `design/solve/UX.md`).
 - **The deck arrives as one instrument** (17.1b, `design/solve/UX.md`): letter rows,
   verb row and reaction key in one container, rising from just below the screen's
-  bottom edge on the chrome spring (0.30, damping 1) while the board and clue slot fade
+  bottom edge on the chrome spring (0.30, damping 1) while the board and dynamic clue bar fade
   in place; the instrument changes in place after that (terminal status, seat change:
   a crossfade, the reaction key standing). Reduce Motion: a cross-fade in place.
 - **The fan re-divides the verb row** (17.1b): one glass row, five pieces walking

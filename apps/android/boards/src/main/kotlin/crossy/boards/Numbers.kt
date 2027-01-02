@@ -24,7 +24,7 @@ enum class Ease {
 }
 
 /** To the nearest, and a half goes up, as every reader of a drawing has it. */
-internal fun rounded(value: Double, places: Int = 1): Double = floor(value * places + 0.5) / places
+fun rounded(value: Double, places: Int = 1): Double = floor(value * places + 0.5) / places
 
 internal fun mixed(a: Int, b: Int, t: Double): Int {
     if (t <= 0 || a == b) return a

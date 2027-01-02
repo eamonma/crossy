@@ -94,22 +94,17 @@ struct CrossyApp: App {
                 // /auth/confirm, or crossy://auth/confirm from the web confirm page's "Open in
                 // the Crossy app"), the Safari extension's crossy://play hand-off, an invite in
                 // any shape InviteScan reads (the Camera banner, the web invite gate's
-                // crossy://game button), a tapped Live Activity's crossy://room, or nothing. crossy://auth/callback is ignored:
+                // crossy://game button), a tapped Live Activity's crossy://room, a puzzle file from another app, or nothing.
+                // crossy://auth/callback is ignored:
                 // ASWebAuthenticationSession owns it.
-                .onOpenURL { url in route(url) }
-                // Kept for any path that still hands over a browsing activity. Same router,
-                // so the two handlers cannot disagree.
-                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                    guard let url = activity.webpageURL else { return }
-                    route(url)
-                }
+                .modifier(WindowURLs(onURL: route))
         }
         .commands { HomeCommands() }
     }
 
     /// Hand a URL to the arrival flow's pending channels. A magic link passes the
     /// PendingMagicLink gate, so one tap delivered to both handlers completes once.
-    private func route(_ url: URL) {
+    private func route(_ url: URL, _ files: PendingFiles) {
         // The endgame's hidden escape hatch rides any link the app is handed (ROADMAP 18.5.6):
         // endgame=0 opts this device out, endgame=1 clears it, and the link still means what it
         // otherwise means. `crossy://endgame?endgame=0` is the smallest such link.
@@ -145,12 +140,33 @@ struct CrossyApp: App {
             pendingCrew.token = token
         case .slop(let token):
             pendingSlop.token = token
+        case .file(let url):
+            files.urls.append(url)
         case .web(let url):
             // Opened from the app that claims it, a link goes to the browser and does not come back here.
             UIApplication.shared.open(url)
         case .ignore:
             break
         }
+    }
+}
+
+/// What one window is handed. An iPad may have several, and the system gives a URL to one of them: a file is opened
+/// in that one, so each window has files of its own.
+private struct WindowURLs: ViewModifier {
+    let onURL: (URL, PendingFiles) -> Void
+    @State private var files = PendingFiles()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(files)
+            .onOpenURL { onURL($0, files) }
+            // Kept for any path that still hands over a browsing activity. Same router,
+            // so the two handlers cannot disagree.
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                guard let url = activity.webpageURL else { return }
+                onURL(url, files)
+            }
     }
 }
 
@@ -219,6 +235,14 @@ final class PendingCrew {
 @Observable
 final class PendingSlop {
     var token: SlopToken?
+}
+
+/// The puzzle files another app opened in this window, each a URL of its own however many were chosen there. Taken
+/// by the arrival flow at once, signed in or out.
+@MainActor
+@Observable
+final class PendingFiles {
+    var urls: [URL] = []
 }
 
 /// The pending magic link a Universal Link or crossy://auth/confirm delivered (roadmap

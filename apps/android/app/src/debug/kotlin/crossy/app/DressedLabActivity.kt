@@ -4,6 +4,7 @@
 //   adb shell am start -n party.crossy.app/crossy.app.DressedLabActivity --es puzzle window-box
 //     --es puzzle    a file of fixtures/boards: current | window-box | lanterns (default) | quilt | window-box-21 |
 //                    window-box-25 | moonrise
+//     --es show      one of the website's shows in place of a file: goose | pirates | bees | clocks, and each with a 2
 //     --ei finish    seconds until a friend writes the last letter; without it the reader does
 //     --ez solved true    the room was solved before the reader came
 //     --ei screens   how many TVs are in the room (0)
@@ -52,12 +53,15 @@ import crossy.store.GameStore
 import crossy.ui.CrossyTheme
 import crossy.ui.EndgameHost
 import crossy.ui.RoomScreen
+import crossy.ui.ShareCardAct
 import crossy.ui.copy.CopyRuntime
 import crossy.ui.groundFor
 import crossy.ui.pictures.RoomDressing
 import crossy.ui.reactionNow
+import crossy.ui.show.puzzleWithShow
 import java.security.MessageDigest
 import java.time.Instant
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -70,7 +74,7 @@ class DressedLabActivity : ComponentActivity() {
         ThemeEvidence.apply(this, intent)
         val files = FOLDER_FILES.filter { it.endsWith(".png") || it.endsWith(".gif") }.map { assets.open("boards/$it").readBytes() }
             .associateBy { file -> MessageDigest.getInstance("SHA-256").digest(file).joinToString("") { "%02x".format(it) } }
-        val told = ProtocolJson.parseToJsonElement(
+        val told = intent.getStringExtra("show")?.let { puzzleWithShow(assets, it) } ?: ProtocolJson.parseToJsonElement(
             assets.open("boards/${intent.getStringExtra("puzzle") ?: "lanterns"}.json").readBytes().decodeToString(),
         ).jsonObject
         val puzzle = ProtocolJson.decodeFromJsonElement(ClientPuzzle.serializer(), told.getValue("puzzle"))
@@ -94,7 +98,7 @@ class DressedLabActivity : ComponentActivity() {
             CrossyTheme(ground) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
                     RoomScreen(
-                        server.store, puzzle, "A dressed puzzle", endgame = server.endgame, onShareCard = {}, onShare = {},
+                        server.store, puzzle, "A dressed puzzle", endgame = server.endgame, shareCard = remember { ShareCardAct(MainScope()) {} }, onShare = {},
                         dressing = RoomDressing(
                             readPicture = { files[it] },
                             askEnding = {

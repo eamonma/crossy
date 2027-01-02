@@ -1,4 +1,4 @@
-# Puzzles: the library of crosswords a person uploaded, each of which starts a new game. The
+# Puzzles: the library of crosswords a person added, each of which starts a new game. The
 # Puzzles screen on iOS and Android and the Puzzles page on web, with its preselected puzzle when a
 # link names one.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
@@ -6,7 +6,7 @@
 # sentence case; a progress label ends in … and its entry says inProgress: true.
 # Read from other surfaces: the title is shell.nav.puzzles; the buttons that open the new game
 # page read shell.nav.newGame; a failed start reads create.error and common.errors; the grid size
-# is common.geometry; the upload time is common.time.ago.
+# is common.geometry; the upload time is common.time.ago; opening a puzzle file is create.add.
 surface: puzzles
 platforms: [web, ios, android]
 messages:
@@ -31,12 +31,12 @@ messages:
     platforms: [web]
     note: Button under Couldn't load your puzzles. It loads the library again.
   puzzles.empty:
-    text: No puzzles yet. Puzzles you upload on the web show up here.
-    note: Shown in place of the library when the person has uploaded no puzzles.
+    text: No puzzles yet. Open a .puz, .ipuz or JSON file to start a game.
+    note: Shown in place of the library when the person has no puzzles. In the apps the button Open a file is above the line. The names of the formats stay as they are.
     overrides:
       web:
         text: No puzzles yet. Upload one to start a game.
-        why: On web the upload is a click away, through the New game button under this line; the apps cannot upload.
+        why: On web the upload is a click away, through the New game button under this line.
 
   # A puzzle
 

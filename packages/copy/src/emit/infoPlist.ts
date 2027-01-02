@@ -24,6 +24,8 @@ export const INFO_PLIST: Record<
       // The share sheet's Save Image, for the share card (ShareSheet.swift). iOS crashes the
       // app at that tap without it.
       NSPhotoLibraryAddUsageDescription: "share.card.savePermission",
+      // The description of a puzzle file's type. iOS looks that up by its own words.
+      Crossword: "create.add.fileKind",
     },
   },
   widgets: {

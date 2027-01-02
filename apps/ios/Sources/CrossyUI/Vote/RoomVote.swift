@@ -52,8 +52,6 @@ final class RoomVote {
     @ObservationIgnored private var act = CheckVoteAct.none
     /// What is said after `act` by itself.
     @ObservationIgnored private var following: Task<Void, Never>?
-    @ObservationIgnored private var cameAt = Date.distantPast
-    @ObservationIgnored private var leaving: Task<Void, Never>?
 
     /// Between the end of a vote that passed and its marks.
     static let breath = 0.6
@@ -61,8 +59,6 @@ final class RoomVote {
     static let wash = 0.95
     /// The check comes right after the vote that passed. One that the connection took is not waited for.
     static let checkIsLost = 5.0
-    /// Long enough to be read by somebody who was looking.
-    static let least = 1.6
 
     init(
         store: GameStore, senses: VoteSenses = VoteSenses(),
@@ -97,17 +93,8 @@ final class RoomVote {
     /// A letter's key was pressed.
     func letterPressed() { turn.press() }
 
-    /// The person did something in the room, and has read what the vote came to, or soon has.
-    func personActed() {
-        guard let cameTo, !cameTo.isPassing else { return }
-        let left = Self.least - now().timeIntervalSince(cameAt)
-        guard left > 0 else { return clear() }
-        leaving?.cancel()
-        leaving = Task { [weak self, sleep] in
-            guard (try? await sleep(.seconds(left))) != nil, !Task.isCancelled else { return }
-            self?.clear()
-        }
-    }
+    /// The person did something in the room, and has the clue back (ASKING.md A27).
+    func personActed() { if cameTo?.isPassing == false { cameTo = nil } }
 
     // MARK: - For its own view
 
@@ -144,7 +131,7 @@ final class RoomVote {
     /// What the hands are on now. Nil as the room has no place for a vote any more, and what one came to goes with it.
     func told(_ hands: VoteHands?) {
         self.hands = hands
-        if hands == nil { clear() }
+        if hands == nil { cameTo = nil }
     }
 
     // MARK: - From the store
@@ -268,7 +255,7 @@ final class RoomVote {
     private func stand(_ vote: OpenVote, isNew: Bool = false) {
         if vote.id != keys.vote?.id {
             take(.none)
-            clear()
+            cameTo = nil
         }
         keys.stand(vote, isNew: isNew)
     }
@@ -280,12 +267,10 @@ final class RoomVote {
         act = next
         guard let words = VoteWords.said(next) else {
             // What it came to stands on. A check that never came back does not.
-            if cameTo?.isPassing == true { clear() }
+            if cameTo?.isPassing == true { cameTo = nil }
             return
         }
         guard hands != nil else { return }
-        leaving?.cancel()
-        cameAt = now()
         withAnimation(isStill ? nil : .crossyChrome) { cameTo = words }
     }
 
@@ -295,11 +280,6 @@ final class RoomVote {
             guard (try? await sleep(.seconds(seconds))) != nil, !Task.isCancelled, let self else { return }
             next(self)
         }
-    }
-
-    private func clear() {
-        leaving?.cancel()
-        cameTo = nil
     }
 }
 

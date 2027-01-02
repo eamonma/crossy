@@ -25,9 +25,6 @@
         let puzzle: GridPuzzle
         let clues: ClueBook
         private(set) var said: [String] = []
-        /// Seconds the asks' clock is ahead, for a test that will not wait.
-        final class Ahead { var seconds: TimeInterval = 0 }
-        let ahead = Ahead()
         /// What a vote did to the hand and said aloud.
         final class Senses {
             var felt: [SolveHaptic] = []
@@ -66,9 +63,7 @@
                 arrangement?.layout(in: opens)
                 ?? .make(screen: phone.size, safeArea: phone.safe, textSize: SlotTextSize(type))
             selection = SelectionModel(store: store, puzzle: puzzle)
-            asks = AskRoomModel(port: port) { [ahead] in
-                Date().timeIntervalSinceReferenceDate + ahead.seconds
-            }
+            asks = AskRoomModel(port: port)
             asks.crews = crews
             port.waits = RoomAsks(muted: false, asks: waits)
             if let landing { asks.land(on: landing) }

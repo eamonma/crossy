@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
@@ -23,6 +24,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import crossy.protocol.Board
 import crossy.protocol.Cell
+import crossy.protocol.ClientPuzzle
 import crossy.protocol.GameStatus
 import crossy.protocol.Participant
 import crossy.protocol.ServerMessage
@@ -34,6 +36,8 @@ import crossy.ui.GridGround
 import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
+import crossy.ui.SlotTextSize
+import crossy.ui.SlotTypeScale
 import crossy.ui.asks.AskSample
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
@@ -48,6 +52,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -76,7 +81,7 @@ class ClueBarSaysTests {
         scope.cancel()
     }
 
-    private fun open(role: crossy.protocol.Role = crossy.protocol.Role.SOLVER, status: GameStatus = GameStatus.ONGOING) {
+    private fun open(role: crossy.protocol.Role = crossy.protocol.Role.SOLVER, status: GameStatus = GameStatus.ONGOING, puzzle: ClientPuzzle = AskSample.puzzle) {
         scenario?.close()
         store = GameStore().also {
             it.receive(
@@ -93,7 +98,7 @@ class ClueBarSaysTests {
             )
         }
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
-            it.setContent { CrossyTheme(GridGround.STUDIO) { RoomScreen(store, AskSample.puzzle, "Room", notices = notices, gameId = "g") } }
+            it.setContent { CrossyTheme(GridGround.STUDIO) { RoomScreen(store, puzzle, "Room", notices = notices, gameId = "g") } }
         }
         compose.waitForIdle()
     }
@@ -134,6 +139,28 @@ class ClueBarSaysTests {
         assertTrue(places.said.isEmpty())
     }
 
+    /** The clue comes first (design/solve/ASKING.md A27): by a key under the letters, a square, a swipe and the words
+     *  themselves, as by a letter. */
+    @Test
+    fun everyPressGivesTheClueBack_A27() {
+        val presses = listOf(
+            "the next clue" to { compose.onNode(hasContentDescription(Copy.solve.nextClue)).performClick() },
+            "a square" to { board().performTouchInput { click(center) } },
+            "a swipe" to { board().performTouchInput { swipe(center, center + Offset(120f, 0f), durationMillis = 120) } },
+            "the words" to { compose.onNode(hasText(Copy.room.endGame.failed)).performClick() },
+        )
+        for ((name, press) in presses) {
+            open()
+            say { notices.post(RoomNotice.END_GAME_FAILED) }
+            clue().assertDoesNotExist()
+            press()
+            compose.waitForIdle()
+            clue().assertIsDisplayed()
+            compose.onNode(hasContentDescription(Copy.room.endGame.failed)).assertExists("$name leaves why it failed small")
+            say { notices.dismiss() }
+        }
+    }
+
     @Test
     fun anUndoStaysSmallAtTheEnd_clearOfTheClue_andIsStillUndo() {
         open()
@@ -151,6 +178,21 @@ class ClueBarSaysTests {
         compose.waitForIdle()
         assertEquals(1, undone)
         assertTrue(places.said.isEmpty())
+    }
+
+    /** Three lines are the most the clue has, and the bar holds them, beside what is small at its end as well. */
+    @Test
+    fun atTheLargestText_theClueBesideASmallUndo_isWholeInTheBar_A27() {
+        RuntimeEnvironment.setFontScale(2f)
+        // Text has no width here, so the lines are broken by hand.
+        val words = "Drawn at\nthe end of\na long game"
+        val clues = AskSample.puzzle.clues
+        open(puzzle = AskSample.puzzle.copy(clues = clues.copy(across = listOf(clues.across[0].copy(text = words)) + clues.across.drop(1))))
+        say { places.post("Dismissed 1 Across", Place.Room("g"), standsAside = true) {} }
+        val bar = clue().getBoundsInRoot()
+        val laid = compose.onNode(hasText(words), useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("three lines as tall as the bar was made for", 3 * SlotTypeScale.of(SlotTextSize.ACCESSIBILITY_5).clueLine, (laid.bottom - laid.top).value, 1f)
+        assertTrue("$laid in $bar", laid.top >= bar.top && laid.bottom <= bar.bottom)
     }
 
     @Test

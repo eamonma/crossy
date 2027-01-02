@@ -79,6 +79,12 @@ phone's tabs over it, and a wide one is `WideHome` (`CrossyUI/Home/`), the syste
 view at the root of its navigation stack, which takes the phone's own pages as they are.
 `HomeWindow` says which, by width.
 
+A puzzle file, chosen on Puzzles or opened in another app, goes through `CrossyUI/Files/`. `PuzzleFilesModel` takes it
+from there to the server: `PuzzleFileReader` fetches and reads it, within the size the server takes,
+`PuzzleFileShelf` keeps it on the phone until the server has answered, and `PuzzleFile.body` says which format it is
+sent as, from how the file begins. Nothing reads further than that, because the answers are in it (INV-6), and nothing
+of it is logged. The app target fills `PuzzleFilesPort` and says where the person is taken.
+
 ## 3. The GameStore (AD-1)
 
 The session service's core insight was that the Game aggregate needs a runtime: one

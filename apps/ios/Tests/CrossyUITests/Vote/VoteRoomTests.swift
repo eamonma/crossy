@@ -275,7 +275,7 @@
             XCTAssertTrue(changed(rig, from: inviting, in: end), "Undo is small")
             try save(rig, "keys-inviting-not-yet")
             XCTAssertEqual(held, [], "Undo was never out of sight, so its time never stopped")
-            rig.notice.places.pressUndo(.inviting("rig"))
+            rig.notice.places.press(.inviting("rig"))
             XCTAssertEqual([undone, away], [1, 0])
             await wait(0.6, rig)
             // Something newer than the result has the words in its turn, and the result is there after it.

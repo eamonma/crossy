@@ -1,35 +1,41 @@
 // The clue browser's pure row rules (twin of apps/ios ClueBook.ClueBrowserList): given the two clue
 // lists, the local selection, the rendered fill set, and the keys the current clue cross-references,
-// derive each row's render facts (current / crossing / dimmed / referenced) and the jump a tapped row
-// takes. The washes are achromatic emphasis (DESIGN.md §3): the current word leans on a quiet ink
+// derive each row's render facts (current / crossing / dimmed / referenced), the row the list opens at and
+// where a pressed one lands. The washes are achromatic emphasis (DESIGN.md §3): the current word leans on a quiet ink
 // wash, the crossing word on half of one, a referenced clue on a fainter rung, and a fully filled
-// word de-emphasizes. Pure and Compose-free, so tests pin the wash and jump rules without a view.
+// word de-emphasizes. Pure: nothing here draws, so tests pin the wash and jump rules without a view.
 //
 // The referenced set speaks the "18A"/"18D" key scheme ClueRefs.referencedKeys emits, so a row checks
-// its own key against it (self already excluded there). The jump is the web's clueClick verbatim: the
-// clue's first cell, its axis set, no first-empty scan (that is Tab's rule, not the pointer's).
+// its own key against it (self already excluded there). A press lands where the next and previous keys do,
+// on the word's first empty cell (design/solve/UX.md, "The clue list"), and not on its first as on the web.
 
 package crossy.ui
 
+import androidx.compose.ui.text.AnnotatedString
 import crossy.protocol.Clue
 import crossy.protocol.ClueName
 import crossy.protocol.Direction
 import crossy.ui.asks.AskMark
 
-/** One clue-browser row's render facts. `firstCell`/`isAcross` carry the jump target so the view
- *  needs no puzzle lookup on tap; a row is never both current and referenced (current wins). */
+/** One clue-browser row's render facts. `cells`/`isAcross` carry the word so the view needs no puzzle
+ *  lookup on tap; a row is never both current and referenced (current wins). */
 data class ClueBrowserRow(
     val number: Int,
-    val text: String,
+    val prose: AnnotatedString,
     val isAcross: Boolean,
-    val firstCell: Int,
+    val cells: List<Int>,
     val isCurrent: Boolean,
     val isCrossing: Boolean,
     val isDimmed: Boolean,
     val isReferenced: Boolean,
     /** Whoever asked the reader about this clue (design/solve/ASKING.md A11). */
     val mark: AskMark? = null,
-)
+) {
+    val firstCell: Int get() = cells.firstOrNull() ?: 0
+
+    /** The clue's words alone, for TalkBack. */
+    val text: String get() = prose.text
+}
 
 object ClueBrowser {
     /** A finished room keeps all clues at full strength and marks the word open in the replay. */
@@ -62,9 +68,9 @@ object ClueBrowser {
             val isReferenced = !isCurrent && key in referenced
             ClueBrowserRow(
                 number = clue.number,
-                text = clue.text,
+                prose = clue.prose,
                 isAcross = isAcross,
-                firstCell = clue.cellIndices.firstOrNull() ?: 0,
+                cells = clue.cellIndices,
                 isCurrent = isCurrent,
                 isCrossing = isCrossing,
                 isDimmed = dimmed,
@@ -77,7 +83,11 @@ object ClueBrowser {
         if (marks.isEmpty()) rows
         else rows.map { it.copy(mark = marks[ClueName(it.number, if (it.isAcross) Direction.ACROSS else Direction.DOWN)]) }
 
-    /** The jump a tapped row takes (the web's clueClick, verbatim): the clue's first cell, its axis
-     *  set. */
-    fun jumpTarget(row: ClueBrowserRow): GridSelection = GridSelection(row.firstCell, row.isAcross)
+    /** Where a pressed row takes the cursor: the word's first empty cell, or its first where it is full. */
+    fun landing(row: ClueBrowserRow, filled: Set<Int>): GridSelection =
+        GridSelection(row.cells.firstOrNull { it !in filled } ?: row.firstCell, row.isAcross)
+
+    /** The row the list opens at: the current clue's, or the crossing word's where no word runs this way. Null
+     *  leaves the list at its top. */
+    fun openingRow(rows: List<ClueBrowserRow>): ClueBrowserRow? = rows.firstOrNull { it.isCurrent } ?: rows.firstOrNull { it.isCrossing }
 }

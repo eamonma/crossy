@@ -185,7 +185,7 @@ fun EndgameRoom(
     settled: Boolean = true,
     onStepTick: () -> Unit = {},
     bloomBoard: @Composable (Modifier) -> Unit = {},
-    onShareCard: (() -> Unit)? = null,
+    shareCard: ShareCardAct? = null,
     reactionEmojis: List<String> = ReactionPolicy.defaultSet,
     onReact: ((String, Int?) -> Unit)? = null,
     boardOverlay: @Composable BoxScope.() -> Unit = {},
@@ -220,8 +220,8 @@ fun EndgameRoom(
     val geometry = remember(puzzle) { GridGeometry.from(puzzle) }
     val words = remember(puzzle) {
         indexWords(
-            puzzle.clues.across.map { GridWord(ClueRef(it.number, Direction.ACROSS), it.cellIndices, it.text) },
-            puzzle.clues.down.map { GridWord(ClueRef(it.number, Direction.DOWN), it.cellIndices, it.text) },
+            puzzle.clues.across.map { GridWord(ClueRef(it.number, Direction.ACROSS), it.cellIndices, it.text, it.runs) },
+            puzzle.clues.down.map { GridWord(ClueRef(it.number, Direction.DOWN), it.cellIndices, it.text, it.runs) },
         )
     }
     val people = remember(roster, ground) { EndgamePeople(roster, ground) }
@@ -365,7 +365,7 @@ fun EndgameRoom(
             EndgameActions(
                 ground = ground,
                 onOpenClues = { cluesOpen = true },
-                onShareCard = onShareCard,
+                shareCard = shareCard,
                 hasReactions = onReact != null,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 remote = follower?.takeIf { it.face != RemoteFace.HIDDEN },
@@ -854,7 +854,7 @@ private fun ListForm(
         } else if (log != null) {
             WordDetail(
                 word = open,
-                clueText = words[wordKey(open.clue)]?.text.orEmpty(),
+                clue = words.proseOf(open.clue),
                 log = log,
                 stage = stage,
                 people = bayPeople,

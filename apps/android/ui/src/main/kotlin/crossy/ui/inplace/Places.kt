@@ -92,8 +92,9 @@ class Places(
         class Owners(val held: (Boolean) -> Unit) : Time
     }
 
-    /** What can be on a message, and stops its time. [COVER] is another message over it. */
-    enum class Hold { FINGER, FOCUS, COVER }
+    /** What can be on a message, and stops its time. [COVER] is another message over it, and [ASIDE] is somebody's line
+     *  where the message stands. */
+    enum class Hold { FINGER, FOCUS, COVER, ASIDE }
 
     var said by mutableStateOf<Map<Place, PlaceMessage>>(emptyMap())
         private set

@@ -218,6 +218,9 @@ public final class RoomChromeModel {
         case flareGo
         case flareBack
         case flareDismiss
+        /// A key under the letters, and a square of the board, as a finger on them would.
+        case verb(VerbKey)
+        case square(Int)
     }
 
     /// Evidence only (never set in production): hold the call key's fill at a fraction, so a

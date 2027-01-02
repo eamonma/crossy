@@ -103,6 +103,22 @@ class GameStoreTest {
     // --- Honest initial connect and the pre-welcome input gate (PROTOCOL.md §7) ---
 
     @Test
+    fun theWriterOfASquareIsTheComposites_yoursBeforeTheRoomAnswers_INV10() {
+        val store = GameStore()
+        val cells = MutableList(20) { Cell(null, null) }
+        cells[0] = Cell("A", "them")
+        cells[1] = Cell(null, "them")
+        store.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("me", Role.SOLVER), board(cells = cells))))
+        fun writers() = (0..2).map { store.render.value.renderWriter(it) }
+        assertEquals(listOf("them", null, null), writers())
+        store.placeLetter(0, "B")
+        store.placeLetter(2, "C")
+        assertEquals(listOf("me", null, "me"), writers())
+        store.clearCell(0)
+        assertEquals(listOf(null, null, "me"), writers())
+    }
+
+    @Test
     fun freshStoreStartsConnectingNotReconnecting_PROTOCOL7() {
         assertEquals(
             SyncState.CONNECTING,

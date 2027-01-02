@@ -154,18 +154,13 @@ final class RoomVoteTests: XCTestCase {
         XCTAssertEqual(vote.cameTo?.text, Copy.check.vote.toFix(count: 2))
     }
 
-    func testWhatItCameTo_isThereLongEnoughToBeRead_andGoesOnceThePersonHasActed() async {
+    func testWhatItCameTo_standsUntilThePersonActs_andThenTheClueIsBack_A27() async {
         begin()
         close(open(), .failed, .rejected)
-        await pass(1)
+        await pass(60)
+        XCTAssertTrue(vote.footprint.hasWords, "for whoever looks back")
         vote.personActed()
-        XCTAssertTrue(vote.footprint.hasWords)
-        await pass(RoomVote.least - 1)
         XCTAssertFalse(vote.footprint.hasWords)
-        close(open(), .failed, .expired)
-        await pass(10)
-        vote.personActed()
-        XCTAssertFalse(vote.footprint.hasWords, "it has been read")
     }
 
     func testWithNoPlaceForIt_theEndIsHeard_andNothingWaitsToBeRead() {

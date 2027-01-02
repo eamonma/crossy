@@ -402,6 +402,7 @@ final class CopyRatchetTests: XCTestCase {
 
     private static func lobbyFiles() throws -> [URL] {
         try lobbyNames.map { iosRoot.appendingPathComponent($0) } + swiftFiles(in: "Sources/CrossyUI/Home")
+            + swiftFiles(in: "Sources/CrossyUI/Files")
     }
 
     /// Crews (copy/crews.yaml): the whole folder.

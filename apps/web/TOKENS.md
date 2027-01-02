@@ -771,7 +771,7 @@ Everything under it is sans:
 - Names and initials in UI chrome (the Settings profile): sans.
 
 The brand's own moments keep the serif, each by its own class: the signed-out Scene's
-headline, the Lost Plinth, the wordmark, the party view and the Completion card.
+headline, the Lost Plinth, the wordmark and the party view.
 
 - **text-caption** (12px): the smallest text, for what sits beside or under something else.
   Use: metadata and facts under a name, caps labels, keycaps, tooltips, button labels.
@@ -815,7 +815,7 @@ the page: `sm` for controls, `md` and `lg` for popovers and menus, `xl` for dial
 - `--ease-standard`: for movement that starts and ends on screen.
 
 Choreography keeps its own clocks beside the rules that use them in `styles.css` and
-`endgame/endgame.css` (`--sidebar-*`, `--sb-*`, `--sticker-*`, `--er-*`, `--loupe-*`,
+`endgame/endgame.css` (`--sidebar-*`, `--sb-*`, `--sticker-*`, `--er-*`,
 `--skeleton-delay`). Those are not tokens.
 
 ## Z-index

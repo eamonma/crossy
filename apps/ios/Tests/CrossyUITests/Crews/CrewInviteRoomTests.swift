@@ -175,7 +175,7 @@
                     model.act(.invite(list[0].crewId), in: place)
                     if name == "inviting" { return try await room("invite-1-inviting-\(look)") }
                     if name == "undone" {
-                        rig.notice.places.pressUndo(.inviting("rig"))
+                        rig.notice.places.press(.inviting("rig"))
                     } else {
                         await model.sendNow()?.value
                     }
@@ -215,7 +215,7 @@
                     model.act(.invite("sun"), in: place)
                     try await room("05-pressed\(end)")
                     try await menu("06-pressed-menu\(end)", phone, ground, type)
-                    rig.notice.places.pressUndo(.inviting("rig"))
+                    rig.notice.places.press(.inviting("rig"))
                     try await room("07-undone\(end)")
                     server.invited = .failure(CrewsFailure(.unknown))
                     model.act(.invite("sun"), in: place)

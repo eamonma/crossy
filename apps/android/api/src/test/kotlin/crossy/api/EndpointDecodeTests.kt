@@ -100,11 +100,11 @@ class EndpointDecodeTests : MockServerTest() {
     }
 
     @Test
-    fun createPuzzle_uploadsTheDocumentVerbatimAndDecodesThePuzzleView() = runBlocking {
+    fun addPuzzle_uploadsTheDocumentVerbatimAndDecodesThePuzzleView() = runBlocking {
         server.enqueue(jsonResponse(201, Fixtures.PUZZLE_VIEW))
         // The XWord Info document is a third-party payload uploaded verbatim (§12).
         val document = """{"title":"Feline pets","size":{"rows":1,"cols":2}}""".toByteArray()
-        val view = client().createPuzzle(document)
+        val view = client().addPuzzle(document)
 
         val request = server.takeRequest()
         assertEquals("POST", request.method)

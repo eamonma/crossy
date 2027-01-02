@@ -9,7 +9,7 @@
 import CrossyProtocol
 import Foundation
 
-/// What a URL handed to the app resolves to.
+/// What a URL handed to the app resolves to. A file another app opens in Crossy arrives as a URL too.
 public enum DeepLinkRoute: Equatable, Sendable {
     /// A Supabase email link (https `/auth/confirm` or `crossy://auth/confirm`).
     case magicLink(AuthConfirmLink)
@@ -27,6 +27,8 @@ public enum DeepLinkRoute: Equatable, Sendable {
     /// `https://crossy.party/slop/<token>`, or `crossy://slop/<token>` from its page on the web: a waiting
     /// room's link (PROTOCOL.md section 12e). The token is a secret and does not print.
     case slop(SlopToken)
+    /// A puzzle file, from Share or Open in Crossy in another app.
+    case file(URL)
     /// A page of Crossy's that the app was handed and has no screen for. The browser has one.
     case web(URL)
     /// Nothing the app acts on, including the `crossy://auth/callback` OAuth hop that
@@ -35,10 +37,11 @@ public enum DeepLinkRoute: Equatable, Sendable {
 }
 
 public enum DeepLinkRouter {
-    /// Classify `url`. The magic link is checked first so its path never reaches the
+    /// Classify `url`. The magic link is the first link checked so its path never reaches the
     /// invite parser; `play` is its own host and terminal; the `auth` host never digests as
     /// an invite (its `/callback` belongs to the sign-in session).
     public static func route(_ url: URL) -> DeepLinkRoute {
+        if url.isFileURL { return .file(url) }
         if let link = AuthConfirm.link(fromURL: url) { return .magicLink(link) }
 
         if url.scheme == AuthConfirm.customScheme, url.host == "play" {
