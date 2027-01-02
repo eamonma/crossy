@@ -159,7 +159,9 @@ Structured lines carry ids, codes, and counts only, never cell values (INV-6):
   distinct line marks a liveness-timer reap (`server.ts`).
 - The inline submit path catches flush rejections: the buffer is retained and the actor and
   socket stay up, because one process hosts many games and a Postgres fault on one must
-  never fault the process. Genuinely unknown faults still fail fast:
+  never fault the process. A save refused because another process has saved the game is logged in
+  the same place as an `AnotherWriterError`, once, and ends the actor: its sockets close with
+  `1001` and everybody loads the stored room again (DESIGN.md section 9). Genuinely unknown faults still fail fast:
   `unhandledRejection` and `uncaughtException` handlers log the stack and exit 1
   (`main.ts`), so Railway restarts the service and the crash is never blind.
 

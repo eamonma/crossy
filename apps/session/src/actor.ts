@@ -12,7 +12,8 @@
 // consistent (INV-5). The completion event flushes SYNCHRONOUSLY before it is broadcast
 // (INV-3), and participantCount is read authoritatively over cell_events in that same
 // transaction (PROTOCOL.md §4). Every flush and every mutation runs inside the mailbox, so
-// none of them can race the others.
+// none of them can race the others. A flush that is refused because another process has saved the
+// game ends the actor (`save`, INV-7); after any other fault it stays and tries again.
 //
 // Screen seats (PROTOCOL.md §12b): a paired TV's sockets attach here beside the members' and
 // receive every broadcast, but they are not people. They never enter presence, the electorate or
@@ -81,6 +82,7 @@ import { ReactionRecorder } from "./reactions/recorder";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
 import { createInertEmitter } from "./push/emitter";
 import { StayRecorder, stayWindowEnds } from "./stays/recorder";
+import { AnotherWriterError } from "./writer";
 import type {
   CheckEventRow,
   GamePersistence,
@@ -177,6 +179,12 @@ function closedVoteRow(event: CheckVoteClosed, at: string): VoteEventRow {
     at,
   };
 }
+
+/**
+ * The close that sends everybody back to load the room again (PROTOCOL.md §2). Every client connects again
+ * after it, and rolls back to the board it is then welcomed with (§7).
+ */
+export const COME_BACK_CLOSE_CODE = 1001;
 
 /** A live socket the actor can address. The concrete socket wrapper lives in server.ts. */
 export interface Connection {
@@ -352,10 +360,11 @@ export class GameActor {
   private idleSince: Date | null;
 
   /**
-   * Set by the registry at the moment it drops this actor (DESIGN.md §6). An evicted
-   * actor refuses new attachments, so a handshake that resolved it just before eviction
-   * re-resolves and hydrates a fresh actor from the flushed row instead of writing
-   * through a ghost the registry no longer knows (INV-7 single writer).
+   * Set at the moment this stops being the game's actor: the registry drops it (DESIGN.md §6), or it
+   * lets everybody go (`letGo`). An evicted actor refuses new attachments, so a handshake that
+   * resolved it just before eviction re-resolves and hydrates a fresh actor from the flushed row
+   * instead of writing through a ghost the registry no longer knows (INV-7 single writer). It takes
+   * no command either.
    */
   private evicted = false;
 
@@ -382,6 +391,8 @@ export class GameActor {
     options: ActorOptions = {},
     pushEmitter?: ActivityPushEmitter,
     analytics?: Analytics,
+    /** Told once another process has saved the game, when this is no longer its actor (INV-7). */
+    private readonly onAnotherWriter: () => void = () => {},
   ) {
     this.state = hydrated.boardState;
     this.handSeqs = new Map(hydrated.handSeqs);
@@ -639,6 +650,19 @@ export class GameActor {
    */
   markEvicted(): void {
     this.evicted = true;
+  }
+
+  /**
+   * Stop being the game's actor with people in the room: take nothing more from anybody, and send
+   * everybody back to load the room again. What they typed and have not been told of they still hold,
+   * and send to whichever actor they come back to (PROTOCOL.md §8).
+   */
+  private letGo(reason: string): void {
+    this.markEvicted();
+    this.cancelFlushTimer();
+    this.cancelVoteTimer();
+    for (const socket of [...this.connections, ...this.seats])
+      socket.close?.(COME_BACK_CLOSE_CODE, reason);
   }
 
   /** Whether the user still holds any live socket (the first/last-socket presence pivot). */
@@ -1108,6 +1132,9 @@ export class GameActor {
       | CheckPuzzleMessage
       | CastCheckVoteMessage,
   ): Promise<void> {
+    // No answer, so that its sender keeps it and sends it again where they come back to (`letGo`).
+    if (this.evicted) return;
+
     // Role gate (DESIGN.md §3 step 2): spectators send nothing that mutates the board, the vote
     // proposal and ballot included (PROTOCOL.md §5: checkPuzzle and castCheckVote are host/solver).
     if (connection.role === "spectator") {
@@ -1331,6 +1358,7 @@ export class GameActor {
    * a command.
    */
   private async handleExpiry(): Promise<void> {
+    if (this.evicted) return;
     const at = this.now().toISOString();
     const result = applyWithVote(
       this.state,
@@ -1364,25 +1392,25 @@ export class GameActor {
     const events = this.pending;
     const checks = this.pendingChecks;
     const voteEvents = this.pendingVoteEvents;
-    const stats = await this.persistence.flushTerminal(
-      this.gameId,
-      events,
-      checks,
-      voteEvents,
-      (participantCount, eventAtMs) => {
-        const s = this.computeStats(
-          terminalSeq,
-          at,
-          participantCount,
-          eventAtMs,
-        );
-        return { snap: this.snapshotForFlush(s), stats: s };
-      },
+    const stats = await this.save(
+      this.persistence.flushTerminal(
+        this.gameId,
+        events,
+        checks,
+        voteEvents,
+        (participantCount, eventAtMs) => {
+          const s = this.computeStats(
+            terminalSeq,
+            at,
+            participantCount,
+            eventAtMs,
+          );
+          return { snap: this.snapshotForFlush(s), stats: s };
+        },
+      ),
     );
     this.stats = stats;
-    this.pending = [];
-    this.pendingChecks = [];
-    this.pendingVoteEvents = [];
+    this.clearPending();
     this.cancelFlushTimer();
     this.broadcast({
       type: "gameCompleted",
@@ -1419,6 +1447,10 @@ export class GameActor {
    * close consumes its own seq and lands in check_vote_events like any close.
    */
   private async doAbandon(by: string): Promise<void> {
+    // Whoever asked is told that it did not happen, and can ask again (DESIGN.md §6). First, because
+    // the board of an actor that is over can say "abandoned" where the stored one does not.
+    if (this.evicted)
+      throw new Error(`game ${this.gameId} is no longer this actor's to end`);
     if (this.state.status !== "ongoing") return; // INV-4: a terminal state is final
     const nowMs = this.now().getTime();
     const at = new Date(nowMs).toISOString();
@@ -1444,16 +1476,16 @@ export class GameActor {
     this.stays?.closesAt(nowMs);
     this.stays?.endIfOver(nowMs);
     const events = this.pending;
-    await this.persistence.flush(
-      this.gameId,
-      events,
-      this.pendingChecks,
-      this.pendingVoteEvents,
-      this.snapshotForFlush(),
+    await this.save(
+      this.persistence.flush(
+        this.gameId,
+        events,
+        this.pendingChecks,
+        this.pendingVoteEvents,
+        this.snapshotForFlush(),
+      ),
     );
-    this.pending = [];
-    this.pendingChecks = [];
-    this.pendingVoteEvents = [];
+    this.clearPending();
     this.cancelFlushTimer();
     this.broadcast({ type: "gameAbandoned", seq, at, by });
     // Terminal moment (PROTOCOL.md "Live Activity push"): end the island with the frozen partial
@@ -1493,9 +1525,8 @@ export class GameActor {
         void this.mailbox
           .post(() => this.doFlush())
           .catch((error: unknown) => {
-            // A flush fault keeps the buffer for the next trigger; never crash the actor.
-            // Log it so a SnapshotRegressionError (a second writer clobbering our row) is
-            // loud rather than silent; the buffer is retained, the actor stays up.
+            // Never crash the process. A fault keeps the buffer for the next trigger; a refusal
+            // has ended the actor already (`save`), and this is where the log says so.
             console.error(`flush fault for game ${this.gameId}:`, error);
           });
       }, this.flushIntervalMs);
@@ -1506,8 +1537,8 @@ export class GameActor {
   /**
    * Flush the buffered events and the current snapshot in one transaction. Runs inside the
    * mailbox (called inline from a mutation, or posted by the timer or drain), so it never
-   * races a mutation. On success the buffer clears; on failure it is retained so the next
-   * trigger retries (bounded loss, never divergence; INV-5).
+   * races a mutation. On success the buffer clears; on a fault it is retained so the next
+   * trigger retries (bounded loss, never divergence; INV-5), and on a refusal the actor is over.
    */
   private async doFlush(): Promise<void> {
     this.cancelFlushTimer();
@@ -1515,27 +1546,72 @@ export class GameActor {
     const events = this.pending;
     const checks = this.pendingChecks;
     const voteEvents = this.pendingVoteEvents;
-    await this.persistence.flush(
-      this.gameId,
-      events,
-      checks,
-      voteEvents,
-      this.snapshotForFlush(),
+    await this.save(
+      this.persistence.flush(
+        this.gameId,
+        events,
+        checks,
+        voteEvents,
+        this.snapshotForFlush(),
+      ),
     );
+    this.clearPending();
+  }
+
+  /**
+   * Wait for a save. One that is refused because another process has saved the game ends this actor
+   * (INV-7): its board is not the stored one and can never be saved, so it must not go on telling people
+   * that their letters are in. Everybody is sent back to load what is stored.
+   */
+  private async save<T>(saving: Promise<T>): Promise<T> {
+    try {
+      return await saving;
+    } catch (error) {
+      if (error instanceof AnotherWriterError) {
+        this.clearPending();
+        this.onAnotherWriter();
+        this.letGo("room saved elsewhere");
+      }
+      throw error;
+    }
+  }
+
+  /** Nothing is waiting to be saved: it has been, or never can be. */
+  private clearPending(): void {
     this.pending = [];
     this.pendingChecks = [];
     this.pendingVoteEvents = [];
   }
 
   /**
-   * Drain to durability (DESIGN.md §6, INV-5): used on SIGTERM and passivation. Posts a
+   * Drain to durability (DESIGN.md §6, INV-5): used on passivation. Posts a
    * final flush behind any in-flight mutation on the mailbox, so nothing accepted is lost. Stays are not
    * in it (`writeStays`, `endStays`), so no letter waits behind one.
    */
   async drain(): Promise<void> {
     this.cancelFlushTimer();
     await this.mailbox.post(() => this.doFlush());
-    // The reaction lane drains after the letters, with every record still open (D34).
+    await this.drainReactions();
+  }
+
+  /**
+   * Drain as the server stops (SIGTERM), and let everybody go in the same turn of the mailbox. The server
+   * has other rooms to save after this one, and no letter may be taken in the meantime that nothing would
+   * save (INV-5). If the flush fails they are let go too: the process is about to end.
+   */
+  async retire(): Promise<void> {
+    await this.mailbox.post(async () => {
+      try {
+        await this.doFlush();
+      } finally {
+        this.letGo("server shutdown");
+      }
+    });
+    await this.drainReactions();
+  }
+
+  /** The reaction lane drains after the letters, with every record still open (D34). */
+  private async drainReactions(): Promise<void> {
     if (this.reactionTimer !== null) {
       clearTimeout(this.reactionTimer);
       this.reactionTimer = null;

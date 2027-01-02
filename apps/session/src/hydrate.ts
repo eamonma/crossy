@@ -15,7 +15,7 @@ import type {
 } from "@crossy/protocol";
 import { serverPuzzleToSolution } from "@crossy/protocol";
 import type { RecordedCounts } from "./reactions/recorder";
-import type { PersistedCheckVote } from "./writer";
+import type { PersistedCheckVote, SavedRow } from "./writer";
 
 /** The engine's comparator input: cell index to its full solution string, and the squares that are right in
  * other ways as well. */
@@ -63,6 +63,8 @@ export type StoredBoard =
       readonly checkCount?: number;
       /** The open vote (D32), or null/absent when none. Absent on a pre-vote row (expand/contract). */
       readonly checkVote?: PersistedCheckVote | null;
+      /** Who saved it (writer.ts `Writer`). Absent on a row from before writers left their id. */
+      readonly savedBy?: string;
     };
 
 /** The `game_state` row (DESIGN.md §9). Absent for a game no one has played yet. */
@@ -134,6 +136,14 @@ function wordsOf(clues: Clues | undefined): PuzzleWords {
 /** Narrow a stored board to its legacy bare-array generation (pre-check rows, D27). */
 function isLegacyBoard(board: StoredBoard): board is readonly RawCell[] {
   return Array.isArray(board);
+}
+
+/** Which save a stored row is from, for the writer that goes on from it (INV-7). */
+export function savedRowOf(state: GameStateRow | null): SavedRow | null {
+  if (state === null) return null;
+  const { board, lastSeq } = state;
+  const savedBy = isLegacyBoard(board) ? undefined : board.savedBy;
+  return { lastSeq, savedBy: savedBy ?? null };
 }
 
 /** The `seq`s of the hands on a stored board, to be read before it is hydrated (D54). */
