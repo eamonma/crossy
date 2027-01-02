@@ -203,6 +203,8 @@ run it: `./gradlew :studiodesk:connectedDebugAndroidTest`.
 outlives the screens over it, so turning the phone closes no puzzle; `StudioPuzzle` is the open one, which joins the desk to
 the page that keeps it. A letter is drawn, then written down, and only then is the next press taken, so an app that is killed
 can lose the letter that is being written and no other. `KilledAppTests` kills one twelve times to hold that, on an emulator.
+The grid draws from a `GridScene`, which `GridMotion` moves: autofill's letters become the puzzle's when the last of them is in
+the grid, or at once when nobody is looking any more.
 The keys are `:ui`'s own, at the solving room's frames on a phone that stands; `StudioLayout` has the grid beside the panel on a
 wide screen and lower keys on a small one, and the grid is there in all of them. The grid is its own, since a maker's square
 says more than a solver's, and `GridHands` is what a finger on it does. Until there is a button for it, only a debug build has it: `StudioLabActivity`.
@@ -246,9 +248,11 @@ is what lets token twins be snapshot-tested against the iOS/web values headlessl
 
 `RoomScreen` says where a room's features stand, and no more. Each feature has an owner in a file of its own. It is
 given what it needs by name, has all of the feature's state, decides, and can be driven in a test with no screen. One
-layer reads the owner and draws. Three are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties to
+layer reads the owner and draws. Four are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties to
 the screen's life, and `VoteLayer`), reactions (`RoomReactions.kt`, with the fan in `VerbRow` and the stickers in
-`ReactionStickerLayer`) and calls to the room (`RoomFlare.kt` and `FlareLayer.kt`, with the key in `VerbRow`).
+`ReactionStickerLayer`), calls to the room (`RoomFlare.kt` and `FlareLayer.kt`, with the key in `VerbRow`) and asking
+(`asks/RoomAsking.kt` and `AskLayer.kt`). What was asked, what waits and what was dismissed is `AskRoomModel`'s, which
+outlives the screen.
 
 What else in the room cares about a feature reads a small value the owner publishes (`RoomVote.marks` for the board,
 `RoomVote.turn` for the keyboard, `RoomFlare.motion` for how far the board steps back). Who has the clue bar's words is

@@ -301,10 +301,10 @@ export const arrival = {
        */
       title: "The extension isn’t connected",
       /**
-       * This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.
+       * This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in the extension.
        * Note: Line under The extension isn't connected. crossy.party is the website's address; keep it as is. Continue with email is the button's label (arrival.welcome.continueWith); keep the two the same.
        */
-      body: "This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in it.",
+      body: "This page signs in the Crossy browser extension. Let the extension read crossy.party, then choose Continue with email in the extension.",
     },
   },
   name: {
@@ -5225,20 +5225,20 @@ export const join = {
      */
     title: "Solve this one together.",
     /**
-     * Your friends have this puzzle open. Sign in to join them.
-     * Note: Line under the heading when the link carries an invite and guests can't watch. The sign-in buttons follow it.
+     * Your friends have this puzzle open.
+     * Note: Line under the heading when the link carries an invite. The ways in follow it, and each says what it leads to.
      */
-    body: "Your friends have this puzzle open. Sign in to join them.",
+    body: "Your friends have this puzzle open.",
     /**
-     * Your friends have this puzzle open. Sign in to join them, or watch as a guest.
-     * Note: Line under the heading when the link carries an invite and a guest can watch. The sign-in buttons follow it, then Watch as a guest; a guest can watch but not solve.
+     * Sign in to solve
+     * Note: Over the sign-in buttons when the link carries an invite. Watch as a guest (arrival.guest.watch) stands under them where a guest can watch, and the two are read as a choice.
      */
-    bodyGuest: "Your friends have this puzzle open. Sign in to join them, or watch as a guest.",
+    signIn: "Sign in to solve",
     /**
-     * This link has no invite in it. If you've already joined the room, sign in. If not, ask your friends for the invite link.
+     * This link is missing its invite. If you've already joined the room, sign in. If not, ask your friends for the invite link.
      * Note: Line under the heading when the link carries no invite code, so only a person already in the room can open it. The sign-in buttons follow it.
      */
-    bodyWithoutCode: "This link has no invite in it. If you’ve already joined the room, sign in. If not, ask your friends for the invite link.",
+    bodyWithoutCode: "This link is missing its invite. If you’ve already joined the room, sign in. If not, ask your friends for the invite link.",
     /**
      * Get the Crossy app
      * Note: Main button on the invite page on an iPhone or iPad. It opens the page for installing the app. Crossy is the app's name.
@@ -5255,10 +5255,10 @@ export const join = {
      */
     openAppNothing: "Nothing happened? Update Crossy, or carry on here.",
     /**
-     * or solve on the web
-     * Note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
+     * or on the web
+     * Note: Words set in a dashed rule between the app buttons and the ways in that stay in the browser. Hidden from screen readers.
      */
-    orWeb: "or solve on the web",
+    orWeb: "or on the web",
   },
 } as const;
 
@@ -7704,15 +7704,15 @@ export const settings = {
      */
     howToSend: "In a game, press / to open your reactions. ! and ? send the first two.",
     /**
-     * In a game, tap an emoji under the grid to send it.
+     * In a game, tap an emoji under the grid to send a reaction.
      * Note: Second line of the Reactions section on a phone or tablet, where there may be no keyboard. The five stand in a row under the grid of every game.
      */
-    howToSendTouch: "In a game, tap an emoji under the grid to send it.",
+    howToSendTouch: "In a game, tap an emoji under the grid to send a reaction.",
     /**
-     * Click an emoji to replace it.
+     * Click an emoji to choose another.
      * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
      */
-    editInstruction: "Click an emoji to replace it.",
+    editInstruction: "Click an emoji to choose another.",
     /**
      * Reaction {position}, {emoji}
      * Note: Spoken label of one of the five emoji. position counts from 1; emoji is the emoji itself.
@@ -7956,15 +7956,15 @@ export const settings = {
          */
         clue: "See 5-Down",
         /**
-         * An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.
+         * Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.
          * Note: Spoken description of the picture when the switch is on.
          */
-        pictureOn: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.",
+        pictureOn: "Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.",
         /**
-         * An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.
+         * Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.
          * Note: Spoken description of the picture when the switch is off.
          */
-        pictureOff: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.",
+        pictureOff: "Three friends on an empty grid. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.",
       },
     },
   },
@@ -9170,10 +9170,10 @@ export const slop = {
      */
     signInWait: "Sign in to wait with friends and solve the puzzle.",
     /**
-     * Sign in to join the puzzle.
-     * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page.
+     * Sign in to solve the puzzle.
+     * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page. On web, Watch as a guest (arrival.guest.watch) stands under them, and the two are read as a choice.
      */
-    signInSolve: "Sign in to join the puzzle.",
+    signInSolve: "Sign in to solve the puzzle.",
     /**
      * Sign in to start a room and solve the puzzle.
      * Note: Over the sign-in buttons once the puzzle has been solved by others.

@@ -331,6 +331,13 @@ class StudioDesk(
         return ids.mapNotNull(byId::get)
     }
 
+    /** What the last search did, from this step on. Null when there is none to tell of. */
+    suspend fun story(from: Int): DeskStory? {
+        val ask = JsonObject(mapOf("parts" to JsonArray(emptyList()), "story" to JsonPrimitive(from)))
+        val answer = inLine { readJson(ask(it, "read", ask.toString()).text()) as JsonObject }.await()["story"]
+        return if (answer == null || answer is JsonNull) null else deskJson.decodeFromJsonElement(DeskStory.serializer(), answer)
+    }
+
     /** What would become of what has been written so far as a new theme entry. */
     suspend fun written(words: String): DeskWritten {
         val ask = JsonObject(mapOf("parts" to JsonArray(emptyList()), "written" to JsonPrimitive(words)))

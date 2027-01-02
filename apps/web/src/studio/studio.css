@@ -231,7 +231,7 @@
   flex: none;
   align-items: center;
   gap: var(--spacing-3);
-  height: 52px;
+  height: 3.25rem;
   padding: 0 var(--spacing-3);
   border-bottom: 1px solid var(--color-border);
 }
@@ -244,6 +244,7 @@
   background: var(--color-fill-gold);
 }
 .st-title {
+  container: st-title / inline-size;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -281,6 +282,8 @@
   display: flex;
   gap: var(--spacing-2);
   min-width: 0;
+  /* Kept while there is nothing to say, so the title stays where it is. */
+  min-height: 1rem;
   color: var(--color-text-muted);
   font-size: var(--text-caption);
   line-height: 1rem;
@@ -330,7 +333,10 @@
 /* The narrowest window that is not a phone, beside the app's sidebar. */
 @container st-bar (max-width: 45rem) {
   .st-title {
-    min-width: 5.5rem;
+    min-width: 6rem;
+  }
+  .st-bar-group {
+    gap: 0;
   }
 }
 
@@ -350,6 +356,14 @@
 /* Three buttons leave the words no room beside them on a phone, so they go under them. */
 .st-banner:has(> button + button + button) {
   flex-wrap: wrap;
+}
+/* A phone with large text: a button goes under the words too, which beside it would be a word a line. */
+@media (max-width: 18rem) {
+  .st-banner {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding-block: var(--spacing-2);
+  }
 }
 .st-banner[data-tone="problem"] {
   background: var(--color-red-3);

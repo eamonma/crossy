@@ -19,7 +19,7 @@ final class RoomVoteTests: XCTestCase {
     private var heard: [String] = []
     private lazy var vote = RoomVote(
         store: store,
-        senses: VoteSenses(feel: { [unowned self] in felt.append($0) }, say: { [unowned self] in heard.append($0) }),
+        senses: RoomSenses(feel: { [unowned self] in felt.append($0) }, say: { [unowned self] in heard.append($0) }),
         sleep: hands.sleep, now: { [unowned self] in at })
 
     private func pass(_ seconds: Double) async {

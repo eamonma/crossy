@@ -33,6 +33,9 @@ data class ClueBrowserRow(
 ) {
     val firstCell: Int get() = cells.firstOrNull() ?: 0
 
+    /** Its first square, the way it goes. */
+    val start: GridSelection get() = GridSelection(firstCell, isAcross)
+
     /** The clue's words alone, for TalkBack. */
     val text: String get() = prose.text
 }

@@ -549,8 +549,8 @@ messages:
     text: Sign in to wait with friends and solve the puzzle.
     note: Over the sign-in buttons while the puzzle is being made. Signing in comes back to the page.
   slop.link.signInSolve:
-    text: Sign in to join the puzzle.
-    note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page.
+    text: Sign in to solve the puzzle.
+    note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page. On web, Watch as a guest (arrival.guest.watch) stands under them, and the two are read as a choice.
   slop.link.signInPlay:
     text: Sign in to start a room and solve the puzzle.
     note: Over the sign-in buttons once the puzzle has been solved by others.

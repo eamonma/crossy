@@ -19,8 +19,8 @@
 // (touch-down opens, the finger's position maps through SolveLayout.fanSlot, release
 // fires or cancels, release on the key stands the fan open) and TAP-TAP on the
 // standing fan (a tap on an emoji fires, a tap away or ~3 s idle closes). Firing always
-// dismisses. The room owns the model, so its one dismissal seam and the check vote
-// card's arrival can close the fan.
+// dismisses. RoomReactions owns the model and its idle time, so the room's one dismissal
+// seam can close the fan.
 //
 // This view lives in the room's instrument layer, beside the letter rows (SolveScreen):
 // every frame is the layout's, in the room's named coordinate space, and the hold-slide
@@ -72,16 +72,6 @@ struct ReactionKeyFan: View {
                 pieces
                 pencil
                 callKey
-            }
-        }
-        // The standing fan's idle life (~3 s): the timer sleeps against the opening it
-        // saw; the model validates, so a stale timer is a no-op.
-        .task(id: fan.openedAt) {
-            guard fan.openedAt != nil else { return }
-            try? await Task.sleep(for: .seconds(ReactionFanModel.tapOpenIdleSeconds))
-            guard !Task.isCancelled else { return }
-            withAnimation(fanAnimation) {
-                fan.idleExpired(at: Date().timeIntervalSinceReferenceDate)
             }
         }
     }

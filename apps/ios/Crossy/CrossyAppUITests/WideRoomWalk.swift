@@ -204,6 +204,9 @@ final class WideRoomWalk: XCTestCase {
             say("the top row at \(column): \(clueSays)")
             XCTAssertNotEqual(clueSays, was, "the top row cannot be pressed at \(column)")
         }
+        // The bar draws as much round each side, so this is a circle with nobody waiting.
+        let back = rig.key("Back").frame
+        XCTAssertEqual(back.width, back.height, "back is not round")
         let before = clueSays
         rig.press("Layout")
         let lists = app.buttons.matching(NSPredicate(format: "label == 'Both lists'")).firstMatch

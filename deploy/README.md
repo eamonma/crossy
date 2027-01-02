@@ -166,6 +166,11 @@ For each production service (`api`, `session`, `web`):
 The historical `provision.sh` creates GHCR image sources and is not the bootstrap for this
 configuration. Do not run it to recreate the current deployment.
 
+**A stop has to reach the service.** Railway tells an image's first process to stop, so each service starts `node`
+itself with tsx as its loader, `CMD ["node", "--import", "tsx", "src/main.ts"]`. The `tsx` command in front would
+pass the signal on and then kill a service that does not answer within 30 ms, with letters unsaved, so
+`pnpm lint` refuses it (`scripts/image-starts.mjs`).
+
 A source connection can be pinned to a commit for controlled recovery. Reconnect it without
 a commit pin to resume main autodeploys, then verify **Wait for CI** again. Manual redeploys
 for credential rotation must reuse a previously verified build. A manual workflow dispatch

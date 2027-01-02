@@ -6106,7 +6106,7 @@ object Copy {
             val howToSend: String get() = CopyRuntime.string(R.string.settings_reactions_how_to_send)
 
             /**
-             * Tap an emoji to replace it.
+             * Tap an emoji to choose another.
              * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
              */
             val editInstruction: String get() = CopyRuntime.string(R.string.settings_reactions_edit_instruction)
@@ -7495,8 +7495,8 @@ object Copy {
             val signInWait: String get() = CopyRuntime.string(R.string.slop_link_sign_in_wait)
 
             /**
-             * Sign in to join the puzzle.
-             * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page.
+             * Sign in to solve the puzzle.
+             * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page. On web, Watch as a guest (arrival.guest.watch) stands under them, and the two are read as a choice.
              */
             val signInSolve: String get() = CopyRuntime.string(R.string.slop_link_sign_in_solve)
 
@@ -8629,6 +8629,18 @@ object Copy {
              * Note: In place of a puzzle. The button under it is Try again.
              */
             val broken: String get() = CopyRuntime.string(R.string.studio_phone_engine_broken)
+
+            /**
+             * The Studio stopped. What you typed is saved.
+             * Note: On the card of an open puzzle, when the phone ended the Studio's program and it did not start again. The button beside it is Try again.
+             */
+            val stopped: String get() = CopyRuntime.string(R.string.studio_phone_engine_stopped)
+
+            /**
+             * Your phone stopped autofill. The grid is as it was.
+             * Note: On the card, when the phone needed the memory and ended a search. Autofill can be pressed again.
+             */
+            val searchStopped: String get() = CopyRuntime.string(R.string.studio_phone_engine_search_stopped)
         }
 
         /**

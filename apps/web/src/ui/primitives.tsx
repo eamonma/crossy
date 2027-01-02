@@ -41,6 +41,18 @@ export function Divider({
   );
 }
 
+/** The dashed rule with a word or two set in it, where a page offers one thing or another. Drawn for the
+ * eye: a screen reader hears the two things. */
+export function WordedRule({ children }: { children: string }) {
+  return (
+    <div className="flex items-center gap-3" aria-hidden>
+      <Divider className="m-0 flex-1" />
+      <span className="text-caption text-text-subtle">{children}</span>
+      <Divider className="m-0 flex-1" />
+    </div>
+  );
+}
+
 /**
  * A signed-in page's name, the masthead: the one place a page sets the display serif, regular
  * weight at the masthead size. Everything under it is sans (TOKENS.md, Type).

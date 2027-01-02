@@ -7,15 +7,15 @@ import process from "node:process";
 const screens = [
   {
     file: "apps/ios/Sources/CrossyUI/SolveScreen.swift",
-    lines: 2966,
+    lines: 2143,
   },
   {
     file: "apps/web/src/LiveApp.tsx",
-    lines: 2320,
+    lines: 2227,
   },
   {
     file: "apps/android/ui/src/main/kotlin/crossy/ui/RoomScreen.kt",
-    lines: 1895,
+    lines: 1801,
   },
 ];
 

@@ -223,7 +223,7 @@ public final class GameStore {
 
     /// A live fill: one sequenced `cellSet` applied (PROTOCOL.md §6), never a snapshot, with the
     /// sequenced squares that held a letter just before it. The milestone glance reads these
-    /// (CrosstopherMilestone.swift). Set by the composition root.
+    /// (CrosstopherMilestone.swift). One listener (CrossyUI's CrosstopherInRoom.swift).
     @ObservationIgnored public var onLiveFill:
         (@MainActor (_ cell: Int, _ filled: Bool, _ before: Set<Int>) -> Void)?
 
@@ -257,17 +257,18 @@ public final class GameStore {
     /// Inbound reactions hand off to the view layer through this, the onConflictFlash
     /// pattern: the store holds NOTHING for a reaction (never stored, never sequenced,
     /// never in a snapshot; PROTOCOL.md §9, D24), so decay and render belong wholly to
-    /// the sticker layer. Set by the composition root.
+    /// the sticker layer. One listener (CrossyUI's RoomReactions).
     @ObservationIgnored public var onReaction: (@MainActor (ReactionMessage) -> Void)?
 
     /// Inbound flares hand off here, the onReaction pattern: the store holds nothing for a
     /// flare (PROTOCOL.md §9: fan-out, then gone, never in a snapshot), so its clock, its
     /// marks and its line belong to the room's view layer (design/solve/FLARE.md). A flare
-    /// moves no cursor, so it never touches `cursors`. Set by the composition root.
+    /// moves no cursor, so it never touches `cursors`. One listener (CrossyUI's RoomFlare).
     @ObservationIgnored public var onFlare: (@MainActor (FlareNotice) -> Void)?
 
     /// Somebody asked this person about a clue (PROTOCOL.md section 12h). The onFlare pattern: no snapshot
     /// carries one, so the room's view layer holds what waits (design/solve/ASKING.md A14, A15).
+    /// One listener (CrossyUI's RoomAsking).
     @ObservationIgnored public var onAsked: (@MainActor (AskedNotice) -> Void)?
 
     /// How many times a `welcome` has landed. What a snapshot does not carry is read again after each.

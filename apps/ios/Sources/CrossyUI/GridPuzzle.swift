@@ -3,6 +3,8 @@
 // here exactly as it does in CrossyProtocol: no solution-shaped field exists and the
 // initializer accepts none, so the renderer cannot see a solution even by accident.
 
+import CrossyStore
+
 public struct GridPuzzle: Sendable, Equatable {
     public let rows: Int
     public let cols: Int
@@ -89,5 +91,13 @@ public struct GridSelection: Sendable, Equatable {
     public init(cell: Int, isAcross: Bool) {
         self.cell = cell
         self.isAcross = isAcross
+    }
+}
+
+extension GameStore {
+    /// The squares with a letter in them, as this board draws them (INV-10).
+    @MainActor
+    func filled(in puzzle: GridPuzzle) -> Set<Int> {
+        Set((0..<puzzle.cellCount).filter { renderValue($0) != nil })
     }
 }

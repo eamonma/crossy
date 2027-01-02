@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,12 +47,16 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.design.RGBColor
 import crossy.ui.copy.Copy
+import crossy.ui.inplace.FittedWords
 
 /** One caller as the line shows them: their picture once it has loaded, else their initial, on their colour. */
 data class FlareLinePerson(val userId: String, val initial: String, val colour: RGBColor, val avatarUrl: String?)
@@ -108,48 +117,83 @@ internal fun FlareLine(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Pucks(content.people, ground, avatars)
-            // Who and where take what the way back and the cross leave. The names yield first: they
-            // cut short before the label ever does, and the clue's text takes whatever is left.
-            Row(
-                Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    content.here,
-                    color = ink,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = if (content.back == null) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f, fill = false),
-                )
-                Text(
-                    content.tag,
-                    color = ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    style = androidx.compose.ui.text.TextStyle.Default.withTabularNumerals(),
-                )
-                if (content.back == null) {
-                    Text(
-                        content.clue,
-                        color = FlarePaint.lineQuiet(ground).toColor(),
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            if (content.back != null) BackPill(content.back, ground, onBack)
-            else if (content.goTo != null) GoChevron(ink.copy(alpha = 0.55f))
+            if (content.back != null) WithTheWayBack(content, content.back, ground, onBack, Modifier.weight(1f))
+            else WhoAndWhere(content, ground, Modifier.weight(1f))
+            if (content.goTo != null) GoChevron(ink.copy(alpha = 0.55f))
             DismissCross(ground, onDismiss)
         }
     }
 }
+
+/** Who is here and the clue's number, whole at every text size (F11). Where there is no room for all of it the clue's own
+ *  words go first, and then whoever is here is on more lines than one, or smaller. */
+@Composable
+private fun WhoAndWhere(content: FlareLineContent, ground: GridGround, modifier: Modifier) {
+    val ink = ground.tokens.ink.toColor()
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+        val room = maxWidth - wide(content.tag, TAG) - GAP
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            FittedWords(content.here, HERE, ink, Modifier.widthIn(max = room), least = 0.35f)
+            FittedWords(content.tag, TAG, ink)
+            if (content.back == null && room - wide(content.here, HERE) - GAP >= A_WORD) {
+                Text(
+                    content.clue,
+                    color = FlarePaint.lineQuiet(ground).toColor(),
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/** The same with the way back (F12), at the end where all of it is on one line, and under them where it is not. There the
+ *  whole of it is the way back to press. */
+@Composable
+private fun WithTheWayBack(content: FlareLineContent, back: String, ground: GridGround, onBack: () -> Unit, modifier: Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+        if (wide(content.here, HERE) + wide(content.tag, TAG) + wide(back, BACK) + PILL_PAD * 2 + GAP * 2 <= maxWidth) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                WhoAndWhere(content, ground, Modifier.weight(1f))
+                BackPill(back, ground, onBack)
+            }
+        } else {
+            val (first, second) = maxHeight * 0.6f to maxHeight * 0.4f
+            Column(Modifier.wayBack(back, onBack)) {
+                WhoAndWhere(content, ground, Modifier.height(first))
+                FittedWords(back, BACK, ground.tokens.ink.toColor(), Modifier.height(second), least = 0.4f)
+            }
+        }
+    }
+}
+
+/** Its own element, never merged into the line's go. */
+private fun Modifier.wayBack(label: String, onBack: () -> Unit): Modifier = this
+    .semantics(mergeDescendants = true) {
+        contentDescription = label
+        role = Role.Button
+        onClick { onBack(); true }
+    }
+    .pointerInput(Unit) { detectTapGestures { onBack() } }
+
+/** As wide as it is on one line. */
+@Composable
+private fun wide(text: String, style: TextStyle): Dp {
+    val whole = LocalTextStyle.current.merge(style)
+    val measured = rememberTextMeasurer().measure(text, whole, softWrap = false, maxLines = 1).size.width
+    return with(LocalDensity.current) { (measured + 1).toDp() }
+}
+
+private val HERE = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+private val TAG = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold).withTabularNumerals()
+private val BACK = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium)
+private val GAP = 8.dp
+private val PILL_PAD = 10.dp
+
+/** Less than this of the clue says nothing. */
+private val A_WORD = 32.dp
 
 private val CALLER = 24.dp
 
@@ -200,17 +244,11 @@ private fun BackPill(label: String, ground: GridGround, onBack: () -> Unit) {
             .padding(vertical = 4.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(ground.tokens.cell.toColor())
-            // Its own element, never merged into the line's go.
-            .semantics(mergeDescendants = true) {
-                contentDescription = label
-                role = Role.Button
-                onClick { onBack(); true }
-            }
-            .pointerInput(Unit) { detectTapGestures { onBack() } }
-            .padding(horizontal = 10.dp),
+            .wayBack(label, onBack)
+            .padding(horizontal = PILL_PAD),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+        Text(label, color = ink, style = BACK, maxLines = 1, softWrap = false)
     }
 }
 

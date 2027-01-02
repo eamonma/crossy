@@ -1,0 +1,66 @@
+// What Crosstopher hears of a room, with no screen (CrosstopherInRoom.swift).
+
+import CrossyProtocol
+import CrossyStore
+import XCTest
+
+@testable import CrossyUI
+
+@MainActor
+final class WakeListensTests: XCTestCase {
+    private let store = GameStore()
+    private let wake = FinishWakeModel()
+    /// Five by three, with one black square at the end of the first row.
+    private let puzzle = GridPuzzle(rows: 3, cols: 5, blocks: [4])
+
+    override func setUp() async throws {
+        store.receive(
+            .welcome(
+                WelcomeMessage(
+                    protocolVersion: 1, selfIdentity: .init(userId: "me", role: .host),
+                    board: Board(
+                        seq: 1, status: .ongoing, firstFillAt: nil, completedAt: nil, abandonedAt: nil,
+                        cells: (0..<15).map { _ in Cell(v: nil, by: nil) }, participants: [], cursors: [],
+                        recentCommandIds: [], stats: nil))))
+    }
+
+    private func lands(_ cells: [Int]) {
+        for cell in cells {
+            store.receive(
+                .cellSet(CellSetMessage(seq: store.seq + 1, cell: cell, value: "A", by: "ana", commandId: "\(cell)", at: "")))
+        }
+    }
+
+    private func board(_ puzzle: GridPuzzle? = nil, isStill: Bool = false) -> WakeBoard {
+        WakeBoard(puzzle: puzzle ?? self.puzzle, game: nil, isStill: isStill)
+    }
+
+    func testLettersThatLand_bringTheGlance_onTheBoardTheRoomHasNow() {
+        wake.listen(to: store, on: board(GridPuzzle(rows: 1, cols: 1, blocks: [])))
+        wake.listen(to: store, on: board())
+        lands([0, 1, 2, 3, 5, 6, 7, 8, 9])
+        XCTAssertEqual(wake.glance?.word.cells, [5, 6, 7, 8, 9])
+    }
+
+    func testLessMotionIsReadAsItIsNow() {
+        wake.listen(to: store, on: board())
+        wake.listen(to: store, on: board(isStill: true))
+        lands([0, 1, 2, 3, 5, 6, 7, 8, 9])
+        XCTAssertNil(wake.glance)
+    }
+
+    func testTheSquareThatFinishedIt_isTheStores_andASnapshotNamesNone_INV3() {
+        wake.listen(to: store, on: board())
+        lands([3])
+        store.receive(
+            .gameCompleted(
+                GameCompletedMessage(
+                    seq: store.seq + 1, at: "",
+                    stats: Stats(solveTimeSeconds: 1, totalEvents: 1, participantCount: 1, checkCount: 0))))
+        wake.finished(in: store, on: board())
+        XCTAssertEqual(wake.wake?.cell, 3)
+        let missed = FinishWakeModel()
+        missed.finished(in: GameStore(), on: board())
+        XCTAssertNil(missed.shown)
+    }
+}
