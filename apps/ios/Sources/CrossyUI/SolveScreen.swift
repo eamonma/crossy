@@ -528,10 +528,10 @@ public struct SolveScreen: View {
         // absent bundle falls back to the last-writer bloom. A reconnect into a
         // completed room never blooms (the celebration is a live-edge moment,
         // INV-3), but the terminal board WEARS the settled field once the bundle
-        // lands (standMosaic): the record
-        // stands on every visit, it does not exist only inside the one bloom (the
-        // flash-then-disappear fix's revisit half). An absent bundle stands nothing:
-        // the wash is first-correct truth, and without the bundle there is none.
+        // lands (standMosaic): the record stands on every visit, it does not exist only inside the one
+        // bloom. An absent bundle stands nothing: the wash is first-correct truth, and without the bundle
+        // there is none. A finish seen live that has still to begin blooms by itself once it does, which
+        // may be in this very pass: its ending's wait can be over and not yet heard.
         .onChange(of: analysis.phase) { _, phase in
             if completion.celebrationFiredAt != nil {
                 switch phase {
@@ -540,7 +540,7 @@ public struct SolveScreen: View {
                 case .idle, .loading:
                     break
                 }
-            } else if roomStatus == .completed, !finishWaits, case .ready = phase {
+            } else if roomStatus == .completed, !completion.sawSolve, case .ready = phase {
                 completion.standMosaic()
             }
         }
