@@ -5,7 +5,8 @@
 //   adb shell am start -n party.crossy.app/crossy.app.StudioLabActivity [--ez dark true] [--ez fresh true] [--es account on]
 //     --ez fresh true   with no puzzles
 //     --es account      on: somebody is signed in. Sent again while the lab is up, each says what the account does next:
-//                       on | offline | signIn | full | slow, and deleted | changed, as another device does to every puzzle
+//                       on | offline | signIn | full | slow, and deleted | changed, as another device does to every puzzle;
+//                       ready | file: a finished puzzle comes from another device, and with file the name on it is somebody else's
 
 package crossy.app
 
@@ -32,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -93,6 +95,11 @@ private object StudioLab {
         }
         isSlow = does == "slow"
         server.refusal = Refusal.TOO_MANY.takeIf { does == "full" }
+        if (does == "ready" || does == "file") {
+            val document = FixtureStudio.finished(byline = "Ada Vale".takeIf { does == "file" })
+            server.puzzles[does] = MemoryAccount.Kept(MAKER, 1, document, System.currentTimeMillis(), System.currentTimeMillis())
+            CoroutineScope(Dispatchers.Main).launch { studio?.door?.home?.refresh() }
+        }
         for (id in server.puzzles.keys.toList()) when (does) {
             "deleted" -> server.change(id) { it.copy(deletedAt = System.currentTimeMillis()) }
             "changed" -> server.change(id) { it.copy(revision = it.revision + 1, document = it.document.withAnotherLetter(), savedAt = System.currentTimeMillis()) }

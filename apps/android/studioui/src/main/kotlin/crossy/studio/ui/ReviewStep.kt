@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,10 +29,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -50,6 +56,18 @@ import crossy.studio.desk.DeskPress
 import crossy.studio.desk.DeskReview
 import crossy.studio.desk.DeskStep
 import crossy.ui.copy.Copy
+import kotlinx.coroutines.launch
+
+/** Where a line is written that the puzzle needs before it is published. */
+private enum class Field { TITLE, BYLINE }
+
+private val DeskReview.Row.field: Field?
+    get() = when {
+        about != DeskStep.REVIEW -> null
+        id.startsWith("TITLE_MISSING") -> Field.TITLE
+        id.startsWith("NAME_FROM_FILE") -> Field.BYLINE
+        else -> null
+    }
 
 /** What the puzzle says of itself to whoever solves it. */
 internal data class PuzzleLines(
@@ -82,8 +100,26 @@ internal fun ReviewStep(
     ways: ReviewWays,
 ) {
     val standing = standingOf(view, publishing, review, now)
-    val list = review?.list.orEmpty()
+    val words = Copy.studioWords.problems
+    val rows = review?.list.orEmpty()
+    val groups = listOf(words.errors to DeskReview.Kind.ERROR, words.toFinish to DeskReview.Kind.TO_FINISH)
+        .map { (name, kind) -> name to rows.filter { it.kind == kind } }.filter { it.second.isNotEmpty() }
+    val rooms = roomRows(view, publishing, standing.next, ways)
     var showsIgnored by rememberSaveable { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    // The rooms come in over what is in the list, which would keep its place and hide them.
+    LaunchedEffect(rooms.size) { list.scrollToItem(0) }
+    val fields = remember { mapOf(Field.TITLE to FocusRequester(), Field.BYLINE to FocusRequester()) }
+    val scope = rememberCoroutineScope()
+    fun goTo(row: DeskReview.Row) {
+        val field = row.field ?: return ways.onGo(row)
+        scope.launch {
+            // It can be out of sight, and then it is not there to be given the keyboard.
+            list.scrollToItem(rooms.size + groups.sumOf { it.second.size + 1 })
+            withFrameNanos {}
+            fields.getValue(field).requestFocus()
+        }
+    }
     Column(Modifier.fillMaxWidth().background(paint.canvas)) {
         if (!isTyping) Column(
             Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -92,16 +128,16 @@ internal fun ReviewStep(
             if (said != null) SaidLine(said, paint) else PanelHead(standing.head, paint)
             standing.body?.let { Text(it, color = paint.quiet, fontSize = 14.sp) }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            if (!isTyping) rooms(view, publishing, standing.next, paint, ways)
-            item(key = "lines") { Lines(lines, paint, ways.onPress) }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), list) {
+            if (!isTyping) {
+                items(rooms, key = { it.name }) { room ->
+                    PanelRow(room.name, paint, isQuiet = room.run == null, onClick = room.run) { room.icon?.let { Icon(it, contentDescription = null, tint = paint.quiet) } }
+                }
+                for ((name, todo) in groups) group(name, todo, paint, ::goTo)
+            }
+            item(key = "lines") { Lines(lines, fields, paint, ways.onPress) }
             if (isTyping) return@LazyColumn
-            val words = Copy.studioWords.problems
-            val toDo = list.filter { it.kind != DeskReview.Kind.WARNING }
-            group(words.errors, toDo.filter { it.kind == DeskReview.Kind.ERROR }, paint, ways)
-            // The title and the byline have their fields over this.
-            group(words.toFinish, toDo.filter { it.kind == DeskReview.Kind.TO_FINISH && it.about != DeskStep.REVIEW }, paint, ways)
-            val (ignored, warnings) = list.filter { it.kind == DeskReview.Kind.WARNING }.partition { it.ignored }
+            val (ignored, warnings) = rows.filter { it.kind == DeskReview.Kind.WARNING }.partition { it.ignored }
             val clues = review?.clues
             if (warnings.isNotEmpty() || clues != null) {
                 item(key = words.warnings) { SectionHead(words.warnings, paint, warnings.size + if (clues == null) 0 else 1) }
@@ -123,11 +159,11 @@ internal fun ReviewStep(
 // MARK: The puzzle's own lines
 
 @Composable
-private fun Lines(lines: PuzzleLines, paint: StudioPaint, onPress: (DeskPress) -> Unit) {
+private fun Lines(lines: PuzzleLines, fields: Map<Field, FocusRequester>, paint: StudioPaint, onPress: (DeskPress) -> Unit) {
     val words = Copy.studioControls.setup
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        LineField(words.title, lines.title, paint, needs = Copy.studioPhone.review.titlePrompt.takeIf { lines.title.isBlank() }) { onPress(DeskPress.title(it)) }
-        LineField(words.byline, lines.byline, paint, hint = words.bylinePlaceholder) { onPress(DeskPress.byline(it)) }
+        LineField(words.title, lines.title, paint, Modifier.focusRequester(fields.getValue(Field.TITLE)), needs = Copy.studioPhone.review.titlePrompt.takeIf { lines.title.isBlank() }) { onPress(DeskPress.title(it)) }
+        LineField(words.byline, lines.byline, paint, Modifier.focusRequester(fields.getValue(Field.BYLINE)), hint = words.bylinePlaceholder) { onPress(DeskPress.byline(it)) }
         if (lines.hasNameFromFile) NameFromFile(paint) { onPress(DeskPress.ownNames()) }
         LineField(words.solversNote, lines.note, paint, lineCount = 4) { onPress(DeskPress.note(it)) }
     }
@@ -150,7 +186,10 @@ private fun NameFromFile(paint: StudioPaint, onMine: () -> Unit) {
 
 /** What is typed is the puzzle's at every letter, as everywhere in the Studio. */
 @Composable
-private fun LineField(name: String, text: String, paint: StudioPaint, hint: String? = null, needs: String? = null, lineCount: Int = 1, onText: (String) -> Unit) {
+private fun LineField(
+    name: String, text: String, paint: StudioPaint, modifier: Modifier = Modifier, hint: String? = null, needs: String? = null, lineCount: Int = 1,
+    onText: (String) -> Unit,
+) {
     val words = remember(name) { FieldText(text) }
     var shown by remember(words) { mutableStateOf(text) }
     LaunchedEffect(words, text) { if (words.heard(text)) shown = text }
@@ -165,7 +204,7 @@ private fun LineField(name: String, text: String, paint: StudioPaint, hint: Stri
                 onText(next)
             }
         },
-        Modifier.fillMaxWidth(), label = { Text(name) }, placeholder = hint?.let { { Text(it, color = paint.quiet) } },
+        modifier.fillMaxWidth(), label = { Text(name) }, placeholder = hint?.let { { Text(it, color = paint.quiet) } },
         supportingText = needs?.let { { Text(it, color = paint.attention) } }, singleLine = lineCount == 1, maxLines = lineCount,
         keyboardOptions = KeyboardOptions(
             if (lineCount == 1) KeyboardCapitalization.Words else KeyboardCapitalization.Sentences, imeAction = if (lineCount == 1) ImeAction.Done else ImeAction.Default,
@@ -176,12 +215,12 @@ private fun LineField(name: String, text: String, paint: StudioPaint, hint: Stri
 
 // MARK: What there is to do
 
-private fun LazyListScope.group(name: String, rows: List<DeskReview.Row>, paint: StudioPaint, ways: ReviewWays) {
-    if (rows.isEmpty()) return
+private fun LazyListScope.group(name: String, rows: List<DeskReview.Row>, paint: StudioPaint, onGo: (DeskReview.Row) -> Unit) {
     item(key = name) { SectionHead(name, paint, rows.size) }
     items(rows, key = { it.id }) { row ->
-        val leads = row.places.isNotEmpty() || row.about != DeskStep.REVIEW
-        PanelRow(row.text, paint, note = row.advice, onClick = if (leads) ({ ways.onGo(row) }) else null) { if (leads) Goes(paint) }
+        val leads = row.places.isNotEmpty() || row.about != DeskStep.REVIEW || row.field != null
+        // What to do about a name from a file is said at the field.
+        PanelRow(row.text, paint, note = row.advice.takeIf { row.field == null }, onClick = if (leads) ({ onGo(row) }) else null) { if (leads) Goes(paint) }
     }
 }
 
@@ -200,21 +239,22 @@ private fun Warning(row: DeskReview.Row, paint: StudioPaint, ways: ReviewWays) {
 
 // MARK: Publishing, and the rooms after
 
+/** `run` is null for what is under way. */
+private class RoomRow(val name: String, val icon: ImageVector? = null, val run: (() -> Unit)?)
+
 /** What else can be done with the rooms on what was published. The filled button has what comes next. */
-private fun LazyListScope.rooms(view: PublishView, publishing: PublishingState, next: Next?, paint: StudioPaint, ways: ReviewWays) {
-    if (view !is PublishView.Published && view !is PublishView.Changed) return
+private fun roomRows(view: PublishView, publishing: PublishingState, next: Next?, ways: ReviewWays): List<RoomRow> {
+    if (view !is PublishView.Published && view !is PublishView.Changed) return emptyList()
     val words = Copy.studioPublish.room
-    when (val room = publishing.room) {
-        RoomState.Looking -> Unit
-        RoomState.None -> if (next != Next.START_ROOM) item(key = "room") { PanelRow(words.start, paint, onClick = ways.onStartRoom) }
-        RoomState.Starting -> item(key = "room") { PanelRow(words.starting, paint, isQuiet = true, onClick = null) }
-        is RoomState.Open -> {
-            if (next != Next.OPEN_ROOM) item(key = "room") { PanelRow(words.enter, paint, onClick = { ways.onRoom(room.room) }) { Goes(paint) } }
-            item(key = "share") {
-                PanelRow(Copy.studioPhone.review.shareLink, paint, onClick = { ways.onShare(room.room) }) { Icon(Icons.Filled.Share, contentDescription = null, tint = paint.quiet) }
-            }
-            item(key = "another") { PanelRow(words.another, paint, onClick = ways.onStartRoom) }
-        }
+    return when (val room = publishing.room) {
+        RoomState.Looking -> emptyList()
+        RoomState.None -> if (next == Next.START_ROOM) emptyList() else listOf(RoomRow(words.start, run = ways.onStartRoom))
+        RoomState.Starting -> listOf(RoomRow(words.starting, run = null))
+        is RoomState.Open -> listOfNotNull(
+            RoomRow(words.enter, Icons.AutoMirrored.Filled.KeyboardArrowRight) { ways.onRoom(room.room) }.takeIf { next != Next.OPEN_ROOM },
+            RoomRow(Copy.studioPhone.review.shareLink, Icons.Filled.Share) { ways.onShare(room.room) },
+            RoomRow(words.another, run = ways.onStartRoom),
+        )
     }
 }
 

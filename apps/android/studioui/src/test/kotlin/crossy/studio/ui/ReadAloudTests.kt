@@ -11,7 +11,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -262,7 +264,7 @@ class ReadAloudTests {
     private val toDo = DeskReview(
         ready = false, heading = "Not ready to publish", toDo = "3 things to do first.",
         list = listOf(
-            row("empty", DeskReview.Kind.TO_FINISH, "2 squares are empty.", DeskStep.FILL), row("title", DeskReview.Kind.TO_FINISH, "The puzzle needs a title.", DeskStep.REVIEW),
+            row("empty", DeskReview.Kind.TO_FINISH, "2 squares are empty.", DeskStep.FILL), row("TITLE_MISSING", DeskReview.Kind.TO_FINISH, "The puzzle needs a title.", DeskStep.REVIEW),
             row("look", DeskReview.Kind.ERROR, "The ending takes 40 seconds.", DeskStep.REVIEW), row("twice", DeskReview.Kind.WARNING, "CAT is in the grid twice.", DeskStep.FILL),
         ),
         clues = null,
@@ -283,13 +285,15 @@ class ReadAloudTests {
         val did = mutableListOf<String>()
         showReview(toDo, PublishView.NotReady(emptyList()), lines = PuzzleLines("", "", "", false), did = did)
         val said = spoken().map { it.words }
-        val order = listOf("Not ready to publish", "3 things to do first.", "The ending takes 40 seconds.", "2 squares are empty.", "CAT is in the grid twice.").map(said::indexOf)
+        val order = listOf("Not ready to publish", "3 things to do first.", "The ending takes 40 seconds.", "2 squares are empty.", "The puzzle needs a title.", "CAT is in the grid twice.").map(said::indexOf)
         assertEquals("$said", order.sorted(), order)
         assertTrue("$said", order.first() == 0 && said.any { "Needed to publish" in it })
-        assertFalse("the field says so: $said", "The puzzle needs a title." in said)
         assertFalse("$said", "Publish puzzle" in said)
         assertNull("a look is put right elsewhere", spoken().single { it.words == "The ending takes 40 seconds." }.takeIf { it.isPressed })
         compose.onNodeWithText("2 squares are empty.").performClick()
+        compose.onNodeWithText("The puzzle needs a title.").performClick()
+        compose.waitUntil(WAIT) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(isFocused()).assertTextContains("Title")
         assertEquals(listOf("empty"), did)
     }
 
