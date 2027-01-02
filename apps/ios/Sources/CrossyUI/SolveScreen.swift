@@ -1136,7 +1136,7 @@ public struct SolveScreen: View {
     }
 
     /// Who was right first can still be said: there is a way to ask, and it has not answered or given up.
-    private var ownersAreToCome: Bool { fetchAnalysis != nil && answers.areOwnersToCome }
+    private var ownersAreToCome: Bool { answers.areOwnersToCome(by: fetchAnalysis) }
 
     /// Whose phone this is: the welcome's word, or the account's before it.
     private var me: String? { store.selfUserId ?? chrome.me }
