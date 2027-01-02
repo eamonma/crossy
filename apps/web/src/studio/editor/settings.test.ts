@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drawing, drawn, fakeStudio } from "../contracts/fakes";
-import { cutBy, readSettings, saveSettings } from "./settings";
+import { cutBy, hasFileName, readSettings, saveSettings } from "./settings";
 
 const puzzle = () => {
   const studio = fakeStudio(
@@ -44,6 +44,35 @@ describe("puzzle settings", () => {
     expect(drawing(after)).toEqual(["CAT", "O#."]);
     studio.undo();
     expect(studio.read().document).toEqual(before);
+  });
+
+  it("names from a file stay the file's until they are changed or answered for", () => {
+    const made = drawn(["CAT"]);
+    const studio = fakeStudio({
+      ...made,
+      meta: {
+        ...made.meta,
+        byline: "Ada Vale",
+        bylineFrom: "file",
+        copyright: "© Ada Vale",
+        copyrightFrom: "file",
+      },
+    });
+    const now = () => studio.read().document;
+    const settings = readSettings(now());
+    saveSettings(studio, { ...settings, title: "Pets", blurb: "Hello" });
+    expect(now().meta).toMatchObject({
+      bylineFrom: "file",
+      copyrightFrom: "file",
+      blurb: "Hello",
+    });
+    expect(hasFileName(now(), settings)).toBe(true);
+    const mine = { byline: "Bo Lee", copyright: "" };
+    expect(hasFileName(now(), mine)).toBe(false);
+    saveSettings(studio, { ...readSettings(now()), mine: true });
+    expect(now().meta).not.toHaveProperty("bylineFrom");
+    expect(now().meta).not.toHaveProperty("copyrightFrom");
+    expect(now().meta.byline).toBe("Ada Vale");
   });
 
   it("two saves are two steps, and one that changes nothing is none", () => {

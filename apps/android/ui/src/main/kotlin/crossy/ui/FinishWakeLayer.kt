@@ -104,7 +104,7 @@ internal fun BoardWakeLayer(
         // too). Scale is dp per module unit, offset the board origin in dp.
         val vw = maxWidth.value
         val vh = maxHeight.value
-        val cam = (camera ?: GridCamera.initial(vw, vh, geometry.rows, cols)).clamped(vw, vh, geometry.rows, cols)
+        val cam = camera ?: GridCamera.initial(vw, vh, geometry.rows, cols)
         val unit = if (fitBoard) vw / (cols * GridModule.UNIT) else cam.scale
         val originX = if (fitBoard) 0f else cam.offsetX
         val originY = if (fitBoard) 0f else cam.offsetY

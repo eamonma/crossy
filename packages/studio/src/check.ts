@@ -25,6 +25,9 @@ export type ProblemCode =
   /** Counts are on and nobody has written the answer down. */
   | "ANSWER_FORM_GUESSED"
   | "TITLE_MISSING"
+  /** A name on the puzzle came in with a file, and the maker has not said that it is theirs. data: byline and
+   * copyright, whichever it is. */
+  | "NAME_FROM_FILE"
   /** A room cannot play these yet. */
   | "NOT_PLAYABLE_BARS"
   | "NOT_PLAYABLE_GIVEN"
@@ -127,6 +130,15 @@ export function check(
     });
   if (document.meta.title.trim() === "")
     problems.push({ code: "TITLE_MISSING" });
+  const { byline, bylineFrom, copyright, copyrightFrom } = document.meta;
+  if (bylineFrom !== undefined || copyrightFrom !== undefined)
+    problems.push({
+      code: "NAME_FROM_FILE",
+      data: {
+        ...(bylineFrom !== undefined && { byline }),
+        ...(copyrightFrom !== undefined && { copyright: copyright ?? "" }),
+      },
+    });
   forSquares(
     "NOT_PLAYABLE_BARS",
     (square) => square.barRight === true || square.barBelow === true,

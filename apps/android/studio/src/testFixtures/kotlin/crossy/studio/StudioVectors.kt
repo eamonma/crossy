@@ -79,7 +79,7 @@ fun draw(drawn: JsonObject): JsonObject {
             "answers" to (drawn["answers"] ?: JsonObject(emptyMap())),
             "meta" to fields("meta", """{"title":"","byline":""}"""),
             "autofill" to fields("autofill", """{"wordLists":[],"minScore":50,"excluded":[],"runs":{}}"""),
-        ) + drawn.filterKeys { it == "look" || it == "notes" },
+        ) + drawn.filterKeys { it == "look" || it == "notes" || it == "kept" },
     )
 }
 

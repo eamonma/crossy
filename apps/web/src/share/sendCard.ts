@@ -6,6 +6,7 @@
 // has to be drawn first can take longer. So a refusal for that reason is not a failure: the picture is here by then, the
 // button says so, and the next press opens the sheet with nothing to wait for. The clipboard has no such limit, since it
 // takes a picture that is still on its way, as long as it is asked at once.
+import { downloadFile } from "../lib/downloadFile";
 import { selectShareChannel } from "./shareChannel";
 import type { ShareCapabilities } from "./shareChannel";
 
@@ -136,16 +137,6 @@ export function handsOf(filename: string): Hands {
     share: (file) => navigator.share({ files: [file] }),
     copy: (picture) =>
       clipboard.write([new ClipboardItem({ "image/png": picture })]),
-    download(picture, name) {
-      const href = URL.createObjectURL(picture);
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      // On the next tick, when the click has read it.
-      setTimeout(() => URL.revokeObjectURL(href), 0);
-    },
+    download: downloadFile,
   };
 }

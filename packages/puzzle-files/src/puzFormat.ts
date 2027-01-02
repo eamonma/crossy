@@ -19,7 +19,7 @@
 //     width*height  player-state grid bytes
 //     title, author, copyright, then one string per clue, then the notepad, each NUL-terminated
 //   Then extra sections, each `NAME(4) len(u16) cksum(u16) data(len) NUL`:
-//     GEXT  one markup byte per cell; the 0x80 bit marks a circled cell
+//     GEXT  one markup byte per cell; the 0x80 bit marks a circled cell, 0x40 a letter given to the solver
 //     GRBS  one byte per cell; 0 = not a rebus, k+1 = the answer at key k in RTBL
 //     RTBL  the rebus table, "<key>:<answer>;" repeated
 //     LTIM, RUSR  a solver's own clock and rebus entries
@@ -37,8 +37,9 @@ export const BLOCK = ".";
 export const DIAGRAMLESS_BLOCK = ":";
 /** A missing answer in the solution, and an empty square in the player's grid. */
 export const EMPTY = "-";
-/** The GEXT bit of a circled square. */
+/** The GEXT bits of a circled square, and of one whose letter was there from the start. */
 export const CIRCLED = 0x80;
+export const GIVEN = 0x40;
 /** Folded into the masked checksums. */
 const CHECKSUM_MASK = "ICHEATED";
 const NUL = Uint8Array.of(0);

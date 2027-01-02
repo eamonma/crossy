@@ -10,8 +10,8 @@
   padding-block: var(--spacing-1);
   outline: none;
 }
-/* Nothing to publish or say yet, so the panel has no foot. */
-.sw-foot:has(> .sp-foot:empty) {
+/* Nothing to publish or say yet. */
+.sp-foot:empty {
   display: none;
 }
 .sp-lines {

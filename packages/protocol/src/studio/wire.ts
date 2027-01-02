@@ -164,6 +164,8 @@ export type PublishErrorCode =
   | "CLUE_REFERENCE_MISSING"
   | "ANSWER_FORM_GUESSED"
   | "TITLE_MISSING"
+  /** The byline or the copyright line came in with a file, and the maker has not said that it is theirs. */
+  | "NAME_FROM_FILE"
   | "NOT_PLAYABLE_BARS"
   | "NOT_PLAYABLE_GIVEN"
   | "OVERSIZE_GRID"

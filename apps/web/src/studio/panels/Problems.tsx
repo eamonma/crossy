@@ -138,9 +138,18 @@ export function Problems({ Foot, ...props }: PanelProps) {
           </section>
         )}
       </div>
-      {Foot !== undefined && (
-        <div className="sw-foot">
-          <Foot {...props} />
+      {(Foot !== undefined || props.layout.openExport !== undefined) && (
+        <div className="sw-foot sw-foot-last">
+          {Foot !== undefined && <Foot {...props} />}
+          {props.layout.openExport !== undefined && (
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={props.layout.openExport}
+            >
+              {Copy.studioFiles.export.show}
+            </Button>
+          )}
         </div>
       )}
     </div>
@@ -343,6 +352,7 @@ function Finding({
       return document
         .querySelector<HTMLInputElement>(".st-title-field")
         ?.focus();
+    if (finding.code === "NAME_FROM_FILE") return layout.openSettings?.();
     if (finding.code === "THEME_ENTRY_NOT_IN_GRID")
       return goToPanel({ layout, form }, "themeEntries");
     if (isOfLook(finding))
@@ -371,6 +381,7 @@ function Finding({
   const goes =
     places.length > 0 ||
     finding.code === "TITLE_MISSING" ||
+    finding.code === "NAME_FROM_FILE" ||
     finding.code === "THEME_ENTRY_NOT_IN_GRID" ||
     (isOfLook(finding) && layout.openLook !== undefined);
   const body = (

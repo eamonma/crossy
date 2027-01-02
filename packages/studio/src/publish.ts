@@ -55,8 +55,8 @@ export function publishProblems(
  *
  * Every field of the result is named here and nothing is spread into it, so what this does not
  * read cannot be published: notes, candidates no entry shows, where a clue came from, settings, and
- * fields a later version adds. Of the document it reads the grid's size and squares, the title and
- * byline, the shown clue's text, and, with counts on, the answer as written or its count. And the look, as shapes: what
+ * fields a later version adds. Of the document it reads the grid's size and squares, the title, the
+ * byline, the copyright line and the note to solvers, the shown clue's text, and, with counts on, the answer as written or its count. And the look, as shapes: what
  * the maker calls a thing is not in it.
  */
 export function compile(
@@ -102,6 +102,8 @@ export function compile(
         };
       });
 
+  const note = noteOf(document.meta.blurb ?? "");
+  const copyright = oneLine(document.meta.copyright ?? "");
   return {
     puzzle: {
       rows,
@@ -110,6 +112,8 @@ export function compile(
       circles,
       ...(shadedCircles.length > 0 && { shadedCircles }),
       clues: { across: cluesFor("across"), down: cluesFor("down") },
+      ...(note !== "" && { note }),
+      ...(copyright !== "" && { copyright }),
       solution,
     },
     features: {
@@ -126,6 +130,16 @@ export function compile(
 }
 
 const lineOf = (line: string): string | null => line.trim() || null;
+
+const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
+/** The note as PROTOCOL.md section 12 has one: its own lines, with one empty line between them at most. */
+const noteOf = (text: string): string =>
+  text
+    .split(/\r\n?|\n/)
+    .map(oneLine)
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 
 /** A clue's text and runs, by the run laws of PROTOCOL.md section 12. */
 function clueToPrint(

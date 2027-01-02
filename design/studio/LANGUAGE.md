@@ -63,19 +63,20 @@ others need nothing.
 
 ### Actions
 
-| Say            | It means                                           | Seen in | Others say                             | Do not say                |
-| -------------- | -------------------------------------------------- | ------- | -------------------------------------- | ------------------------- |
-| fill           | Put letters in, by hand                            | 11      |                                        | close, complete           |
-| autofill       | Have the Studio put words in                       | 10      | quick fill (2), Magic Fill             | pencil in, run the engine |
-| accept, remove | Make a suggestion yours, or take it out            |         | accept (Crossword Compiler, Exet, Qxw) | ink, take back, audition  |
-| add, remove    | Put in or take out a black square or a theme entry |         | insert, toggle                         | lay, lift, open           |
-| clear          | Empty a square, an entry or an area                | 8       | erase (3), delete                      | lift, free, reopen        |
-| lock, unlock   | Stop autofill and fixes from changing an entry     | 6       | freeze, protect                        | keep, hold                |
-| exclude, allow | Stop autofill from using a word, or let it again   | 8       | reject (3), ban (1), blocklist (1)     | never use, rule out       |
-| review         | Read the puzzle through before publishing          |         | review clues (Crossword Compiler)      | proof, read through       |
-| publish        | Make the puzzle ready to solve and share           | 10      |                                        | finish, let it go         |
-| withdraw       | Take a published puzzle back: no new rooms on it   |         | unpublish                              | recall, retract           |
-| use            | Put a version in the place of the puzzle           |         | restore, revert                        | roll back                 |
+| Say            | It means                                                 | Seen in | Others say                             | Do not say                |
+| -------------- | -------------------------------------------------------- | ------- | -------------------------------------- | ------------------------- |
+| fill           | Put letters in, by hand                                  | 11      |                                        | close, complete           |
+| autofill       | Have the Studio put words in                             | 10      | quick fill (2), Magic Fill             | pencil in, run the engine |
+| accept, remove | Make a suggestion yours, or take it out                  |         | accept (Crossword Compiler, Exet, Qxw) | ink, take back, audition  |
+| add, remove    | Put in or take out a black square or a theme entry       |         | insert, toggle                         | lay, lift, open           |
+| clear          | Empty a square, an entry or an area                      | 8       | erase (3), delete                      | lift, free, reopen        |
+| lock, unlock   | Stop autofill and fixes from changing an entry           | 6       | freeze, protect                        | keep, hold                |
+| exclude, allow | Stop autofill from using a word, or let it again         | 8       | reject (3), ban (1), blocklist (1)     | never use, rule out       |
+| review         | Read the puzzle through before publishing                |         | review clues (Crossword Compiler)      | proof, read through       |
+| publish        | Make the puzzle ready to solve and share                 | 10      |                                        | finish, let it go         |
+| withdraw       | Take a published puzzle back: no new rooms on it         |         | unpublish                              | recall, retract           |
+| export         | Take the puzzle out of the Studio, as a file or on paper |         | export (most), save as                 | share, convert            |
+| use            | Put a version in the place of the puzzle                 |         | restore, revert                        | roll back                 |
 
 "Check puzzle" already means "are my letters right?" when solving, so the Studio never uses it
 for errors and warnings.

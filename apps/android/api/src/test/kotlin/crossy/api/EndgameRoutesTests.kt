@@ -1,8 +1,8 @@
 // The endgame's two reads over the wire (design/post-game/ENDGAME.md sections 3 and 7.3; PROTOCOL.md
 // section 12). A 403 on the keystrokes is a person who joined after the game completed: an ordinary
 // answer, never retried and never an error. A 404 is asked again, because a client sees completion
-// over the socket a beat before the session flushes it. Everything else that is not a usable body is
-// one answer, absent, with no notice. Twin of apps/web src/endgame/wire.test.ts "fetching".
+// over the socket a beat before the session flushes it, and so is whatever else may pass. Everything
+// else that is not a usable body is one answer, absent, with no notice. Twin of apps/web src/endgame/wire.test.ts "fetching".
 
 package crossy.api
 
@@ -17,6 +17,7 @@ class EndgameRoutesTests : MockServerTest() {
     private val log = """{"durationSeconds":1,"events":[{"cell":0,"userId":"u","value":"A","atSeconds":1,"correct":true,"first":true}],"rows":[]}"""
     private val picks = """{"pickerVersion":0,"picks":[{"slot":"finish","kind":"last-square","atSeconds":1,"playFromSeconds":0,"cells":[0],"sentences":[]}]}"""
     private val notFound = """{"error":"GAME_NOT_FOUND","message":"no"}"""
+    private val serverError = """{"error":"INTERNAL","message":"x"}"""
     private val forbidden = """{"error":"NOT_PARTICIPANT","message":"no"}"""
 
     private val noWait: suspend (Long) -> Unit = {}
@@ -68,34 +69,44 @@ class EndgameRoutesTests : MockServerTest() {
     }
 
     @Test
-    fun a404IsAskedAgainThenGivesUpQuietly() = runBlocking {
+    fun aReadThatMayPassIsAskedAgain_waitingLongerEachTime_thenGivesUpQuietly() = runBlocking {
         val waits = mutableListOf<Long>()
-        repeat(3) { server.enqueue(jsonResponse(404, notFound)) }
         val routes = EndgameRoutes(client(), sleep = { waits += it })
+        server.enqueue(jsonResponse(404, notFound))
+        server.enqueue(jsonResponse(500, serverError))
+        server.enqueue(MockResponse().setResponseCode(502).setBody("<html>"))
+        server.enqueue(jsonResponse(404, notFound))
         assertEquals(RouteResult.Absent, routes.picks("g1"))
-        assertEquals(3, server.requestCount)
-        assertEquals(listOf(EndgameRoutes.RETRY_MS, EndgameRoutes.RETRY_MS), waits)
+        assertEquals(4, server.requestCount)
+        assertEquals(listOf(700L, 1400L, 2800L), waits)
     }
 
     @Test
-    fun a404ThatClearsOnTheSecondAskAnswers() = runBlocking {
+    fun aReadThatNobodyAnswersIsAskedAgain() = runBlocking {
+        val waits = mutableListOf<Long>()
+        val routes = EndgameRoutes(client(), sleep = { waits += it })
+        server.shutdown()
+        assertEquals(RouteResult.Absent, routes.picks("g1"))
+        assertEquals(3, waits.size)
+    }
+
+    @Test
+    fun aReadThatIsAnsweredInTheEndIsTheAnswer() = runBlocking {
         server.enqueue(jsonResponse(404, notFound))
+        server.enqueue(jsonResponse(500, serverError))
         server.enqueue(jsonResponse(200, log))
         val routes = EndgameRoutes(client(), sleep = noWait)
         assertTrue(routes.keystrokes("g1") is RouteResult.Ok)
-        assertEquals(2, server.requestCount)
+        assertEquals(3, server.requestCount)
     }
 
     @Test
-    fun aServerErrorAMalformedBodyAndADeadSocketAreAllAbsent() = runBlocking {
-        server.enqueue(jsonResponse(500, """{"error":"INTERNAL","message":"x"}"""))
+    fun aMalformedBodyAndARefusalThatWillNotChangeAreAskedForOnce() = runBlocking {
+        val routes = EndgameRoutes(client(), sleep = { error("neither is asked for again") })
         server.enqueue(jsonResponse(200, """{"durationSeconds":"soon"}"""))
-        server.enqueue(MockResponse().setResponseCode(502).setBody("<html>"))
-        val routes = EndgameRoutes(client(), sleep = noWait)
-        assertEquals(RouteResult.Absent, routes.keystrokes("g1"))
+        server.enqueue(jsonResponse(400, """{"error":"INVALID_REQUEST","message":"x"}"""))
         assertEquals(RouteResult.Absent, routes.keystrokes("g1"))
         assertEquals(RouteResult.Absent, routes.picks("g1"))
-        server.shutdown()
-        assertEquals(RouteResult.Absent, routes.picks("g1"))
+        assertEquals(2, server.requestCount)
     }
 }

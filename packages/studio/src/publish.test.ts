@@ -29,6 +29,35 @@ describe("vectors/studio/publish.json", () => {
       expect(canonical(document)).toBe(frozen);
     });
 
+  it("INV-S12: nothing that is kept of a file is published", () => {
+    const given: Drawn = {
+      grid: ["CAT"],
+      meta: { title: "Pets" },
+      answers: {
+        CAT: {
+          clues: [
+            {
+              id: "c1",
+              parts: [{ t: "Pet" }],
+              source: "import",
+              accepted: true,
+            },
+          ],
+        },
+      },
+    };
+    const kept = {
+      from: "ipuz",
+      fields: { difficulty: "SECRET" },
+      extensions: { "com.example:x": { value: "SECRET", goesWith: "" } },
+      squares: { "0/0": { solution: "SECRET" } },
+      clues: { c1: { image: "SECRET" } },
+    } as const;
+    expect(compile(draw({ ...given, kept }))).toStrictEqual(
+      compile(draw(given)),
+    );
+  });
+
   it("INV-S11: a refusal names codes and nothing of the puzzle", () => {
     const document = draw({
       grid: ["CA."],

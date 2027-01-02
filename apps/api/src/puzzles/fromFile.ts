@@ -26,6 +26,8 @@ function answersOf(squares: readonly FileSquare[]): Answers {
 /** The checks that every translator runs, on a file. */
 export const PLAYED: Room = {
   maxSide: MAX_DIMENSION,
+  bars: false,
+  emptySquares: false,
   refuses: (squares) => checkSolutionGrid(answersOf(squares).solution),
 };
 
@@ -35,8 +37,13 @@ const placesOf = (
   says: (square: FileSquare) => boolean,
 ): number[] => squares.flatMap((square, i) => (says(square) ? [i] : []));
 
-function leftOutOf({ squares, beyond }: PuzzleFile): readonly LeftOut[] {
+function leftOutOf(file: PuzzleFile): readonly LeftOut[] {
+  const { squares, across, down, beyond } = file;
   const left = new Set(beyond);
+  if (squares.some((one) => one.kind === "open" && one.given))
+    left.add("letters");
+  if ([...across, ...down].some(({ explanation }) => explanation !== undefined))
+    left.add("explanations");
   const shades = new Set<string>();
   for (const square of squares)
     if (square.kind === "void") left.add("gaps");

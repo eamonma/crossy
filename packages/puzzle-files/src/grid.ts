@@ -31,7 +31,13 @@ export function holdsNoAnswers(squares: readonly FileSquare[]): boolean {
   );
 }
 
-/** The entries of the grid and their numbers, from where its squares are open alone. */
+/** Whether there are squares to fill and none has an answer. */
+export function isUnanswered(squares: readonly FileSquare[]): boolean {
+  const open = squares.filter((square) => square.kind === "open");
+  return open.length > 0 && open.every(({ answers }) => answers.length === 0);
+}
+
+/** The entries of the grid and their numbers, from where its squares are open and its bars alone. */
 export function entriesOf(
   rows: number,
   cols: number,
@@ -39,9 +45,15 @@ export function entriesOf(
 ): Structure {
   const blocks = new Set<number>();
   const voids = new Set<number>();
-  squares.forEach(({ kind }, i) => {
-    if (kind === "block") blocks.add(i);
-    else if (kind === "void") voids.add(i);
+  const bars = new Map<number, 1 | 2 | 3>();
+  squares.forEach((square, i) => {
+    if (square.kind === "block") blocks.add(i);
+    else if (square.kind === "void") voids.add(i);
+    else if (square.barRight || square.barBelow)
+      bars.set(
+        i,
+        ((square.barRight ? 1 : 0) + (square.barBelow ? 2 : 0)) as 1 | 2 | 3,
+      );
   });
-  return numberGrid({ rows, cols, blocks, voids });
+  return numberGrid({ rows, cols, blocks, voids, bars });
 }

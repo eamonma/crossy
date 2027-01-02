@@ -132,13 +132,15 @@ final class PartyLineTests: XCTestCase {
         XCTAssertEqual(line.known?.screens, 0)
     }
 
-    func test_send_goesOutOnTheOpenSocket_inOrder_PROTOCOL9a() async throws {
+    func test_send_goesOutOnTheWelcomedSocket_inOrder_PROTOCOL9a() async throws {
         let line = PartyLine()
         let inner = ScriptedTransport()
         let routed = line.route(inner)
         try await routed.connect()
         let drain = drainStore(routed, into: StoreSide())
         defer { drain.cancel() }
+        inner.deliver(welcome(playback: nil, screens: 0))
+        try await waitUntil("the welcome") { line.known != nil }
 
         line.send(press(1, "t1"))
         line.send(press(2, "t2"))
@@ -149,8 +151,9 @@ final class PartyLineTests: XCTestCase {
             sent, [.movePlayback(press(1, "t1")), .movePlayback(press(2, "t2")), .movePlayback(press(3, "t3"))])
     }
 
-    func test_send_withNoOpenSocket_isLost_PROTOCOL9a() async throws {
-        // §9a, rule 4: a touch made while offline is lost; nothing is re-sent.
+    func test_send_beforeTheWelcome_isLost_PROTOCOL8_PROTOCOL9a() async throws {
+        // §9a, rule 4: a touch made while offline is lost; nothing is re-sent. A socket that is open
+        // and not yet welcomed is no better (§8).
         let line = PartyLine()
         line.send(press(1, "t1"))
         let inner = ScriptedTransport()
@@ -159,8 +162,11 @@ final class PartyLineTests: XCTestCase {
         let drain = drainStore(routed, into: StoreSide())
         defer { drain.cancel() }
         line.send(press(2, "t2"))
+        inner.deliver(welcome(playback: nil, screens: 0))
+        try await waitUntil("the welcome") { line.known != nil }
+        line.send(press(3, "t3"))
         try await waitUntil("one send") { await inner.sentCount == 1 }
         let sent = await inner.sent
-        XCTAssertEqual(sent, [.movePlayback(press(2, "t2"))])
+        XCTAssertEqual(sent, [.movePlayback(press(3, "t3"))])
     }
 }

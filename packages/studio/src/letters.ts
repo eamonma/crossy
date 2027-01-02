@@ -28,6 +28,9 @@ export const LIMITS = {
   excluded: 20_000,
   wordLists: 20,
   id: 64,
+  /** What is kept of a file, written out as JSON, and how deep it goes. */
+  kept: 200_000,
+  keptDepth: 12,
 } as const;
 
 /** Cut to a length, never through the middle of a character. */

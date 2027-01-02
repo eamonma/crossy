@@ -6,6 +6,7 @@ import { act as reactAct } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Copy } from "@crossy/copy/studio";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   drawing,
@@ -396,6 +397,7 @@ describe("the places the frame keeps", () => {
   const list = () => document.querySelector<HTMLElement>(".st-saved-list");
   const panel = (id: string) =>
     document.querySelector<HTMLElement>(`[data-panel="${id}"]`)!;
+  const foot = () => panel("problems").querySelector(".sw-foot")?.textContent;
   const slots: FrameSlots = {
     ReviewFoot: () => <p>The foot</p>,
     SavedList: ({ onClose }: SavedListProps) => (
@@ -407,15 +409,14 @@ describe("the places the frame keeps", () => {
     await open(["CAT", "..."]);
     expect(document.querySelector(".st-saved")).toBeNull();
     await press(/^Review/, '[role="radio"]');
-    expect(panel("problems").querySelector(".sw-foot")).toBeNull();
+    // The puzzle can be exported whoever has it, and there is nothing else.
+    expect(foot()).toBe(Copy.studioFiles.export.show);
   });
 
   it("the foot of Errors and warnings holds what is given", async () => {
     await open(["CAT", "..."], {}, slots);
     await press(/^Review/, '[role="radio"]');
-    expect(panel("problems").querySelector(".sw-foot")?.textContent).toBe(
-      "The foot",
-    );
+    expect(foot()).toBe(`The foot${Copy.studioFiles.export.show}`);
   });
 
   it("the saved line opens a list in the place of the one beside the grid, and closes it", async () => {
