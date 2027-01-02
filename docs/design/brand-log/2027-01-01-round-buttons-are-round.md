@@ -5,8 +5,8 @@ verdict: rejected
 
 # A round button is a circle
 
-The owner, on the iPad: "profile pic icon on the top left is weirdly shaped (not a circle)", and of the way out of a
-room, "been a long time here and not related but we should fix: back button in the room is weirdly shaped".
+On the iPad, the face at the top left of the home screen and the way out of a room were both a little wider than round,
+the second for a long time. The owner rejected both shapes.
 
 - The bar's glass had grown round an invisible margin beside the face, 59 points by 44, and round the back button's
   press area, 48 by 44.
