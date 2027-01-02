@@ -4,6 +4,7 @@
 
 package crossy.ui.hands
 
+import android.graphics.Matrix
 import android.graphics.Paint
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.geometry.Offset
@@ -25,6 +26,10 @@ data class BoardHand(
 
 /** The hands on the finished board, by square, for the boards of its endgame: the stage and the titles' tiles. */
 internal val LocalFinishedHands = compositionLocalOf<Map<Int, BoardHand>> { emptyMap() }
+
+/** About the corner of a square [side] wide, for a board that outlines what is written on it or draws it as shapes. */
+internal fun BoardHand.outline(side: Float): android.graphics.Path =
+    android.graphics.Path().also { path.asAndroidPath().transform(Matrix().apply { setScale(side, side) }, it) }
 
 /** In the square whose corner this is, [side] px wide. */
 internal fun DrawScope.drawHand(hand: BoardHand, left: Float, top: Float, side: Float, color: Color, alpha: Float = 1f) =

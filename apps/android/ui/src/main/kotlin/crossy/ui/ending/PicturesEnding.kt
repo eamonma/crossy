@@ -74,7 +74,7 @@ internal class PicturesEnding(films: List<Pair<EndingPicture, Film>>, private va
     private fun surround(ground: GridGround) {
         val was = around?.takeIf { it.ground == ground }
         // The room lets go of what was on the board once it is finished.
-        around = Around(ground, solved.art(ground) ?: was?.art, was?.board ?: WrittenBoard(squares, solved.letters, moving = emptySet(), ground))
+        around = Around(ground, solved.art(ground) ?: was?.art, was?.board ?: WrittenBoard(squares, solved, moving = emptySet(), ground))
     }
 
     override fun draw(canvas: Canvas, frame: EndingFrame) {

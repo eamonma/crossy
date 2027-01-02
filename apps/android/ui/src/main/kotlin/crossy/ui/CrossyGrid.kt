@@ -252,8 +252,8 @@ fun CrossyGrid(
 
     // The rims of what is written on a dressed board, found again only for a row whose letters change.
     val rims = remember(geometry) { LetterRims(geometry) }
-    val rimmed = remember(rims, art, values, pencil, ground) {
-        art?.let { rims.paths(values, pencil, ground, pencilAlone = it.isDrawn) }.orEmpty()
+    val rimmed = remember(rims, art, values, pencil, hands, ground) {
+        art?.let { rims.paths(values, pencil, hands, ground, faintAlone = it.isDrawn) }.orEmpty()
     }
 
     // Who stands in each square with the picture their puck shows, settled before the draw so a frame only

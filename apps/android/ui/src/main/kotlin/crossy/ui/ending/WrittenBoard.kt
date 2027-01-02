@@ -21,18 +21,18 @@ import crossy.ui.pictures.saved
 import crossy.ui.pictures.solid
 
 /** [moving] are the squares whose letters leave or shine at some time. */
-internal class WrittenBoard(private val squares: BoardSquares, letters: Map<Int, String>, private val moving: Set<Int>, val ground: GridGround) {
+internal class WrittenBoard(private val squares: BoardSquares, solved: SolvedBoard, private val moving: Set<Int>, val ground: GridGround) {
     private val geometry = squares.geometry
     private val numbers = WrittenOutlines.numbers(geometry)
     private val circles = rings(geometry.circles - geometry.shadedCircles)
     private val shades = rings(geometry.shadedCircles)
 
     /** Each letter about the corner of its own square. */
-    private val letters: Map<Int, Path> = letters.mapValues { WrittenOutlines.letter(it.value, ground.glyphWeight) }
+    private val letters: Map<Int, Path> = solved.letters.mapValues { (cell, value) -> WrittenOutlines.letter(value, ground.glyphWeight, solved.hands[cell]) }
 
     /** Those that nothing is ever done to, where they stand. */
     private val rest = Path().apply {
-        for ((cell, letter) in this@WrittenBoard.letters) if (cell !in moving) squares.square(cell).let { addPath(letter, it.left, it.top) }
+        for ((cell, letter) in letters) if (cell !in moving) squares.square(cell).let { addPath(letter, it.left, it.top) }
     }
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)

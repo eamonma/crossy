@@ -206,14 +206,15 @@ class HandwrittenBoardTests {
         val LETTERS = mapOf(0 to "I", 1 to "I")
         val GEOMETRY = GridGeometry(rows = 1, cols = COLS, blocks = emptySet(), circles = emptySet(), shadedCircles = emptySet(), numbers = emptyMap())
 
-        fun cross(color: RGBColor?): BoardHand {
-            fun line(x1: Double, y1: Double, x2: Double, y2: Double) = listOf(HandPoint(x1, y1, 0.1, 0.0), HandPoint(x2, y2, 0.1, 0.2))
-            return BoardHand("cross", Hand(listOf(line(0.15, 0.5, 0.85, 0.5), line(0.5, 0.25, 0.5, 0.8))).path(), color)
-        }
-
         fun near(a: Color, b: Color): Boolean {
             val (x, y) = a.toArgb() to b.toArgb()
             return listOf(16, 8, 0).all { abs((x shr it and 0xff) - (y shr it and 0xff)) <= 3 }
         }
     }
+}
+
+/** Two lines across each other in the middle of a square, 3.6 module units wide. */
+internal fun cross(color: RGBColor?): BoardHand {
+    fun line(x1: Double, y1: Double, x2: Double, y2: Double) = listOf(HandPoint(x1, y1, 0.1, 0.0), HandPoint(x2, y2, 0.1, 0.2))
+    return BoardHand("cross", Hand(listOf(line(0.15, 0.5, 0.85, 0.5), line(0.5, 0.25, 0.5, 0.8))).path(), color)
 }
