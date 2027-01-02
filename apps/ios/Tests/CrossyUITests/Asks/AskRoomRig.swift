@@ -25,7 +25,7 @@
         let puzzle: GridPuzzle
         let clues: ClueBook
         private(set) var said: [String] = []
-        /// What a vote or a call did to the hand and said aloud.
+        /// What a vote, a call or an ask did to the hand and said aloud.
         final class Senses {
             var felt: [SolveHaptic] = []
             var heard: [String] = []
@@ -73,6 +73,7 @@
             let asks = asks
             let sensed = RoomSenses(
                 feel: { [senses] in senses.felt.append($0) }, say: { [senses] in senses.heard.append($0) })
+            asks.senses = sensed
             vote = RoomVote(store: store, senses: sensed)
             flare = RoomFlare(store: store, selection: selection, notice: notice, senses: sensed)
             let room = SolveScreen(

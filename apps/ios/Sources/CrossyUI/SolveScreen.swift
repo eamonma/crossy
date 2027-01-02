@@ -2342,7 +2342,7 @@ public struct SolveScreen: View {
     private func receiveAsk(_ notice: AskedNotice) {
         let room = AskContext(
             clues: clues, filled: filledCells, roster: rosterMembers, isOngoing: roomStatus == .ongoing)
-        if let said = askRoom?.receive(notice, in: room) { announce(said) }
+        if let said = askRoom?.receive(notice, in: room) { askRoom?.senses.say(said) }
     }
 
     /// Pressed its way here by an ask, and the room has its board: the cursor goes to the clue as if the
