@@ -89,7 +89,7 @@ describe("crews/nearest.json", () => {
   const { nearest: cases } = read<{
     nearest: Case<NearestInput, NearCrew | null>[];
   }>("nearest.json");
-  it("has every case", () => expect(cases).toHaveLength(28));
+  it("has every case", () => expect(cases).toHaveLength(34));
   it.each(cases)("$name", ({ given, then }) => {
     const near = crewNear(
       given.you,

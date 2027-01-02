@@ -197,6 +197,11 @@ Android main looper (it is JVM-pure), so confinement is the composition root's j
   the app with no activity, and a refresh token is spent once. The activity lends the session its captcha
   WebView. Firebase is set up in code from the values in `app/build.gradle.kts` (`FirebaseSetup`), so a fresh
   clone needs no file, and only `:app` knows of it.
+- **AAD-8 Analytics with no vendor SDK** (2027-01-01). `:app`'s `analytics/` is the port, when its two events are
+  said, and an adapter over PostHog's capture API. The SDK would also ask for feature flags on every sign-in and
+  watch the app's links, taps and crashes, and not all of that can be turned off. `AppSession` says why there is
+  somebody (`IdentityChange`), since a session kept from last time is no sign-in. Revisit if Android sends more than
+  a few kinds of event, or PostHog retires the API.
 - **AAD-6 Widget/Glance deferred.** The iOS widget extension has no Android twin yet.
 
 ## Engine purity on this side of the fence (INV-9)

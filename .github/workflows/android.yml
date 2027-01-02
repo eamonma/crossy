@@ -22,6 +22,8 @@ on:
       - "packages/clues/**"
       - "packages/typing/**"
       - "packages/definitions/**"
+      # The names analytics may send.
+      - "ANALYTICS.md"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
@@ -36,11 +38,14 @@ on:
       - "packages/clues/**"
       - "packages/typing/**"
       - "packages/definitions/**"
+      # The names analytics may send.
+      - "ANALYTICS.md"
       - ".github/workflows/android.yml"
 
+# Every commit on main finishes its run; see ci.yml.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   jvm-vectors:
