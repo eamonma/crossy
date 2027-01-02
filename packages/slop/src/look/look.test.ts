@@ -4,7 +4,12 @@ import { readFileSync } from "node:fs";
 import { Described } from "@crossy/studio";
 import { describe, expect, it } from "vitest";
 import { REFUSED, UNKIND } from "../refusing";
-import { namesToCheck, readLookAnswer, withNames } from "./answer";
+import {
+  namesToCheck,
+  readLookAnswer,
+  whileSolving as still,
+  withNames,
+} from "./answer";
 import type { LookAsk } from "./answer";
 import { lookSystem, lookUser } from "./prompts";
 import { soFar } from "./soFar";
@@ -32,7 +37,7 @@ const ended = read(
   ask({ task: "lookEnding", now: fence }),
 ).look!;
 /** A look as it is while people solve. */
-const whileSolving = ({ colors, pattern, tints }: typeof fence) => ({
+const boardOf = ({ colors, pattern, tints }: typeof fence) => ({
   ground: colors[0],
   tints,
   parts: pattern!.parts.flatMap((part) => {
@@ -40,7 +45,7 @@ const whileSolving = ({ colors, pattern, tints }: typeof fence) => ({
     return marks.length === 0
       ? []
       : [
-          marks.map(({ then: _then, color, ...mark }) => ({
+          marks.map(still).map(({ color, ...mark }) => ({
             ...mark,
             hex: colors[color],
           })),
@@ -106,7 +111,7 @@ describe("the answers", () => {
         task: "lookEnding",
         now: before,
       }).look!;
-      expect(whileSolving(after)).toEqual(whileSolving(before));
+      expect(boardOf(after)).toEqual(boardOf(before));
       expect(after.ending!.steps.length).toBeGreaterThan(0);
     }
   });

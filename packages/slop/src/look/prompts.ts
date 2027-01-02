@@ -5,11 +5,10 @@
 import type {
   DescribedLook,
   DescribedStep,
-  PatternMark,
   PatternPart,
 } from "@crossy/protocol/studio";
 import { REFUSED, UNKIND } from "../refusing";
-import { marksIn } from "./answer";
+import { marksIn, whileSolving } from "./answer";
 import type { LookAsk, LookTask } from "./answer";
 import { sayEdge, sayMark } from "./marks";
 
@@ -149,8 +148,6 @@ function sayLook(look: DescribedLook): object {
     }),
   };
 }
-/** A mark as it is while people solve. */
-const bare = ({ then: _then, ...mark }: PatternMark): PatternMark => mark;
 const clean = (text: string): string =>
   text.replace(/\s+/g, " ").trim().replace(/</g, "‹").replace(/>/g, "›");
 
@@ -175,7 +172,7 @@ export function lookUser(ask: LookAsk): string {
                 .map(({ part, list, mark }, i) =>
                   mark.later === true
                     ? null
-                    : `${i + 1}. ${nameOf(now!, parts[part]!.id)}: ${sayMark(bare(mark), now!.colors)}${list === "every" ? "" : ` (${list})`}`,
+                    : `${i + 1}. ${nameOf(now!, parts[part]!.id)}: ${sayMark(whileSolving(mark), now!.colors)}${list === "every" ? "" : ` (${list})`}`,
                 )
                 .filter((line) => line !== null)
                 .join("\n")}`,

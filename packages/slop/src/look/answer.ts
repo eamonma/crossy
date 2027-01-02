@@ -229,6 +229,12 @@ export const marksIn = (
     ),
   );
 
+/** A mark as it is while people solve. */
+export function whileSolving(mark: PatternMark): PatternMark {
+  const still = { ...mark };
+  delete still.then;
+  return still;
+}
 /** An ending brings marks and never changes how the board is while people solve. */
 const withoutEnding = (parts: readonly PatternPart[]): PatternPart[] =>
   parts.flatMap((part) => {
@@ -239,7 +245,7 @@ const withoutEnding = (parts: readonly PatternPart[]): PatternPart[] =>
       if (marks === undefined) continue;
       next[list] = marks
         .filter((mark) => mark.later !== true)
-        .map(({ then: _then, ...mark }) => mark);
+        .map(whileSolving);
       left += next[list].length;
     }
     return left > 0 ? [next] : [];
