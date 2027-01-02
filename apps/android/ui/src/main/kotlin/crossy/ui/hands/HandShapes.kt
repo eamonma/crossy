@@ -14,21 +14,21 @@ import crossy.hand.read
 
 internal class HandShapes(most: Int) {
     /** Null inside for a hand that does not read, which is not read again either. */
-    private class Shape(val path: Path?)
+    private class Read(val shape: HandShape?)
 
     private var made = 0
-    private val shapes = object : LruCache<String, Shape>(most) {
-        override fun create(text: String): Shape {
+    private val shapes = object : LruCache<String, Read>(most) {
+        override fun create(text: String): Read {
             made += 1
-            return Shape((Hand.read(text) as? HandRead.Read)?.hand?.path())
+            return Read((Hand.read(text) as? HandRead.Read)?.hand?.path()?.let(::HandShape))
         }
     }
 
     /** How many have been worked out, and how many are kept. */
     val counts: Pair<Int, Int> get() = made to shapes.size()
 
-    /** To fill, in a square of side 1. Null for a hand that does not read: the letter is printed. */
-    fun path(text: String): Path? = shapes.get(text).path
+    /** Null for a hand that does not read: the letter is printed. */
+    fun shape(text: String): HandShape? = shapes.get(text).shape
 
     companion object {
         /** The thinnest a line is drawn, in squares: about a stem of the printed letter, and the same on every

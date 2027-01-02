@@ -91,12 +91,12 @@ class RoomHandsTests {
     @Test
     fun aShapeIsMadeOnce_andTheyDoNotGrowWithoutEnd() {
         val shapes = HandShapes(most = 4)
-        val first = shapes.path(downStroke())
+        val first = shapes.shape(downStroke())
         assertNotNull(first)
-        assertSame(first, shapes.path(downStroke()))
-        repeat(2) { assertNull(shapes.path("not a hand")) }
+        assertSame(first, shapes.shape(downStroke()))
+        repeat(2) { assertNull(shapes.shape("not a hand")) }
         assertEquals("one that does not read is not read twice", 2 to 2, shapes.counts)
-        for (x in 1..9) shapes.path(downStroke(x / 10.0))
+        for (x in 1..9) shapes.shape(downStroke(x / 10.0))
         assertEquals(4, shapes.counts.second)
     }
 

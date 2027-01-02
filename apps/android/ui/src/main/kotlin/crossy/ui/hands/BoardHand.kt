@@ -9,17 +9,17 @@ import android.graphics.Paint
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import crossy.design.RGBColor
 
-data class BoardHand(
+data class BoardHand internal constructor(
     /** As it came, which tells whether it has changed. */
     val text: String,
-    /** To fill, in a square of side 1. */
-    val path: Path,
+    internal val shape: HandShape,
     /** Its writer's colour, or null for the board's own ink: this person's letters, and a finished board's. */
     val color: RGBColor?,
 )
@@ -29,20 +29,29 @@ internal val LocalFinishedHands = compositionLocalOf<Map<Int, BoardHand>> { empt
 
 /** About the corner of a square [side] wide, for a board that outlines what is written on it or draws it as shapes. */
 internal fun BoardHand.outline(side: Float): android.graphics.Path =
-    android.graphics.Path().also { path.asAndroidPath().transform(Matrix().apply { setScale(side, side) }, it) }
+    android.graphics.Path().also { shape.path.asAndroidPath().transform(Matrix().apply { setScale(side, side) }, it) }
 
-/** In the square whose corner this is, [side] px wide. */
-internal fun DrawScope.drawHand(hand: BoardHand, left: Float, top: Float, side: Float, color: Color, alpha: Float = 1f) =
-    withTransform({
+/** What the masks are drawn with, on the main thread alone. */
+private val maskPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+/** In the square whose corner this is, [side] px wide. [isMoving]: the board is under a finger or on its way, so the
+ *  next frame has this letter in another size or place ([HandShape]). */
+internal fun DrawScope.drawHand(hand: BoardHand, left: Float, top: Float, side: Float, color: Color, alpha: Float = 1f, isMoving: Boolean = false) {
+    val mask = hand.shape.mask
+    if (isMoving && mask != null) {
+        maskPaint.color = color.copy(alpha = color.alpha * alpha).toArgb()
+        mask.draw(drawContext.canvas.nativeCanvas, left, top, side, maskPaint)
+    } else withTransform({
         translate(left, top)
         scale(side, side, pivot = Offset.Zero)
-    }) { drawPath(hand.path, color, alpha) }
+    }) { drawPath(hand.shape.path, color, alpha) }
+}
 
 /** The same on a platform canvas, in [paint]'s colour and alpha. */
 internal fun drawHand(canvas: android.graphics.Canvas, hand: BoardHand, left: Float, top: Float, side: Float, paint: Paint) {
     canvas.save()
     canvas.translate(left, top)
     canvas.scale(side, side)
-    canvas.drawPath(hand.path.asAndroidPath(), paint)
+    canvas.drawPath(hand.shape.path.asAndroidPath(), paint)
     canvas.restore()
 }

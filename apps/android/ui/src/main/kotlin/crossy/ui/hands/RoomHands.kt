@@ -14,8 +14,8 @@ import crossy.ui.Presence
 internal fun roomHands(render: RenderModel, geometry: GridGeometry, ground: GridGround): Map<Int, BoardHand> = buildMap {
     for (cell in 0 until geometry.cellCount) {
         val text = render.renderHand(cell) ?: continue
-        val path = HandShapes.shared.path(text) ?: continue
+        val shape = HandShapes.shared.shape(text) ?: continue
         val friend = render.renderWriter(cell)?.takeIf { it != render.selfUserId && render.status != GameStatus.COMPLETED }
-        put(cell, BoardHand(text, path, friend?.let { Presence.colorOf(it, render.participants, ground) }))
+        put(cell, BoardHand(text, shape, friend?.let { Presence.colorOf(it, render.participants, ground) }))
     }
 }

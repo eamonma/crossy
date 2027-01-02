@@ -92,6 +92,8 @@ import crossy.ui.pictures.LetterRims
 import crossy.ui.pictures.saved
 import crossy.ui.vote.CheckWash
 import kotlin.math.exp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Draw the board. `values` is the rendered composite per filled cell (empty cells absent);
@@ -266,6 +268,8 @@ fun CrossyGrid(
     }
 
     val handInks = remember(ground, markStyle, cursorTint) { HandInks(ground, markStyle, cursorTint) }
+    // Ready before a finger can move the board.
+    LaunchedEffect(hands) { withContext(Dispatchers.Default) { for (hand in hands.values) hand.shape.makeMask() } }
 
     // The camera state: null until the user zooms, so the board draws at the fit-to-width rest exactly
     // as it did before the camera landed. A pinch or pan stores a live camera; the follow glides it.
@@ -921,7 +925,7 @@ fun CrossyGrid(
             val left = offX + (c % cols) * cellPx
             val top = offY + (c / cols) * cellPx
             paint(if (isPencil) BoardLayer.PENCIL_LETTER else BoardLayer.LETTER) {
-                if (hand != null) drawHand(hand, left, top, cellPx, glyphColor)
+                if (hand != null) drawHand(hand, left, top, cellPx, glyphColor, isMoving = interacting || glide != null || whole)
                 else drawSquareValue(
                     value,
                     left = left,

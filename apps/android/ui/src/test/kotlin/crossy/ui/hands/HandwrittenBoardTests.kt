@@ -161,6 +161,21 @@ class HandwrittenBoardTests {
         assertFalse(drawn.holdsCross(1, Color(KilnPaint.TILE_INK)))
     }
 
+    /** A board that moves draws each hand's mask, and nobody sees the letter change as the board comes to rest. */
+    @Test
+    fun theMaskIsTheShape_inTheSameColourAndPlace() {
+        val hand = cross(null).also { it.shape.makeMask() }
+        val violet = GridGround.STUDIO.rosterColor(IdentityRoster.violet).toColor()
+        fun drawn(isMoving: Boolean) = draw {
+            androidx.compose.foundation.Canvas(board) { drawHand(hand, 0f, 0f, GridModule.UNIT * SCALE, violet, isMoving = isMoving) }
+        }
+        val (still, moving) = drawn(isMoving = false) to drawn(isMoving = true)
+        assertTrue(still.holdsCross(0, violet))
+        assertTrue(moving.holdsCross(0, violet))
+        // No further than two pixels past it on any side.
+        for ((x, y) in listOf(18f to 6.6f, 18f to 31.2f, 3f to 18f, 33f to 18f)) assertEquals(0f, moving.at(0, x, y).alpha)
+    }
+
     private fun everyGround(check: (GridGround) -> Unit) = listOf(GridGround.STUDIO, GridGround.OBSERVATORY).forEach(check)
 
     private fun people(ground: GridGround) = EndgamePeople(listOf(EndgamePerson("ann", "Ann", ""), EndgamePerson("bee", "Bee", "")), ground)
@@ -216,5 +231,5 @@ class HandwrittenBoardTests {
 /** Two lines across each other in the middle of a square, 3.6 module units wide. */
 internal fun cross(color: RGBColor?): BoardHand {
     fun line(x1: Double, y1: Double, x2: Double, y2: Double) = listOf(HandPoint(x1, y1, 0.1, 0.0), HandPoint(x2, y2, 0.1, 0.2))
-    return BoardHand("cross", Hand(listOf(line(0.15, 0.5, 0.85, 0.5), line(0.5, 0.25, 0.5, 0.8))).path(), color)
+    return BoardHand("cross", Hand(listOf(line(0.15, 0.5, 0.85, 0.5), line(0.5, 0.25, 0.5, 0.8))).path().let(::HandShape), color)
 }
