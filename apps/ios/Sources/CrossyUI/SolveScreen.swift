@@ -397,13 +397,7 @@ public struct SolveScreen: View {
         let members = rosterMembers
         let spectating = RosterList.selfIsSpectator(members, selfUserId: store.selfUserId)
         let status = roomStatus
-        // The bar's item set freezes until the push settles (the mid-transition
-        // paint finding, DESIGN.md §4): presence computes against `connecting`
-        // until then, so nothing inserts into a bar the system will not
-        // composite. The seeded players and share pills predate the freeze (they
-        // are the birth shape, standing from the push's first frame); only the
-        // timer and the unseeded cluster wait out the settle beat.
-        let barSync: SyncState = barSettled ? store.sync : .connecting
+        let bar = barInputs(members: members)
         let isBare = finishedOpening.isBare
 
         // Home Row (design/solve/UX.md): ONE pure function of the screen, the room
@@ -464,89 +458,7 @@ public struct SolveScreen: View {
         // visible, title-less, and the system back hidden. On 26 the RoomToolbar
         // carries the ToolbarSpacer split; below 26 (and the macOS test host) the
         // fallback carries the same pieces plainly (the §4 one-fallback rule).
-        .modifier(
-            RoomToolbarHost(
-                inputs: RoomBarInputs(
-                    ground: ground,
-                    weather: weather,
-                    reconnectRetryAt: chrome.reconnectRetryAt,
-                    firstFillAt: store.firstFillAt,
-                    // The clock freezes at either terminal instant: completion
-                    // freezes it by design (ID-2), and an abandoned room is
-                    // terminal and quiet (EXPERIENCE.md), so its clock stops at
-                    // the abandonment rather than ticking over a dead board.
-                    completedAt: store.completedAt ?? store.abandonedAt,
-                    // Once solved, the pill reads the stats' active time (D29), as the facts
-                    // sheet does, so the replay's end and the pill at rest agree.
-                    headlineSeconds: store.stats?.headlineSolveSeconds,
-                    // Paper's clock (EndgameRoomClock.swift): the replay's moment while it is
-                    // away from the finished board, nil at rest and everywhere else.
-                    replay: postGame.showsEndgame ? endgameReplay : nil,
-                    members: members,
-                    // No custom panel stands over the bar anymore (the facts
-                    // card became a system sheet, which dims the room rather
-                    // than burying a pill in our glass), so no pill is ever
-                    // eclipsed: both stand for the sheet's life.
-                    backHandedOff: false,
-                    timeHandedOff: false,
-                    // Each trailing piece gates per the seeded-birth rule (DESIGN.md
-                    // §4 toolbar amendment, §12): the timer waits for the welcome on
-                    // both paths (its clock needs the welcome), while the players and
-                    // share pills stand from the push's first frame when the room was
-                    // born with a seed (chrome.seeded), so a card-tap arrival keeps
-                    // them standing across the withheld→ready swap and the goo plays
-                    // on live data. Unseeded, all three wait for the welcome (the
-                    // one-beat fallback). ClusterPresence is the one pure seam; share
-                    // keeps `hasShare` on top for its payload gate.
-                    showsTimer: ClusterPresence.showsTimer(sync: barSync),
-                    showsPlayers: ClusterPresence.showsPlayers(
-                        sync: barSync, seeded: chrome.seeded),
-                    showsShare: ClusterPresence.showsShare(
-                        sync: barSync, seeded: chrome.seeded),
-                    hasShare: shareable != nil,
-                    onBack: {
-                        // A letter under way is read while the room is on its way out.
-                        pen.finish()
-                        onBack()
-                    },
-                    // The endgame's record takes the clue slot's space, so its room reaches
-                    // the clue list from the bar (18.5.4); nil everywhere else.
-                    onOpenClueList: EndgameClueList.standsInBar(postGame)
-                        ? { clueListPresented = true } : nil,
-                    wideOffer: canChangeLayout && barSettled ? wide?.offer : nil,
-                    // The tap presents the facts sheet (2026-07-12), mid-solve
-                    // only: openFacts gates the summon to `ongoing`, so a tap on
-                    // a sealed terminal pill does nothing.
-                    onTapTimePill: { openFacts() },
-                    // The share surface ships as the native menu (owner ruling
-                    // 2026-07-11): the code for the titled section, the link the
-                    // QR and copy rows carry, and the app-target seams.
-                    shareCode: shareable?.code,
-                    shareUrlString: shareable?.url.absoluteString,
-                    // Copy link, Share… and the QR all pass on the menu's one link
-                    // (ShareMenuLink): a solved room's share link, not its invite.
-                    onCopyShareLink: { passOnShareLink(onCopyShareLink) },
-                    // A solved room's share describes the solve rather than inviting.
-                    onShareInvite: { shareInvite() },
-                    // The endgame room has no panel to carry the Share card, so the share
-                    // menu leads with it (ROADMAP 18.5.4; ENDGAME.md section 9): the
-                    // panel's act through the same model, with the room's ground.
-                    shareCard: ShareMenuCard.make(
-                        surface: postGame, model: shareCard, ground: ground,
-                        prepare: prepareShareCard),
-                    shareLink: shareMenuLink,
-                    crewInvite: crewInviteHere,
-                    status: status,
-                    company: completionCompany,
-                    selfUserId: store.selfUserId,
-                    onJoinIn: onJoinIn,
-                    onKick: onKick,
-                    onGoTo: goTo,
-                    onStepBack: aroundPress,
-                    // No room surface reads a bar item's frame anymore: the melt
-                    // and the board both stand on the layout (Home Row).
-                    reportFrame: { _, _ in }))
-        )
+        .modifier(RoomToolbarHost(inputs: bar))
         .modifier(CrewInviteWatch(model: crewInvite, crews: crewFinish?.crews, room: crewInviteHere?.room))
         // The finish's titles ceremony holds the room: the bar's back, share and players stand
         // still until it has stepped away (ENDGAME-SURFACE.md 2.8 rule 21).
@@ -562,6 +474,28 @@ public struct SolveScreen: View {
         // The room's live pucks read the avatar cache here (the pill cluster); a
         // null or unresolved url just shows the initial (PROTOCOL.md §4).
         .environment(\.avatarImageCache, avatarCache)
+    }
+
+    /// What the room's bar has, and what each press of it does here.
+    private func barInputs(members: [RosterMember]) -> RoomBarInputs {
+        RoomBarInputs(
+            store: store, chrome: chrome, isSettled: barSettled, ground: ground, members: members, status: roomStatus,
+            surface: postGame, replay: endgameReplay, company: completionCompany,
+            layouts: canChangeLayout ? wide?.offer : nil,
+            share: .init(
+                invite: shareable,
+                // The endgame room has no panel to carry the Share card, so the menu leads with it.
+                card: ShareMenuCard.make(surface: postGame, model: shareCard, ground: ground, prepare: prepareShareCard),
+                link: shareMenuLink, crews: crewInviteHere),
+            presses: .init(
+                back: {
+                    // A letter under way is read while the room is on its way out.
+                    pen.finish()
+                    onBack()
+                },
+                openClueList: { clueListPresented = true }, openFacts: openFacts,
+                copyShareLink: { passOnShareLink(onCopyShareLink) }, shareInvite: shareInvite, joinIn: onJoinIn,
+                kick: onKick, goTo: goTo, stepBack: aroundPress))
     }
 
     /// The room's state observers: the relay, the haptics, the celebration, the analysis,
@@ -2849,15 +2783,10 @@ public struct SolveScreen: View {
         case .completed:
             EmptyView()
         case .abandoned:
-            abandonedZone
-                .frame(width: layout.words.width, height: layout.words.height)
-                .position(x: layout.words.midX, y: layout.words.midY)
-                .transition(.opacity)
+            EndedWords(ground: ground, place: layout.words).transition(.opacity)
         case .ongoing:
             if spectating {
-                watchingZone
-                    .frame(width: layout.words.width, height: layout.words.height)
-                    .position(x: layout.words.midX, y: layout.words.midY)
+                WatchingWords(ground: ground, place: layout.words, notice: notice, onJoinIn: onJoinIn)
                     .transition(.opacity)
             } else if layout.hasLetters {
                 KeyDeck(
@@ -2903,45 +2832,6 @@ public struct SolveScreen: View {
             model.togglePencil()
         case .react:
             break
-        }
-    }
-
-    /// The abandoned room (EXPERIENCE.md: terminal and quiet): the board freezes
-    /// with a one-line notice, nothing else. Browsing stays live above.
-    private var abandonedZone: some View {
-        Text(verbatim: Copy.room.ended)
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(Color(rgb: ground.tokens.number))
-            .frame(maxWidth: .infinity)
-    }
-
-    /// The spectator edge (EXPERIENCE.md Watching): the full live room, read-only,
-    /// one affordance. The deck leaves; the words are plain (ID-5).
-    private var watchingZone: some View {
-        // In a wide window there is one row for it.
-        ViewThatFits(in: .vertical) {
-            VStack(spacing: 10) { watchingWords }
-            HStack(spacing: 16) { watchingWords }
-        }
-    }
-
-    private var watchingWords: some View {
-        Group {
-            Text(verbatim: Copy.room.spectator.status)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color(rgb: ground.tokens.number))
-                .fixedSize()
-            Button(action: onJoinIn) {
-                Text(verbatim: Copy.room.spectator.joinIn)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 46)
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .modifier(ChromeGlassSurface(cornerRadius: 23))
-            .says(.joinIn(notice.gameId), in: notice.places)
         }
     }
 }

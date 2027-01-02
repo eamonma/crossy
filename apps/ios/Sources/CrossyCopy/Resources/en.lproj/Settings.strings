@@ -47,7 +47,7 @@
 "settings.reactions.howToSend" = "To send one, tap or hold the reaction key at the bottom left of the keyboard.";
 
 /* Instruction above the five emoji. Choosing one opens the picker that replaces it. */
-"settings.reactions.editInstruction" = "Tap an emoji to replace it.";
+"settings.reactions.editInstruction" = "Tap an emoji to choose another.";
 
 /* Spoken label of one of the five emoji. position counts from 1; emoji is the emoji itself. */
 "settings.reactions.position" = "Reaction %1$lld, %2$@";
