@@ -1,6 +1,6 @@
 // What a show has on the board, one thing at a time, in the room's own letters and colors (vectors/stage/README.md,
-// "What is painted, in order"). Made ready for one ground before the show begins: every letter, number and
-// prop is an outline by then, so no moment sets type. In module units, down from the grid's corner. The twin of
+// "What is painted, in order"). Made ready for one ground before the show begins: every letter, number and prop is an
+// outline by then, so no moment sets type. In module units, down from the grid's corner. The twin of
 // apps/web/src/art/ending/stageInk.ts and iOS ShowPainter.
 
 package crossy.ui.show
@@ -78,7 +78,7 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
         when (val what = one.what) {
             is StagePainted.Letter -> canvas.saved {
                 stand(one.at, per = 1f)
-                if (what.paper == null) letter(one, what) else cutOut(one, what, what.paper!!)
+                what.paper?.let { cutOut(one, what, it) } ?: letter(one, what)
             }
             is StagePainted.Square -> canvas.saved {
                 stand(one.at, per = UNIT)
