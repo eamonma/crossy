@@ -1,11 +1,10 @@
-// What the maker says of a clue and its answer now and then: how hard the clue is, how the answer is written,
-// a note for themselves, and what the answer is to the theme.
+// What the maker says of an answer now and then: how it is written, a note for themselves, and what it is to
+// the theme.
 import { useEffect, useId, useState } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SegmentedOption, SegmentedTrack } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { readWrittenForm } from "@crossy/clues";
 import type {
@@ -15,7 +14,6 @@ import type {
   WrittenForm,
 } from "@crossy/clues";
 import { themeReferences } from "@crossy/studio-desk";
-import { difficultyText } from "./marks";
 import { useClueDesk } from "./useClueDesk";
 
 const text = Copy.studioClues;
@@ -57,7 +55,6 @@ export function AboutAnswer({
 
   return (
     <section className="sc-about">
-      <DifficultyChoice />
       <div className="flex flex-col gap-1">
         <Label htmlFor={ids.form}>{text.written.label}</Label>
         <Input
@@ -159,37 +156,5 @@ export function AboutAnswer({
         )}
       </div>
     </section>
-  );
-}
-
-function DifficultyChoice() {
-  const { act, clue, editable } = useClueDesk();
-  const label = useId();
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <span id={label} className="text-ui font-medium">
-        {text.difficulty.label}
-      </span>
-      <SegmentedTrack
-        role="group"
-        aria-labelledby={label}
-        className="flex-wrap"
-      >
-        {([1, 2, 3] as const).map((level) => {
-          const on = clue?.difficulty === level;
-          return (
-            <SegmentedOption
-              key={level}
-              chosen={on}
-              aria-pressed={on}
-              disabled={!editable || clue === null}
-              onClick={() => act.setDifficulty(on ? null : level)}
-            >
-              {difficultyText(level)}
-            </SegmentedOption>
-          );
-        })}
-      </SegmentedTrack>
-    </div>
   );
 }

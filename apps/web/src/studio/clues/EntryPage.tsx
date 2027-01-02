@@ -28,6 +28,7 @@ import { SavedClueRow } from "./SavedClues";
 import { useClueDesk } from "./useClueDesk";
 import { Warnings } from "./Warnings";
 import { AboutAnswer } from "./AboutAnswer";
+import { DifficultyChoice } from "./DifficultyChoice";
 import { Drafts } from "./Drafts";
 import { PanelHead, SectionHead } from "../parts/Head";
 import "./clues.css";
@@ -168,6 +169,7 @@ export function EntryPage({
             letters={letters}
             record={record}
           />
+          <DifficultyChoice />
           <Drafts record={record} onUse={() => field.current?.focus()} />
           <Saved letters={letters} record={record} />
           {beside}
