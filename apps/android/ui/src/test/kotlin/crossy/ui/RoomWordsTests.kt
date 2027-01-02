@@ -10,13 +10,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -85,6 +88,14 @@ class RoomWordsTests {
         compose.runOnIdle { store.receive(welcome(Seat.SOLVER)) }
         key().assertExists()
         compose.onNodeWithText(Copy.room.spectator.status).assertDoesNotExist()
+    }
+
+    /** A screen reader presses what says that it can be. */
+    @Test
+    fun theWayInIsAButtonToAScreenReader() {
+        open(Seat.SPECTATOR)
+        compose.onNode(hasText(Copy.room.spectator.joinIn) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, joined)
     }
 
     /** What became of the press is said where it was made. */
