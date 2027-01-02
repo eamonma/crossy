@@ -229,9 +229,10 @@ not solve, in the crew's order; both together are its differences.
 
 1. The room's own crew, whatever its differences, and even if the reader solved alone.
 2. Nothing, when the reader only watched, or nobody else solved.
-3. Of the crews where more of those who solved have a chair than there are differences, the one with
-   the fewest differences, and of equals the first in the list.
-4. Nothing.
+3. Of the crews where everyone who solved has a chair, however many are missing, the one with the
+   fewest differences, and of equals the first in the list.
+4. Of the crews where more of those who solved have a chair than there are differences, the same.
+5. Nothing.
 
 `then` is null, or `crewId`, `missing`, `extra` and `fits`: whether the crew's chairs, asked ones
 included, and `extra` are twelve at most. An app offers to add `extra` only when it fits.

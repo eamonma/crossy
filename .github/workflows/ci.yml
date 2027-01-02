@@ -7,9 +7,13 @@ on:
     branches: [main]
   pull_request:
 
+# A new push to a pull request stops the run before it. On main every commit has a group of its own,
+# so its run always finishes: Railway deploys a commit whose checks were cancelled, as long as its
+# migrations succeeded (deploy/README.md). One group for main would not do, even without cancelling:
+# GitHub keeps one run waiting in a group and cancels it when another comes.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:

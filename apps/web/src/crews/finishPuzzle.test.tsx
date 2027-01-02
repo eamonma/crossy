@@ -142,7 +142,7 @@ const ADD = "POST /crews/c1/people";
 const OUT = "DELETE /crews/c1/games/g0";
 
 describe("a finish offers the puzzle to a crew before anything else", () => {
-  it("two of a crew of five: names the crew and who will see, and asks nobody to make a second crew first", async () => {
+  it("two of a crew of five: names the crew and who will see, and offers that crew before a new one", async () => {
     await open(room(), [five()]);
     expect(rows()).toEqual([
       {
@@ -152,7 +152,7 @@ describe("a finish offers the puzzle to a crew before anything else", () => {
         buttons: ["Add puzzle to Sunday crew"],
       },
       {
-        says: "Solve another puzzle?",
+        says: "Solve another puzzle with Sunday crew?",
         line: "",
         why: null,
         buttons: ["Choose next puzzle", "Make a new crew"],
@@ -161,6 +161,32 @@ describe("a finish offers the puzzle to a crew before anything else", () => {
     await page!.press("Choose next puzzle");
     // New game opens with the crew they share, and these people beside it.
     expect(next).toHaveBeenCalledWith({ crewId: "c1", afterGameId: "g0" });
+  });
+
+  it("two of a crew of five can make a crew of their own, and are told which one they are in", async () => {
+    await open(room(), [five()]);
+    await page!.press("Make a new crew");
+    expect(page!.text()).toContain(
+      "You already have a crew with these people: Sunday crew.",
+    );
+    expect(page!.find("Make a crew")).toHaveProperty("disabled", false);
+  });
+
+  it("three of a crew of five and somebody new: the next puzzle, then a crew of their own", async () => {
+    const people = ["maya", "theo", "priya", "ivo"].map((id) => seat(id));
+    await open(room({ people }), [five()]);
+    expect(rows()[1]).toMatchObject({
+      says: "Solve another puzzle?",
+      buttons: ["Choose next puzzle", "Make a new crew"],
+    });
+  });
+
+  it("in the crew's own room, those who were there are not offered a new crew", async () => {
+    await open(room({ crew: inRoom(five()) }), [five()]);
+    expect(rows()[1]).toMatchObject({
+      says: "Solve another puzzle with Sunday crew?",
+      buttons: ["Choose next puzzle"],
+    });
   });
 
   it("everyone in the crew: says nothing of anybody missing", async () => {
