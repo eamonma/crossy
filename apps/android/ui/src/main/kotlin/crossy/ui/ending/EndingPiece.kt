@@ -63,6 +63,6 @@ internal class EndingFrame(val ms: Double, val isStill: Boolean, val room: RectF
  *  what its maker had on it while it was solved, on a ground it is ready for. [hands] are its letters that were written
  *  by hand. */
 class SolvedBoard(
-    val geometry: GridGeometry, val letters: Map<Int, String>, val closest: Int, internal val art: (GridGround) -> BoardArt? = { null },
-    val hands: Map<Int, BoardHand> = emptyMap(),
+    val geometry: GridGeometry, val letters: Map<Int, String>, val closest: Int, val hands: Map<Int, BoardHand> = emptyMap(),
+    internal val art: (GridGround) -> BoardArt? = { null },
 )
