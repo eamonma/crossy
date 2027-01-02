@@ -533,8 +533,9 @@ const ROW = `${LIST_ROW} hover:bg-sand-2`;
 const RECENT =
   "flex h-36 w-68 shrink-0 snap-start flex-col justify-between rounded-3 border border-gold-6 bg-panel-feature p-3 text-left hover:border-gold-8 md:w-auto md:min-w-0";
 const GRID = "grid grid-cols-2 gap-2 md:gap-4 lg:grid-cols-3";
+// It scrolls, and would cut a ring round a card, so the cards stand 4px in from its edge.
 const STRIP =
-  "flex snap-x gap-3 overflow-x-auto md:grid md:grid-cols-2 lg:grid-cols-3";
+  "-m-1 flex snap-x scroll-px-1 gap-3 overflow-x-auto p-1 md:grid md:grid-cols-2 lg:grid-cols-3";
 
 function GamesList({
   games,

@@ -482,7 +482,7 @@ function ClueRow({
           : joinSeries([clueRowLabel(c, isRef), mark.spoken])
       }
       className={cx(
-        "group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
+        "focus-inset group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
         active
           ? isCurrentAxis
             ? "bg-amber-5"

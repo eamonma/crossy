@@ -162,13 +162,13 @@ function CopyRow({
     <div className="flex flex-col gap-1">
       <span className="text-caption font-medium text-text-subtle">{label}</span>
       {/* One 28px bar: the value and its copy action share a single field. */}
-      <div className="field flex h-[1.75rem] items-center gap-1.5 pr-1 pl-2">
+      <div className="field focus-host flex h-[1.75rem] items-center gap-1.5 pr-1 pl-2">
         <input
           readOnly
           value={value ?? ""}
           onFocus={(e) => e.currentTarget.select()}
           aria-label={ariaLabel}
-          className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-caption text-text-muted outline-none"
+          className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-caption text-text-muted"
         />
         <Button
           variant="default"
@@ -534,7 +534,7 @@ export function SharePanel({
 
 const RULE = "border-t border-dashed border-border-dashed";
 const MENU_ROW =
-  "flex w-full items-center gap-2 rounded-2 px-2 py-1.5 text-left text-ui text-text outline-none hover:bg-fill-quiet focus-visible:ring-2 focus-visible:ring-focus-ring [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-text-muted";
+  "focus-inset flex w-full items-center gap-2 rounded-2 px-2 py-1.5 text-left text-ui text-text hover:bg-fill-quiet [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-text-muted";
 
 /** A row in a door's menu: one thing the room does today, by name. */
 function MenuRow({
@@ -1362,8 +1362,7 @@ export function GameToolbarSkeleton() {
 
 /** Each trigger's 44px tap box on its 24px control (hit-target-y, styles.css): taller only, so
  * packed neighbours never steal each other's taps and the 36px row never grows. */
-const FACE_TRIGGER =
-  "hit-target-y flex shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+const FACE_TRIGGER = "hit-target-y flex shrink-0";
 
 export function GameToolbar({
   title,

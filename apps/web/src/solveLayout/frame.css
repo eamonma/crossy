@@ -204,6 +204,8 @@
 
 /* 20 points of reach, the space there is between the board and a list, and 44 by touch. */
 .solve-line {
+  outline-offset: -2px;
+  border-radius: var(--radius-2);
   position: absolute;
   z-index: 2;
   width: 20px;
@@ -238,20 +240,17 @@
   width: 3px;
   margin-left: -1px;
   border-radius: 2px;
-  background: var(--color-focus-ring);
+  background: var(--color-border-active);
   opacity: 0;
   transition: opacity var(--duration-fast) var(--ease-out);
 }
-.solve-line:is(:focus-visible, [data-held])::after {
+.solve-line[data-held]::after {
   opacity: 1;
 }
 @media (hover: hover) {
   .solve-line:hover::after {
     opacity: 1;
   }
-}
-.solve-line:focus-visible {
-  outline: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .solve-line::after {
