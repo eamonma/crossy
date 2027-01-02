@@ -858,7 +858,7 @@ public struct SolveScreen: View {
                     .accessibilitySortPriority(1)
             }
 
-            if !opening, let person = aroundPicked, flareLine == nil, !isBarSaying {
+            if !opening, let person = aroundPicked, flareWhole == nil, !isBarSaying {
                 aroundLine(person, layout: layout)
                     .accessibilitySortPriority(0.5)
             }
