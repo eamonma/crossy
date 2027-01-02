@@ -3,11 +3,10 @@
 // `/puzzles` is the library; `/new` is the create flow; `/game/<id>` is the live game (invite
 // links carry `?code=`). Legacy query-routed URLs (`?game=`, `?puzzles=1`, `?create=1`) parse
 // to the same surfaces and are canonicalized once via replaceState, so old invite links keep
-// working; `?demo=1` keeps the fake-session boards for hacking, `?loupe=1` mounts the
-// word-lens material lab and `?demo=endgame` the endgame's review lab. The `?api=`/`?ws=`/`?token=`
+// working; `?demo=1` keeps the fake-session boards for hacking and `?demo=endgame` mounts the
+// endgame's review lab. The `?api=`/`?ws=`/`?token=`
 // overrides (smoke and dogfood) stay query params on any route. Navigation is pushState so
 // the app never full-reloads between screens, and the identity session survives.
-import { initialOf } from "@crossy/protocol";
 import {
   Suspense,
   lazy,
@@ -27,8 +26,6 @@ import {
 import type { Clue } from "./domain/types";
 import { createFakeSession, SELF_USER_ID } from "./demo/fakeSession";
 import type { FakeSession } from "./demo/fakeSession";
-import { MosaicDemo } from "./demo/MosaicDemo";
-import { WordLoupeLab } from "./demo/WordLoupeLab";
 import { EndgameLab } from "./demo/EndgameLab";
 import {
   cellClick,
@@ -46,11 +43,6 @@ import { usePersonalReactionSet } from "./reactions/useReactionSet";
 import { ReactionTray } from "./reactions/ReactionTray";
 import { ReactionHud } from "./reactions/ReactionHud";
 import { ReactionStickers } from "./reactions/ReactionStickers";
-import { CompletionOverlay } from "./ui/Completion";
-import { CompletedMosaic, useCompletionBloomEdge } from "./ui/CompletedMosaic";
-import { MosaicSelectLayer } from "./ui/MosaicSelectLayer";
-import { showsWordLoupe } from "./ui/wordLoupe";
-import type { StackMember } from "./ui/primitives";
 import { SettingsStrip } from "./ui/SettingsStrip";
 import { AuthBar } from "./ui/AuthBar";
 import { Landing } from "./ui/Landing";
@@ -339,10 +331,6 @@ function Router({
 
   if (route.kind === "demo") {
     return <DemoApp config={config} identity={identity} />;
-  }
-
-  if (route.kind === "loupe-lab") {
-    return <WordLoupeLab />;
   }
 
   if (route.kind === "endgame-lab") {
@@ -790,7 +778,6 @@ function DemoApp({
   const [flashes, setFlashes] = useState<ReadonlyMap<number, FlashEntry>>(
     new Map(),
   );
-  const [dismissedCompletion, setDismissedCompletion] = useState(false);
   // Personal navigation prefs (settings slice 1): the demo board honors the same client-local
   // choice as the live game so the two input routes never drift.
   const { prefs: navPrefs } = useNavPrefs();
@@ -817,25 +804,6 @@ function DemoApp({
   const puzzle = board.puzzle;
   const grid = useMemo(() => gridOf(boardId), [boardId]);
   const frozen = store.status !== "ongoing";
-  const boardCompleted = store.status === "completed";
-  // Edge-trigger the bloom on a finish seen live, latched on this persistent DemoApp (the mosaic
-  // mounts only once completed). "Reset board" unmounts and remounts the session-scoped surface
-  // via a fresh key path, so the arc re-arms on the next completion; a reload straight onto a
-  // completed demo would land on the settled wash, matching the live rule.
-  const bloomOnCompletion = useCompletionBloomEdge(
-    store.status,
-    store.sync === "live",
-  );
-
-  // The settled signal off the mosaic, gating the word loupe exactly as LiveApp does
-  // (showsWordLoupe): the glass belongs to the settled record, never the reveal arc.
-  const [mosaicSettled, setMosaicSettled] = useState(false);
-
-  // "Reset board" re-arms the completion overlay, so the demo can replay it.
-  useEffect(() => {
-    if (store.status === "ongoing") setDismissedCompletion(false);
-  }, [store.status]);
-
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
@@ -888,42 +856,6 @@ function DemoApp({
       isDark,
     );
   }, [store, version, isDark]);
-
-  // The completion overlay's roster, the LiveApp mapping on the fake session's
-  // participants, so "Complete game" exercises the real celebration surface here.
-  const members: StackMember[] = useMemo(() => {
-    void version;
-    return store.participants.map((p) => ({
-      userId: p.userId,
-      name: p.displayName,
-      initial: initialOf(p.displayName),
-      avatarUrl: p.avatarUrl,
-      color: p.color,
-      connected: p.connected,
-      role: p.role,
-    }));
-  }, [store, version]);
-
-  // Mosaic-only roster augmentation, demo surface only: the demo boards are pre-seeded with cells
-  // whose last writer is the synthetic "seed" id (fakeSession seedCells), which is not a real
-  // participant. Giving it a house-gold color lets the demo's last-writer bloom actually paint the
-  // solved board, so the `?demo=1` preview shows real color. This never touches the overlay's own
-  // `members` (its avatar stack stays the real participants); it feeds only the mosaic's roster.
-  const mosaicMembers: StackMember[] = useMemo(
-    () => [
-      ...members,
-      {
-        userId: "seed",
-        name: "Seed",
-        initial: "S",
-        avatarUrl: null,
-        color: "#b9a88d", // gold-8, the house warm midpoint (celebrationPalette's anchor)
-        connected: false,
-        role: "solver",
-      },
-    ],
-    [members],
-  );
 
   function switchBoard(id: string): void {
     session.dispose();
@@ -1079,95 +1011,40 @@ function DemoApp({
         )}
       </div>
 
-      {boardCompleted ? (
-        // The same shared completed-state treatment LiveApp mounts: the contribution mosaic in
-        // place of the interactive grid, so `?demo=1` is a faithful, screenshottable preview of the
-        // live bloom. The demo has no backend, so no `source`: the owner map is last-writer only,
-        // resolved through mosaicMembers (which colors the seeded cells so the preview paints).
-        <div
-          className="board-wrap relative outline-none max-w-[620px] mx-auto"
-          aria-label="Solved crossword grid"
-          ref={gridRef}
-          tabIndex={0}
-          onKeyDown={onKeyDown}
-          onKeyUp={(e) => reactions.handleKeyUp(e.key)}
-        >
-          <CompletedMosaic
-            store={store}
-            puzzle={puzzle}
-            letters={fills}
-            members={mosaicMembers}
-            bloom={bloomOnCompletion}
-            onSettledChange={setMosaicSettled}
-          />
-          {/* The same selection and aim layer LiveApp mounts, so `?demo=1` proves the completed
-              board is selectable without a live room: click a cell, the word loupe and fixed focus
-              move, and the tray and `/` HUD anchor there (§9). The demo's onCellClick focuses this
-              wrapper (gridRef), so keyboard aim survives a click; the grid and mosaic never mount
-              at once here (the ternary), so they share the one ref safely. The loupe visual waits
-              for the settled record (showsWordLoupe, the iOS/Android parity); the demo has no
-              replay, so the second argument is simply false. */}
-          <MosaicSelectLayer
-            grid={grid}
-            selectedCell={selection.cell}
-            direction={selection.direction}
-            onSelect={onCellClick}
-            showsLoupe={showsWordLoupe(mosaicSettled, false)}
-          />
-          {/* Reactions stay legal in any game status (§9): stickers paint over the mosaic
-              exactly as over the live grid, the same treatment LiveApp mounts. */}
-          <ReactionStickers
+      <div
+        className="board-wrap relative outline-none max-w-[620px] mx-auto"
+        ref={gridRef}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onKeyUp={(e) => reactions.handleKeyUp(e.key)}
+        aria-label="Crossword grid. Arrow keys move, letters fill, Tab jumps clues."
+      >
+        <CrosswordGrid
+          puzzle={puzzle}
+          fills={fills}
+          selection={selection}
+          presence={presence}
+          flashes={flashes}
+          onCellClick={onCellClick}
+          onFlashEnd={onFlashEnd}
+        />
+        {/* The sticker layer, an HTML overlay above the SVG (the settle-pop fix). */}
+        <ReactionStickers
+          cols={puzzle.cols}
+          rows={puzzle.rows}
+          blocks={puzzle.blocks}
+          reactions={reactions.entries}
+        />
+        {reactions.hudOpen && reactions.hudCell !== null && (
+          <ReactionHud
             cols={puzzle.cols}
             rows={puzzle.rows}
-            blocks={puzzle.blocks}
-            reactions={reactions.entries}
+            cell={reactions.hudCell}
+            options={reactionSet.options}
+            onReact={reactions.sendFromHud}
           />
-          {reactions.hudOpen && reactions.hudCell !== null && (
-            <ReactionHud
-              cols={puzzle.cols}
-              rows={puzzle.rows}
-              cell={reactions.hudCell}
-              options={reactionSet.options}
-              onReact={reactions.sendFromHud}
-            />
-          )}
-        </div>
-      ) : (
-        <div
-          className="board-wrap relative outline-none max-w-[620px] mx-auto"
-          ref={gridRef}
-          tabIndex={0}
-          onKeyDown={onKeyDown}
-          onKeyUp={(e) => reactions.handleKeyUp(e.key)}
-          aria-label="Crossword grid. Arrow keys move, letters fill, Tab jumps clues."
-        >
-          <CrosswordGrid
-            puzzle={puzzle}
-            fills={fills}
-            selection={selection}
-            presence={presence}
-            flashes={flashes}
-            onCellClick={onCellClick}
-            onFlashEnd={onFlashEnd}
-          />
-          {/* The sticker layer, an HTML overlay above the SVG (the settle-pop fix). */}
-          <ReactionStickers
-            cols={puzzle.cols}
-            rows={puzzle.rows}
-            blocks={puzzle.blocks}
-            reactions={reactions.entries}
-          />
-          {reactions.hudOpen && reactions.hudCell !== null && (
-            <ReactionHud
-              cols={puzzle.cols}
-              rows={puzzle.rows}
-              cell={reactions.hudCell}
-              options={reactionSet.options}
-              onReact={reactions.sendFromHud}
-            />
-          )}
-        </div>
-      )}
+        )}
+      </div>
       {/* The tray stands in every game status (post-completion celebration is intended, §9). */}
       <div className="mt-3 flex justify-center">
         <ReactionTray
@@ -1175,26 +1052,6 @@ function DemoApp({
           onReact={(emoji) => reactions.send(emoji, selection.cell)}
         />
       </div>
-
-      {store.status === "completed" && !dismissedCompletion && (
-        // The completion card, layered over the mosaic board above exactly as in LiveApp: the
-        // solved board is now the contribution mosaic (CompletedMosaic, the board swap above), so
-        // dismissing this overlay leaves the player on the settled wash. The confetti and the
-        // summary card are unchanged; the bloom happens on the board layer beneath. The full static
-        // dial and plate still live below (MosaicDemo) for reviewing the frames in isolation.
-        <CompletionOverlay
-          stats={store.stats}
-          fallbackSeconds={0}
-          title={board.label}
-          members={members}
-          selfId={store.selfUserId ?? SELF_USER_ID}
-          shareUrl={null}
-          onDismiss={() => setDismissedCompletion(true)}
-          onHome={() => window.location.assign("/")}
-        />
-      )}
-
-      <MosaicDemo />
     </div>
   );
 }

@@ -112,7 +112,7 @@
   {
     "layer": "wordLoupe",
     "tier": "never",
-    "on": ["web", "ios", "android"]
+    "on": ["ios", "android"]
   },
   {
     "layer": "linked",

@@ -1584,10 +1584,7 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   no name, and the written-over sentences count distinct squares and agree in number.
 - **18.3 web** (done, on by default): the stage, the log and its pacing, the word detail,
   the list of moments for Reduce Motion and for a later joiner, and the surface's chrome
-  strings, the sentence join among them. Every finished room draws it. One per-browser
-  escape hatch stays while it beds in, as on iOS: `?endgame=0` on any page opts the
-  browser out and is remembered, and its finished rooms keep the Analysis panel until
-  18.7; `?endgame=1` clears it (`apps/web/src/endgame/optOut.ts`). A pick's row sits at
+  strings, the sentence join among them. Every finished room draws it. A pick's row sits at
   its moment (`pickRowSeconds`; the owner's call on the iOS prototype, 2026-12-12). The
   endgame room has no share card yet.
   - **The room** (2026-12-13): the round 3 prototype of the endgame in the
@@ -1666,7 +1663,7 @@ The owner's signature on the picker's numbers blocks 18.4 and nothing else.
   card, clue list or reaction tray in an opted-in room.
 - **18.7 retire** (per platform, after its endgame ships): the Analysis panel, the
   ribbon, the legend, the titles list and the ribbon replay. The analysis bundle keeps
-  every field. Done on iOS in 18.5.6; web and Android keep theirs for now.
+  every field. Done on iOS in 18.5.6 and on the web in 2027-01; Android keeps its own for now.
 
 Named follow-up, outside this phase: the share card re-based on picks.
 
