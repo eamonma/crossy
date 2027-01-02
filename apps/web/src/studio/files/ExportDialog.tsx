@@ -6,6 +6,7 @@ import { Copy } from "@crossy/copy/studio";
 import { exportNews, fileName, writeFile } from "@crossy/studio-formats";
 import type { ExportNews, FileKind } from "@crossy/studio-formats";
 import { Button } from "@/components/ui/button";
+import { ChoiceCard } from "@/components/ui/choice-card";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +19,6 @@ import { ErrorLine } from "../../ui/ErrorLine";
 import type { PuzzleView, StudioDocument } from "../contracts";
 import { LossList, NewsLine } from "./news";
 import { PrintPuzzle } from "./PrintPuzzle";
-import "./files.css";
 
 const words = Copy.studioFiles;
 const KINDS = ["puz", "ipuz", "pdf", "crossy"] as const;
@@ -109,29 +109,28 @@ function Choices({
           {words.export.title({ title: title || Copy.studio.list.untitled })}
         </DialogTitle>
       </DialogHeader>
-      <fieldset className="sf-kinds">
+      <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0 sm:grid-cols-2">
         <legend className="sr-only">{words.export.kind}</legend>
         {KINDS.map((one) => (
-          <label
+          <ChoiceCard
             key={one}
-            className="sf-kind has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring"
+            name={id}
+            checked={one === kind}
+            onChange={() => {
+              setKind(one);
+              setFailed(false);
+            }}
+            says={words.export[one].says}
           >
-            <input
-              className="sf-kind-button"
-              type="radio"
-              name={id}
-              checked={one === kind}
-              onChange={() => {
-                setKind(one);
-                setFailed(false);
-              }}
-            />
-            <span className="sf-kind-name">{words.export[one].name}</span>
-            <span className="sf-kind-says">{words.export[one].says}</span>
-          </label>
+            {words.export[one].name}
+          </ChoiceCard>
         ))}
       </fieldset>
-      <div className="sf-news" aria-live="polite">
+      <div
+        data-news
+        className="flex flex-col gap-3 empty:hidden"
+        aria-live="polite"
+      >
         <NewsOf kind={kind} news={news} />
         {failed && <ErrorLine role="alert">{words.export.failed}</ErrorLine>}
       </div>

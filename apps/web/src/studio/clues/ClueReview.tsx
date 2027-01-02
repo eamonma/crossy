@@ -5,7 +5,7 @@ import { Copy } from "@crossy/copy/studio";
 import { Copy as Shared } from "@crossy/copy/web";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Segmented } from "../../ui/settings/layout";
+import { Segmented } from "@/components/ui/segmented";
 import { cx } from "../../ui/primitives";
 import { plainText, recordOf, shownClue } from "@crossy/clues";
 import type { Dir } from "@crossy/clues";

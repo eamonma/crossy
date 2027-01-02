@@ -5,14 +5,14 @@
  */
 @layer base {
   :focus-visible,
-  .focus-host:has(input:focus-visible) {
+  .focus-host:has(:is(input, [contenteditable]):focus-visible) {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
     /* A scroller brings the ring into sight with the control. */
     scroll-margin: 6px;
   }
-  /* A card or a field round an input nobody sees wears the ring for it. */
-  .focus-host input:focus-visible {
+  /* A card round an input nobody sees, or a box with a field and its buttons, wears the ring for it. */
+  .focus-host :is(input, [contenteditable]):focus-visible {
     outline: none;
   }
 }

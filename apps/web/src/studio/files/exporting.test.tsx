@@ -92,7 +92,7 @@ async function show(made: StudioDocument): Promise<void> {
   await act(async () => draw());
 }
 const news = (): string =>
-  document.querySelector(".sf-news")?.textContent ?? "";
+  document.querySelector("[data-news]")?.textContent ?? "";
 const press = (name: string) =>
   act(async () =>
     [...document.querySelectorAll<HTMLElement>("button")]
@@ -122,7 +122,9 @@ describe("what each kind of file is said to be without", () => {
     const yours = words.yours.both({ count: 1 });
     expect(news()).toContain(words.lost.title);
     expect(
-      [...document.querySelectorAll(".sf-news li")].map((li) => li.textContent),
+      [...document.querySelectorAll("[data-news] li")].map(
+        (li) => li.textContent,
+      ),
     ).toEqual([
       words.lost.shades({ count: 1 }),
       words.lost.styles({ count: 1 }),

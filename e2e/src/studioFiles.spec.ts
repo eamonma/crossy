@@ -39,10 +39,16 @@ async function small(page: Page): Promise<void> {
   await page.getByLabel("Title").fill("Small Hours");
 }
 /** The name of a kind begins what its choice is called. */
-const choose = (page: Page, kind: string) =>
-  page
-    .getByRole("radio", { name: new RegExp(`^${kind.replace(".", "\\.")}`) })
-    .click();
+/** A press on the words of a card, which is a press on its radio button. */
+async function choose(page: Page, kind: string): Promise<void> {
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText(kind, { exact: true }).click();
+  await expect(
+    dialog.getByRole("radio", {
+      name: new RegExp(`^${kind.replace(".", "\\.")}`),
+    }),
+  ).toBeChecked();
+}
 async function openExport(page: Page): Promise<void> {
   await page
     .getByRole("radiogroup", { name: "Steps" })
