@@ -758,9 +758,18 @@ describe("a full board that is wrong (design/check-vote/UX.md U12)", () => {
     expect(tray().textContent).not.toMatch(/\d/);
     expect(marked()).toEqual([]);
 
-    await press(button());
+    // Held, as in the clock's door: a thumb that is typing asks nobody anything.
+    expect(button().textContent).toContain(Copy.check.hold.cue);
+    await pointer(button(), "pointerdown");
+    await wait(300);
+    await pointer(button(), "pointerup");
+    await wait(1_000);
+    expect(sent("checkPuzzle")).toEqual([]);
+    expect(line()).not.toBeNull();
+    await pointer(button(), "pointerdown");
+    await wait(700);
     expect(sent("checkPuzzle")).toHaveLength(1);
-    // A second press before the room has answered asks nothing.
+    // Another before the room has answered asks nothing.
     expect(button().disabled).toBe(true);
     await hear(opened("me"));
     nothingSaid();
@@ -830,8 +839,15 @@ describe("a full board that is wrong (design/check-vote/UX.md U12)", () => {
     nothingSaid();
   });
 
+  it("asks at once with a screen reader's press, which cannot hold", async () => {
+    await open();
+    await press(button());
+    expect(sent("checkPuzzle")).toHaveLength(1);
+  });
+
   it("asks somebody who is alone before it checks, and their keys go back to the board", async () => {
     await open({ people: ALONE });
+    expect(button().textContent).not.toContain(Copy.check.hold.cue);
     button().focus();
     await press(button());
     expect(sent("checkPuzzle")).toEqual([]);

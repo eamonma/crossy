@@ -6,53 +6,19 @@ import type { ReactNode } from "react";
 import { CheckCircledIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
-import type { Puzzle } from "../../domain/types";
 import type { GameStore } from "../../store/gameStore";
 import { CheckConfirmDialog } from "../checkVote/CheckConfirmDialog";
+import { HoldButton } from "../checkVote/HoldButton";
 import type { CheckControl } from "../checkVote/useRoomVote";
 import { FirstThatFits } from "../FirstThatFits";
-import { emptyPlayableCount } from "../roomActions";
 import { TrayCard } from "../TrayCard";
 import { TraySmall } from "../TraySmall";
 import { useFocusLost } from "../useFocusLost";
-import { readFullBoard } from "./rule";
-import type { FullBoard, FullBoardReading } from "./rule";
+import { useSays } from "./useSays";
+import type { Squares } from "./useSays";
 import "./fullBoard.css";
 
 const words = Copy.check.full;
-
-type Squares = Pick<Puzzle, "cols" | "rows" | "blocks">;
-
-const readingOf = (
-  store: GameStore,
-  { cols, rows, blocks }: Squares,
-): FullBoardReading => ({
-  status: store.status,
-  // A square this person has just cleared is empty before the room says so.
-  full:
-    emptyPlayableCount(cols * rows, blocks, (cell) =>
-      store.renderValue(cell) === null ? null : store.sequencedValue(cell),
-    ) === 0,
-  lastLetter: store.lastLetterFullButWrong,
-  waiting: store.overlay.length > 0,
-  vote: store.checkVote !== null,
-  marks: store.checkedWrongCells.size > 0,
-});
-
-/** Whether the words stand, read at every event: a square cleared and filled between two paints counts. */
-function useSays(store: GameStore, puzzle: Squares): boolean {
-  const [says, setSays] = useState(false);
-  useEffect(() => {
-    let now: FullBoard = "quiet";
-    const read = (): void => {
-      now = readFullBoard(now, readingOf(store, puzzle));
-      setSays(now === "says");
-    };
-    read();
-    return store.subscribe(read);
-  }, [store, puzzle]);
-  return says;
-}
 
 export function useFullBoard({
   store,
@@ -89,19 +55,19 @@ export function useFullBoard({
     at.current = cursor;
   }, [says, typed, cursor]);
 
-  const check = (): void => {
-    if (control.solo) setAsking(true);
-    else control.onCheckPuzzle();
-  };
+  const press = (compact: boolean): ReactNode => (
+    <CheckPress
+      compact={compact}
+      // The same press twice asks once.
+      asked={store.pendingVote !== null}
+      onPress={control.solo ? () => setAsking(true) : null}
+      onHeld={() => control.onCheckPuzzle()}
+    />
+  );
   return {
     line:
       says && !small ? (
-        <FullBoardLine
-          onCheck={check}
-          // The same press twice asks once.
-          asked={store.pendingVote !== null}
-          onFocusLost={focusBoard}
-        />
+        <FullBoardLine press={press} onFocusLost={focusBoard} />
       ) : null,
     small:
       says && small ? <SmallFullBoard onOpen={() => setSmall(false)} /> : null,
@@ -117,39 +83,80 @@ export function useFullBoard({
   };
 }
 
-function FullBoardLine({
-  onCheck,
+/** Check puzzle beside the words: held where it asks the room, as in the clock's door, since it comes up where
+ * somebody is typing. Somebody alone presses it, and is asked to confirm. */
+function CheckPress({
+  compact,
   asked,
+  onPress,
+  onHeld,
+}: {
+  /** A mark in place of its words. */
+  compact: boolean;
+  asked: boolean;
+  /** Null where there is somebody to ask. */
+  onPress: (() => void) | null;
+  onHeld: () => void;
+}) {
+  const mark = compact ? <CheckCircledIcon aria-hidden /> : undefined;
+  return onPress === null ? (
+    <HoldButton
+      label={Copy.check.action}
+      face={mark}
+      cue="under"
+      disabled={asked}
+      onComplete={onHeld}
+    />
+  ) : (
+    <Button
+      variant="secondary"
+      size={compact ? "icon" : "sm"}
+      aria-label={Copy.check.action}
+      // The board keeps the keyboard.
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onPress}
+    >
+      {mark ?? Copy.check.action}
+    </Button>
+  );
+}
+
+const WHOLE = <p className="full-board-two m-0 flex-1">{words.notRight}</p>;
+const SHORT = <p className="m-0 min-w-min flex-1">{words.short}</p>;
+
+/** The words come first. Where they and the button do not fit, the button is the one to get smaller, and only then
+ * are the words fewer. */
+function FullBoardLine({
+  press,
   onFocusLost,
 }: {
-  onCheck: () => void;
-  asked: boolean;
+  press: (compact: boolean) => ReactNode;
   onFocusLost: () => void;
 }) {
   const ref = useFocusLost<HTMLDivElement>(onFocusLost);
+  const way = (said: ReactNode, compact = false): ReactNode => (
+    <div className="flex items-center gap-3 text-caption font-medium text-text">
+      {said}
+      <div className="ml-auto flex shrink-0">{press(compact)}</div>
+    </div>
+  );
   return (
     <TrayCard
       ref={ref}
       data-part="full-board"
-      className="flare-line max-w-xl gap-3 py-1 pr-1.5 pl-3"
+      className="flare-line max-w-xl pr-1 pl-3"
     >
-      <FirstThatFits className="font-medium text-text">
-        <p className="m-0 whitespace-nowrap">{words.notRight}</p>
-        <p className="full-board-two m-0 text-caption">{words.notRight}</p>
-        <p className="m-0 text-caption">{words.short}</p>
-        {/* A narrow phone at the largest text has room for the button alone. */}
-        <span />
+      <FirstThatFits>
+        {way(
+          <p className="m-0 shrink-0 text-ui whitespace-nowrap">
+            {words.notRight}
+          </p>,
+        )}
+        {way(WHOLE)}
+        {way(WHOLE, true)}
+        {way(SHORT)}
+        {way(SHORT, true)}
       </FirstThatFits>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={asked}
-        // The board keeps the keyboard.
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={onCheck}
-      >
-        {Copy.check.action}
-      </Button>
     </TrayCard>
   );
 }

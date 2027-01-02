@@ -44,7 +44,11 @@ test("the last letter says that the board is wrong, and the one that puts it rig
   await openRoom(typist, harness, game.gameId, game.hostToken);
   await openRoom(friend, harness, game.gameId, game.bToken);
   const line = (page: typeof typist) =>
-    page.locator("[data-part=full-board]").getByText(WORDS).first();
+    page
+      .locator("[data-part=full-board]")
+      .getByText(WORDS)
+      // The line is there in every way that it can be set, and one is seen.
+      .filter({ visible: true });
   const place = (cell: number, value: string) =>
     typist.evaluate(
       ([at, letter]) => window.__crossy!.store.placeLetter(at, letter),
