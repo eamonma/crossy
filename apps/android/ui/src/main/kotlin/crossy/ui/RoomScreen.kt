@@ -83,6 +83,7 @@ import crossy.design.crosstopher.FinishWakeChooser
 import crossy.design.crosstopher.FinishWakeRun
 import crossy.design.crosstopher.MilestoneWatch
 import crossy.design.crosstopher.WakeKind
+import crossy.boards.BoardReading
 import crossy.finishsound.FinishGrid
 import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
@@ -161,8 +162,12 @@ import crossy.ui.crews.CrewsFinish
 import crossy.ui.crews.FinishNextRow
 import crossy.ui.crews.FinishPuzzleRow
 import crossy.ui.personalities.PersonalitiesStaging
+import crossy.ui.pictures.BoardPictures
+import crossy.ui.pictures.BoardReach
+import crossy.ui.pictures.RoomDressing
 import crossy.ui.crews.FinishOfferModel
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /** Glances are spent for this game across room visits in the app session. */
 private val spentRoomMilestones = mutableMapOf<String, Set<Double>>()
@@ -276,6 +281,8 @@ fun RoomScreen(
     endingUnsaid: Boolean = false,
     // Asking one person about one clue, and being asked (design/solve/ASKING.md). Null offers neither.
     asks: AskRoomModel? = null,
+    // What the puzzle's maker had on its board (PROTOCOL.md section 12, "A picture on the board").
+    dressing: RoomDressing = RoomDressing.NONE,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = currentGround()
@@ -585,6 +592,14 @@ fun RoomScreen(
         isWelcomed -> values
         else -> remember(endgameState) { (endgameState as? EndgameData.Play)?.keystrokes?.letters().orEmpty() }
     }
+    val pictures = remember(puzzle) { BoardPictures(geometry, BoardReading.layers(puzzle.art), dressing.readPicture) }
+    val pixels = LocalDensity.current.density
+    val isDressed = !dressing.isPlain && !finished
+    LaunchedEffect(pictures, ground, isDressed, pixels) {
+        pictures.prepare(ground, isPlain = !isDressed, closest = (GridCamera.MAX_CELL_POINTS * pixels).roundToInt())
+    }
+    val art = if (isDressed) pictures.art(ground) else null
+    val reach = if (isDressed) pictures.reach else BoardReach.NONE
     // The roster as the endgame reads it: names and wire colours, so a presence change rebuilds
     // nothing under a play in progress.
     val endgameRoster = remember(render.participants) {
@@ -1465,6 +1480,8 @@ fun RoomScreen(
                 // The person's own switch for this room, where they have a phone that is told (ASKING.md A21).
                 isMuted = asks?.takeIf { it.hasPhone }?.isMuted,
                 onMute = { muted -> asks?.let { relayScope.launch { it.mute(muted) } } },
+                isPlainGrid = dressing.isPlain.takeIf { pictures.isDressed },
+                onPlainGrid = dressing.onPlain,
             )
         }
         // A completed room draws the endgame: the board where it stood, the record in the space the
@@ -1579,7 +1596,7 @@ fun RoomScreen(
                     .stepsBack(
                         stepping,
                         isOver = { y -> aroundPlace?.let { y < it.floor } == true },
-                        isWhole = { aroundPlace?.let { it.camera(gridCamera).scale <= it.fit.scale * 1.005f } == true },
+                        isWhole = { aroundPlace?.let { it.camera(gridCamera).scale <= it.least * 1.005f } == true },
                         ratio = { aroundPlace?.let { place -> stepping.back?.let { AroundLayer.ratio(place.camera(gridCamera), it, geometry.cols) } } },
                         press = { pressAround.value(it) },
                     )
@@ -1603,8 +1620,10 @@ fun RoomScreen(
                 LaunchedEffect(arrival, bare) { if (!bare) arrival.arrive() }
                 // The board sits on its band's floor, as large as fits (L5); a board whose fit would put
                 // cells under the legibility floor fills the band and pans in it.
-                val boardFrame = solveLayout.boardFrame(geometry.rows, geometry.cols)
-                val place = remember(boardFrame, solveLayout, geometry) { BoardPlace.of(boardFrame, solveLayout, geometry) }
+                val gridFrame = solveLayout.boardFrame(geometry.rows, geometry.cols)
+                // What passes the grid has all the width there is.
+                val boardFrame = if (reach == BoardReach.NONE) gridFrame else gridFrame.copy(left = solveLayout.boardBand.left, right = solveLayout.boardBand.right)
+                val place = remember(boardFrame, solveLayout, geometry, reach) { BoardPlace.of(boardFrame, solveLayout, geometry, reach) }
                 SideEffect { aroundPlace = place }
                 val standing = everyone.standing
                 LaunchedEffect(place, standing, yourColour.free) {
@@ -1646,7 +1665,8 @@ fun RoomScreen(
                             washingChecks = checkVote.marks == CheckMarks.WASHING,
                             flashes = flashes,
                             reduceMotion = reduceMotion,
-                            gridContentDescription = gridA11yLabel,
+                            // What is on it is said after its name, drawn or not.
+                            gridContentDescription = listOfNotNull(gridA11yLabel, pictures.words).joinToString(". "),
                             activeCellDescription = activeCellA11y.takeUnless { bare },
                             swipeTuning = swipeTuning,
                             markStyle = markStyle,
@@ -1663,6 +1683,8 @@ fun RoomScreen(
                             salience = salience,
                             modifier = Modifier.fillMaxSize(),
                             fillsFrame = true,
+                            art = art,
+                            reach = reach,
                             onCamera = { gridCamera = it },
                             whole = stepping.isShown,
                             away = away,
@@ -1694,7 +1716,7 @@ fun RoomScreen(
                             reduceMotion = reduceMotion,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .throughBoardWindow(geometry, camera = { gridCamera }, away = away)
+                                .throughBoardWindow(geometry, camera = { gridCamera }, away = away, reach = reach)
                                 // Stickers step back with the board while it ducks (FLARE.md F9) and while it
                                 // makes room for a linked clue (SALIENCE.md Y6); the deeper wins (Y17).
                                 .graphicsLayer { alpha = minOf(BoardDuck.treatment(flareFrame.value.depth), salience.stickers) },
@@ -1706,7 +1728,7 @@ fun RoomScreen(
                                 geometry = geometry,
                                 ground = ground,
                                 camera = gridCamera,
-                                modifier = Modifier.fillMaxSize().throughBoardWindow(geometry, camera = { gridCamera }, away = away),
+                                modifier = Modifier.fillMaxSize().throughBoardWindow(geometry, camera = { gridCamera }, away = away, reach = reach),
                             )
                         }
                         // Reconnecting (and the pre-welcome connecting state) dims the board (DESIGN.md §8;
@@ -1799,7 +1821,7 @@ fun RoomScreen(
                 }
                 // What the room has to say, in the bar. Whoever is pressed round the board has the words before it.
                 LaunchedEffect(pickedMember != null) { if (pickedMember != null) goOnFromMessage() }
-                val isAside = pickedMember != null && clueBar.isSmall
+                val isAside = pickedMember != null && clueBar.tile > 0.dp
                 if (!bare) ClueBarSays(
                     roomNotices.places, roomNotices.gameId, clueBar, solveLayout.slotType, ground, avatars,
                     end = askedSmall?.showing?.let { AskTile(it, askedSmall.more) {}.width(solveLayout.slotType) + AskTile.GAP } ?: 0.dp,
@@ -1980,6 +2002,8 @@ private class BoardPlace(
     /** The grid's corner. */
     val at: Offset,
     val fit: GridCamera,
+    /** As far out as it goes. */
+    val least: Float,
     /** The whole board, as it is solved on. */
     val board: androidx.compose.ui.geometry.Rect,
     /** What is over the board ends here. */
@@ -1989,12 +2013,13 @@ private class BoardPlace(
     fun camera(moved: GridCamera?): GridCamera = moved ?: fit
 
     companion object {
-        fun of(frame: androidx.compose.ui.geometry.Rect, layout: SolveLayout, geometry: GridGeometry): BoardPlace {
+        fun of(frame: androidx.compose.ui.geometry.Rect, layout: SolveLayout, geometry: GridGeometry, reach: BoardReach): BoardPlace {
             val at = frame.topLeft
-            val fit = GridCamera.initial(frame.width, frame.height, geometry.rows, geometry.cols)
+            val limits = BoardLimits(frame.width, frame.height, geometry.rows, geometry.cols, reach = reach)
+            val fit = limits.opening
             val unit = GridModule.UNIT * fit.scale
             return BoardPlace(
-                at, fit,
+                at, fit, limits.minScale,
                 androidx.compose.ui.geometry.Rect(
                     at + Offset(fit.offsetX, fit.offsetY), androidx.compose.ui.geometry.Size(geometry.cols * unit, geometry.rows * unit),
                 ),

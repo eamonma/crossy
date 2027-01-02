@@ -40,6 +40,10 @@ clues', and moves only the list's outer edge (W2). The people stand at the foot 
 In a short window the band and the reactions stand beside the board, which has their height. A
 board is never drawn past 1000 points: past that, the eyes travel further for no larger a word.
 
+What the room says in a toast, such as "Dismissed 2 Down" with its Undo, lies over the reactions, wherever they
+stand. That is where the line about a call or an ask stood, and it covers no clue, no letter and no key
+(`solveLayout/toastsOnTray.ts`).
+
 ### Over the on-screen keys
 
 The keys take 151 points of the height, so everything else gives the board its own:

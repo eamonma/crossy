@@ -92,6 +92,17 @@ class NavigationSettingsStoreTests {
     }
 
     @Test
+    fun plainGridIsOffUntilSomebodyTurnsItOn_andIsThisDevicesOwn() {
+        val backend = FakeBackend()
+        val store = NavigationSettingsStore(backend)
+        assertFalse(store.plainGrid)
+        store.updatePlainGrid(true)
+        assertTrue(store.plainGrid)
+        assertEquals(true, backend.map["board.plainGrid"])
+        assertTrue(NavigationSettingsStore(backend).plainGrid)
+    }
+
+    @Test
     fun solvingPrefs_carryTheStoredValuesToTheSolvingPage_settingsUX() {
         // The Solving page renders plain SolvingPrefs mapped from this store (AAD-2). Each control's
         // value reaches the page, the Backspace switch included, and follows a write.

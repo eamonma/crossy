@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
                 session = session, factory = factory, redirects = redirects, pendingLinks = pendingLinks,
                 phone = NotificationsInApp(app.notifications, app.phone),
                 away = LiveRoomsInApp(app.liveRooms, app.liveRoomPhone),
+                pictures = app.pictures,
             )
         }
     }

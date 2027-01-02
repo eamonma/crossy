@@ -38,9 +38,8 @@ import java.util.TimeZone
 public sealed class WebSocketTransportException(message: String, cause: Throwable? = null) :
     Exception(message, cause) {
     /**
-     * The token provider returned null (or threw): signed out. Dialing would only earn
-     * UNAUTHORIZED, so the driver stops rather than redials (the web transport's posture,
-     * mirrored: a throwing provider folds to signed-out there too).
+     * The token provider returned null: signed out. Dialing would only earn UNAUTHORIZED, so the
+     * driver stops rather than redials.
      */
     public object SignedOut :
         WebSocketTransportException("signed out; no token, so no dial (PROTOCOL.md §2)") {
@@ -56,9 +55,10 @@ public sealed class WebSocketTransportException(message: String, cause: Throwabl
         private fun readResolve(): Any = AlreadyUsed
     }
 
-    /** The dial or the hello send failed; retryable through the store's backoff walk. */
+    /** The token could not be read, or the dial or the hello send failed; retryable through the store's
+     *  backoff walk. */
     public class DialFailed(cause: Throwable) :
-        WebSocketTransportException("the dial or the hello send failed (PROTOCOL.md §2, §7)", cause)
+        WebSocketTransportException("the token, the dial or the hello send failed (PROTOCOL.md §2, §7)", cause)
 }
 
 /**
@@ -105,21 +105,23 @@ public class WebSocketTransport(
      * open send `hello` as the first frame. The welcome arrives through `inbound` like every other
      * frame; a handshake the server refuses (fatal error, close 1008) surfaces as the error frame
      * followed by `inbound` completing, exactly the drop path (§7, §11). Throws before opening when
-     * the token is absent ([SignedOut]) or the dial fails ([DialFailed]); one value, one attempt.
+     * there is no token ([SignedOut]) or the attempt fails ([DialFailed]); one value, one attempt.
      */
     override suspend fun connect() {
         if (state != State.IDLE) throw WebSocketTransportException.AlreadyUsed
         state = State.DIALING
 
-        // The web transport folds a throwing provider into signed-out; mirrored (a real cancel
-        // still propagates).
+        // A provider that throws could not say who this is, for now: only null is a sign-out
+        // (INV-11; the web transport's rule).
         val token =
             try {
                 tokenProvider()
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Throwable) {
-                null
+            } catch (t: Throwable) {
+                state = State.CLOSED
+                inboundChannel.close()
+                throw WebSocketTransportException.DialFailed(t)
             }
         if (token == null) {
             state = State.CLOSED

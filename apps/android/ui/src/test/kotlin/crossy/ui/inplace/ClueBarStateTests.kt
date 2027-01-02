@@ -34,6 +34,21 @@ class ClueBarStateTests {
         }
     }
 
+    /** The person pressed a × to read their clue. */
+    @Test
+    fun whatIsOverAndDoneWithNeverHasTheWords_andItsUndoIsSmallFromTheStart() {
+        val one = PlaceMessage(1, "Dismissed", hasUndo = true, standsAside = true)
+        bar.stand(one)
+        assertFalse(bar.isSaying)
+        assertTrue(bar.isSmall(one))
+        assertTrue(bar.tile > 48.dp)
+        assertFalse(bar.goOn(one), "a key does not end it")
+        bar.stand(said(2))
+        assertTrue(bar.isSaying)
+        bar.stand(one)
+        assertFalse(bar.isSaying, "and it comes back as it was")
+    }
+
     @Test
     fun aNewerMessageHasTheWords_andNoMessageGivesThemBack() {
         val one = said(undo = true)

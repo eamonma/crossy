@@ -171,6 +171,11 @@ public class CrossyApiClient(
     public suspend fun endgamePicksBody(gameId: String): String =
         perform(Endpoint("GET", listOf("games", gameId, "picks"))).first.decodeToString()
 
+    /** `GET /games/{id}/pictures/{hash}`: the bytes of a picture on the puzzle's board (section 12, "A picture on the
+     *  board"). [PictureShelf] keeps them. */
+    public suspend fun gamePicture(gameId: String, hash: String): ByteArray =
+        perform(Endpoint("GET", listOf("games", gameId, "pictures", hash))).first
+
     /** `POST /games/{id}/role`: self role change. The only server-supported transition is spectator
      *  to solver; any other target is refused `VALIDATION`, and a guest is refused
      *  `FULL_ACCOUNT_REQUIRED`. */
@@ -298,10 +303,13 @@ public class CrossyApiClient(
         val path: List<String>,
         val query: List<Pair<String, String>> = emptyList(),
         val body: ByteArray? = null,
-        val ifNoneMatch: String? = null,
+        val headers: Map<String, String> = emptyMap(),
         val signedIn: Boolean = true,
         val secret: Boolean = false,
     )
+
+    /** The condition of a read that names the tag of the last answer, when there was one. */
+    internal fun unless(tag: String?): Map<String, String> = tag?.let { mapOf("If-None-Match" to it) }.orEmpty()
 
     /** One raw trip: the body, the HTTP status, and the parsed Retry-After delay (only meaningful on
      *  a 429). Threaded so `outcome` can lift a 429 into [CrossyApiError.RateLimited] with the header
@@ -428,7 +436,7 @@ public class CrossyApiClient(
             .method(endpoint.method, requestBody)
             .header("Accept", "application/json")
             .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
-            .apply { endpoint.ifNoneMatch?.let { header("If-None-Match", it) } }
+            .apply { for ((name, value) in endpoint.headers) header(name, value) }
             .build()
 
         val response = try {

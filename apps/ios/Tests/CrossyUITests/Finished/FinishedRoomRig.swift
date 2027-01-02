@@ -23,6 +23,10 @@
                 name: "17-pro-max", size: CGSize(width: 440, height: 956), safe: SolveSafeArea(top: 106, bottom: 34))
             static let se = Phone(
                 name: "se", size: CGSize(width: 375, height: 667), safe: SolveSafeArea(top: 64, bottom: 0))
+            static let pad = Phone(
+                name: "pad", size: CGSize(width: 1210, height: 834), safe: SolveSafeArea(top: 74, bottom: 20))
+            static let padUpright = Phone(
+                name: "pad-upright", size: CGSize(width: 834, height: 1210), safe: SolveSafeArea(top: 74, bottom: 20))
         }
 
         let phone: Phone

@@ -32,6 +32,17 @@ public interface BearerTokenProvider {
 }
 
 /**
+ * The bearer token, or null when nobody is signed in. For a caller that stops at a sign-out and tries
+ * again after anything else (the socket's hello): whatever but [SignedOutError] is thrown on (INV-11).
+ */
+public suspend fun BearerTokenProvider.tokenIfSignedIn(): String? =
+    try {
+        currentToken()
+    } catch (_: SignedOutError) {
+        null
+    }
+
+/**
  * The dev-token injection path (AAD-3): a bearer provider over a fixed token, the twin of iOS
  * `FixedTokenProvider` and the `?token=` / `CROSSY_IT_*` override. It never refreshes (the
  * default), so a 401 on an injected token surfaces as UNAUTHORIZED rather than looping.
