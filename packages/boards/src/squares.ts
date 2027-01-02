@@ -8,7 +8,7 @@ export interface GridSize {
 }
 
 /** How much of the time one square takes. */
-const EACH = 0.28;
+export const EACH = 0.28;
 
 /** Looks like chance and is a rule: whole numbers of 32 bits, so that every platform has the same. */
 function scattered(column: number, row: number): number {
@@ -18,7 +18,8 @@ function scattered(column: number, row: number): number {
   return ((n ^ (n >>> 16)) >>> 0) / 2 ** 32;
 }
 
-function lateAt(
+/** How late the turn of one square comes, from 0 for the first to 1. */
+export function lateAt(
   { cols, rows }: GridSize,
   column: number,
   row: number,

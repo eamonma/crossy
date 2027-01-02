@@ -55,6 +55,7 @@ struct CrossyApp: App {
 
     init() {
         analytics = makeAnalytics(config: ArrivalConfig.load())
+        HardwareKeyboards.areUnseen = LaunchFacts.flag("noKeyboardAttached")
         HardwareKeyboards.startLooking()
         // Once per cold launch: the App is instantiated exactly once per process,
         // so this never repeats on a foreground resume.

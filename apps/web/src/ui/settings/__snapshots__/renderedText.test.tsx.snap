@@ -2347,7 +2347,7 @@ exports[`Settings, rendered text > strings only an interaction reaches 1`] = `
 {
   "deleteDialog": {
     "action": "Delete account",
-    "body": "You can’t undo this. Crossy deletes your name, your photo, your Studio puzzles and the words you gave Slop, and you leave every game and crew. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles you published stay, without your name.",
+    "body": "You can’t undo this. Crossy deletes your name and your photo. Your Studio puzzles are deleted, but those you published stay, without your name. The words you gave Slop are deleted. You leave every game. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles that can be played stay, without your name. You also leave every crew. A crew ends when nobody is left. Anything else you made or wrote in Crossy is deleted too.",
     "cancel": "Cancel",
     "title": "Delete your account?",
   },

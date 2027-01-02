@@ -901,5 +901,744 @@
       { "at": ["look", "boards", 1, "comes", "sq1/when"], "value": [0.5, 0.2] }
     ],
     "then": [{ "rule": "D11", "at": "look/board/b2/comes/sq1/when" }]
+  },
+  {
+    "name": "a pattern, with everything one can say",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "over": "open",
+              "size": 2,
+              "round": 3,
+              "from": "left",
+              "parts": [
+                {
+                  "id": "a",
+                  "every": [
+                    { "shape": "dot", "color": 1, "n": [6, 6, 3] },
+                    { "shape": "dot", "color": 1, "n": [6, 12, 6, 180, 360] },
+                    { "shape": "ring", "color": 1, "n": [18, 18, 4, 1.5] },
+                    {
+                      "shape": "block",
+                      "color": 1,
+                      "n": [0, 0, 12, 0, 6, 8],
+                      "some": 0.3
+                    }
+                  ],
+                  "alone": [],
+                  "side": [{ "shape": "dot", "color": 1, "n": [6, 0, 2] }],
+                  "corner": [
+                    { "shape": "ring", "color": 1, "n": [0, 0, 3, 1, 0, 90] }
+                  ],
+                  "edge": [{ "color": 2, "at": 0.5, "width": 1 }]
+                },
+                {
+                  "id": "b",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 1, 4],
+                      "then": {
+                        "turn": 45,
+                        "move": [0, -4],
+                        "grow": 1.6,
+                        "color": 1
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a shape from a newer version is kept, and not drawn",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "line", "color": 1, "n": [1, 3, 0, 3, 12] },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] },
+                    {
+                      "shape": "star",
+                      "color": 1,
+                      "n": [6, 6, 3, 5],
+                      "points": 5
+                    }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a pattern with nothing drawn on its square",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [{ "id": "p", "drawn": "pattern", "name": "Fence" }],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "a pattern on something that is no pattern",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "river",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "line", "color": 1, "n": [1, 3, 0, 3, 12] },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "two parts with one id",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "line", "color": 1, "n": [1, 3, 0, 3, 12] },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "bars",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "more than twelve parts",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                { "id": "p0" },
+                { "id": "p1" },
+                { "id": "p2" },
+                { "id": "p3" },
+                { "id": "p4" },
+                { "id": "p5" },
+                { "id": "p6" },
+                { "id": "p7" },
+                { "id": "p8" },
+                { "id": "p9" },
+                { "id": "p10" },
+                { "id": "p11" },
+                { "id": "p12" }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "a pattern over anything but the open squares",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "line", "color": 1, "n": [1, 3, 0, 3, 12] },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ],
+              "over": "all"
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "corners rounder than half a square",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "line", "color": 1, "n": [1, 3, 0, 3, 12] },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ],
+              "round": 7
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "a mark with a number that is none",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "dot", "color": 1, "n": [6, "6", 3] },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "a dot with one number too few",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "dot", "color": 1, "n": [6, 6] },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "a mark far outside its square",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "dot", "color": 1, "n": [40, 6, 3] },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "a color past the last there can be",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "dot", "color": 64, "n": [6, 6, 3] },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "a share that is everything",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    { "shape": "dot", "color": 1, "n": [6, 6, 3], "some": 1 },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
+  },
+  {
+    "name": "a mark that grows past all sense",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "look": {
+        "things": [
+          {
+            "id": "p",
+            "drawn": "pattern",
+            "name": "Fence",
+            "pattern": {
+              "parts": [
+                {
+                  "id": "bars",
+                  "name": "Bars",
+                  "every": [
+                    {
+                      "shape": "dot",
+                      "color": 1,
+                      "n": [6, 6, 3],
+                      "then": { "grow": 7 }
+                    },
+                    { "shape": "line", "color": 1, "n": [1, 9, 0, 9, 12] }
+                  ]
+                },
+                {
+                  "id": "ivy",
+                  "name": "Ivy",
+                  "every": [
+                    {
+                      "shape": "leaf",
+                      "color": 2,
+                      "n": [3, 11, 9, 3, 4],
+                      "later": true
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "boards": [
+          {
+            "id": "solving",
+            "own": {
+              "p/shown": 1,
+              "p/colors": {
+                "day": ["#20303a", "#9fb2bd", "#3f9a3f"],
+                "night": ["#10181d", "#6c7a83", "#2c6e2c"]
+              }
+            }
+          },
+          { "id": "solved", "own": { "p/state": 1 } }
+        ]
+      }
+    },
+    "then": [{ "rule": "D11", "at": "look/thing/p" }]
   }
 ]
