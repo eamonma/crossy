@@ -785,6 +785,8 @@ function decodeCellSet(o: Record<string, unknown>): CellSetMessage {
     commandId: asString(o.commandId, "commandId"),
     at: asString(o.at, "at"),
     ...readHand(o.hand, "hand"),
+    // Anything but a yes reads as absent, so that it never costs the letter (§6).
+    ...(o.fullButWrong === true ? { fullButWrong: true as const } : {}),
   };
   // firstFillAt rides only the first-fill cellSet (PROTOCOL.md §6); absent on every other.
   // Additive and optional (§3, §14): copy it when present, leave the field off otherwise.
