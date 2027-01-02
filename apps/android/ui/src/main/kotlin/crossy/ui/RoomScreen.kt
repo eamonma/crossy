@@ -47,7 +47,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -160,14 +159,11 @@ import crossy.ui.vote.rememberRoomVote
 import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.LocalCrewsWaiting
-import crossy.ui.crews.CrewsFinish
-import crossy.ui.crews.FinishNextRow
-import crossy.ui.crews.FinishPuzzleRow
+import crossy.ui.crews.rememberFinishStand
 import crossy.ui.personalities.PersonalitiesStaging
 import crossy.ui.pictures.BoardPictures
 import crossy.ui.pictures.BoardReach
 import crossy.ui.pictures.RoomDressing
-import crossy.ui.crews.FinishOfferModel
 import kotlin.math.roundToInt
 
 /** The room opens where its board stood already (a waiting room's), so the board is there from the first frame,
@@ -573,35 +569,11 @@ fun RoomScreen(
     val personalities = remember(endgamePeople, reader, render.completedAt, celebrationFired) {
         PersonalitiesStaging(endgamePeople, reader, render.completedAt, live = celebrationFired)
     }
-    // What the finish offers its people (crews/FinishOffer.kt), once the titles have been given. Every
-    // change of the finish is told to the crews, so an invitation that follows it is asked for more often
-    // and kept for this screen.
-    val knowsWho = isWelcomed || opened.firstAnswerSaidWho
-    val finishedRoom = remember(finished, crewFinish, render.completedAt, render.participants, knowsWho) {
-        if (finished && knowsWho) crewFinish?.finished(render.completedAt, render.participants, puzzle) else null
-    }
-    val finishOffer = remember(crewFinish?.crews) { crewFinish?.let { FinishOfferModel(it.crews) } }
     var titlesRun by remember(puzzle) { mutableStateOf(true) }
-    var titlesGiven by remember(puzzle) { mutableStateOf(false) }
-    // The puzzle that was solved, and the next one.
-    val offered by remember(puzzle, finishOffer, finishedRoom) {
-        derivedStateOf {
-            if (!titlesGiven || finishedRoom == null || finishOffer == null) null else finishOffer.puzzleOffer(finishedRoom) to finishOffer.offer(finishedRoom)
-        }
-    }
-    LaunchedEffect(finishOffer, finishedRoom) { if (finishedRoom != null) finishOffer?.learn(finishedRoom) }
-    DisposableEffect(finishOffer) {
-        finishOffer?.hasLeft = false
-        onDispose { finishOffer?.hasLeft = true }
-    }
-    val knownCrews = crewFinish?.crews?.crews
-    LaunchedEffect(finishedRoom, titlesRun, knownCrews) {
-        val room = finishedRoom ?: return@LaunchedEffect
-        if (!titlesRun) titlesGiven = true
-        finishOffer?.let {
-            it.crews.finish(CrewsFinish(room.gameId, it.crewId(room), room.completedAt, playing = !titlesGiven))
-        }
-    }
+    // What the finish offers its people, who are known by the welcome or by an answer before it that names them all.
+    val finishStand = rememberFinishStand(
+        crewFinish, puzzle, isOver = finished && (isWelcomed || opened.firstAnswerSaidWho), render.completedAt, render.participants, isPlaying = titlesRun,
+    )
     // How this phone stages the titles, decided once the finish has fired and they are there, whichever is last: alone in
     // the room or not, with a TV paired or not. Only at a finish this phone saw land: a room opened afterwards plays none
     // by itself, nor does one opened to watch its replay.
@@ -1191,13 +1163,7 @@ fun RoomScreen(
                 onTitles = { titlesRun = it },
                 personalities = personalities,
                 ending = ending,
-                after = offered?.let { (puzzleOffer, offer) ->
-                    if (finishedRoom == null || finishOffer == null || crewFinish == null) return@let null
-                    listOfNotNull(
-                        puzzleOffer?.let { EndgameAfterRow(EndgameAfterRow.Kind.PUZZLE, finishOffer.puzzleAnswers) { FinishPuzzleRow(finishedRoom, finishOffer, it) } },
-                        offer?.let { EndgameAfterRow(EndgameAfterRow.Kind.NEXT, finishOffer.nextAnswers) { FinishNextRow(finishedRoom, crewFinish, finishOffer, it) } },
-                    )
-                }.orEmpty(),
+                after = finishStand?.rows.orEmpty(),
                 bloomBoard = { boardModifier ->
                     // Fired late (owner ruling 2026-12-19): where the titles will play, or a TV in the
                     // room will stage them, the finish turns the board to bisque in place of the bloom.
