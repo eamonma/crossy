@@ -553,9 +553,14 @@ export const check = {
     cue: "Hold",
     /**
      * Press and hold to propose a check
-     * Note: Tooltip and spoken description of Check puzzle when the room has other people in it. A press and hold asks the room to check the puzzle.
+     * Note: Tooltip of Check puzzle when the room has other people in it, for somebody with a mouse. A press and hold asks the room to check the puzzle.
      */
     tooltip: "Press and hold to propose a check",
+    /**
+     * Asks the room to check the puzzle. With a keyboard, hold Enter or Space.
+     * Note: Spoken description of the same button. A screen reader's press asks at once. Somebody who presses a key has to hold the key. Enter and Space are keys.
+     */
+    spoken: "Asks the room to check the puzzle. With a keyboard, hold Enter or Space.",
   },
   confirm: {
     /**

@@ -181,7 +181,7 @@ describe("the clock's door: the game (design doc §5)", () => {
     );
     const hold = /<button[^>]*class="hold-btn[^>]*>/.exec(html)?.[0] ?? "";
     expect(hold).toContain(`aria-label="${Copy.check.action}"`);
-    expect(hold).toContain(`aria-description="${Copy.check.hold.tooltip}"`);
+    expect(hold).toContain(`aria-description="${Copy.check.hold.spoken}"`);
     expect(hold).toContain(`title="${Copy.check.hold.tooltip}"`);
   });
 
