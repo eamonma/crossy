@@ -35,6 +35,8 @@
         let reads = Gate()
         let answer = Gate()
         private(set) var readsGiven = 0
+        /// How often each of the finish's answers has been asked for.
+        private(set) var asked = (log: 0, picks: 0, analysis: 0)
         /// The titles as the room's clue list would have them, and whether their ceremony holds the room.
         private(set) var credits: EndgameTitlesReveal.Credits?
         private(set) var hasCeremony = false
@@ -46,27 +48,38 @@
         /// `hasEnding`: the room is asked what its puzzle ends with, as a room of the app is. It ends with nothing.
         /// `hasAnalysis`: it waits for who was right first, which never comes.
         /// `crews`: the reader's, and the one the room is of.
-        init(hasEnding: Bool, hasAnalysis: Bool = false, crews: (CrewsModel, RoomCrew)? = nil) {
+        /// `isSaidToBeOver`: what led into the room said that it is solved, before `welcome`, which says that it is not.
+        init(
+            hasEnding: Bool, hasAnalysis: Bool = false, crews: (CrewsModel, RoomCrew)? = nil, isSaidToBeOver: Bool = false
+        ) {
             let phone = FinishedRoomRig.Phone.proMax
             let (reads, answer) = (reads, answer)
             let keystrokes = FinishedRoomRig.json(fixture.keystrokes)
             let picks = FinishedRoomRig.json(fixture.picks, titles: fixture.titles, people: fixture.personalities)
             var given: @MainActor () -> Void = {}
-            store.receive(.welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: false)))
+            var asks: @MainActor (WritableKeyPath<(log: Int, picks: Int, analysis: Int), Int>) -> Void = { _ in }
+            if isSaidToBeOver {
+                store.seed(.completed(at: FinishedRoomRig.completedAt))
+            } else {
+                store.receive(.welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: false)))
+            }
             let room = SolveScreen(
                 store: store, puzzle: fixture.puzzle, clues: OpeningRoomRig.clues(fixture), roomName: fixture.name,
                 chrome: chrome,
                 fetchAnalysis: hasAnalysis
                     ? {
+                        await MainActor.run { asks(\.analysis) }
                         try? await Task.sleep(for: .seconds(600))
                         return nil
                     } : nil,
                 endgame: EndgameSource(
                     keystrokes: {
+                        await MainActor.run { asks(\.log) }
                         await reads.pass()
                         return .ok(keystrokes)
                     },
                     picks: {
+                        await MainActor.run { asks(\.picks) }
                         await reads.pass()
                         await MainActor.run { given() }
                         return .ok(picks)
@@ -110,6 +123,7 @@
             window.contentView = host
             self.host = host
             given = { [weak self] in self?.readsGiven += 1 }
+            asks = { [weak self] in self?.asked[keyPath: $0] += 1 }
             box.credits = { [weak self] in self?.credits = $0 }
             box.ceremony = { [weak self] in self?.hasCeremony = $0 }
             box.fired = { [weak self] in self?.isFired = $0 }
@@ -122,6 +136,11 @@
         }
 
         func close() { window.contentView = nil }
+
+        /// The socket's first word: the room is being solved, and its last letter is to come.
+        func welcome(isFinished: Bool = false) {
+            store.receive(.welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: isFinished)))
+        }
 
         /// The last letter lands, and with it the game is completed.
         func finish() {
