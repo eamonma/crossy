@@ -72,6 +72,8 @@ struct ClueHere {
     let isAcross: Bool
     /// Somebody's line, or the room's, stands where your clue does for now.
     let isCovered: Bool
+    /// How much of its place, at the end, has something small in it. Its words keep clear.
+    let end: CGFloat
     /// Your clue, as a screen reader finds it.
     let slot: SlotAccessibility
     /// Take the clue that crosses.

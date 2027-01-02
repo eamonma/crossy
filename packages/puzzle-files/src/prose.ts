@@ -1,7 +1,7 @@
 // The words a puzzle file carries beside its clues, as plain text (PROTOCOL.md section 12, "The maker's
 // note and the copyright line"). The file is a stranger's, so how much of it is read is bounded before
 // anything is done to it. Pinned by vectors/puzzle-files/note.json.
-import { parseClueRuns } from "./clue-runs";
+import { parseClueRuns } from "./clueRuns";
 
 const NOTE_MAX = 5_000;
 const COPYRIGHT_MAX = 500;

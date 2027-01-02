@@ -13,6 +13,8 @@
   --toast-exit-ease: cubic-bezier(0.4, 0, 1, 1);
   font-family: var(--font-sans);
   z-index: var(--z-toast);
+  /* Over the reactions of a wide room, wherever they are (solveLayout/toastsOnTray.ts). */
+  translate: var(--toasts-across, 0) 0;
 }
 
 /* At Sonner's phone width it pins both sides by the mobile offset but keeps width: 100%, which
