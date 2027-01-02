@@ -44,10 +44,7 @@ export function LayoutsDialog({
   ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        aria-describedby={undefined}
-        className="max-h-dvh overflow-y-auto sm:max-w-md"
-      >
+      <DialogContent aria-describedby={undefined} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{words.title}</DialogTitle>
         </DialogHeader>
