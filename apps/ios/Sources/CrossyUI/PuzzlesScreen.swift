@@ -174,6 +174,10 @@ public struct PuzzlesScreen: View {
             .pageHeading(crews?.model.places)
             .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
             .task { await read(proxy) }
+            // Wherever in the list they are, and whatever was added beside it.
+            .onChange(of: hasRefusals) { _, has in
+                if has { withAnimation(.easeInOut) { proxy.scrollTo(Self.top, anchor: .top) } }
+            }
             .onChange(of: toShow) { _, asked in if asked != nil { Task { await read(proxy) } } }
             .modifier(PuzzleFileChooser(on: files, isUp: $isChoosingFile))
             .sheet(item: $choosing, onDismiss: openStarted) { puzzle in
@@ -240,11 +244,14 @@ public struct PuzzlesScreen: View {
             withAnimation(.easeInOut) { proxy.scrollTo(Self.top, anchor: .top) }
             return
         }
-        withAnimation(.easeInOut) { proxy.scrollTo(puzzleId, anchor: .center) }
+        if !hasRefusals { withAnimation(.easeInOut) { proxy.scrollTo(puzzleId, anchor: .center) } }
         withAnimation { highlighted = puzzleId }
         try? await Task.sleep(for: .seconds(1.8))
         if highlighted == puzzleId { withAnimation { highlighted = nil } }
     }
+
+    /// What is said at the top of a file that was not added is read before its neighbours are looked at.
+    private var hasRefusals: Bool { files?.files.news?.hasRefusals == true }
 
     private static let top = "top"
 

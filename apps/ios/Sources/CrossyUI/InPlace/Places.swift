@@ -50,6 +50,10 @@ public struct PlaceMessage: Equatable, Identifiable, Sendable {
     /// Undo stands where it stood, and does nothing more.
     var isTooLate = false
     var away: Away?
+    /// What to press instead of Undo: where the message leads.
+    var way: String?
+
+    var hasButton: Bool { hasUndo || way != nil }
 }
 
 @MainActor
@@ -72,12 +76,14 @@ public final class Places {
     private(set) var spent: Set<Place> = []
 
     static let undoSeconds = AskDismissal.undoSeconds
+    static let waySeconds = 10.0
     static let failureSeconds = 5.0
     static let plainSeconds = 3.0
 
     private struct Ends {
         var time: Time
-        var undo: (() -> Void)?
+        /// What the button does: Undo, or where the message leads.
+        var act: (() -> Void)?
         var gone: (() -> Void)?
         /// The thing went as this was said, and leaves its room behind.
         var leavesRoom: Bool
@@ -101,20 +107,26 @@ public final class Places {
         self.announce = announce
     }
 
-    /// Say this in this place. `gone` is called once, as the message goes by any way but Undo. A newer message in
+    /// Say this in this place. `gone` is called once, as the message goes by any way but its button. A newer message in
     /// the same place ends the one before, and what that one could undo is done.
     func post(
         _ text: String, at place: Place, isFailure: Bool = false, time: Time = .usual, leavesRoom: Bool = false,
         away: PlaceMessage.Away? = nil, undo: (() -> Void)? = nil, gone: (() -> Void)? = nil
     ) {
+        count += 1
+        say(
+            PlaceMessage(id: count, text: text, hasUndo: undo != nil, isFailure: isFailure, away: away), at: place,
+            Ends(time: time, act: undo, gone: gone, leavesRoom: leavesRoom))
+    }
+
+    private func say(_ message: PlaceMessage, at place: Place, _ end: Ends) {
         let before = ends[place]
         before?.clock?.cancel()
-        count += 1
         spent.remove(place)
-        ends[place] = Ends(time: time, undo: undo, gone: gone, leavesRoom: leavesRoom)
-        said[place] = PlaceMessage(id: count, text: text, hasUndo: undo != nil, isFailure: isFailure, away: away)
+        ends[place] = end
+        said[place] = message
         before?.gone?()
-        announce(text)
+        announce(message.text)
         run(place)
         cover()
     }
@@ -122,7 +134,16 @@ public final class Places {
     func post(_ text: String, at place: Place, seconds: Double) { post(text, at: place, time: .seconds(seconds)) }
 
     /// Say this in the heading of whatever page the person is on: it came of nothing that is on the page.
-    public func say(_ text: String, isFailure: Bool = false) { post(text, at: .heading, isFailure: isFailure) }
+    public func say(_ text: String) { post(text, at: .heading) }
+
+    /// The same with somewhere to go in place of Undo: nobody is taken from where they are, and everybody is shown
+    /// the way.
+    public func lead(_ text: String, way: String, onWay: @escaping () -> Void) {
+        count += 1
+        say(
+            PlaceMessage(id: count, text: text, way: way), at: .heading,
+            Ends(time: .seconds(Self.waySeconds), act: onWay, leavesRoom: false))
+    }
 
     /// A finger or the focus is on the message, or has gone from it. Its time starts again then.
     func hold(_ place: Place, _ isHeld: Bool, by hold: Hold) {
@@ -135,10 +156,11 @@ public final class Places {
         if one.holds.isEmpty { run(place) } else { one.clock?.cancel() }
     }
 
-    func pressUndo(_ place: Place) {
-        guard let one = ends[place], let undo = one.undo, said[place]?.isTooLate == false else { return }
+    /// The button beside the words.
+    func press(_ place: Place) {
+        guard let act = ends[place]?.act, said[place]?.isTooLate == false else { return }
         take(place)
-        undo()
+        act()
     }
 
     /// The message is over: its time is up, or it was put away.
@@ -186,7 +208,7 @@ public final class Places {
 
     /// The app goes behind another and may not be back, so nothing that waits on Undo waits any longer.
     func appLeaves() {
-        for (place, one) in ends where one.undo != nil && one.gone != nil {
+        for (place, one) in ends where one.act != nil && one.gone != nil {
             // Whoever keeps the time themselves hears of it themselves.
             if case .owners = one.time { continue }
             finish(place)
@@ -222,7 +244,7 @@ public final class Places {
         }
         one.clock?.cancel()
         // Words alone were spoken as they came, and are over what was pressed for no longer than anybody's.
-        let time = said.hasUndo || said.away != nil ? stands(seconds) : .seconds(seconds)
+        let time = said.hasButton || said.away != nil ? stands(seconds) : .seconds(seconds)
         ends[place]?.clock = Task { [weak self, sleep] in
             guard (try? await sleep(time)) != nil, !Task.isCancelled else { return }
             self?.finish(place)

@@ -480,13 +480,13 @@ struct ArrivalRootView: View {
     }
 
     /// Every file that was opened has been answered: Puzzles shows the first that was added, and whoever is
-    /// somewhere else is told and stays there.
+    /// somewhere else is told, shown the way, and stays there.
     private func filesSettled(_ news: FileNews) {
         if let first = news.puzzleIds.first { puzzleToShow = PuzzleToShow(puzzleId: first) }
         if place.isAtPuzzles {
             AccessibilityNotification.Announcement(news.sentence).post()
         } else {
-            model.crews.places.say(news.sentence, isFailure: news.isFailure)
+            model.crews.places.lead(news.sentence, way: Copy.shell.nav.puzzles) { place.take(.puzzles) }
         }
     }
 

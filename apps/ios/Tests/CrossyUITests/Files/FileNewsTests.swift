@@ -37,6 +37,8 @@ final class FileNewsTests: XCTestCase {
         XCTAssertEqual(news.head, "\(Copy.create.add.added(count: 2)) · \(Copy.create.add.notAdded(count: 1))")
         XCTAssertEqual(news.lines.map(\.file), ["b.puz", "a.puz"])
         XCTAssertEqual(news.lines.map(\.isRefusal), [true, false])
+        XCTAssertTrue(news.hasRefusals)
+        XCTAssertFalse(FileNews([("a.puz", added("1", ["letters"]))]).hasRefusals)
         XCTAssertEqual(news.puzzleIds, ["1", "2"])
         XCTAssertEqual(FileNews([("a", refused(.diagramless)), ("b", refused(.barredGrid))]).head, Copy.create.add.noneAdded)
     }

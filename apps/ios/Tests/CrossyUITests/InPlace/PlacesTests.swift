@@ -19,7 +19,7 @@ final class PlacesTests: XCTestCase {
             places.post("Dismissed \(room)", at: .note(room), leavesRoom: true, undo: { undone.append(room) })
         }
         XCTAssertEqual(places.said.count, 3)
-        places.pressUndo(.note("b"))
+        places.press(.note("b"))
         XCTAssertEqual(undone, ["b"])
         XCTAssertEqual(Set(places.said.keys), [.note("a"), .note("c")])
         XCTAssertFalse(places.isKept(.note("b")), "what Undo brings back stands there again, so nothing keeps its room")
@@ -66,7 +66,7 @@ final class PlacesTests: XCTestCase {
         })
         places.post("Two", at: .heading)
         XCTAssertEqual(told, ["gone"])
-        places.pressUndo(.heading)
+        places.press(.heading)
         XCTAssertEqual(told, ["gone"], "the newer one has nothing to undo")
     }
 
@@ -130,6 +130,18 @@ final class PlacesTests: XCTestCase {
         XCTAssertNotNil(places.said[.heading])
     }
 
+    /// A file opened in a room: the person is not taken from it, and is shown the way.
+    func testAMessageThatLeadsSomewhereIsSaidWhereverThePersonIs_andItsButtonLeadsThere() {
+        let places = Places(announce: { _ in })
+        var led = 0
+        places.lead("1 puzzle added", way: "Puzzles") { led += 1 }
+        XCTAssertEqual(places.heading(inRoom: "g")?.said.way, "Puzzles")
+        XCTAssertEqual(places.heading(inRoom: nil)?.said.hasButton, true)
+        places.press(.heading)
+        XCTAssertEqual(led, 1)
+        XCTAssertNil(places.heading(inRoom: nil))
+    }
+
     /// Whoever cannot see Undo has no time to press it, and it is there again after.
     func testACrewAboutToBeInvited_waitsUnderANewerMessage_andIsThereAfter() async {
         var held: [Bool] = []
@@ -151,7 +163,7 @@ final class PlacesTests: XCTestCase {
         var told: [String] = []
         places.post("Inviting", at: .inviting("g"), undo: { told.append("undo") }, gone: { told.append("gone") })
         places.isTooLate(.inviting("g"))
-        places.pressUndo(.inviting("g"))
+        places.press(.inviting("g"))
         XCTAssertNotNil(places.said[.inviting("g")])
         places.withdraw(.inviting("g"))
         XCTAssertNil(places.said[.inviting("g")])

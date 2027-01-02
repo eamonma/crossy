@@ -17,6 +17,8 @@ public struct FileNews: Equatable, Sendable {
     /// is among them.
     public let puzzleIds: [String]
     let lines: [Line]
+    /// Something has to be read before the puzzles are looked at.
+    var hasRefusals: Bool { lines.first?.isRefusal == true }
     /// Some were not added, and may be if they are sent again.
     let canTryAgain: Bool
     private let opened: Int
@@ -49,7 +51,7 @@ public struct FileNews: Equatable, Sendable {
     /// The whole of it in one line, for somebody who is not looking at their puzzles.
     public var sentence: String { opened == 1 && added == 0 ? lines[0].says : count }
 
-    public var isFailure: Bool { added == 0 }
+    var isFailure: Bool { added == 0 }
 
     private var count: String {
         guard added > 0 else { return Copy.create.add.noneAdded }

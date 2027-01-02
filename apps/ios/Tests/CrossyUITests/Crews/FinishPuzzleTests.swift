@@ -357,7 +357,7 @@ final class FinishPuzzleTests: XCTestCase {
         let message = try XCTUnwrap(crews.said())
         XCTAssertEqual(message.text, Words.joined(puzzle: puzzle, crew: "Duo"))
         XCTAssertTrue(message.hasUndo)
-        crews.places.pressUndo(.heading)
+        crews.places.press(.heading)
         await settle()
         XCTAssertEqual(server.calls("takeOut"), ["takeOut g duo"])
         XCTAssertEqual(crews.said()?.text, Copy.crews.said.puzzleRemoved(puzzle: puzzle))

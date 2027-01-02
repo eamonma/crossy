@@ -126,7 +126,7 @@ public final class RoomNoticeModel {
     /// What stands is over.
     func dismiss() { places.finish(.room(gameId)) }
 
-    func pressUndo() { places.pressUndo(.room(gameId)) }
+    func pressUndo() { places.press(.room(gameId)) }
 
     // MARK: A crew about to be invited
 

@@ -108,7 +108,7 @@ alone, since most of those on a phone are somebody else's.
   in whole gets no words. One that was refused, lost something or was there already has a line under its name, in the
   website's words, until it is put away. One bad file never stops the others.
 - **Nobody is moved out of a room**, or off a page that leads to one. They are told where they are, in the clue bar in a
-  room, and the card waits on Puzzles. Anybody else is taken to Puzzles.
+  room, with a button to Puzzles, where the card waits. Anybody else is taken to Puzzles.
 - **Signed out**, the sign-in screen says that the file waits, and it is added after the sign-in.
 - **No file is lost on the way.** One that the network failed is kept, with Try again under it. One that was on its way
   when the app was closed goes when the app is next open. It goes only to the person who opened it.
