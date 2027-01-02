@@ -173,14 +173,12 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   font-size: var(--text-body);
-  line-height: 1.5rem;
-  max-height: 1.5rem;
+  line-height: var(--text-body--line-height);
 
   &[data-size="ui"] {
     -webkit-line-clamp: 2;
     font-size: var(--text-ui);
-    line-height: 1.0625rem;
-    max-height: 2.125rem;
+    line-height: var(--text-ui--line-height);
   }
 }
 
