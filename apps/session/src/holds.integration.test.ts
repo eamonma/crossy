@@ -14,6 +14,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { GameHolds, HeldElsewhereError, LEASE_MS } from "./holds";
 import {
   BOOT_TIMEOUT_MS,
@@ -24,8 +25,8 @@ import {
   loaded,
   somebody,
   startHarness,
-} from "./testing/processes";
-import type { Harness } from "./testing/processes";
+} from "./testing/processes.test-util";
+import type { Harness } from "./testing/processes.test-util";
 import { AnotherWriterError } from "./writer";
 
 let h: Harness;
@@ -106,7 +107,7 @@ describe("INV-7: a process that was killed", () => {
     );
     const next = new GameHolds(h.pool);
     next.start();
-    await vi.waitFor(async () => expect(await holder(gameId)).toBeUndefined());
+    await waitFor(async () => expect(await holder(gameId)).toBeUndefined());
     await next.end();
   });
 });
@@ -142,7 +143,7 @@ describe("INV-7: a process that was paused", () => {
 
     await actor.drain();
     paused.holds.start();
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect(await aliveFor(paused.holds)).toBeGreaterThan(0),
     );
     const next = processHolding({ waitMs: 50 });
@@ -180,7 +181,7 @@ describe("INV-7: a process that was paused", () => {
 
 /** Wait until a statement about this table waits for a lock that another transaction has. */
 const waitingFor = (table: string) =>
-  vi.waitFor(async () => {
+  waitFor(async () => {
     const { rows } = await h.admin.query(
       `select from pg_stat_activity
         where wait_event_type = 'Lock' and query like '%' || $1 || '%'`,
@@ -210,7 +211,7 @@ describe("INV-7: a game is given back", () => {
     await older.drain();
     await actor.submit(somebody(bo), letter(0, "X"));
     await expect(actor.drain()).rejects.toBeInstanceOf(AnotherWriterError);
-    await vi.waitFor(async () => expect(await holder(gameId)).toBeUndefined());
+    await waitFor(async () => expect(await holder(gameId)).toBeUndefined());
     expect((await h.kept(gameId)).letters[0]).toBe("A");
   });
 

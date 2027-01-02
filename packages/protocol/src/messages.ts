@@ -169,6 +169,12 @@ export interface CellSetMessage {
    * letter and on every clear, so a write without one takes away the hand that was there.
    */
   readonly hand?: string;
+  /**
+   * Present, and `true`, only where this letter leaves the board full and wrong in a game that goes on
+   * (PROTOCOL.md §6, §10). Never on the letter that finishes the game, whose `gameCompleted` is still to
+   * come. It names no square (INV-6). Additive and optional (§14).
+   */
+  readonly fullButWrong?: true;
 }
 
 /** Exactly one per game on a full-and-correct board (PROTOCOL.md §6; INV-3). */

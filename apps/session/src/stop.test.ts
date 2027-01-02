@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { STOP_WAITS_MS, severalAtOnce, stopLine } from "./stop";
 
 it("INV-5: a stop that waits for everything as long as it may is done before the host kills it", () => {
@@ -32,9 +33,9 @@ it("does so many at once and no more, every one of them, and begins none once it
   );
   expect(begun).toEqual([1, 2]);
   ends[1]!();
-  await vi.waitFor(() => expect(begun).toEqual([1, 2, 3]));
+  await waitFor(() => expect(begun).toEqual([1, 2, 3]));
   ends[0]!();
-  await vi.waitFor(() => expect(begun).toEqual([1, 2, 3, 4]));
+  await waitFor(() => expect(begun).toEqual([1, 2, 3, 4]));
   worthIt = false;
   ends[2]!();
   ends[3]!();

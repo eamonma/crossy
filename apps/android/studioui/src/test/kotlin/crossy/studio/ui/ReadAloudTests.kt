@@ -17,8 +17,22 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import crossy.studio.account.NoAnswer
+import crossy.studio.account.Refusal
+import crossy.studio.account.Waits
 import crossy.studio.desk.DeskAutofill
 import crossy.studio.desk.DeskState
 import crossy.studio.desk.DeskStep
@@ -156,6 +170,82 @@ class ReadAloudTests {
         assertTrue("$said", said.indexOf("Recently deleted") < said.indexOf("Restore Untitled"))
     }
 
+    /** To sign in again comes before the puzzles that wait for that, and what a puzzle waits for is read with its name. */
+    @Test
+    fun whatAnAccountLacksIsReadWithThePuzzle_andSigningInComesFirst_INV11() {
+        val phone = TestHome(folder.newFolder(), scope, NodeHost(), emptyList()).apply { unanswered = NoAnswer.NotSignedIn }
+        val home = inTurn {
+            phone.signIn("me")
+            phone.door.enter().also { home ->
+                home.create(TestHome.MINI)
+                home.until("it waits") { it.kept.singleOrNull()?.waits == Waits.SIGN_IN }
+            }
+        }
+        var pressed = 0
+        show { PuzzleList(home, paint, {}, {}, { pressed += 1 }, {}) }
+        val said = spoken().map { it.words }
+        val (why, button, puzzle) = listOf(Copy.studio.account.signIn, "Sign in", "Untitled, 5 × 5, 0% filled, Changes not in your account yet").map(said::indexOf)
+        assertTrue("$said", why in 0 until button && button < puzzle)
+        compose.onNodeWithText("Sign in").performClick()
+        assertEquals(1, pressed)
+    }
+
+    private val everything = listOf(
+        AccountSays.Clash, AccountSays.KeptApart("copy"), AccountSays.Offline, AccountSays.OnlyHere, AccountSays.SignIn, AccountSays.Deleted, AccountSays.Gone,
+        AccountSays.TooNew, AccountSays.Refused(Refusal.TOO_LARGE), AccountSays.Refused(Refusal.TOO_MANY), AccountSays.Refused(Refusal.OTHER),
+    )
+
+    /** A small phone and a large one, each with the grid the layout gives it. */
+    private fun onGrids(check: (size: String, high: Int) -> Unit) {
+        for ((wide, tall) in listOf(360 to 640, 360 to 780, 411 to 891)) for (font in listOf(1f, 1.3f, 2f)) {
+            RuntimeEnvironment.setQualifiers("w${wide}dp-h${tall}dp")
+            RuntimeEnvironment.setFontScale(font)
+            check("$wide by $tall, text at $font", StudioLayout.of(wide.toFloat(), tall.toFloat(), ScreenInsets(top = 24f, bottom = 24f), font).withSign(font).grid.height.toInt())
+        }
+    }
+
+    /** Nobody asked for these words, so the grid stays in sight. A screen reader has all of them either way. */
+    @Test
+    fun whatIsSaidCoversNoMoreThanAThirdOfTheGrid_untilSomebodyAsksForAllOfIt() = onGrids { size, high ->
+        for (says in everything) {
+            var notice by mutableStateOf(AccountNotice(says))
+            show {
+                GridAndNotice(notice, paint, AccountWays({}, {}, {}, {}, {}), { notice = notice.copy(inFull = true) }, {}, Modifier.height(high.dp)) {
+                    Box(Modifier.fillMaxSize().semantics { contentDescription = "the grid" })
+                }
+            }
+            fun seen() = compose.onNodeWithContentDescription("the grid").fetchSemanticsNode().size.height / compose.density.density
+            // Two lines and a button are 80 dp, which is more than a third of the lowest of these grids.
+            val (most, words) = maxOf(high / 3f, 80f) to spoken().map { it.words }
+            assertTrue("$size: $says leaves ${seen()} of $high", high - seen() <= most + 1)
+            assertTrue("$size: $words", "Dismiss" in words)
+            val stop = spoken().first { it.words != "the grid" && it.words != "Dismiss" }
+            if (stop.does != null || stop.at.height < high / 3f) compose.onRoot().performTouchInput { click(stop.at.center) }
+            compose.waitForIdle()
+            assertTrue("$size: ${spoken().map { it.words }}", spoken().any { it.words == stop.words })
+        }
+    }
+
+    @Test
+    fun whatIsSaidHasItsWayAndAWayToPutItAside_shortAndInFull() {
+        val did = mutableListOf<String>()
+        val ways = AccountWays({ did += "sign in" }, { did += "restore" }, { did += "save" }, { did += "again" }, { did += it })
+        for (font in listOf(1f, 2f)) for ((says, words) in listOf(
+            AccountSays.SignIn to "Sign in", AccountSays.Deleted to "Restore puzzle", AccountSays.Gone to "Save to your account",
+            AccountSays.OnlyHere to "Save to your account", AccountSays.Refused(Refusal.TOO_MANY) to "Try again", AccountSays.KeptApart("copy") to "Open your version",
+        )) {
+            RuntimeEnvironment.setFontScale(font)
+            did.clear()
+            show { GridAndNotice(AccountNotice(says), paint, ways, {}, { did += "put aside" }, Modifier.height(260.dp)) { Box(Modifier) } }
+            val said = spoken().map { it.words }
+            assertEquals("$said", 3, said.size)
+            assertTrue("$said", words in said && "Dismiss" in said)
+            compose.onNodeWithContentDescription(words).performClick()
+            assertEquals("put aside", did.first())
+            assertEquals(2, did.size)
+        }
+    }
+
     /** The last puzzle goes, and the words of the empty list, the bar that says so and the way to what was deleted share the screen. */
     @Test
     fun theEmptyListsWordsKeepClearOfTheBar() {
@@ -163,11 +253,13 @@ class ReadAloudTests {
             RuntimeEnvironment.setQualifiers(size)
             RuntimeEnvironment.setFontScale(font)
             val home = inTurn { home().also { it.create(TestHome.MINI) } }
-            show { PuzzleList(home, paint, {}, {}, {}) }
+            show { PuzzleList(home, paint, {}, {}, {}, {}) }
             compose.waitUntil(WAIT) { spoken().any { it.words.startsWith("Options for") } }
             compose.onNodeWithContentDescription("Options for Untitled").performClick()
             compose.onNodeWithText(Copy.studio.list.delete).performClick()
             compose.waitUntil(WAIT) { compose.onAllNodes(hasText("Untitled was deleted.")).fetchSemanticsNodes().isNotEmpty() && spoken().any { "Recently deleted" in it.words } }
+            // The two shelves are read one after the other, and a puzzle on its way is on both for a moment.
+            compose.waitUntil(WAIT) { home.listing.value.kept.isEmpty() && spoken().none { it.words.startsWith("Options for") } }
             compose.waitForIdle()
             val said = spoken()
             fun at(words: String) = said.firstOrNull { words in it.words }?.at

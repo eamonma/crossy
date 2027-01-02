@@ -197,6 +197,10 @@ export function Editor({
     session?.subscribe ?? never,
     () => session?.read().mayStart === true,
   );
+  const mayDescribe = useSyncExternalStore(
+    session?.subscribe ?? never,
+    () => session?.read().mayDescribe === true,
+  );
   const { LookStep } = slots;
   const hasLook = LookStep !== undefined && mayDress;
   const [looking, setLooking] = useState<{
@@ -573,6 +577,7 @@ export function Editor({
                 studio={studio}
                 newId={device.newId}
                 say={setSaid}
+                mayDescribe={mayDescribe}
                 board={looking?.board}
                 {...(lookTabs !== undefined && { tabs: lookTabs })}
               />

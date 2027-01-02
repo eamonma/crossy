@@ -1,5 +1,6 @@
 package crossy.studio.account
 
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -51,6 +52,29 @@ class FollowingTests {
         val again = it.phone.page(it.id)
         assertEquals(both, again.document.drawing)
         assertEquals("", again.history)
+    }
+
+    /**
+     * The screen's own copy can be a moment behind: a letter was pressed, and the document with that letter is not here yet. It
+     * is the whole puzzle as it was, so another device's changes wait for it, and then both are there.
+     */
+    @Test
+    fun anotherDevicesChangesWaitForTheLetterBeingPressed_INVS6() = inWorld {
+        val it = begin(REAL_MERGE, "...", "###", "...")
+        val editor = TestEditor(it.page)
+        val other = phone(merge = REAL_MERGE).page(it.id)
+        other.run(letter(8, "T"))
+        until("there") { account.puzzles.getValue(it.id).document.drawing == listOf("...", "###", "..T") }
+        editor.pressing = CompletableDeferred()
+        val pressed = it.page.document.after(letter(0, "C"))
+        it.phone.puzzles.moment(Moment.LOOK)
+        pass(500)
+        assertTrue(editor.took.isEmpty())
+        it.page.changed(pressed)
+        editor.pressing!!.complete(Unit)
+        val both = listOf("C..", "###", "..T")
+        until("both") { it.page.document.drawing == both && account.puzzles.getValue(it.id).document.drawing == both }
+        assertEquals(both, editor.took.last().drawing)
     }
 
     @Test

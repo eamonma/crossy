@@ -26,6 +26,10 @@ const checks = [
     },
   ],
   [
+    "Use waitFor from @crossy/waits: vi.waitFor gives up after one second, which a loaded machine takes",
+    /\bvi\s*\.\s*wait(?:For|Until)\b/g,
+  ],
+  [
     "Drive a clock or count work instead of timing the machine",
     /expect\((?:Date|performance)\.now\(\) - [^)]+\)\.toBeLessThan/g,
     {
@@ -53,7 +57,7 @@ const checks = [
 
 const files = globSync(
   [
-    "{apps,packages,e2e}/**/*.{spec,test}.{ts,tsx}",
+    "{apps,packages,e2e}/**/*.{spec,test,test-util}.{ts,tsx}",
     "apps/ios/Tests/**/*.swift",
     "apps/android/**/src/*[tT]est*/**/*.kt",
   ],

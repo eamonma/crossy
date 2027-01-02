@@ -3,10 +3,24 @@
 import type { Colors, Strip } from "@crossy/protocol/boards";
 import { CURRENT_COLORS, current } from "./current";
 import type { Grid } from "./geometry";
+import { partAt, patchesOf } from "./under";
+import type { Patch } from "./under";
+import { SIDE, drawPattern, hasItsNumbers, isChanging } from "./pattern";
+import type { PatternDrawn } from "./pattern";
 import { WINDOW_BOX_COLORS, windowBox } from "./window-box";
 
 export type { Grid } from "./geometry";
-export { current, windowBox };
+export type { Patch, PatternDrawn };
+export {
+  SIDE,
+  current,
+  drawPattern,
+  hasItsNumbers,
+  isChanging,
+  partAt,
+  patchesOf,
+  windowBox,
+};
 
 export interface ReadyLook {
   /** What it puts on a grid: its things, and the board that is solved and the one it ends with. */

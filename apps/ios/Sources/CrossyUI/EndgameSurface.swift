@@ -677,9 +677,10 @@ public struct EndgameSurface: View {
     }
 
     /// The titles at rest (EndgameTitlesReveal.credits): nil while the reveal plays or is still to
-    /// come at a live finish, and for a room without titles.
+    /// come at a live finish, and for a room without titles. Nor before the endgame has the board: until a finish has
+    /// begun, which an ending can hold off for a while, it cannot be told here from a room that was opened afterwards.
     private var titlesCredits: EndgameTitlesReveal.Credits? {
-        guard let model else { return nil }
+        guard takesBoard, let model else { return nil }
         let waiting = EndgameTitlesReveal.waiting(live: liveFinishAt != nil, decided: titlesDecided)
         return EndgameTitlesReveal.credits(
             said, running: titlesRun != nil || waiting, name: { model.people.name($0) ?? "" },

@@ -15,6 +15,7 @@ import type { Difference } from "../differences";
 import { paintsFor } from "../paints";
 import { drawingName, endsOf, percent, thingName, words } from "../words";
 import { Differences } from "./Differences";
+import { PatternParts } from "./PatternParts";
 import { Panel, Slide } from "./controls";
 
 export function ThingPanel({
@@ -23,8 +24,10 @@ export function ThingPanel({
   k,
   thing,
   paint,
+  part,
   disabled,
   onPaint,
+  onLook,
   onSet,
   onName,
   onTakeOff,
@@ -38,8 +41,12 @@ export function ThingPanel({
   thing: LookThing;
   /** The color a pressed square gets, or null to take one away. */
   paint: string | null;
+  /** The part of a pattern that was pressed on the board. */
+  part: string | null;
   disabled: boolean;
   onPaint: (color: string | null) => void;
+  /** The look with a part of its pattern changed. `gesture` joins the steps of one change. */
+  onLook: (look: Look, gesture?: string) => void;
   /** One thing about it on this board. `gesture` joins the steps of one slide. */
   onSet: (property: string, value: LookValue, gesture?: string) => void;
   onName: (name: string) => void;
@@ -53,7 +60,7 @@ export function ThingPanel({
   const of = <T extends LookValue>(property: string): T =>
     Looks.readOf<T>(flat, id, property);
   const name = thingName(thing);
-  const ends = endsOf(drawn);
+  const ends = endsOf(thing);
   const colors = of<string | null>("colors");
   const [shown, strength, state] = [
     of<number>("shown"),
@@ -117,6 +124,24 @@ export function ThingPanel({
           <Paints look={look} k={k} paint={paint} onPaint={onPaint} />
           {k === 0 && <p className="sl-hint">{words.board.quiet}</p>}
         </>
+      )}
+      {drawn === Looks.PATTERN && (
+        <PatternParts
+          thing={thing}
+          colors={Looks.patternColors(look, k, id)}
+          picked={part}
+          disabled={disabled}
+          onColor={(color, to) =>
+            onLook(
+              Looks.colorPattern(look, k, thing, color, to),
+              `${id} color ${color} ${k}`,
+            )
+          }
+          onName={(part, name) =>
+            onLook(Looks.namePart(look, id, part, name), `${id} ${part} name`)
+          }
+          onTakeOff={(part) => onLook(Looks.takePart(look, id, part))}
+        />
       )}
       {Looks.isDrawing(drawn) && (
         <ColorChoice

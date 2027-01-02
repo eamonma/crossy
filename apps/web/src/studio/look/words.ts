@@ -2,7 +2,12 @@
 import { Copy } from "@crossy/copy/studio";
 import type { Way } from "@crossy/protocol/boards";
 import { Looks } from "@crossy/studio";
-import type { Look, LookThing, StudioDocument } from "@crossy/protocol/studio";
+import type {
+  Look,
+  LookThing,
+  PatternPart,
+  StudioDocument,
+} from "@crossy/protocol/studio";
 
 type Grid = StudioDocument["grid"];
 export const words = Copy.studioLook;
@@ -19,11 +24,15 @@ const DRAWINGS: Readonly<Record<string, string>> = {
   flowers: words.name.flowers,
   bee: words.name.bee,
   [Looks.SQUARES]: words.name.squares,
+  [Looks.PATTERN]: words.name.pattern,
 };
 export const drawingName = (drawn: string): string =>
   DRAWINGS[drawn] ?? words.name.unknown;
 export const thingName = ({ name, drawn }: LookThing): string =>
   name ?? drawingName(drawn);
+/** What the maker calls a part of a pattern, or its place in it from the lowest. */
+export const partName = ({ name }: PatternPart, i: number): string =>
+  name ?? words.parts.part({ number: i + 1 });
 /** One of these is many. */
 const isMany = ({ drawn }: LookThing): boolean =>
   ["leaves", "flowers", Looks.SQUARES].includes(drawn);
@@ -52,7 +61,11 @@ export const percent = (share: number): string =>
   words.things.percent({ value: Math.round(share * 100) });
 
 /** The two ends of what a drawing can do. */
-export const endsOf = (drawn: string): readonly [string, string] | null =>
+export const endsOf = (thing: LookThing): readonly [string, string] | null =>
+  Looks.patternChanges(thing)
+    ? [words.state.pattern.low, words.state.pattern.high]
+    : endsOfDrawing(thing.drawn);
+const endsOfDrawing = (drawn: string): readonly [string, string] | null =>
   drawn === "river"
     ? [words.state.river.low, words.state.river.high]
     : drawn === "flowers"
@@ -112,6 +125,7 @@ export function sayChange(
     case "shifts":
       return change.shifts[how]({ name });
     case "moves": {
+      if (thing.drawn === Looks.PATTERN) return change.fades[how]({ name });
       const [was, is] = [k - 1, k].map((i) =>
         Looks.readOf<number>(Looks.flatOf(look, i), thing.id, "state"),
       ) as [number, number];

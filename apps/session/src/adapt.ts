@@ -109,14 +109,29 @@ export function toEngineCommand(
 }
 
 /**
+ * Whether the board is full and wrong, read once a letter has been taken. The engine compares a full board
+ * with the solution at every letter and ends the game when it is right (PROTOCOL.md §10), so one that is full
+ * and still goes on has just failed.
+ */
+export const isFullButWrong = ({
+  status,
+  filledCount,
+  grid,
+}: BoardState): boolean =>
+  status === "ongoing" &&
+  filledCount === grid.cols * grid.rows - grid.blocks.size;
+
+/**
  * An engine `cellSet` event and the wire `cellSet` frame share a shape; copy it across
  * explicitly. `firstFillAt` is threaded in by the actor only for the single cellSet that
  * establishes the first fill (PROTOCOL.md §6), so an already-connected client starts the
- * shared timer on the delta; every other cellSet omits it.
+ * shared timer on the delta; every other cellSet omits it. `fullButWrong` is the actor's too: what
+ * the board is once the letter is on it.
  */
 export function cellSetToWire(
   event: CellSet,
   firstFillAt?: string,
+  fullButWrong = false,
 ): CellSetMessage {
   const frame: CellSetMessage = {
     type: "cellSet",
@@ -130,6 +145,7 @@ export function cellSetToWire(
     ...(event.pencil === true ? { pencil: true as const } : {}),
     // Present only on a handwritten letter (D54).
     ...(event.hand === undefined ? {} : { hand: event.hand }),
+    ...(fullButWrong && { fullButWrong: true as const }),
   };
   return firstFillAt === undefined ? frame : { ...frame, firstFillAt };
 }

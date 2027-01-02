@@ -8,22 +8,21 @@ import {
   cellAt,
   isBare,
   isComesValue,
+  isId,
   isName,
   isOwnValue,
   litCellAt,
   ofKey,
   squareOfKey,
 } from "./keys";
+import { PATTERN } from "./kit";
+import { isPattern } from "./patternRules";
 
 /** As many as a room plays (PROTOCOL.md section 12, "A strip of boards"). */
 export const MOST = { boards: 6, things: 20, ms: 15_000 } as const;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-const isId = (value: unknown): value is string =>
-  typeof value === "string" &&
-  value.length <= LIMITS.id &&
-  /^[A-Za-z0-9_-]+$/.test(value);
 const isTime = (value: unknown): boolean =>
   value === undefined ||
   (typeof value === "number" && value >= 0 && value <= MOST.ms);
@@ -40,7 +39,13 @@ export function brokenIn(look: unknown): string[] {
   const broken: string[] = [];
   const things = new Set<string>();
   for (const thing of look["things"] as unknown[]) {
-    const { id, drawn, name, look: came } = isObject(thing) ? thing : {};
+    const {
+      id,
+      drawn,
+      pattern,
+      name,
+      look: came,
+    } = isObject(thing) ? thing : {};
     if (!isId(id)) {
       broken.push("look/things");
       continue;
@@ -49,6 +54,7 @@ export function brokenIn(look: unknown): string[] {
       id === BOARD ||
       things.has(id) ||
       !isName(drawn) ||
+      (drawn === PATTERN ? !isPattern(pattern) : pattern !== undefined) ||
       (came !== undefined && came !== true) ||
       (name !== undefined &&
         !(typeof name === "string" && name.length <= LIMITS.line))

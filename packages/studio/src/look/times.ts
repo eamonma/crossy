@@ -11,7 +11,7 @@ import { lettersOf } from "../letters";
 import { equal, flatOf, litOf, near, readOf, squaresOf } from "./flat";
 import { BOARD, keyOf } from "./keys";
 import type { Own } from "./keys";
-import { SQUARES, drawOn, isDrawing, isTraveler } from "./kit";
+import { SQUARES, drawOn, isTraveler } from "./kit";
 import { MOST } from "./rules";
 
 export type What =
@@ -92,7 +92,7 @@ function changeOf(thing: LookThing, a: Own, b: Own, grid: Grid): Change | null {
         ? change("fades", TAKES.fades)
         : null;
   }
-  const own = isDrawing(drawn) ? drawOn(drawn, grid)!.ms : 0;
+  const own = drawOn(thing, grid)?.ms ?? 0;
   // Part of the way takes part of the time.
   const part = Math.abs(is - was);
   if (isTraveler(drawn) && is > was) return change("comes", own * part);

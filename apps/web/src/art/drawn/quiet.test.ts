@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { BOARDS } from "../palettes.test-util";
 import { contrast, over } from "../veil";
 import type { Rgb } from "../veil";
-import { QUIET, apart, whileSolving } from "./quiet";
+import { apart } from "@crossy/boards";
+import { QUIET, whileSolving } from "./quiet";
 
 /** Every color there is, a few steps apart. */
 const COLORS = Array.from({ length: 216 }, (_, n): Rgb => [

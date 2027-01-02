@@ -3,6 +3,7 @@
 // Postgres, the dropped socket and the deploy are in session.integration.test.ts.
 
 import { describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type {
   PlaceLetterMessage,
   ServerMessage,
@@ -173,7 +174,7 @@ describe("GameActor stays (D41)", () => {
     actor.addConnection(socket("cy"));
     clock.now = T0 + 30 * MIN;
     actor.heard(ana);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(port.rows()).toEqual([
         stay("ana", 0, 11 * MIN),
         stay("bo", 11 * MIN - 1, 11 * MIN - 1),
@@ -207,7 +208,7 @@ describe("GameActor stays (D41)", () => {
     actor.addConnection(ana);
     clock.now = T0 + 5 * MIN;
     actor.heard(ana);
-    await vi.waitFor(() => expect(port.rows()).toEqual([stay("ana", 0, MIN)]));
+    await waitFor(() => expect(port.rows()).toEqual([stay("ana", 0, MIN)]));
   });
 
   it("ends when the game is abandoned", async () => {
@@ -262,14 +263,14 @@ describe("GameActor stays (D41)", () => {
       attached: true,
       firstForUser: true,
     });
-    await vi.waitFor(() => expect(writing).toHaveBeenCalled(), 5000);
+    await waitFor(() => expect(writing).toHaveBeenCalled());
     expect(actor.addConnection(socket("bo"))).toMatchObject({ attached: true });
     await actor.submit(ana, finish);
     expect(ana.frames.map((f) => f.type)).toEqual(["cellSet", "gameCompleted"]);
     expect(port.flushes).toBe(1);
     expect(port.writes).toEqual([]);
     open();
-    await vi.waitFor(() => expect(port.rows()).toHaveLength(2), 5000);
+    await waitFor(() => expect(port.rows()).toHaveLength(2));
   });
 
   it("a write that fails is tried again with what has happened since, and the room goes on", async () => {
@@ -278,14 +279,14 @@ describe("GameActor stays (D41)", () => {
     port.fail = true;
     const ana = socket("ana");
     actor.addConnection(ana);
-    await vi.waitFor(() => expect(said).toHaveBeenCalled());
+    await waitFor(() => expect(said).toHaveBeenCalled());
     await actor.submit(ana, { ...finish, commandId: "c1", value: "Z" });
     expect(ana.frames.map((f) => f.type)).toEqual(["cellSet"]);
     clock.now = T0 + 4000;
     actor.heard(ana);
     actor.removeConnection(ana);
     port.fail = false;
-    await vi.waitFor(() => expect(port.rows()).toEqual([stay("ana", 0, 4000)]));
+    await waitFor(() => expect(port.rows()).toEqual([stay("ana", 0, 4000)]));
     said.mockRestore();
   });
 

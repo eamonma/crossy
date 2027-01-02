@@ -58,6 +58,7 @@
     "uqr": "^0.1.2"
   },
   "devDependencies": {
+    "@crossy/waits": "workspace:*",
     "@tailwindcss/vite": "^4.3.2",
     "@types/node": "^24.0.0",
     "@types/react": "^19.1.0",

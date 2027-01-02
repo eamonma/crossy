@@ -90,6 +90,9 @@ class TestPhone(
     val database = databaseIn(folder, { world.now }, folder.name)
     var isOnline = true
 
+    /** Why the account answers nothing though it is heard from. */
+    var refusal: NoAnswer? = null
+
     /** Calls that wait to be let through. */
     var held: MutableList<CompletableDeferred<Unit>>? = null
         private set
@@ -103,6 +106,7 @@ class TestPhone(
     private suspend fun carry(deliver: () -> Unit): NoAnswer? {
         held?.let { calls -> CompletableDeferred<Unit>().also { calls += it }.await() }
         if (!isOnline) return NoAnswer.Offline()
+        refusal?.let { return it }
         deliver()
         return null
     }
@@ -155,6 +159,12 @@ val OpenPuzzle.copyId: String? get() = state.value.copyId
 class TestEditor(page: OpenPuzzle) : PuzzleEditor {
     val took = mutableListOf<StudioDocument>()
     override var steps: String? = "steps"
+
+    /** While this stands, something pressed is on its way. */
+    var pressing: CompletableDeferred<Unit>? = null
+    override suspend fun isQuiet() {
+        pressing?.await()
+    }
 
     init {
         page.editor = this

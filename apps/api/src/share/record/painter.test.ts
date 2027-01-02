@@ -2,6 +2,7 @@
 import { EventEmitter } from "node:events";
 import type { Worker } from "node:worker_threads";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { createPainter } from "./painter";
 import type { PainterLimits } from "./painter";
 import type { Asked } from "./solve";
@@ -142,7 +143,7 @@ describe("the painter", () => {
     await settled();
     threads[1]!.answer();
     await next;
-    await vi.waitFor(() => expect(threads[1]!.terminated).toBe(true));
+    await waitFor(() => expect(threads[1]!.terminated).toBe(true));
   });
 
   it("draws a real picture in a real thread, and this one goes on answering meanwhile", async () => {

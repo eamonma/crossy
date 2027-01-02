@@ -47,6 +47,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import crossy.api.ApiPage
 import crossy.api.CrossyApiClient
 import crossy.api.AuthProvider
@@ -285,13 +287,17 @@ internal sealed interface Screen {
 
     /** A Slop waiting room, over the page it was opened from. */
     data class SlopWait(val roomId: String, val from: Screen = Shell) : Screen
+
+    /** The Studio, over Puzzles, or over the gate of somebody who has no network as the app starts. `puzzleId`: the puzzle to
+     *  begin on. */
+    data class Studio(val puzzleId: String? = null, val from: Screen = Shell) : Screen
 }
 
 /** How long a message that leads somewhere stands, before the reader's own accessibility timeout lengthens it. */
 private const val HEADING_LEADS_MS = 10_000L
 
-/** Slop's pages and a crew's floor are painted to the edges, and read the insets of the system bars themselves. */
-private val Screen.isPainted: Boolean get() = this is Screen.SlopAsk || this is Screen.SlopWait || this is Screen.CrewFloor
+/** Slop's pages, a crew's floor and the Studio are painted to the edges, and read the insets of the system bars themselves. */
+private val Screen.isPainted: Boolean get() = this is Screen.SlopAsk || this is Screen.SlopWait || this is Screen.CrewFloor || this is Screen.Studio
 
 /** The floor somebody will come back to, from here or from the rooms opened over it. */
 internal val Screen.floor: FloorStage?
@@ -320,6 +326,7 @@ internal fun Screen.backDestination(): Screen? = when (this) {
     is Screen.Room -> from
     is Screen.Settings -> from
     is Screen.SlopWait -> from
+    is Screen.Studio -> from
     is Screen.CrewFloor -> Screen.Crew(crewId)
     Screen.Create, is Screen.Crew, is Screen.SlopAsk -> Screen.Shell
     Screen.SignIn, Screen.Arrival, is Screen.Onboarding, Screen.Shell -> null
@@ -362,6 +369,7 @@ fun CrossyApp(
     away: LiveRoomsInApp,
     files: PuzzleFilesModel,
     pictures: PictureShelf,
+    studio: StudioInApp,
 ) {
     // The colours (Settings, Colours), one store for the whole app: Appearance's mode and the day or
     // night theme it picks build the shell's ground, CrossyTheme provides it to every screen, and a
@@ -418,24 +426,30 @@ fun CrossyApp(
     val crews = rememberCrewsModel(session, standsOn)
     val plan = rememberPlanModel(session)
     val slop = rememberSlopModel(session, plan)
-    val account = remember(crews, plan, slop) { AccountModels(crews, plan, slop) }
+    val account = remember(crews, plan, slop, studio) { AccountModels(crews, plan, slop, studio::isOf) }
+    val hasStudio by studio.door.isShown.collectAsStateWithLifecycle()
     val asks = rememberAsksInApp(session, phone.notifications, crews.places, isHome = standsOn == CrewsScreen.Home, isSignedIn = me != null)
     // Who is signed in, and so whose crews these are, or nobody.
     fun signedInAs(next: MeResponse?) {
         me = next
         account.are(next)
     }
-    // Back in front, for somebody without crews or without Slop: they may have been given either since. Of
+    // Back in front, for somebody without crews, Slop or the Studio: they may have been given one since. Of
     // the answer only the features are taken, so a name being changed is left alone.
     LifecycleStartEffect(account) {
         val known = me
-        val reads = if (known == null || (crews.isOn && slop.isOn)) null else scope.launch {
-            runCatching { session.api.me() }.onSuccess { if (it.userId == me?.userId) account.are(it) }
+        val reads = if (known == null || (crews.isOn && slop.isOn && hasStudio)) null else scope.launch {
+            runCatching { session.api.me() }.onSuccess {
+                if (it.userId != me?.userId) return@onSuccess
+                me = me?.copy(features = it.features)
+                account.are(it)
+            }
         }
         onStopOrDispose { reads?.cancel() }
     }
     // Nobody is, any more: they pressed Sign out, deleted the account, or the server ended the session.
     fun signedOut() {
+        if (screen is Screen.Studio) me?.let { studio.waitsFor(it.userId) }
         tab = ShellTab.ROOMS
         joinPrefill = null
         nextGame = null
@@ -444,6 +458,12 @@ fun CrossyApp(
         screen = Screen.SignIn
     }
     LaunchedEffect(session) { session.whenEnded(::signedOut) }
+    fun signOut() {
+        crews.sendLeavings()
+        scope.launch { runCatching { session.auth.signOut() } }
+        session.clearSession()
+        signedOut()
+    }
 
     // An email link that did not sign the person in, for Sign in to say.
     var linkFailed by remember { mutableStateOf(false) }
@@ -765,8 +785,9 @@ fun CrossyApp(
                         onReady = { loaded ->
                             reactionSet = loaded.reactionSet
                             signedInAs(loaded)
-                            screen = Screen.Shell
+                            screen = studio.comesBack(loaded.userId) ?: Screen.Shell
                         },
+                        onStudio = { screen = Screen.Studio(from = Screen.Arrival) }.takeIf { hasStudio },
                     )
 
                     is Screen.Onboarding -> OnboardingHost(
@@ -806,6 +827,7 @@ fun CrossyApp(
                         planStands = PlanCardPlace.stands(standsOn, crews.standing),
                         asks = asks.home,
                         files = filesOnPage,
+                        onStudio = { screen = Screen.Studio() }.takeIf { hasStudio },
                     )
                     joinPrefill?.let { prefill ->
                         JoinHost(
@@ -825,13 +847,8 @@ fun CrossyApp(
                         plan = remember(plan) { PlanOnSettings(plan, ::openOwnGame) },
                         liveUpdates = away.onSettings(phone.notifications, turnOnNotifications),
                         onBack = { screen = s.from },
-                        deleteAccount = { crews.whileDeleting { session.api.deleteAccount() } },
-                        onSignOut = {
-                            crews.sendLeavings()
-                            scope.launch { runCatching { session.auth.signOut() } }
-                            session.clearSession()
-                            signedOut()
-                        },
+                        deleteAccount = { crews.whileDeleting { studio.whileDeleting(session.selfUserId) { session.api.deleteAccount() } } },
+                        onSignOut = ::signOut,
                         onDeleted = ::signedOut,
                         // A saved reaction set (null = the defaults) updates the shell root, so the next
                         // room entry's fan wears it (live mid-room propagation is not required).
@@ -879,6 +896,8 @@ fun CrossyApp(
                         },
                     )
 
+                    is Screen.Studio -> StudioHost(studio, ground, s.puzzleId, onLeave = { screen = s.from }, onSignIn = ::signOut)
+
                     is Screen.Room -> RoomHost(
                         session = session,
                         factory = factory,
@@ -916,7 +935,7 @@ fun CrossyApp(
             }
         }
         // Under the bar of a page that has no heading of its own.
-        if (screen is Screen.Settings || screen == Screen.Create || screen is Screen.SlopAsk || screen is Screen.SlopWait) {
+        if (screen is Screen.Settings || screen == Screen.Create || screen is Screen.SlopAsk || screen is Screen.SlopWait || screen is Screen.Studio) {
             PageSays(crews.places, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp))
         }
         if (screen == Screen.SignIn) FilesAtSignIn(files, Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
@@ -1004,6 +1023,8 @@ private fun SignedInShell(
     planStands: Boolean,
     asks: AskHomeModel,
     files: FilesOnPage,
+    // Into the Studio, for an account that has it. Null draws nothing.
+    onStudio: (() -> Unit)?,
 ) {
     val scope = rememberCoroutineScope()
     ShellFrame(tab, onTabChange, crews.model, plan, planStands) { selected ->
@@ -1036,6 +1057,7 @@ private fun SignedInShell(
                 crews = crews,
                 slop = slop,
                 files = files,
+                onStudio = onStudio,
             )
         }
     }
@@ -1447,6 +1469,7 @@ private fun PuzzlesHost(
     crews: CrewsInShell,
     slop: SlopOnPuzzles,
     files: FilesOnPage,
+    onStudio: (() -> Unit)?,
 ) {
     SlopWatch(slop.slop)
     // The puzzle whose New game sheet is up: for somebody with a crew to choose, or the people of a
@@ -1585,6 +1608,7 @@ private fun PuzzlesHost(
         showsBlocks = crews.model.isOn,
         slop = slop,
         files = files,
+        onStudio = onStudio,
     )
 }
 
@@ -1606,6 +1630,8 @@ private fun ArrivalHost(
     session: AppSession,
     onNeedsName: (MeResponse) -> Unit,
     onReady: (MeResponse) -> Unit,
+    // A maker's puzzles are on this phone, network or none. Null for whoever has no Studio, as far as this phone has heard.
+    onStudio: (() -> Unit)?,
 ) {
     var error by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
@@ -1635,6 +1661,7 @@ private fun ArrivalHost(
                     modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                 )
                 Button(onClick = { reloadKey += 1 }) { Text(Copy.arrival.name.retry) }
+                if (onStudio != null) TextButton(onStudio) { Text(Copy.shell.nav.studio) }
             }
         }
     }
@@ -1770,6 +1797,7 @@ private fun SettingsContent(
             displayName = me.displayName,
             provider = accountProvider(session.auth.provider),
             isGuest = me.isAnonymous,
+            features = me.features,
         ),
         solving = navPrefs.solvingPrefs,
         onSolvingChange = navPrefs::update,

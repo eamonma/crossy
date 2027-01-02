@@ -60,6 +60,14 @@ describe("who may keep puzzles in an account", () => {
     expect(without.session.read()).toEqual({ account: "ada", mayStart: false });
   });
 
+  it("an account with suggest-looks may have a look described, and no other", async () => {
+    const both = ["studio", "suggest-looks"] as const;
+    const { session } = source({ initialSession: ada, features: [...both] });
+    expect(session.read().mayDescribe).toBeUndefined();
+    await settle();
+    expect(session.read().mayDescribe).toBe(true);
+  });
+
   it("remembers the answer for a page that starts offline, for that account alone", async () => {
     const storage = kept();
     source({ initialSession: ada, features: ["studio"] }, storage);

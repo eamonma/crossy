@@ -79,7 +79,10 @@ describe("a board beside the one before", () => {
     expect(squares!.word).toBe("3 squares");
     expect(squares!.undo(look).boards[1]!.own).toEqual({});
     const moved = Looks.setOn(box, 1, {
-      "flowers/frame": { ...Looks.drawOn("flowers", grid)!.frame, x: 1 },
+      "flowers/frame": {
+        ...Looks.drawOn({ drawn: "flowers" }, grid)!.frame,
+        x: 1,
+      },
     });
     expect(
       differencesOf(moved, 1, thing(moved, "flowers"), grid).map(

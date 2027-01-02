@@ -1,9 +1,16 @@
 // How a maker dresses a puzzle, as it is saved (design/studio/ARCHITECTURE.md, section 3.8): what there is to see,
 // and the boards it is seen on, from the one people solve to the one the puzzle ends with. A drawing is kept by its
-// name and never as shapes, so it follows the grid. packages/studio holds the rules and makes it into the strip of
+// name, and a pattern as what is drawn on one square, so both follow the grid. packages/studio holds the rules and makes it into the strip of
 // boards that is published (PROTOCOL.md section 12, "A strip of boards").
 import type { ArtFrame } from "../art";
-import type { Colors, Part, Way } from "../boards";
+import type { Colors, LookPattern, Part, Way } from "../boards";
+
+export type {
+  LookPattern,
+  PatternEdge,
+  PatternMark,
+  PatternPart,
+} from "../boards";
 
 export interface Look {
   /** The ready-made look it wears, by name. What came with that look says so (`LookThing.look`). */
@@ -16,8 +23,10 @@ export interface Look {
 
 export interface LookThing {
   id: string;
-  /** One of Crossy's drawings by its name, such as `river`, or `squares`: squares colored by hand. */
+  /** One of Crossy's drawings by its name, such as `river`; `squares`: squares colored by hand; or `pattern`. */
   drawn: string;
+  /** What is drawn on each square, for a `pattern` alone. Its colors are `{thing}/colors`, by number. */
+  pattern?: LookPattern;
   /** It came with the look, and goes when another is picked. */
   look?: true;
   /** What the maker calls it, where that is not its own name. */

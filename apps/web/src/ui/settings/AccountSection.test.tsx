@@ -7,8 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
 import { hockeyOf } from "../../crews/floor/hockey/keeps";
 import { lastSeen, saw } from "../../crews/latest/seen";
-import { deletingAccounts } from "../../identity";
+import { createMockIdentity, deletingAccounts } from "../../identity";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { Settings } from "../Settings";
 import { AccountSection } from "./AccountSection";
+import { deleteAccountBody } from "./deleteAccountBody";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -50,6 +53,7 @@ async function deleteWith(answer: () => Promise<Response>) {
           isAnonymous: false,
           avatarUrl: null,
         }}
+        features={[]}
         apiBase=""
         bearer={{
           getToken: () => Promise.resolve("t"),
@@ -101,10 +105,50 @@ describe("deleting an account", () => {
     }
   });
 
-  it("asks with everything that goes, and what stays", () => {
-    const { body } = Copy.settings.account.deleteConfirm;
-    for (const gone of ["name", "photo", "game", "crew", "Studio", "Slop"])
-      expect(body).toContain(gone);
-    expect(body).toContain("puzzles you published stay");
+  it("names everything until GET /me answers here, and then what the account has; a dialog that is open keeps its words", async () => {
+    let answer = (): void => {};
+    const identity = createMockIdentity({
+      initialSession: {
+        userId: "ada",
+        displayName: "Ada",
+        isAnonymous: false,
+        avatarUrl: null,
+      },
+      features: ["crews"],
+    });
+    const load = identity.loadProfile.bind(identity);
+    const answers = new Promise<void>((resolve) => (answer = resolve));
+    identity.loadProfile = () => answers.then(load);
+    await act(async () =>
+      root.render(
+        <SidebarProvider>
+          <Settings
+            identity={identity}
+            config={{
+              supabaseUrl: "",
+              supabasePublishableKey: "",
+              apiBase: "",
+              guestsEnabled: false,
+            }}
+            apiBase=""
+            bearer={{
+              getToken: () => Promise.resolve("t"),
+              refresh: () => Promise.resolve(null),
+            }}
+            navigate={() => {}}
+            params={new URLSearchParams()}
+          />
+        </SidebarProvider>,
+      ),
+    );
+    const says = (): string | undefined =>
+      document.querySelector("[role=dialog]")?.textContent;
+    await press(Copy.settings.account.delete);
+    expect(says()).toContain(deleteAccountBody(undefined));
+    await act(async () => answer());
+    expect(says()).toContain(deleteAccountBody(undefined));
+    await press(Copy.settings.account.deleteConfirm.cancel);
+    await press(Copy.settings.account.delete);
+    expect(says()).toContain(deleteAccountBody(["crews"]));
   });
 });

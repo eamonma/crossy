@@ -25,4 +25,6 @@ data class AccountIdentity(
     /** A guest account (an anonymous session): the name reads "Guest" and stays read-only, and the
      *  footers take their guest variants. */
     val isGuest: Boolean = false,
+    /** The features `GET /me` names for the account (PROTOCOL.md section 12), null until it has answered. */
+    val features: List<String>? = null,
 )

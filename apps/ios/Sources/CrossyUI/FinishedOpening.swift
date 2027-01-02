@@ -12,7 +12,7 @@ import CrossyStore
 struct FinishedOpening: Equatable {
     let status: RoomStatus
     let sync: SyncState
-    /// This phone has seen the room being solved (CompletionModel.sawSolve).
+    /// This phone has seen the room being solved (RoomFinish.sawSolve).
     let sawSolve: Bool
     /// The first answer did not say whether the game is over.
     var endingUnsaid = false

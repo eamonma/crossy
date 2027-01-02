@@ -5,6 +5,7 @@ import { act as reactAct, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Looks, apply, validate } from "@crossy/studio";
 import type { Look } from "@crossy/protocol/studio";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -31,10 +32,13 @@ let root: Root;
 let store: ReturnType<typeof fakeStudio>;
 let phone: boolean;
 let ids: number;
+/** Patterns are for an account with the feature `suggest-looks`. */
+let mayDescribe: boolean;
 
 beforeEach(() => {
   phone = false;
   ids = 0;
+  mayDescribe = false;
   recordCanvases();
   for (const side of ["clientWidth", "clientHeight"] as const)
     Object.defineProperty(HTMLElement.prototype, side, {
@@ -77,7 +81,11 @@ async function open(
     leaving: () => {},
     hold: () => {},
   } as unknown as OpenedPuzzle;
-  const session = { account: "ada", mayStart: mayStart === true };
+  const session = {
+    account: "ada",
+    mayStart: mayStart === true,
+    ...(mayDescribe && { mayDescribe: true as const }),
+  };
   const device = {
     services: fakeServices(),
     storage: null,
@@ -240,7 +248,7 @@ describe("a step's key", () => {
       // In the list of keys, in the same order.
       await key("/", document.body, { ctrlKey: true });
       // The box comes in a file of its own.
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(keysIn(".st-keys li", ".sr-only")).toEqual(each),
       );
       await key("Escape", document.querySelector('[role="dialog"]')!);
@@ -298,6 +306,83 @@ describe("squares colored by hand", () => {
     expect(document.querySelector(".sl-right")!.textContent).toContain(
       "While people solve, colour on open squares stays this faint",
     );
+  });
+});
+
+describe("a pattern by hand", () => {
+  const pattern = () => look().things.find(({ drawn }) => drawn === "pattern");
+  const colors = (k = 0) =>
+    own(k)[`${pattern()!.id}/colors`] as { day: string[]; night: string[] };
+  const addPattern = async (): Promise<void> => {
+    await openMenu("Add drawing");
+    await press("menuitem", "Pattern");
+  };
+  const field = (label: string) =>
+    document.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!;
+  /** Pressed at a place on the grid, in squares. */
+  const pressGrid = (x: number, y: number) =>
+    act(async () => {
+      grid().getBoundingClientRect = () => new DOMRect(0, 0, 500, 500);
+      for (const name of ["pointerdown", "pointerup"])
+        grid().dispatchEvent(
+          new PointerEvent(name, {
+            bubbles: true,
+            button: 0,
+            clientX: x * 100,
+            clientY: y * 100,
+            pointerType: "mouse",
+          }),
+        );
+    });
+
+  it("is offered to nobody without the feature", async () => {
+    await inLook();
+    await openMenu("Add drawing");
+    expect(all("menuitem").map(nameOf)).not.toContain("Pattern");
+  });
+  it("goes on the black squares, and one Undo takes it off", async () => {
+    mayDescribe = true;
+    await inLook();
+    await addPattern();
+    expect(pattern()!.pattern!.parts).toHaveLength(1);
+    expect(validate(store.read().document)).toEqual([]);
+    await press("button", "Undo");
+    expect(store.read().document.look).toBeUndefined();
+  });
+  it("has parts to recolor, name and take off", async () => {
+    mayDescribe = true;
+    await inLook();
+    await addPattern();
+    const before = colors();
+    await type(field("Dots colour"), "#7755aa");
+    expect(colors().day).toEqual([before.day[0], "#7755aa"]);
+    await type(field("Background colour"), "#224466");
+    expect(colors().day).toEqual(["#224466", "#7755aa"]);
+    await type(field("Name of Dots"), "Peas");
+    expect(pattern()!.pattern!.parts[0]!.name).toBe("Peas");
+    await press("button", "Take Peas off");
+    expect(pattern()!.pattern!.parts).toEqual([]);
+    expect(pattern()).toBeDefined();
+  });
+  it("shows which part was pressed on the board", async () => {
+    mayDescribe = true;
+    await inLook();
+    await addPattern();
+    const picked = () =>
+      [...document.querySelectorAll('[data-part][aria-current="true"]')].map(
+        (row) => row.getAttribute("data-part")!.trim(),
+      );
+    expect(picked()).toEqual([]);
+    // The square in the second row, second column is black: its middle has the dot, and its corner has none.
+    await pressGrid(1.5, 1.5);
+    expect(picked()).toEqual(["dots"]);
+    await pressGrid(1.05, 1.05);
+    expect(picked()).toEqual(["background"]);
+  });
+  it("is changed by anybody whose puzzle has one", async () => {
+    await inLook({ look: Looks.putPattern(Looks.BARE, 0, "p", "Dots") });
+    await press("button", /^Pattern/);
+    expect(field("Dots colour").value).toBe("#f7c65b");
   });
 });
 

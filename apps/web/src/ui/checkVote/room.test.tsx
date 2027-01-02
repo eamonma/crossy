@@ -253,7 +253,7 @@ const checked = (wrongCells: number[]) =>
 
 const byText = (text: string, within: ParentNode = document) =>
   [...within.querySelectorAll<HTMLButtonElement>("button")].filter(
-    (b) => b.textContent === text,
+    (b) => (b.getAttribute("aria-label") ?? b.textContent) === text,
   );
 /** The vote's bars: a phone's strip over its clue, and a desk's over the reactions, which say the same. */
 const bars = () => [

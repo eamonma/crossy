@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,16 +61,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import crossy.studio.account.NoAnswer
 import crossy.studio.account.PuzzleSummary
 import crossy.studio.account.ShownPuzzle
+import crossy.studio.account.Waits
 import crossy.ui.Silhouette
 import crossy.ui.copy.Copy
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The Studio's first page: the puzzles a maker has on this phone and in their account. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String) -> Unit, onDeleted: () -> Unit, onBack: () -> Unit) {
+internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String) -> Unit, onDeleted: () -> Unit, onSignIn: () -> Unit, onBack: () -> Unit) {
     val listing by home.listing.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snacks = remember { SnackbarHostState() }
@@ -123,6 +128,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
             Modifier.fillMaxSize().padding(top = inside.calculateTopPadding()),
         ) {
             LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = inside.calculateBottomPadding() + UNDER_BUTTON)) {
+                if (listing.unanswered == NoAnswer.NotSignedIn) item(key = "signIn") { SignInAgain(paint, onSignIn) }
                 items(listing.kept, key = { it.id }) { puzzle ->
                     PuzzleRow(
                         puzzle, paint, { onPuzzle(puzzle.id) }, { delete(puzzle) },
@@ -135,9 +141,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, Modifier.padding(start = 6.dp), tint = paint.quiet)
                     }
                 }
-                if (listing.kept.isNotEmpty() && !listing.isKeeping) {
-                    item { Text(Copy.studio.list.kept, Modifier.padding(16.dp), color = paint.quiet, fontSize = 14.sp) }
-                }
+                listing.foot?.let { words -> item(key = "foot") { Text(words, Modifier.padding(16.dp), color = paint.quiet, fontSize = 14.sp) } }
             }
             if (listing.isRead && listing.kept.isEmpty()) NoPuzzles(list, paint, foot = inside.calculateBottomPadding() + UNDER_BUTTON, barHeight)
         }
@@ -171,6 +175,23 @@ private fun NoPuzzles(list: LazyListState, paint: StudioPaint, foot: Dp, barHeig
     }
 }
 
+/** What is so of every puzzle in the list. */
+private val StudioListing.foot: String?
+    get() = when {
+        !isRead -> null
+        !isKeeping -> Copy.studio.list.kept.takeIf { kept.isNotEmpty() }
+        unanswered is NoAnswer.Offline -> Copy.studioPhone.list.offline
+        else -> null
+    }
+
+@Composable
+private fun SignInAgain(paint: StudioPaint, onSignIn: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
+        Text(Copy.studio.account.signIn, color = paint.ink, fontSize = 15.sp)
+        StudioButton(Copy.studioPhone.signIn, paint, isFilled = true, onClick = onSignIn)
+    }
+}
+
 /** The last row can be scrolled clear of the button that stands over the list. */
 private val UNDER_BUTTON = 96.dp
 
@@ -190,8 +211,7 @@ private fun PuzzleRow(puzzle: ShownPuzzle, paint: StudioPaint, onOpen: () -> Uni
         Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val isAway = puzzle.canSaveToAccount || puzzle.isGoneFromAccount
-        PuzzleFace(puzzle, paint, Modifier.weight(1f), if (isAway) Copy.studio.list.goneFromAccount else Copy.studio.list.published.takeIf { puzzle.isPublished })
+        PuzzleFace(puzzle, paint, Modifier.weight(1f), puzzle.note(isSlow = lasts(puzzle.waits == Waits.SENDING)))
         Box {
             IconButton({ hasMenu = true }) { Icon(Icons.Filled.MoreVert, Copy.studio.list.options(puzzle.title), tint = paint.quiet) }
             DropdownMenu(hasMenu, { hasMenu = false }) {
@@ -206,15 +226,53 @@ private fun PuzzleRow(puzzle: ShownPuzzle, paint: StudioPaint, onOpen: () -> Uni
     }
 }
 
+internal class PuzzleNote(val words: String, val isTrouble: Boolean = false)
+
+/** One thing to know of a puzzle, and nothing when all is well. What keeps it from its account comes first. */
+internal fun ShownPuzzle.note(isSlow: Boolean): PuzzleNote? {
+    val words = Copy.studio.list
+    val waiting = when (waits) {
+        null -> null
+        Waits.SENDING -> if (isSlow) PuzzleNote(Copy.studioPhone.list.waits.sending) else null
+        Waits.OFFLINE, Waits.SIGN_IN -> PuzzleNote(Copy.studioPhone.list.waits.changes)
+        Waits.TOO_LARGE -> PuzzleNote(Copy.studio.list.refused.tooLarge, isTrouble = true)
+        Waits.TOO_MANY -> PuzzleNote(Copy.studio.list.refused.tooMany, isTrouble = true)
+        Waits.REFUSED -> PuzzleNote(Copy.studio.list.refused.other, isTrouble = true)
+        Waits.TOO_NEW -> PuzzleNote(Copy.studioPhone.list.waits.newer, isTrouble = true)
+        Waits.DELETED -> PuzzleNote(Copy.studioPhone.list.waits.deleted, isTrouble = true)
+    }
+    return when {
+        waiting != null -> waiting
+        isGoneFromAccount -> PuzzleNote(words.goneFromAccount)
+        canSaveToAccount -> PuzzleNote(words.onlyHere)
+        isPublished -> PuzzleNote(words.published)
+        else -> null
+    }
+}
+
+/** It has been so for a second. What is over sooner is not worth a word. */
+@Composable
+internal fun lasts(isOn: Boolean): Boolean {
+    var isLong by remember { mutableStateOf(false) }
+    LaunchedEffect(isOn) {
+        isLong = false
+        if (!isOn) return@LaunchedEffect
+        delay(A_SECOND)
+        isLong = true
+    }
+    return isLong
+}
+private const val A_SECOND = 1_000L
+
 /** A puzzle by its black squares, its title, its size, and one thing to know of it. */
 @Composable
-internal fun PuzzleFace(puzzle: ShownPuzzle, paint: StudioPaint, modifier: Modifier, note: String?) {
+internal fun PuzzleFace(puzzle: ShownPuzzle, paint: StudioPaint, modifier: Modifier, note: PuzzleNote?) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Silhouette(puzzle.summary.mask(), puzzle.summary.rows, puzzle.summary.cols, paint.ground, Modifier.size(56.dp).clearAndSetSemantics {})
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(puzzle.title, color = paint.ink, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(puzzle.summary.size, color = paint.quiet, fontSize = 14.sp)
-            if (note != null) Text(note, color = paint.quiet, fontSize = 14.sp)
+            if (note != null) Text(note.words, color = if (note.isTrouble) paint.trouble else paint.quiet, fontSize = 14.sp)
         }
     }
 }

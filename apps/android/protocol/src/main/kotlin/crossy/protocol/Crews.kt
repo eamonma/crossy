@@ -28,6 +28,7 @@ public object CrewLimits {
 public object AccountFeature {
     public const val CREWS: String = "crews"
     public const val SLOP: String = "slop"
+    public const val STUDIO: String = "studio"
 }
 
 // MARK: - The link

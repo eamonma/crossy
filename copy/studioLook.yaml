@@ -40,6 +40,9 @@ messages:
   studioLook.name.squares:
     text: "Squares"
     note: "What squares colored by hand are called until the maker names them."
+  studioLook.name.pattern:
+    text: "Pattern"
+    note: "A drawing that a maker makes: a few marks that come again on every black square."
   studioLook.name.unknown:
     text: "Newer drawing"
     note: "A drawing that this version of the page does not know."
@@ -182,10 +185,43 @@ messages:
   studioLook.state.flowers.high:
     text: "Open"
     note: "The other end."
+  studioLook.state.pattern.low:
+    text: "Before"
+    note: "One end of a slider for a pattern that changes."
+  studioLook.state.pattern.high:
+    text: "After"
+    note: "The other end."
   studioLook.state.label:
     text: "{low} to {high}"
     args: { low: string, high: string }
     note: "Spoken label of that slider."
+
+  # The parts of a pattern
+  studioLook.parts.label:
+    text: "Parts"
+    note: "Heading of the parts of a pattern, such as the bars of a fence and its ivy."
+  studioLook.parts.dots:
+    text: "Dots"
+    note: "The one part of a pattern that a maker adds by hand: a dot on each black square."
+  studioLook.parts.part:
+    text: "Part {number}"
+    args: { number: number }
+    note: "What a part is called until the maker names it. number is its place from the lowest."
+  studioLook.parts.background:
+    text: "Background"
+    note: "The color behind every part, on the black squares."
+  studioLook.parts.name:
+    text: "Name of {part}"
+    args: { part: string }
+    note: "Spoken label of the field for what a part is called."
+  studioLook.parts.color:
+    text: "{part} colour"
+    args: { part: string }
+    note: "Spoken label of the button that opens the browser's own color picker. part is its name, or Background."
+  studioLook.parts.colorOf:
+    text: "{part} colour {number}"
+    args: { part: string, number: number }
+    note: "The same for a part with several colors."
 
   # Coloring squares
   studioLook.paint.label:
@@ -478,6 +514,9 @@ messages:
   studioLook.differs.partlyOpen:
     text: "Partly open"
     note: "The flowers are between bud and open."
+  studioLook.differs.partlyChanged:
+    text: "Partly changed"
+    note: "A pattern is between before and after."
   studioLook.differs.otherColor:
     text: Another colour
     note: "Colors with no name of their own."
@@ -528,6 +567,10 @@ messages:
     text: "Same bloom as {board}"
     args: { board: string }
     note: "Button beside a difference: this board follows the one before again."
+  studioLook.same.stage:
+    text: "Same stage as {board}"
+    args: { board: string }
+    note: "Button beside a difference: a pattern is as far through its change as on the board before."
   studioLook.same.squares:
     text: "Same squares as {board}"
     args: { board: string }

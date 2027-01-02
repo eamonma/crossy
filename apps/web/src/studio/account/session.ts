@@ -22,6 +22,8 @@ export function createSessionSource({
   /** What `/me` has said on this page. What it said last time stands until then, so a page that
    * starts offline still knows. */
   const heard = new Map<string, boolean>();
+  /** Those with `suggest-looks`. It is not remembered: a page that starts offline can describe nothing. */
+  const describing = new Set<string>();
   const remembered = (account: string): boolean => {
     try {
       return storage?.getItem(keyOf(account)) === "1";
@@ -47,6 +49,7 @@ export function createSessionSource({
     return {
       account,
       mayStart: heard.get(account) ?? remembered(account),
+      ...(describing.has(account) && { mayDescribe: true }),
       ...(deleting.has(account) && { paused: true }),
     };
   }
@@ -67,6 +70,7 @@ export function createSessionSource({
       .loadProfile()
       .then(({ userId, features }) => {
         remember(userId, features.includes("studio"));
+        if (features.includes("suggest-looks")) describing.add(userId);
       })
       .catch(() => {}) // Asked again when it may work.
       .then(() => {

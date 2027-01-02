@@ -6,6 +6,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Copy } from "@crossy/copy/studio";
 import { Copy as SiteCopy } from "@crossy/copy/web";
 import { App } from "../../App";
@@ -79,13 +80,10 @@ const goTo = (path: string): Promise<void> =>
     window.dispatchEvent(new PopStateEvent("popstate"));
   });
 const until = (check: () => void): Promise<void> =>
-  vi.waitFor(
-    async () => {
-      await act(async () => {});
-      check();
-    },
-    { timeout: 15_000 },
-  );
+  waitFor(async () => {
+    await act(async () => {});
+    check();
+  });
 
 it("a puzzle made signed out is listed and opens for whoever signs in at its address, and goes to their account when they say so", async () => {
   const device = createDeviceRepository({
@@ -117,7 +115,7 @@ it("a puzzle made signed out is listed and opens for whoever signs in at its add
 
   await until(() => expect(button(Copy.studio.account.save)).toBeDefined());
   await press(Copy.studio.account.save);
-  await vi.waitFor(async () =>
+  await waitFor(async () =>
     expect((await device.rows())[0]!.account).toMatchObject({
       owner: "mock-account",
     }),

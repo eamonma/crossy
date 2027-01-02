@@ -33,7 +33,7 @@ reproducibility is a launch gate (DESIGN.md §9).
 
 ## Tests that wait
 
-Wait for the result: `vi.waitFor` in Vitest, locator assertions or `expect.poll`
+Wait for the result: `waitFor` from `@crossy/waits` in Vitest, locator assertions or `expect.poll`
 in Playwright, `await waitForUI("the reply") { ... }` in CrossyUITests.
 Use `settle` before measuring moving elements. A timeout is a guard, not a speed test.
 Move a test clock when time matters. Count writes or draws to bound work.

@@ -19,16 +19,20 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-3;
 
 /** A drawing part of the way. Its ends have words of their own. */
 const partly = (drawn: string): string =>
-  drawn === "river" ? differs.partlyFlooded : differs.partlyOpen;
+  drawn === "river"
+    ? differs.partlyFlooded
+    : drawn === Looks.PATTERN
+      ? differs.partlyChanged
+      : differs.partlyOpen;
 
 /** Where a thing lies on a board. */
 export const frameOn = (
-  { id, drawn }: LookThing,
+  thing: LookThing,
   flat: Looks.Own,
   grid: Grid,
 ): ArtFrame =>
-  Looks.readOf<ArtFrame | null>(flat, id, "frame") ??
-  Looks.drawOn(drawn, grid)?.frame ?? {
+  Looks.readOf<ArtFrame | null>(flat, thing.id, "frame") ??
+  Looks.drawOn(thing, grid)?.frame ?? {
     x: 0,
     y: 0,
     w: grid.cols,
@@ -98,12 +102,16 @@ export function differencesOf(
         again.color({ board }),
         "colors",
       );
-    const ends = endsOf(drawn);
+    const ends = endsOf(thing);
     const [low, high] = two("state");
     if (ends !== null && !near(low, high))
       add(
         high <= 0 ? ends[0] : high >= 1 ? ends[1] : partly(drawn),
-        drawn === "river" ? again.water({ board }) : again.bloom({ board }),
+        drawn === "river"
+          ? again.water({ board })
+          : drawn === Looks.PATTERN
+            ? again.stage({ board })
+            : again.bloom({ board }),
         "state",
       );
     const [f, g] = [frameOn(thing, a, grid), frameOn(thing, b, grid)];

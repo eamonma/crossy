@@ -25,6 +25,7 @@ import {
   reactionSetErrorOf,
   type DeleteFailure,
 } from "./copy";
+import { deleteAccountBody } from "./deleteAccountBody";
 import { ReactionPicker } from "./ReactionsSection";
 import { describeRoute } from "./RouteDiagram";
 import { SolvingSection } from "./SolvingSection";
@@ -252,7 +253,7 @@ describe("Settings, rendered text", () => {
       reactionErrors: reactionReasons.map(reactionSetErrorOf),
       deleteDialog: {
         title: Copy.settings.account.deleteConfirm.title,
-        body: Copy.settings.account.deleteConfirm.body,
+        body: deleteAccountBody(undefined),
         cancel: Copy.settings.account.deleteConfirm.cancel,
         action: Copy.settings.account.deleteConfirm.action,
       },

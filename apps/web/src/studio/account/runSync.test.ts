@@ -1,5 +1,6 @@
 // What this device remembers of the account from before the document's schema went up (INV-S9).
 import { describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { merge } from "@crossy/studio";
 import { drawing, drawn } from "../contracts/fakes";
 import type { AccountPort, StudioDocument, SyncRecord } from "../contracts";
@@ -77,7 +78,7 @@ describe("a puzzle remembered in an older schema", () => {
       mine,
       { save, open },
     );
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(sync.read().status).toEqual({ status: "saved" }),
     );
     sync.stop();

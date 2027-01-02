@@ -10,11 +10,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -34,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.crews.InvitationToast
 import crossy.ui.copy.Copy
+import crossy.ui.WordsAndAction
 import crossy.ui.currentGround
 import crossy.ui.inplace.Place
 import crossy.ui.inplace.Says
@@ -78,13 +75,13 @@ private fun BannerRow(toast: InvitationToast, crews: CrewsModel) {
         is InvitationToast.One -> row?.said(crews.you)?.title ?: return
         is InvitationToast.Several -> Copy.crews.waiting.many(count = toast.count)
     }
-    Row(
-        Modifier.heightIn(min = 64.dp).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (row != null) InvitationMarkPicture(row, crews.you, 56.dp)
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+    val aside = when (toast) {
+        is InvitationToast.One -> listOf(toast.id)
+        is InvitationToast.Several -> toast.ids
+    }
+    WordsAndAction(
+        face = { if (row != null) InvitationMarkPicture(row, crews.you, 56.dp) },
+        words = { Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text(
                 title, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = ground.tokens.ink.toColor(),
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
@@ -95,15 +92,15 @@ private fun BannerRow(toast: InvitationToast, crews: CrewsModel) {
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        } },
+        action = {
             if (row != null) CrewJoinButton(row, crews, Copy.rooms.join)
             else CrewMainButton(Copy.crews.waiting.show, isWide = false) { crews.onShowInvitations() }
-            val aside = when (toast) {
-                is InvitationToast.One -> listOf(toast.id)
-                is InvitationToast.Several -> toast.ids
-            }
-            CrewCloseButton(Copy.crews.waiting.putAside) { crews.putAside(aside) }
-        }
-    }
+        },
+        aside = { CrewCloseButton(Copy.crews.waiting.putAside) { crews.putAside(aside) } },
+        gap = 10.dp, least = A_NAME, text = 15.sp, modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+    )
 }
+
+/** Room for who started what on three lines. */
+private const val A_NAME = 7f

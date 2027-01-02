@@ -9,7 +9,7 @@ part of the board and type what should change, and only that part changes. This 
 work runs, what is sent and kept, what may be spent, and what a model may not do. PROTOCOL.md section 12c
 has the route. DESIGN.md D55 is the decision.
 
-None of this is built yet. Section 8 lists the parts, each behind the feature `suggest-looks`.
+Built so far: patterns (section 8, part 2). Section 8 lists the parts, each behind the feature `suggest-looks`.
 
 **This round** covers the website, describing, and pointing. Three things can come later from the same
 parts: ideas for a maker who has none, a check for what is wrong with a look, and a trick on exact squares.

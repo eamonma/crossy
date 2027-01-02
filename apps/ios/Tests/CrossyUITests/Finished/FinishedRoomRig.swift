@@ -200,7 +200,9 @@
         static let completedAt = "2026-07-07T19:32:11Z"
 
         /// The room as its socket first says it. Not finished, it wants its last letter.
-        static func welcome(_ fixture: EndgameFixture, here: Int, finished: Bool = true) -> WelcomeMessage {
+        static func welcome(
+            _ fixture: EndgameFixture, here: Int, finished: Bool = true, at: String = completedAt
+        ) -> WelcomeMessage {
             let byCell = Dictionary(
                 fixture.keystrokes.events.map { ($0.cell, $0.userId) }, uniquingKeysWith: { $1 })
             let last = fixture.keystrokes.events.last?.cell
@@ -208,7 +210,7 @@
                 protocolVersion: 1, selfIdentity: .init(userId: fixture.members.first?.userId ?? "you", role: .host),
                 board: Board(
                     seq: fixture.letters.count, status: finished ? .completed : .ongoing,
-                    firstFillAt: "2026-07-07T19:02:11Z", completedAt: finished ? completedAt : nil, abandonedAt: nil,
+                    firstFillAt: "2026-07-07T19:02:11Z", completedAt: finished ? at : nil, abandonedAt: nil,
                     cells: (0..<fixture.puzzle.cellCount).map {
                         !finished && $0 == last ? Cell(v: nil, by: nil) : Cell(v: fixture.letters[$0], by: byCell[$0])
                     },

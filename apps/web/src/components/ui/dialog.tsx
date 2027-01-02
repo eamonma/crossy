@@ -48,6 +48,9 @@ function DialogOverlay({
   );
 }
 
+/** In the middle of the window, and never taller than it: what is too long scrolls, with the buttons of its
+ * DialogFooter and the close button in sight throughout. The scroll-padding brings what is tabbed to out from
+ * under them. */
 function DialogContent({
   className,
   children,
@@ -55,6 +58,7 @@ function DialogContent({
   scrim = "dim",
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
@@ -80,7 +84,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-ui text-popover-foreground border border-border shadow-xl duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto overscroll-contain *:shrink-0 scroll-pt-12 has-data-[slot=dialog-footer]:scroll-pb-32 sm:has-data-[slot=dialog-footer]:scroll-pb-20 rounded-xl bg-popover p-4 text-ui text-popover-foreground border border-border shadow-xl duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
         )}
         onOpenAutoFocus={(e) => {
@@ -91,6 +95,18 @@ function DialogContent({
               ? active
               : null;
           onOpenAutoFocus?.(e);
+        }}
+        onFocus={(e) => {
+          onFocus?.(e);
+          // Tab from the last control to the first, or back, is Radix's and scrolls nothing. What stands in
+          // sight by itself is left alone, and so is what another layer shows over the dialog.
+          const to = e.target;
+          if (
+            e.currentTarget.contains(to) &&
+            to.matches(":focus-visible") &&
+            to.closest(".sticky") === null
+          )
+            to.scrollIntoView({ block: "nearest" });
         }}
         onCloseAutoFocus={(e) => {
           onCloseAutoFocus?.(e);
@@ -104,16 +120,17 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <Button
-              variant="ghost"
-              className="absolute top-2 right-2"
-              size="icon-sm"
-            >
-              <XIcon />
-              <span className="sr-only">{Copy.shell.close}</span>
-            </Button>
-          </DialogPrimitive.Close>
+          // In the corner while the words scroll under it. It takes no height, nor the gap beside it.
+          <div className="sticky top-0 z-10 order-first -mb-4 h-0">
+            <div className="absolute -top-2 -right-2 rounded-lg bg-popover">
+              <DialogPrimitive.Close data-slot="dialog-close" asChild>
+                <Button variant="ghost" size="icon-sm">
+                  <XIcon />
+                  <span className="sr-only">{Copy.shell.close}</span>
+                </Button>
+              </DialogPrimitive.Close>
+            </div>
+          </div>
         )}
       </DialogPrimitive.Content>
     </DialogPortal>
@@ -142,7 +159,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        "sticky -bottom-4 isolate z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-popover p-4 before:absolute before:inset-0 before:-z-10 before:rounded-b-xl before:bg-muted/50 sm:flex-row sm:justify-end",
         className,
       )}
       {...props}

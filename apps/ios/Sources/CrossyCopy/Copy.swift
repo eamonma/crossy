@@ -364,6 +364,12 @@ public enum Copy {
             CopyTable.format("check.count", "Check", count)
         }
 
+        public enum hold {
+            /// Hold
+            /// Note: Beside Check puzzle when the room has other people in it, telling the person to press and hold. Not read by a screen reader.
+            public static var cue: String { CopyTable.string("check.hold.cue", "Check") }
+        }
+
         /// Proposes a check for the room.
         /// Note: What activating Check puzzle does for a screen reader, which proposes at once with no hold. TalkBack says it after "Double tap to".
         public static var propose: String { CopyTable.string("check.propose", "Check") }
@@ -5433,9 +5439,29 @@ public enum Copy {
                 /// Note: Title of the confirmation dialog.
                 public static var title: String { CopyTable.string("settings.account.deleteConfirm.title", "Settings") }
 
-                /// You can't undo this. Crossy deletes your name, your photo, your Studio puzzles and the words you gave Slop, and you leave every game and crew. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles you published stay, without your name.
-                /// Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
-                public static var body: String { CopyTable.string("settings.account.deleteConfirm.body", "Settings") }
+                /// You can't undo this. Crossy deletes your name and your photo.
+                /// Note: The first part of the confirmation dialog's body, always there. The body is whole sentences one after another, and vectors/settings/deleteAccount.json says which parts an account is shown. Together they say what the privacy page says under Deleting your account.
+                public static var identity: String { CopyTable.string("settings.account.deleteConfirm.identity", "Settings") }
+
+                /// Your Studio puzzles are deleted, but those you published stay, without your name.
+                /// Note: Part of the body, for somebody who has the Studio, where a person makes their own crosswords.
+                public static var studio: String { CopyTable.string("settings.account.deleteConfirm.studio", "Settings") }
+
+                /// The words you gave Slop are deleted.
+                /// Note: Part of the body, for somebody who has Slop, which makes a crossword from words a person types.
+                public static var slop: String { CopyTable.string("settings.account.deleteConfirm.slop", "Settings") }
+
+                /// You leave every game. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles that can be played stay, without your name.
+                /// Note: Part of the body, always there. A solver is a player who fills in the grid, as opposed to a spectator. Puzzles that can be played are those the person added from a file, published or had made, which somebody may be in the middle of. One that is still being written cannot be played.
+                public static var games: String { CopyTable.string("settings.account.deleteConfirm.games", "Settings") }
+
+                /// You also leave every crew. A crew ends when nobody is left.
+                /// Note: Part of the body, for somebody who has crews. It comes after the part about games. A crew is a group that solves together.
+                public static var crews: String { CopyTable.string("settings.account.deleteConfirm.crews", "Settings") }
+
+                /// Anything else you made or wrote in Crossy is deleted too.
+                /// Note: The last part of the body, always there. It names nothing, so that somebody who has puzzles or words in a part of Crossy that is turned off for them is told of those as well.
+                public static var rest: String { CopyTable.string("settings.account.deleteConfirm.rest", "Settings") }
 
                 /// Delete account
                 /// Note: Destructive button in the confirmation dialog.
@@ -5497,7 +5523,7 @@ public enum Copy {
             public static var puzzles: String { CopyTable.string("shell.nav.puzzles", "Shell") }
 
             /// Studio
-            /// Note: Names the part of Crossy for making crosswords. On web, the label of its sidebar item, and its tooltip. On iPhone, the button beside the title of Puzzles that opens it. Only some accounts have it.
+            /// Note: Names the part of Crossy for making crosswords. On web, the label of its sidebar item, and its tooltip. On a phone, the button beside the title of Puzzles that opens it. Only some accounts have it.
             public static var studio: String { CopyTable.string("shell.nav.studio", "Shell") }
 
             /// New game

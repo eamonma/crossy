@@ -231,6 +231,8 @@ export interface MakerSession {
   readonly account: string | null;
   /** May put a new puzzle in the account. Reading and saving the ones there never asks this. */
   readonly mayStart: boolean;
+  /** May have a look described, and put a pattern on by hand (the feature `suggest-looks`). */
+  readonly mayDescribe?: true;
   /** Nothing may be sent for this account: it is being deleted. Its puzzles still show here. */
   readonly paused?: true;
 }

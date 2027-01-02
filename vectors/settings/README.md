@@ -53,6 +53,19 @@ for and how it may be drawn: `design/settings/UX.md`, "Board". Squares count fro
 - `replay`: what is shown from each moment, in milliseconds. A step with `"only": "on"` plays only while the
   switch is on, and moves by that leg. `rest`: the finished picture for each value.
 
+## deleteAccount.json
+
+What the dialog before an account is deleted says to whom. A part is a whole sentence or two under
+`settings.account.deleteConfirm` in `copy/settings.yaml`, and the body is the parts of `says`, in that order,
+with a space between them.
+
+- `features`: what `GET /me` names for the account (PROTOCOL.md section 12, "Features"). `null` while it has not
+  answered: then the dialog says everything, since it may not say less than what is deleted.
+- `says`: `identity`, `games` and `rest` are always there. `studio`, `slop` and `crews` are there for whoever has
+  the feature, and for nobody else, who may never have heard of them. A feature can be missing for an account that
+  has something of its kind: its flag was turned off, or could not be read in time. `rest` is for them. It says
+  that everything else is deleted and names no feature, and `games` says what stays.
+
 ## Adding a setting
 
 One entry per place; a test fails until every place has it.
@@ -88,6 +101,8 @@ demo should replay when it changes says so in its registry entry.
 - Android: `apps/android/app/src/test/kotlin/crossy/app/SolvingSettingsRegistryTests.kt`, and
   `apps/android/ui/src/test/kotlin/crossy/ui/SolvingSettingsRegistryCopyTests.kt` for the copy.
 - The catalog: `packages/copy/src/settingsManifest.test.ts`.
+- `deleteAccount.json`: `deleteAccountBody.test.ts` beside the web's registry test, and `DeleteAccountBodyTests`
+  in `CrossyUITests` and in Android's `:ui`.
 
 Each test fails on a missing, extra or misordered setting, a wrong group, kind, option list,
 copy key or default.

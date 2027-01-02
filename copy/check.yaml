@@ -40,12 +40,15 @@ messages:
     note: How many times the room has checked the puzzle, shown with the room's facts. count is at least 1. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   check.hold.cue:
     text: Hold
-    platforms: [android]
-    note: Beside Check puzzle when the room has other people in it, telling the person to press and hold.
+    note: Beside Check puzzle when the room has other people in it, telling the person to press and hold. Not read by a screen reader.
   check.hold.tooltip:
     text: Press and hold to propose a check
     platforms: [web]
-    note: Tooltip and spoken description of Check puzzle when the room has other people in it. A press and hold asks the room to check the puzzle.
+    note: Tooltip of Check puzzle when the room has other people in it, for somebody with a mouse. A press and hold asks the room to check the puzzle.
+  check.hold.spoken:
+    text: Asks the room to check the puzzle. With a keyboard, hold Enter or Space.
+    platforms: [web]
+    note: Spoken description of the same button. A screen reader's press asks at once. Somebody who presses a key has to hold the key. Enter and Space are keys.
   check.propose:
     text: Propose a check
     platforms: [ios, android]

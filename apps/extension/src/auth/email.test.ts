@@ -2,6 +2,7 @@
 // clock, the tabs and the storage are fakes; a torn-down worker is a second EmailSignIn over the
 // same storage.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { EmailSignIn } from "./email";
 import type { EmailSignInDeps } from "./email";
 import { EMAIL_PAGE_URL } from "../settings";
@@ -244,7 +245,7 @@ describe("the email attempt", () => {
     );
     const start = worker.start();
     const asked = worker.awaits(from());
-    await vi.waitFor(() => expect(deps.openTab).toHaveBeenCalled());
+    await waitFor(() => expect(deps.openTab).toHaveBeenCalled());
     opened(TAB);
     await start;
     expect(await asked).toBe(true);

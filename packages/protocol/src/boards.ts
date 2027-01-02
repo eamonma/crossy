@@ -177,3 +177,65 @@ export interface Strip<Picture = string> {
 export type EndingStrip = Strip<EndingPicture> & {
   readonly __endingStripBrand: unique symbol;
 };
+
+// ---- What a drawing is made from, where a puzzle is made. Nobody who plays one is sent any of this.
+
+/**
+ * What a maker has in place of plain black squares: a few marks on one square, 12 by 12 from its top left corner, that
+ * come again on the next. The squares are windows on one paper, so a mark over an edge comes in at the edge beside it.
+ *
+ * Color 0 is the ground. A color belongs to one part, so a part can have another without the rest changing.
+ */
+export interface LookPattern {
+  /** It lies on the open squares, and has no ground there. Otherwise on the black ones. */
+  over?: "open";
+  /** It comes round again every two squares by two, 24 by 24, and not every one. */
+  size?: 2;
+  /** How round the corners of a group of black squares are, 0 to 6. */
+  round?: number;
+  /** Where its change begins, square by square. All at once where nothing is said. */
+  from?: Way;
+  /** The first lies lowest. */
+  parts: PatternPart[];
+}
+/** What a maker has one word for: the bars of a fence, or its ivy. */
+export interface PatternPart {
+  id: string;
+  name?: string;
+  /** On every square. */
+  every?: PatternMark[];
+  /** In place of `every` on a black square with no other beside it. An empty list is nothing there. */
+  alone?: PatternMark[];
+  /** On each side that meets an open square, drawn as if that side were the top. */
+  side?: PatternMark[];
+  /** On each corner that stands out, drawn as if it were the top left one. */
+  corner?: PatternMark[];
+  /** Lines that follow the outside of a group: how far in, and how wide. */
+  edge?: PatternEdge[];
+}
+/**
+ * One shape, by its numbers `n`. `dot`: x, y, radius, and from and to for a slice. `ring`: x, y, radius, width, and the
+ * same. `line`: width, then two points or more. `leaf`: from, to, width. `block`: three points or more. Degrees are
+ * clockwise from the right.
+ */
+export interface PatternMark {
+  shape: string;
+  color: number;
+  n: number[];
+  /** On this share of the squares alone. Marks with the same share are on the same squares. */
+  some?: number;
+  /** What is different about it once the pattern has changed (`{thing}/state`). */
+  then?: {
+    turn?: number;
+    move?: [number, number];
+    grow?: number;
+    color?: number;
+  };
+  /** It is not there until then, and grows from its middle. */
+  later?: true;
+}
+export interface PatternEdge {
+  color: number;
+  at: number;
+  width: number;
+}

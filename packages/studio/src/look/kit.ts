@@ -1,6 +1,6 @@
 // What a thing of a look is drawn by: Crossy's own drawings, each made from the grid (packages/boards/looks). A look is
 // one rule that makes a few things at once, and here each of them can be had by itself.
-import { LOOKS } from "@crossy/boards/looks";
+import { LOOKS, drawPattern, isChanging, partAt } from "@crossy/boards/looks";
 import type { Grid as Blocks } from "@crossy/boards/looks";
 import type {
   Colors,
@@ -8,10 +8,16 @@ import type {
   Thing,
   ThingChange,
 } from "@crossy/protocol/boards";
-import type { StudioDocument } from "@crossy/protocol/studio";
+import type {
+  LookThing,
+  LookPattern,
+  StudioDocument,
+} from "@crossy/protocol/studio";
 
 /** Squares colored by hand. */
 export const SQUARES = "squares";
+/** What a maker has in place of plain black squares. It is drawn from what the thing itself says. */
+export const PATTERN = "pattern";
 
 /** Every drawing by the name a document keeps, and the look it is of. */
 const LOOK_OF: Readonly<Record<string, string>> = {
@@ -72,8 +78,44 @@ export interface Drawn {
   /** How long its own way takes. */
   readonly ms: number;
 }
-/** One of Crossy's drawings on this grid. Null for a name that nobody here knows. */
-export function drawOn(name: string, grid: Grid): Drawn | null {
+/** The patterns as they were last drawn. A pattern that changes is another object. */
+const laid = new WeakMap<
+  LookPattern,
+  { readonly on: string; readonly drawn: Drawn }
+>();
+function patternOn(pattern: LookPattern, grid: Grid): Drawn {
+  const blocks = gridOf(grid);
+  const on = `${blocks.cols} ${blocks.rows} ${[...blocks.blocks].join()}`;
+  const found = laid.get(pattern);
+  if (found?.on === on) return found.drawn;
+  const { ms, ...thing } = drawPattern(pattern, blocks);
+  const drawn: Drawn = {
+    thing: { id: PATTERN, ...thing },
+    frame: { x: 0, y: 0, w: grid.cols, h: grid.rows },
+    alt: [null, null],
+    ms,
+  };
+  laid.set(pattern, { on, drawn });
+  return drawn;
+}
+/** Whether a pattern has a way of its own, from before to after. */
+export const patternChanges = ({ pattern }: LookThing): boolean =>
+  pattern !== undefined && isChanging(pattern);
+/** The part of a pattern at a point, in squares. Null for its background, and for anything that is no pattern. */
+export const partUnder = (
+  { pattern }: LookThing,
+  grid: Grid,
+  point: readonly [x: number, y: number],
+  state: number,
+): string | null =>
+  pattern === undefined ? null : partAt(pattern, gridOf(grid), point, state);
+
+/** A pattern, or one of Crossy's drawings, on this grid. Null for a name that nobody here knows. */
+export function drawOn(
+  { drawn: name, pattern }: Pick<LookThing, "drawn" | "pattern">,
+  grid: Grid,
+): Drawn | null {
+  if (pattern !== undefined) return patternOn(pattern, grid);
   const look = lookOfDrawing(name);
   if (look === null) return null;
   const { things, boards } = stripOn(look, grid);

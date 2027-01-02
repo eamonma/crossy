@@ -161,7 +161,7 @@ function Losses({
   onOpen: (document: StudioDocument) => void;
 }) {
   return (
-    <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-md">
+    <DialogContent className="sm:max-w-md">
       <DialogHeader>
         <DialogTitle className="mr-8 wrap-anywhere">
           {words.title({ title: made.meta.title || file })}

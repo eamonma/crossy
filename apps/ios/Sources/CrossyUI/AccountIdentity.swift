@@ -38,19 +38,23 @@ public struct AccountIdentity: Sendable, Equatable {
     /// The opaque avatar URL when one is known, layered over the initial puck exactly
     /// as in the room (PROTOCOL.md §4). nil renders the colored initial alone.
     public let avatarUrl: String?
+    /// The features `GET /me` names for the account (PROTOCOL.md section 12), nil until it has answered.
+    public let features: [String]?
 
     public init(
         userId: String,
         displayName: String?,
         provider: AccountProvider?,
         isGuest: Bool = false,
-        avatarUrl: String? = nil
+        avatarUrl: String? = nil,
+        features: [String]? = nil
     ) {
         self.userId = userId
         self.displayName = displayName
         self.provider = provider
         self.isGuest = isGuest
         self.avatarUrl = avatarUrl
+        self.features = features
     }
 
     /// The identity as a roster member under `name`, so the puck reuses RosterPuckView

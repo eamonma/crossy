@@ -561,9 +561,24 @@ messages:
   settings.account.deleteConfirm.title:
     text: Delete your account?
     note: Title of the confirmation dialog.
-  settings.account.deleteConfirm.body:
-    text: You can't undo this. Crossy deletes your name, your photo, your Studio puzzles and the words you gave Slop, and you leave every game and crew. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles you published stay, without your name.
-    note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
+  settings.account.deleteConfirm.identity:
+    text: You can't undo this. Crossy deletes your name and your photo.
+    note: The first part of the confirmation dialog's body, always there. The body is whole sentences one after another, and vectors/settings/deleteAccount.json says which parts an account is shown. Together they say what the privacy page says under Deleting your account.
+  settings.account.deleteConfirm.studio:
+    text: Your Studio puzzles are deleted, but those you published stay, without your name.
+    note: Part of the body, for somebody who has the Studio, where a person makes their own crosswords.
+  settings.account.deleteConfirm.slop:
+    text: The words you gave Slop are deleted.
+    note: Part of the body, for somebody who has Slop, which makes a crossword from words a person types.
+  settings.account.deleteConfirm.games:
+    text: You leave every game. Each game you host passes to the solver who joined first, or ends if no solver is left. Letters you entered and puzzles that can be played stay, without your name.
+    note: Part of the body, always there. A solver is a player who fills in the grid, as opposed to a spectator. Puzzles that can be played are those the person added from a file, published or had made, which somebody may be in the middle of. One that is still being written cannot be played.
+  settings.account.deleteConfirm.crews:
+    text: You also leave every crew. A crew ends when nobody is left.
+    note: Part of the body, for somebody who has crews. It comes after the part about games. A crew is a group that solves together.
+  settings.account.deleteConfirm.rest:
+    text: Anything else you made or wrote in Crossy is deleted too.
+    note: The last part of the body, always there. It names nothing, so that somebody who has puzzles or words in a part of Crossy that is turned off for them is told of those as well.
   settings.account.deleteConfirm.action:
     text: Delete account
     note: Destructive button in the confirmation dialog.

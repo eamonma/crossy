@@ -55,20 +55,14 @@ export function ShortcutsDialog({
             {Copy.keyboard.description}
           </DialogDescription>
         </DialogHeader>
-        {/* The list scrolls inside the dialog on a short window; the title stays put. */}
-        <div
-          className="-mr-2 overflow-y-auto pr-2"
-          style={{ maxHeight: "70dvh" }}
-        >
-          <ShortcutList
-            mac={mac}
-            hrefFor={hrefFor}
-            onLink={(section) => {
-              onOpenChange(false);
-              onLink(section);
-            }}
-          />
-        </div>
+        <ShortcutList
+          mac={mac}
+          hrefFor={hrefFor}
+          onLink={(section) => {
+            onOpenChange(false);
+            onLink(section);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );

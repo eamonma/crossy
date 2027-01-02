@@ -13,6 +13,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { ActorRegistry } from "./registry";
 import { createSessionServer } from "./server";
 import {
@@ -26,8 +27,8 @@ import {
   socketOn,
   somebody,
   startHarness,
-} from "./testing/processes";
-import type { Harness } from "./testing/processes";
+} from "./testing/processes.test-util";
+import type { Harness } from "./testing/processes.test-util";
 import { AnotherWriterError } from "./writer";
 
 let h: Harness;
@@ -241,7 +242,7 @@ describe("INV-5: a room that is put to sleep", () => {
     await client.query("begin");
     await client.query("lock table room_stays");
     const swept = process.sweep();
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       const waiting = await h.admin.query(
         "select from pg_locks where not granted and relation = 'room_stays'::regclass",
       );
@@ -278,7 +279,7 @@ describe("INV-7: two servers that cannot say who has a game, with somebody on ea
         const onOld = await h.comeIn(old, gameId, ana);
         const onNext = await h.comeIn(next, gameId, bo);
         onOld.send(letter(0, "A"));
-        await vi.waitFor(async () =>
+        await waitFor(async () =>
           expect((await h.kept(gameId)).lastSeq).toBe(1),
         );
         onNext.send(letter(1, "X"));
@@ -292,7 +293,7 @@ describe("INV-7: two servers that cannot say who has a game, with somebody on ea
         const again = await h.comeIn(next, gameId, bo);
         expect(again.letters).toEqual(["A", null, null, null, null]);
         again.send(letter(1, "B"));
-        await vi.waitFor(async () =>
+        await waitFor(async () =>
           expect((await h.kept(gameId)).lastSeq).toBe(2),
         );
 
@@ -332,16 +333,14 @@ describe("INV-5: a server that is stopping loses no letter it told a room about"
     const late = await h.comeIn(server, held, bo);
     early.send(letter(0, "A"));
     late.send(letter(1, "B"));
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(early.got("cellSet")).toHaveLength(1);
       expect(late.got("cellSet")).toHaveLength(1);
     });
 
     const { stopped } = await h.whileHeld(held, async () => {
       const stopped = server.drain();
-      await vi.waitFor(async () =>
-        expect((await h.kept(saved)).lastSeq).toBe(1),
-      );
+      await waitFor(async () => expect((await h.kept(saved)).lastSeq).toBe(1));
       early.send(letter(1, "B"));
       await early.heard();
       return { stopped };
@@ -359,14 +358,14 @@ describe("INV-5: a server that is stopping loses no letter it told a room about"
     const [fresh, held] = [await h.room(), await roomWithALetter()];
     const late = await h.comeIn(server, held, bo);
     late.send(letter(1, "B"));
-    await vi.waitFor(() => expect(late.got("cellSet")).toHaveLength(1));
+    await waitFor(() => expect(late.got("cellSet")).toHaveLength(1));
     // Their socket is open, and their hello is still on its way.
     const arriving = await socketOn(server, fresh);
 
     const { stopped } = await h.whileHeld(held, async () => {
       const stopped = server.drain();
       arriving.send(await h.hello(ana));
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(
           arriving.closedWith() ?? arriving.got("welcome").length,
         ).toBeTruthy(),

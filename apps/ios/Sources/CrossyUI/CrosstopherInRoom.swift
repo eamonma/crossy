@@ -22,10 +22,10 @@ extension FinishWakeModel {
         }
     }
 
-    /// The finish has begun on this phone. The store names the square that did it, and none where a snapshot did.
-    func finished(in store: GameStore, on board: WakeBoard) {
+    /// The finish has begun on this phone. `lastLetter` is the square that did it, and none where a snapshot did.
+    func finished(by lastLetter: Int?, on board: WakeBoard) {
         observeEdge(
-            finalCell: store.finalCell, reduceMotion: board.isStill, cols: board.puzzle.cols, blocks: board.puzzle.blocks)
+            finalCell: lastLetter, reduceMotion: board.isStill, cols: board.puzzle.cols, blocks: board.puzzle.blocks)
     }
 }
 
@@ -36,6 +36,7 @@ struct WakeListens: ViewModifier {
     let game: String?
     /// When this phone's finish began (INV-3), nil until it has.
     let finishedAt: TimeInterval?
+    let lastLetter: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var board: WakeBoard { WakeBoard(puzzle: puzzle, game: game, isStill: reduceMotion) }
@@ -44,6 +45,6 @@ struct WakeListens: ViewModifier {
         content
             // A live room stands before its puzzle has loaded.
             .onChange(of: board, initial: true) { _, board in wake.listen(to: store, on: board) }
-            .onChange(of: finishedAt) { _, at in if at != nil { wake.finished(in: store, on: board) } }
+            .onChange(of: finishedAt) { _, at in if at != nil { wake.finished(by: lastLetter, on: board) } }
     }
 }

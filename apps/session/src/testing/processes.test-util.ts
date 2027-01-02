@@ -13,8 +13,9 @@ import type {
 } from "@crossy/protocol";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { Pool } from "pg";
-import { expect, vi } from "vitest";
+import { expect } from "vitest";
 import { WebSocket } from "ws";
+import { waitFor } from "@crossy/waits";
 import type { Connection, GameActor } from "../actor";
 import type { GameHolds } from "../holds";
 import { ActorRegistry } from "../registry";
@@ -99,16 +100,14 @@ export async function socketOn(server: SessionServer, gameId: string) {
     sleep: () => socket.pause(),
     got: (type: ServerMessage["type"]) =>
       frames.filter((frame) => frame.type === type),
-    closed: () => vi.waitFor(() => expect(closedWith).not.toBeNull()),
+    closed: () => waitFor(() => expect(closedWith).not.toBeNull()),
     closedWith: () => closedWith,
     /** Once the server has read everything sent before, or has closed the socket. */
     heard: async () => {
       let answered = false;
       socket.once("pong", () => (answered = true));
       socket.ping();
-      await vi.waitFor(() =>
-        expect(answered || closedWith !== null).toBe(true),
-      );
+      await waitFor(() => expect(answered || closedWith !== null).toBe(true));
     },
   };
 }
@@ -276,7 +275,7 @@ export async function startHarness() {
   async function comeIn(server: SessionServer, gameId: string, userId: string) {
     const socket = await socketOn(server, gameId);
     socket.send(await hello(userId));
-    await vi.waitFor(() => expect(socket.got("welcome")).toHaveLength(1));
+    await waitFor(() => expect(socket.got("welcome")).toHaveLength(1));
     const { board } = socket.got("welcome")[0] as WelcomeMessage;
     return { ...socket, letters: board.cells.map((cell) => cell.v) };
   }

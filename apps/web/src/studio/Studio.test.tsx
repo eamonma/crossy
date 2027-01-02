@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { AccountUnreachable } from "./contracts";
 import { fakeServices } from "./contracts/fakes";
 import type { StudioDevice } from "./device";
@@ -111,6 +112,13 @@ async function reload(): Promise<void> {
   await show();
 }
 
+/** Wait for this to hold, however slow the machine: every wait here is for a state. */
+const until = (check: () => void): Promise<void> =>
+  waitFor(async () => {
+    await doing(async () => {});
+    check();
+  });
+
 const named = (name: string | RegExp, role = "*"): HTMLElement | undefined =>
   [...document.querySelectorAll<HTMLElement>(role)].find((element) => {
     const label = element.getAttribute("aria-label") ?? element.textContent;
@@ -120,8 +128,7 @@ const named = (name: string | RegExp, role = "*"): HTMLElement | undefined =>
   });
 async function find(name: string | RegExp, role = "button, a, [role]") {
   let found: HTMLElement | undefined;
-  await vi.waitFor(async () => {
-    await doing(async () => {});
+  await until(() => {
     found = named(name, role);
     expect(found, String(name)).toBeDefined();
   });
@@ -163,8 +170,7 @@ const text = (): string => document.body.textContent ?? "";
 
 /** The letters in the grid, in order. */
 const reads = (letters: string): Promise<void> =>
-  vi.waitFor(async () => {
-    await doing(async () => {});
+  until(() => {
     expect(document.querySelector('[data-layer="letters"]')?.textContent).toBe(
       letters,
     );
@@ -182,10 +188,7 @@ async function newPuzzle(theme = ""): Promise<void> {
   if (theme !== "") await type("Theme entries (optional)", theme);
   await press("Create puzzle", '[role="dialog"] button');
   await find(/crossword|grid/i, '[role="grid"]');
-  await vi.waitFor(async () => {
-    await doing(async () => {});
-    expect(text()).toContain("Saved");
-  });
+  await until(() => expect(text()).toContain("Saved"));
 }
 
 describe("the first page", () => {
@@ -392,10 +395,9 @@ describe("the frame", () => {
     document.querySelector<HTMLElement>('[role="grid"]')!.focus();
     for (const letter of "abcdefghijklmno") await key(letter);
     await goTo("Review");
-    await vi.waitFor(async () => {
-      await doing(async () => {});
-      expect(panel("clues").querySelector(".sc-views")).not.toBeNull();
-    });
+    await until(() =>
+      expect(panel("clues").querySelector(".sc-views")).not.toBeNull(),
+    );
     const chosen = () =>
       panel("clues").querySelector('.sc-views [aria-checked="true"]')
         ?.textContent;
@@ -513,7 +515,7 @@ describe("the frame", () => {
     const row = await find(/^Undo/, "[cmdk-item]");
     expect(row.textContent).toContain("Nothing to undo");
     await press(/^Show Statistics/, "[cmdk-item]");
-    await vi.waitFor(() => expect(panel("statistics").hidden).toBe(false));
+    await until(() => expect(panel("statistics").hidden).toBe(false));
   });
 
   it("Publish puzzle opens Review while errors are left, even with its list folded away", async () => {
@@ -557,7 +559,7 @@ describe("the frame", () => {
     await reads("C");
     await press("Commands");
     await press(/^Show Statistics/, "[cmdk-item]");
-    await vi.waitFor(() => expect(panel("statistics").hidden).toBe(false));
+    await until(() => expect(panel("statistics").hidden).toBe(false));
     await press("Theme", '[role="tab"]');
     expect(panel("themeEntries").hidden).toBe(false);
     expect(panel("grid").hidden).toBe(false);

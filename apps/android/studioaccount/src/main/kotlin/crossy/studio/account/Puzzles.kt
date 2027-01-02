@@ -78,6 +78,27 @@ data class DevicePuzzle(
     val account: AccountMark? = null,
 )
 
+/** Why what is on this phone is not in the account of the maker it belongs to. */
+enum class Waits {
+    /** It is on its way. */
+    SENDING,
+
+    /** The account cannot be reached. It goes by itself. */
+    OFFLINE,
+
+    /** The account does not take this phone's sign-in. */
+    SIGN_IN,
+    TOO_LARGE,
+    TOO_MANY,
+    REFUSED,
+
+    /** A newer app has changed it there. */
+    TOO_NEW,
+
+    /** Another device deleted it, and there is work here that the account never had. */
+    DELETED,
+}
+
 /** A row of the maker's list, wherever the puzzle is. */
 data class ShownPuzzle(
     val id: String,
@@ -91,4 +112,6 @@ data class ShownPuzzle(
     val isPublished: Boolean = false,
     /** It was in this maker's account and is not any more. */
     val isGoneFromAccount: Boolean = false,
+    /** Null: nothing here waits, or there is no account it goes to. */
+    val waits: Waits? = null,
 )

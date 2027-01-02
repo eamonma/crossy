@@ -59,8 +59,9 @@ function Row({
   onLink?: ((section: string) => void) | undefined;
 }) {
   return (
-    <li className="flex items-start gap-x-5 py-2">
-      <div className="min-w-0 flex-1 text-ui text-text">
+    <li className="flex flex-wrap items-start justify-end gap-x-5 gap-y-1 py-2">
+      {/* With no width for words and keys, the keys go under. */}
+      <div className="min-w-0 grow basis-32 text-ui text-text">
         <div className="flex min-h-5 items-center">{s.label}</div>
         {s.link !== undefined && (
           <div className="text-caption">
@@ -78,7 +79,7 @@ function Row({
           </div>
         )}
       </div>
-      <div className="flex min-h-5 shrink-0 flex-wrap items-center justify-end gap-2">
+      <div className="flex min-h-5 max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
         <span className="sr-only">{spoken(s, mac)}</span>
         {shownChords(s).map((chord, i) => (
           <Keys key={i} chord={chord} mac={mac} />

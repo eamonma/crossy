@@ -2,7 +2,7 @@
 // Sign out row with its consequence in the group footer, and Delete account… in its
 // own group at the bottom as destructive red text, never a filled button or a capsule.
 // Delete opens the system confirmationDialog (the tap-opened-panel grammar, DESIGN.md
-// §4). In flight the row shows a spinner beside an unchanged label; a failure renders
+// §4), which names what this account has (DeleteAccountBody). In flight the row shows a spinner beside an unchanged label; a failure renders
 // inline under the row, retryable, never silent, and never claims nothing changed (the
 // API commits the tombstone before the vendor call, so a retry completes it).
 
@@ -13,6 +13,7 @@ import SwiftUI
 struct SettingsAccountPage: View {
     let provider: AccountProvider?
     let isGuest: Bool
+    let features: [String]?
     let onSignOut: () -> Void
     /// nil is success (the shell swaps to Welcome); a failure carries its code.
     let onDeleteAccount: () async -> ArrivalFailure?
@@ -91,7 +92,7 @@ struct SettingsAccountPage: View {
             }
             Button(Copy.settings.account.deleteConfirm.cancel, role: .cancel) {}
         } message: {
-            Text(verbatim: Copy.settings.account.deleteConfirm.body)
+            Text(verbatim: DeleteAccountBody.says(to: features))
         }
     }
 

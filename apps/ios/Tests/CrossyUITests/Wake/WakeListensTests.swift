@@ -57,10 +57,10 @@ final class WakeListensTests: XCTestCase {
                 GameCompletedMessage(
                     seq: store.seq + 1, at: "",
                     stats: Stats(solveTimeSeconds: 1, totalEvents: 1, participantCount: 1, checkCount: 0))))
-        wake.finished(in: store, on: board())
+        wake.finished(by: store.finalCell, on: board())
         XCTAssertEqual(wake.wake?.cell, 3)
         let missed = FinishWakeModel()
-        missed.finished(in: GameStore(), on: board())
+        missed.finished(by: GameStore().finalCell, on: board())
         XCTAssertNil(missed.shown)
     }
 }

@@ -79,7 +79,7 @@ export const studio = {
     unreachable: "Your account can’t be reached. Check your connection, then try again.",
     /**
      * In this browser only
-     * Note: On a puzzle in the list that is not in the person's account, when their other puzzles are. The button beside it is Save to your account.
+     * Note: On a puzzle in the list that is not in the person's account, when their other puzzles are. Save to your account is the button beside it on the web, and in the puzzle's menu on a phone.
      */
     onlyHere: "In this browser only",
     refused: {
@@ -4253,6 +4253,11 @@ export const studioLook = {
      */
     squares: "Squares",
     /**
+     * Pattern
+     * Note: A drawing that a maker makes: a few marks that come again on every black square.
+     */
+    pattern: "Pattern",
+    /**
      * Newer drawing
      * Note: A drawing that this version of the page does not know.
      */
@@ -4474,11 +4479,60 @@ export const studioLook = {
        */
       high: "Open",
     },
+    pattern: {
+      /**
+       * Before
+       * Note: One end of a slider for a pattern that changes.
+       */
+      low: "Before",
+      /**
+       * After
+       * Note: The other end.
+       */
+      high: "After",
+    },
     /**
      * {low} to {high}
      * Note: Spoken label of that slider.
      */
     label: (args: { low: string; high: string }): string => args.low + " to " + args.high,
+  },
+  parts: {
+    /**
+     * Parts
+     * Note: Heading of the parts of a pattern, such as the bars of a fence and its ivy.
+     */
+    label: "Parts",
+    /**
+     * Dots
+     * Note: The one part of a pattern that a maker adds by hand: a dot on each black square.
+     */
+    dots: "Dots",
+    /**
+     * Part {number}
+     * Note: What a part is called until the maker names it. number is its place from the lowest.
+     */
+    part: (args: { number: number }): string => "Part " + integer.format(args.number),
+    /**
+     * Background
+     * Note: The color behind every part, on the black squares.
+     */
+    background: "Background",
+    /**
+     * Name of {part}
+     * Note: Spoken label of the field for what a part is called.
+     */
+    name: (args: { part: string }): string => "Name of " + args.part,
+    /**
+     * {part} colour
+     * Note: Spoken label of the button that opens the browser's own color picker. part is its name, or Background.
+     */
+    color: (args: { part: string }): string => args.part + " colour",
+    /**
+     * {part} colour {number}
+     * Note: The same for a part with several colors.
+     */
+    colorOf: (args: { part: string; number: number }): string => args.part + " colour " + integer.format(args.number),
   },
   paint: {
     /**
@@ -4921,6 +4975,11 @@ export const studioLook = {
      */
     partlyOpen: "Partly open",
     /**
+     * Partly changed
+     * Note: A pattern is between before and after.
+     */
+    partlyChanged: "Partly changed",
+    /**
      * Another colour
      * Note: Colors with no name of their own.
      */
@@ -5004,6 +5063,11 @@ export const studioLook = {
      * Note: Button beside a difference: this board follows the one before again.
      */
     bloom: (args: { board: string }): string => "Same bloom as " + args.board,
+    /**
+     * Same stage as {board}
+     * Note: Button beside a difference: a pattern is as far through its change as on the board before.
+     */
+    stage: (args: { board: string }): string => "Same stage as " + args.board,
     /**
      * Same squares as {board}
      * Note: Button beside a difference: this board follows the one before again.

@@ -1648,7 +1648,10 @@ export function GameToolbar({
               </span>
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-[17rem] gap-3">
+          <PopoverContent
+            align="end"
+            className="w-[17rem] max-w-(--radix-popover-content-available-width) gap-3"
+          >
             <ClockPanel
               timer={timer}
               actions={roomActions}

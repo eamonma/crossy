@@ -14,6 +14,13 @@ interface PuzzleEditor {
     /** A document with another device's changes in it is the puzzle now. The undo steps end here. */
     fun took(document: StudioDocument)
 
+    /**
+     * Returns when nothing pressed is still on its way to `OpenPuzzle.changed`. What is on its way was pressed on the document as
+     * it is, and is the whole puzzle: another document put in its place first would be lost under it. Whoever asks goes on in the
+     * same turn of the thread, before anything else can be pressed.
+     */
+    suspend fun isQuiet()
+
     /** The undo steps for the document last given to `OpenPuzzle.changed`. Null: not known yet, and the saved ones stay. */
     val steps: String?
 }
@@ -194,8 +201,9 @@ class OpenPuzzle internal constructor(stored: StoredPuzzle, document: StudioDocu
     private fun keepBoth(current: StoredPuzzle) {
         if (isKeepingBoth) return
         isKeepingBoth = true
-        val ours = document
         time.launch {
+            quiet()
+            val ours = document
             val theirs = (openDocument(current.document) as? Opened.Document)?.document
             val copy = theirs?.let { ifStored { puzzles.create(ours, copyOf = id) } }
             isKeepingBoth = false
@@ -375,6 +383,10 @@ class OpenPuzzle internal constructor(stored: StoredPuzzle, document: StudioDocu
     }
 
     // MARK: As syncing has it
+
+    override suspend fun quiet() {
+        if (!isClosed) editor?.isQuiet()
+    }
 
     override fun show(document: StudioDocument) = replace(document)
 

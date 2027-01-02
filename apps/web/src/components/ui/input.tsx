@@ -16,7 +16,8 @@ function Input({
   end,
   ...props
 }: React.ComponentProps<"input"> & {
-  variant?: "default" | "displayName";
+  /** `quiet` is a name in a list: words until somebody points at the field or types in it. */
+  variant?: "default" | "displayName" | "quiet";
   /** Inside the field, after what is typed: a button that acts on it. */
   end?: React.ReactNode;
 }) {
@@ -49,6 +50,8 @@ function Input({
         "file:inline-flex file:h-[1.5rem] file:border-0 file:bg-transparent file:text-ui file:font-medium file:text-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
         // Keep the display-name field at 16px at all widths to avoid focus zoom on iOS.
         variant === "displayName" && "h-7 px-3 font-sans md:text-body",
+        variant === "quiet" &&
+          "border-transparent hover:border-input dark:bg-transparent",
         className,
       )}
       {...props}

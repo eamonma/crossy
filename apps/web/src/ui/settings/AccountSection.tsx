@@ -1,11 +1,12 @@
 // Account (design/settings/UX.md, "Account"): Sign out as a plain row with its consequence, and
 // Delete account… as destructive text in its own row at the bottom, never a filled red button.
-// Delete opens the existing Dialog with the catalog body; in flight the confirm shows a spinner on
+// Delete opens the existing Dialog, which names what this account has (deleteAccountBody.ts); in flight the confirm shows a spinner on
 // its unchanged label; a failure closes the dialog and renders inline under the row, retryable.
 // The failure never claims "Nothing changed": the API commits the tombstone before the vendor
 // call, so a failure can leave a partial deletion that a retry completes.
 import { useState } from "react";
 import type { ReactNode } from "react";
+import type { Feature } from "@crossy/protocol";
 import { deletingAccounts } from "../../identity";
 import type { IdentitySession } from "../../identity";
 import { Divider } from "../primitives";
@@ -23,12 +24,14 @@ import {
 } from "@/components/ui/dialog";
 import { Copy } from "@crossy/copy/web";
 import { deleteFailureOf, type DeleteFailure } from "./copy";
+import { deleteAccountBody } from "./deleteAccountBody";
 import { InlineError, Section, SettingRow, Spinner } from "./layout";
 
 const COPY = Copy.settings.account;
 
 export function AccountSection({
   session,
+  features,
   signIn,
   apiBase,
   bearer,
@@ -36,6 +39,8 @@ export function AccountSection({
   onDeleted,
 }: {
   session: IdentitySession;
+  /** What GET /me named for the account, or undefined while it has not answered. */
+  features: readonly Feature[] | undefined;
   /** The ways to sign in, for a guest. */
   signIn?: ReactNode;
   apiBase: string;
@@ -68,6 +73,7 @@ export function AccountSection({
       <Divider />
       <DeleteRow
         userId={session.userId}
+        features={features}
         apiBase={apiBase}
         bearer={bearer}
         onDeleted={onDeleted}
@@ -78,16 +84,20 @@ export function AccountSection({
 
 function DeleteRow({
   userId,
+  features,
   apiBase,
   bearer,
   onDeleted,
 }: {
   userId: string;
+  features: readonly Feature[] | undefined;
   apiBase: string;
   bearer: Bearer;
   onDeleted: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  // As it was asked, so no sentence goes while somebody is reading.
+  const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<DeleteFailure | null>(null);
 
@@ -117,6 +127,7 @@ function DeleteRow({
         type="button"
         onClick={() => {
           setError(null);
+          setBody(deleteAccountBody(features));
           setOpen(true);
         }}
         className="-mx-1 rounded-3 px-1 text-body font-medium text-danger-text underline-offset-4 hover:underline"
@@ -138,7 +149,7 @@ function DeleteRow({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{COPY.deleteConfirm.title}</DialogTitle>
-            <DialogDescription>{COPY.deleteConfirm.body}</DialogDescription>
+            <DialogDescription>{body}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button

@@ -123,7 +123,8 @@ internal fun crewsScreen(screen: Screen, isRoomsTab: Boolean, isCovered: Boolean
         else -> CrewsScreen.Home
     }
     // Pages with one thing to do, where nothing comes in from the side.
-    is Screen.Settings, Screen.Create, Screen.SignIn, Screen.Arrival, is Screen.Onboarding, is Screen.SlopAsk, is Screen.SlopWait ->
+    is Screen.Settings, Screen.Create, Screen.SignIn, Screen.Arrival, is Screen.Onboarding, is Screen.SlopAsk, is Screen.SlopWait,
+    is Screen.Studio ->
         CrewsScreen.Elsewhere("other", covered = true)
 }
 

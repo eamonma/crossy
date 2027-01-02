@@ -39,6 +39,7 @@ import {
   drawOn,
   isTraveler,
 } from "./kit";
+import { underLetters } from "./patternOpen";
 import { spell } from "./spell";
 import {
   changesTo,
@@ -72,13 +73,15 @@ interface Seen {
 }
 
 function drawingMade(
-  { id, drawn }: LookThing,
+  of: LookThing,
   flats: readonly Own[],
   grid: Grid,
 ): readonly Made[] {
-  const made = drawOn(drawn, grid);
+  const { id, drawn } = of;
+  const made = drawOn(of, grid);
   if (made === null) return [];
-  const usual = colorsNamed(drawn, colorNames(drawn)[0]!)!;
+  const isUnderLetters = of.pattern?.over === "open";
+  const usual = colorsNamed(drawn, colorNames(drawn)[0] ?? "") ?? NO_COLORS;
   return [
     {
       thing: { ...made.thing, id },
@@ -86,16 +89,20 @@ function drawingMade(
         if (!isThere(flat, id)) return null;
         const shown = readOf<number>(flat, id, "shown");
         const colors = readOf<string | Colors | null>(flat, id, "colors");
+        // What never changes is always as it was, so that no ending is made of nothing.
         const state = isTraveler(drawn)
           ? shown
-          : readOf<number>(flat, id, "state");
+          : made.ms === 0
+            ? 0
+            : readOf<number>(flat, id, "state");
+        const said = isColors(colors)
+          ? colors
+          : (colors !== null && colorsNamed(drawn, colors)) || usual;
         return {
           shown: isTraveler(drawn) ? 1 : shown,
           state,
           strength: readOf<number>(flat, id, "strength"),
-          colors: isColors(colors)
-            ? colors
-            : (colors !== null && colorsNamed(drawn, colors)) || usual,
+          colors: isUnderLetters ? underLetters(said) : said,
           frame: readOf<Seen["frame"] | null>(flat, id, "frame") ?? made.frame,
           alt: made.alt[state < 0.5 ? 0 : 1],
         };
@@ -103,6 +110,9 @@ function drawingMade(
     },
   ];
 }
+
+/** A pattern whose colors nobody said is there, and nothing of it is seen. */
+const NO_COLORS: Colors = { day: [], night: [] };
 
 const UNIT = 100;
 /**

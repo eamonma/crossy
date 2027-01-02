@@ -17,6 +17,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { createSessionServer } from "./server";
 import type { SessionServer, SessionServerConfig } from "./server";
 import { standingClock } from "./testing/clock";
@@ -28,8 +29,8 @@ import {
   letter,
   socketOn,
   startHarness,
-} from "./testing/processes";
-import type { Harness } from "./testing/processes";
+} from "./testing/processes.test-util";
+import type { Harness } from "./testing/processes.test-util";
 
 const BEARER = "one-process-test-bearer";
 
@@ -77,14 +78,12 @@ async function ask(
 
 /** The letters somebody is welcomed with, once they are. */
 async function welcomed(socket: Socket): Promise<(string | null)[]> {
-  await vi.waitFor(
-    () =>
-      expect({
-        welcomes: socket.got("welcome").length,
-        errors: socket.got("error"),
-        closedWith: socket.closedWith(),
-      }).toEqual({ welcomes: 1, errors: [], closedWith: null }),
-    { timeout: 5_000 },
+  await waitFor(() =>
+    expect({
+      welcomes: socket.got("welcome").length,
+      errors: socket.got("error"),
+      closedWith: socket.closedWith(),
+    }).toEqual({ welcomes: 1, errors: [], closedWith: null }),
   );
   const { board } = socket.got("welcome")[0] as WelcomeMessage;
   return board.cells.map((cell) => cell.v);
@@ -94,7 +93,7 @@ async function welcomed(socket: Socket): Promise<(string | null)[]> {
 async function types(socket: Socket, letters: string): Promise<void> {
   const before = socket.got("cellSet").length;
   [...letters].forEach((value, cell) => socket.send(letter(cell, value)));
-  await vi.waitFor(() =>
+  await waitFor(() =>
     expect(socket.got("cellSet")).toHaveLength(before + letters.length),
   );
 }

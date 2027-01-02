@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -36,7 +37,7 @@ import kotlinx.coroutines.launch
 
 /** The open puzzle: the bar, the grid, and under it what the step is worked on with. */
 @Composable
-internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -> Unit) {
+internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: AccountWays, onBack: () -> Unit) {
     val state by puzzle.state.collectAsStateWithLifecycle()
     val kept by puzzle.kept.collectAsStateWithLifecycle()
     val step by puzzle.step.collectAsStateWithLifecycle()
@@ -54,6 +55,7 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
     LaunchedEffect(motion) { motion.run() }
     val hands = remember(puzzle) { GridHands({ puzzle.state.value }, puzzle::press) }
     BackHandler(state.hasBegun, puzzle::endWhatIsBegun)
+    val trouble = kept.account?.status?.trouble?.takeIf { lasts(it == AccountSays.Offline) || it != AccountSays.Offline }
     val said = kept.saving.said { scope.launch { puzzle.saveAgain() } } ?: state.systemSays?.said(puzzle::startAgain) ?: state.said { puzzle.press(DeskPress.way(it)) }
     BoxWithConstraints(Modifier.fillMaxSize().background(paint.canvas)) {
         val density = LocalDensity.current
@@ -68,13 +70,18 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
         val isTyping = foot < maxHeight.value - insets.bottom
         val layout = StudioLayout.of(maxWidth.value, maxHeight.value, insets, density.fontScale)
             .run { if (isTyping) overKeyboard(StudioLayout.isLow(maxHeight.value)) else this }
+            .run { if (trouble != null) withSign(density.fontScale) else this }
             .gridAtTheTop(picture.rows, picture.cols)
         if (layout.bar.height > 0) PuzzleBar(step, state, paint, puzzle::go, puzzle::run, onBack, Modifier.layoutFrame(layout.bar))
+        if (trouble != null && layout.sign.height > 0) AccountSign(trouble, paint, { puzzle.sayInFull(trouble) }, Modifier.layoutFrame(layout.sign))
         val grid = @Composable { modifier: Modifier ->
-            StudioGrid(
-                picture, paint, hands, motion, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
-                gridActions(state, puzzle::press), onHold = haptics::keyTick, modifier,
-            )
+            val notice by puzzle.notice.collectAsStateWithLifecycle()
+            GridAndNotice(notice, paint, ways, { notice?.let { puzzle.sayInFull(it.says) } }, puzzle::putNoticeAway, modifier) {
+                StudioGrid(
+                    picture, paint, hands, motion, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
+                    gridActions(state, puzzle::press), onHold = haptics::keyTick,
+                )
+            }
         }
         if (step == DeskStep.FILL) {
             grid(Modifier.layoutFrame(layout.grid))

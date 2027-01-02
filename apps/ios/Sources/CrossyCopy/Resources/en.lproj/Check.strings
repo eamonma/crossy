@@ -3,6 +3,9 @@
 /* The control that checks the puzzle, in the room's actions (web) or facts sheet (iOS, Android). Alone in the room, a tap opens a confirmation; with others, a hold asks the room. It stays off until every square is filled. */
 "check.action" = "Check puzzle";
 
+/* Beside Check puzzle when the room has other people in it, telling the person to press and hold. Not read by a screen reader. */
+"check.hold.cue" = "Hold";
+
 /* What activating Check puzzle does for a screen reader, which proposes at once with no hold. TalkBack says it after "Double tap to". */
 "check.propose" = "Proposes a check for the room.";
 

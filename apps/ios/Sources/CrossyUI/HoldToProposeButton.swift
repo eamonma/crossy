@@ -2,7 +2,8 @@
 // press-and-hold (~600 ms) with a fill that grows under the finger; releasing early cancels,
 // so a check is never proposed by a stray tap. The completed hold is the proposal. Solo rooms
 // keep the plain confirm dialog (the caller decides which control to mount), since there is no
-// room to interpose on an auto-pass.
+// room to interpose on an auto-pass. The button says Hold beside its title, so that a short press
+// is not met with nothing.
 //
 // Accessibility: the timed hold is not reachable by VoiceOver, so an accessibility activation
 // path fires the proposal directly (the `.accessibilityAction`), and the label says what the
@@ -71,10 +72,7 @@ public struct HoldToProposeButton: View {
                     // `fill` is set by the quarter stepper (no sweep, honest progress).
                     .frame(width: geo.size.width * fill)
             }
-            Text(title)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(enabled ? ink : ink.opacity(0.35))
-                .frame(maxWidth: .infinity, minHeight: 48)
+            HoldLabel(title: title, ground: ground, enabled: enabled)
         }
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous).fill(ink.opacity(0.08)))
@@ -137,5 +135,55 @@ public struct HoldToProposeButton: View {
         stepTask?.cancel()
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { fill = 0 }
         pressing = false
+    }
+}
+
+/// The button's title, and Hold beside it. The title is in the middle while there is room for as much
+/// before it as Hold takes after it, and both are whole either way.
+@available(iOS 17.0, macOS 14.0, *)
+struct HoldLabel: View {
+    let title: String
+    let ground: GridGround
+    let enabled: Bool
+    /// The two fonts, for a test on a Mac, where a text style has one size.
+    var titleFont: Font = .body
+    var cueFont: Font = .footnote
+
+    private static let gap: CGFloat = 8
+
+    private var ink: Color { Color(rgb: ground.tokens.ink) }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row(before: cue.hidden())
+            row(before: EmptyView())
+        }
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, minHeight: RoomFactsSheetLayout.holdControlHeight)
+        // The sheet gives the button that height whatever the text size, and a phone's width holds
+        // both words up to here.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func row(before: some View) -> some View {
+        HStack(spacing: 0) {
+            before
+            Spacer(minLength: 0)
+            Text(verbatim: title)
+                .font(titleFont.weight(.semibold))
+                .foregroundStyle(enabled ? ink : ink.opacity(0.35))
+                .fixedSize()
+                .padding(.horizontal, Self.gap)
+            Spacer(minLength: 0)
+            cue
+        }
+    }
+
+    /// Nothing while the button is off: what is missing is said under it.
+    private var cue: some View {
+        Text(verbatim: enabled ? Copy.check.hold.cue : "")
+            .font(cueFont.weight(.medium))
+            .foregroundStyle(ink.opacity(0.65))
+            .fixedSize()
     }
 }

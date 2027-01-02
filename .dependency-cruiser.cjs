@@ -594,14 +594,34 @@ module.exports = {
         "extension.ts, which imports nothing): wording, not puzzle logic " +
         "(docs/design/copy-catalog.md §6). Matches both the resolved packages/ path and the " +
         "bare @crossy/ specifier, like the vendor rules below, so an import added before its " +
-        "dependency is installed fails too.",
+        "dependency is installed fails too. The rule for its tests is the next one.",
       severity: "error",
-      from: { path: "^apps/extension/" },
+      from: { path: "^apps/extension/", pathNot: "\\.test\\.ts$" },
       to: {
         path: "^(packages/|@crossy/)",
         pathNot:
           "^(packages/protocol/|@crossy/protocol(/|$)|packages/copy/generated/extension\\.ts$|@crossy/copy/extension$)",
       },
+    },
+    {
+      name: "extension-tests-import-protocol-and-waits",
+      comment:
+        "The rule above, for the extension's tests, which may wait with packages/waits besides.",
+      severity: "error",
+      from: { path: "^apps/extension/.*\\.test\\.ts$" },
+      to: {
+        path: "^(packages/|@crossy/)",
+        pathNot:
+          "^(packages/(protocol|waits)/|@crossy/(protocol(/|$)|waits$)|packages/copy/generated/extension\\.ts$|@crossy/copy/extension$)",
+      },
+    },
+    {
+      name: "waits-are-for-tests",
+      comment:
+        "packages/waits is how a test waits. It imports vitest, which no page or service may ship.",
+      severity: "error",
+      from: { pathNot: "(\\.test(-util)?\\.tsx?$|^packages/waits/)" },
+      to: { path: "^(packages/waits/|@crossy/waits$)" },
     },
     {
       name: "no-app-cross-imports",

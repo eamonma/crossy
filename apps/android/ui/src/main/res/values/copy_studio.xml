@@ -11,6 +11,14 @@
     <string name="studio_list_gone_from_account">Not in your account</string>
     <!-- Shown when deleting, restoring or copying a puzzle that is only in the account fails. -->
     <string name="studio_list_unreachable">Your account can\'t be reached. Check your connection, then try again.</string>
+    <!-- On a puzzle in the list that is not in the person's account, when their other puzzles are. Save to your account is the button beside it on the web, and in the puzzle's menu on a phone. -->
+    <string name="studio_list_only_here">On this phone only</string>
+    <!-- On a puzzle in the list that the person's account did not take because of its size. It is saved on this device only. -->
+    <string name="studio_list_refused_too_large">Too large for your account</string>
+    <!-- On a puzzle in the list that is on this device only, because the person's account has as many puzzles as it takes. -->
+    <string name="studio_list_refused_too_many">Your account is full</string>
+    <!-- On a puzzle in the list that the person's account did not take, for no reason the page can name. It is saved on this device only. -->
+    <string name="studio_list_refused_other">Can\'t be saved to your account</string>
     <!-- A short message when a deleted puzzle can't be restored because the person's account has as many puzzles as it takes. -->
     <string name="studio_list_full">Your account is full. Delete a puzzle you don\'t need, then try again.</string>
     <!-- Button on the Studio's first page that opens the page a new puzzle is started on, and that page's heading. -->
@@ -112,12 +120,16 @@
     <string name="studio_kept_body">This puzzle was changed before what you last typed was saved. Your version is saved as a separate puzzle.</string>
     <!-- Button beside that line. -->
     <string name="studio_kept_action">Open your version</string>
+    <!-- Button that puts that line away. -->
+    <string name="studio_kept_dismiss">Dismiss</string>
     <!-- Button beside that line. It brings the puzzle back with what is on screen. Also the button on the page of a deleted puzzle. -->
     <string name="studio_gone_action">Restore puzzle</string>
     <!-- Button and menu item that puts a puzzle that is on this device only in the person's account too. -->
     <string name="studio_account_save">Save to your account</string>
+    <!-- A line over the grid of a puzzle that was made before the person kept puzzles in their account. The button beside it is Save to your account. -->
+    <string name="studio_account_outside">This puzzle isn\'t in your account.</string>
     <!-- A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept. -->
-    <string name="studio_account_clash">This puzzle was also changed on another device. The copy here is the one that was kept.</string>
+    <string name="studio_account_clash">This puzzle was also changed on another device. The copy from this phone is open. The other copy is saved in your account.</string>
     <!-- A line over the grid. The button beside it is Restore puzzle. -->
     <string name="studio_account_deleted">This puzzle was deleted on another device. Your copy is still here.</string>
     <!-- A line over the grid. The button beside it is Save to your account. -->

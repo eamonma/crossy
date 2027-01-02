@@ -427,7 +427,7 @@ function between(look: Look, k: number, p: number, grid: Grid): Own {
       else if (property === "strength")
         flat[key] = short(lerp(was as number, is as number, gentle(q)));
       else if (property === "frame") {
-        const usual = drawOn(drawn, grid)!.frame;
+        const usual = drawOn(thing, grid)!.frame;
         const [f, g] = [was ?? usual, is ?? usual] as (typeof usual)[];
         const t = gentle(q);
         flat[key] = {
