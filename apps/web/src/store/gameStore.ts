@@ -211,6 +211,9 @@ export class GameStore {
   // tracks them now so a `puzzleChecked` is an ordinary event, never a forced resync.
   private checkedWrongValue = new Set<number>();
   private checkCountValue = 0;
+  // Whether the last letter said that it left the board full and wrong (PROTOCOL.md §6), and null where the
+  // board came in a snapshot and no letter has come since.
+  private lastLetterFullButWrongValue: boolean | null = null;
   // The open check vote (PROTOCOL.md §4, §6, §10; D32), reconciled like any sequenced state: the
   // three vote events advance it under the seq gate, and every snapshot replaces it wholesale so a
   // reconnect mid-vote heals the whole thing with no delta replay. `null` when none is open.
@@ -325,6 +328,11 @@ export class GameStore {
   /** The game's total accepted checks; permanent, never reset (PROTOCOL.md §10). */
   get checkCount(): number {
     return this.checkCountValue;
+  }
+  /** Whether the last letter left the board full and wrong (PROTOCOL.md §6). Null: no letter has come since
+   * the last snapshot, which says it by its board and its status. */
+  get lastLetterFullButWrong(): boolean | null {
+    return this.lastLetterFullButWrongValue;
   }
   /** The open check vote (PROTOCOL.md §4, §10; D32), or null when none is open. Indices-free (INV-6). */
   get checkVote(): CheckVoteView | null {
@@ -923,7 +931,9 @@ export class GameStore {
     firstFillAt?: string;
     pencil?: true;
     hand?: string;
+    fullButWrong?: true;
   }): void {
+    this.lastLetterFullButWrongValue = message.fullButWrong === true;
     const renderedBefore = this.renderValue(message.cell);
     const pencilBefore = this.renderPencil(message.cell);
     // Mark clearing on value change ONLY (PROTOCOL.md §10, the reducer's rule): a
@@ -1082,6 +1092,7 @@ export class GameStore {
   private applySnapshot(board: Board): void {
     this.lastSetCellValue = null;
     this.finalCellValue = null;
+    this.lastLetterFullButWrongValue = null;
     this.seqValue = board.seq;
     this.statusValue = board.status;
     this.firstFillAtValue = board.firstFillAt;

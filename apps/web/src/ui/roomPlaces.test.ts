@@ -7,6 +7,7 @@ const places = (over: Partial<RoomNow> = {}) =>
   roomPlaces({
     lost: false,
     vote: "none",
+    fullBoard: false,
     called: false,
     asked: false,
     desk: true,
@@ -33,6 +34,13 @@ describe("what lies over the reactions (design/solve/ASKING.md A27)", () => {
     expect(places({ ...all, called: false, desk: false }).overReactions).toBe(
       "ask",
     );
+  });
+
+  it("is a full board that is wrong before an ask, and after everything else", () => {
+    const all = { fullBoard: true, asked: true } as const;
+    expect(places(all).overReactions).toBe("fullBoard");
+    expect(places({ ...all, called: true }).overReactions).toBe("call");
+    expect(places({ ...all, lost: true }).overReactions).toBe("connection");
   });
 });
 

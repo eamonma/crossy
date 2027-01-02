@@ -1,0 +1,61 @@
+/* What a line over the reactions leaves once its reader goes on solving (ui/TraySmall.tsx): beside the row, and
+   out of the way of it. Tokens only (TOKENS.md). */
+.tray-small {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  margin-right: var(--spacing-1);
+  padding: 0 var(--spacing-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  background: var(--color-panel);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  touch-action: manipulation;
+  translate: 0 -50%;
+  animation: tray-small-in 260ms var(--ease-out) both;
+}
+@media (hover: hover) {
+  .tray-small:hover {
+    background: var(--color-fill-quiet);
+  }
+}
+@media (min-width: 48rem) {
+  .tray-small {
+    flex-direction: row;
+    gap: var(--spacing-2);
+    height: 2.5rem;
+    margin-right: var(--spacing-2);
+    padding: 0 var(--spacing-2);
+  }
+}
+/* A narrow phone has no room beside the row, so it keeps to the screen's edge, over the row's key hint. */
+@media (max-width: 25.99rem) {
+  .tray-small {
+    right: auto;
+    left: calc(4px - (100vw - 100%) / 2);
+  }
+}
+@keyframes tray-small-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tray-small {
+    animation: tray-small-fade 120ms ease-out both;
+  }
+}
+@keyframes tray-small-fade {
+  from {
+    opacity: 0;
+  }
+}

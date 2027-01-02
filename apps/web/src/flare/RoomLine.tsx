@@ -3,11 +3,11 @@
 // in the flow, so nothing on the page moves to make room. The line itself is the go; after going it
 // offers the way back; a small close ends it. It takes no focus when it arrives, and hands focus
 // back to the board if it leaves while holding it.
-import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowLeftIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { cn } from "@/lib/utils";
 import { TrayCard } from "../ui/TrayCard";
+import { useFocusLost } from "../ui/useFocusLost";
 
 export interface LineAct {
   readonly label: string;
@@ -40,17 +40,7 @@ export function RoomLine({
   className?: string | undefined;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const focusLost = useRef(onFocusLost);
-  focusLost.current = onFocusLost;
-  useEffect(
-    () => () => {
-      const node = ref.current;
-      if (node !== null && node.contains(document.activeElement))
-        focusLost.current?.();
-    },
-    [],
-  );
+  const ref = useFocusLost<HTMLDivElement>(onFocusLost);
   const mark = (part: string) => ({ [`data-${about}-${part}`]: "" });
   return (
     <TrayCard

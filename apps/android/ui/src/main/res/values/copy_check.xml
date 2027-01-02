@@ -22,6 +22,8 @@
     <string name="check_hold_cue">Hold</string>
     <!-- What activating Check puzzle does for a screen reader, which proposes at once with no hold. TalkBack says it after "Double tap to". -->
     <string name="check_propose">Propose a check</string>
+    <!-- Shown once when the last square is filled and the puzzle isn't solved. Check puzzle (check.action) is the button beside the sentence. Says nothing of which squares are wrong or how many. Also spoken. On web over the reactions, on iOS and Android in the clue bar. -->
+    <string name="check_full_not_right">The board is full, but something isn\'t right</string>
     <!-- Title of the confirmation for checking the puzzle when the person is the only solver. -->
     <string name="check_confirm_title">Check the puzzle for everyone?</string>
     <!-- Body of the confirmation for checking the puzzle. The room's facts count each check. -->

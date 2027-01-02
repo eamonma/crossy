@@ -4,22 +4,28 @@
 import type { ReactNode } from "react";
 import { TRAY_ROW } from "../reactions/ReactionTray";
 import { cn } from "@/lib/utils";
+import type { RoomPlaces } from "./roomPlaces";
+
+type Over = NonNullable<RoomPlaces["overReactions"]>;
 
 export function RoomTray({
   children,
-  line,
+  over,
+  lines,
   covered,
   small,
 }: {
   /** The reactions. */
   children: ReactNode;
-  /** What lies over them, or null. */
-  line: ReactNode;
+  /** Which of the lines lies over them. */
+  over: Over | null;
+  lines: Readonly<Record<Over, ReactNode>>;
   /** They are out of sight and reach under the line, until it begins to go. */
   covered: boolean;
   /** What stands beside them once its line is done. A line is wider than they are, and has its room. */
   small: ReactNode;
 }) {
+  const line = over && lines[over];
   return (
     <div data-place="tray" className={cn(TRAY_ROW, "relative")}>
       <div className="relative">
