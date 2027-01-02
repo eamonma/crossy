@@ -1,4 +1,4 @@
-// The finish wake's one run per game: the room feeds the celebration gate's one firing (INV-3) here;
+// The finish wake's one run per game: the room tells it that its finish has begun, once (INV-3);
 // the run decides once, holds the wake for its beats, then lets it go. Pure over the caller's clock
 // (seconds), so the once-only rule pins headlessly; :ui holds one per room screen. The twin of the
 // iOS FinishWakeModel's decision.

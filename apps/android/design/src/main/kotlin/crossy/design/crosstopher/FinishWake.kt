@@ -2,7 +2,7 @@
 // beside the last square filled opens its eyes, looks at it, holds, and closes; then the board is the
 // board again. The Kotlin twin of apps/web/src/crosstopher/wakeChooser.ts and the iOS
 // CrosstopherWake.swift, held to vectors/crosstopher/finish-wake.json. He never reacts to letters,
-// checks or reveals: the only inputs are the live completion edge (the celebration gate's one firing,
+// checks or reveals: the only inputs are the live completion edge (the finish as it begins,
 // INV-3), the finishing square (GameStore's finalCell) and the board's blocks. Pure.
 
 package crossy.design.crosstopher

@@ -1,6 +1,6 @@
 // The completion moment pinned against apps/ios CompletionMoment.swift so the twins cannot drift: the
-// exactly-once celebration gate (INV-3), the mosaic tint/hold/settle envelope, and the writer-to-
-// roster-color palette. Pure value math, no Compose, the GridFlashTests discipline.
+// mosaic tint/hold/settle envelope and the writer-to-roster-color palette. That a finish is given once
+// (INV-3) is RoomFinishTests'. Pure value math, no Compose, the GridFlashTests discipline.
 package crossy.ui
 
 import crossy.design.IdentityRoster
@@ -16,83 +16,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class CompletionMomentTests {
-
-    // Feed a sequence of (status, live) observations through a fresh gate; return the list of fire
-    // verdicts, one per observation. Mirrors how the room drives the gate from render transitions.
-    private fun run(vararg steps: Pair<RoomStatus, Boolean>): List<Boolean> {
-        var gate = CelebrationGate()
-        return steps.map { (status, live) ->
-            val step = gate.observe(status, live)
-            gate = step.gate
-            step.fired
-        }
-    }
-
-    @Test
-    fun `INV-3 the celebration fires once on a live ongoing to completed transition`() {
-        val fires = run(
-            RoomStatus.ONGOING to true,
-            RoomStatus.COMPLETED to true,
-        )
-        assertEquals(listOf(false, true), fires)
-    }
-
-    @Test
-    fun `INV-3 the celebration never fires twice, whatever reconnects follow`() {
-        // Fire once, then a resync (completed, not live), then a reconnect welcome back to completed:
-        // the gate stays fired and never celebrates again.
-        val fires = run(
-            RoomStatus.ONGOING to true,
-            RoomStatus.COMPLETED to true,
-            RoomStatus.COMPLETED to false,
-            RoomStatus.COMPLETED to true,
-            RoomStatus.COMPLETED to true,
-        )
-        assertEquals(listOf(false, true, false, false, false), fires)
-    }
-
-    @Test
-    fun `INV-3 a reconnect into an already-completed room never celebrates`() {
-        // The first observation is already terminal (a welcome snapshot of a completed game): the
-        // gate was never live-and-ongoing, so it shows the terminal state and never fires.
-        val fires = run(
-            RoomStatus.COMPLETED to true,
-            RoomStatus.COMPLETED to true,
-        )
-        assertEquals(listOf(false, false), fires)
-    }
-
-    @Test
-    fun `INV-3 an ongoing board that was never live does not arm the gate`() {
-        // Connecting (ongoing, not live) then straight to completed without a live beat: the store
-        // never exposed a live ongoing board, so nothing celebrates.
-        val fires = run(
-            RoomStatus.ONGOING to false,
-            RoomStatus.COMPLETED to true,
-        )
-        assertEquals(listOf(false, false), fires)
-    }
-
-    @Test
-    fun `INV-3 an abandoned room never celebrates`() {
-        val fires = run(
-            RoomStatus.ONGOING to true,
-            RoomStatus.ABANDONED to true,
-        )
-        assertEquals(listOf(false, false), fires)
-    }
-
-    @Test
-    fun `INV-3 the gate is idempotent on a repeated identical observation`() {
-        // Two identical ongoing-live observations arm the gate without firing; the first completed
-        // observation fires once.
-        val fires = run(
-            RoomStatus.ONGOING to true,
-            RoomStatus.ONGOING to true,
-            RoomStatus.COMPLETED to true,
-        )
-        assertEquals(listOf(false, false, true), fires)
-    }
 
     @Test
     fun `INV-3 RoomStatus maps the wire GameStatus`() {

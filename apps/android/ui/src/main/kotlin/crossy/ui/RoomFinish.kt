@@ -75,7 +75,9 @@ internal class RoomFinish(
     /** The same in wall seconds, which a TV in the room has too. */
     private val wall: () -> Double = { System.currentTimeMillis() / 1000.0 },
 ) {
-    private var gate by mutableStateOf(CelebrationGate())
+    /** This phone has seen the room being solved, live. */
+    var sawSolve by mutableStateOf(false)
+        private set
 
     /** What has been given here: nothing, the bloom that is on, or all of it. */
     private var given by mutableStateOf<FinishStage?>(null)
@@ -88,11 +90,8 @@ internal class RoomFinish(
     val stage: FinishStage?
         get() = when {
             room().status != GameStatus.COMPLETED -> null
-            else -> given ?: if (gate.sawSolve) FinishStage.Waits else FinishStage.OpenedFinished
+            else -> given ?: if (sawSolve) FinishStage.Waits else FinishStage.OpenedFinished
         }
-
-    /** This phone has seen the room being solved. */
-    val sawSolve: Boolean get() = gate.sawSolve
 
     /** Nothing of a finish is to be seen: the board is as it is solved on. */
     val isBefore: Boolean get() = stage.let { it == null || it == FinishStage.Waits }
@@ -140,10 +139,9 @@ internal class RoomFinish(
     /** The room's status, its connection or what the finish waits for has changed. */
     fun look(ending: PuzzleEnding?, sound: FinishSound) {
         lastLetter = if (stage == null) null else lastLetter ?: room().finalCell
-        if (waitsFor(ending)) return
-        val step = gate.observe(RoomStatus.from(room().status), room().sync == SyncState.LIVE)
-        gate = step.gate
-        if (step.fired) begin(ending, sound)
+        if (room().status == GameStatus.ONGOING && room().sync == SyncState.LIVE) sawSolve = true
+        // Once (INV-3): what has been given does not wait again.
+        if (stage == FinishStage.Waits && !waitsFor(ending)) begin(ending, sound)
     }
 
     private fun heardItLand() = stage == FinishStage.Waits && (lastLetter ?: room().finalCell) != null

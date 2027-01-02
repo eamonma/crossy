@@ -1,5 +1,6 @@
 package crossy.ui
 
+import crossy.finishsound.FinishGrid
 import crossy.protocol.Board
 import crossy.protocol.Cell
 import crossy.protocol.GameCompletedMessage
@@ -14,6 +15,9 @@ import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
 import crossy.store.SyncState
 import crossy.store.endgame.EndgameData
+import crossy.ui.finishsound.FinishSound
+import crossy.ui.finishsound.ToldPlayer
+import kotlinx.coroutines.test.TestScope
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -31,15 +35,14 @@ class FinishedOpeningTests {
     /** A room's screen over its store, as RoomScreen folds the two. */
     private class Screen {
         val store = GameStore()
-        var gate = CelebrationGate()
         var played = 0
+        private val sound = FinishSound(ToldPlayer())
+        val finish = RoomFinish(
+            FinishGrid(1, 1, emptySet()), room = { store.render.value }, titles = { null }, isForReplay = { false }, TestScope(), haptics = { SolveHapticPlayer.NONE },
+            onBegin = { played += 1 }, isStill = { false }, clock = { 0.0 },
+        )
 
-        fun look() {
-            val render = store.render.value
-            val step = gate.observe(RoomStatus.from(render.status), render.sync == SyncState.LIVE)
-            gate = step.gate
-            if (step.fired) played += 1
-        }
+        fun look() = finish.look(ending = null, sound)
 
         fun hear(message: ServerMessage) {
             store.receive(message)
@@ -68,7 +71,7 @@ class FinishedOpeningTests {
         screen.look()
         screen.hear(welcome(GameStatus.COMPLETED))
         assertEquals(0, screen.played)
-        assertFalse(screen.gate.sawSolve)
+        assertFalse(screen.finish.sawSolve)
     }
 
     @Test
@@ -86,7 +89,7 @@ class FinishedOpeningTests {
         screen.store.seed(GameEnding.Ongoing)
         screen.look()
         screen.hear(welcome(GameStatus.ONGOING))
-        assertTrue(screen.gate.sawSolve, "before the finish, so its first frame knows")
+        assertTrue(screen.finish.sawSolve, "before the finish, so its first frame knows")
         screen.hear(finish)
         screen.look()
         assertEquals(1, screen.played)

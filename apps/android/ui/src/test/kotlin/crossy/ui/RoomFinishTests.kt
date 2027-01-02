@@ -244,6 +244,27 @@ class RoomFinishTests {
         }
     }
 
+    /** What a room may hear, in the orders it may hear it in, and how often its finish is given for that. */
+    @Test
+    fun aFinishIsForWhoeverSawTheRoomBeingSolved_INV3() {
+        val heard = listOf(
+            listOf(Event.NOT_OVER, Event.SOLVED) to 1,
+            listOf(Event.NOT_OVER, Event.NOT_OVER, Event.SOLVED) to 1,
+            listOf(Event.NOT_OVER, Event.CONNECTION_LOST, Event.FOUND_SOLVED) to 1,
+            listOf(Event.NOT_OVER, Event.SOLVED, Event.CONNECTION_LOST, Event.FOUND_SOLVED, Event.FOUND_SOLVED) to 1,
+            listOf(Event.FOUND_SOLVED, Event.FOUND_SOLVED) to 0,
+            listOf(Event.FOUND_SOLVED, Event.CONNECTION_LOST, Event.FOUND_SOLVED) to 0,
+            listOf(Event.NOT_OVER, Event.ABANDONED) to 0,
+            emptyList<Event>() to 0,
+        )
+        for ((events, times) in heard) runTest {
+            val room = Rig(this, hasEnding = false)
+            room.look()
+            events.forEach(room::does)
+            assertEquals(times, room.felt.count { it == SolveHaptic.COMPLETION }, "$events")
+        }
+    }
+
     /** A snapshot names no last letter, and whoever heard it land has. */
     @Test
     fun aFinishThatWaitsKeepsItsLastLetter() = runTest {

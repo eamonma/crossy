@@ -49,7 +49,7 @@ import androidx.compose.ui.platform.LocalView
 /** Renders the solve's haptic grammar (the fold's moments) and the deck's per-press tick. One
  *  instance per room; the composition root builds it from the live View and Vibrator. */
 interface SolveHapticPlayer {
-    /** Render one board moment (SolveHaptic.COMPLETION included; the room fires it off the INV-3 gate). */
+    /** Render one board moment (SolveHaptic.COMPLETION included; a finish plays it once, INV-3). */
     fun play(haptic: SolveHaptic)
 
     /** The deck's per-key tick, fired at touch-DOWN (iOS KeyHaptics.tick), a light confirm gated by

@@ -6,8 +6,8 @@
 // the player (the Vibrator-backed twin of iOS's generator class) rides the haptics wiring track,
 // so this file stays JVM-pure and headlessly tested.
 //
-// The grammar is a pure fold over observed (filled, selection) pairs, the CelebrationGate
-// pattern: whose hand moved is derived, never plumbed. A delta on the cell the cursor stood on
+// The grammar is a pure fold over observed (filled, selection) pairs:
+// whose hand moved is derived, never plumbed. A delta on the cell the cursor stood on
 // is the local hand (you type where you stand); any other single-cell delta is a teammate's. A
 // bulk delta is a snapshot (welcome, resync) — history arriving, not a moment, so it is silent.
 
@@ -27,7 +27,7 @@ enum class SolveHaptic {
     /** A word the cursor stands in was finished by someone else. */
     DOUBLE_TICK,
 
-    /** The gameCompleted pattern (fired off the INV-3 gate, not this fold). */
+    /** The gameCompleted pattern (played as a finish begins, INV-3, and not by this fold). */
     COMPLETION,
 
     /** Your own reaction left (Wave 7.5): a light confirmation under the fan's fire. */

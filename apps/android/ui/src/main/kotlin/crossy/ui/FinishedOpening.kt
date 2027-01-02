@@ -17,7 +17,7 @@ import crossy.store.endgame.EndgameData
 internal data class FinishedOpening(
     val status: RoomStatus,
     val sync: SyncState,
-    /** This phone has seen the room being solved (CelebrationGate). */
+    /** This phone has seen the room being solved (RoomFinish). */
     val sawSolve: Boolean,
     /** The first answer did not say whether the game is over. */
     val endingUnsaid: Boolean,

@@ -2,16 +2,13 @@
 // Sources/CrossyUI/CompletionMoment.swift. The celebration is the mosaic (apps/ios/DESIGN.md §8): on
 // the store's transition into completed, every filled letter tints to its writer's roster color,
 // holds for a breath, then melts into the settled record: a blurred color field under the returning
-// ink (the wash-blur ratification, 2026-07-17). It fires on the status TRANSITION, exactly once
-// (INV-3): never on render, never again on a reconnect into an already-completed room (a welcome
-// snapshot of a completed game shows the terminal state without replaying the celebration).
+// ink (the wash-blur ratification, 2026-07-17). When it begins, and that it does so once (INV-3), is
+// RoomFinish.kt's.
 //
-// Everything here is pure value math so the exactly-once gate and the envelopes pin headlessly, the
-// FlashEnvelope discipline: CelebrationGate is a fold over observed store states, MosaicEnvelope and
-// ConfettiEnvelope are closed forms over elapsed seconds, and the confetti field is deterministically
-// seeded. The Compose layer (RoomScreen) drives the gate from render transitions and samples the
-// envelopes per frame through the camera transform; the tested character and the shipped render share
-// one source of truth. ID-1: the mosaic and the confetti are each muteable by one AttributionSwitches
+// Everything here is pure value math so the envelopes pin headlessly, the FlashEnvelope discipline:
+// MosaicEnvelope and ConfettiEnvelope are closed forms over elapsed seconds, and the confetti field is
+// deterministically seeded. The Compose layer (FinishBloom) samples the envelopes per frame through the
+// camera transform; the tested character and the shipped render share one source of truth. ID-1: the mosaic and the confetti are each muteable by one AttributionSwitches
 // constant, checked at the source so a muted switch derives nothing.
 
 package crossy.ui
@@ -44,43 +41,6 @@ enum class RoomStatus {
             GameStatus.COMPLETED -> COMPLETED
             GameStatus.ABANDONED -> ABANDONED
         }
-    }
-}
-
-/**
- * The exactly-once celebration derivation (INV-3), a pure fold over observed (status, live) pairs:
- * the celebration fires on the ONE observation where the status turns completed after the store has
- * exposed a live ongoing board. A store that was never live-and-ongoing (a fresh connection whose
- * first snapshot is already terminal) shows the terminal state and never celebrates; a store that
- * already fired never fires again, whatever reconnects follow. The store applies snapshots atomically,
- * so the view never observes a transient ongoing-live pair inside a welcome-into-completed.
- *
- * Immutable, the FlashBook idiom: `observe` returns the next gate paired with whether it fired, so the
- * gate lives beside the render model as view state and a snapshot or resync provably cannot touch it.
- * Twin of the iOS mutating CelebrationGate.
- */
-data class CelebrationGate(
-    private val wasLiveOngoing: Boolean = false,
-    private val fired: Boolean = false,
-) {
-    /** This phone has seen the room being solved, so its finish is one to play. A finished room it has not was
-     *  opened finished: it has no ceremony (INV-3), and its board waits for its colours (FinishedOpening). */
-    val sawSolve: Boolean get() = wasLiveOngoing
-
-    /** The gate after one observation, and whether the celebration fired on it. */
-    data class Step(val gate: CelebrationGate, val fired: Boolean)
-
-    /** Feed one observed store state; the returned [Step] fires true exactly when the celebration
-     *  fires. Idempotent for repeated identical observations. */
-    fun observe(status: RoomStatus, live: Boolean): Step {
-        if (status == RoomStatus.ONGOING) {
-            // A live ongoing board arms the gate; a not-yet-live ongoing observation leaves it be.
-            return Step(if (live) copy(wasLiveOngoing = true) else this, false)
-        }
-        if (status == RoomStatus.COMPLETED && wasLiveOngoing && !fired) {
-            return Step(copy(fired = true), true)
-        }
-        return Step(this, false)
     }
 }
 
