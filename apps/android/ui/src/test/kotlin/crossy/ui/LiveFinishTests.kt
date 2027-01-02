@@ -234,6 +234,21 @@ class LiveFinishTests {
         assertEquals(1, felt.count { it == SolveHaptic.COMPLETION })
     }
 
+    /** With no play log the colours are the analysis's. Until it has come the board has no letters, and the page says nothing. */
+    @Test
+    fun whoeverComesBackHearsNothingOfAFinishWhoseBoardStillWaits() {
+        open()
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), titles = null)))
+        ending.complete(null)
+        finish()
+        open(again = true)
+        step(1_500)
+        assertFalse(isOffered())
+        analysis.complete(RoomAnalysis(mapOf(0 to "ann", 1 to "bo")))
+        step(600)
+        assertTrue(isOffered())
+    }
+
     /** The connection was lost over the finish, and is back long after every other screen's ceremony. */
     @Test
     fun whoeverHearsOfTheFinishLongAfterIt_hasNoCeremony() {
