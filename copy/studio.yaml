@@ -153,11 +153,11 @@ messages:
   # New puzzle: the page that starts one with a word. It is the Studio's first page until there is a puzzle.
   studio.start.word:
     text: Start with a word
-    platforms: [web]
+    platforms: [web, android]
     note: Label of the field for a word or phrase the new puzzle will have in it. The grid beside the field shows the word as it is typed, then black squares round it.
   studio.start.examples:
     text: "pigeon\nmidnight snack\ntrombone\ngoose chase"
-    platforms: [web]
+    platforms: [web, android]
     note: "Words that type themselves into the grid, one after another, until the person types one: an everyday word or phrase on each line, none longer than 15 letters."
 
   # New puzzle: the box for any size, with every choice
