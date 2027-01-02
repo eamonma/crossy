@@ -532,7 +532,7 @@ describe("ingestion ACL: HTML entity decoding in clue text (DESIGN.md section 7,
 
   it("projects a whitelist tag out of the plain text, capturing it as a run instead (owner ruling 2026-07-12)", () => {
     // The plain projection drops the markup (the tag is captured in `runs`, asserted in
-    // clue-runs.test.ts and the xwordinfo runs test below); unknown entities and bare ampersands
+    // clueRuns.test.ts and the xwordinfo runs test below); unknown entities and bare ampersands
     // still survive verbatim in the projection, while known names (the Latin-1 and typographic
     // table in entities.ts) decode.
     expect(firstAcross("<i>emphasis</i>")).toBe("emphasis");
@@ -550,7 +550,7 @@ describe("ingestion ACL: HTML entity decoding in clue text (DESIGN.md section 7,
 describe("ingestion ACL: clue markup is captured as runs at the seam (owner ruling 2026-07-12)", () => {
   // Prove the shared clue-markup translator is wired onto the built xwordinfo clue: the number
   // prefix is stripped first, then the raw remainder is translated to {text, runs}. The full law
-  // matrix lives in clue-runs.test.ts; these assert the seam carries runs through THIS translator.
+  // matrix lives in clueRuns.test.ts; these assert the seam carries runs through THIS translator.
   const firstAcross = (acrossFirst: string) =>
     accept({
       ...base(),

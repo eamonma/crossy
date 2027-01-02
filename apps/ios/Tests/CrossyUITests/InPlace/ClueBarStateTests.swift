@@ -31,6 +31,20 @@ final class ClueBarStateTests: XCTestCase {
         }
     }
 
+    /// The person pressed a × to read their clue.
+    func testWhatIsOverAndDoneWithNeverHasTheWords_andItsUndoIsSmallFromTheStart() {
+        let one = PlaceMessage(id: 1, text: "Dismissed", hasUndo: true, standsAside: true)
+        bar.stand(one)
+        XCTAssertFalse(bar.isSaying)
+        XCTAssertTrue(bar.isSmall(one))
+        XCTAssertGreaterThan(bar.tile, 44)
+        XCTAssertFalse(bar.goOn(from: one), "a key does not end it")
+        bar.stand(said(2))
+        XCTAssertTrue(bar.isSaying)
+        bar.stand(one)
+        XCTAssertFalse(bar.isSaying, "and it comes back as it was")
+    }
+
     func testANewerMessageHasTheWords_andNoMessageGivesThemBack() {
         let one = said(undo: true)
         bar.stand(one)

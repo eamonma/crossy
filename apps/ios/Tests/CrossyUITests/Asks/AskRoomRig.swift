@@ -42,14 +42,20 @@
             on phone: Phone = .proMax, ground: GridGround = .studio, roster: [Participant]? = nil,
             status: GameStatus = .ongoing, role: Role = .host, type: DynamicTypeSize = .large,
             crews: [Crew] = [], waits: [ClueAsk] = [], landing: ClueName? = nil, isStill: Bool = true,
-            finish: CrewFinishRoom? = nil, invite: CrewInviteModel? = nil
+            finish: CrewFinishRoom? = nil, invite: CrewInviteModel? = nil, wide: WideLayout? = nil
         ) {
             self.phone = phone
             let fixture = EndgameFixtures.room("five")
             puzzle = fixture.puzzle
             clues = ClueBook(
                 across: Self.entries(fixture.words, .across), down: Self.entries(fixture.words, .down))
-            layout = SolveLayout.make(screen: phone.size, safeArea: phone.safe, textSize: SlotTextSize(type))
+            let arrangement = wide.map { wide in WideArrangement(places: wide.places, beside: wide.beside) }
+            let opens = WideWindow(
+                screen: phone.size, safeArea: phone.safe, textSize: SlotTextSize(type), rows: puzzle.rows,
+                cols: puzzle.cols, holds: .noKeys)
+            layout =
+                arrangement?.layout(in: opens)
+                ?? .make(screen: phone.size, safeArea: phone.safe, textSize: SlotTextSize(type))
             selection = SelectionModel(store: store, puzzle: puzzle)
             asks = AskRoomModel(port: port) { [ahead] in
                 Date().timeIntervalSinceReferenceDate + ahead.seconds
@@ -67,6 +73,7 @@
             .environment(\.askRoom, asks)
             .environment(\.crewFinish, finish)
             .environment(\.crewInvite, invite)
+            .environment(\.wideArrangement, arrangement)
             .roomNotice(notice)
             // Said, not read off the machine, as FinishedRoomRig says it.
             .environment(\._accessibilityReduceMotion, isStill)
@@ -164,6 +171,20 @@
         /// The first square of a clue held, and an item of its menu pressed.
         func hold(_ clue: ClueEntry, choosing choice: AskMenu.Choice? = nil) {
             chrome.holdSquare(clue.cells[0], choosing: choice)
+        }
+
+        /// What is drawn in a part of the room, as a picture to hold against another room's.
+        func ink(in rect: CGRect) -> Data? {
+            pixels(scale: 1).cgImage?.cropping(to: rect.integral).flatMap {
+                NSBitmapImageRep(cgImage: $0).tiffRepresentation
+            }
+        }
+
+        /// The room as a picture, for whoever asks for them (`ROOM_PICTURES`).
+        func save(_ name: String) throws {
+            guard let folder = ProcessInfo.processInfo.environment["ROOM_PICTURES"] else { return }
+            try XCTUnwrap(pixels().representation(using: .png, properties: [:]))
+                .write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
         }
 
         func pixels(scale: CGFloat = 2) -> NSBitmapImageRep {

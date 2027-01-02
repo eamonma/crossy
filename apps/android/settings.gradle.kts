@@ -42,6 +42,7 @@ include(":finishsound")
 include(":hand")
 include(":boards")
 include(":studio")
+include(":studioaccount")
 
 // Android (Compose)
 include(":ui")

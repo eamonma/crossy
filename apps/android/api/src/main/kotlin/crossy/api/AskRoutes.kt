@@ -54,6 +54,6 @@ public suspend fun CrossyApiClient.joinByAsk(gameId: String): AskJoined =
 
 /** `GET /asks`: everything that waits for the caller. [ifNoneMatch] is the last read's tag. */
 public suspend fun CrossyApiClient.asks(ifNoneMatch: String?): AsksRead {
-    val (asks, tag) = sendIfChanged(Endpoint("GET", listOf("asks"), ifNoneMatch = ifNoneMatch), Asks) ?: return AsksRead.Unchanged
+    val (asks, tag) = sendIfChanged(Endpoint("GET", listOf("asks"), headers = unless(ifNoneMatch)), Asks) ?: return AsksRead.Unchanged
     return AsksRead.Listed(asks, tag)
 }
