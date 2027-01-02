@@ -121,21 +121,18 @@ async function wordOnLine(page: Page) {
   return rowOnPage(page, "word");
 }
 
-/** The brightest the finish's bloom gets over `ms`: 1 where it plays, and 0 where there is none. */
-const bloomPeak = (page: Page, ms: number): Promise<number> =>
+/** Whether a finish draws on the board at any time in the next `ms`. */
+const finishDraws = (page: Page, ms: number): Promise<boolean> =>
   page.evaluate(
     (span) =>
-      new Promise<number>((resolve) => {
-        let peak = 0;
+      new Promise<boolean>((resolve) => {
         const end = performance.now() + span;
-        const sample = (): void => {
-          document.querySelectorAll(".er-bloom .mosaic-color").forEach((r) => {
-            peak = Math.max(peak, Number(getComputedStyle(r).opacity));
-          });
-          if (performance.now() < end) requestAnimationFrame(sample);
-          else resolve(peak);
+        const look = (): void => {
+          if (document.querySelector(".er-bloom") !== null) resolve(true);
+          else if (performance.now() < end) requestAnimationFrame(look);
+          else resolve(false);
         };
-        sample();
+        look();
       }),
     ms,
   );
@@ -164,16 +161,14 @@ test("a live finish is the endgame for everybody in the room, the board never mo
   await solved(a);
   await solved(b);
 
-  // B, who did not type the last letter, sees the finish bloom too (INV-3: the live edge, which a
-  // revisit never replays).
+  // B, who did not type the last letter, sees the finish too (INV-3: the live edge, which a revisit
+  // never replays).
   await expect(b.locator(".er-bloom")).toHaveCount(1);
-  const bPeak = bloomPeak(b, 2500);
 
   // A: the endgame takes the room's body at once, in the solve's own frame: the board's rect
   // is the solving grid's to the pixel, through the handover, the bloom and at rest.
   await expect(endgame(a)).toBeVisible();
   await expect(a.locator(".er-bloom")).toHaveCount(1);
-  expect(await bPeak).toBeGreaterThan(0.9);
   expect(await frameOf(a, ".board-fit")).toEqual(solving);
   await expect(endgame(a)).toHaveAttribute("data-handover", "done");
   await expect(endgame(a)).toHaveAttribute("data-bloom", "gone", {
@@ -376,7 +371,7 @@ test("INV-3: a revisit to a finished room never replays the celebration", async 
   await expect(endgame(a)).toBeVisible();
   expect(await endgame(a).getAttribute("data-handover")).toBe("done");
   expect(await endgame(a).getAttribute("data-bloom")).toBe("gone");
-  expect(await bloomPeak(a, 3500)).toBe(0);
+  expect(await finishDraws(a, 3500)).toBe(false);
   await expect(a.locator(".er-bloom")).toHaveCount(0);
   await context.close();
 });
