@@ -53,7 +53,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -90,7 +89,6 @@ import crossy.finishsound.FinishGrid
 import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
-import crossy.protocol.DisplayName
 import crossy.protocol.GameStatus
 import crossy.protocol.Role
 import crossy.protocol.RoomColour
@@ -870,114 +868,19 @@ fun RoomScreen(
 
     // MARK: The flare (design/solve/FLARE.md)
 
-    // The flare's clock, read through the latest lambda so a long-lived loop never keeps a stale one.
-    val flareClockState = rememberUpdatedState(flareClock)
-    fun flareNow(): Double = flareClockState.value()
-    // The clue at a square in a direction, from the puzzle this phone holds: null for a black square, a
-    // square off the grid, or one no clue runs through that way (F4, F15).
-    val flareClueAt: (Int, Boolean) -> FlareClue? = remember(puzzle) {
-        { cell, isAcross ->
-            (if (isAcross) puzzle.clues.across else puzzle.clues.down)
-                .firstOrNull { cell in it.cellIndices }
-                ?.let { FlareClue(it.number, isAcross, it.prose, it.cellIndices) }
-        }
-    }
-    fun flareClueAnyWay(selection: GridSelection): FlareClue? =
-        flareClueAt(selection.cell, selection.isAcross) ?: flareClueAt(selection.cell, !selection.isAcross)
-    // The shelf (what shows), the duck (the board stepping back) and the call key's model. View state
-    // beside the store, never in it: a snapshot cannot carry a flare.
-    var shelf by remember(puzzle) { mutableStateOf(FlareShelf()) }
-    var duck by remember(puzzle) { mutableStateOf(BoardDuck()) }
-    var flareButton by remember(puzzle) { mutableStateOf(FlareButton()) }
     var rosterOpen by remember(puzzle) { mutableStateOf(false) }
-    // F16: a flare that arrives while the board is not on screen shows nothing and is not kept. A
-    // sheet (the facts, the roster), the clue list, or the app away.
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val boardOnScreen = !factsOpen && !clueListOpen && !rosterOpen && !finished
-    val flareContext = rememberUpdatedState(
-        FlareContext(render.selfUserId, render.status == GameStatus.ONGOING, boardOnScreen, flareClueAt),
+    // Who can ask about a clue (ASKING.md A4), and whom (A3).
+    val canAsk = asks != null && render.selfUserId != null && render.sync != SyncState.CONNECTING && AskPeople.isOffered(!spectating, render.status)
+    val askPeople = remember(members, asks?.crews, render.selfUserId) { AskPeople.of(members, asks?.crews.orEmpty(), render.selfUserId) }
+    val askClues = remember(puzzle) { AskClues(puzzle) }
+    // Calling the room, and being called, all of it (RoomFlare.kt).
+    val flare = rememberRoomFlare(
+        store, askClues, haptics, reduceMotion, flareClock, isBoardInSight = boardOnScreen, isFanOpen = reactions.isOpen, tell = ::announceVote, post = roomNotices::post,
+        cursor = { selection }, moveTo = { to -> moveAway { InputEffect(to) } },
+        away = { if (canAsk) AskPeople.away(members, store.departed, render.selfUserId) else emptyList() }, onKeyUsed = reactions::keep,
     )
-    fun nameOf(userId: String): String? = store.render.value.participants.firstOrNull { it.userId == userId }?.displayName
-    LaunchedEffect(store) {
-        store.flares.collect { event ->
-            val resumed = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-            val context = flareContext.value.let { if (resumed) it else it.copy(boardOnScreen = false) }
-            val now = flareNow()
-            val step = shelf.receive(event, now, context)
-            shelf = step.shelf
-            val shown = step.shelf.shown
-            when (val arrival = step.arrival) {
-                is FlareShelf.Arrival.New -> {
-                    duck = duck.requested(BoardDuck.Request(arrival.forward), now, reduceMotionNow.value)
-                    shown?.let { hostView.announceForAccessibility(FlareWords(it.callers, it.clue, ::nameOf).announce) }
-                }
-                FlareShelf.Arrival.Joined ->
-                    shown?.let { hostView.announceForAccessibility(FlareWords(it.callers, it.clue, ::nameOf).announce) }
-                FlareShelf.Arrival.None -> Unit
-            }
-        }
-    }
-    // F10, F2: the game leaving `ongoing` clears the marks and the line at once and takes the call key
-    // away, mid-hold included.
-    LaunchedEffect(render.status) {
-        if (render.status != GameStatus.ONGOING) {
-            shelf = shelf.dismissed()
-            duck = BoardDuck()
-            flareButton = flareButton.cancelled()
-        }
-    }
-    // The line's life (F10, F12): up while the marks hold or the way back stands, then out with the
-    // marks; the shelf empties once both have left.
-    var flareLineUp by remember(puzzle) { mutableStateOf(false) }
-    LaunchedEffect(shelf) {
-        val shown = shelf.shown
-        if (shown == null) {
-            flareLineUp = false
-            return@LaunchedEffect
-        }
-        flareLineUp = flareNow() < shown.lineHoldUntil
-        val hold = shown.lineHoldUntil - flareNow()
-        if (hold > 0) delay((hold * 1000).toLong())
-        flareLineUp = false
-        val end = (shelf.endsAt() ?: return@LaunchedEffect) - flareNow()
-        if (end > 0) delay((end * 1000).toLong())
-        shelf = shelf.dismissed()
-    }
-    // The marks' strength and the duck's depth, one frame at a time while either moves; read inside the
-    // grid's draw and the stickers' layer only, so the motion never recomposes the room.
-    val flareFrame = remember(puzzle) { mutableStateOf(FlareFrame.REST) }
-    val shownFlare = shelf.shown
-    LaunchedEffect(shownFlare?.arrivedAt, shownFlare?.holdUntil, shownFlare == null, duck, reduceMotion) {
-        fun sample() {
-            val t = flareNow()
-            flareFrame.value = FlareFrame(shownFlare?.marksOpacity(t, reduceMotion) ?: 0f, duck.depth(t))
-        }
-        sample()
-        if (shownFlare == null && duck.startedAt == null) return@LaunchedEffect
-        val arrived = maxOf(duck.endsAt() ?: 0.0, shownFlare?.let { it.arrivedAt + FlareClock.fadeIn(reduceMotion) } ?: 0.0)
-        while (flareNow() < arrived) withFrameMillis { sample() }
-        sample()
-        val flare = shownFlare ?: return@LaunchedEffect
-        val hold = flare.holdUntil - flareNow()
-        if (hold > 0) delay((hold * 1000).toLong())
-        val gone = flare.holdUntil + FlareClock.fadeOut(reduceMotion)
-        while (flareNow() < gone) withFrameMillis { sample() }
-        sample()
-    }
-    // The board's view of the flare (F8): the word washed in the newest caller's colour, each caller's
-    // square solid with their initial, colours as their pucks show them.
-    val boardFlare = remember(shownFlare, render.participants, ground) {
-        shownFlare?.let { shown ->
-            fun colourOf(id: String) = ground.rosterColor(puckIdentity(id, render.participants.firstOrNull { it.userId == id }?.color))
-            BoardFlare(
-                word = shown.clue.cells.toSet(),
-                wash = colourOf(shown.newest.userId),
-                squares = shown.callers.associate { caller ->
-                    caller.cell to FlareSquare(FlarePaint.solid(colourOf(caller.userId), ground), DisplayName.initialOf(nameOf(caller.userId) ?: ""))
-                },
-            )
-        }
-    }
+    val boardFlare = remember(flare.shown, render.participants, ground) { flare.shown?.let { flareOnBoard(it, render.participants, ground) } }
     // The board makes room for a clue that names another (design/solve/SALIENCE.md): friends and
     // stickers step back by half and the named entry comes forward, while you are on the clue. The
     // squares a call is marking stay forward with it (Y6).
@@ -997,123 +900,6 @@ fun RoomScreen(
             clock = flareClock,
         )
     }
-    // The way back lapses on its own clock (F12): recompose the line when it does.
-    var backLapsed by remember(puzzle) { mutableIntStateOf(0) }
-    LaunchedEffect(shownFlare?.wentAt) {
-        val went = shownFlare?.wentAt ?: return@LaunchedEffect
-        val wait = went + FlareClock.BACK_SECONDS - flareNow()
-        if (wait > 0) delay((wait * 1000).toLong())
-        backLapsed += 1
-    }
-    // What the line says (F11, F12): who is here, the clue's label and text, go unless the called word
-    // is already the viewer's own, and the way back while it stands.
-    val flareLine = shownFlare?.let { shown ->
-        backLapsed // read: the way back's lapse recomposes the line
-        val words = FlareWords(shown.callers, shown.clue, ::nameOf)
-        val onWord = flareClueAt(selection.cell, selection.isAcross)?.let {
-            it.number == shown.clue.number && it.isAcross == shown.clue.isAcross
-        } ?: false
-        val back = shown.wentFrom?.takeIf { shown.offersBack(flareNow()) }?.let { flareClueAnyWay(it) }?.let { FlareWords.back(it) }
-        FlareLineContent(
-            people = shown.callers.reversed().map { caller ->
-                val person = render.participants.firstOrNull { it.userId == caller.userId }
-                FlareLinePerson(
-                    caller.userId,
-                    DisplayName.initialOf(nameOf(caller.userId) ?: ""),
-                    ground.rosterColor(puckIdentity(caller.userId, person?.color)),
-                    person?.avatarUrl,
-                )
-            },
-            here = words.here,
-            tag = words.tag,
-            clue = shown.clue.prose,
-            wash = boardFlare?.wash ?: ground.tokens.ink,
-            goTo = if (onWord || back != null) null else words.goTo,
-            back = back,
-        )
-    }
-    // F12: go moves the viewer's own cursor as if they had put it there; back returns it; dismiss
-    // clears this screen only. Each is a move, so an open rebus entry writes first (R13).
-    fun goToFlare() {
-        val (next, target) = shelf.go(selection, flareNow()) ?: return
-        shelf = next
-        moveAway { InputEffect(target) }
-    }
-    fun backFromFlare() {
-        val (next, from) = shelf.back(flareNow()) ?: return
-        shelf = next
-        moveAway { InputEffect(from) }
-    }
-    // F4, F5: the cursor's square and direction (the other direction when no word runs this way), one
-    // light haptic, the quiet line, and the standing fan kept up so the key is seen resting.
-    // Who can ask about a clue (ASKING.md A4), and whom (A3).
-    val canAsk = asks != null && render.selfUserId != null && render.sync != SyncState.CONNECTING && AskPeople.isOffered(!spectating, render.status)
-    val askPeople = remember(members, asks?.crews, render.selfUserId) { AskPeople.of(members, asks?.crews.orEmpty(), render.selfUserId) }
-    val askClues = remember(puzzle) { AskClues(puzzle) }
-    // The call itself, from the call key or from a clue's menu (ASKING.md A7). Where somebody of the room is away,
-    // the line that says the room was called has their faces (A8).
-    fun call(target: GridSelection) {
-        store.flare(target.cell, target.direction)
-        haptics.play(SolveHaptic.FLARE_SENT)
-        val clue = flareClueAt(target.cell, target.isAcross) ?: return
-        val away = if (canAsk) AskPeople.away(members, store.departed, render.selfUserId) else emptyList()
-        roomNotices.post(if (away.isEmpty()) RoomNotice.flareSent(clue) else RoomNotice.roomCalled(clue, away))
-    }
-    fun sendFlare() {
-        call(FlareTarget.of(selection) { cell, isAcross -> flareClueAt(cell, isAcross) != null })
-        reactions.keep()
-    }
-    // F3: the hold completes on the frame clock, exactly once.
-    LaunchedEffect(flareButton.isHolding) {
-        if (!flareButton.isHolding) return@LaunchedEffect
-        while (true) {
-            withFrameMillis { }
-            val step = flareButton.ticked(flareNow())
-            if (step.effect == FlareButton.Effect.SEND) {
-                flareButton = step.button
-                sendFlare()
-                break
-            }
-            if (!flareButton.isHolding) break
-        }
-    }
-    // F1, F2: the call key, for a seated player in a live room once the room knows them. Its face is
-    // their own marker, their initial on their colour, as their puck shows it.
-    val selfId = render.selfUserId
-    val self = render.participants.firstOrNull { it.userId == selfId }
-    val callKey = if (pencilKeyShown && selfId != null && render.sync != SyncState.CONNECTING) {
-        CallKey(
-            initial = DisplayName.initialOf(self?.displayName ?: ""),
-            colour = ground.rosterColor(puckIdentity(selfId, self?.color)),
-            button = flareButton,
-            now = { flareNow() },
-            onDown = {
-                flareButton = flareButton.pressed(flareNow())
-                reactions.keep()
-            },
-            onUp = {
-                val step = flareButton.released(flareNow())
-                flareButton = step.button
-                when (step.effect) {
-                    FlareButton.Effect.HINT -> roomNotices.post(RoomNotice.FLARE_HOLD_HINT)
-                    FlareButton.Effect.SEND -> sendFlare()
-                    FlareButton.Effect.NONE -> Unit
-                }
-            },
-            onActivate = {
-                val step = flareButton.activated(flareNow())
-                flareButton = step.button
-                if (step.effect == FlareButton.Effect.SEND) sendFlare()
-            },
-        )
-    } else {
-        null
-    }
-    // The key leaving (the game over, the seat changed, the fan folded) cancels a hold in flight (F2).
-    LaunchedEffect(callKey == null, reactions.isOpen) {
-        if (callKey == null || !reactions.isOpen) flareButton = flareButton.cancelled()
-    }
-
     // MARK: Asking about a clue (design/solve/ASKING.md)
 
     // A press held on a square opens the menu of the word it is in, the way the cursor is going, and the cursor
@@ -1122,7 +908,7 @@ fun RoomScreen(
         actInRoom()
         if (!canAsk) return
         val clue = askClues.held(cell, selection.isAcross) ?: return
-        val menu = AskMenu.of(clue, askPeople, flareButton.isResting(flareNow()), cell) ?: return
+        val menu = AskMenu.of(clue, askPeople, flare.isResting, cell) ?: return
         haptics.play(SolveHaptic.SQUARE_HELD)
         reactions.close()
         menu.selection?.let { moveAway { _ -> InputEffect(it) } }
@@ -1132,16 +918,12 @@ fun RoomScreen(
     // and on each row of the clue list. No cursor moves (A5).
     fun askByName(clue: FlareClue) {
         clueListOpen = false
-        askMenu = AskMenu.of(clue, askPeople, flareButton.isResting(flareNow()))
+        askMenu = AskMenu.of(clue, askPeople, flare.isResting)
     }
     fun chooseFromMenu(choice: AskMenu.Choice, menu: AskMenu) {
         askMenu = null
         when (choice) {
-            AskMenu.Choice.Everyone -> {
-                val step = flareButton.activated(flareNow())
-                flareButton = step.button
-                if (step.effect == FlareButton.Effect.SEND) call(AskPeople.called(menu.clue, selection, filled))
-            }
+            AskMenu.Choice.Everyone -> flare.callEveryone(AskPeople.called(menu.clue, selection, filled))
             is AskMenu.Choice.Person -> asks?.let { relayScope.launch { it.ask(choice.person, menu.clue.named) } }
         }
     }
@@ -1167,7 +949,7 @@ fun RoomScreen(
         LaunchedEffect(asks, welcomes) { if (welcomes > 0) asks.refresh() }
         LaunchedEffect(asks, ongoing, welcomes > 0) { if (welcomes > 0 && !ongoing) asks.end() }
         // The line takes turns with a call's, which is first, and waits for the board (A14).
-        val isLineFree = shownFlare == null && boardOnScreen
+        val isLineFree = !flare.isStanding && boardOnScreen
         LaunchedEffect(asks, isLineFree) { asks.freeLine(isLineFree) }
         // Being on a clue and leaving it, or the room, ends an ask that found it filled in (A13).
         LaunchedEffect(asks, welcomes > 0, currentClue?.named) { if (welcomes > 0) asks.stand(currentClue?.named) }
@@ -1677,8 +1459,8 @@ fun RoomScreen(
                             accessibilityActions = rebusActions + askActions,
                             // Someone calling the room (FLARE.md F8, F9): the two marks and the duck.
                             flare = boardFlare,
-                            duck = duck,
-                            flareFrame = { flareFrame.value },
+                            duck = flare.duck,
+                            flareFrame = { flare.motion },
                             salience = salience,
                             modifier = Modifier.fillMaxSize(),
                             fillsFrame = true,
@@ -1719,7 +1501,7 @@ fun RoomScreen(
                                 .throughBoardWindow(geometry, camera = { gridCamera }, away = away, reach = reach)
                                 // Stickers step back with the board while it ducks (FLARE.md F9) and while it
                                 // makes room for a linked clue (SALIENCE.md Y6); the deeper wins (Y17).
-                                .graphicsLayer { alpha = minOf(BoardDuck.treatment(flareFrame.value.depth), salience.stickers) },
+                                .graphicsLayer { alpha = minOf(BoardDuck.treatment(flare.motion.depth), salience.stickers) },
                         )
                         // The wake shares the grid's camera and dimensions with the stickers.
                         boardWake?.takeUnless { reduceMotion }?.let { wake ->
@@ -1771,7 +1553,7 @@ fun RoomScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                 }
-                val askedSmall = asks?.line?.takeIf { ongoing && !it.isWhole && shownFlare == null && pickedMember == null && !clueBar.isSaying }
+                val askedSmall = asks?.line?.takeIf { ongoing && !it.isWhole && !flare.isStanding && pickedMember == null && !clueBar.isSaying }
                 // The clue bar, short of a vote's small pair of keys at its end.
                 val lineSlot = solveLayout.clueSlot.let { it.copy(right = it.right - clueBar.pair.value) }
                 if (!bare) ClueSlot(
@@ -1911,7 +1693,7 @@ fun RoomScreen(
                         onVerb = { onVerb(it) },
                         onKeyTick = { haptics.keyTick() },
                         onAnyDown = { deckRepeat.cancel() },
-                        call = callKey,
+                        call = flare.key(render, ground),
                     )
                 }
                 // A check vote: two keys where the letters are, or a small pair in the clue bar.
@@ -1949,39 +1731,13 @@ fun RoomScreen(
       val waiting = LocalCrewsWaiting.current
       val lineStart = FLARE_LINE_START.dp + if (waiting == 0) 0.dp else with(LocalDensity.current) { 10.sp.toDp() * "$waiting".length }
       // The line that says someone is here (FLARE.md F11, F12): in the room bar's own frame, after its
-      // back chevron, so it covers neither the board nor the keys and moves nothing. A dismiss, a
-      // newer flare or the game ending clears it at once; it leaves by itself with the marks.
-      val lastLine = remember(puzzle) { arrayOfNulls<FlareLineContent>(1) }
-      flareLine?.let { lastLine[0] = it }
-      if (shownFlare != null) AnimatedVisibility(
-          visible = flareLineUp && flareLine != null,
-          enter = fadeIn(tween((FlareClock.fadeIn(reduceMotion) * 1000).toInt())),
-          exit = fadeOut(tween((FlareClock.fadeOut(reduceMotion) * 1000).toInt())),
-          modifier = Modifier
-              .align(Alignment.TopStart)
-              .padding(start = lineStart, end = 8.dp)
-              .fillMaxWidth()
-              .height(with(LocalDensity.current) { roomBarHeight.toDp() })
-              // Read after the clue slot and before the keys (F18).
-              .semantics {
-                  isTraversalGroup = true
-                  traversalIndex = 1f
-              },
-      ) {
-          (flareLine ?: lastLine[0])?.let { content ->
-              FlareLine(
-                  content = content,
-                  ground = ground,
-                  avatars = avatars,
-                  onGo = { goToFlare() },
-                  onBack = { backFromFlare() },
-                  onDismiss = { shelf = shelf.dismissed() },
-                  modifier = Modifier.fillMaxSize(),
-              )
-          }
-      }
+      // back chevron, so it covers neither the board nor the keys and moves nothing.
+      FlareLayer(
+          flare, render.participants, selection, ground, avatars, reduceMotion,
+          Modifier.align(Alignment.TopStart).padding(start = lineStart, end = 8.dp).fillMaxWidth().height(with(LocalDensity.current) { roomBarHeight.toDp() }),
+      )
       // The line that says somebody asked (ASKING.md A14), in the same place and on its turn.
-      val askedNow = asks?.line?.takeIf { it.isWhole && ongoing && shownFlare == null && boardOnScreen }?.showing
+      val askedNow = asks?.line?.takeIf { it.isWhole && ongoing && !flare.isStanding && boardOnScreen }?.showing
       val lastAsked = remember(puzzle) { arrayOfNulls<AskLine.Showing>(1) }
       askedNow?.let { lastAsked[0] = it }
       AnimatedVisibility(
@@ -2001,7 +1757,7 @@ fun RoomScreen(
               val action = asks?.lineAction(selection, filled) ?: AskLine.Action.None
               AskLineView(
                   asked, action,
-                  backTo = (action as? AskLine.Action.Back)?.let { FlareWords.back(flareClueAnyWay(it.to) ?: asked.clue) },
+                  backTo = (action as? AskLine.Action.Back)?.let { FlareWords.back(flare.clueBy(it.to) ?: asked.clue) },
                   height = with(LocalDensity.current) { roomBarHeight.toDp() }, ground = ground, avatars = avatars,
                   onPress = { asks?.pressLine(selection, filled)?.let { target -> moveAway { InputEffect(target) } } },
                   onDismiss = { asks?.dismiss(asked.clue.named) },
