@@ -15,6 +15,17 @@ class FieldTextTests {
         assertEquals("Pet", field.text)
     }
 
+    /** A keyboard with an Enter key writes a line end, and a clue is one line. */
+    @Test
+    fun enterIsNotALetter_andPastedLinesAreOne() {
+        val field = FieldText("It runs")
+        assertTrue(field.isEnter("It runs\n"))
+        assertTrue(field.isEnter("It\n runs"))
+        assertFalse(field.isEnter("It runs "))
+        assertFalse(field.isEnter("It runs\non rails"))
+        assertEquals("It runs on rails", FieldText.oneLine("It runs\non rails"))
+    }
+
     /** The desk skips what it was told when more came after, and answers for the last. */
     @Test
     fun anUndoReplacesWhatIsThere() {

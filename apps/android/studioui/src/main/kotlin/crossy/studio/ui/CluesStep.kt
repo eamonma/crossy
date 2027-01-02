@@ -112,9 +112,9 @@ private fun ClueField(
     LaunchedEffect(isWriting, words) { if (isWriting) focus.requestFocus() else manager.clearFocus() }
     OutlinedTextField(
         shown,
-        { now ->
-            // A clue is one line, however it was pasted.
-            val text = now.text.replace('\n', ' ')
+        change@{ now ->
+            if (words.isEnter(now.text)) return@change onNext()
+            val text = FieldText.oneLine(now.text)
             shown = now.copy(text = text)
             if (text != words.text) {
                 words.typed(text)

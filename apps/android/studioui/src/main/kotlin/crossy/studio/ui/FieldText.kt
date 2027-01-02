@@ -10,6 +10,9 @@ internal class FieldText(text: String) {
         private set
     private val sent = ArrayDeque<String>()
 
+    /** `now` is these words with a line end put in, which is how a keyboard with an Enter key presses it. */
+    fun isEnter(now: String): Boolean = now.count('\n'::equals) == 1 && now.replace("\n", "") == text
+
     fun typed(text: String) {
         this.text = text
         sent += text
@@ -26,5 +29,10 @@ internal class FieldText(text: String) {
         sent.clear()
         this.text = text
         return true
+    }
+
+    companion object {
+        /** However it was pasted. */
+        fun oneLine(text: String): String = text.replace('\n', ' ')
     }
 }
