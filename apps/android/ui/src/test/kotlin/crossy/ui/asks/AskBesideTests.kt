@@ -4,6 +4,9 @@
 
 package crossy.ui.asks
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
@@ -19,6 +22,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
@@ -45,6 +49,7 @@ import crossy.ui.CrossyTheme
 import crossy.ui.GridCamera
 import crossy.ui.GridGround
 import crossy.ui.GridModule
+import crossy.ui.ReactionPolicy
 import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
@@ -68,6 +73,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
@@ -132,6 +138,22 @@ class AskBesideTests {
         assertEquals(cursor(row = 2, column = 2), grid())
     }
 
+    /** One finger has the fan open, and another holds a square: the menu is what the hands are on then. */
+    @Test
+    fun aHeldSquareTakesTheFanFromUnderAFinger() {
+        room()
+        val key = button(Copy.room.reactions.react).fetchSemanticsNode().boundsInRoot.center
+        val square = board().fetchSemanticsNode().boundsInRoot.topLeft + at(4)
+        val fire = Copy.room.reactions.send(emoji = ReactionPolicy.defaultSet[0])
+        compose.onRoot().performTouchInput { down(0, key) }
+        step(600)
+        button(fire).assertExists()
+        compose.onRoot().performTouchInput { down(1, square) }
+        step(900)
+        text(Copy.asking.menu.everyone).assertExists()
+        button(fire).assertDoesNotExist()
+    }
+
     /** Over its menu the two keys of a vote do not come up. */
     @Test
     fun aVoteWaitsForTheMenu() {
@@ -178,6 +200,23 @@ class AskBesideTests {
         step(400)
         text(Copy.check.vote.ended(reason = "expired")).assertExists()
         small().assertDoesNotExist()
+    }
+
+    /** Nothing of it is drawn there either: the bar is as it would be with nobody asking. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aMessageHasTheWholeBar() {
+        val bars = listOf(false, true).map { isAsked ->
+            scenario?.close()
+            room()
+            if (isAsked) receive()
+            press("Q")
+            step(600)
+            compose.runOnIdle { notices.post(RoomNotice.LINK_COPIED) }
+            step(900)
+            bar()
+        }
+        assertEquals(bars[0], bars[1])
     }
 
     /** An Undo that stands small stands beside it. */
@@ -384,11 +423,29 @@ class AskBesideTests {
 
     private fun cursor(row: Int, column: Int, across: Boolean = true) = gridCursorDescription(row, column, letter = null, across)
 
-    private fun hold(cell: Int) {
+    /** What is drawn where the clue bar is. */
+    private fun bar(): List<Int> {
+        val words = text(Copy.room.share.copied).fetchSemanticsNode().boundsInRoot
+        lateinit var pixels: IntArray
+        scenario!!.onActivity {
+            val view = it.findViewById<View>(android.R.id.content)
+            val all = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { to -> view.draw(Canvas(to)) }
+            pixels = IntArray(all.width * words.height.toInt()).also { to -> all.getPixels(to, 0, all.width, 0, words.top.toInt(), all.width, words.height.toInt()) }
+        }
+        return pixels.toList()
+    }
+
+    /** The middle of a square, on the board. */
+    private fun at(cell: Int): Offset {
         val size = board().fetchSemanticsNode().size
         val cam = GridCamera.initial(size.width.toFloat(), size.height.toFloat(), 3, 3)
         val side = GridModule.UNIT * cam.scale
-        board().performTouchInput { down(Offset(cam.offsetX + (cell % 3 + 0.5f) * side, cam.offsetY + (cell / 3 + 0.5f) * side)) }
+        return Offset(cam.offsetX + (cell % 3 + 0.5f) * side, cam.offsetY + (cell / 3 + 0.5f) * side)
+    }
+
+    private fun hold(cell: Int) {
+        val square = at(cell)
+        board().performTouchInput { down(square) }
         step(700)
         board().performTouchInput { up() }
         step(400)
