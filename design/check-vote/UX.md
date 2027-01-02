@@ -64,7 +64,9 @@ nobody loses them in the middle of a word.
 
 **U3 Hold-to-propose.** In multiplayer the Check control is press-and-hold (~600 ms
 fill; early release cancels), replacing the confirm dialog: deliberateness without
-double ceremony. Solo keeps the plain confirm, and the solo auto-pass renders as
+double ceremony. The button says Hold, quietly, at its end (`check.hold.cue`), since a
+short press does nothing. A screen reader is not read the word and proposes at one activation, on
+every platform. On the web a keyboard holds Enter or Space, as the button's description says. Solo keeps the plain confirm, and the solo auto-pass renders as
 today's instant check with zero vote chrome, not one frame of it.
 
 **U4 No clock renders (rewritten at device tuning; the ring is retired).** The

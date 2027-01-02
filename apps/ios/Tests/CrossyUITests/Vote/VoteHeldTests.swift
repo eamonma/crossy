@@ -52,14 +52,14 @@
         }
 
         /// A snapshot, with a vote open in it or none. `isFull`: every square has a letter.
-        func comesBack(to vote: BoardCheckVote?, isFull: Bool = false) {
+        func comesBack(to vote: BoardCheckVote?, isFull: Bool = false, status: GameStatus? = nil) {
             let was = last.board
             store.receive(
                 .welcome(
                     WelcomeMessage(
                         protocolVersion: 1, selfIdentity: last.selfIdentity,
                         board: Board(
-                            seq: next, status: was.status, firstFillAt: was.firstFillAt, completedAt: nil, abandonedAt: nil,
+                            seq: next, status: status ?? was.status, firstFillAt: was.firstFillAt, completedAt: nil, abandonedAt: nil,
                             cells: was.cells.enumerated().map { i, cell in
                                 isFull && !puzzle.blocks.contains(i) && cell.v == nil ? Cell(v: "E", by: "leon") : cell
                             },

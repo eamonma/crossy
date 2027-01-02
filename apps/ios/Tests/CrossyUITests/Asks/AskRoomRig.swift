@@ -25,7 +25,7 @@
         let puzzle: GridPuzzle
         let clues: ClueBook
         private(set) var said: [String] = []
-        /// What a vote or a call did to the hand and said aloud.
+        /// What a vote, a call, an ask or a reaction did to the hand and said aloud.
         final class Senses {
             var felt: [SolveHaptic] = []
             var heard: [String] = []
@@ -33,6 +33,7 @@
         let senses = Senses()
         let vote: RoomVote
         let flare: RoomFlare
+        let reactions: RoomReactions
         /// The reader's side of a vote, to answer one as their keys do.
         var voteKeys: VoteKeys { vote.keys }
         /// The welcome the room opened with.
@@ -49,7 +50,8 @@
             on phone: Phone = .proMax, ground: GridGround = .studio, roster: [Participant]? = nil,
             status: GameStatus = .ongoing, role: Role = .host, type: DynamicTypeSize = .large,
             crews: [Crew] = [], waits: [ClueAsk] = [], landing: ClueName? = nil, isStill: Bool = true,
-            finish: CrewFinishRoom? = nil, invite: CrewInviteModel? = nil, wide: WideLayout? = nil
+            finish: CrewFinishRoom? = nil, invite: CrewInviteModel? = nil, wide: WideLayout? = nil,
+            five: ReactionSetStore? = nil
         ) {
             self.phone = phone
             let fixture = EndgameFixtures.room("five")
@@ -73,14 +75,18 @@
             let asks = asks
             let sensed = RoomSenses(
                 feel: { [senses] in senses.felt.append($0) }, say: { [senses] in senses.heard.append($0) })
+            asks.senses = sensed
             vote = RoomVote(store: store, senses: sensed)
             flare = RoomFlare(store: store, selection: selection, notice: notice, senses: sensed)
+            reactions = RoomReactions(
+                store: store, selection: selection, flare: flare, five: five?.slots ?? ReactionPolicy.defaultSet,
+                senses: sensed)
             let room = SolveScreen(
                 store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
-                notice: notice
+                reactionSets: five, notice: notice
             )
             .voting(vote)
-            .calling(flare)
+            .calling(flare, reacting: reactions)
             .environment(\.askRoom, asks)
             .environment(\.crewFinish, finish)
             .environment(\.crewInvite, invite)

@@ -46,7 +46,7 @@ final class RoomFlare {
     private var tick = 0
     /// Less motion: the board does not step back, and fades are short (F17).
     var isStill = false
-    /// The key has called, and not a clue's menu: the fan it stands in closes.
+    /// The key has called, and not a clue's menu: the fan it stands in closes (RoomReactions).
     @ObservationIgnored var onKeyCalled: () -> Void = {}
 
     @ObservationIgnored private let store: GameStore
@@ -341,7 +341,7 @@ final class RoomFlare {
         let word = FlareWord.through(
             cell: there.cell, isAcross: there.isAcross, puzzle: sight.puzzle, clues: sight.clues)
         let away = AskPeople.away(
-            roster: store.participants.map { RosterMember($0) }, departed: store.departed, selfUserId: store.selfUserId)
+            roster: store.members, departed: store.departed, selfUserId: store.selfUserId)
         if let clue = word.clue, sight.canAsk, !away.isEmpty {
             notice.post(.roomCalled(label: word.spokenName, clue: clue.ref, away: away))
         } else {

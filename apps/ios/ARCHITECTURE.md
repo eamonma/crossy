@@ -121,15 +121,23 @@ shape.
 ### A feature of a room
 
 `SolveScreen` places things and passes on what the hands do. A feature that stands in the room has an
-owner of its own. The check vote (`Vote/`) and calls to the room (`Flare/`) have one:
+owner of its own. The check vote (`Vote/`), calls to the room (`Flare/`), asking about a clue (`Asks/`) and reacting
+(`Reactions/`) have one:
 
-- `RoomVote` and `RoomFlare` have all of their feature's state and decide everything about it. Each is given the
-  store, a clock, and what it is felt and heard by (`RoomSenses`), so its tests run all of it with no screen.
-- `VoteLayer` and `FlareLayer` draw them. `VoteListens` and `FlareListens` are how they hear what the store keeps and
-  what the room is.
-- The rest of the room reads `footprint` and nothing else of them, such as whether there are words for the clue bar.
+- `RoomVote`, `RoomFlare`, `RoomAsking` and `RoomReactions` have all of their feature's state in the room and decide
+  everything about it. Each is given what it needs by name, such as the store, a clock and what it is felt and heard by
+  (`RoomSenses`), so its tests run all of it with no screen. What of asking outlives the screen is `AskRoomModel`'s.
+- `VoteLayer`, `FlareLayer`, `AskLayer`, and for the fan `ReactionKeyFan`, draw them. Their `Listens` are how they hear
+  what the store keeps and what the room is.
+- The rest of the room reads `footprint` and nothing else of them, such as whether there are words for the clue bar. Of
+  the reactions it reads the stickers and whether the fan is open.
+- `CrewsAtFinish` has what a finished room offers its people's crews, from the finish until the room is left.
+  `FinishOffers` hears the room for it and has its sheet and its question.
+- `FinishAnswers` (`Finish/`) asks for what a finished room is drawn with, each of the three once, and says from them
+  what its letters are and whose each square is.
 - What two features both want is settled by a function of its own. `ClueBarWords` says who has the clue bar's words.
-- Each of the store's callbacks has one listener: the vote's four are `RoomVote`'s, and `onFlare` is `RoomFlare`'s.
+- Each of the store's callbacks has one listener: the vote's four are `RoomVote`'s, `onFlare` is `RoomFlare`'s,
+  `onAsked` is `RoomAsking`'s, `onReaction` is `RoomReactions`' and `onLiveFill` is Crosstopher's.
 
 ## 4. Ports and adapters
 
