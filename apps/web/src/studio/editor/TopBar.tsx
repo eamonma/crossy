@@ -29,11 +29,13 @@ import {
 } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SegmentedOption, SegmentedTrack } from "@/components/ui/segmented";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cx } from "../../ui/primitives";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { keyHint } from "../actions/rows";
 import { useStudio } from "../contracts";
@@ -46,11 +48,11 @@ import type {
 import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import {
-  LOOK_KEY,
   MORE_LAYOUTS,
   PRESETS,
-  STEPS,
   keyOfStep,
+  presetById,
+  stepRow,
 } from "../layout/presets";
 import { findingsOf, stepsLeft } from "@crossy/studio-desk";
 import type { StepsLeft } from "@crossy/studio-desk";
@@ -280,33 +282,26 @@ function StepRow({
       : [...MORE_LAYOUTS, ...layout.saved].find(
           ({ id }) => id === layout.current,
         );
-  /** Look stands before Review, which is where the work ends. */
-  const steps = STEPS.flatMap((step) => {
-    const { id, name } = step;
-    const own = {
-      id: id as string,
-      name,
-      key: keyOfStep(step),
-      count: left[id],
-      current: look?.open !== true && id === layout.current,
-      changed: layout.changed,
-      select: () => layouts.select(id),
-    };
-    return id !== "review" || look === undefined
-      ? [own]
-      : [
-          {
-            id: "look",
-            name: Copy.studioLook.step,
-            key: LOOK_KEY,
-            count: look.left,
-            current: look.open,
-            changed: false,
-            select: look.onOpen,
-          },
-          own,
-        ];
-  });
+  const hasLook = look !== undefined;
+  const steps = stepRow(hasLook).map((id) => ({
+    id,
+    key: keyOfStep(id, hasLook),
+    ...(id === "look"
+      ? {
+          name: Copy.studioLook.step,
+          count: look!.left,
+          current: look!.open,
+          changed: false,
+          select: look!.onOpen,
+        }
+      : {
+          name: presetById(id)!.name,
+          count: left[id],
+          current: look?.open !== true && id === layout.current,
+          changed: layout.changed,
+          select: () => layouts.select(id),
+        }),
+  }));
   const said = (name: string, count: number | null): string =>
     count === null
       ? name
@@ -315,11 +310,10 @@ function StepRow({
         : copy.left({ name, count });
   return (
     <div className="st-bar-group">
-      <div
+      <SegmentedTrack
         ref={row}
         role="radiogroup"
         aria-label={copy.steps}
-        className="st-segments"
         onKeyDown={(e) => {
           const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
           if (by === undefined) return;
@@ -340,11 +334,11 @@ function StepRow({
             return (
               <Tooltip key={id}>
                 <TooltipTrigger asChild>
-                  <button
-                    type="button"
+                  <SegmentedOption
+                    flush
+                    chosen={current}
                     role="radio"
                     data-layout={id}
-                    className="st-segment st-step"
                     aria-checked={current}
                     aria-label={
                       current && changed
@@ -356,16 +350,16 @@ function StepRow({
                     }
                     onClick={select}
                   >
-                    {name}
-                    {count !== null &&
-                      (count === 0 ? (
-                        <CheckIcon className="st-step-done" aria-hidden />
-                      ) : (
-                        <span className="st-step-left" aria-hidden>
-                          <Figures>{count.toLocaleString("en-US")}</Figures>
-                        </span>
-                      ))}
-                  </button>
+                    <span
+                      className={cx(
+                        "flex items-center gap-1.5 px-3 @max-[58.5rem]/st-bar:px-2 @max-[45rem]/st-bar:px-1",
+                        look !== undefined && "@max-[50rem]/st-bar:px-1",
+                      )}
+                    >
+                      {name}
+                      {count !== null && <Left count={count} />}
+                    </span>
+                  </SegmentedOption>
                 </TooltipTrigger>
                 <TooltipContent
                   side="bottom"
@@ -381,17 +375,23 @@ function StepRow({
             );
           },
         )}
-      </div>
+      </SegmentedTrack>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className="st-segment st-more-layouts"
-            data-current={other !== undefined || undefined}
+          <Button
+            variant={other === undefined ? "ghost" : "secondary"}
+            size="lg"
+            data-more-layouts
           >
-            {other?.name ?? copy.more}
+            <span
+              className={cx(
+                look !== undefined && "@max-[50rem]/st-bar:sr-only",
+              )}
+            >
+              {other?.name ?? copy.more}
+            </span>
             <ChevronDownIcon aria-hidden />
-          </button>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-56">
           <DropdownMenuRadioGroup
@@ -436,6 +436,22 @@ function StepRow({
     </div>
   );
 }
+
+/** How much a step has left, or that it has nothing. The bar gives it up before it gives up a step. */
+const Left = ({ count }: { count: number }) =>
+  count === 0 ? (
+    <CheckIcon
+      className="text-success-text @max-[58.5rem]/st-bar:hidden"
+      aria-hidden
+    />
+  ) : (
+    <span
+      className="text-caption text-text-muted @max-[58.5rem]/st-bar:hidden"
+      aria-hidden
+    >
+      <Figures>{count.toLocaleString("en-US")}</Figures>
+    </span>
+  );
 
 function EditingBar({ layouts, layout }: TopBarProps) {
   const copy = Copy.studio.layout;

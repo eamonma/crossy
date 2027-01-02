@@ -26,7 +26,7 @@ import {
   type StudioStore,
 } from "../contracts";
 import { useSource } from "../../grid/source";
-import { Segmented } from "../../ui/settings/layout";
+import { Segmented } from "@/components/ui/segmented";
 import { createClueBook } from "./clueBook";
 import { ClueList } from "./ClueList";
 import { ClueReview } from "./ClueReview";
@@ -291,7 +291,7 @@ function DefinitionCard({ onOpen }: { onOpen: (letters?: string) => void }) {
       type="button"
       aria-haspopup="dialog"
       onClick={() => onOpen()}
-      className="sc-definition-card h-full w-full rounded-3 bg-fill-gold px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="sc-definition-card focus-inset h-full w-full rounded-3 bg-fill-gold px-3 py-2 text-left"
     >
       <CapsLabel>{text.definition.title}</CapsLabel>
       {hidden ? (

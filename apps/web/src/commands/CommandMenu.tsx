@@ -222,7 +222,7 @@ export function CommandMenu() {
                 type="button"
                 onClick={leavePage}
                 aria-label={Copy.command.back}
-                className="-ml-1 inline-flex size-5 shrink-0 items-center justify-center rounded-2 text-text-subtle hover:bg-fill-quiet hover:text-text focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none"
+                className="-ml-1 inline-flex size-5 shrink-0 items-center justify-center rounded-2 text-text-subtle hover:bg-fill-quiet hover:text-text"
               >
                 <ChevronLeftIcon />
               </button>

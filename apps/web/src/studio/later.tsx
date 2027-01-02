@@ -62,7 +62,7 @@ function later<P extends object>(
 /** A panel. */
 export const laterPanel = <P extends object>(
   load: () => Promise<ComponentType<P>>,
-): ComponentType<P> => later(load, MissingPanel);
+): ComponentType<P> => later(load, NotLoaded);
 
 interface Box {
   open: boolean;
@@ -82,7 +82,8 @@ export function laterDialog<P extends Box>(
 
 const reload = (): void => window.location.reload();
 
-function MissingPanel() {
+/** In the place of a part that did not come, or broke. */
+export function NotLoaded() {
   return (
     <div className="flex flex-col items-start gap-3 p-4 text-ui" role="alert">
       <p className="m-0">{words.body}</p>

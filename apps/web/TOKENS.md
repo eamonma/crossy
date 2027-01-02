@@ -113,9 +113,11 @@ color:
     border-strong: [sand-10, sand-9] # 3:1 on every control surface
     border-dashed: sand-8
     danger-border: red-9
-    # 3:1 on every control surface. Dark takes gold-10, not gold-9: gold-9 is the brand gold
-    # used raw (vote chips, the momentum ribbon), and a role on it in both themes would claim it.
-    focus-ring: [gold-9, gold-10]
+    # The line of what is in hand: the square an entry is open on, the guide a drag has caught. Dark takes
+    # gold-10, not gold-9: gold-9 is the brand gold used raw (vote chips, the momentum ribbon), and a role
+    # on it in both themes would claim it.
+    border-active: [gold-9, gold-10]
+    focus-ring: gold-11 # 3:1 on everything a control stands on, chosen fills included
 
 type:
   family:
@@ -734,14 +736,33 @@ Ask for a role, not a primitive. Each role is a Tailwind color (`bg-panel`,
   as a hard grey outline on a panel; use border. `src/tokenContrast.test.ts` lists its uses.
 - **border-dashed**: the dashed ticket rule.
   Use: the dashed separators between sections of a panel.
+- **border-active**: gold, for what is in hand.
+  Use: the square an entry is open on, a divider being dragged, a guide that has caught, the board's frame while it takes the keys.
+  Avoid: a control that has focus; it has the focus ring.
 - **danger-border**: the error red.
   Use: invalid-field borders and tinted error fills.
 
 ### Focus
 
 - **focus-ring**: keyboard focus.
-  Use: the focus-visible ring on every interactive element.
-  It clears 3:1 on every control surface at full opacity; a translucent ring does not.
+  Use: nothing by hand. `components/ui/focus-ring.css` draws it round whatever the keyboard is on.
+
+One rule in `components/ui/focus-ring.css` gives everything that takes focus the same ring: 2px, solid, 2px off
+its edge. A control writes no ring, and needs none. It is an outline, so it survives forced
+colours, which drop a shadow, and follows the control's own corners. Three things a control
+may say of it:
+
+- `focus-inset`, or `outline-offset: -2px` in a stylesheet: inside the edge, for a row, a tab or
+  a field, where a parent would cut a ring outside or the next row is close.
+- `focus-host`: a card or a field round a hidden input wears the ring for it.
+- `outline-none`: only on what a script focuses and a person cannot reach, with `tabIndex={-1}`:
+  a panel, a heading.
+
+The ring clears 3:1 on every surface and fill a control stands on, in every look
+(`src/tokenContrast.test.ts`). Four are their own, each part of a picture: a board's frame,
+which turns `border-active` while it takes the keys; Slop's posters, in their ink, with a
+halo; the crew's floor; and the TV. Two fields show their caret and no ring, since the keys
+are never anywhere else: the command menu's, and the words on Slop's poster.
 
 ## Primitives
 
@@ -875,23 +896,29 @@ meta files and the components' exports together
 - `src/components/ui/badge.tsx`: `Badge`
 - `src/components/ui/button.tsx`: `Button`
 - `src/components/ui/card.tsx`: `Card`
+- `src/components/ui/choice-card.tsx`: `ChoiceCard`
 - `src/components/ui/command.tsx`: `Command`
 - `src/components/ui/dialog.tsx`: `Dialog`
 - `src/components/ui/dropdown-menu.tsx`: `DropdownMenu`
 - `src/components/ui/input.tsx`: `Input`
 - `src/components/ui/label.tsx`: `Label`
+- `src/components/ui/list-row.tsx`: `ListRow`
 - `src/components/ui/popover.tsx`: `Popover`
+- `src/components/ui/segmented.tsx`: `Segmented`
+- `src/components/ui/select.tsx`: `Select`
 - `src/components/ui/separator.tsx`: `Separator`
 - `src/components/ui/sheet.tsx`: `Sheet`
 - `src/components/ui/sidebar.tsx`: `Sidebar`
 - `src/components/ui/skeleton.tsx`: `Skeleton`
 - `src/components/ui/sonner.tsx`: `Toaster`
 - `src/components/ui/switch.tsx`: `Switch`
+- `src/components/ui/tabs.tsx`: `Tabs`
+- `src/components/ui/textarea.tsx`: `Textarea`
 - `src/components/ui/tooltip.tsx`: `Tooltip`
 - `src/ui/primitives.tsx`: `Divider`, `CapsLabel`
 - `src/reactions/Keycap.tsx`: `Keycap`
 - `src/ui/CopyButton.tsx`: `CopyButton`
-- `src/ui/settings/layout.tsx`: `Segmented`, `Spinner`, `InlineError`
+- `src/ui/settings/layout.tsx`: `Spinner`, `InlineError`
 
 A compound component is listed by its root; its parts (`DialogContent`, `SheetHeader`)
 come from the same file.
@@ -921,7 +948,7 @@ Stylesheets are parsed and held to the same things (`scripts/ds-stylesheet.ts`):
 - `font-weight`, `spacing`, `radius`: a number where there is a step. Up to 3px is a nudge
   and passes, as do shares and sums (`calc()`).
 - `z-index`: 10 or more, which reaches over the page. Inside one box layers count from 1.
-- `focus-ring`: a ring written by hand, or `outline: none`.
+- `focus-ring`: a ring written by hand, or `outline: none`. Components are held to this too.
 - `shared-part`: a rule that restyles a system component, by its `data-slot` or as a bare
   `button` or `input`. Its place is the page's: margins, width, where it stands.
 

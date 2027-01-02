@@ -9,7 +9,7 @@ const buttonVariants = cva(
   // so buttons read as controls, not sentences. Heights are rem literals, not h-N
   // utilities: this theme's Radix spacing steps make h-5..h-9 resolve to 24/32/40/48/64px,
   // so a stock shadcn h-7 quietly renders 40px. Targets: default 28, sm 24, xs 20, lg 36.
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-caption font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-caption font-medium whitespace-nowrap transition-all select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
   {
     variants: {
       variant: {
@@ -29,7 +29,7 @@ const buttonVariants = cva(
         ghost:
           "text-muted-foreground hover:bg-sand-3 hover:text-foreground aria-expanded:bg-sand-3 aria-expanded:text-foreground",
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30",
         // The quiet text action: muted, dashed underline, ink on hover (retry, show more,
         // leave). It reads as a link, so it sheds the control chrome: no border, no nowrap,
         // no press nudge here, and no height or side padding (the compound variant below,
@@ -51,9 +51,10 @@ const buttonVariants = cva(
           "size-[1.5rem] rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         // The one touch-first square (mobile clue-bar steppers): a thumb target, so the
         // icon scales up with it, and a 44px tap box past its 36px face, set low under the
-        // toolbar's (hit-target, hit-target-low, styles.css), so the bar keeps its height.
+        // toolbar's (hit-target, hit-target-low, styles.css), so the bar keeps its height. It
+        // stands at the edge of things, so its ring is inside.
         "icon-lg":
-          "hit-target hit-target-low size-[2.25rem] [&_svg:not([class*='size-'])]:size-4",
+          "hit-target hit-target-low focus-inset size-[2.25rem] [&_svg:not([class*='size-'])]:size-4",
       },
     },
     compoundVariants: [{ variant: "quietLink", class: "h-auto px-0" }],

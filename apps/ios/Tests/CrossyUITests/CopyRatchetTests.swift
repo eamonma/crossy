@@ -438,6 +438,7 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/InPlace/PlaceViews.swift",
         "Sources/CrossyUI/InPlace/Places.swift",
         "Sources/CrossyUI/Vote/KeysTurning.swift",
+        "Sources/CrossyUI/Vote/RoomVote.swift",
         "Sources/CrossyUI/Vote/TwoKeys.swift",
         "Sources/CrossyUI/Vote/VoteKeys.swift",
         "Sources/CrossyUI/Vote/VoteKeysLayout.swift",

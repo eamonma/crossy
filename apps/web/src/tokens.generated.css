@@ -103,7 +103,8 @@
   --color-border-strong: var(--color-sand-10);
   --color-border-dashed: var(--color-sand-8);
   --color-danger-border: var(--color-red-9);
-  --color-focus-ring: var(--color-gold-9);
+  --color-border-active: var(--color-gold-9);
+  --color-focus-ring: var(--color-gold-11);
   --spacing-1: 4px;
   --spacing-2: 8px;
   --spacing-3: 12px;
@@ -323,7 +324,7 @@
   --color-panel-feature: var(--color-gold-2);
   --color-fill-waiting: var(--color-sand-4);
   --color-border-strong: var(--color-sand-9);
-  --color-focus-ring: var(--color-gold-10);
+  --color-border-active: var(--color-gold-10);
   --cell-block: #040408;
   --cell-default: #303640;
   --cell-word: #3a475a;

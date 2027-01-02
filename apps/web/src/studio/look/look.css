@@ -72,7 +72,6 @@
 }
 .sl-grid.sl-grid {
   position: absolute;
-  outline: none;
 }
 .sl-letters,
 .sl-letters > .board {
@@ -88,14 +87,18 @@
 .sl-letters [data-over-art] :is(.cell-letter, text.cell-mark) {
   stroke: none;
 }
+/* The board's ring is its own frame, and the square the keys are on. */
+.sl-grid:focus-visible {
+  outline: none;
+}
 .sl-grid:focus-visible .board-frame {
-  stroke: var(--color-focus-ring);
+  stroke: var(--color-border-active);
 }
 .sl-cursor {
   position: absolute;
   visibility: hidden;
   box-shadow:
-    inset 0 0 0 2px var(--color-focus-ring),
+    inset 0 0 0 2px var(--color-border-active),
     inset 0 0 0 3px var(--color-panel);
   pointer-events: none;
 }
@@ -135,10 +138,6 @@
   border: 2px solid var(--color-solid);
   background: none;
   cursor: move;
-  outline: none;
-}
-.sl-outline:focus-visible {
-  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 .sl-corner {
   width: 32px;
@@ -171,7 +170,7 @@
 }
 .sl-caught {
   position: absolute;
-  background: var(--color-focus-ring);
+  background: var(--color-border-active);
 }
 .sl-caught[data-way="down"] {
   inset: -100vh auto -100vh auto;
@@ -194,6 +193,9 @@
   gap: var(--spacing-3) var(--spacing-2);
 }
 .sl-card {
+  /* The focus ring, clear of the one the chosen wears. */
+  outline-offset: 4px;
+  border-radius: var(--radius-3);
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -206,7 +208,6 @@
   line-height: 1.25rem;
   text-align: center;
   cursor: pointer;
-  outline: none;
 }
 .sl-card-board {
   display: block;
@@ -234,11 +235,6 @@
   box-shadow:
     0 0 0 2px var(--color-panel),
     0 0 0 4px var(--color-solid);
-}
-.sl-card:focus-visible .sl-card-board {
-  box-shadow:
-    0 0 0 2px var(--color-panel),
-    0 0 0 5px var(--color-focus-ring);
 }
 @media (hover: hover) {
   .sl-card:hover {
@@ -271,7 +267,6 @@
   font-size: var(--text-ui);
   white-space: nowrap;
   cursor: pointer;
-  outline: none;
 }
 .sl-chips button::after {
   content: "";
@@ -287,10 +282,6 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-}
-:is(.sl-chips, .sl-paints, .sl-ends) button:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
 }
 
 /* ---- What is on a board ---- */
@@ -330,6 +321,7 @@
   opacity: 0.55;
 }
 .sl-thing {
+  outline-offset: -2px;
   display: flex;
   flex: 1;
   align-items: center;
@@ -345,13 +337,9 @@
   font-size: var(--text-ui);
   line-height: 1.125rem;
   text-align: left;
-  outline: none;
 }
 button.sl-thing {
   cursor: pointer;
-}
-.sl-thing:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .sl-thing > span:last-child,
 .sl-thing i {
@@ -533,7 +521,6 @@ button.sl-thing {
 }
 .sl-range:focus-visible {
   border-radius: var(--radius-3);
-  outline: 2px solid var(--color-focus-ring);
 }
 .sl-paints {
   display: grid;
@@ -556,10 +543,6 @@ button.sl-thing {
 }
 .sl-any {
   background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
-}
-.sl-any:focus-within {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
 }
 .sl-any input {
   position: absolute;
@@ -638,10 +621,6 @@ button.sl-thing {
   text-align: left;
   cursor: pointer;
 }
-.sl-each li > button:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
 .sl-each li > button > span {
   overflow-wrap: anywhere;
 }
@@ -689,7 +668,6 @@ button.sl-thing {
 }
 .sl-span > * {
   position: absolute;
-  outline: none;
   touch-action: none;
 }
 .sl-span > div {
@@ -716,7 +694,6 @@ button.sl-thing {
 }
 .sl-span > :focus-visible {
   border-radius: var(--radius-3);
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 
 /* ---- The strip of boards ---- */
@@ -757,6 +734,9 @@ button.sl-thing {
   transition: none;
 }
 .sl-board {
+  /* The focus ring, clear of the one the chosen wears. */
+  outline-offset: 4px;
+  border-radius: var(--radius-3);
   display: grid;
   justify-items: center;
   gap: 3px;
@@ -770,7 +750,6 @@ button.sl-thing {
   line-height: 1rem;
   white-space: nowrap;
   cursor: pointer;
-  outline: none;
   touch-action: pan-x;
 }
 .sl-board > span:first-child {
@@ -791,11 +770,6 @@ button.sl-thing {
   box-shadow:
     0 0 0 2px var(--color-panel),
     0 0 0 4px var(--color-solid);
-}
-.sl-board:focus-visible > span:first-child {
-  box-shadow:
-    0 0 0 2px var(--color-panel),
-    0 0 0 5px var(--color-focus-ring);
 }
 .sl-board[data-lifted] {
   z-index: 3;
@@ -836,7 +810,6 @@ button.sl-thing {
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
-  outline: none;
   touch-action: none;
 }
 .sl-gap > button:first-child i {
@@ -851,9 +824,6 @@ button.sl-thing {
 }
 .sl-gap[data-on] > button:first-child {
   box-shadow: inset 0 0 0 2px var(--color-text);
-}
-.sl-gap > button:first-child:focus-visible {
-  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 .sl-gap-edge {
   position: absolute;
@@ -881,6 +851,10 @@ button.sl-thing {
 .sl-gap[data-on] .sl-gap-edge::after {
   opacity: 0.7;
 }
+/* Over the boards either side, which would cut its ring. */
+.sl-gap:has(:focus-visible) {
+  z-index: 1;
+}
 .sl-gap-add {
   position: absolute;
   z-index: 2;
@@ -907,10 +881,6 @@ button.sl-thing {
   position: absolute;
   inset: -9px;
 }
-.sl-gap-add:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
 .sl-head {
   position: absolute;
   z-index: 2;
@@ -932,7 +902,6 @@ button.sl-thing {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--color-background);
-  outline: none;
 }
 .sl-preview > header {
   display: flex;

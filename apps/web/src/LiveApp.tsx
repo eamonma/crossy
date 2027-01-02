@@ -2110,7 +2110,7 @@ export function LiveGame({
                   style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
                 >
                   <div
-                    className={`board-wrap relative outline-none transition-opacity duration-300 motion-reduce:transition-none${
+                    className={`board-wrap relative transition-opacity duration-300 motion-reduce:transition-none${
                       // A board that was there already does not dim while it connects.
                       awaitingFirstSync && arrival === undefined
                         ? " opacity-45"

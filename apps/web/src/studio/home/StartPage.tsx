@@ -8,7 +8,7 @@ import { lettersOf } from "@crossy/studio";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cx, PageTitle } from "../../ui/primitives";
+import { PageTitle } from "../../ui/primitives";
 import { ErrorLine } from "../../ui/ErrorLine";
 import { SIZES } from "./newPuzzle";
 import type { NamedSize } from "./newPuzzle";
@@ -156,7 +156,7 @@ export function StartPage({
       </div>
       <div className="st-start-rest">
         <fieldset
-          className={cx("st-sizes st-sizes-named", "m-0 border-0 p-0")}
+          className="m-0 grid grid-cols-3 gap-2 border-0 p-0"
           // A press on a size leaves the keyboard on the word.
           onPointerDown={(e) => e.preventDefault()}
         >

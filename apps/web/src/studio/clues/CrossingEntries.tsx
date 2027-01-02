@@ -58,7 +58,7 @@ function Crossing({
       type="button"
       onClick={() => act.select(index)}
       className={cx(
-        "sc-entry w-full rounded-3 px-2 py-2 text-left text-ui outline-none hover:bg-fill-quiet focus-visible:ring-2 focus-visible:ring-focus-ring",
+        "sc-entry focus-inset w-full rounded-3 px-2 py-2 text-left text-ui hover:bg-fill-quiet",
         card && "h-full border border-border",
       )}
     >

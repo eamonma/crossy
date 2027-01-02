@@ -121,7 +121,6 @@ export function ReactionsSection({
                         "relative flex items-center justify-center rounded-4 border bg-panel leading-none",
                         "transition-[transform,border-color,box-shadow] duration-150 ease-[var(--ease-out)]",
                         "hover:-translate-y-px hover:shadow-sm",
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                         "disabled:pointer-events-none",
                         open === i
                           ? "-translate-y-px border-gold-9 shadow-sm"
@@ -230,7 +229,6 @@ export function ReactionPicker({
                 "flex items-center justify-center rounded-3 leading-none",
                 "transition-[transform,background-color] duration-100 ease-[var(--ease-out)]",
                 "hover:bg-sand-3 active:scale-90",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 emoji === current && "bg-gold-3",
               )}
               style={{ height: "2.25rem", fontSize: "1.25rem" }}

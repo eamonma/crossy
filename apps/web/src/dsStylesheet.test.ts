@@ -182,7 +182,12 @@ describe("focus-ring", () => {
       ":focus-visible { outline }",
       ":focus-visible { box-shadow }",
     ]);
-    expect(found[0]!.message).toContain("focus-visible:ring-focus-ring");
+    expect(found[0]!.message).toContain("outline-offset: -2px");
+    expect(found[0]!.message).toContain("focus-host");
+  });
+
+  it("lets a control say where its ring stands", () => {
+    expect(check(`.a { outline-offset: -2px; }`)).toEqual([]);
   });
 
   it("holds a ring taken away", () => {

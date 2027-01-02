@@ -67,6 +67,15 @@ function over(top: string, alpha: number, under: string): string {
 
 const CONTROL_SURFACES = ["background", "panel", "panel-feature", "fill-quiet"];
 const TEXT_SURFACES = [...CONTROL_SURFACES, "fill-gold", "fill-gold-strong"];
+/** Everything a control can stand on: the surfaces, the fill of a chosen or a waiting thing, the track of a
+ * segmented control, and the clue rail's own rows. */
+const RING_SURFACES = [
+  ...TEXT_SURFACES,
+  "fill-waiting",
+  "sand-4",
+  "amber-3",
+  "amber-5",
+];
 
 describe("token contrast: an invitation reads on its own ground (WCAG 1.4.3)", () => {
   for (const look of LOOKS)
@@ -107,7 +116,7 @@ describe("token contrast: the destructive button's label clears 4.5:1 on its own
 describe("token contrast: the focus ring clears 3:1 against every surface it is drawn on (WCAG 1.4.11, 2.4.13)", () => {
   for (const look of LOOKS)
     it(look, () => {
-      for (const surface of CONTROL_SURFACES)
+      for (const surface of RING_SURFACES)
         expect(
           contrastRatio(role(look, "focus-ring"), role(look, surface)),
           `${look} focus-ring on ${surface}`,

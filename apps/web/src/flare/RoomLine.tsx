@@ -65,7 +65,7 @@ export function RoomLine({
         <button
           type="button"
           {...mark("go")}
-          className="flare-line-main flex h-8 min-w-0 flex-1 items-center gap-2 rounded-2 px-1.5 text-left hover:bg-fill-quiet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="flare-line-main flex h-8 min-w-0 flex-1 items-center gap-2 rounded-2 px-1.5 text-left hover:bg-fill-quiet"
           aria-label={go.label}
           onMouseDown={(e) => e.preventDefault()}
           onClick={go.run}
@@ -81,7 +81,7 @@ export function RoomLine({
         <button
           type="button"
           {...mark("back")}
-          className="flex h-8 min-w-0 items-center gap-1 rounded-2 px-2 text-caption font-semibold text-text hover:bg-fill-quiet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="flex h-8 min-w-0 items-center gap-1 rounded-2 px-2 text-caption font-semibold text-text hover:bg-fill-quiet"
           onMouseDown={(e) => e.preventDefault()}
           onClick={back.run}
         >
@@ -92,7 +92,7 @@ export function RoomLine({
       <button
         type="button"
         {...mark("dismiss")}
-        className="hit-target-y flex size-8 shrink-0 items-center justify-center rounded-2 text-text-subtle hover:bg-fill-quiet hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="hit-target-y flex size-8 shrink-0 items-center justify-center rounded-2 text-text-subtle hover:bg-fill-quiet hover:text-text"
         aria-label={close.label}
         onMouseDown={(e) => e.preventDefault()}
         onClick={close.run}

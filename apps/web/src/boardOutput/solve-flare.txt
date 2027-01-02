@@ -17,7 +17,7 @@
 <tspan x="54" y="21.509999999999998">HEA</tspan>
 <tspan x="54" y="33.39">RT</tspan>
 </text>
-<rect data-rebus-square="1" x="37.25" y="1.25" width="33.5" height="33.5" fill="none" stroke="var(--color-focus-ring)" stroke-width="2.5" pointer-events="none">
+<rect data-rebus-square="1" x="37.25" y="1.25" width="33.5" height="33.5" fill="none" stroke="var(--color-border-active)" stroke-width="2.5" pointer-events="none">
 </rect>
 </g>
 <g data-cell="2" data-ducked="true">

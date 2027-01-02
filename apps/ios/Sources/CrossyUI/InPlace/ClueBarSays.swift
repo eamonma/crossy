@@ -7,21 +7,15 @@ import CrossyDesign
 import CrossyProtocol
 import SwiftUI
 
-/// The dynamic clue bar: the clue is its content, and everything else is a guest (design/solve/ASKING.md A27). Who
-/// has its words, and what stands small at its end.
+/// The dynamic clue bar: the clue is its content, and everything else is a guest (design/solve/ASKING.md A27). This is
+/// the message in it: whether it has the words (ClueBarWords), or stands small at the end.
 @MainActor
 @Observable
 final class DynamicClueBar {
-    /// A message has the words.
-    private(set) var hasMessage = false
-    /// What a check vote came to has them.
-    private(set) var hasResult = false
-    var isSaying: Bool { hasMessage || hasResult }
-    /// How much of the bar's end a small message takes, and the vote's small pair of keys, which is outermost.
+    /// The message has the words.
+    private(set) var isSaying = false
+    /// How much of the bar's end a small message takes.
     private(set) var tile: CGFloat = 0
-    private(set) var pair: CGFloat = 0
-    /// Everything the person has done in the room, counted. What a vote came to stands until the next.
-    private(set) var acts = 0
     /// The message the person went on from, which stands small.
     private var wentOnFrom: PlaceMessage.ID?
     /// The clue is under a message that a finger is taking away, and is back before it has gone.
@@ -59,17 +53,11 @@ final class DynamicClueBar {
         tell(said)
     }
 
-    func act() { acts += 1 }
-
-    func sayResult(_ says: Bool) { if hasResult != says { hasResult = says } }
-
-    func standPair(_ width: CGFloat) { if pair != width { pair = width } }
-
     private func tell(_ said: PlaceMessage?) {
         let isSmall = said.map(isSmall) ?? false
         let says = said != nil && !isSmall && !isLeaving
         let end = isSmall ? Self.small + 6 : 0
-        if hasMessage != says { hasMessage = says }
+        if isSaying != says { isSaying = says }
         if tile != end { tile = end }
     }
 }

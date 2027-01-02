@@ -1,10 +1,6 @@
 {
-  "growthReason": "initialInk.ts holds the white it measures against, which was mosaicReveal.ts's. Before that: stylesheets are checked like components now (ds-stylesheet.ts), so what was in them that day is recorded. Nothing in a component grew. Before that: the twelve player colours changed (vectors/identity/roster.json), so identityRoster.ts holds 24 new values in place of 24 old ones, and voteView.ts's copy of slate follows. Before that: type-scale is a new rule. Its five entries are held on purpose: four size emoji glyphs (reaction tray, reaction HUD, Settings' reaction picker), which are not text; one is the Lost Plinth page's fluid heading. That heading and the signed-out Scene's smaller headline (held in eslint-suppressions.json) stay fluid by owner ruling rather than pinned to title.",
+  "growthReason": "A ring written by hand, or taken away, is now a finding in a component too. Three are held on purpose: the Studio's panes that take the keyboard for a button that went (useKeptFocus gives them tabIndex -1, which the check cannot see). Before that: initialInk.ts holds the white it measures against, which was mosaicReveal.ts's. Before that: stylesheets are checked like components (ds-stylesheet.ts), so what was in them that day was recorded. Before that: the twelve player colours changed (vectors/identity/roster.json), so identityRoster.ts holds 24 new values in place of 24 old ones, and voteView.ts's copy of slate follows. Before that: type-scale is a new rule. Its five entries are held on purpose: four size emoji glyphs (reaction tray, reaction HUD, Settings' reaction picker), which are not text; one is the Lost Plinth page's fluid heading. That heading and the signed-out Scene's smaller headline (held in eslint-suppressions.json) stay fluid by owner ruling rather than pinned to title.",
   "apps/web/src/around/around.css": {
-    "focus-ring": {
-      ":focus-visible { box-shadow }": 2,
-      "{ outline: none }": 2
-    },
     "font-weight": {
       "font-weight: 600": 2
     },
@@ -31,10 +27,6 @@
     }
   },
   "apps/web/src/asks/asks.css": {
-    "focus-ring": {
-      ":focus-visible { box-shadow }": 4,
-      "{ outline: none }": 4
-    },
     "line-height": {
       "font-size: var(--text-caption)": 2,
       "line-height: 0.875rem": 1,
@@ -65,10 +57,6 @@
     }
   },
   "apps/web/src/crews/crews.css": {
-    "focus-ring": {
-      ":focus-visible { box-shadow }": 3,
-      "{ outline: none }": 7
-    },
     "font-weight": {
       "font-weight: 500": 1,
       "font-weight: 600": 9
@@ -137,10 +125,6 @@
     }
   },
   "apps/web/src/crews/latest/latest.css": {
-    "focus-ring": {
-      ":focus-visible { outline }": 1,
-      "{ outline: 0 }": 1
-    },
     "font-weight": {
       "font-weight: 500": 1
     },
@@ -218,10 +202,6 @@
     "deprecated-token": {
       "var(--eg-ease-out)": 10
     },
-    "focus-ring": {
-      ":focus-visible { outline }": 6,
-      "{ outline: none }": 2
-    },
     "font-weight": {
       "font-weight: 400": 1,
       "font-weight: 500": 6,
@@ -288,9 +268,6 @@
     }
   },
   "apps/web/src/endgame/personalities/personalities.css": {
-    "focus-ring": {
-      ":focus-visible { outline }": 1
-    },
     "font-weight": {
       "font-weight: 500": 2
     },
@@ -313,9 +290,6 @@
     }
   },
   "apps/web/src/endgame/titles/credits-row.css": {
-    "focus-ring": {
-      ":focus-visible { outline }": 2
-    },
     "font-weight": {
       "font-weight: 500": 1,
       "font-weight: 600": 1
@@ -350,11 +324,6 @@
     }
   },
   "apps/web/src/newGame/newGame.css": {
-    "focus-ring": {
-      ":focus-visible { box-shadow }": 1,
-      ":focus-visible { outline }": 3,
-      "{ outline: none }": 3
-    },
     "font-weight": {
       "font-weight: 400": 3,
       "font-weight: 500": 2,
@@ -409,10 +378,6 @@
     "deprecated-token": {
       "var(--radius-sm)": 1
     },
-    "focus-ring": {
-      ":focus-visible { outline }": 2,
-      "{ outline: none }": 1
-    },
     "font-weight": {
       "font-weight: 500": 1,
       "font-weight: 600": 1
@@ -444,10 +409,6 @@
       "var(--radius-1)": 4,
       "var(--ring)": 2
     },
-    "focus-ring": {
-      ":focus-visible { box-shadow }": 1,
-      "{ outline: none }": 1
-    },
     "line-height": {
       "font-size: var(--text-body)": 1,
       "font-size: var(--text-ui)": 1,
@@ -475,9 +436,6 @@
     }
   },
   "apps/web/src/print/options.css": {
-    "focus-ring": {
-      ":focus-visible { outline }": 2
-    },
     "font-weight": {
       "font-weight: 600": 2
     },
@@ -531,8 +489,8 @@
   },
   "apps/web/src/slop/poster/poster.css": {
     "focus-ring": {
-      ":focus-visible { box-shadow }": 2,
-      "{ outline: none }": 4
+      ":focus-visible { box-shadow }": 1,
+      "{ outline: none }": 1
     },
     "shared-part": {
       "[data-slot=\"switch\"] { background }": 2,
@@ -556,8 +514,7 @@
   },
   "apps/web/src/slop/poster/wide.css": {
     "focus-ring": {
-      ":focus-visible { box-shadow }": 1,
-      "{ outline: none }": 1
+      ":focus-visible { box-shadow }": 1
     },
     "shared-part": {
       "[data-slot=\"switch\"] { background }": 2,
@@ -573,9 +530,7 @@
       "var(--popover)": 2
     },
     "focus-ring": {
-      ":focus { box-shadow }": 1,
-      ":focus-visible { box-shadow }": 1,
-      "{ outline: none }": 3
+      "{ outline: none }": 1
     },
     "font-weight": {
       "font-weight: 800": 1
@@ -596,8 +551,7 @@
       "line-height: 32px": 1
     },
     "primitive-for-role": {
-      "var(--color-gold-4)": 1,
-      "var(--color-sand-12)": 2
+      "var(--color-gold-4)": 1
     },
     "raw-color": {
       "#b0061e": 1,
@@ -643,9 +597,6 @@
     }
   },
   "apps/web/src/solveLayout/frame.css": {
-    "focus-ring": {
-      "{ outline: none }": 1
-    },
     "line-height": {
       "line-height: 1.0625rem": 1,
       "line-height: 1.375rem": 1,
@@ -703,12 +654,14 @@
       "gap: 0.75rem": 1
     }
   },
+  "apps/web/src/studio/home/ListPage.tsx": {
+    "focus-ring": {
+      "outline-none": 1
+    }
+  },
   "apps/web/src/studio/look/look.css": {
     "focus-ring": {
-      ":focus-visible { box-shadow }": 6,
-      ":focus-visible { outline }": 4,
-      ":focus-within { outline }": 1,
-      "{ outline: none }": 9
+      "{ outline: none }": 1
     },
     "line-height": {
       "font-size: var(--text-body)": 3,
@@ -788,10 +741,6 @@
     }
   },
   "apps/web/src/studio/menu/menu.css": {
-    "focus-ring": {
-      ":focus-visible { box-shadow }": 1,
-      "{ outline: none }": 1
-    },
     "line-height": {
       "font-size: var(--text-body)": 1,
       "font-size: var(--text-caption)": 2,
@@ -808,10 +757,6 @@
     }
   },
   "apps/web/src/studio/motion/motion.css": {
-    "focus-ring": {
-      ":focus-visible { box-shadow }": 1,
-      "{ outline: none }": 1
-    },
     "line-height": {
       "font-size: var(--text-caption)": 1,
       "line-height: 1.25rem": 1,
@@ -824,10 +769,6 @@
   "apps/web/src/studio/motion/replay/replay.css": {
     "deprecated-token": {
       "var(--radius-1)": 2
-    },
-    "focus-ring": {
-      ":focus-visible { box-shadow }": 2,
-      "{ outline: none }": 2
     },
     "font-weight": {
       "font-weight: 400": 2,
@@ -866,9 +807,6 @@
     }
   },
   "apps/web/src/studio/panels/panels.css": {
-    "focus-ring": {
-      ":focus-visible { outline }": 2
-    },
     "line-height": {
       "font-size: var(--text-caption)": 3,
       "font-size: var(--text-ui)": 1,
@@ -887,10 +825,12 @@
       "button { line-height }": 1
     }
   },
-  "apps/web/src/studio/publishing/publishing.css": {
+  "apps/web/src/studio/publishing/ReviewFoot.tsx": {
     "focus-ring": {
-      "{ outline: none }": 1
-    },
+      "outline-none": 1
+    }
+  },
+  "apps/web/src/studio/publishing/publishing.css": {
     "font-weight": {
       "font-weight: 500": 1,
       "font-weight: 600": 1
@@ -904,21 +844,13 @@
     }
   },
   "apps/web/src/studio/studio.css": {
-    "focus-ring": {
-      ":focus { box-shadow }": 1,
-      ":focus-visible { box-shadow }": 9,
-      ":focus-visible { outline }": 2,
-      "{ outline: none }": 13
-    },
     "line-height": {
-      "font-size: var(--text-body)": 1,
-      "font-size: var(--text-caption)": 3,
+      "font-size: var(--text-caption)": 2,
       "font-size: var(--text-lead)": 1,
-      "font-size: var(--text-ui)": 7,
+      "font-size: var(--text-ui)": 5,
       "line-height: 1.125rem": 2,
       "line-height: 1.25rem": 3,
       "line-height: 1.375rem": 1,
-      "line-height: 1.5rem": 1,
       "line-height: 1rem": 1
     },
     "primitive-for-role": {
@@ -936,21 +868,20 @@
       "input { padding-inline }": 1
     },
     "spacing": {
-      "gap: 6px": 1,
       "margin-bottom: 1rem": 1,
       "padding-left: 6px": 1,
-      "padding: 10px": 1,
       "padding: 15px": 1,
       "padding: 20px": 2,
       "padding: 6px": 2,
       "padding: 7px": 1
     }
   },
-  "apps/web/src/studio/versions/versions.css": {
+  "apps/web/src/studio/versions/VersionList.tsx": {
     "focus-ring": {
-      ":focus-visible { outline }": 1,
-      "{ outline: none }": 1
-    },
+      "outline-none": 1
+    }
+  },
+  "apps/web/src/studio/versions/versions.css": {
     "font-weight": {
       "font-weight: 400": 1,
       "font-weight: 500": 2,
@@ -976,8 +907,7 @@
       "var(--sidebar)": 1
     },
     "focus-ring": {
-      ":focus { box-shadow }": 1,
-      "{ outline: none }": 2
+      "{ outline: none }": 1
     },
     "font-weight": {
       "font-weight: 600": 2
@@ -1067,8 +997,7 @@
   },
   "apps/web/src/ui/checkVote/HoldButton.tsx": {
     "deprecated-token": {
-      "bg-secondary": 1,
-      "ring-ring": 1
+      "bg-secondary": 1
     }
   },
   "apps/web/src/ui/checkVote/VoteChips.tsx": {

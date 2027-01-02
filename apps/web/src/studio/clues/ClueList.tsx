@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Copy as Shared } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
-import { Segmented } from "../../ui/settings/layout";
+import { Segmented } from "@/components/ui/segmented";
 import { CapsLabel, cx } from "../../ui/primitives";
 import { hasText, offeredClue, recordOf, shownClue } from "@crossy/clues";
 import type {
@@ -216,7 +216,7 @@ const Row = memo(function Row({
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onSelect(index)}
       className={cx(
-        "sc-entry w-full rounded-3 px-2 py-2 text-left text-ui outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+        "sc-entry focus-inset w-full rounded-3 px-2 py-2 text-left text-ui",
         current ? "bg-fill-gold-strong" : "hover:bg-fill-quiet",
       )}
     >
