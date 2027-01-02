@@ -10,9 +10,13 @@ import crossy.design.RGBColor
 import crossy.ui.GridGeometry
 import crossy.ui.GridGround
 import crossy.ui.GridModule
+import crossy.ui.pictures.DressedSample
 import crossy.ui.pictures.NIGHT
+import crossy.ui.pictures.Shot
+import crossy.ui.pictures.artOf
 import crossy.ui.pictures.flat
 import crossy.ui.pictures.isNear
+import crossy.ui.pictures.keep
 import crossy.ui.pictures.saved
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -119,6 +123,27 @@ class PicturesEndingTests {
         assertTrue(piece.colorAt(14_999.0).isNear(red))
         assertTrue(piece.colorAt(15_300.0).let { !it.isNear(red) && !it.isNear(blue) })
         assertTrue(piece.colorAt(15_600.0).isNear(blue))
+    }
+
+    /** A whole file, as a maker's comes: dusk on the board, and the moon that comes up over it. */
+    @Test
+    fun aMakersFilmPlaysOverTheBoardThatWasSolvedOn_PROTOCOL12() = runBlocking {
+        val sample = DressedSample.moonrise
+        for (ground in listOf(GridGround.STUDIO, GridGround.OBSERVATORY)) {
+            val art = artOf(sample.geometry, sample.layers, ground, DressedSample::picture)!!
+            val solved = SolvedBoard(sample.geometry, sample.letters, closest = 72) { art }
+            val piece = EndingAnswer.of(sample.ending).open(solved, EndingSource(ask = { null }, read = DressedSample::picture, readFace = { Typeface.DEFAULT }))!!
+            assertEquals(2_400.0, piece.length, 0.0)
+            assertEquals(listOf("The moon comes up over the hills"), piece.words)
+            piece.readyStill(ground)
+            val pixels = Bitmap.createBitmap(15 * 72, 15 * 72, Bitmap.Config.ARGB_8888)
+            Canvas(pixels).saved {
+                scale(72 / GridModule.UNIT, 72 / GridModule.UNIT)
+                piece.draw(this, EndingFrame(0.0, isStill = true, RectF()))
+            }
+            val shot = Shot(pixels, density = 1f).also { it.keep("ending-moonrise-$ground") }
+            for (cell in sample.letters.keys) assertTrue("$ground, $cell", shot.at(cell, 15, 0.14f, 0.6f).contrast(ground.tokens.ink) >= 4.4)
+        }
     }
 
     // MARK: Frames laid one on the other

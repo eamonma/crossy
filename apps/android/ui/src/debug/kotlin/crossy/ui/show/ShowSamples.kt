@@ -8,6 +8,7 @@ import android.content.res.AssetManager
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.Clues
+import crossy.protocol.ProtocolJson
 import crossy.stage.StageReading
 import crossy.stage.StageShow
 import crossy.ui.GridGeometry
@@ -15,9 +16,22 @@ import crossy.ui.ending.SolvedBoard
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+
+/** One of them as the lab of dressed puzzles has a puzzle: itself, its letters and what it ends with. Null for a name that
+ *  none has. */
+fun puzzleWithShow(assets: AssetManager, name: String): JsonObject? = ShowSample.all(assets).find { it.name == name }?.let { sample ->
+    val letters = List(sample.puzzle.rows * sample.puzzle.cols) { sample.letters[it] ?: "#" }.joinToString("")
+    JsonObject(
+        mapOf(
+            "puzzle" to ProtocolJson.encodeToJsonElement(ClientPuzzle.serializer(), sample.puzzle), "letters" to JsonPrimitive(letters),
+            "ending" to sample.ending,
+        ),
+    )
+}
 
 /** [ending] is as a server answers it. */
 internal class ShowSample(val name: String, val title: String, val puzzle: ClientPuzzle, val letters: Map<Int, String>, val ending: JsonObject) {

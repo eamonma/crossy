@@ -65,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -727,7 +728,7 @@ fun RoomScreen(
     // What the puzzle ends with. The finish waits for it from the very moment of the last letter, before it has been
     // asked for, so that nothing of the finish is seen.
     val pixels = LocalDensity.current.density
-    val solved by rememberUpdatedState(SolvedBoard(geometry, finishedLetters, closest = (endingSquare(geometry.cols) * pixels).roundToInt(), art = pictures::art))
+    val solved by rememberUpdatedState(SolvedBoard(geometry, finishedLetters, closest = (endingSquare(geometry.cols, LocalConfiguration.current.screenWidthDp) * pixels).roundToInt(), art = pictures::art))
     val endingScope = rememberCoroutineScope()
     val assets = LocalContext.current.assets
     val ending = remember(puzzle) { dressing.askEnding?.let { PuzzleEnding(EndingSource(it, dressing.readPicture, ShowFaces(assets)::read), endingScope, board = { solved }) } }

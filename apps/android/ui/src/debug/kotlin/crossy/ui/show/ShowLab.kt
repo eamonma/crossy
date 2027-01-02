@@ -1,10 +1,9 @@
-// The website's sample shows (debug builds only; app's ShowLabActivity opens it): on a bench, to hold at any moment, and
-// in a room with one letter to go, as somebody sees and hears one.
+// The website's sample shows on a bench, to hold at any moment (debug builds only; app's ShowLabActivity opens it). The
+// lab of dressed puzzles has them in a room, as somebody sees and hears one.
 
 package crossy.ui.show
 
 import android.graphics.RectF
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,21 +46,15 @@ import kotlinx.coroutines.withContext
  * @param name the show it opens with, or the first
  * @param startsAt how far in, in ms. It is held there, unless it [plays] from there
  * @param isBare the board and nothing else, for a picture or for the frame times
- * @param room a room with one letter to go in place of the bench, or one that was solved before anybody came
- * @param screens how many TVs that room has
+ * @param onRoom opens a show's room, by its name
  */
 @Composable
-fun ShowLabScreen(name: String?, startsAt: Double, plays: Boolean, isBare: Boolean, room: ShowLabRoomKind?, screens: Int, setDark: (Boolean) -> Unit) {
+fun ShowLabScreen(name: String?, startsAt: Double, plays: Boolean, isBare: Boolean, onRoom: (String) -> Unit, setDark: (Boolean) -> Unit) {
     val assets = LocalContext.current.assets
     val samples = remember(assets) { ShowSample.all(assets) }
     val ground = currentGround()
     var index by remember { mutableIntStateOf(samples.indexOfFirst { it.name == name }.coerceAtLeast(0)) }
-    var inRoom by remember { mutableStateOf(room) }
     val sample = samples[index]
-    inRoom?.let {
-        BackHandler { inRoom = null }
-        return ShowLabRoom(sample, it, screens)
-    }
     var ms by remember { mutableDoubleStateOf(startsAt) }
     var isPlaying by remember { mutableStateOf(plays) }
     val length = sample.show.lengthMs.toDouble()
@@ -87,7 +80,7 @@ fun ShowLabScreen(name: String?, startsAt: Double, plays: Boolean, isBare: Boole
                 ms = 0.0
                 isPlaying = true
             }) { Text("Next show") }
-            TextButton({ inRoom = ShowLabRoomKind.ONE_LETTER_TO_GO }) { Text("In a room") }
+            TextButton({ onRoom(sample.name) }) { Text("In a room") }
             TextButton({ setDark(!ground.isDark) }) { Text(if (ground.isDark) "Day" else "Night") }
         }
     }

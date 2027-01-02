@@ -26,7 +26,6 @@ import androidx.compose.ui.test.pinch
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import crossy.boards.ArtLayer
-import crossy.design.RGBColor
 import crossy.protocol.Board
 import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
@@ -111,10 +110,6 @@ class DressedRoomTests {
         return shot!!
     }
 
-    /** How much of the screen over the board is in one of these colours. */
-    private fun Shot.count(colors: List<Int>, bottom: Int): Int =
-        (0 until minOf(bottom, pixels.height) step 2).sumOf { y -> (0 until pixels.width step 2).count { x -> RGBColor(pixels.getPixel(x, y)).let { seen -> colors.any { RGBColor(it).isNear(seen) } } } }
-
     private fun board() = SemanticsMatcher("the board") { node ->
         node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }?.any { it.startsWith(Copy.solve.grid.name(cols = 15, rows = 15)) } == true
     }
@@ -135,13 +130,13 @@ class DressedRoomTests {
     @Test
     fun whatPassesTheGridComesUpAsAPinchMakesRoomForIt_andNeverOverTheRoomsBar_PROTOCOL12() {
         open(DressedSample.windowBox.puzzle)
-        compose.waitUntil(10_000) { compose.waitForIdle(); shot().count(leaves, 860) > 50 }
+        compose.waitUntil(10_000) { compose.waitForIdle(); shot().count(leaves) > 50 }
         val top = gridTop()
         assertEquals("none is cut off at the top of the board", 0, shot().also { it.keep("room-window-box") }.count(flowers, top))
         compose.onNode(board()).performTouchInput { pinch(center - Offset(150f, 0f), center - Offset(50f, 0f), center + Offset(150f, 0f), center + Offset(50f, 0f)) }
         compose.waitForIdle()
         val out = shot().also { it.keep("room-window-box-out") }
-        assertTrue("all of them are in the board's own window", out.count(flowers, 860) > 400)
+        assertTrue("all of them are in the board's own window", out.count(flowers) > 400)
         assertEquals("and none past it", 0, out.count(flowers, top - 1))
     }
 

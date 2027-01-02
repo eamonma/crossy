@@ -16,7 +16,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** How solid what is drawn past each side of the grid is, 0 to 1. */
-internal data class PastSeen(val left: Float = 1f, val top: Float = 1f, val right: Float = 1f, val bottom: Float = 1f)
+internal data class PastSeen(val left: Float = 1f, val top: Float = 1f, val right: Float = 1f, val bottom: Float = 1f) {
+    companion object {
+        val NONE = PastSeen(0f, 0f, 0f, 0f)
+    }
+}
 
 internal data class BoardLimits(
     val viewportWidth: Float, val viewportHeight: Float, val rows: Int, val cols: Int, val occlusion: GridOcclusion = GridOcclusion.NONE,
@@ -63,6 +67,8 @@ internal data class BoardLimits(
     /** How solid what is drawn past each side of the grid is. A flower cut off at the bar is worse than no flower, so
      *  where most of it is out of the window there is none, and it comes up as a pinch or a pan makes room for it. */
     fun pastSeen(camera: GridCamera): PastSeen {
+        // Nobody made room for anything.
+        if (isPlain) return PastSeen.NONE
         fun see(reach: Float, room: Float): Float {
             if (reach <= 0) return 1f
             val u = ((room / (reach * camera.scale) - 0.75f) / 0.2f).coerceIn(0f, 1f)

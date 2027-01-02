@@ -1,6 +1,7 @@
 // The kiln's frame times, for the record (debug builds only): every frame the window draws through the
 // finish's bisque wave and the closing wave (or, on a quiet phone, its glaze wave after the TV's
-// titles), from FrameMetrics, logged under the tag KilnPerf, then a summary of each.
+// titles), from FrameMetrics, logged under the tag KilnPerf, then a summary of each. The lab of dressed puzzles
+// (DressedLabActivity) times an ending with it.
 //
 //   adb shell am start -n party.crossy.app/crossy.app.EndgameLabActivity \
 //       --es titles thursday-four --es finish 1 --es perf 1

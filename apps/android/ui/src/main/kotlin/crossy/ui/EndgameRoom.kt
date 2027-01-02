@@ -360,26 +360,29 @@ fun EndgameRoom(
                     .onSizeChanged { remoteHeight = with(density) { it.height.toDp() } },
             )
         }
-        EndgameActions(
-            ground = ground,
-            onOpenClues = { cluesOpen = true },
-            onShareCard = onShareCard,
-            hasReactions = onReact != null,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            remote = follower?.takeIf { it.face != RemoteFace.HIDDEN },
-            // The TV menu holds the speed where the play runs (iOS RoomTVSlot); nothing plays in a list.
-            speed = chosenSpeed.takeIf { form == EndgameForm.PLAY && log != null },
-            onChooseSpeed = chooseSpeed,
-        )
-        if (onReact != null) {
-            ReactionFan(
-                onPick = { emoji -> onReact(emoji, reactionCell) },
+        // Until the finish everything round the board is empty.
+        if (ending?.holds != true) {
+            EndgameActions(
                 ground = ground,
-                emojis = reactionEmojis,
-                reduceMotion = reduceMotion,
-                solidCapsule = true,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 4.dp),
+                onOpenClues = { cluesOpen = true },
+                onShareCard = onShareCard,
+                hasReactions = onReact != null,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                remote = follower?.takeIf { it.face != RemoteFace.HIDDEN },
+                // The TV menu holds the speed where the play runs (iOS RoomTVSlot); nothing plays in a list.
+                speed = chosenSpeed.takeIf { form == EndgameForm.PLAY && log != null },
+                onChooseSpeed = chooseSpeed,
             )
+            if (onReact != null) {
+                ReactionFan(
+                    onPick = { emoji -> onReact(emoji, reactionCell) },
+                    ground = ground,
+                    emojis = reactionEmojis,
+                    reduceMotion = reduceMotion,
+                    solidCapsule = true,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 4.dp),
+                )
+            }
         }
         // The Marquee: the room's titles as credits in its head, once the reveal is not playing.
         if (marqueeUp) {

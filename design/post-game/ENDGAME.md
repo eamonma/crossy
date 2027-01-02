@@ -1190,8 +1190,8 @@ Turn sound on, beside Skip ending: off until somebody presses it, and remembered
 room every other screen is quiet and has no such switch. A show that was heard is the room's finish, so the piece
 of section 5.11 gives way, and the show comes home on the chord that the piece lands on.
 
-On iPhone, iPad and Android (`CrossyUI/Ending/Show`, `crossy.ui.show`) a show goes as on the website, and what leaves the top of the board goes on
-behind the room's bar. Its sounds have no switch of their own: they are on and off with the one in Settings that section
+On iPhone, iPad and Android (`CrossyUI/Ending/Show`, `crossy.ui.show`) a show goes as on the website. What leaves the top of the
+board goes on behind the room's bar on iPhone and iPad, and ends at the bar on Android. Its sounds have no switch of their own: they are on and off with the one in Settings that section
 5.11 has, silent while the device is, and heard again when somebody replays the ending. They are the website's, made from
 the same recipes (`CrossyShowSound`, `:showsound`), which a test holds to numbers that the website keeps
 (`apps/web/src/art/ending/sound/heard.json`).

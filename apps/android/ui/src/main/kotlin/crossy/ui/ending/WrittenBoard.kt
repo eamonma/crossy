@@ -1,39 +1,42 @@
-// The board's own lines, numbers and letters as an ending is drawn between them: as outlines, found once, so that a frame
-// of it sets no type. Some of its letters a strip does something to (PROTOCOL.md section 12, "A strip of boards"): one
+// The board's own lines, numbers and letters as an ending is drawn between them: drawn once into pictures, so that a frame
+// of it sets no type and fills no outline of it. Some of its letters a strip does something to (PROTOCOL.md section 12, "A strip of boards"): one
 // that shines is lit from behind, as paper over a lamp, and stands in the middle of its square; one that leaves sinks
 // into it. The twin of apps/web/src/art/ending/letters.ts.
 
 package crossy.ui.ending
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Shader
 import crossy.boards.BoardMoment
 import crossy.boards.SquareAt
 import crossy.ui.GridGround
 import crossy.ui.GridModule
 import crossy.ui.pictures.BoardSquares
+import crossy.ui.pictures.SquareCanvas
 import crossy.ui.pictures.WrittenOutlines
+import crossy.ui.pictures.alpha
 import crossy.ui.pictures.asOne
 import crossy.ui.pictures.saved
 import crossy.ui.pictures.solid
+import kotlin.math.roundToInt
 
-/** [moving] are the squares whose letters leave or shine at some time. */
-internal class WrittenBoard(private val squares: BoardSquares, letters: Map<Int, String>, private val moving: Set<Int>, val ground: GridGround) {
+/** [moving] are the squares whose letters leave or shine at some time. What nothing is ever done to is drawn once, and
+ *  [isRimmed] puts a rim of the squares' own colour round it, for a board with a picture on it: over a strip each square
+ *  holds back what its letter needs instead. [closest] is how many of the screen's pixels a square has. */
+internal class WrittenBoard(
+    private val squares: BoardSquares, letters: Map<Int, String>, private val moving: Set<Int>, private val ground: GridGround, closest: Int,
+    isRimmed: Boolean = false,
+) {
     private val geometry = squares.geometry
-    private val numbers = WrittenOutlines.numbers(geometry)
-    private val circles = rings(geometry.circles - geometry.shadedCircles)
-    private val shades = rings(geometry.shadedCircles)
 
-    /** Each letter about the corner of its own square. */
-    private val letters: Map<Int, Path> = letters.mapValues { WrittenOutlines.letter(it.value, ground.glyphWeight) }
-
-    /** Those that nothing is ever done to, where they stand. */
-    private val rest = Path().apply {
-        for ((cell, letter) in this@WrittenBoard.letters) if (cell !in moving) squares.square(cell).let { addPath(letter, it.left, it.top) }
-    }
+    /** Those of its letters that leave or shine, each about the corner of its own square. */
+    private val letters: Map<Int, Path> = letters.filterKeys { it in moving }.mapValues { WrittenOutlines.letter(it.value, ground.glyphWeight) }
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -45,6 +48,37 @@ internal class WrittenBoard(private val squares: BoardSquares, letters: Map<Int,
     }
     private val halo = Paint(Paint.ANTI_ALIAS_FLAG)
     private var haloReach = 0f
+    private val picture = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    /** The lines, the numbers, and the letters that nothing is ever done to. */
+    private val still: Bitmap = drawn(closest) { drawStill(letters.filterKeys { it !in moving }, isRimmed) }
+
+    /** The others as they stand before anything is, each to be moved as a picture, where there are any. */
+    private val loose: Bitmap? = if (this.letters.isEmpty()) null else drawn(closest) { fill(placed(this@WrittenBoard.letters), ground.tokens.ink.solid()) }
+
+    private inline fun drawn(closest: Int, draw: Canvas.() -> Unit): Bitmap =
+        SquareCanvas(squares.bounds, (closest * FINER).roundToInt()).also { it.canvas.draw() }.bitmap.apply { prepareToDraw() }
+
+    private fun placed(letters: Map<Int, Path>) = Path().apply {
+        for ((cell, letter) in letters) squares.square(cell).let { addPath(letter, it.left, it.top) }
+    }
+
+    private fun Canvas.drawStill(letters: Map<Int, String>, isRimmed: Boolean) {
+        val (board, paper) = ground.board to ground.board.cell.solid()
+        val numbers = WrittenOutlines.numbers(geometry).apply { offset(0f, GridModule.NUMBER_BASELINE) }
+        val rest = placed(letters.mapValues { WrittenOutlines.letter(it.value, ground.glyphWeight) })
+        if (isRimmed) {
+            stroke(numbers, paper, WrittenOutlines.NUMBER_RIM)
+            stroke(rest, paper, WrittenOutlines.LETTER_RIM)
+        }
+        fill(rings(geometry.shadedCircles), board.number.solid(GridModule.SHADE_ALPHA.toDouble()))
+        stroke(squares.lines, board.gridLine.solid(), GridModule.HAIRLINE)
+        stroke(rings(geometry.circles - geometry.shadedCircles), board.number.solid(), GridModule.CIRCLE_STROKE)
+        fill(numbers, board.number.solid())
+        fill(rest, ground.tokens.ink.solid())
+        val half = GridModule.FRAME_STROKE / 2
+        drawRect(half, half, squares.bounds.right - half, squares.bounds.bottom - half, line.of(board.gridLine.solid(), GridModule.FRAME_STROKE))
+    }
 
     /** Under the lines: the light that falls round a letter that shines, farther when the board is dark. */
     fun light(canvas: Canvas, moment: BoardMoment) {
@@ -58,45 +92,25 @@ internal class WrittenBoard(private val squares: BoardSquares, letters: Map<Int,
             // On the squares alone: a phone's page is right beside them, and is no part of the board.
             clipRect(squares.bounds)
             for (one in moment.lit) inSquare(one.cell) {
-                halo.alpha = crossy.ui.pictures.alpha(one.p * (0.34 + 0.3 * moment.dark))
+                halo.alpha = alpha(one.p * (0.34 + 0.3 * moment.dark))
                 drawCircle(MIDDLE, MIDDLE, far, halo)
             }
         }
-    }
-
-    /** A rim of the square's own colour round all that is written, for a board with a picture on it. Over a strip each
-     *  square holds back what its letter needs instead. */
-    fun rims(canvas: Canvas) {
-        val paper = ground.board.cell.solid()
-        canvas.saved {
-            translate(0f, GridModule.NUMBER_BASELINE)
-            stroke(numbers, paper, WrittenOutlines.NUMBER_RIM)
-        }
-        canvas.stroke(rest, paper, WrittenOutlines.LETTER_RIM)
     }
 
     /** The lines, the numbers and the letters, and those of its letters that leave or shine. */
     fun written(canvas: Canvas, moment: BoardMoment) {
         // How much is left of all this in the dark.
         val seen = 1 - 0.78 * moment.dark
-        val board = ground.board
-        canvas.fill(shades, board.number.solid(GridModule.SHADE_ALPHA * seen))
-        canvas.stroke(squares.lines, board.gridLine.solid(seen), GridModule.HAIRLINE)
-        canvas.stroke(circles, board.number.solid(seen), GridModule.CIRCLE_STROKE)
-        canvas.saved {
-            translate(0f, GridModule.NUMBER_BASELINE)
-            fill(numbers, board.number.solid(seen))
-        }
-        canvas.fill(rest, ground.tokens.ink.solid(seen))
+        canvas.drawBitmap(still, null, squares.bounds, picture.apply { alpha = alpha(seen) })
         val shining = moment.lit.associateBy { it.cell }
         val gone = moment.gone.associate { it.cell to it.p }
-        for (cell in moving) if (cell !in shining) letters[cell]?.let { canvas.leaving(cell, it, gone[cell] ?: 0.0, seen) }
+        for (cell in moving) if (cell !in shining) canvas.leaving(cell, gone[cell] ?: 0.0, seen)
         for (one in moment.lit) canvas.shining(one, seen)
-        val half = GridModule.FRAME_STROKE / 2
-        canvas.drawRect(half, half, squares.bounds.right - half, squares.bounds.bottom - half, line.of(board.gridLine.solid(seen), GridModule.FRAME_STROKE))
     }
 
-    private fun Canvas.leaving(cell: Int, letter: Path, p: Double, seen: Double) {
+    private fun Canvas.leaving(cell: Int, p: Double, seen: Double) {
+        val loose = loose ?: return
         if (p >= 1) return
         inSquare(cell) {
             val size = (1 - 0.8 * p).toFloat()
@@ -105,7 +119,9 @@ internal class WrittenBoard(private val squares: BoardSquares, letters: Map<Int,
             rotate((if (cell % 2 == 0) 1 else -1) * Math.toDegrees(p / 2).toFloat())
             scale(size, size)
             translate(-MIDDLE, -MIDDLE)
-            fill(letter, ground.tokens.ink.solid(seen * (1 - p * p)))
+            val side = loose.width / geometry.cols
+            val (left, top) = cell % geometry.cols * side to cell / geometry.cols * side
+            drawBitmap(loose, Rect(left, top, left + side, top + side), SQUARE, picture.apply { alpha = alpha(seen * (1 - p * p)) })
         }
     }
 
@@ -152,9 +168,12 @@ internal class WrittenBoard(private val squares: BoardSquares, letters: Map<Int,
         const val EDGE = 0xF2AC45
         const val INK = 0x2A1C04
 
+        /** Type is drawn this much finer than the screen shows it, so that it stays sharp while the board stands back. */
+        const val FINER = 1.5f
+
         const val MIDDLE = GridModule.UNIT / 2
         const val INSET = 0.3f
-        val SQUARE = android.graphics.RectF(0f, 0f, GridModule.UNIT, GridModule.UNIT)
+        val SQUARE = RectF(0f, 0f, GridModule.UNIT, GridModule.UNIT)
 
         /** From where a letter stands, under its number, to the middle of its square. */
         const val TO_MIDDLE = -2.5
