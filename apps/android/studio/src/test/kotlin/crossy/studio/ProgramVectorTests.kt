@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import java.util.concurrent.CompletionException
 import kotlin.math.abs
 
 /** Every file of vectors/studio against the program the app ships with, so no rule goes unheld for want of a port. */
@@ -100,7 +101,7 @@ class ProgramVectorTests {
         assertSame(then["errors"] ?: nothing, ask("check", case))
         assertSame(then["warnings"] ?: nothing, ask("warnings", case))
         if ("compiled" in then) assertSame(then["compiled"], ask("compile", case))
-        else assertThrows(IllegalStateException::class.java) { ask("compile", case) }
+        else assertThrows(CompletionException::class.java) { ask("compile", case) }
     }
 
     private fun placing_INVS16(case: VectorCase) {
