@@ -55,7 +55,7 @@ data class StudioLayout(
     companion object {
         /** The card's row of things to press, or of a sentence in two lines. */
         private const val ROW = 42f
-        private const val ROW_OF_WORDS = 35f
+        private const val ROW_OF_WORDS = 36f
 
         /** Two short lines of words over it, at the person's text size. */
         private const val WORDS = 40f

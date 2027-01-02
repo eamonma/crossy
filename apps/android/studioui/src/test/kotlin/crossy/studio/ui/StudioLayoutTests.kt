@@ -81,9 +81,10 @@ class StudioLayoutTests {
     @Test
     fun theCardGrowsWithTheText() {
         every(phones.filter { it.height >= 780f }) { layout, _, name ->
-            val text = name.substringAfterLast(' ').toFloat().coerceIn(1f, 1.8f)
-            assertTrue(layout.cardRow >= maxOf(42f, 34f * text), "$name: ${layout.cardRow}")
-            assertTrue(layout.card.height - layout.cardRow >= 34f * text, "$name: ${layout.card}")
+            // Lines of 16 in the type's own measure, which grows with the text.
+            val lines = 2 * 16f * name.substringAfterLast(' ').toFloat()
+            assertTrue(layout.cardRow >= maxOf(42f, lines), "$name: ${layout.cardRow}")
+            assertTrue(layout.card.height - layout.cardRow >= lines, "$name: ${layout.card}")
         }
     }
 

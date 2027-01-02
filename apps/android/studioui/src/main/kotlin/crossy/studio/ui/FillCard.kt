@@ -113,7 +113,7 @@ private val CARD = RoundedCornerShape(14.dp)
 
 @Composable
 private fun Line(text: String, color: Color, modifier: Modifier = Modifier) =
-    Text(text, modifier, color = color, fontSize = 14.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(text, modifier, color = color, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
 @Composable
 private fun Buttons(content: @Composable () -> Unit) =
@@ -206,11 +206,11 @@ private fun BlackRow(state: DeskState, paint: StudioPaint, onPress: (DeskPress) 
     val puzzle = state.puzzle ?: return
     val (entries, most) = puzzle.numbers.wordCount to puzzle.rules.maxWordCount
     Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { SymmetryButton(puzzle.rules.symmetry, paint) { onPress(DeskPress.symmetry(it)) } }
+        SymmetryButton(puzzle.rules.symmetry, paint) { onPress(DeskPress.symmetry(it)) }
         val isOver = most != null && entries > most
         Text(
-            if (most == null) Copy.studioPhone.entries(entries) else Copy.studioPhone.black.entriesOf(entries, most), fontSize = 14.sp,
-            lineHeight = 17.sp, maxLines = 2, color = if (isOver) paint.trouble else paint.quiet, textAlign = TextAlign.End,
+            if (most == null) Copy.studioPhone.entries(entries) else Copy.studioPhone.black.entriesOf(entries, most), Modifier.weight(1f), fontSize = 14.sp,
+            lineHeight = 16.sp, maxLines = 2, color = if (isOver) paint.trouble else paint.quiet, textAlign = TextAlign.End,
         )
     }
 }
