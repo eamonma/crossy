@@ -365,6 +365,15 @@ public struct SolveScreen: View {
         return room
     }
 
+    /// What a call is felt and heard by.
+    private var senses = RoomSenses.quiet
+
+    func sensing(_ senses: RoomSenses) -> SolveScreen {
+        var room = self
+        room.senses = senses
+        return room
+    }
+
     /// The ground, with its number ink lifted under Increase Contrast
     /// (design/solve/ACCESSIBILITY.md A5).
     private var ground: GridGround {
@@ -2313,13 +2322,13 @@ public struct SolveScreen: View {
                 duck.request(
                     forward: showing.forward, at: now, shape: shape, reduceMotion: flareQuiet)
                 if !flareQuiet { duckStickers(startedAt: now) }
-                announce(FlareLine.make(showing, action: .none).announcement)
+                senses.say(FlareLine.make(showing, action: .none).announcement)
             }
         case .joined(let namesChanged):
             flares = book
             // A joined flare speaks once more with the new names (F18).
             if namesChanged, let showing = book.showing {
-                announce(FlareLine.make(showing, action: .none).announcement)
+                senses.say(FlareLine.make(showing, action: .none).announcement)
             }
         }
         flareTick &+= 1
@@ -2492,7 +2501,7 @@ public struct SolveScreen: View {
     /// somebody of the room is away, the line that says the room was called has their faces (A8).
     private func call(_ target: GridSelection) {
         store.flare(cell: target.cell, direction: target.isAcross ? .across : .down)
-        SolveHaptics.shared.play(.flareSent)
+        senses.feel(.flareSent)
         let word = FlareWord.through(
             cell: target.cell, isAcross: target.isAcross, puzzle: puzzle, clues: clues)
         flareTick &+= 1
