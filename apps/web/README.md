@@ -87,6 +87,8 @@ repo's, never anything else on those ports.
   the solve and sends it the first way the browser has.
 - `src/ui/checkVote/` - the check-vote ceremony (PROTOCOL section 10): the
   hold-to-propose button, ballot chips, and board overlay over the store's vote state.
+  `useRoomVote.ts` owns all of it; the room asks it only for `standing`, `marks` and `control`, and what gives
+  way to a vote is decided in `src/ui/roomPlaces.ts`.
 - `src/around/` - stepping back from the board to everyone round it, and your colour (PROTOCOL.md section
   12g). `useStepBack.tsx` says when, and hears the keys and a pinch (`pinch.ts`); `everyone.ts` is who stands
   there, somebody of the crew who has not come among them as an outline; `places.ts` is where everyone and

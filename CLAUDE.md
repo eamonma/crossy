@@ -118,6 +118,8 @@ the shared parts and tokens; a stylesheet is for page layout, motion and drawing
   identity; timestamps and user ids arrive as data. Enforced by dependency-cruiser.
 - **Layering**: dependencies point inward only. Apps may import `packages/*`; packages
   never import apps; apps never import each other.
+- **A room's screen only gets smaller**: a feature goes in a module of its own and the screen says where it
+  stands (`apps/web/src/ui/checkVote` is the pattern). `scripts/room-screen-lines.mjs` holds the count.
 - **INV-6**: solutions never leave the server. Client-facing payloads are typed
   `ClientPuzzle` (no solution field). Never add runtime stripping as a substitute.
 - **Single writer per table** (DESIGN.md §9). Cross-service schema changes are
