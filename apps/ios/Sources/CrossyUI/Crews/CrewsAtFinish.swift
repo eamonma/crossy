@@ -44,6 +44,7 @@ final class CrewsAtFinish {
     /// Tell the crews that this is a finish, titles and all, so an invitation that follows it is asked for
     /// more often and kept for this screen.
     func stand(_ crews: CrewFinishRoom?, _ sight: FinishSight, isStill: Bool) {
+        guard sight.isFinished else { return takeBack(crews) }
         guard let crews, let room = room(crews, sight) else { return }
         let model = offer ?? FinishOfferModel(crews: crews.crews)
         if offer == nil { offer = model }
@@ -56,6 +57,13 @@ final class CrewsAtFinish {
             CrewsFinish(
                 gameId: room.gameId, crewId: model.crewId(at: room), completedAt: room.completedAt,
                 playing: playing))
+    }
+
+    /// The first word that the room was over was wrong. Nothing of it is left for when it is (INV-3).
+    private func takeBack(_ crews: CrewFinishRoom?) {
+        guard offer != nil else { return }
+        (offer, isGiven) = (nil, false)
+        crews?.crews.finish(nil)
     }
 }
 

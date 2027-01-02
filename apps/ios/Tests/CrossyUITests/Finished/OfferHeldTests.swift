@@ -41,5 +41,36 @@
             XCTAssertTrue(rig.isFired)
             rig.close()
         }
+
+        /// The first answer said that the room was over, and the welcome that it was not. What the page said then is not
+        /// said at the finish, until its titles have been given.
+        func test_aFirstWordThatWasWrong_offersNothingOverTheFinish_INV3() async {
+            let rig = LiveFinishRig(hasEnding: false, crews: await crews(), isSaidToBeOver: true)
+            await rig.reads.open()
+            await rig.until("offered, as in a room that is over") { rig.hasOffer && rig.credits != nil }
+            rig.welcome()
+            for _ in 0..<10 { await rig.frame() }
+            XCTAssertFalse(rig.hasOffer, "it is being solved")
+            rig.finish()
+            await rig.until("the titles") { rig.hasCeremony }
+            for _ in 0..<10 { await rig.frame() }
+            XCTAssertFalse(rig.hasOffer)
+            XCTAssertNil(rig.credits)
+            rig.close()
+        }
+
+        /// With no log the colours are the analysis's. Until it has come the board has no letters, and the page offers
+        /// nothing.
+        func test_whileTheBoardStillWaitsNothingIsOffered() async {
+            let rig = LiveFinishRig(hasEnding: false, hasAnalysis: true, crews: await crews(), isSaidToBeOver: true, hasLog: false)
+            rig.welcome(isFinished: true)
+            await rig.reads.open()
+            await rig.until("its reads") { rig.readsGiven == 1 }
+            for _ in 0..<20 { await rig.frame() }
+            XCTAssertFalse(rig.hasOffer)
+            await rig.analysis.open()
+            await rig.until("offered") { rig.hasOffer }
+            rig.close()
+        }
     }
 #endif

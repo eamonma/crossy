@@ -1,8 +1,8 @@
 // The completion confetti's render pass (owner ask 2026-07-11). One Canvas over
 // the board, driven by TimelineView against the celebration's instant; every
 // trajectory is ConfettiEnvelope's pure math, so this view owns no state and no
-// physics, just paint. It mounts only while CompletionModel.confettiStartedAt is
-// non-nil (the model nils it when the drift ends, and never sets it under Reduce
+// physics, just paint. It mounts only while RoomFinish.confettiSince is
+// non-nil (the finish nils it when the drift ends, and never sets it under Reduce
 // Motion), sits between paper and glass in the solve screen's stack (§1: people
 // between), and never takes a touch.
 

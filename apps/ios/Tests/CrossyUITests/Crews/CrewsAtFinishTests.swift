@@ -81,6 +81,16 @@ final class CrewsAtFinishTests: XCTestCase {
         XCTAssertEqual(atFinish.room(known, sight())?.people.map(\.userId), ["maya", "theo"])
     }
 
+    func test_aRoomThatIsNotOverAfterAll_keepsNothingOfWhatItWasOffered_INV3() {
+        solve()
+        stand(sight())
+        XCTAssertFalse(atFinish.rows(known, sight()).isEmpty)
+        stand(sight(isFinished: false, isPlaying: true))
+        XCTAssertNil(atFinish.offer)
+        stand(sight(isPlaying: true))
+        XCTAssertTrue(atFinish.rows(known, sight(isPlaying: true)).isEmpty, "its titles are to come")
+    }
+
     /// What was pressed, and what came of it, is in the offer: the room goes on changing round it.
     func test_theOfferIsTheSameOne_howeverOftenTheRoomChanges() {
         solve()

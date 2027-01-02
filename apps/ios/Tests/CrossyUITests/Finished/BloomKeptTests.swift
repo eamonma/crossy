@@ -23,6 +23,9 @@
         private func blooms(_ rig: LiveFinishRig, since at: Date, _ what: String) async {
             await rig.until("the titles") { rig.hasCeremony }
             XCTAssertGreaterThan(Date().timeIntervalSince(at), MosaicEnvelope.duration, "\(what): no bloom")
+            XCTAssertEqual(rig.plays, 1, what)
+            XCTAssertEqual(rig.thuds, 1, what)
+            XCTAssertEqual(rig.ceremonies, 1, what)
             rig.close()
         }
 
