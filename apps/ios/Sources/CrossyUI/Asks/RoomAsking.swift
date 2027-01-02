@@ -39,11 +39,11 @@ final class RoomAsking {
     private var sight: AskSight?
     /// A clue's menu asked for by name (A5).
     private(set) var named: AskMenuRequest?
+    private(set) var heard: News?
 
     @ObservationIgnored private let store: GameStore
     @ObservationIgnored private let selection: SelectionModel
     @ObservationIgnored private let flare: RoomFlare
-    @ObservationIgnored private var heard: News?
 
     init(store: GameStore, selection: SelectionModel, flare: RoomFlare) {
         (self.store, self.selection, self.flare) = (store, selection, flare)
@@ -209,6 +209,8 @@ final class RoomAsking {
         guard let asks else { return }
         let room = AskContext(clues: clues, filled: filled, roster: store.members, isOngoing: isOngoing)
         if let words = asks.receive(said, in: room) { asks.senses.say(words) }
+        // Its mark is known from here on, so that the line goes with it however soon the clue is filled in.
+        catchUp()
     }
 
     /// What an ask follows of the room.
@@ -233,8 +235,8 @@ final class RoomAsking {
     /// letters did to it.
     func catchUp() {
         guard let asks else { return }
-        let was = heard
-        let news = news
+        let (was, news) = (heard, news)
+        guard news != was else { return }
         heard = news
         if !news.isOngoing { asks.end() }
         // The puzzle ended under a menu asked for by name (A4).
@@ -289,7 +291,8 @@ struct AskListens: ViewModifier {
         content
             .onChange(of: sight, initial: true) { _, sight in asking.told(sight) }
             .onChange(of: asks.map(ObjectIdentifier.init), initial: true) { asking.meets(asks) }
-            .onChange(of: asking.news) { asking.catchUp() }
+            // Both, since an ask can come and its clue be filled in between two drawings, which then see no difference.
+            .onChange(of: [asking.heard, asking.news]) { asking.catchUp() }
             .onChange(of: asking.isLandingReady, initial: true) { if asking.lands() { onLanding() } }
             .onChange(of: scenePhase) { _, phase in if phase == .background { asking.goesAway() } }
             .onAppear { asking.listen() }

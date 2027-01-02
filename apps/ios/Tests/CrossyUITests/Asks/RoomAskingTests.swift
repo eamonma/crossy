@@ -63,7 +63,6 @@ final class RoomAskingTests: XCTestCase {
     private func asked(by who: String, about clue: ClueEntry, at second: Int = 1, isFilled: Bool = false) {
         store.receive(
             .asked(AskedNotice(by: who, clue: clue.ref, askedAt: AskSample.time(second), wasFilled: isFilled)))
-        asking.catchUp()
     }
 
     private func tile() -> BarTile? {
