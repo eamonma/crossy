@@ -1538,7 +1538,7 @@ export function LiveGame({
   );
 
   const boardCompleted = store.status === "completed";
-  // The one that gives the finish its bloom and the endgame its handover. A room found finished opens at rest.
+  // A finish seen on this page has the bloom and the handover. A room found finished opens at rest.
   const finishSeen = useFinishSeen(store.status, store.sync === "live");
   // The header mark's lamp (crosstopher/roomLamp.ts): in a signed-in room its gold cell goes grey
   // while the room is reconnecting and relights when it is back, never on the page's first connect.
