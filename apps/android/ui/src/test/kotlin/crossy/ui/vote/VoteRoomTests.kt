@@ -699,6 +699,26 @@ class VoteRoomTests {
 
     // MARK: Beside what else the clue bar says
 
+    /** Whoever is pressed round the board has the clue's place, and what the vote came to is there after them. */
+    @Test
+    fun aVoteEndsWhileSomebodyIsPressed() {
+        room()
+        button(Copy.room.roster.label(count = 3)).performClick()
+        step(1_000)
+        compose.onNode(hasContentDescription("Leon, ", substring = true) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).performClick()
+        step(500)
+        text("Leon").assertExists()
+        val vote = open()
+        step(1_000)
+        close(vote, "failed", "EXPIRED")
+        step(1_500)
+        text("Leon").assertExists()
+        text(Copy.check.vote.ended(reason = "expired")).assertDoesNotExist()
+        button(Copy.room.around.back).performClick()
+        step(1_500)
+        text(Copy.check.vote.ended(reason = "expired")).assertExists()
+    }
+
     @Test
     fun aMessageInTheVote_leavesThePairItsEnd() {
         room(4)

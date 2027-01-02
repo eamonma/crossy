@@ -2010,7 +2010,7 @@ fun RoomScreen(
                 // A check vote: two keys where the letters are, or a small pair in the clue bar.
                 if (!bare) VoteLayer(
                     voteKeys, keyTurn, clueBar, solveLayout, ground, avatars, render.checkVote, voteAct, render.selfUserId,
-                    isBusy = rebus != null || clueListOpen || fan.isOpen || factsOpen || rosterOpen || askMenu != null, reduceMotion = reduceMotion,
+                    isBusy = rebus != null || clueListOpen || fan.isOpen || factsOpen || rosterOpen || askMenu != null, isSomebodyPressed = pickedMember != null, reduceMotion = reduceMotion,
                     // Whoever has voted and gone is still somebody who voted.
                     member = { id ->
                         members.firstOrNull { it.userId == id }?.copy(connected = true)

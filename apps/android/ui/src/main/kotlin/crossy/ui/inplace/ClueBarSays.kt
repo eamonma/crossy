@@ -140,6 +140,10 @@ internal class ClueBarState {
         hasResult = says
     }
 
+    /** Whether what a vote came to has the words now. Whoever is pressed round the board is before it, and so is a
+     *  message. It is there after either. */
+    fun showsResult(isSomebodyPressed: Boolean): Boolean = hasResult && !hasMessage && !isSomebodyPressed
+
     fun standPair(width: Dp) {
         pair = width
     }

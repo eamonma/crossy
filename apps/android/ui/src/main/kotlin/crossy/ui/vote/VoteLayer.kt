@@ -73,11 +73,11 @@ import kotlinx.coroutines.delay
 private class Drawn(val people: List<Voter>, val question: String)
 
 /** Over the deck and the clue slot, in the layout's own frames. [isBusy]: half a rebus, the clue list, the fan or the
- *  facts are what the hands are on. [member]: with no name for somebody who has left. [announce]: what a screen reader is told. [onTurn]: the letters are about to go. */
+ *  facts are what the hands are on. [isSomebodyPressed]: a person round the board has the clue's place. [member]: with no name for somebody who has left. [announce]: what a screen reader is told. [onTurn]: the letters are about to go. */
 @Composable
 internal fun VoteLayer(
     keys: VoteKeys, turn: KeyTurn, bar: ClueBarState, layout: SolveLayout, ground: GridGround, avatars: RosterAvatars, vote: VoteView?, act: CheckVoteAct, me: String?, isBusy: Boolean,
-    reduceMotion: Boolean, member: (String) -> RosterMember, announce: (String) -> Unit, onTurn: () -> Unit,
+    isSomebodyPressed: Boolean, reduceMotion: Boolean, member: (String) -> RosterMember, announce: (String) -> Unit, onTurn: () -> Unit,
 ) {
     val hasReader = rememberTouchExploration()
     val answer = keys.answer
@@ -136,7 +136,7 @@ internal fun VoteLayer(
             drawn, ground, avatars, keys.showsSides, reduceMotion, model?.question.orEmpty(), keys::open, if (keys.hasAnswerToGive) keys::give else null, Modifier.fillMaxSize(),
         )
     }
-    Result(act, keys.isOpen, bar, layout, ground, Modifier.layoutFrame(slot))
+    Result(act, keys.isOpen, isSomebodyPressed, bar, layout, ground, Modifier.layoutFrame(slot))
 }
 
 /** The keyboard at whatever point of the turn it is. */
@@ -172,7 +172,7 @@ private fun TurnedKeys(
 /** What the vote came to, said by the clue bar on its own paper, and there until the person does something in the room,
  *  so that whoever looked away reads it when they look back. */
 @Composable
-private fun Result(act: CheckVoteAct, isOpen: Boolean, bar: ClueBarState, layout: SolveLayout, ground: GridGround, modifier: Modifier) {
+private fun Result(act: CheckVoteAct, isOpen: Boolean, isSomebodyPressed: Boolean, bar: ClueBarState, layout: SolveLayout, ground: GridGround, modifier: Modifier) {
     var said by remember { mutableStateOf<VoteCameTo?>(null) }
     var actsBefore by remember { mutableIntStateOf(0) }
     var isRead by remember { mutableStateOf(false) }
@@ -197,7 +197,7 @@ private fun Result(act: CheckVoteAct, isOpen: Boolean, bar: ClueBarState, layout
     LaunchedEffect(bar.acts, isRead, said) { if (said?.isPassing == false && isRead && bar.acts != actsBefore) clear() }
     LaunchedEffect(isOpen) { if (isOpen) clear() }
     DisposableEffect(bar) { onDispose { bar.sayResult(false) } }
-    AnimatedContent(said.takeUnless { bar.hasMessage }, modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterStart, contentKey = { it?.text }, label = "") { one ->
+    AnimatedContent(said.takeIf { bar.showsResult(isSomebodyPressed) }, modifier, transitionSpec = placeTurn(), contentAlignment = Alignment.CenterStart, contentKey = { it?.text }, label = "") { one ->
         // Clear of an Undo that is small at the end.
         val clear = bar.tile + bar.pair
         Row(

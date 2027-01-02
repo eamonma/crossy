@@ -76,6 +76,19 @@ class ClueBarStateTests {
         assertFalse(bar.isSaying)
     }
 
+    /** Whoever wants the words, one of them has them: a person pressed round the board, a message, what a vote came to. */
+    @Test
+    fun whatAVoteCameToWaitsForAPersonAndForAMessage() {
+        assertFalse(bar.showsResult(isSomebodyPressed = false))
+        bar.sayResult(true)
+        assertTrue(bar.showsResult(isSomebodyPressed = false))
+        assertFalse(bar.showsResult(isSomebodyPressed = true))
+        bar.stand(said(undo = true))
+        assertFalse(bar.showsResult(isSomebodyPressed = false))
+        bar.goOn(said(undo = true))
+        assertTrue(bar.showsResult(isSomebodyPressed = false), "an Undo is small beside it")
+    }
+
     @Test
     fun theSmallPairKeepsItsEnd_besideASmallUndo() {
         val one = said(undo = true)
