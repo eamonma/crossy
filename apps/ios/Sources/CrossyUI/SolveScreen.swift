@@ -171,9 +171,9 @@ public struct SolveScreen: View {
     /// replacing the inflate-from-the-pill morph). A mid-solve surface only, so
     /// openFacts gates it to `ongoing` and a terminal transition dismisses it.
     @State private var factsPresented = false
-    // The check vote (PROTOCOL.md §10, D32; Vote/). `voteMirror` mirrors `store.checkVote` so a close callback can
-    // read the pre-close vote (the store has already cleared it when the close beat fires); `voteAct` is what plays
-    // after a close, token-guarded against a newer vote superseding a scheduled withdrawal.
+    // The check vote (PROTOCOL.md §10, D32; Vote/). `voteMirror` is the last one there was, to draw while the keyboard
+    // turns back; `voteAct` is what plays after a close, token-guarded against a newer vote superseding a scheduled
+    // withdrawal.
     @State private var voteMirror: CheckVoteState?
     @State private var voteAct: CheckVoteAct = .none
     @State private var voteActToken = 0
@@ -2121,10 +2121,8 @@ public struct SolveScreen: View {
             guard store.checkVote != nil, msg.by != store.selfUserId || voteKeys.mine == nil else { return }
             voteKeys.senses.feel(.checkVoteBallot)  // the division counts, one light tick
         }
-        store.onCheckVoteClosed = { msg in
-            // The store cleared `checkVote` already; read the pre-close vote from the mirror
-            // (seeded on appear, so a rejoin mid-vote resolves cleanly too).
-            guard let vote = voteMirror, !vote.isSolo, let model = checkVoteModel(vote)
+        store.onCheckVoteClosed = { msg, vote in
+            guard let vote, !vote.isSolo, let model = checkVoteModel(vote)
             else {
                 voteAct = .none
                 return

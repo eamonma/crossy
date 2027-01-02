@@ -251,7 +251,8 @@ public final class GameStore {
     /// composition root.
     @ObservationIgnored public var onCheckVoteOpened: (@MainActor (CheckVoteOpenedMessage) -> Void)?
     @ObservationIgnored public var onCheckVoteCast: (@MainActor (CheckVoteCastMessage) -> Void)?
-    @ObservationIgnored public var onCheckVoteClosed: (@MainActor (CheckVoteClosedMessage) -> Void)?
+    /// With the vote as it stood, every answer in it: `checkVote` is nil by then. Nil for a close with no vote open.
+    @ObservationIgnored public var onCheckVoteClosed: (@MainActor (CheckVoteClosedMessage, CheckVoteState?) -> Void)?
 
     /// Inbound reactions hand off to the view layer through this, the onConflictFlash
     /// pattern: the store holds NOTHING for a reaction (never stored, never sequenced,
@@ -826,8 +827,9 @@ public final class GameStore {
             // outcome. A `passed` close is followed by one puzzleChecked at the next seq (the
             // marks and count land there); a `failed` or `cancelled` close changes neither.
             applySequenced(event.seq) {
+                let vote = checkVote
                 checkVote = nil
-                onCheckVoteClosed?(event)
+                onCheckVoteClosed?(event, vote)
             }
         case .kicked(let notice):
             // Followed by close 1008; the transport surfaces the closure. Nothing to

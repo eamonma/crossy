@@ -237,6 +237,16 @@
             XCTAssertEqual(rig.senses.heard.last, Say.closedTally(reason: "rejected", approvals: 2, needed: 3))
         }
 
+        /// The server sends the last answer and the end together, and a phone that has been busy reads a whole vote at
+        /// once.
+        func testTheLastAnswerCounts_whenTheEndComesWithIt_U5() async {
+            let (rig, _) = await room()
+            let vote = rig.opensVote(by: "me", ["ana", "leon", "mara", "me"])
+            for (who, how) in [("leon", false), ("ana", true), ("mara", false)] { rig.answers(vote, who, how) }
+            rig.closesVote(vote, .failed, .rejected)
+            XCTAssertEqual(rig.senses.heard.last, Say.closedTally(reason: "rejected", approvals: 2, needed: 3))
+        }
+
         // MARK: - What the hands are on
 
         func testALetterTypedInAVote_isALetter() async {
