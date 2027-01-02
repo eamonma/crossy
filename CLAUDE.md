@@ -49,6 +49,8 @@ counts going down, not up.
 - Write with clarity and purpose
 - Use high leverage language
 - Be concise
+- Never quote the owner in this repo, which is public: not in docs, the brand log, comments,
+  test names, commits or PRs. Say what was decided, in our own words.
 
 ## Working model
 
