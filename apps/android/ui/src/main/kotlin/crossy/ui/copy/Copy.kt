@@ -7469,4 +7469,1438 @@ object Copy {
             val name: String get() = CopyRuntime.string(R.string.solve_pencil_name)
         }
     }
+
+    object studio {
+        /**
+         * Studio
+         * Note: The Studio's name, in its top bar and the browser tab. The Studio is the part of Crossy for making crosswords.
+         */
+        val title: String get() = CopyRuntime.string(R.string.studio_title)
+
+        object list {
+            /**
+             * Studio
+             * Note: The heading of the Studio's first page, which lists the puzzles the person is making.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_list_title)
+
+            /**
+             * Saved on this phone only.
+             * Note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
+             */
+            val kept: String get() = CopyRuntime.string(R.string.studio_list_kept)
+
+            /**
+             * Not in your account
+             * Note: On a puzzle in the list that was in the person's account and is not any more. It is saved on this device only.
+             */
+            val goneFromAccount: String get() = CopyRuntime.string(R.string.studio_list_gone_from_account)
+
+            /**
+             * Your account can't be reached. Check your connection, then try again.
+             * Note: Shown when deleting, restoring or copying a puzzle that is only in the account fails.
+             */
+            val unreachable: String get() = CopyRuntime.string(R.string.studio_list_unreachable)
+
+            /**
+             * Your account is full. Delete a puzzle you don't need, then try again.
+             * Note: A short message when a deleted puzzle can't be restored because the person's account has as many puzzles as it takes.
+             */
+            val full: String get() = CopyRuntime.string(R.string.studio_list_full)
+
+            /**
+             * New puzzle
+             * Note: Button on the Studio's first page that opens the page a new puzzle is started on, and that page's heading.
+             */
+            val new: String get() = CopyRuntime.string(R.string.studio_list_new)
+
+            /**
+             * Untitled
+             * Note: Shown in place of the title of a puzzle that has none.
+             */
+            val untitled: String get() = CopyRuntime.string(R.string.studio_list_untitled)
+
+            /**
+             * {cols} × {rows}
+             * Note: A grid's size, columns by rows, such as 15 × 15.
+             */
+            fun size(cols: Int, rows: Int): String = CopyRuntime.string(R.string.studio_list_size, cols, rows)
+
+            /**
+             * {percent}% filled
+             * Note: How much of a grid has letters, beside its size. percent is a whole number from 0 to 100.
+             */
+            fun filled(percent: String): String = CopyRuntime.string(R.string.studio_list_filled, percent)
+
+            /**
+             * Published
+             * Note: In place of how much of the grid is filled, on a puzzle that is published.
+             */
+            val published: String get() = CopyRuntime.string(R.string.studio_list_published)
+
+            /**
+             * Options for {title}
+             * Note: Spoken label of the button on each puzzle that opens its menu. title is the puzzle's title.
+             */
+            fun options(title: String): String = CopyRuntime.string(R.string.studio_list_options, title)
+
+            /**
+             * Delete
+             * Note: Row in a puzzle's menu. The puzzle moves to Recently deleted, where it stays for 30 days.
+             */
+            val delete: String get() = CopyRuntime.string(R.string.studio_list_delete)
+
+            /**
+             * {title} was deleted.
+             * Note: A short message after deleting a puzzle, beside an Undo button. title is the puzzle's title.
+             */
+            fun deleted(title: String): String = CopyRuntime.string(R.string.studio_list_deleted, title)
+
+            /**
+             * Couldn't do that. Try again.
+             * Note: A short message when deleting, duplicating or renaming a puzzle fails.
+             */
+            val failed: String get() = CopyRuntime.string(R.string.studio_list_failed)
+        }
+
+        object trash {
+            /**
+             * Recently deleted
+             * Note: Heading over the puzzles deleted in the last 30 days.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_trash_title)
+
+            /**
+             * Restore
+             * Note: Button on a deleted puzzle that puts it back in the list.
+             */
+            val restore: String get() = CopyRuntime.string(R.string.studio_trash_restore)
+
+            /**
+             * Restore {title}
+             * Note: Spoken label of the Restore button. title is the puzzle's title.
+             */
+            fun restoreNamed(title: String): String = CopyRuntime.string(R.string.studio_trash_restore_named, title)
+
+            /**
+             * {days, plural, one {# day left} other {# days left}}
+             * Note: How long a deleted puzzle can still be restored.
+             */
+            fun left(days: Int): String = CopyRuntime.plural(R.plurals.studio_trash_left, days, days)
+        }
+
+        object storage {
+            /**
+             * This device is out of space, so the puzzle isn't saved. Free some space, then try again.
+             * Note: Shown when a save fails for want of space.
+             */
+            val full: String get() = CopyRuntime.string(R.string.studio_storage_full)
+
+            /**
+             * Try again
+             * Note: Button beside a message that something was not saved or not read.
+             */
+            val retry: String get() = CopyRuntime.string(R.string.studio_storage_retry)
+        }
+
+        object create {
+            /**
+             * New puzzle
+             * Note: Heading of the box that makes a new puzzle.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_create_title)
+
+            /**
+             * Size
+             * Note: Label over the choice of grid size.
+             */
+            val size: String get() = CopyRuntime.string(R.string.studio_create_size)
+
+            /**
+             * Daily
+             * Note: Name of the 15 by 15 size, the usual daily puzzle.
+             */
+            val daily: String get() = CopyRuntime.string(R.string.studio_create_daily)
+
+            /**
+             * Sunday
+             * Note: Name of the 21 by 21 size, the usual Sunday puzzle.
+             */
+            val sunday: String get() = CopyRuntime.string(R.string.studio_create_sunday)
+
+            /**
+             * Mini
+             * Note: Name of the 5 by 5 size.
+             */
+            val mini: String get() = CopyRuntime.string(R.string.studio_create_mini)
+
+            /**
+             * Another size
+             * Note: Name of the choice that shows two fields, for columns and rows.
+             */
+            val custom: String get() = CopyRuntime.string(R.string.studio_create_custom)
+
+            /**
+             * Columns
+             * Note: Label of the field for how many squares wide the grid is.
+             */
+            val cols: String get() = CopyRuntime.string(R.string.studio_create_cols)
+
+            /**
+             * Rows
+             * Note: Label of the field for how many squares tall the grid is.
+             */
+            val rows: String get() = CopyRuntime.string(R.string.studio_create_rows)
+
+            /**
+             * Symmetry
+             * Note: Label over the choice of symmetry for the black squares.
+             */
+            val symmetry: String get() = CopyRuntime.string(R.string.studio_create_symmetry)
+
+            /**
+             * Adding a black square also adds its matching squares.
+             * Note: Under the symmetry choice.
+             */
+            val symmetryHint: String get() = CopyRuntime.string(R.string.studio_create_symmetry_hint)
+
+            /**
+             * Theme entries (optional)
+             * Note: Label of the field for the entries the puzzle is about.
+             */
+            val theme: String get() = CopyRuntime.string(R.string.studio_create_theme)
+
+            /**
+             * ice cream root beer
+             * Note: Examples in the empty theme entries field: two answers as they are written, one on each line, which is how the field is read.
+             */
+            val themePlaceholder: String get() = CopyRuntime.string(R.string.studio_create_theme_placeholder)
+
+            /**
+             * Create puzzle
+             * Note: Button that makes the puzzle and opens it.
+             */
+            val submit: String get() = CopyRuntime.string(R.string.studio_create_submit)
+
+            /**
+             * Cancel
+             * Note: Button that closes the box without making a puzzle.
+             */
+            val cancel: String get() = CopyRuntime.string(R.string.studio_create_cancel)
+        }
+
+        object symmetry {
+            /**
+             * Half turn
+             * Note: A choice of symmetry. The black squares look the same when the grid is turned halfway round. The usual choice.
+             */
+            val rotational: String get() = CopyRuntime.string(R.string.studio_symmetry_rotational)
+
+            /**
+             * Left and right
+             * Note: A choice of symmetry. The left half mirrors the right.
+             */
+            val leftRight: String get() = CopyRuntime.string(R.string.studio_symmetry_left_right)
+
+            /**
+             * Top and bottom
+             * Note: A choice of symmetry. The top half mirrors the bottom.
+             */
+            val upDown: String get() = CopyRuntime.string(R.string.studio_symmetry_up_down)
+
+            /**
+             * Quarter turn
+             * Note: A choice of symmetry. The black squares look the same at every quarter turn. Square grids only.
+             */
+            val quarterTurn: String get() = CopyRuntime.string(R.string.studio_symmetry_quarter_turn)
+
+            /**
+             * Diagonal
+             * Note: A choice of symmetry. The black squares mirror across the diagonal from the top left. Square grids only.
+             */
+            val diagonal: String get() = CopyRuntime.string(R.string.studio_symmetry_diagonal)
+
+            /**
+             * Other diagonal
+             * Note: A choice of symmetry. The black squares mirror across the diagonal from the top right. Square grids only.
+             */
+            val antiDiagonal: String get() = CopyRuntime.string(R.string.studio_symmetry_anti_diagonal)
+
+            /**
+             * None
+             * Note: A choice of symmetry. Black squares go anywhere.
+             */
+            val none: String get() = CopyRuntime.string(R.string.studio_symmetry_none)
+        }
+
+        object editor {
+            /**
+             * Opening the puzzle…
+             * Note: Spoken while a puzzle opens, and shown in the grid's place once that takes more than a few seconds.
+             */
+            val loading: String get() = CopyRuntime.string(R.string.studio_editor_loading)
+        }
+
+        object deleted {
+            /**
+             * This puzzle was deleted.
+             * Note: Heading when the address names a puzzle in Recently deleted. The buttons under it are Restore puzzle and Studio.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_deleted_title)
+        }
+
+        object unreachable {
+            /**
+             * This puzzle can't be opened right now.
+             * Note: Heading when the puzzle is not on this device and the person's account, which may have it, can't be reached.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_unreachable_title)
+
+            /**
+             * Your account can't be reached. Check your connection, then try again.
+             * Note: Under that heading.
+             */
+            val body: String get() = CopyRuntime.string(R.string.studio_unreachable_body)
+
+            /**
+             * Try again
+             * Note: Button that opens the puzzle again.
+             */
+            val action: String get() = CopyRuntime.string(R.string.studio_unreachable_action)
+        }
+
+        object newer {
+            /**
+             * This puzzle needs a newer version of Crossy.
+             * Note: Heading when the puzzle was saved by a newer version of the page than this one.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_newer_title)
+        }
+
+        object damaged {
+            /**
+             * This puzzle can't be read.
+             * Note: Heading when what is saved is damaged and cannot be opened.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_damaged_title)
+
+            /**
+             * The puzzle's saved data is damaged, but is still on this phone.
+             * Note: Under that heading.
+             */
+            val body: String get() = CopyRuntime.string(R.string.studio_damaged_body)
+        }
+
+        object kept {
+            /**
+             * This puzzle was changed before what you last typed was saved. Your version is saved as a separate puzzle.
+             * Note: A line over the grid when two tabs saved the same puzzle.
+             */
+            val body: String get() = CopyRuntime.string(R.string.studio_kept_body)
+
+            /**
+             * Open your version
+             * Note: Button beside that line.
+             */
+            val action: String get() = CopyRuntime.string(R.string.studio_kept_action)
+        }
+
+        object gone {
+            /**
+             * Restore puzzle
+             * Note: Button beside that line. It brings the puzzle back with what is on screen. Also the button on the page of a deleted puzzle.
+             */
+            val action: String get() = CopyRuntime.string(R.string.studio_gone_action)
+        }
+
+        object account {
+            /**
+             * Save to your account
+             * Note: Button and menu item that puts a puzzle that is on this device only in the person's account too.
+             */
+            val save: String get() = CopyRuntime.string(R.string.studio_account_save)
+
+            /**
+             * This puzzle was also changed on another device. The copy here is the one that was kept.
+             * Note: A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept.
+             */
+            val clash: String get() = CopyRuntime.string(R.string.studio_account_clash)
+
+            /**
+             * This puzzle was deleted on another device. Your copy is still here.
+             * Note: A line over the grid. The button beside it is Restore puzzle.
+             */
+            val deleted: String get() = CopyRuntime.string(R.string.studio_account_deleted)
+
+            /**
+             * This puzzle is no longer in your account, only on this device.
+             * Note: A line over the grid. The button beside it is Save to your account.
+             */
+            val gone: String get() = CopyRuntime.string(R.string.studio_account_gone)
+
+            /**
+             * Sign in again to save to your account. Your changes are saved on this device.
+             * Note: A line over the grid when the account does not accept the person's sign-in.
+             */
+            val signIn: String get() = CopyRuntime.string(R.string.studio_account_sign_in)
+
+            /**
+             * Update Crossy to keep saving to your account. Your changes are saved on this device.
+             * Note: A line over the grid when the page is older than the account's copy. The button beside it is Reload.
+             */
+            val newer: String get() = CopyRuntime.string(R.string.studio_account_newer)
+
+            /**
+             * This puzzle is too large to save to your account, so the only copy is on this device.
+             * Note: A line over the grid.
+             */
+            val tooLarge: String get() = CopyRuntime.string(R.string.studio_account_too_large)
+
+            /**
+             * Your account is full, so this puzzle is on this device only. Delete a puzzle you don't need, then try again.
+             * Note: A line over the grid. The button beside it is Try again.
+             */
+            val tooMany: String get() = CopyRuntime.string(R.string.studio_account_too_many)
+
+            /**
+             * This puzzle can't be saved to your account, so the only copy is on this device.
+             * Note: A line over the grid.
+             */
+            val refused: String get() = CopyRuntime.string(R.string.studio_account_refused)
+        }
+
+        object panels {
+            object grid {
+                /**
+                 * Grid
+                 * Note: The name of a panel.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.studio_panels_grid_title)
+            }
+
+            object themeEntries {
+                /**
+                 * Theme entries
+                 * Note: The name of a panel.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.studio_panels_theme_entries_title)
+            }
+        }
+
+        object layouts {
+            object theme {
+                /**
+                 * Theme
+                 * Note: The name of a layout: a set of panels for one step of making a puzzle.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.studio_layouts_theme_name)
+            }
+
+            object fill {
+                /**
+                 * Fill
+                 * Note: The name of a layout: a set of panels for one step of making a puzzle.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.studio_layouts_fill_name)
+            }
+
+            object clues {
+                /**
+                 * Clues
+                 * Note: The name of a layout: a set of panels for one step of making a puzzle.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.studio_layouts_clues_name)
+            }
+
+            object review {
+                /**
+                 * Review
+                 * Note: The name of a layout: a set of panels for one step of making a puzzle.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.studio_layouts_review_name)
+            }
+        }
+
+        object layout {
+            /**
+             * Steps
+             * Note: Spoken label of the row of steps in the top bar: Theme, Fill, Clues, Review.
+             */
+            val steps: String get() = CopyRuntime.string(R.string.studio_layout_steps)
+
+            /**
+             * {name}, {count} left
+             * Note: Spoken label of a step that has things left to do. name is the step's: Fill. count is how many.
+             */
+            fun left(name: String, count: Int): String = CopyRuntime.string(R.string.studio_layout_left, name, count)
+
+            /**
+             * {name}, nothing left
+             * Note: Spoken label of a step with nothing left to do.
+             */
+            fun nothingLeft(name: String): String = CopyRuntime.string(R.string.studio_layout_nothing_left, name)
+        }
+
+        object actions {
+            /**
+             * Undo
+             * Note: Command, and the spoken label of a button.
+             */
+            val undo: String get() = CopyRuntime.string(R.string.studio_actions_undo)
+
+            /**
+             * Redo
+             * Note: Command, and the spoken label of a button.
+             */
+            val redo: String get() = CopyRuntime.string(R.string.studio_actions_redo)
+        }
+
+        object stats {
+            /**
+             * Black squares
+             * Note: A count.
+             */
+            val blackSquares: String get() = CopyRuntime.string(R.string.studio_stats_black_squares)
+        }
+    }
+
+    object studioClues {
+        object state {
+            /**
+             * Not filled
+             * Note: The entry still has empty squares.
+             */
+            val notFilled: String get() = CopyRuntime.string(R.string.studio_clues_state_not_filled)
+        }
+
+        /**
+         * No clue yet
+         * Note: Stands where a clue would, in lists.
+         */
+        val noClueYet: String get() = CopyRuntime.string(R.string.studio_clues_no_clue_yet)
+
+        object entry {
+            /**
+             * {index} of {total}
+             * Note: Where the entry is in the clue list, like 8 of 80.
+             */
+            fun position(index: Int, total: Int): String = CopyRuntime.string(R.string.studio_clues_entry_position, index, total)
+
+            /**
+             * Select an entry to write its clue.
+             * Note: Shown on the clue page when the cursor is not on an entry.
+             */
+            val none: String get() = CopyRuntime.string(R.string.studio_clues_entry_none)
+
+            /**
+             * Fill {entry}, then write the clue.
+             * Note: Shown in place of the clue field. entry is like 14 Across.
+             */
+            fun notFilled(entry: String): String = CopyRuntime.string(R.string.studio_clues_entry_not_filled, entry)
+
+            /**
+             * Previous entry
+             * Note: Button that goes to the entry before this one in the clue list.
+             */
+            val previous: String get() = CopyRuntime.string(R.string.studio_clues_entry_previous)
+
+            /**
+             * Next entry
+             * Note: Button that goes to the entry after this one in the clue list.
+             */
+            val next: String get() = CopyRuntime.string(R.string.studio_clues_entry_next)
+
+            /**
+             * Next without a clue
+             * Note: Button that goes to the next entry in the list that needs a clue.
+             */
+            val nextWithoutClue: String get() = CopyRuntime.string(R.string.studio_clues_entry_next_without_clue)
+        }
+
+        object field {
+            /**
+             * Clue for {answer}
+             * Note: Label of the clue field. answer is the entry's answer in capitals, or as written, like ice cream.
+             */
+            fun label(answer: String): String = CopyRuntime.string(R.string.studio_clues_field_label, answer)
+
+            /**
+             * Write a clue
+             * Note: Shown in the empty clue field.
+             */
+            val placeholder: String get() = CopyRuntime.string(R.string.studio_clues_field_placeholder)
+        }
+
+        object naming {
+            /**
+             * Add entry name
+             * Note: Button beside the clue field. The next entry pressed in the grid has its name put in the clue, like 17-Across. Pressed again, the button calls that off.
+             */
+            val action: String get() = CopyRuntime.string(R.string.studio_clues_naming_action)
+        }
+
+        object warning {
+            /**
+             * Ignore warning
+             * Note: Button under a warning.
+             */
+            val ignore: String get() = CopyRuntime.string(R.string.studio_clues_warning_ignore)
+        }
+
+        object definition {
+            /**
+             * Definition
+             * Note: Heading over what an entry's answer means.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_clues_definition_title)
+        }
+
+        object sources {
+            /**
+             * Definition sources
+             * Note: Title of the credits for the dictionaries, and the button that opens them.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_clues_sources_title)
+
+            /**
+             * Open English WordNet Team, 2026, based on Princeton WordNet 3.1. Definitions selected and regrouped by entry.
+             * Note: Credit under the name Open English WordNet, required by its license.
+             */
+            val wordnet: String get() = CopyRuntime.string(R.string.studio_clues_sources_wordnet)
+
+            /**
+             * Wiktionary contributors, extracted by Wiktextract, October 2026. Definitions selected and regrouped by entry, and shared under the same license.
+             * Note: Credit under the name Wiktionary, required by its license.
+             */
+            val wiktionary: String get() = CopyRuntime.string(R.string.studio_clues_sources_wiktionary)
+
+            /**
+             * Short descriptions of names.
+             * Note: Credit under the name Wikidata.
+             */
+            val wikidata: String get() = CopyRuntime.string(R.string.studio_clues_sources_wikidata)
+
+            /**
+             * License: {name}
+             * Note: Link to a license. name is like CC BY-SA 4.0.
+             */
+            fun license(name: String): String = CopyRuntime.string(R.string.studio_clues_sources_license, name)
+
+            /**
+             * Read the full licenses
+             * Note: Link to a text file with every license in full.
+             */
+            val full: String get() = CopyRuntime.string(R.string.studio_clues_sources_full)
+        }
+    }
+
+    object studioControls {
+        /**
+         * Allow {word}
+         * Note: Command, in place of Exclude for a word that is excluded. Autofill may use it again.
+         */
+        fun allow(word: String): String = CopyRuntime.string(R.string.studio_controls_allow, word)
+
+        /**
+         * Switch to the crossing entry
+         * Note: The same command where no entry can be named, as in the list of shortcuts.
+         */
+        val switchEntry: String get() = CopyRuntime.string(R.string.studio_controls_switch_entry)
+
+        /**
+         * Enter rebus
+         * Note: Command. The next letters typed all go in one square.
+         */
+        val rebus: String get() = CopyRuntime.string(R.string.studio_controls_rebus)
+
+        /**
+         * Add black square
+         * Note: Command. Its matching square turns black too when symmetry is on.
+         */
+        val addBlack: String get() = CopyRuntime.string(R.string.studio_controls_add_black)
+
+        /**
+         * Remove black square
+         * Note: Command. Its matching square is removed too when symmetry is on.
+         */
+        val removeBlack: String get() = CopyRuntime.string(R.string.studio_controls_remove_black)
+
+        object short {
+            /**
+             * Autofill
+             * Note: Autofill selection, on the bar beside the area.
+             */
+            val autofill: String get() = CopyRuntime.string(R.string.studio_controls_short_autofill)
+        }
+
+        /**
+         * Stop autofill
+         * Note: Command, in place of Autofill grid while autofill works. What it found so far stays as suggestions.
+         */
+        val stopAutofill: String get() = CopyRuntime.string(R.string.studio_controls_stop_autofill)
+
+        object hand {
+            /**
+             * Place
+             * Note: Place theme entry, on a button beside the entry.
+             */
+            val placeShort: String get() = CopyRuntime.string(R.string.studio_controls_hand_place_short)
+        }
+
+        object menu {
+            /**
+             * Black square
+             * Note: Heading of the menu on a black square.
+             */
+            val black: String get() = CopyRuntime.string(R.string.studio_controls_menu_black)
+
+            /**
+             * {count, plural, one {# square selected} other {# squares selected}}
+             * Note: Heading of the menu on a selected area, and of its bar on a phone.
+             */
+            fun squares(count: Int): String = CopyRuntime.plural(R.plurals.studio_controls_menu_squares, count, count)
+        }
+
+        object bar {
+            /**
+             * Done
+             * Note: Button on that bar on a phone. It lets go of the area.
+             */
+            val done: String get() = CopyRuntime.string(R.string.studio_controls_bar_done)
+        }
+
+        object tools {
+            /**
+             * More
+             * Note: Button in the toolbar after the first few commands for the entry or square the cursor is on. It opens the menu a right click on that square opens.
+             */
+            val more: String get() = CopyRuntime.string(R.string.studio_controls_tools_more)
+        }
+
+        object setup {
+            /**
+             * Title
+             * Note: Label of the field for the puzzle's title.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_controls_setup_title)
+
+            /**
+             * Byline
+             * Note: Label of the field for who made the puzzle.
+             */
+            val byline: String get() = CopyRuntime.string(R.string.studio_controls_setup_byline)
+
+            /**
+             * Your name
+             * Note: Inside the byline field when it is empty.
+             */
+            val bylinePlaceholder: String get() = CopyRuntime.string(R.string.studio_controls_setup_byline_placeholder)
+
+            /**
+             * Cancel
+             * Note: Button that closes the box and changes nothing.
+             */
+            val cancel: String get() = CopyRuntime.string(R.string.studio_controls_setup_cancel)
+        }
+    }
+
+    object studioGrid {
+        object square {
+            /**
+             * black square
+             * Note: Spoken name of a square with no letter.
+             */
+            val blackSquare: String get() = CopyRuntime.string(R.string.studio_grid_square_black_square)
+
+            /**
+             * not part of the grid
+             * Note: Spoken name of a place inside the grid's rectangle that the grid leaves out.
+             */
+            val outside: String get() = CopyRuntime.string(R.string.studio_grid_square_outside)
+
+            /**
+             * blank
+             * Note: Spoken for a square that has no letter yet, where a filled square says its letter.
+             */
+            val blank: String get() = CopyRuntime.string(R.string.studio_grid_square_blank)
+
+            /**
+             * suggested
+             * Note: Spoken after a letter, or a black square, that autofill put in and the maker has not accepted.
+             */
+            val suggested: String get() = CopyRuntime.string(R.string.studio_grid_square_suggested)
+
+            /**
+             * locked
+             * Note: Spoken for a square whose letter autofill and fixes leave alone.
+             */
+            val locked: String get() = CopyRuntime.string(R.string.studio_grid_square_locked)
+
+            /**
+             * circled
+             * Note: Spoken for a square with a circle in it.
+             */
+            val circled: String get() = CopyRuntime.string(R.string.studio_grid_square_circled)
+
+            /**
+             * shaded
+             * Note: Spoken for a square with a shaded background.
+             */
+            val shaded: String get() = CopyRuntime.string(R.string.studio_grid_square_shaded)
+        }
+    }
+
+    object studioPhone {
+        object list {
+            /**
+             * Your puzzles
+             * Note: Heading over the puzzles the person is making. The screen's own title is Studio.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_phone_list_title)
+
+            /**
+             * No puzzles yet.
+             * Note: In place of the list. The button over it is New puzzle.
+             */
+            val empty: String get() = CopyRuntime.string(R.string.studio_phone_list_empty)
+        }
+
+        /**
+         * Withdraw and delete puzzle
+         * Note: Button in the question before a published puzzle is deleted. The other button deletes the puzzle and leaves what was published. The web has a checkbox for this.
+         */
+        val withdrawAndDelete: String get() = CopyRuntime.string(R.string.studio_phone_withdraw_and_delete)
+
+        /**
+         * This puzzle can't be found.
+         * Note: In place of a puzzle that is in no list any more.
+         */
+        val notFound: String get() = CopyRuntime.string(R.string.studio_phone_not_found)
+
+        /**
+         * OK
+         * Note: Closes an alert that asks nothing.
+         */
+        val ok: String get() = CopyRuntime.string(R.string.studio_phone_ok)
+
+        /**
+         * This puzzle isn't saved. Try again.
+         * Note: On the card, when the phone's storage did not take the last change. The button beside it is Try again.
+         */
+        val notSaved: String get() = CopyRuntime.string(R.string.studio_phone_not_saved)
+
+        /**
+         * Create
+         * Note: Button in the top bar of the New puzzle screen. VoiceOver says Create puzzle.
+         */
+        val create: String get() = CopyRuntime.string(R.string.studio_phone_create)
+
+        /**
+         * One on each line.
+         * Note: Under the field for a new puzzle's theme entries.
+         */
+        val oneOnEachLine: String get() = CopyRuntime.string(R.string.studio_phone_one_on_each_line)
+
+        /**
+         * just now
+         * Note: In place of "0 minutes ago", as in "Published just now".
+         */
+        val justNow: String get() = CopyRuntime.string(R.string.studio_phone_just_now)
+
+        object engine {
+            object old {
+                /**
+                 * Update {app} to open this puzzle.
+                 * Note: In place of a puzzle, on a phone whose WebView is too old to run the Studio. app is the name Android gives the app that provides it, such as Android System WebView.
+                 */
+                fun title(app: String): String = CopyRuntime.string(R.string.studio_phone_engine_old_title, app)
+
+                /**
+                 * The Studio needs a newer version. Your puzzles are saved.
+                 * Note: Under that.
+                 */
+                val body: String get() = CopyRuntime.string(R.string.studio_phone_engine_old_body)
+
+                /**
+                 * Update {app}
+                 * Note: Button. Opens that app's page in the Play Store.
+                 */
+                fun action(app: String): String = CopyRuntime.string(R.string.studio_phone_engine_old_action, app)
+            }
+
+            /**
+             * The Studio didn't start. Your puzzles are saved.
+             * Note: In place of a puzzle. The button under it is Try again.
+             */
+            val broken: String get() = CopyRuntime.string(R.string.studio_phone_engine_broken)
+        }
+
+        /**
+         * No entry here
+         * Note: On the card when the selected square is black or in no entry. What to do about that stands under it.
+         */
+        val noEntry: String get() = CopyRuntime.string(R.string.studio_phone_no_entry)
+
+        /**
+         * Adding the letters…
+         * Note: On the card for the second or two in which the letters that autofill found arrive in the grid.
+         */
+        val arriving: String get() = CopyRuntime.string(R.string.studio_phone_arriving)
+
+        /**
+         * Use fix
+         * Note: At the end of a row that describes one change to the grid, such as "Clear LYNX.". The whole row is the button.
+         */
+        val useFix: String get() = CopyRuntime.string(R.string.studio_phone_use_fix)
+
+        object black {
+            /**
+             * Done with black squares
+             * Note: Spoken name of the button Done, which goes back to typing letters.
+             */
+            val done: String get() = CopyRuntime.string(R.string.studio_phone_black_done)
+
+            /**
+             * {count, plural, one {# entry, {max} at most} other {# entries, {max} at most}}
+             * Note: How many entries the grid has, and the most this kind of puzzle may have. On the card while black squares are being added.
+             */
+            fun entriesOf(count: Int, max: Int): String = CopyRuntime.plural(R.plurals.studio_phone_black_entries_of, count, count, max)
+        }
+
+        /**
+         * {count, plural, one {# entry} other {# entries}}
+         * Note: How many entries the grid has.
+         */
+        fun entries(count: Int): String = CopyRuntime.plural(R.plurals.studio_phone_entries, count, count)
+
+        object area {
+            /**
+             * Tap a square, or draw over several, to select up to there.
+             * Note: On the card once Select squares has been pressed and only the first square is selected.
+             */
+            val hint: String get() = CopyRuntime.string(R.string.studio_phone_area_hint)
+        }
+
+        object hand {
+            /**
+             * Row {row}, column {column}
+             * Note: Beside a theme entry held over the grid, when putting it down changes nothing else. The place of its first letter.
+             */
+            fun at(row: Int, column: Int): String = CopyRuntime.string(R.string.studio_phone_hand_at, row, column)
+        }
+
+        object review {
+            /**
+             * No errors and no warnings.
+             * Note: Under Ready to publish.
+             */
+            val fine: String get() = CopyRuntime.string(R.string.studio_phone_review_fine)
+
+            /**
+             * {count, plural, one {You can publish with # warning.} other {You can publish with # warnings.}}
+             * Note: Under Ready to publish. A warning never stops a puzzle being published.
+             */
+            fun warnings(count: Int): String = CopyRuntime.plural(R.plurals.studio_phone_review_warnings, count, count)
+
+            /**
+             * Rooms get the puzzle you published until you publish the changes.
+             * Note: Under Changed since you published, on the card's second line.
+             */
+            val changed: String get() = CopyRuntime.string(R.string.studio_phone_review_changed)
+
+            /**
+             * By
+             * Note: Label before the field for the maker's name, where a wider label has no room. VoiceOver says Byline.
+             */
+            val by: String get() = CopyRuntime.string(R.string.studio_phone_review_by)
+
+            /**
+             * Needed to publish
+             * Note: Inside the empty title field.
+             */
+            val titlePrompt: String get() = CopyRuntime.string(R.string.studio_phone_review_title_prompt)
+
+            /**
+             * Share link
+             * Note: Button that opens the system's share sheet with the link to the room.
+             */
+            val shareLink: String get() = CopyRuntime.string(R.string.studio_phone_review_share_link)
+        }
+
+        object keys {
+            /**
+             * Across
+             * Note: The direction of the entry being filled, on the key that turns to the crossing entry. Also the heading over the across clues.
+             */
+            val across: String get() = CopyRuntime.string(R.string.studio_phone_keys_across)
+
+            /**
+             * Down
+             * Note: The same for down.
+             */
+            val down: String get() = CopyRuntime.string(R.string.studio_phone_keys_down)
+
+            /**
+             * Black
+             * Note: On the key that makes a square black. Shown in capitals by styling, in the space of a word like Rebus.
+             */
+            val black: String get() = CopyRuntime.string(R.string.studio_phone_keys_black)
+
+            /**
+             * Makes the selected square black. Press twice to keep on.
+             * Note: VoiceOver's hint for that key.
+             */
+            val blackOff: String get() = CopyRuntime.string(R.string.studio_phone_keys_black_off)
+
+            /**
+             * On for every square pressed. Press to turn off.
+             * Note: VoiceOver's hint for that key once it has been kept on.
+             */
+            val blackOn: String get() = CopyRuntime.string(R.string.studio_phone_keys_black_on)
+
+            /**
+             * Keep on for every square pressed
+             * Note: VoiceOver action on that key.
+             */
+            val keepOn: String get() = CopyRuntime.string(R.string.studio_phone_keys_keep_on)
+
+            /**
+             * Turn off
+             * Note: VoiceOver action on that key once it has been kept on.
+             */
+            val turnOff: String get() = CopyRuntime.string(R.string.studio_phone_keys_turn_off)
+
+            /**
+             * Stop
+             * Note: The autofill key while autofill works. VoiceOver says Stop autofill.
+             */
+            val stop: String get() = CopyRuntime.string(R.string.studio_phone_keys_stop)
+
+            /**
+             * Hold for other ways to fill.
+             * Note: VoiceOver's hint for the autofill key.
+             */
+            val autofillHold: String get() = CopyRuntime.string(R.string.studio_phone_keys_autofill_hold)
+
+            /**
+             * Hold for Redo.
+             * Note: VoiceOver's hint for Undo in the top bar.
+             */
+            val undoHold: String get() = CopyRuntime.string(R.string.studio_phone_keys_undo_hold)
+
+            /**
+             * Close keyboard
+             * Note: Spoken name of the button that puts the keyboard away.
+             */
+            val closeKeyboard: String get() = CopyRuntime.string(R.string.studio_phone_keys_close_keyboard)
+        }
+
+        object steps {
+            /**
+             * {count} left
+             * Note: Beside the name of the step in the top bar, and under each step's name in the menu that opens there. How many things are left to do in that step.
+             */
+            fun left(count: Int): String = CopyRuntime.string(R.string.studio_phone_steps_left, count)
+
+            /**
+             * Nothing left
+             * Note: The same for a step that is done.
+             */
+            val nothingLeft: String get() = CopyRuntime.string(R.string.studio_phone_steps_nothing_left)
+
+            /**
+             * No theme entries
+             * Note: The same for Theme, for a puzzle with no theme entries.
+             */
+            val noTheme: String get() = CopyRuntime.string(R.string.studio_phone_steps_no_theme)
+        }
+
+        /**
+         * Theme, no theme entries
+         * Note: Spoken name of that step.
+         */
+        val noTheme: String get() = CopyRuntime.string(R.string.studio_phone_no_theme)
+
+        object theme {
+            /**
+             * None yet
+             * Note: Beside Theme entries on the card, when there are none.
+             */
+            val noneYet: String get() = CopyRuntime.string(R.string.studio_phone_theme_none_yet)
+
+            /**
+             * {count, plural, one {# not in the grid} other {# not in the grid}}
+             * Note: Beside Theme entries on the card. How many of them are not in the grid.
+             */
+            fun away(count: Int): String = CopyRuntime.plural(R.plurals.studio_phone_theme_away, count, count)
+
+            /**
+             * {count, plural, one {# in the grid} other {# in the grid}}
+             * Note: Beside Theme entries on the card, when every one of them is.
+             */
+            fun inGrid(count: Int): String = CopyRuntime.plural(R.plurals.studio_phone_theme_in_grid, count, count)
+
+            /**
+             * In the grid
+             * Note: Heading over the theme entries that are in the grid. The others are under Not in the grid yet.
+             */
+            val placed: String get() = CopyRuntime.string(R.string.studio_phone_theme_placed)
+
+            /**
+             * Three letters or more. Spaces and capitals are kept for the answer.
+             * Note: Under the empty field for a new theme entry.
+             */
+            val hint: String get() = CopyRuntime.string(R.string.studio_phone_theme_hint)
+
+            /**
+             * Add theme entry
+             * Note: Spoken name of the button Add.
+             */
+            val add: String get() = CopyRuntime.string(R.string.studio_phone_theme_add)
+
+            /**
+             * A puzzle with no theme goes straight to Fill.
+             * Note: In place of the list of theme entries. Fill is the next step in the top bar.
+             */
+            val noTheme: String get() = CopyRuntime.string(R.string.studio_phone_theme_no_theme)
+
+            /**
+             * Drag {answer} to any row or column.
+             * Note: Under the grid while a theme entry is held over it and no entry has its length.
+             */
+            fun drag(answer: String): String = CopyRuntime.string(R.string.studio_phone_theme_drag, answer)
+
+            /**
+             * Or drag {answer} anywhere in the grid.
+             * Note: Under a list of places for the theme entry that is held over the grid.
+             */
+            fun orDrag(answer: String): String = CopyRuntime.string(R.string.studio_phone_theme_or_drag, answer)
+
+            /**
+             * Move
+             * Note: On the row of a theme entry that is in the grid. The row lifts the entry off the grid. One that is not in the grid has Place there.
+             */
+            val move: String get() = CopyRuntime.string(R.string.studio_phone_theme_move)
+
+            /**
+             * Move {answer}
+             * Note: Spoken name of that row.
+             */
+            fun moveNamed(answer: String): String = CopyRuntime.string(R.string.studio_phone_theme_move_named, answer)
+
+            /**
+             * Place {answer}
+             * Note: Spoken name of the row of a theme entry that is not in the grid.
+             */
+            fun placeNamed(answer: String): String = CopyRuntime.string(R.string.studio_phone_theme_place_named, answer)
+
+            /**
+             * Make {answer} the revealer
+             * Note: In the menu on a theme entry. The revealer is the entry that explains the theme.
+             */
+            fun makeRevealer(answer: String): String = CopyRuntime.string(R.string.studio_phone_theme_make_revealer, answer)
+
+            /**
+             * Not the revealer
+             * Note: The same on the one that is.
+             */
+            val notRevealer: String get() = CopyRuntime.string(R.string.studio_phone_theme_not_revealer)
+
+            /**
+             * Make {answer} a theme entry
+             * Note: In the menu on a filled entry.
+             */
+            fun make(answer: String): String = CopyRuntime.string(R.string.studio_phone_theme_make, answer)
+
+            /**
+             * Remove {answer} from theme entries
+             * Note: The same on an entry that is one. Its letters stay in the grid.
+             */
+            fun unmake(answer: String): String = CopyRuntime.string(R.string.studio_phone_theme_unmake, answer)
+        }
+
+        object words {
+            /**
+             * in the grid
+             * Note: Spoken after the word that is in the grid now, at the start of the row of words that fit.
+             */
+            val inGrid: String get() = CopyRuntime.string(R.string.studio_phone_words_in_grid)
+
+            /**
+             * Takes {word} out of the grid
+             * Note: VoiceOver's hint for that word when it was just put in from the row.
+             */
+            fun takeOut(word: String): String = CopyRuntime.string(R.string.studio_phone_words_take_out, word)
+
+            /**
+             * The word list didn't load.
+             * Note: On the card in place of words. The button beside it is Try again.
+             */
+            val failed: String get() = CopyRuntime.string(R.string.studio_phone_words_failed)
+
+            /**
+             * Excluded words
+             * Note: Opens a list of the words this puzzle may not use. A press on one allows it again.
+             */
+            val excluded: String get() = CopyRuntime.string(R.string.studio_phone_words_excluded)
+        }
+
+        object clues {
+            /**
+             * Use the clue from {answer}: “{clue}”
+             * Note: Button under an entry with no clue whose answer was spelled another way a moment ago. answer is that spelling.
+             */
+            fun useOffer(answer: String, clue: String): String = CopyRuntime.string(R.string.studio_phone_clues_use_offer, answer, clue)
+        }
+
+        object rebus {
+            /**
+             * Letters
+             * Note: Inside the empty field.
+             */
+            val letters: String get() = CopyRuntime.string(R.string.studio_phone_rebus_letters)
+
+            /**
+             * Type two or more letters for one square.
+             * Note: Under the heading Enter rebus.
+             */
+            val body: String get() = CopyRuntime.string(R.string.studio_phone_rebus_body)
+
+            /**
+             * Put letters in square
+             * Note: Button that does.
+             */
+            val put: String get() = CopyRuntime.string(R.string.studio_phone_rebus_put)
+        }
+
+        object square {
+            /**
+             * Row {row}, column {column}
+             * Note: The first part of a square's spoken name.
+             */
+            fun place(row: Int, column: Int): String = CopyRuntime.string(R.string.studio_phone_square_place, row, column)
+
+            /**
+             * {entry}, letter {index} of {count}
+             * Note: The second part. entry is like 14 Across.
+             */
+            fun entry(entry: String, index: Int, count: Int): String = CopyRuntime.string(R.string.studio_phone_square_entry, entry, index, count)
+        }
+    }
+
+    object studioWords {
+        object entry {
+            /**
+             * {count, plural, one {# letter} other {# letters}}
+             * Note: How long an entry is, beside its name.
+             */
+            fun length(count: Int): String = CopyRuntime.plural(R.plurals.studio_words_entry_length, count, count)
+
+            /**
+             * Select a square in an entry.
+             * Note: Shown when the selected square is black or in no entry.
+             */
+            val none: String get() = CopyRuntime.string(R.string.studio_words_entry_none)
+        }
+
+        object list {
+            /**
+             * Try again
+             * Note: Button after the word list did not load.
+             */
+            val retry: String get() = CopyRuntime.string(R.string.studio_words_list_retry)
+        }
+
+        object fill {
+            /**
+             * Find a fix
+             * Note: Button under why a grid can't be filled. It looks for changes that would help.
+             */
+            val findFixes: String get() = CopyRuntime.string(R.string.studio_words_fill_find_fixes)
+
+            object fixes {
+                /**
+                 * Suggested fixes
+                 * Note: Heading over changes that would let the grid be filled.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.studio_words_fill_fixes_title)
+            }
+
+            /**
+             * Words that fit {entry}
+             * Note: The list's name for a screen reader.
+             */
+            fun wordsLabel(entry: String): String = CopyRuntime.string(R.string.studio_words_fill_words_label, entry)
+
+            /**
+             * Works
+             * Note: Beside a word: a way to fill the whole grid with it was found.
+             */
+            val works: String get() = CopyRuntime.string(R.string.studio_words_fill_works)
+
+            /**
+             * Score {score}
+             * Note: A word's score, as it is spoken.
+             */
+            fun score(score: Int): String = CopyRuntime.string(R.string.studio_words_fill_score, score)
+
+            /**
+             * Use {word}
+             * Note: Button that puts a word in the grid.
+             */
+            fun use(word: String): String = CopyRuntime.string(R.string.studio_words_fill_use, word)
+
+            /**
+             * Exclude {word}
+             * Note: Button. Autofill won't use the word in this puzzle, and it is no longer suggested.
+             */
+            fun exclude(word: String): String = CopyRuntime.string(R.string.studio_words_fill_exclude, word)
+
+            /**
+             * {count, plural, one {Show # word that doesn't work} other {Show # words that don't work}}
+             * Note: Button under the list of words.
+             */
+            fun showBad(count: Int): String = CopyRuntime.plural(R.plurals.studio_words_fill_show_bad, count, count)
+
+            /**
+             * Hide words that don't work
+             * Note: Button under the list of words.
+             */
+            val hideBad: String get() = CopyRuntime.string(R.string.studio_words_fill_hide_bad)
+
+            object word {
+                /**
+                 * Suggested
+                 * Note: Beside an entry whose word autofill put in and nobody has accepted.
+                 */
+                val suggested: String get() = CopyRuntime.string(R.string.studio_words_fill_word_suggested)
+
+                /**
+                 * Locked
+                 * Note: Under an entry that autofill and fixes leave alone.
+                 */
+                val locked: String get() = CopyRuntime.string(R.string.studio_words_fill_word_locked)
+            }
+
+            /**
+             * Minimum score
+             * Note: Label of a choice of 50, 60 or 80.
+             */
+            val minScore: String get() = CopyRuntime.string(R.string.studio_words_fill_min_score)
+        }
+
+        object todo {
+            /**
+             * no words fit
+             * Note: On an entry's row.
+             */
+            val noWords: String get() = CopyRuntime.string(R.string.studio_words_todo_no_words)
+        }
+
+        object problems {
+            /**
+             * Errors
+             * Note: Heading over what is wrong and stops the puzzle being published. A count stands beside it.
+             */
+            val errors: String get() = CopyRuntime.string(R.string.studio_words_problems_errors)
+
+            /**
+             * To finish
+             * Note: Heading over what is not done yet and stops the puzzle being published, such as entries with no clue. Nothing in it is wrong. A count stands beside it.
+             */
+            val toFinish: String get() = CopyRuntime.string(R.string.studio_words_problems_to_finish)
+
+            /**
+             * Warnings
+             * Note: Heading over what can be ignored.
+             */
+            val warnings: String get() = CopyRuntime.string(R.string.studio_words_problems_warnings)
+
+            /**
+             * Ignore
+             * Note: Button beside a warning.
+             */
+            val ignore: String get() = CopyRuntime.string(R.string.studio_words_problems_ignore)
+
+            /**
+             * {count, plural, one {# ignored warning} other {# ignored warnings}}
+             * Note: Button that shows the ignored warnings.
+             */
+            fun ignored(count: Int): String = CopyRuntime.plural(R.plurals.studio_words_problems_ignored, count, count)
+
+            /**
+             * Stop ignoring
+             * Note: Button beside an ignored warning.
+             */
+            val unignore: String get() = CopyRuntime.string(R.string.studio_words_problems_unignore)
+        }
+
+        object theme {
+            /**
+             * Theme entry
+             * Note: Label of a field.
+             */
+            val field: String get() = CopyRuntime.string(R.string.studio_words_theme_field)
+
+            /**
+             * Word or phrase
+             * Note: Inside the field when it is empty.
+             */
+            val placeholder: String get() = CopyRuntime.string(R.string.studio_words_theme_placeholder)
+
+            /**
+             * Add
+             * Note: Button beside the field.
+             */
+            val add: String get() = CopyRuntime.string(R.string.studio_words_theme_add)
+
+            /**
+             * In the grid at {entry}
+             * Note: On a theme entry's row.
+             */
+            fun inGrid(entry: String): String = CopyRuntime.string(R.string.studio_words_theme_in_grid, entry)
+
+            /**
+             * Not in the grid yet
+             * Note: On a theme entry's row.
+             */
+            val notInGrid: String get() = CopyRuntime.string(R.string.studio_words_theme_not_in_grid)
+
+            /**
+             * Too long for this grid
+             * Note: On a theme entry's row.
+             */
+            val tooLong: String get() = CopyRuntime.string(R.string.studio_words_theme_too_long)
+
+            /**
+             * Revealer
+             * Note: Switch. The revealer is the entry that explains the theme.
+             */
+            val revealer: String get() = CopyRuntime.string(R.string.studio_words_theme_revealer)
+
+            /**
+             * Remove {answer}
+             * Note: Button. It stops being a theme entry. Its letters stay in the grid.
+             */
+            fun remove(answer: String): String = CopyRuntime.string(R.string.studio_words_theme_remove, answer)
+
+            /**
+             * Remove
+             * Note: The same button, as it is drawn on the entry's own row.
+             */
+            val removeShort: String get() = CopyRuntime.string(R.string.studio_words_theme_remove_short)
+
+            /**
+             * Place at {entry}
+             * Note: Button. entry is an entry's name, such as 20 Across.
+             */
+            fun place(entry: String): String = CopyRuntime.string(R.string.studio_words_theme_place, entry)
+
+            /**
+             * Keeps your letters and black squares. Replaces suggestions.
+             * Note: Under Build another grid. A suggestion is a letter or a black square that autofill put in and nobody has accepted. By night a suggested black square is not gray, so do not call it that.
+             */
+            val buildReplaces: String get() = CopyRuntime.string(R.string.studio_words_theme_build_replaces)
+        }
+    }
 }
