@@ -7,10 +7,14 @@ import android.content.res.AssetManager
 import android.graphics.Typeface
 import crossy.stage.StageFace
 
-internal class ShowFaces(private val assets: AssetManager) {
-    private val read = HashMap<StageFace, Typeface>()
+/** One of a show's faces. Asked for away from the main thread, as a show is made ready. */
+typealias ReadFace = (StageFace) -> Typeface
 
-    operator fun get(face: StageFace): Typeface = read.getOrPut(face) { Typeface.createFromAsset(assets, file(face)) }
+/** Each is read from its file once, when somebody first asks for it. */
+internal class ShowFaces(assets: AssetManager) {
+    private val all = StageFace.entries.associateWith { lazy { Typeface.createFromAsset(assets, file(it)) } }
+
+    fun read(face: StageFace): Typeface = all.getValue(face).value
 
     companion object {
         fun file(face: StageFace): String = when (face) {

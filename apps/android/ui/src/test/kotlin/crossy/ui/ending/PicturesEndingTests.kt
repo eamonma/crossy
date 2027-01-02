@@ -5,6 +5,7 @@ package crossy.ui.ending
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.RectF
+import android.graphics.Typeface
 import crossy.design.RGBColor
 import crossy.ui.GridGeometry
 import crossy.ui.GridGround
@@ -38,7 +39,7 @@ class PicturesEndingTests {
 
     private fun open(vararg layers: String, files: Map<String, ByteArray>): EndingPiece? = runBlocking {
         val answer = EndingAnswer.of(Json.parseToJsonElement("""{"art":[${layers.joinToString()}]}"""))
-        answer.open(board, EndingSource(ask = { null }, read = { files[it.take(1)] }))
+        answer.open(board, EndingSource(ask = { null }, read = { files[it.take(1)] }, readFace = { Typeface.DEFAULT }))
     }
 
     private fun EndingPiece.colorAt(ms: Double, cell: Int = 4, isStill: Boolean = false): RGBColor {

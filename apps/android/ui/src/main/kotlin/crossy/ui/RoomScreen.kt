@@ -65,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -156,6 +157,7 @@ import crossy.ui.ending.EndingSource
 import crossy.ui.ending.PuzzleEnding
 import crossy.ui.ending.SolvedBoard
 import crossy.ui.ending.endingSquare
+import crossy.ui.show.ShowFaces
 import crossy.ui.vote.CheckVoteAct
 import crossy.ui.vote.CheckVoteModel
 import crossy.ui.vote.CheckWash
@@ -727,7 +729,8 @@ fun RoomScreen(
     val pixels = LocalDensity.current.density
     val solved by rememberUpdatedState(SolvedBoard(geometry, finishedLetters, closest = (endingSquare(geometry.cols) * pixels).roundToInt(), art = pictures::art))
     val endingScope = rememberCoroutineScope()
-    val ending = remember(puzzle) { dressing.askEnding?.let { PuzzleEnding(EndingSource(it, dressing.readPicture), endingScope, board = { solved }) } }
+    val assets = LocalContext.current.assets
+    val ending = remember(puzzle) { dressing.askEnding?.let { PuzzleEnding(EndingSource(it, dressing.readPicture, ShowFaces(assets)::read), endingScope, board = { solved }) } }
     val sawLastLetterLand = finished && gate.sawSolve && !celebrationFired && render.finalCell != null
     val finishWaits = ending != null && (ending.holds || (!ending.hasBegun && sawLastLetterLand))
     LaunchedEffect(ending, finished, isWelcomed, dressing.isPlain, reduceMotion, ground) {
@@ -792,7 +795,10 @@ fun RoomScreen(
         }
     }
 
-    val finishSound = rememberFinishSound(puzzle, isSolving = roomStatus == RoomStatus.ONGOING)
+    val finishedAt = remember(render.completedAt) { render.completedAt?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() } }
+    val finishSound = rememberFinishSound(
+        puzzle, isSolving = roomStatus == RoomStatus.ONGOING, ending, finishedAt, screens = render.screens, lessMotion = reduceMotion,
+    )
     LaunchedEffect(roomStatus, render.sync, finishWaits) {
         if (finishWaits) return@LaunchedEffect
         val step = gate.observe(roomStatus, render.sync == SyncState.LIVE)
@@ -804,14 +810,14 @@ fun RoomScreen(
         finishAt = Reveal.finishClock(
             firedAt = System.currentTimeMillis() / 1000.0 + (ending?.titlesWait(now) ?: 0.0),
             heardLive = render.finalCell != null,
-            completedAt = render.completedAt?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() / 1000.0 }.getOrNull() },
+            completedAt = finishedAt?.let { it.toEpochMilli() / 1000.0 },
         )
         // The §7 completion haptic rides the gate's one firing (INV-3), never the fold: the distinct
         // pattern the player renders as the board's celebration, played exactly once per completed room.
         haptics.play(SolveHaptic.COMPLETION)
         finishSound.begin(
             FinishGrid(geometry.cols, geometry.rows, geometry.blocks), heardLive = render.finalCell != null,
-            finishedAt = render.completedAt?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }, screens = render.screens,
+            finishedAt = finishedAt, screens = render.screens,
         )
         // The live finish rides the celebration gate's one firing (INV-3). A snapshot has no
         // finishing square, and Reduce Motion suppresses the wake.

@@ -24,10 +24,10 @@ class ShowSampleTests {
     @Test
     fun eachIsTheBoardAtItsFirstMomentAndItsLast_andNotBetween() {
         for (sample in samples) {
-            val staged = sample.staged
+            val staged = StagedShow(sample.show, sample.board.geometry, sample.letters)
             assertTrue(sample.name, staged.momentAt(0.0, isDay = true).isRest)
-            assertTrue(sample.name, !staged.momentAt(staged.show.stillMs.toDouble(), isDay = true).isRest)
-            assertTrue(sample.name, staged.momentAt(staged.show.lengthMs.toDouble(), isDay = true).isRest)
+            assertTrue(sample.name, !staged.momentAt(sample.show.stillMs.toDouble(), isDay = true).isRest)
+            assertTrue(sample.name, staged.momentAt(sample.show.lengthMs.toDouble(), isDay = true).isRest)
         }
     }
 

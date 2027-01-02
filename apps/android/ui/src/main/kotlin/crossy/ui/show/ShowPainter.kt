@@ -1,5 +1,5 @@
 // What a show has on the board, one thing at a time, in the room's own letters and colors (vectors/stage/README.md,
-// "What is painted, in order"). Made ready for one ground and one size before the show begins: every letter, number and
+// "What is painted, in order"). Made ready for one ground before the show begins: every letter, number and
 // prop is an outline by then, so no moment sets type. In module units, down from the grid's corner. The twin of
 // apps/web/src/art/ending/stageInk.ts and iOS ShowPainter.
 
@@ -24,8 +24,7 @@ import crossy.ui.pictures.WrittenOutlines
 import crossy.ui.pictures.outline
 import crossy.ui.pictures.saved
 
-/** [px] is how many of the screen's points a module unit has. */
-internal class ShowPainter(private val staged: StagedShow, private val ground: GridGround, faces: ShowFaces, px: Float) {
+internal class ShowPainter(private val staged: StagedShow, private val ground: GridGround, readFace: ReadFace) {
     private val geometry = staged.geometry
     private val isDay = ground.board.cell.let { 0.3 * it.red + 0.59 * it.green + 0.11 * it.blue } > 127.5
     private val ink = ground.tokens.ink.argb
@@ -46,32 +45,32 @@ internal class ShowPainter(private val staged: StagedShow, private val ground: G
         val set = values.associateWith { outline(it, own) }
         letters = staged.letters.mapValues { set.getValue(it.value) }
         val isCutOut = staged.show.events.any { (it.paper ?: 0.0) > 0 }
-        cuts = if (!isCutOut) emptyMap() else values.flatMap { value -> StageFace.entries.map { Cut(value, it) } }.associateWith { outline(it.value, faces[it.face]) }
+        cuts = if (!isCutOut) emptyMap() else values.flatMap { value -> StageFace.entries.map { Cut(value, it) } }.associateWith { outline(it.value, readFace(it.face)) }
         props = staged.show.props.map { prop -> prop.shapes.map { it.path.outline() } }
-        squares = ShowSquares(geometry, letters, ground, px)
+        squares = ShowSquares(geometry, letters, ground)
     }
 
     fun momentAt(ms: Double): ShowMoment = staged.momentAt(ms, isDay)
 
     /** The board as it was solved. */
-    fun drawRest(canvas: Canvas) = squares.rest(canvas)
+    fun drawRest(canvas: Canvas, place: ShowPlace) = squares.rest(canvas, place)
 
     /** The squares that are no longer as the board has them. No two share a place, so all of one kind are drawn together,
      *  which the graphics chip does many times faster than square by square. */
-    fun drawFloor(canvas: Canvas, floor: List<ShowMoment.Square>) {
+    fun drawFloor(canvas: Canvas, place: ShowPlace, floor: List<ShowMoment.Square>) {
         for (square in floor) squares.paper(canvas, square)
         for (square in floor) square.who?.takeIf { it.what is StagePainted.Square }?.let { paint(canvas, it) }
-        for (square in floor) squares.lines(canvas, square.cell)
-        for (square in floor) squares.printed(canvas, square.cell, square.counts)
+        for (square in floor) squares.lines(canvas, place, square.cell)
+        for (square in floor) squares.printed(canvas, place, square.cell, square.counts)
         for (square in floor) square.who?.takeIf { it.what is StagePainted.Letter }?.let { paint(canvas, it) }
     }
 
     /** What is in no square, the lowest first. */
-    fun drawOver(canvas: Canvas, over: List<StagePainted>) {
+    fun drawOver(canvas: Canvas, place: ShowPlace, over: List<StagePainted>) {
         for (one in over) {
             paint(canvas, one)
             // One that is only itself lies under the board's lines, as it does at rest.
-            if ((one.what as? StagePainted.Square)?.round == 0.0) squares.lines(canvas, one.n)
+            if ((one.what as? StagePainted.Square)?.round == 0.0) squares.lines(canvas, place, one.n)
         }
     }
 

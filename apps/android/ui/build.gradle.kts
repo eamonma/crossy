@@ -96,6 +96,8 @@ dependencies {
     implementation(project(":boards"))
     // Where everything of a show is at a moment, which crossy.ui.show draws.
     implementation(project(":stage"))
+    // What a show sounds like, which crossy.ui.finishsound plays.
+    implementation(project(":showsound"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

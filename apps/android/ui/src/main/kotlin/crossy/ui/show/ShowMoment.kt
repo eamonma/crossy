@@ -30,10 +30,7 @@ internal data class ShowMoment(val board: StagePose, val floor: List<Square>, va
     companion object {
         val HOME = StagePose(x = 0.0, y = 0.0, turn = 0.0, size = 1.0)
 
-        /** As far past the grid as anything of a show is seen, in squares. */
-        const val FAR = 4.0
-
-        /** And as a letter or a black square is, whole for the first of these. */
+        /** As far past the grid as a letter or a black square is seen, in squares, whole for the first of these. */
         private const val GONE = 2.2
         private const val HAIR = 1e-4
 

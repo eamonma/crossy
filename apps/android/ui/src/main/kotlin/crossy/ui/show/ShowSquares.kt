@@ -15,8 +15,8 @@ import crossy.ui.RebusFace
 import crossy.ui.pictures.WrittenOutlines
 import crossy.ui.pictures.saved
 
-/** [letters] are outlines about the middle of each square's letters, and [px] the screen's points to a module unit. */
-internal class ShowSquares(private val geometry: GridGeometry, private val letters: Map<Int, Path>, private val ground: GridGround, private val px: Float) {
+/** [letters] are outlines about the middle of each square's letters. */
+internal class ShowSquares(private val geometry: GridGeometry, private val letters: Map<Int, Path>, private val ground: GridGround) {
     private val pen = ShowPen()
     private val cell = ground.board.cell.argb
     private val line = ground.board.gridLine.argb
@@ -25,32 +25,25 @@ internal class ShowSquares(private val geometry: GridGeometry, private val lette
     private val width = geometry.cols * UNIT
     private val height = geometry.rows * UNIT
 
-    /** No line of the board is thinner than one of the screen's points. */
-    private val hairline = maxOf(GridModule.HAIRLINE, 1 / px)
-    private val ring = maxOf(GridModule.CIRCLE_STROKE, 1 / px)
-
-    /** Each about the corner of its square. */
+    /** Each from the left side of its square, and up from its own foot. */
     private val numbers: Map<Int, Path> = run {
-        val type = WrittenOutlines.type().apply { textSize = GridModule.NUMBER_FONT_SIZE * px }
-        // The board sets a number's line one point under the square's top, and a line begins at a whole point.
-        val baseline = (1 - type.fontMetricsInt.ascent) / px
-        type.textSize = GridModule.NUMBER_FONT_SIZE
+        val type = WrittenOutlines.type().apply { textSize = GridModule.NUMBER_FONT_SIZE }
         geometry.numbers.filterKeys { it !in geometry.blocks }.mapValues { (_, number) ->
             val said = number.toString()
-            Path().also { type.getTextPath(said, 0, said.length, GridModule.NUMBER_LEADING, baseline, it) }
+            Path().also { type.getTextPath(said, 0, said.length, GridModule.NUMBER_LEADING, 0f, it) }
         }
     }
 
     /** All of it as it was solved. */
-    fun rest(canvas: Canvas) {
+    fun rest(canvas: Canvas, place: ShowPlace) {
         canvas.drawRect(0f, 0f, width, height, pen.filling(cell))
         for (block in geometry.blocks) canvas.drawRect(square(block), pen.filling(ground.board.block.argb))
-        for (column in 0..geometry.cols) canvas.drawLine(column * UNIT, 0f, column * UNIT, height, pen.drawing(line, hairline))
-        for (row in 0..geometry.rows) canvas.drawLine(0f, row * UNIT, width, row * UNIT, pen.drawing(line, hairline))
+        for (column in 0..geometry.cols) canvas.drawLine(column * UNIT, 0f, column * UNIT, height, pen.drawing(line, place.hairline))
+        for (row in 0..geometry.rows) canvas.drawLine(0f, row * UNIT, width, row * UNIT, pen.drawing(line, place.hairline))
         canvas.drawRect(0f, 0f, width, height, pen.drawing(line, GridModule.FRAME_STROKE))
         for (one in 0 until geometry.cellCount) {
             if (one in geometry.blocks) continue
-            printed(canvas, one, counts = 1.0)
+            printed(canvas, place, one, counts = 1.0)
             val letter = letters[one] ?: continue
             val at = square(one)
             canvas.saved {
@@ -64,9 +57,9 @@ internal class ShowSquares(private val geometry: GridGeometry, private val lette
         canvas.drawRect(square(square.cell), pen.filling(square.paper?.let(ShowPen::color) ?: cell))
 
     /** The lines round a square, and as much of the board's frame as stands over it. */
-    fun lines(canvas: Canvas, cell: Int) {
+    fun lines(canvas: Canvas, place: ShowPlace, cell: Int) {
         val at = square(cell)
-        canvas.drawRect(at, pen.drawing(line, hairline))
+        canvas.drawRect(at, pen.drawing(line, place.hairline))
         val frame = GridModule.FRAME_STROKE / 2
         val paint = pen.filling(line)
         if (cell < geometry.cols) canvas.drawRect(at.left, at.top, at.right, at.top + frame, paint)
@@ -76,15 +69,15 @@ internal class ShowSquares(private val geometry: GridGeometry, private val lette
     }
 
     /** What is printed on a square whoever stands on it. [counts] is how much of its number is seen. */
-    fun printed(canvas: Canvas, cell: Int, counts: Double) {
+    fun printed(canvas: Canvas, place: ShowPlace, cell: Int, counts: Double) {
         val at = square(cell)
         if (cell in geometry.shadedCircles) {
             canvas.drawCircle(at.centerX(), at.centerY(), GridModule.CIRCLE_RADIUS, pen.filling(ground.tokens.ink.argb, GridModule.SHADE_ALPHA.toDouble()))
         }
-        if (cell in geometry.circles) canvas.drawCircle(at.centerX(), at.centerY(), GridModule.CIRCLE_RADIUS, pen.drawing(number, ring))
+        if (cell in geometry.circles) canvas.drawCircle(at.centerX(), at.centerY(), GridModule.CIRCLE_RADIUS, pen.drawing(number, place.ring))
         val count = numbers[cell] ?: return
         canvas.saved {
-            translate(at.left, at.top)
+            translate(at.left, at.top + place.numberFoot)
             drawPath(count, pen.filling(number, counts))
         }
     }

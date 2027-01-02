@@ -1,6 +1,8 @@
 package crossy.ui.show
 
 import crossy.stage.StagePainted
+import crossy.ui.ending.show
+import crossy.ui.ending.solvedBoard
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -13,7 +15,7 @@ class ShowMomentTests {
     private val rows = listOf("CAT", "O#A", "WEB")
 
     private fun moment(events: String, ms: Double, props: String = "[]"): ShowMoment =
-        stagedShow(rows, events, props).momentAt(ms, isDay = true)
+        solvedBoard(rows).let { StagedShow(show(events, props), it.geometry, it.letters) }.momentAt(ms, isDay = true)
 
     private val ShowMoment.whoIsOver: List<Int> get() = over.map { it.n }
 
@@ -67,13 +69,5 @@ class ShowMomentTests {
             props = """[{"id":"a","at":[0,0],"shapes":[{"path":"M0 0 L1 0 L1 1 Z","color":"#ff0000"}]}]""",
         )
         assertEquals(listOf(StagePainted.Prop::class, StagePainted.Dark::class, StagePainted.Letter::class), now.over.map { it.what::class })
-    }
-
-    @Test
-    fun `how much room it may want`() {
-        fun reach(event: String): Double = stagedShow(rows, event).reach
-        assertEquals(4.0, reach("""{"at":1,"who":["letter 0 0"],"to":[1,1]}"""))
-        assertEquals(1.5, reach("""{"at":1,"who":["letter 0 0"],"hop":0.5}"""))
-        assertEquals(4.0, reach("""{"at":1,"who":["board"],"turn":4}"""))
     }
 }

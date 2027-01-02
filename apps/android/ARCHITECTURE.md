@@ -128,11 +128,13 @@ and a show's numbers are read as `:boards` reads them.
 and all that is heard of one show as one sound, to be started once. Its tests hold every sound to the numbers that the
 website keeps of its own (`apps/web/src/art/ending/sound/heard.json`).
 
-`:ui`'s `crossy.ui.show` draws a show on the board that was solved. `ShowBoard` is told where the board is and how far in
-the show is, and nothing else. `ShowMoment` says what is no longer as the board has it, and only that is drawn: the board at
-rest and the squares that changed are each one picture that the graphics chip keeps until something else is on it. Every
-letter is an outline, set once. Its faces are `packages/slop`'s files, which the build puts among the assets. To see one with no
-room, a debug build opens the website's sample shows from the link `crossy://debug-show` (`ShowLabActivity`).
+`:ui` plays a show as one kind of ending. `ShowEnding` in `crossy.ui.ending` is the piece that the host plays, and
+`crossy.ui.show` draws it: `ShowMoment` says what is no longer as the board has it, and only that is drawn. The board at
+rest and the squares that changed are each one picture (`ShowSheet`) that the graphics chip keeps until something else is on
+it. Every letter is an outline, set once. Its faces are `packages/slop`'s files, which the build puts among the assets.
+`crossy.ui.finishsound` has it heard, by the finish's rules and off the finish's switch, and a show that was heard takes the
+place of the finish's piece. A debug build has the website's sample shows, on a bench and in the real room with one letter
+to go, from the link `crossy://debug-show` (`ShowLabActivity`).
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over

@@ -4,6 +4,9 @@
 package crossy.ui.ending
 
 import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import crossy.finishsound.FinishGrid
 import crossy.protocol.Board
 import crossy.protocol.Cell
 import crossy.protocol.CellSetMessage
@@ -34,8 +36,8 @@ import crossy.ui.GridGround
 import crossy.ui.RoomScreen
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
-import crossy.ui.finishsound.FinishPlaying
 import crossy.ui.finishsound.LocalFinishPlayer
+import crossy.ui.finishsound.ToldPlayer
 import crossy.ui.pictures.RoomDressing
 import java.time.Instant
 import kotlinx.serialization.json.Json
@@ -60,14 +62,8 @@ class RoomEndingTests {
     private var scenario: ActivityScenario<ComponentActivity>? = null
     private val store = GameStore()
     private var asked = 0
-    private var finishes = 0
-    private val player = object : FinishPlaying {
-        override fun ready() = Unit
-        override fun play(puzzle: FinishGrid, loud: Float, withinMs: Long) {
-            finishes++
-        }
-        override fun stop() = Unit
-    }
+    private val player = ToldPlayer()
+    private val finishes get() = player.plays
 
     @Before
     fun setUp() {
@@ -81,13 +77,13 @@ class RoomEndingTests {
         scenario?.close()
     }
 
-    private fun open(ending: JsonElement?, isPlain: Boolean = false, status: GameStatus = GameStatus.ONGOING) {
+    private fun open(ending: JsonElement?, isPlain: Boolean = false, status: GameStatus = GameStatus.ONGOING, screens: Int = 0) {
         val isOver = status == GameStatus.COMPLETED
         val board = Board(
             seq = 1, status = status, firstFillAt = null, completedAt = if (isOver) "2026-12-31T20:00:00.000Z" else null, abandonedAt = null,
             cells = List(9) { if (it < 8 || isOver) Cell("A", "ann") else Cell(null, null) }, checkedWrongCells = emptyList(), checkCount = 0,
             participants = listOf(Participant("ann", "Ann", "#000001", Role.SOLVER, connected = true)),
-            cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
+            cursors = emptyList(), recentCommandIds = emptyList(), stats = null, screens = screens,
         )
         store.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("ann", Role.SOLVER), board)))
         val dressing = RoomDressing(readPicture = { null }, askEnding = { asked++; ending }, isPlain = isPlain)
@@ -163,10 +159,67 @@ class RoomEndingTests {
         assertEquals(false, isThere(Copy.solve.ending.replay))
     }
 
+    /** The player is told by the room itself: of the show as it plays, and then of no finish. */
+    @Test
+    fun aShowIsHeardInPlaceOfTheFinish_andAgainWhenSomebodyReplaysIt_PROTOCOL12() {
+        open(SHOW)
+        finish()
+        until { "show" in player.told }
+        until { player.told.last() == "rest" }
+        // Whether its chord rings on goes by a clock that a test does not turn (FinishSoundTests has it).
+        assertEquals(listOf("ready", "rest"), player.told.filter { it in setOf("ready", "play", "stop", "rest") })
+        assertEquals("the finish has no piece of its own", 0, finishes)
+        player.told.clear()
+        until { isThere(Copy.solve.clueList.title) }
+        compose.onNodeWithText(Copy.solve.clueList.title).performClick()
+        waitFor(Copy.solve.ending.replay)
+        compose.onNodeWithText(Copy.solve.ending.replay).performClick()
+        waitFor(Copy.solve.ending.skip)
+        until { "show" in player.told }
+        compose.onNodeWithText(Copy.solve.ending.skip).performClick()
+        until { player.told.last() == "rest" }
+        assertEquals(listOf("make", "show", "hushed", "rest"), player.told.distinct())
+    }
+
+    /** The whole way from the answer to the screen. The square that the show colours is the first. */
+    @Test
+    fun aShowIsDrawnOnTheRoomsBoard_PROTOCOL12() {
+        open(COLORED)
+        finish()
+        waitFor(Copy.solve.ending.skip)
+        until { screen().let { pixels -> (0 until pixels.height step 2).any { pixels.getPixel(4, it) == 0xFF22AA44.toInt() } } }
+    }
+
+    private fun screen(): Bitmap {
+        lateinit var pixels: Bitmap
+        scenario!!.onActivity {
+            val view = it.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            pixels = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+        }
+        return pixels
+    }
+
+    @Test
+    fun withATVInTheRoomAShowIsSeenAndNotHeard_PROTOCOL12() {
+        open(SHOW, screens = 1)
+        finish()
+        waitFor(Copy.solve.ending.skip)
+        until { !isThere(Copy.solve.ending.skip) }
+        assertEquals(emptyList<String>(), player.told.filter { it == "make" || it == "show" || it == "play" })
+    }
+
     private companion object {
         /** Nothing is drawn, and three letters light. */
         val LIT = Json.parseToJsonElement(
             """{"art":[],"strip":{"things":[],"boards":[{},{"ms":6000,"hold":4000,"lit":{"cells":[0,1,2],"line":"AAA"}}]}}""",
+        )
+
+        /** It sounds at once and is home within two seconds. */
+        val SHOW = Json.parseToJsonElement(
+            """{"art":[],"show":{"props":[],"events":[{"at":0,"for":0.2,"who":["letter 0 0"],"hop":1,"sound":"pop"}],"home":1}}""",
+        )
+        val COLORED = Json.parseToJsonElement(
+            """{"art":[],"show":{"props":[],"events":[{"at":0,"for":0,"who":["cell 0 0"],"color":"#22aa44"}],"home":9}}""",
         )
         val PUZZLE = ClientPuzzle(
             rows = 3, cols = 3, blocks = emptyList(), circles = emptyList(),
