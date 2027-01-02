@@ -551,9 +551,8 @@ export function createSessionServer(
       try {
         await actor.drain();
       } catch (error) {
-        // One actor's flush fault must not abort draining the rest. Logged because the
-        // drain window is where a second writer (deploy overlap) surfaces as a
-        // SnapshotRegressionError; a silent catch here would hide the tripwire.
+        // One actor's flush fault must not abort draining the rest. Logged, because letters are lost
+        // here, and because a deploy is when another process can have saved the game (INV-7).
         console.error(`drain flush fault for game ${actor.gameId}:`, error);
       }
     }
@@ -917,9 +916,9 @@ function handleConnection(
           // submit -> mailbox.post propagates a rejection: handleMutation awaits the write-behind
           // flush (afterMutationFlush/completeGame), which rejects on any Postgres fault. Without
           // this catch the rejection is unhandled and Node exits by default, killing every other
-          // game on the process. Catch it here, mirroring the timed-flush catch in actor.ts
-          // ("never crash the actor"): the actor and socket stay alive, the buffer is retained,
-          // and the fault is logged with ids only, never cell values (INV-6).
+          // game on the process. Catch it here, as actor.ts does for the timed flush: after a fault
+          // the actor and socket stay alive and the buffer is retained (a refusal ends the actor,
+          // INV-7), and either is logged with ids only, never cell values (INV-6).
           actor.submit(connection, message).catch((error: unknown) => {
             console.error(
               `submit fault for game ${gameId} (${message.type} ${message.commandId}):`,
