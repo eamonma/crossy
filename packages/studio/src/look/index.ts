@@ -29,6 +29,7 @@ export type { Own } from "./keys";
 export {
   DRAWINGS,
   LOOK_NAMES,
+  PATTERN,
   SQUARES,
   byNight,
   canMove,
@@ -38,8 +39,20 @@ export {
   isDrawing,
   isTraveler,
   lookOfDrawing,
+  partUnder,
+  patternChanges,
 } from "./kit";
 export type { Drawn } from "./kit";
+export {
+  colorPattern,
+  colorsOf,
+  namePart,
+  patternColors,
+  putPattern,
+  takePart,
+} from "./patternEdit";
+export { contrast, patternByNight } from "./patternNight";
+export { PATTERN_MOST } from "./patternRules";
 export { PAINTS } from "./paints";
 export type { PaintName } from "./paints";
 export { MOST } from "./rules";

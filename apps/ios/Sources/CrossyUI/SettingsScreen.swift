@@ -360,6 +360,7 @@ public struct SettingsScreen: View {
             SettingsAccountPage(
                 provider: identity.provider,
                 isGuest: identity.isGuest,
+                features: identity.features,
                 onSignOut: onSignOut,
                 onDeleteAccount: onDeleteAccount)
         }
