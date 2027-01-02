@@ -19,21 +19,24 @@ data class BoardPath(val words: List<Word>) {
         private val NUMBER = Regex("""-?[0-9]+(\.[0-9]+)?""")
         private val LETTER = Regex("[A-Za-z]")
 
-        /** Null where anything in it is not understood. Its numbers are kept in tenths of a unit: a thousandth of a
-         *  square, a fifth of a pixel at the closest zoom there is. */
-        fun of(text: String): BoardPath? {
+        /** What a drawing's numbers are kept to: a tenth of a unit, which is a thousandth of a square, a fifth of a
+         *  pixel at the closest zoom there is. */
+        private const val TENTHS = 10
+
+        /** Null where anything in it is not understood. Its numbers are kept to one part in [places]. */
+        fun of(text: String, places: Int = TENTHS): BoardPath? {
             val letters = LETTER.findAll(text).toList()
             if (letters.firstOrNull()?.value != "M" || !text.take(letters.first().range.first).all(::isSpace)) return null
             val words = letters.mapIndexed { i, letter ->
                 val end = letters.getOrNull(i + 1)?.range?.first ?: text.length
-                word(letter.value.single(), text.substring(letter.range.last + 1, end)) ?: return null
+                word(letter.value.single(), text.substring(letter.range.last + 1, end), places) ?: return null
             }
             return BoardPath(words)
         }
 
-        private fun word(letter: Char, rest: String): Word? {
+        private fun word(letter: Char, rest: String, places: Int): Word? {
             val numbers = rest.split { isSpace(it) || it == ',' }.map { number(it) ?: return null }
-            return if (numbers.size == NUMBERS[letter]) Word(letter, numbers.map { rounded(it, places = 10) }) else null
+            return if (numbers.size == NUMBERS[letter]) Word(letter, numbers.map { rounded(it, places) }) else null
         }
 
         private fun number(text: String): Double? =
@@ -45,4 +48,4 @@ data class BoardPath(val words: List<Word>) {
 }
 
 /** What a browser takes off the ends of a text. */
-internal fun isSpace(char: Char): Boolean = (char.isWhitespace() && char !in '\u001C'..'\u001F') || char == '﻿'
+fun isSpace(char: Char): Boolean = (char.isWhitespace() && char !in '\u001C'..'\u001F') || char == '﻿'

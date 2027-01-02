@@ -41,6 +41,8 @@ include(":longplayer")
 include(":finishsound")
 include(":hand")
 include(":boards")
+include(":stage")
+include(":showsound")
 include(":studio")
 include(":studioaccount")
 

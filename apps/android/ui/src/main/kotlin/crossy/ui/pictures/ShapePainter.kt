@@ -19,23 +19,21 @@ import crossy.boards.shapes
 
 /** A drawing with its paths read, once. Nothing changes a path, which is what makes this safe to hand about. */
 internal class ReadDrawing private constructor(val drawing: Drawing, val paths: List<Path>) {
-    constructor(drawing: Drawing) : this(drawing, drawing.paths.map(::read))
+    constructor(drawing: Drawing) : this(drawing, drawing.paths.map(BoardPath::outline))
 
     /** The same with some of its marks. */
     fun with(marks: List<Mark>) = ReadDrawing(drawing.copy(marks = marks), paths)
+}
 
-    private companion object {
-        fun read(path: BoardPath) = Path().apply {
-            for ((letter, numbers) in path.words) {
-                val n = FloatArray(numbers.size) { numbers[it].toFloat() }
-                when (letter) {
-                    'M' -> moveTo(n[0], n[1])
-                    'L' -> lineTo(n[0], n[1])
-                    'Q' -> quadTo(n[0], n[1], n[2], n[3])
-                    'C' -> cubicTo(n[0], n[1], n[2], n[3], n[4], n[5])
-                    'Z' -> close()
-                }
-            }
+internal fun BoardPath.outline(): Path = Path().also { path ->
+    for ((letter, numbers) in words) {
+        val n = FloatArray(numbers.size) { numbers[it].toFloat() }
+        when (letter) {
+            'M' -> path.moveTo(n[0], n[1])
+            'L' -> path.lineTo(n[0], n[1])
+            'Q' -> path.quadTo(n[0], n[1], n[2], n[3])
+            'C' -> path.cubicTo(n[0], n[1], n[2], n[3], n[4], n[5])
+            'Z' -> path.close()
         }
     }
 }
