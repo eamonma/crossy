@@ -196,6 +196,94 @@ class LiveFinishTests {
         assertEquals(1, exits)
     }
 
+    // MARK: Once each (INV-3)
+
+    private fun given() = player.plays to felt.count { it == SolveHaptic.COMPLETION }
+
+    /** The room never says whether there is an ending, and the finish goes on without it. */
+    @Test
+    fun anEndingThatNeverComesHoldsTheFinishForAWhile_andItIsPlayedOnce() {
+        open()
+        picks.complete(titled())
+        finish()
+        step(1_000)
+        assertEquals("it waits", 0 to 0, given())
+        assertFalse(isCredited())
+        step(1_000)
+        assertEquals(1 to 1, given())
+        until { isOffered() }
+        ending.complete(null)
+        step(2_000)
+        assertEquals(1 to 1, given())
+    }
+
+    @Test
+    fun aConnectionLostWhileItPlays_playsNothingTwice() {
+        open()
+        picks.complete(titled())
+        ending.complete(null)
+        finish()
+        step(1_000)
+        assertEquals(1 to 1, given())
+        compose.runOnIdle { store.connectionLost() }
+        step(1_000)
+        compose.runOnIdle { store.receive(welcome(GameStatus.COMPLETED, completedAt = now())) }
+        step(4_000)
+        leave()
+        assertEquals("the ceremony goes on", 0, exits)
+        until { isOffered() }
+        assertEquals(1 to 1, given())
+    }
+
+    /** They left while it played. It is over for them, and the page is there at once. */
+    @Test
+    fun whoeverLeavesInTheMiddleComesBackToAFinishedRoom() {
+        open()
+        picks.complete(titled())
+        ending.complete(null)
+        analysis.complete(RoomAnalysis(mapOf(0 to "ann", 1 to "bo")))
+        finish()
+        step(1_200)
+        open(again = true)
+        step(300)
+        assertTrue(isCredited())
+        assertTrue(isOffered())
+        step(4_000)
+        assertEquals(1 to 1, given())
+        leave()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun withLessMotionTheFinishIsHeardAndFeltAsEver() {
+        lessMotion()
+        open()
+        picks.complete(titled())
+        ending.complete(null)
+        finish()
+        step(1_200)
+        assertEquals(1 to 1, given())
+        assertEquals("nothing says who yet", Tints(ann = false, bo = false), tints())
+        until { isOffered() }
+        assertTrue(isCredited())
+        assertEquals(1 to 1, given())
+    }
+
+    /** The TV plays the piece for everybody, and has the names to say. */
+    @Test
+    fun withATVInTheRoomTheFinishIsFeltHereAndHeardThere() {
+        open(screens = 1)
+        picks.complete(titled())
+        ending.complete(null)
+        finish()
+        step(4_000)
+        assertEquals(0 to 1, given())
+        assertFalse("nobody is named before the TV does", isCredited())
+        until { isOffered() }
+        assertTrue(isCredited())
+        assertEquals(0 to 1, given())
+    }
+
     // MARK: What is drawn of it (ENDGAME.md section 3)
 
     /** The board takes the colours of whoever solved it. */
