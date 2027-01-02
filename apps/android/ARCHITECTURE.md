@@ -256,17 +256,25 @@ is what lets token twins be snapshot-tested against the iOS/web values headlessl
 
 `RoomScreen` says where a room's features stand, and no more. Each feature has an owner in a file of its own. It is
 given what it needs by name, has all of the feature's state, decides, and can be driven in a test with no screen. One
-layer reads the owner and draws. Four are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties to
-the screen's life, and `VoteLayer`), reactions (`RoomReactions.kt`, with the fan in `VerbRow` and the stickers in
-`ReactionStickerLayer`), calls to the room (`RoomFlare.kt` and `FlareLayer.kt`, with the key in `VerbRow`) and asking
-(`asks/RoomAsking.kt` and `AskLayer.kt`). What was asked, what waits and what was dismissed is `AskRoomModel`'s, which
-outlives the screen.
+layer reads the owner and draws. Nine are out so far: the check vote (`vote/RoomVote.kt`, which `rememberRoomVote` ties
+to the screen's life, and `VoteLayer`), reactions (`RoomReactions.kt`, with the fan in `VerbRow` and the stickers in
+`ReactionStickerLayer`), calls to the room (`RoomFlare.kt` and `FlareLayer.kt`, with the key in `VerbRow`), asking
+(`asks/RoomAsking.kt` and `AskLayer.kt`), Crosstopher on the board (`RoomWake.kt` with `BoardWakeLayer`), what a finish
+offers its people (`crews/FinishStand.kt`, whose rows are `FinishOffer.kt`'s), what a finished room asks the server for
+(`FinishAnswers.kt`, which draws nothing), the finish itself (`RoomFinish.kt` and `FinishBloom.kt`) and the finished
+page (`FinishedPage.kt`, which is there only while the room is solved). What was asked, what waits and what was
+dismissed is `AskRoomModel`'s, which outlives the screen.
 
 What else in the room cares about a feature reads a small value the owner publishes (`RoomVote.marks` for the board,
 `RoomVote.turn` for the keyboard, `RoomFlare.motion` for how far the board steps back). Who has the clue bar's words is
 decided in `DynamicClueBar`. Somebody else's call and an ask are in the room's own bar, and the ask waits while a call
 stands (`RoomFlare.isStanding`). A callback of the store that only one can listen to has one owner: the vote's five are
 set in `RoomVote.listen` and nowhere else.
+
+A finish is at one stage at a time (`RoomFinish.stage`): opened finished, waits, blooms or stands. It is read from the
+room's status and from what has been given here, so there is no frame between two of them, and nothing outside the file
+can set it. What the rest of the room needs to know of a finish is asked of the stage. The steps from one to the next
+are the table in `RoomFinishTests`.
 
 `scripts/room-screen-lines.mjs` has the number of lines `RoomScreen.kt` may have. It only goes down.
 

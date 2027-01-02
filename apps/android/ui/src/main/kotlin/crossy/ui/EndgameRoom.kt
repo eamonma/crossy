@@ -208,6 +208,8 @@ fun EndgameRoom(
     speedMemory: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
     /** What the puzzle ends with (ending/): over all of this until the finish begins, and again when somebody asks. */
     ending: PuzzleEnding? = null,
+    /** The finish has not begun, and everything round the board is empty. */
+    waits: Boolean = false,
 ) {
     var follower by remember(puzzle) { mutableStateOf<RoomFollower?>(null) }
     // The speed control's choice (section 2.6): the device's remembered step, 1x until changed. The
@@ -360,8 +362,7 @@ fun EndgameRoom(
                     .onSizeChanged { remoteHeight = with(density) { it.height.toDp() } },
             )
         }
-        // Until the finish everything round the board is empty.
-        if (ending?.holds != true) {
+        if (!waits) {
             EndgameActions(
                 ground = ground,
                 onOpenClues = { cluesOpen = true },
