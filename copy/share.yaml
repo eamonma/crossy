@@ -1,7 +1,7 @@
-# Share: sharing a solved game (design/post-game/SHARE.md). The Share card button in the
-# analysis header, web's share link, and the words painted on the card itself.
+# Share: sharing a solved game (design/post-game/SHARE.md). The phones' Share card
+# button, web's share link, and the words painted on the card itself.
 # The picture is the solve's record half out of a sleeve that is the finished board. The server
-# draws it for a link's preview, the page behind the link, the phones and web. On it are a title,
+# draws it for a link's preview, the page behind the link and the phones. On it are a title,
 # names, what each person was like (copy/personality.yaml), the day and share.time, and nothing else.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
@@ -14,12 +14,12 @@ platforms: [web, ios, android, server]
 banned:
   cell: Say square, the solver's word.
 messages:
-  # The Share card button, in the analysis header on the web and under a finished room on the phones
+  # The Share card button, under a finished room on the phones
 
   share.card.action:
     text: Share card
-    platforms: [web, ios, android]
-    note: Button that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. In the analysis header on the web, and in the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
+    platforms: [ios, android]
+    note: Button that makes an image of the solved game (the share card) and opens the share sheet with it. In the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
   share.card.hint:
     text: Opens the share sheet with an image of this solve.
     platforms: [ios, android]
@@ -31,16 +31,8 @@ messages:
   share.card.preparing:
     text: Preparing…
     inProgress: true
-    platforms: [web, ios]
+    platforms: [ios]
     note: Takes the place of Share card while the image is fetched, before the share sheet opens. Also its spoken label then, and the share menu button's spoken state on iOS.
-  share.card.openSheet:
-    text: Open share sheet
-    platforms: [web]
-    note: Takes the place of Share card when the image took so long that the browser wants another press before it opens the share sheet. The image is ready, and pressing opens the sheet at once.
-  share.card.notMade:
-    text: Couldn't create card
-    platforms: [web]
-    note: Takes the place of Share card for about three seconds when the image could not be made or fetched. Then the button reads Share card again and can be pressed. Keep it short; the phones say share.card.failed.
   share.card.retry:
     text: Try again
     platforms: [ios]
@@ -57,15 +49,15 @@ messages:
   share.copied:
     text: Copied
     platforms: [web]
-    note: Takes the place of Share card or Copy share link for a moment after the image or the link went to the clipboard.
+    note: Takes the place of a copy button for a moment after what it copies went to the clipboard.
   share.copyFailed:
     text: Couldn't copy
     platforms: [web]
-    note: Takes the place of Copy share link for a moment when the browser refused the clipboard. Sized like Copied; keep it short.
+    note: Takes the place of a copy button for a moment when the browser refused the clipboard. Sized like Copied; keep it short.
   share.link.copy:
     text: Copy share link
     platforms: [web]
-    note: Button in the analysis header that copies a public link to this solved game. The link opens a page that plays the solve back, with no letters. Also the command menu's row in a solved room, in place of Copy invite link.
+    note: The command menu's row in a solved room, in place of Copy invite link. Copies a public link to this solved game. The link opens a page that plays the solve back, with no letters.
   share.link.copied:
     text: Link copied
     platforms: [web]
@@ -76,7 +68,7 @@ messages:
   share.card.untitled:
     text: "{cols} × {rows} crossword"
     args: { cols: number, rows: number }
-    platforms: [web, server]
+    platforms: [server]
     note: The card's title when neither the puzzle nor the room has a name, and then also the title of the share link's page and its link preview, the same words a room without a name uses in the app. cols and rows are the grid's size in squares; × reads "by".
   # How long it took, on the record's label. The same words as a crew's record has for its readers
   # (crews.time.brief; packages/copy/src/serverTable.test.ts holds them equal).

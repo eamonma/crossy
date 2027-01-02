@@ -17,7 +17,7 @@ import { FinishBoard } from "./party/tv/FinishBoard";
 import { LiveBoard } from "./party/tv/LiveBoard";
 import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { GameStore } from "./store/gameStore";
-import { ContributionMosaic } from "./ui/ContributionMosaic";
+import { BloomBoard } from "./endgame/BloomBoard";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
 import type { PresenceEntry } from "./ui/CrosswordGrid";
 import { VoteBoardOverlay } from "./ui/checkVote/VoteBoardOverlay";
@@ -172,15 +172,17 @@ describe("board output: identical bytes, whoever owns the grid maths", () => {
   it("the finish bloom", () =>
     holds(
       "bloom",
-      <ContributionMosaic
+      <BloomBoard
         puzzle={PUZZLE}
         letters={LETTERS}
-        ownerMap={Object.fromEntries(WRITERS)}
-        roster={{
-          a: { color: "#16C2A5" },
-          b: { color: "#C0A8FF" },
-        }}
-        behavior={{ kind: "static", state: "settled" }}
+        owners={WRITERS}
+        colors={
+          new Map([
+            ["a", "#16C2A5"],
+            ["b", "#C0A8FF"],
+          ])
+        }
+        onSettled={() => {}}
         ariaLabel="board"
       />,
     ));

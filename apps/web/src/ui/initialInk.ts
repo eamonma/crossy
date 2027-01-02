@@ -3,7 +3,8 @@
 // fades into them, so by night every initial is dark. By day it is white, but for a colour too light
 // for white to reach the floor. initialInk.test.ts holds both on every palette.
 import { contrastRatio } from "./checkVote/voteView";
-import { WHITE } from "./mosaicReveal";
+
+const WHITE = "#ffffff";
 
 /** WCAG 1.4.11's floor for a mark, and 1.4.3's for bold letters at the size of a face. */
 export const INITIAL_FLOOR = 3;
