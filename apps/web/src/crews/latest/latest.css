@@ -48,8 +48,11 @@
 
 .crew-cover {
   border-radius: var(--radius-3);
+  /* The focus ring takes the two pixels before the next puzzle. */
+  outline-offset: 0;
+  margin-right: 2px;
   display: grid;
-  width: calc(var(--cover) + var(--spacing-5));
+  width: calc(var(--cover) + var(--spacing-5) - 2px);
   color: var(--color-text);
   text-align: left;
   -webkit-tap-highlight-color: transparent;
