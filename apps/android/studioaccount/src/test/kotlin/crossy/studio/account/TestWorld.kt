@@ -154,7 +154,7 @@ val OpenPuzzle.copyId: String? get() = state.value.copyId
 /** A screen that knows how many steps it can undo. */
 class TestEditor(page: OpenPuzzle) : PuzzleEditor {
     val took = mutableListOf<StudioDocument>()
-    override var steps = "steps"
+    override var steps: String? = "steps"
 
     init {
         page.editor = this

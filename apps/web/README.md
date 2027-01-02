@@ -12,7 +12,7 @@ The Vite + React SPA, deployed through the live pipeline. Live mode (`LiveApp.ts
 sit the account and gameplay surfaces: identity and auth (`src/identity/`, Supabase and
 mock adapters), the display-name and profile flows (`src/profile/`) over `authedFetch`,
 live reactions (`src/reactions/`), the check-vote ceremony (`src/ui/checkVote/`), the
-completion share card (`src/share/`), and product analytics (`src/analytics/`, PostHog
+finished room's share link (`src/share/`), and product analytics (`src/analytics/`, PostHog
 behind a noop-by-default port). The same `GameStore`, grid, and engine navigation also
 back a demo mode: a tiny in-memory session (`src/demo/fakeSession.ts`) stands in for
 `apps/session` behind the store's transport port, so the demo boards and the taste-pass

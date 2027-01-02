@@ -3,7 +3,6 @@ package crossy.studio.account
 import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.SQLITE_DATA_TEXT
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.SQLiteException
 
 /** The phone's storage said no. It never says more: what it was writing may be quoted in the reason (INV-S11). */
 class StorageFailed(val isFull: Boolean) : Exception(if (isFull) "full" else "unavailable")
@@ -64,11 +63,16 @@ internal class Row(private val values: List<Any?>) {
     fun flag(column: Int): Boolean = long(column) == 1L
 }
 
-/** androidx.sqlite says what went wrong as "Error code: 13, message: ...", and only the code may go further. */
+/**
+ * androidx.sqlite says what went wrong as "Error code: 13, message: ...", and only the code may go further. It is known by
+ * that and not by its class: on a phone `SQLiteException` is another name for Android's own exception, so this module, which is
+ * compiled for the JVM, would ask for a class that is not there.
+ */
 internal inline fun <T> failing(work: () -> T): T = try {
     work()
-} catch (e: SQLiteException) {
-    val code = e.message?.let { Regex("Error code: (\\d+)").find(it) }?.groupValues?.get(1)?.toIntOrNull()
-    throw StorageFailed(isFull = code != null && code and 0xFF == SQLITE_FULL)
+} catch (e: RuntimeException) {
+    val code = ERROR_CODE.find(e.message.orEmpty())?.groupValues?.get(1)?.toIntOrNull() ?: throw e
+    throw StorageFailed(isFull = code and 0xFF == SQLITE_FULL)
 }
-private const val SQLITE_FULL = 13
+internal val ERROR_CODE = Regex("^Error code: (\\d+)")
+internal const val SQLITE_FULL = 13

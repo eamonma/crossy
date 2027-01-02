@@ -1,10 +1,5 @@
 {
-  "growthReason": "Stylesheets are checked like components now (ds-stylesheet.ts), so what was in them that day is recorded. Nothing in a component grew. Before that: the twelve player colours changed (vectors/identity/roster.json), so identityRoster.ts holds 24 new values in place of 24 old ones, and voteView.ts's copy of slate follows. Before that: type-scale is a new rule. Its five entries are held on purpose: four size emoji glyphs (reaction tray, reaction HUD, Settings' reaction picker), which are not text; one is the Lost Plinth page's fluid heading. That heading and the signed-out Scene's smaller headline (held in eslint-suppressions.json) stay fluid by owner ruling rather than pinned to title.",
-  "apps/web/src/App.tsx": {
-    "raw-color": {
-      "#b9a88d": 1
-    }
-  },
+  "growthReason": "initialInk.ts holds the white it measures against, which was mosaicReveal.ts's. Before that: stylesheets are checked like components now (ds-stylesheet.ts), so what was in them that day is recorded. Nothing in a component grew. Before that: the twelve player colours changed (vectors/identity/roster.json), so identityRoster.ts holds 24 new values in place of 24 old ones, and voteView.ts's copy of slate follows. Before that: type-scale is a new rule. Its five entries are held on purpose: four size emoji glyphs (reaction tray, reaction HUD, Settings' reaction picker), which are not text; one is the Lost Plinth page's fluid heading. That heading and the signed-out Scene's smaller headline (held in eslint-suppressions.json) stay fluid by owner ruling rather than pinned to title.",
   "apps/web/src/around/around.css": {
     "focus-ring": {
       ":focus-visible { box-shadow }": 2,
@@ -205,38 +200,12 @@
       "#21201c": 1
     }
   },
-  "apps/web/src/demo/MosaicDemo.tsx": {
-    "primitive-for-role": {
-      "bg-sand-3": 1,
-      "var(--color-gold-11)": 1,
-      "var(--color-sand-6)": 1
-    },
-    "raw-color": {
-      "rgb(30 27 20 / 0.10)": 1,
-      "rgb(30 27 20 / 0.24)": 1
-    }
-  },
-  "apps/web/src/demo/WordLoupeLab.tsx": {
-    "primitive-for-role": {
-      "bg-gold-3": 1,
-      "text-gold-11": 3
-    }
-  },
   "apps/web/src/demo/endgameFixtures.ts": {
     "raw-color": {
       "#0000": 1
     }
   },
   "apps/web/src/demo/fakeSession.ts": {
-    "raw-color": {
-      "#12a594": 1,
-      "#3e63dd": 1,
-      "#8e4ec6": 1,
-      "#e5484d": 1,
-      "#ffb224": 1
-    }
-  },
-  "apps/web/src/demo/mosaicFixture.ts": {
     "raw-color": {
       "#12a594": 1,
       "#3e63dd": 1,
@@ -990,36 +959,7 @@
     },
     "radius": {
       "border-radius: 6px": 1,
-      "border-radius: 999px": 2
-    },
-    "raw-color": {
-      "rgb(16 15 12 / 0.9)": 1,
-      "rgb(18 17 14 / 0.1)": 1,
-      "rgb(18 17 14 / 0.12)": 1,
-      "rgb(18 17 14 / 0.14)": 1,
-      "rgb(18 17 14 / 0.18)": 2,
-      "rgb(18 17 14 / 0.24)": 1,
-      "rgb(18 17 14 / 0.34)": 1,
-      "rgb(18 17 14 / 0.64)": 1,
-      "rgb(204 235 244 / 0.34)": 1,
-      "rgb(22 34 38 / 0.18)": 1,
-      "rgb(23 35 39 / 0.2)": 1,
-      "rgb(255 255 255 / 0.04)": 1,
-      "rgb(255 255 255 / 0.08)": 1,
-      "rgb(255 255 255 / 0.13)": 1,
-      "rgb(255 255 255 / 0.16)": 1,
-      "rgb(255 255 255 / 0.2)": 1,
-      "rgb(255 255 255 / 0.24)": 3,
-      "rgb(255 255 255 / 0.42)": 1,
-      "rgb(255 255 255 / 0.46)": 1,
-      "rgb(255 255 255 / 0.48)": 1,
-      "rgb(255 255 255 / 0.62)": 1,
-      "rgb(255 255 255 / 0.72)": 2,
-      "rgb(255 255 255 / 0.76)": 1,
-      "rgb(255 255 255 / 0.84)": 1,
-      "rgb(255 255 255 / 0.92)": 1,
-      "rgb(255 255 255 / 0.98)": 1,
-      "rgb(27 25 20 / 0.14)": 1
+      "border-radius: 999px": 1
     },
     "shared-part": {
       "[data-slot=\"sidebar-container\"] { box-shadow }": 1,
@@ -1038,13 +978,6 @@
       "padding: 4px": 1
     }
   },
-  "apps/web/src/ui/AnalysisPanel.tsx": {
-    "primitive-for-role": {
-      "bg-sand-3": 2,
-      "text-gold-11": 2,
-      "var(--color-sand-8)": 1
-    }
-  },
   "apps/web/src/ui/AppShell.tsx": {
     "primitive-for-role": {
       "bg-gold-4": 1,
@@ -1054,11 +987,6 @@
   "apps/web/src/ui/AuthBar.tsx": {
     "primitive-for-role": {
       "bg-gold-4": 1,
-      "text-gold-11": 1
-    }
-  },
-  "apps/web/src/ui/Completion.tsx": {
-    "primitive-for-role": {
       "text-gold-11": 1
     }
   },
@@ -1083,16 +1011,6 @@
   "apps/web/src/ui/Home.tsx": {
     "limit-per-view": {
       "Button variant=\"default\"": 1
-    }
-  },
-  "apps/web/src/ui/MomentumRibbon.tsx": {
-    "primitive-for-role": {
-      "var(--color-gold-11)": 5
-    }
-  },
-  "apps/web/src/ui/PanelTabs.tsx": {
-    "primitive-for-role": {
-      "bg-sand-3": 1
     }
   },
   "apps/web/src/ui/SpectateBanner.tsx": {
@@ -1127,15 +1045,6 @@
       "#9698BA": 1
     }
   },
-  "apps/web/src/ui/completionStats.ts": {
-    "raw-color": {
-      "#978365": 1,
-      "#b9a88d": 2,
-      "#cbc0a8": 1,
-      "#d8d0bf": 1,
-      "#e1dccf": 1
-    }
-  },
   "apps/web/src/ui/identityRoster.ts": {
     "raw-color": {
       "#01887E": 1,
@@ -1164,9 +1073,8 @@
       "#FF8CC0": 1
     }
   },
-  "apps/web/src/ui/mosaicReveal.ts": {
+  "apps/web/src/ui/initialInk.ts": {
     "raw-color": {
-      "#21201c": 1,
       "#ffffff": 1
     }
   },

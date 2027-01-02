@@ -62,6 +62,9 @@ private object RoomCrewOnTheWire : KSerializer<RoomCrew> {
 internal object TextOrAbsent :
     AbsentIfUnreadable<String>(String.serializer(), { value -> (value as? JsonPrimitive)?.takeIf { it.isString }?.content })
 
+internal object CountOrAbsent :
+    AbsentIfUnreadable<Int>(Int.serializer(), { value -> (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull() })
+
 internal object SlotOrAbsent : AbsentIfUnreadable<Int>(Int.serializer(), ::slotIn)
 
 /** Whole or not at all: a list with something in it that is not a slot says nothing. */

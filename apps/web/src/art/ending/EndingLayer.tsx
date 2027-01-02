@@ -1,6 +1,6 @@
 // An ending that is a whole board, a strip of them or a show, over a board of the finished room, from the moment the
 // last letter settles until everybody's colors are back. The finish draws those in from the top left corner
-// (ui/mosaicReveal.ts, endgame/titles/fired.ts), and the last of the ending goes from over them in the same wave: one
+// (endgame/bloomDrawing.ts, endgame/titles/fired.ts), and the last of the ending goes from over them in the same wave: one
 // movement, and never a plain board between the two. A show that is skipped has squares awake on it, and Crosstopher
 // wakes as the finish begins, so what is left of it goes at once.
 import { useEffect, useState } from "react";

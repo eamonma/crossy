@@ -10,6 +10,9 @@ Companion: `ANALYSIS.md` owns the Analysis tab this extends; `FIRST-CORRECT.md` 
 attribution the mosaic paints by. This document owns **replay**: the solve scrubbed back as a
 time-lapse of the board, driven from the momentum ribbon.
 
+Amended 2027-01-01: the web's ribbon replay is gone with its Analysis tab. A finished room there plays the solve
+back in the endgame (`ENDGAME.md`), from the play log.
+
 ## Purpose
 
 The Analysis tab already shows the solve three ways: the mosaic (who solved each square), the

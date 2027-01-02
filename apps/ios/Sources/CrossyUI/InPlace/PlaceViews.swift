@@ -39,18 +39,18 @@ enum PlaceType {
 
 /// The button beside a message, in the message's own size and weight: what it takes from being a button is 44
 /// points to press and no more.
-struct PlaceUndo: View {
+struct PlaceButton: View {
     let places: Places
     let place: Place
+    let said: PlaceMessage
     let font: Font
-    let text: String
     /// False for a finger that has moved the message with the button under it.
     var isPress: () -> Bool = { true }
     @Environment(\.gridGround) private var ground
 
     var body: some View {
-        Button { if isPress() { places.pressUndo(place) } } label: {
-            Text(verbatim: place.undo)
+        Button { if isPress() { places.press(place) } } label: {
+            Text(verbatim: said.way ?? place.undo)
                 .font(font).lineLimit(1).fixedSize()
                 .foregroundStyle(ground.crewQuiet)
                 .padding(.horizontal, 14).frame(minWidth: 44, minHeight: 44)
@@ -61,7 +61,7 @@ struct PlaceUndo: View {
         .opacity(places.said[place]?.isTooLate == true ? 0.4 : 1)
         .standsWhileFocused(places, place)
         // Several messages can stand at once.
-        .accessibilityHint(Text(verbatim: text))
+        .accessibilityHint(Text(verbatim: said.text))
     }
 }
 
@@ -147,8 +147,8 @@ struct PlaceTurned: View {
                         .font(PlaceType.note).foregroundStyle(Color(rgb: ground.tokens.ink))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if said.hasUndo {
-                        PlaceUndo(places: places, place: place, font: PlaceType.note, text: said.text)
+                    if said.hasButton {
+                        PlaceButton(places: places, place: place, said: said, font: PlaceType.note)
                             .padding(.leading, stands ? -14 : 0)
                     }
                 }
@@ -190,8 +190,8 @@ struct PlacePicture: View {
                         .minimumScaleFactor(0.9)
                         .frame(maxHeight: .infinity)
                         .padding(.horizontal, 8).padding(.top, 10)
-                    if said.hasUndo {
-                        PlaceUndo(places: places, place: place, font: PlaceType.note, text: said.text)
+                    if said.hasButton {
+                        PlaceButton(places: places, place: place, said: said, font: PlaceType.note)
                     } else {
                         Color.clear.frame(height: 10)
                     }
@@ -227,12 +227,12 @@ private struct PlaceOver: ViewModifier {
                         .font(PlaceType.note).foregroundStyle(Color(rgb: ground.tokens.ink))
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if said.hasUndo {
-                        PlaceUndo(places: places, place: place, font: PlaceType.note, text: said.text)
+                    if said.hasButton {
+                        PlaceButton(places: places, place: place, said: said, font: PlaceType.note)
                     }
                 }
                 .modifier(PlaceHeld(places: places, place: place))
-                .onTapGesture { if !said.hasUndo { places.finish(place) } }
+                .onTapGesture { if !said.hasButton { places.finish(place) } }
                 .id(said.id)
                 .transition(PlaceTurn.transition(reduceMotion))
             }
@@ -348,7 +348,7 @@ struct HeadingWords: View {
             Color.clear.allowsHitTesting(false)
             if let said {
                 let isTitle =
-                    title != nil && said.said.text.count < Self.fits && !(type.isAccessibilitySize && said.said.hasUndo)
+                    title != nil && said.said.text.count < Self.fits && !(type.isAccessibilitySize && said.said.hasButton)
                 row(said.said, said.place, isTitle: isTitle)
                     .padding(.top, title.map { max(0, $0.midY - 24) } ?? 8)
                     .padding(.horizontal, isTitle ? 0 : 12)
@@ -360,7 +360,7 @@ struct HeadingWords: View {
     }
 
     private func row(_ said: PlaceMessage, _ place: Place, isTitle: Bool) -> some View {
-        let stands = type.isAccessibilitySize && said.hasUndo
+        let stands = type.isAccessibilitySize && said.hasButton
         let layout =
             stands
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))
@@ -369,12 +369,12 @@ struct HeadingWords: View {
                 .font(PlaceType.page).foregroundStyle(Color(rgb: ground.tokens.ink))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if said.hasUndo {
-                PlaceUndo(places: places, place: place, font: PlaceType.page, text: said.text)
+            if said.hasButton {
+                PlaceButton(places: places, place: place, said: said, font: PlaceType.page)
                     .padding(.leading, stands ? -14 : 0)
             }
         }
-        .padding(.leading, 16).padding(.trailing, said.hasUndo ? 2 : 16).padding(.vertical, 4)
+        .padding(.leading, 16).padding(.trailing, said.hasButton ? 2 : 16).padding(.vertical, 4)
         .frame(minHeight: 48)
         // The title itself is out of the way, so there the words need nothing behind them but the page.
         .background {
@@ -397,7 +397,7 @@ extension View {
     }
 
     /// `isSaying`: false for a list while the page beside it has a heading of its own.
-    @ViewBuilder func pageHeading(_ places: Places?, trailing: CGFloat = 0, isSaying: Bool = true) -> some View {
+    @ViewBuilder public func pageHeading(_ places: Places?, trailing: CGFloat = 0, isSaying: Bool = true) -> some View {
         if let places {
             modifier(PageHeading(places: places, trailing: trailing, isSaying: isSaying))
         } else {
