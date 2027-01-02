@@ -62,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -78,21 +77,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import crossy.design.AttributionSwitches
 import crossy.design.IdentityRoster
 import crossy.boards.BoardReading
-import crossy.finishsound.FinishGrid
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.GameStatus
-import crossy.protocol.Role
 import crossy.protocol.RoomColour
 import crossy.store.BoardNavigation
 import crossy.store.GameStore
 import crossy.store.RenderModel
 import crossy.store.SyncState
 import crossy.store.endgame.EndgameData
-import crossy.store.endgame.Reveal
 import crossy.store.endgame.RoomOpening
 import crossy.ui.asks.width
-import crossy.ui.finishsound.rememberFinishSound
 import crossy.ui.inplace.ClueBarSays
 import crossy.ui.inplace.DynamicClueBar
 import crossy.ui.inplace.Place
@@ -140,11 +135,8 @@ import crossy.ui.hands.HandReadingLayer
 import crossy.ui.hands.LocalFinishedHands
 import crossy.ui.hands.roomHands
 import crossy.ui.copy.Copy
-import crossy.ui.ending.EndingSource
-import crossy.ui.ending.PuzzleEnding
 import crossy.ui.ending.SolvedBoard
 import crossy.ui.ending.endingSquare
-import crossy.ui.show.ShowFaces
 import crossy.ui.vote.CheckMarks
 import crossy.ui.vote.VoteLayer
 import crossy.ui.vote.lettersAway
@@ -456,61 +448,32 @@ fun RoomScreen(
         flashes = flashes.sweep(reactionNow())
     }
 
-    // The completion moment (apps/ios/DESIGN.md §8; CompletionMoment): the celebration derives from
-    // the store's status TRANSITIONS, observed here from render, never as a render fact (INV-3). The
-    // gate is the exactly-once fold; it lives beside the render model as view state so a snapshot or
-    // resync provably cannot touch it, and it fires the mosaic bloom and confetti exactly once per
-    // completed room, never on a reconnect into an already-solved one.
     val roomStatus = RoomStatus.from(render.status)
-    var gate by remember(puzzle) { mutableStateOf(CelebrationGate()) }
-    // When the mosaic's bloom began, set by the gate's one firing (INV-3); null in a room opened solved.
-    var bloomStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
-    var confettiStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
-    var celebrationFired by remember(puzzle) { mutableStateOf(false) }
-    // A finish seen live with a TV in the room, decided as it lands: the TV has the names to say, so
-    // the board turns to bisque and says no one's colour (ENDGAME.md ruling 52; fired late, owner
-    // ruling 2026-12-19). The quiet reveal keeps it bisque until the TV's titles are over.
-    var quietFinish by remember(puzzle) { mutableStateOf(false) }
-    // The finish the titles ceremony runs from, in wall seconds (Reveal.finishClock): the moment this
-    // phone heard the last square land, or the server's finish time when it caught up by a reconnect.
-    var finishAt by remember(puzzle) { mutableStateOf<Double?>(null) }
     // The finish's titles ceremony holds the room: the bar takes no touch while it plays.
     var ceremony by remember(puzzle) { mutableStateOf(false) }
     val wake = rememberRoomWake(store, geometry, gameId, reduceMotion)
-    // The finished board has settled: after the moment on a live finish, and at once on a reconnect into
-    // a room already solved (there is no moment to wait on).
-    var finishSettled by remember(puzzle) { mutableStateOf(false) }
 
     // The endgame (Wave 18.6), once completed.
     val finished = roomStatus == RoomStatus.COMPLETED
     val answers = rememberFinishAnswers(puzzle, endgame, fetchAnalysis, isOver = finished)
+    val finish = rememberRoomFinish(
+        puzzle, geometry, render, answers.titles, isForReplay = endgame.opening.asked == RoomOpening.REPLAY, haptics, reduceMotion, onBegin = wake::finished,
+    )
     val reader = render.selfUserId ?: me
     // The room as it was opened, while its answers come.
     val opened = FinishedOpening(
-        status = roomStatus, sync = render.sync, sawSolve = gate.sawSolve, endingUnsaid = endingUnsaid, data = answers.data,
+        status = roomStatus, sync = render.sync, sawSolve = finish.sawSolve, endingUnsaid = endingUnsaid, data = answers.data,
         analysisIsComing = answers.areOwnersComing, firstAnswerSaidWho = FinishedOpening.saysWho(render.participants, reader),
     )
     val isWelcomed = render.sync != SyncState.CONNECTING
     val bare = opened.isBare
     val finishedLetters = answers.letters(room = values.takeIf { isWelcomed }, waits = opened.boardWaits)
     val pictures = remember(puzzle) { BoardPictures(geometry, BoardReading.layers(puzzle.art), dressing.readPicture) }
-    // What the puzzle ends with. The finish waits for it from the very moment of the last letter, before it has been
-    // asked for, so that nothing of the finish is seen.
     val pixels = LocalDensity.current.density
     val solved by rememberUpdatedState(SolvedBoard(geometry, finishedLetters, closest = (endingSquare(geometry.cols, LocalConfiguration.current.screenWidthDp) * pixels).roundToInt(), art = pictures::art, hands = hands))
-    val endingScope = rememberCoroutineScope()
-    val assets = LocalContext.current.assets
-    val ending = remember(puzzle) { dressing.askEnding?.let { PuzzleEnding(EndingSource(it, dressing.readPicture, ShowFaces(assets)::read), endingScope, board = { solved }) } }
-    val sawLastLetterLand = finished && gate.sawSolve && !celebrationFired && render.finalCell != null
-    val finishWaits = ending != null && (ending.holds || (!ending.hasBegun && sawLastLetterLand))
-    LaunchedEffect(ending, finished, isWelcomed, dressing.isPlain, reduceMotion, ground) {
-        // Asked once the room itself has said that the game is over, and never before (INV-6).
-        if (ending == null || !finished || !isWelcomed) return@LaunchedEffect
-        ending.want(dressing.isPlain, reduceMotion, ground)
-        ending.begin(landedAt = if (sawLastLetterLand) reactionNow() else null, withTV = render.screens > 0)
-    }
+    val ending = rememberFinishEnding(finish, puzzle, render, dressing, ground, reduceMotion, board = { solved })
     // What its maker had on the board is drawn until the finish: a finished board has colours of its own.
-    val isDressed = !dressing.isPlain && (!finished || finishWaits)
+    val isDressed = !dressing.isPlain && finish.isBefore
     LaunchedEffect(pictures, ground, isDressed, pixels) {
         pictures.prepare(ground, isPlain = !isDressed, closest = (GridCamera.MAX_CELL_POINTS * pixels).roundToInt())
     }
@@ -521,57 +484,14 @@ fun RoomScreen(
     val endgameRoster = remember(render.participants) {
         render.participants.map { EndgamePerson(it.userId, it.displayName, it.color) }
     }
-    val personalities = remember(answers.people, reader, render.completedAt, celebrationFired) {
-        PersonalitiesStaging(answers.people, reader, render.completedAt, live = celebrationFired)
+    val personalities = remember(answers.people, reader, render.completedAt, finish.isLive) {
+        PersonalitiesStaging(answers.people, reader, render.completedAt, live = finish.isLive)
     }
     var titlesRun by remember(puzzle) { mutableStateOf(true) }
     // What the finish offers its people, who are known by the welcome or by an answer before it that names them all.
     val finishStand = rememberFinishStand(
         crewFinish, puzzle, isOver = finished && (isWelcomed || opened.firstAnswerSaidWho), render.completedAt, render.participants, isPlaying = titlesRun,
     )
-    // How this phone stages the titles, decided once the finish has fired and they are there, whichever is last: alone in
-    // the room or not, with a TV paired or not. Only at a finish this phone saw land: a room opened afterwards plays none
-    // by itself, nor does one opened to watch its replay.
-    val revealScene = remember(answers.titles, celebrationFired) {
-        val titles = answers.titles
-        if (titles == null || titles.reveal.isEmpty() || endgame.opening.asked == RoomOpening.REPLAY) {
-            null
-        } else {
-            Reveal.scene(solo = endgameRoster.size <= 1, live = celebrationFired, screens = render.screens)
-        }
-    }
-
-    val finishedAt = remember(render.completedAt) { render.completedAt?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() } }
-    val finishSound = rememberFinishSound(
-        puzzle, isSolving = roomStatus == RoomStatus.ONGOING, ending, finishedAt, screens = render.screens, lessMotion = reduceMotion,
-    )
-    LaunchedEffect(roomStatus, render.sync, finishWaits) {
-        if (finishWaits) return@LaunchedEffect
-        val step = gate.observe(roomStatus, render.sync == SyncState.LIVE)
-        gate = step.gate
-        if (!step.fired) return@LaunchedEffect
-        val now = reactionNow()
-        celebrationFired = true
-        quietFinish = render.screens > 0
-        finishAt = Reveal.finishClock(
-            firedAt = System.currentTimeMillis() / 1000.0 + (ending?.titlesWait(now) ?: 0.0),
-            heardLive = render.finalCell != null,
-            completedAt = finishedAt?.let { it.toEpochMilli() / 1000.0 },
-        )
-        // The §7 completion haptic rides the gate's one firing (INV-3), never the fold: the distinct
-        // pattern the player renders as the board's celebration, played exactly once per completed room.
-        haptics.play(SolveHaptic.COMPLETION)
-        finishSound.begin(
-            FinishGrid(geometry.cols, geometry.rows, geometry.blocks), heardLive = render.finalCell != null,
-            finishedAt = finishedAt, screens = render.screens,
-        )
-        wake.finished(render.finalCell)
-        // The bloom rides the gate's one firing (ID-1: a muted switch derives no wash).
-        if (AttributionSwitches.completionMosaicEnabled) bloomStartedAt = now
-        // The confetti is skipped whole under Reduce Motion (a static confetto is just litter); it
-        // rides the same instant as the mosaic otherwise (owner ask 2026-07-11).
-        if (AttributionSwitches.completionConfettiEnabled && !reduceMotion) confettiStartedAt = now
-    }
     // The board's haptic moments (iOS observeHaptics): the same (filled, selection) the grid draws
     // feeds the fold, and the one moment it derives plays. Keyed on both plus the status so it fires on
     // either change and stays silent in a frozen room (a finished board is an object, not a solve). The
@@ -579,44 +499,6 @@ fun RoomScreen(
     LaunchedEffect(filled, selection, roomStatus) {
         if (roomStatus != RoomStatus.ONGOING) return@LaunchedEffect
         hapticFold.observe(filled, selection, geometry)?.let { haptics.play(it) }
-    }
-    // The confetti unmounts when its drift ends (iOS nils confettiStartedAt on the same clock).
-    LaunchedEffect(confettiStartedAt) {
-        val start = confettiStartedAt ?: return@LaunchedEffect
-        delay((ConfettiEnvelope.DURATION_SECONDS * 1000).toLong())
-        if (confettiStartedAt == start) confettiStartedAt = null
-    }
-    // On the live finish the endgame waits out the mosaic's settle; on a reconnect into a solved room (no
-    // celebration fired) it stands at once, the terminal state without a replayed moment.
-    LaunchedEffect(roomStatus, celebrationFired, finishWaits) {
-        if (roomStatus != RoomStatus.COMPLETED || finishWaits) {
-            finishSettled = false
-            return@LaunchedEffect
-        }
-        if (celebrationFired) delay((MosaicEnvelope.DURATION_SECONDS * 1000).toLong())
-        finishSettled = true
-    }
-
-    // The mosaic palette: every filled cell to its writer's roster color, from the sequenced event log
-    // (never the optimistic overlay), resolved the way Presence resolves a dot (GridMosaic). Rebuilt
-    // only when the sequenced cells or the roster change, so the bloom paints stable color per frame.
-    // The palette upgrades from last-writer to first-correct owners when the analysis lands (iOS owner
-    // ruling 2026-07-13): before it the bloom paints the sequenced event log's last writer, and once GET
-    // /analysis resolves it repaints in first-correct owner color. Both are a cell->userId map, so the
-    // GridMosaic seam takes either; the bundle joins the key so the bloom repaints the frame it arrives on.
-    val mosaic = remember(render.cells, render.participants, ground, bloomStartedAt, answers.owners) {
-        bloomStartedAt?.let { startedAt ->
-            val writers = answers.owners ?: sequencedWriters(render.cells)
-            MosaicWash(colors = GridMosaic.colors(writers, render.participants, ground), startedAt = startedAt)
-        }
-    }
-    // The confetti field: the room's writers in their roster colors (the people are the only color,
-    // §1), spectators lending none, deterministically seeded so the drift is stable across renders.
-    val confettiField = remember(render.participants, ground) {
-        val colors = render.participants
-            .filter { it.role != Role.SPECTATOR }
-            .map { ground.rosterColor(IdentityRoster.colorForWireColor(it.color) ?: IdentityRoster.color(it.userId)) }
-        ConfettiField.make(colors)
     }
     // The grid's live camera, reported up from CrossyGrid so the sticker overlay rides the same zoom
     // and pan (iOS threads its resolved camera into the sticker layer). Null at rest, so nothing moves.
@@ -1074,7 +956,7 @@ fun RoomScreen(
                 reduceMotion = reduceMotion,
                 // A live finish's bloom plays on the uncovered board first; the log appears, at rest,
                 // once it settles (at once on a room opened already solved).
-                settled = finishSettled,
+                settled = finish.isSettled,
                 onStepTick = { haptics.keyTick() },
                 shareCard = shareCard,
                 reactionEmojis = reactionEmojis,
@@ -1087,7 +969,7 @@ fun RoomScreen(
                         reduceMotion = reduceMotion,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    BoardWakeLayer(wake, geometry, ground, Modifier.matchParentSize(), fitBoard = finishSettled)
+                    BoardWakeLayer(wake, geometry, ground, Modifier.matchParentSize(), fitBoard = finish.isSettled)
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 opening = endgame.opening,
@@ -1107,10 +989,10 @@ fun RoomScreen(
                 titles = answers.titles?.let { titles ->
                     TitlesStaging(
                         titles = titles,
-                        scene = revealScene,
+                        scene = finish.scene,
                         me = reader,
                         solveSeconds = answers.solveSeconds,
-                        finishAt = finishAt,
+                        finishAt = finish.countsFrom,
                     )
                 },
                 owners = answers.owners,
@@ -1120,16 +1002,7 @@ fun RoomScreen(
                 ending = ending,
                 after = finishStand?.rows.orEmpty(),
                 bloomBoard = { boardModifier ->
-                    // Fired late (owner ruling 2026-12-19): where the titles will play, or a TV in the
-                    // room will stage them, the finish turns the board to bisque in place of the bloom.
-                    // The bisque is the quiet phone's plain state, in place of the grey bloom.
-                    val firedAt = bloomStartedAt
-                    if (firedAt != null && celebrationFired && (quietFinish || revealScene != null)) {
-                        KilnFinish(
-                            geometry, ground, remember(endgameRoster, ground) { EndgamePeople(endgameRoster, ground) },
-                            values, firedAt, reduceMotion, boardModifier,
-                        )
-                    } else Box(boardModifier) {
+                    FinishBloom(finish, render, endgameRoster, answers.owners, values, geometry, ground, reduceMotion, boardModifier) { mosaic ->
                         CrossyGrid(
                             geometry = geometry,
                             values = values,
@@ -1493,17 +1366,7 @@ fun RoomScreen(
             }
         }
       }
-      // The completion confetti over the WHOLE room (not the grid), between the room and any chrome
-      // (§1: people between): a restrained roster-colored drift riding the celebration's instant. The
-      // model owns its clock (never set under Reduce Motion, nilled when the drift ends), so this
-      // layer simply unmounts; it is hit-inert, so every touch still reaches the room beneath it.
-      confettiStartedAt?.let { start ->
-          ConfettiOverlay(
-              field = confettiField,
-              startedAt = start,
-              modifier = Modifier.matchParentSize(),
-          )
-      }
+      FinishConfetti(finish, render.participants, ground, Modifier.matchParentSize())
       // A finished room, and one nobody has said is not, have no clue bar: what the room has to say is on paper under the
       // room's own bar.
       if (finished || bare) RoomSays(
