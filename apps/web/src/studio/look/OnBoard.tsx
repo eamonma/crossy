@@ -46,6 +46,7 @@ export function OnBoard({
   onHide,
   onSquares,
   onDrawing,
+  onPattern,
 }: {
   scene: Scene;
   k: number;
@@ -58,6 +59,8 @@ export function OnBoard({
   onHide: (hidden: boolean) => void;
   onSquares: () => void;
   onDrawing: (drawn: string) => void;
+  /** Without it nobody is offered a pattern. */
+  onPattern: (() => void) | undefined;
 }) {
   const { look, board } = scene;
   const flat = Looks.flatOf(look, k);
@@ -225,6 +228,11 @@ export function OnBoard({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-40">
+            {onPattern !== undefined && (
+              <DropdownMenuItem onSelect={onPattern}>
+                {drawingName(Looks.PATTERN)}
+              </DropdownMenuItem>
+            )}
             {Looks.DRAWINGS.map((drawn) => (
               <DropdownMenuItem key={drawn} onSelect={() => onDrawing(drawn)}>
                 {drawingName(drawn)}
