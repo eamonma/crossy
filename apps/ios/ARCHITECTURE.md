@@ -133,7 +133,7 @@ owner of its own. The check vote (`Vote/`), calls to the room (`Flare/`), asking
   the reactions it reads the stickers and whether the fan is open.
 - What two features both want is settled by a function of its own. `ClueBarWords` says who has the clue bar's words.
 - Each of the store's callbacks has one listener: the vote's four are `RoomVote`'s, `onFlare` is `RoomFlare`'s,
-  `onAsked` is `RoomAsking`'s and `onReaction` is `RoomReactions`'.
+  `onAsked` is `RoomAsking`'s, `onReaction` is `RoomReactions`' and `onLiveFill` is Crosstopher's.
 
 ## 4. Ports and adapters
 
