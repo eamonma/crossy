@@ -2,7 +2,7 @@
 // host removes you, the room exits outright with one honest sentence and a way back to Rooms. There
 // is no board left to browse, so this replaces the room rather than dimming it (the composition root
 // raises it from GameStore.onKicked, PROTOCOL.md §6). The sentences are the catalog's
-// (common.removedByHost, room.removed.back, room.ended), so the three clients say the same one. The chip glass is a later chrome track; this is the behavior: the notice, and the
+// (common.removedByHost, room.removed.back), so the three clients say the same one. The chip glass is a later chrome track; this is the behavior: the notice, and the
 // plain way home.
 
 package crossy.ui
@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -79,24 +78,4 @@ fun KickedExit(
             )
         }
     }
-}
-
-/** The abandoned room's one-line notice (iOS SolveScreen `abandonedZone`): a host-ended room freezes
- *  the board with this single quiet sentence where the deck was, terminal and quiet (EXPERIENCE.md).
- *  Unlike the kicked exit, there is still a board to browse, so this replaces only the deck, not the
- *  room. A solved room draws the endgame, so this is the abandoned case alone. */
-@Composable
-fun AbandonedNotice(ground: GridGround, modifier: Modifier = Modifier) {
-    val tokens = ground.tokens
-    Text(
-        Copy.room.ended,
-        color = tokens.number.toColor(),
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Medium,
-        textAlign = TextAlign.Center,
-        modifier = modifier
-            .fillMaxWidth()
-            .background(tokens.canvas.toColor())
-            .padding(top = 16.dp, bottom = 18.dp),
-    )
 }

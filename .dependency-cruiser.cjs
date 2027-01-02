@@ -562,6 +562,19 @@ module.exports = {
       to: { pathNot: "^packages/copy/generated" },
     },
     {
+      name: "help-is-made-not-shipped",
+      comment:
+        "packages/help reads help/ and copy/ and checks them (packages/help/README.md). It is run while the " +
+        "site is made, and by the checks: an app's own code never imports it, since with it would come the " +
+        "words of every feature and the catalogue's parser. A type is no import.",
+      severity: "error",
+      from: { path: "^apps/[^/]+/src/" },
+      to: {
+        path: "^(packages/help/|@crossy/help(/|$))",
+        dependencyTypesNot: ["type-only"],
+      },
+    },
+    {
       name: "studio-copy-stays-in-the-studio",
       comment:
         "The Studio's words are a table of their own so that someone who only solves never " +

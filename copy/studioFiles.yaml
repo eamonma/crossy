@@ -5,6 +5,7 @@
 # What a kind of file has no place for is one thing, and what is the maker's alone and stays in the Studio
 # is another: never word the second as a loss.
 surface: studioFiles
+feature: studio
 platforms: [web]
 banned:
   cell: Say square.

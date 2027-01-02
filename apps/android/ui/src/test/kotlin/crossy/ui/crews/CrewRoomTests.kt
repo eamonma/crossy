@@ -34,6 +34,7 @@ import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.Clues
 import crossy.protocol.EndgameKeystroke
+import crossy.protocol.GameEnding
 import crossy.protocol.GameStatus
 import crossy.protocol.KeystrokesResponse
 import crossy.protocol.Participant
@@ -51,6 +52,7 @@ import crossy.ui.GridGround
 import crossy.ui.RoomScreen
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -111,23 +113,28 @@ class CrewRoomTests {
     private fun seat(id: String, connected: Boolean = true) =
         Participant(id, id.replaceFirstChar { it.uppercaseChar() }, "#000001", Role.SOLVER, connected)
 
-    private fun store(status: GameStatus, vararg seats: Participant) = GameStore().also {
+    private fun store(status: GameStatus, vararg seats: Participant) = GameStore().also { it.receive(welcome(status, *seats)) }
+
+    private fun welcome(status: GameStatus, vararg seats: Participant): ServerMessage {
         val done = status == GameStatus.COMPLETED
         val board = Board(
             seq = 1, status = status, firstFillAt = null, completedAt = "2026-12-22T19:58:00.000Z".takeIf { done }, abandonedAt = null,
             cells = List(9) { if (done) Cell("A", "maya") else Cell(null, null) }, checkedWrongCells = emptyList(), checkCount = 0,
             participants = seats.toList(), cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
         )
-        it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("maya", Role.SOLVER), board)))
+        return ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("maya", Role.SOLVER), board))
     }
 
     // MARK: The finish
 
     private fun finish(vararg seats: String, fontScale: Float = 1f, endgame: EndgameHost = EndgameHost(keystrokes = { RouteResult.Absent }, picks = { RouteResult.Absent })) {
-        val store = store(GameStatus.COMPLETED, *seats.map { seat(it) }.toTypedArray())
+        finish(store(GameStatus.COMPLETED, *seats.map { seat(it) }.toTypedArray()), fontScale, endgame)
+    }
+
+    private fun finish(store: GameStore, fontScale: Float = 1f, endgame: EndgameHost = EndgameHost(keystrokes = { RouteResult.Absent }, picks = { RouteResult.Absent })) {
         show(fontScale) {
             RoomScreen(
-                store = store, puzzle = PUZZLE, roomName = "Room",
+                store = store, puzzle = PUZZLE, roomName = "Room", me = "maya",
                 endgame = endgame,
                 crewFinish = androidx.compose.runtime.remember {
                     CrewFinishRoom(model, "g", "Tuesday Mini", CrewRoom(), onNext = { nexts += it }, onCrew = { crewsOpened += it })
@@ -198,6 +205,64 @@ class CrewRoomTests {
         assertEquals(listOf("takeOut g sun"), server.calls("takeOut"))
         question.assertIsDisplayed()
         compose.onNodeWithText(Copy.crews.said.puzzleRemoved(puzzle = "Tuesday Mini")).assertIsDisplayed()
+    }
+
+    /** Somebody has sent the next puzzle already. Its row is the page's, and no offer of another stands beside it. */
+    @Test
+    fun anInvitationThatFollowsTheFinishIsTheNextThing_PROTOCOL12d() {
+        server.list = Sample.list(waiting = listOf(Sample.waiting(Sample.puzzle("p", from = "g"))))
+        finish("maya", "wes", "dot")
+        compose.waitUntil { model.rows.isNotEmpty() }
+        compose.waitForIdle()
+        assertEquals("p", model.placement?.card)
+        compose.onNodeWithText(model.rows.getValue("p").said("maya").title).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.finish.keep).assertDoesNotExist()
+    }
+
+    /** Before the welcome an answer may leave out who is who, and then nobody is offered a crew of them. */
+    @Test
+    fun nothingIsOfferedOfPeopleNobodyHasNamed() {
+        val people = arrayOf(seat("maya"), seat("wes"), seat("dot"))
+        val store = GameStore().apply {
+            seedRoster(people.map { it.copy(displayName = "", color = "") })
+            seed(GameEnding.Completed("2026-12-22T19:58:00.000Z"))
+        }
+        finish(store)
+        compose.onNodeWithText(Copy.crews.finish.keep).assertDoesNotExist()
+        assertEquals(emptyList<String>(), server.calls("room"))
+        compose.runOnIdle { store.receive(welcome(GameStatus.COMPLETED, *people)) }
+        compose.onNodeWithText(Copy.crews.finish.title(names = "Wes and Dot")).assertIsDisplayed()
+    }
+
+    /** The server knows which crew it is of and when each came, and is asked again for whoever is new. */
+    @Test
+    fun theRoomIsReadAgainForWhoeverHasComeSince() {
+        val store = store(GameStatus.COMPLETED, seat("maya"), seat("wes"))
+        finish(store)
+        assertEquals(listOf("room g"), server.calls("room"))
+        compose.runOnIdle { store.receive(welcome(GameStatus.COMPLETED, seat("maya"), seat("wes"), seat("dot"))) }
+        compose.onNodeWithText(Copy.crews.finish.title(names = "Wes and Dot")).assertIsDisplayed()
+        assertEquals(listOf("room g", "room g"), server.calls("room"))
+    }
+
+    /** What a press came to is said on its row, and over the tabs for somebody who has left the room. */
+    @Test
+    fun aPressAnsweredOnceTheReaderHasLeftIsSaidWhereTheyAre() {
+        val sun = Sample.crew("sun", "Sunday crew")
+        val answer = CompletableDeferred<Unit>()
+        server.crewList = CrewsAnswer.Got(listOf(sun))
+        server.made = CrewsAnswer.Got(sun)
+        server.puzzleIn = PuzzleIn.InCrew(RoomCrew(sun.brief, canRemovePuzzle = true))
+        server.beforeAdded = { answer.await() }
+        finish("maya", "theo", "dot")
+        compose.onNodeWithText(Copy.crews.finish.puzzle.add(crew = "Sunday crew")).performScrollTo().performClick()
+        compose.waitForIdle()
+        scenario!!.close()
+        scenario = null
+        shadowOf(android.os.Looper.getMainLooper()).runToEndOfTasks()
+        answer.complete(Unit)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(Copy.crews.finish.puzzle.joined(puzzle = "Tuesday Mini", crew = "Sunday crew"), model.said())
     }
 
     /** Nothing stands over the timeline, however small the phone (design/post-game/ENDGAME.md section 5.10). */

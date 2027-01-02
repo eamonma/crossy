@@ -28,21 +28,28 @@ import crossy.protocol.CellSetMessage
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.Clues
+import crossy.protocol.EndgameKeystroke
 import crossy.protocol.GameCompletedMessage
+import crossy.protocol.GameEnding
 import crossy.protocol.GameStatus
+import crossy.protocol.KeystrokesResponse
 import crossy.protocol.Participant
 import crossy.protocol.PicksResponse
+import crossy.protocol.PlayerConnectedMessage
 import crossy.protocol.Role
 import crossy.protocol.RoomColour
 import crossy.protocol.RouteResult
 import crossy.protocol.ServerMessage
 import crossy.protocol.Stats
 import crossy.protocol.WelcomeMessage
+import crossy.protocol.WirePersonality
 import crossy.protocol.WireSentence
 import crossy.protocol.WireTitle
 import crossy.protocol.WireTitles
 import crossy.protocol.WireValue
 import crossy.store.GameStore
+import crossy.store.endgame.OpeningSlot
+import crossy.store.endgame.RoomOpening
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import crossy.ui.crews.CrewFinishRoom
@@ -64,6 +71,7 @@ import kotlinx.serialization.json.JsonElement
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -92,6 +100,9 @@ class LiveFinishTests {
     /** What the room asks for at a finish, answered when the test says so. */
     private val ending = CompletableDeferred<JsonElement?>()
     private val picks = CompletableDeferred<RouteResult<PicksResponse>>()
+    private var block = BLOCK
+    private var people = listOf("ann" to "Ann", "bo" to "Bo")
+    private var played: RouteResult<KeystrokesResponse> = RouteResult.Absent
     private val analysis = CompletableDeferred<RoomAnalysis?>()
 
     /** Where the board stands, in a room being solved and in the one that finished. */
@@ -157,6 +168,52 @@ class LiveFinishTests {
         assertTrue("and the title stays on the page", isCredited())
     }
 
+    /** Somebody asked to watch the replay, and the room turned out to have a letter to go. Nothing is played over what they
+     *  came for. */
+    @Test
+    fun aRoomOpenedToWatchItsReplayHasNoCeremony() {
+        open(opening = RoomOpening.REPLAY)
+        ending.complete(null)
+        picks.complete(titled())
+        finish()
+        step(4_500)
+        assertTrue(isCredited())
+        assertTrue(isOffered())
+        leave()
+        assertEquals(1, exits)
+    }
+
+    /** The ceremony that began for somebody alone is theirs to its end. */
+    @Test
+    fun whoeverComesInTheMiddleChangesNothingOfIt() {
+        people = listOf("ann" to "Ann")
+        open()
+        picks.complete(titled())
+        ending.complete(null)
+        finish()
+        step(4_500)
+        compose.runOnIdle { store.receive(ServerMessage.PlayerConnected(PlayerConnectedMessage("bo", "Bo", RoomColour.wire(5), Role.SOLVER))) }
+        fun says(words: String) = listOf(hasContentDescription(words, substring = true), hasText(words, substring = true)).any { compose.onAllNodes(it, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        until { says(Copy.endgame.reveal.closing.solo) || says(Copy.endgame.reveal.closing.room) }
+        assertTrue(says(Copy.endgame.reveal.closing.solo))
+    }
+
+    /** The first answer said that the room was over, and the welcome that it was not. What the page offered then is not
+     *  there when the finish comes, until its titles have been given. */
+    @Test
+    fun aFirstWordThatWasWrongOffersNothingOverTheFinish_INV3() {
+        picks.complete(titled())
+        played = RouteResult.Ok(whole())
+        open(first = GameEnding.Completed("2026-12-22T19:58:00.000Z"))
+        step(1_000)
+        assertTrue("as a room that is over does", isOffered())
+        compose.runOnIdle { store.receive(welcome(GameStatus.ONGOING)) }
+        step(600)
+        finish()
+        ending.complete(null)
+        isGivenWithACeremony()
+    }
+
     /** They saw it and left, and the room is as it came to rest. */
     @Test
     fun somebodyComesBackToAFinishedRoom_andNothingIsPlayedAgain() {
@@ -177,6 +234,21 @@ class LiveFinishTests {
         assertEquals(1, felt.count { it == SolveHaptic.COMPLETION })
     }
 
+    /** With no play log the colours are the analysis's. Until it has come the board has no letters, and the page says nothing. */
+    @Test
+    fun whoeverComesBackHearsNothingOfAFinishWhoseBoardStillWaits() {
+        open()
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), titles = null)))
+        ending.complete(null)
+        finish()
+        open(again = true)
+        step(1_500)
+        assertFalse(isOffered())
+        analysis.complete(RoomAnalysis(mapOf(0 to "ann", 1 to "bo")))
+        step(600)
+        assertTrue(isOffered())
+    }
+
     /** The connection was lost over the finish, and is back long after every other screen's ceremony. */
     @Test
     fun whoeverHearsOfTheFinishLongAfterIt_hasNoCeremony() {
@@ -192,7 +264,125 @@ class LiveFinishTests {
         assertEquals(1, exits)
     }
 
+    // MARK: Once each (INV-3)
+
+    private fun given() = player.plays to felt.count { it == SolveHaptic.COMPLETION }
+
+    /** The room never says whether there is an ending, and the finish goes on without it. */
+    @Test
+    fun anEndingThatNeverComesHoldsTheFinishForAWhile_andItIsPlayedOnce() {
+        open()
+        picks.complete(titled())
+        finish()
+        step(1_000)
+        assertEquals("it waits", 0 to 0, given())
+        assertFalse(isCredited())
+        step(1_000)
+        assertEquals(1 to 1, given())
+        until { isOffered() }
+        ending.complete(null)
+        step(2_000)
+        assertEquals(1 to 1, given())
+    }
+
+    /** They heard the last letter land. What a snapshot says after it, which is not who wrote what, takes nothing of it back. */
+    @Test
+    fun aConnectionLostWhileTheFinishWaitsTakesNothingFromIt() {
+        open()
+        picks.complete(RouteResult.Absent)
+        finish()
+        compose.runOnIdle { store.connectionLost() }
+        step(300)
+        compose.runOnIdle { store.receive(welcome(GameStatus.COMPLETED, completedAt = now())) }
+        step(300)
+        assertEquals("it still waits", 0 to 0, given())
+        ending.complete(null)
+        step(1_500)
+        assertEquals(1 to 1, given())
+        assertTrue(isAwake())
+    }
+
+    @Test
+    fun aConnectionLostWhileItPlays_playsNothingTwice() {
+        open()
+        picks.complete(titled())
+        ending.complete(null)
+        finish()
+        step(1_000)
+        assertEquals(1 to 1, given())
+        compose.runOnIdle { store.connectionLost() }
+        step(1_000)
+        compose.runOnIdle { store.receive(welcome(GameStatus.COMPLETED, completedAt = now())) }
+        step(4_000)
+        leave()
+        assertEquals("the ceremony goes on", 0, exits)
+        until { isOffered() }
+        assertEquals(1 to 1, given())
+    }
+
+    /** They left while it played. It is over for them, and the page is there at once. */
+    @Test
+    fun whoeverLeavesInTheMiddleComesBackToAFinishedRoom() {
+        open()
+        picks.complete(titled())
+        ending.complete(null)
+        analysis.complete(RoomAnalysis(mapOf(0 to "ann", 1 to "bo")))
+        finish()
+        step(1_200)
+        open(again = true)
+        step(300)
+        assertTrue(isCredited())
+        assertTrue(isOffered())
+        step(4_000)
+        assertEquals(1 to 1, given())
+        leave()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun withLessMotionTheFinishIsHeardAndFeltAsEver() {
+        lessMotion()
+        open()
+        picks.complete(titled())
+        ending.complete(null)
+        finish()
+        step(1_200)
+        assertEquals(1 to 1, given())
+        assertEquals("nothing says who yet", Tints(ann = false, bo = false), tints())
+        until { isOffered() }
+        assertTrue(isCredited())
+        assertEquals(1 to 1, given())
+    }
+
+    /** The TV plays the piece for everybody, and has the names to say. */
+    @Test
+    fun withATVInTheRoomTheFinishIsFeltHereAndHeardThere() {
+        open(screens = 1)
+        picks.complete(titled())
+        ending.complete(null)
+        finish()
+        step(4_000)
+        assertEquals(0 to 1, given())
+        assertFalse("nobody is named before the TV does", isCredited())
+        until { isOffered() }
+        assertTrue(isCredited())
+        assertEquals(0 to 1, given())
+    }
+
     // MARK: What is drawn of it (ENDGAME.md section 3)
+
+    /** Everything round the board is empty until the finish begins, from the first frame that the board is solved in. */
+    @Test
+    fun whileTheFinishWaitsNothingIsRoundTheBoard_inAnyFrame() {
+        fun actions() = compose.onAllNodes(hasText(Copy.solve.clueList.title)).fetchSemanticsNodes().size
+        open()
+        fill(LAST)
+        compose.runOnIdle { store.receive(ServerMessage.GameCompleted(GameCompletedMessage(++seq, now(), Stats(60, 24, 2, 0)))) }
+        assertEquals(List(30) { 0 }, List(30) { step(16); actions() })
+        ending.complete(null)
+        step(64)
+        assertEquals(1, actions())
+    }
 
     /** The board takes the colours of whoever solved it. */
     @Test
@@ -261,6 +451,72 @@ class LiveFinishTests {
         assertEquals(0, confetti())
     }
 
+    // MARK: What is asked (ENDGAME.md section 3)
+
+    /** The bay never shows one form and then another. */
+    @Test
+    fun theReplayIsThereWithBothAnswers_andNotWithOne() {
+        played = RouteResult.Ok(whole())
+        open()
+        ending.complete(null)
+        finish()
+        step(4_000)
+        val play = compose.onNode(hasContentDescription(Copy.endgame.play.start))
+        play.assertDoesNotExist()
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), null)))
+        step(600)
+        play.assertExists()
+    }
+
+    /** The ceremony ends on how long it took, which only the play log says to the second. */
+    @Test
+    fun theCeremonyEndsOnHowLongItTook() {
+        played = RouteResult.Ok(whole())
+        open()
+        finish()
+        picks.complete(titled())
+        ending.complete(null)
+        until {
+            listOf(hasContentDescription("24 seconds", substring = true), hasText("24 seconds", substring = true)).any { compose.onAllNodes(it, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        }
+        assertFalse("while it still plays", isOffered())
+    }
+
+    /** What the reader was like is said of their own squares, which are lit as the finish ends. Somebody who comes back reads it
+     *  over a board with nobody lit. */
+    @Test
+    fun theReadersOwnSquaresAreLitAtAFinishTheySaw() {
+        played = RouteResult.Ok(whole())
+        analysis.complete(RoomAnalysis(mapOf(0 to "ann", 1 to "bo")))
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), null, listOf("ann", "bo").map { WirePersonality(it, "wanderer", WireSentence("wanderer.name", emptyMap()), WireSentence("wanderer.lineAll", emptyMap())) })))
+        ending.complete(null)
+        fun first(): Int {
+            step(14_000)
+            val page = compose.onNode(hasContentDescription("squares in place", substring = true)).fetchSemanticsNode().boundsInRoot
+            return picture().getPixel((page.left + page.width / 5 * 0.12f).toInt(), (page.top + page.height / 5 * 0.88f).toInt())
+        }
+        open()
+        finish()
+        val seen = first()
+        open(again = true)
+        assertNotEquals(seen, first())
+    }
+
+    /** Two were there, and one of them had every square right first. */
+    @Test
+    fun theTimeSaysWhoSolvedIt_onceThatIsKnown() {
+        open()
+        picks.complete(RouteResult.Absent)
+        ending.complete(null)
+        finish()
+        step(600)
+        fun says(company: String) = compose.onAllNodes(hasContentDescription(Copy.room.clock.solved(company = company, time = "1:00"))).fetchSemanticsNodes().isNotEmpty()
+        assertTrue(says("together"))
+        analysis.complete(RoomAnalysis((0 until 25).filter { it != BLOCK }.associateWith { "bo" }))
+        step(600)
+        assertTrue(says("solo"))
+    }
+
     // MARK: Crosstopher
 
     @Test
@@ -295,14 +551,86 @@ class LiveFinishTests {
         assertFalse("once in a game", isAwake())
     }
 
+    /** A glance is short, and a finish does not wait for its end. */
+    @Test
+    fun aFinishCutsHisGlanceShort() {
+        open(filled = 0..18)
+        picks.complete(RouteResult.Absent)
+        ending.complete(null)
+        fill(19)
+        step(400)
+        assertTrue("three quarters", isAwake())
+        finish()
+        step(1_500)
+        assertTrue("a glance is over by now", isAwake())
+    }
+
+    @Test
+    fun withLessMotionHeSleeps() {
+        lessMotion()
+        open(filled = 0..10)
+        picks.complete(RouteResult.Absent)
+        ending.complete(null)
+        fill(11)
+        step(400)
+        assertFalse(isAwake())
+        compose.runOnIdle { store.receive(welcome(GameStatus.ONGOING)) }
+        finish()
+        step(1_500)
+        assertFalse(isAwake())
+    }
+
+    /** The replay lands the last letter again, and he wakes again, each time. */
+    @Test
+    @Config(instrumentedPackages = ["crossy.ui.PlayController"])
+    fun heWakesAgainWhereTheReplayLandsTheLastLetter() {
+        played = RouteResult.Ok(whole())
+        open()
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), null)))
+        ending.complete(null)
+        finish()
+        step(14_000)
+        repeat(2) {
+            board = compose.onNode(hasContentDescription("squares in place", substring = true)).fetchSemanticsNode().boundsInRoot
+            assertFalse(isAwake())
+            compose.onNode(hasContentDescription(Copy.endgame.play.start)).performTouchInput { down(center); up() }
+            until { isAwake() }
+            step(12_000)
+        }
+    }
+
+    /** The finished board is larger than the one that blooms, and he is the whole of his square on both. In a corner, the
+     *  size of the one on the other would leave some of it uncovered. */
+    @Test
+    @Config(instrumentedPackages = ["crossy.ui.PlayController"])
+    fun heIsAllOfHisSquare_onTheBoardThatBlooms_andOnTheFinishedOne() {
+        block = 24
+        played = RouteResult.Ok(whole())
+        open()
+        picks.complete(RouteResult.Ok(PicksResponse(emptyList(), null)))
+        ending.complete(null)
+        val solving = black()
+        finish()
+        step(1_500)
+        assertEquals(0, black())
+        step(12_500)
+        assertTrue("$solving and ${black()}", solving in 1..<black())
+        compose.onNode(hasContentDescription(Copy.endgame.play.start)).performTouchInput { down(center); up() }
+        until { black() == 0 }
+    }
+
     // MARK: Harness
 
-    private fun open(again: Boolean = false, filled: IntRange = 0..24, screens: Int = 0) {
+    private fun open(again: Boolean = false, filled: IntRange = 0..24, screens: Int = 0, opening: RoomOpening = RoomOpening.ROOM, first: GameEnding? = null) {
         scenario?.close()
         if (!again) {
             games += 1
             seq = 1
-            store = GameStore().also { it.receive(welcome(GameStatus.ONGOING, filled, screens)) }
+            store = GameStore()
+            if (first == null) store.receive(welcome(GameStatus.ONGOING, filled, screens)) else {
+                store.seedRoster(seats())
+                store.seed(first)
+            }
         }
         val crews = CrewsModel(CrewsStandIn(), scope).also {
             it.stand(CrewsScreen.Room("g"))
@@ -315,8 +643,8 @@ class LiveFinishTests {
                 CompositionLocalProvider(LocalFinishPlayer provides { player }) {
                     CrossyTheme(GridGround.STUDIO) {
                         RoomScreen(
-                            store, PUZZLE, "Room", onExit = { exits++ }, haptics = hand, gameId = game, me = "ann",
-                            endgame = remember { EndgameHost(keystrokes = { RouteResult.Absent }, picks = { picks.await() }) },
+                            store, puzzle(block), "Room", onExit = { exits++ }, haptics = hand, gameId = game, me = "ann",
+                            endgame = remember { EndgameHost(keystrokes = { played }, picks = { picks.await() }, opening = OpeningSlot(opening)) },
                             fetchAnalysis = { analysis.await() },
                             dressing = remember { RoomDressing(readPicture = { null }, askEnding = { ending.await() }) },
                             crewFinish = remember { CrewFinishRoom(crews, game, "Tuesday Mini", CrewRoom(), onNext = {}, onCrew = {}) },
@@ -337,13 +665,15 @@ class LiveFinishTests {
             1, WelcomeMessage.SelfIdentity("ann", Role.SOLVER),
             Board(
                 seq = seq, status = status, firstFillAt = null, completedAt = completedAt, abandonedAt = null,
-                cells = List(25) { if (it in filled && it != BLOCK && (it != LAST || status == GameStatus.COMPLETED)) Cell("A", if (it % 5 < 2) "ann" else "bo") else Cell(null, null) },
+                cells = List(25) { if (it in filled && it != block && (it != LAST || status == GameStatus.COMPLETED)) Cell("A", if (it % 5 < 2) "ann" else "bo") else Cell(null, null) },
                 checkedWrongCells = emptyList(), checkCount = 0,
-                participants = listOf("ann" to "Ann", "bo" to "Bo").mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i * 5), Role.SOLVER, connected = true) },
+                participants = seats(),
                 cursors = emptyList(), recentCommandIds = emptyList(), stats = null, screens = screens,
             ),
         ),
     )
+
+    private fun seats() = people.mapIndexed { i, (id, name) -> Participant(id, name, RoomColour.wire(i * 5), Role.SOLVER, connected = true) }
 
     private fun now() = Instant.now().toString()
 
@@ -355,6 +685,11 @@ class LiveFinishTests {
         compose.runOnIdle { store.receive(ServerMessage.GameCompleted(GameCompletedMessage(++seq, now(), Stats(60, 24, 2, 0)))) }
         step(64)
     }
+
+    /** Every letter as it was written, the last one last. */
+    private fun whole() = KeystrokesResponse(
+        24.0, ((0 until 25).filter { it != block && it != LAST } + LAST).mapIndexed { i, cell -> EndgameKeystroke(cell, if (i % 2 == 0) "ann" else "bo", "A", i.toDouble(), correct = true, first = true) }, emptyList(),
+    )
 
     private fun titled(): RouteResult<PicksResponse> = RouteResult.Ok(
         PicksResponse(
@@ -452,14 +787,21 @@ class LiveFinishTests {
         return eyes > 40
     }
 
+    /** How much of the board is a black square's own black. */
+    private fun black(): Int {
+        val all = picture()
+        val black = GridGround.STUDIO.board.block.let { listOf(it.red, it.green, it.blue) }
+        return (board.top.toInt() - 20 until board.bottom.toInt() + 30).sumOf { y -> (0 until all.width).count { x -> channels(all.getPixel(x, y)) == black } }
+    }
+
     private companion object {
         /** A game's milestones are spent for as long as the app runs. */
         var games = 0
         const val BLOCK = 12
         const val LAST = 13
 
-        val PUZZLE = ClientPuzzle(
-            rows = 5, cols = 5, blocks = listOf(BLOCK), circles = emptyList(),
+        fun puzzle(block: Int) = ClientPuzzle(
+            rows = 5, cols = 5, blocks = listOf(block), circles = emptyList(),
             clues = Clues(
                 across = listOf(0, 1, 3, 4).map { row -> Clue(row + 1, "Across $row", List(5) { row * 5 + it }) } + listOf(Clue(8, "Left", listOf(10, 11)), Clue(9, "Right", listOf(13, 14))),
                 down = listOf(0, 1, 3, 4).map { col -> Clue(col + 11, "Down $col", List(5) { it * 5 + col }) } + listOf(Clue(18, "Over", listOf(2, 7)), Clue(19, "Under", listOf(17, 22))),

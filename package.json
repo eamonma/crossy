@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "lint": "node scripts/test-waits.mjs && node scripts/room-screen-lines.mjs && node scripts/image-starts.mjs && eslint . --pass-on-unpruned-suppressions && pnpm boundaries",
+    "lint": "node scripts/test-waits.mjs && node scripts/room-screen-lines.mjs && node scripts/image-starts.mjs && eslint . --pass-on-unpruned-suppressions && pnpm boundaries && pnpm help:check",
     "boundaries": "depcruise packages apps --config .dependency-cruiser.cjs",
     "ds:validate": "pnpm --filter @crossy/web ds:validate",
     "typecheck": "pnpm -r typecheck",
@@ -17,6 +17,10 @@
     "slop:stage": "pnpm --silent --filter @crossy/slop run stage",
     "copy:gen": "pnpm --filter @crossy/copy gen",
     "copy:check": "pnpm --filter @crossy/copy check",
+    "help:check": "pnpm --silent --filter @crossy/help run check",
+    "help:read": "pnpm --silent --filter @crossy/help run read",
+    "help:stamp": "pnpm --silent --filter @crossy/help run stamp",
+    "help:planned": "pnpm --silent --filter @crossy/help run planned",
     "icons:gen": "pnpm --filter @crossy/icons gen",
     "og:gen": "tsx scripts/og-generate.ts",
     "smoke": "pnpm --filter @crossy/web build && pnpm --filter @crossy/e2e smoke",

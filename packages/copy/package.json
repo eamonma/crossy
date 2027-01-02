@@ -8,7 +8,10 @@
     "./studio": "./generated/studio.ts",
     "./extension": "./generated/extension.ts",
     "./server": "./generated/server.ts",
-    "./meta": "./src/meta.ts"
+    "./meta": "./src/meta.ts",
+    "./catalog": "./src/catalog.ts",
+    "./message": "./src/message.ts",
+    "./typography": "./src/emit/typography.ts"
   },
   "scripts": {
     "gen": "tsx src/cli.ts gen",

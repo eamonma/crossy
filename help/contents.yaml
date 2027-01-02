@@ -1,0 +1,22 @@
+# Whether /help is there, and the groups its articles stand in.
+#
+# The next line opens the help to everybody. It is refused while an article is only planned
+# (help/coverage.yaml) or still a stand-in. Closed, /help is an address that does not exist.
+open: false
+# The lead stands first in its group, and the others follow the numbers of the crossword. A group behind a
+# feature has its flag.
+groups:
+  - id: playing
+    title: Playing
+    lead: join
+  - id: slop
+    title: Slop
+    lead: slop
+    flag: slop
+  - id: studio
+    title: The Studio
+    lead: first-puzzle
+    flag: studio
+  - id: account
+    title: Your account, and when something breaks
+    lead: full-board

@@ -3,7 +3,7 @@
 // when it is absent, the frozen stats' participantCount, the distinct users with an accepted cell
 // mutation (PROTOCOL.md §4: writers, not members or spectators). Web and iOS apply the same rule. The
 // removed and ended lines read common.removedByHost and copy/room.yaml at their call sites (KickedExit,
-// AbandonedNotice), held there by RoomCopyRatchetTests.
+// EndedWords), held there by RoomCopyRatchetTests.
 package crossy.ui
 
 import org.junit.jupiter.api.Assertions.assertEquals

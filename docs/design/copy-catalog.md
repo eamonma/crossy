@@ -70,6 +70,7 @@ Generated files are committed so the Xcode and Gradle builds stay node-free, the
 
 ```yaml
 surface: settings # must match the file name
+feature: studio # optional: the feature the whole surface belongs to, so the help never gives it away
 platforms: [web, ios, android] # who ships this surface's keys by default
 banned: # optional: words and phrases no text on this surface may use, each with the reason
   slot: Never visible or spoken. Name the position instead (Reaction 1).
@@ -199,6 +200,7 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `bad-key`                                    | a key or arg is not lower camel, or is a Swift or Kotlin keyword                                                                               |
 | `key-outside-surface`                        | a key does not start with its file's surface                                                                                                   |
 | `surface-file`                               | surface `x` is not in `copy/x.yaml`                                                                                                            |
+| `bad-feature`                                | a surface's `feature` is not a name; whether there is such a feature is the help's check (`packages/help/README.md`)                           |
 | `unknown-field`                              | a misspelled field (`ovverrides`), so nothing is silently dropped                                                                              |
 | `not-a-string`                               | YAML read a value as a boolean or number (`text: true`)                                                                                        |
 | `bad-arg-type`                               | an arg type other than `string` or `number`                                                                                                    |

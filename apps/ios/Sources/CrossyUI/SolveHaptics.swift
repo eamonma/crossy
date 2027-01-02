@@ -246,6 +246,8 @@ public final class SolveHaptics {
         }
     #else
         public func prepare() {}
-        public func play(_ haptic: SolveHaptic) {}
+        /// A test of a whole room is told what would be felt.
+        static var told: ((SolveHaptic) -> Void)?
+        public func play(_ haptic: SolveHaptic) { Self.told?(haptic) }
     #endif
 }
