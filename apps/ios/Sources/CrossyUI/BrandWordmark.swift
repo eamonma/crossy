@@ -2,7 +2,7 @@
 // bundled here as the CrossyWordmark image set (Resources/Brand.xcassets: light as Any, dark as
 // Dark, one SVG each, single scale with its vector data kept). The app never sets the name in live
 // type: Harfang is an Adobe Fonts face whose file may not ship in an app, and a system serif
-// standing in for it was ruled out as "the fake typeface" (docs/design/brand.md, 2026-12-14). The
+// standing in for it was ruled out as a counterfeit (docs/design/brand.md, 2026-12-14). The
 // image set is a byte-for-byte copy of the generator's export, which generate.py --check holds.
 
 import CoreGraphics

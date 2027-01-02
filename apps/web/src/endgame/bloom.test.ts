@@ -1,5 +1,5 @@
-// Today's completion drawing on the endgame's board (owner note, round 3: "i still like the
-// drawing of full colour upon game completion"). A live finish draws the room's own bloom in the
+// Today's completion drawing on the endgame's board (owner note, round 3: the board still
+// fills with colour when a game is finished). A live finish draws the room's own bloom in the
 // board's place: ink, the sweep into full owner colour, the held peak. At its settle beat it lifts
 // off the endgame's board. It plays once, only on a finish seen live, and gives way at once to
 // anything the person starts on the board.

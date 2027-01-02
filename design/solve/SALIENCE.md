@@ -4,11 +4,10 @@ status: normative
 
 # The board makes room: a clue that names another clue
 
-Owner direction, in their words: "i think we should explore directions for the board to have
-adaptive salience." "ducking is exactly what i had in mind. eg if i am on a clue mentions another
-clue it should duck the other things (eg teammate highlights etc) to highlight the other clue. we
-should rank". "tiers are implementation details but three is good for now". "pulse is very not
-salient for a busy board."
+Owner direction: what stands out on the board follows what the person is doing. While their clue names
+another one, the rest steps back, friends' marks included, so that the named clue is seen, and the
+marks have an order of importance. Three tiers will do for now, and how many there are is a matter for
+the build. Nothing pulses, since that is lost on a full board.
 
 This is the shared behaviour the web, iOS and Android build from. It owns which marks step back,
 when, how far and what comes forward. Each platform owns its paint: the web is not a visual spec

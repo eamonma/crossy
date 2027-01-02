@@ -505,7 +505,7 @@ messages:
     platforms: [web]
     note: Tooltip on the reactions row. key is the key that opens the ring, a slash today.
 
-  # Calling the room: a person holds a button to say "I am here, look at me", and for a few
+  # Calling the room: a person holds a button to bring the others to their square, and for a few
   # seconds everyone else's board marks the word and square they are on. design/solve/FLARE.md.
 
   room.flare.button:

@@ -111,7 +111,7 @@ final class CrosstopherTouchTests: XCTestCase {
         simd_length(CrosstopherTouch.tiltResponse(angle: SIMD2(degrees * .pi / 180, 0), tuning: t))
     }
 
-    /// The owner found a linear 0.9 per radian "barely perceivable": ten degrees must read.
+    /// A linear 0.9 per radian was too faint for the owner to notice: ten degrees must read.
     func test_tenDegreesMovesHisGazeClearly_twentyReachesFullTravel_tremorNothing() {
         XCTAssertGreaterThanOrEqual(reach(10), 0.4)
         XCTAssertEqual(reach(20), t.tiltTravel * t.tiltGain, accuracy: 1e-9)

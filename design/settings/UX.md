@@ -135,7 +135,7 @@ green, and reads at a glance on both grounds: on is an ink track with a knob in 
 surface, off a faint track with a muted knob (iOS `InkSwitch`, apps/ios/DESIGN.md §5; Android
 `SolvingSwitch`). A switch is its title and a
 choice a segmented control, with nothing under them: a name that says what it does needs no line
-(owner, 2027-01-01: "why does it need so much explaining"). Only Make room for cross-references has
+(owner ruling 2027-01-01). Only Make room for cross-references has
 one, which follows its value, and a switch that the system holds says why.
 
 **1. Within a word.** The demo leads the section, above its controls:

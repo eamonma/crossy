@@ -4,8 +4,8 @@ status: normative
 
 # Rebus: several letters in one square
 
-Owner direction, in their words: "let's get a guy to fully redesign and implement rebus on all
-platforms. it needs to prioritize ui and ux."
+Owner direction: rebus is designed again from nothing and built on web, iOS and Android, and how it
+looks and feels to use comes before anything else.
 
 This document is the shared behaviour the web, iOS and Android build from. It owns how a solver
 starts, composes and finishes a rebus entry, and how a rebus square draws everywhere a square

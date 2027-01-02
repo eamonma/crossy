@@ -65,7 +65,7 @@ public enum WakeKind: String, Equatable, Sendable {
 
 /// The board wakes' beats, as the web plays them (wakeBeats.ts), held to
 /// vectors/crosstopher/wake-beats.json: he lifts, one eye opens, he looks, closes, settles. The
-/// finish wake holds the look about seven seconds (the owner's "6 to 8", 2026-12-14); the milestone
+/// finish wake holds the look about seven seconds (owner ruling 2026-12-14); the milestone
 /// glance is about a second. Pure over elapsed seconds, the MosaicEnvelope pattern.
 public enum FinishWakeBeats {
     public enum Phase: String, Equatable, Sendable {

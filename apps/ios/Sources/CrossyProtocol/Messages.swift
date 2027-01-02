@@ -1123,7 +1123,7 @@ public enum ClientMessage: Sendable, Equatable, Codable {
     case clearCell(ClearCellMessage)
     case moveCursor(MoveCursorMessage)
     case react(ReactMessage)
-    /// "I am here, look at me" (§9), presence family: no seq, no commandId, no error reply.
+    /// A call to the room to come and look (§9), presence family: no seq, no commandId, no error reply.
     case flare(FlareMessage)
     case checkPuzzle(CheckPuzzleMessage)
     case castCheckVote(CastCheckVoteMessage)

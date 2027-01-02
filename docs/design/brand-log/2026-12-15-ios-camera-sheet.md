@@ -3,7 +3,7 @@ verdict: liked
 date: 2026-12-15
 ---
 
-The camera sheet on iOS (2026-12-15), tried on a phone: "ios camera good". Join a room and Show
+The camera sheet on iOS (2026-12-15), tried on a phone and approved. Join a room and Show
 on a TV are one sheet. A camera window carries one mark, a board square drawn as four corners,
 that closes into a whole square and draws a check. The code is a row of the board's own squares,
 with the person's cursor in their own colour, and one line of words sits under it. There is no

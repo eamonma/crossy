@@ -4,8 +4,8 @@ date: 2026-12-21
 ---
 
 Escape writing an open rebus entry. The rebus design had Escape put the letters in, so a second
-Escape could never lose them. The owner asked "shouldnt escape discard?", heard the case for
-writing, and answered: "no, always keep conventions when plausible".
+Escape could never lose them. The owner expected the key to throw the entry away, heard the case for
+writing, and turned it down.
 
 So Escape cancels an open entry: nothing is written, the square keeps what it held and the cursor
 stays. Done and Return still write. The standing rule is wider than this one key: when a platform

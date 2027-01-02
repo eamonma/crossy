@@ -3,8 +3,8 @@ verdict: liked
 date: 2026-12-14
 ---
 
-The web's arrival screens (2026-12-14, a prototype of three directions each): "ok go for it"
-to one pick per screen. Built in `apps/web/src/ui/arrivals/`.
+The web's arrival screens (2026-12-14, a prototype of three directions each): one pick per
+screen, approved to build. Built in `apps/web/src/ui/arrivals/`.
 
 - **The invite: Pulled-out Scene.** The Scene as it stands, the same picture as the invite
   link's preview, beside the sign-in on a desk and across the top on a phone. On a phone he

@@ -4,9 +4,9 @@ status: proposed
 
 # The solve screen: accessibility (iOS contract)
 
-Proposed 2026-12-06, awaiting owner review. Written after the owner's note: "I don't
-think we respect text size accessibility settings in the solve screen. This needs some
-thinking, and the other accessibility things." This document extends `design/solve/UX.md` (the Home Row layout
+Proposed 2026-12-06, awaiting owner review. Written after the owner noticed that the
+solve screen ignores the system's text size, and asked for that and the rest of
+accessibility to be thought through. This document extends `design/solve/UX.md` (the Home Row layout
 contract) and is written against the screen that contract describes, its queued tracks
 included (17.4 the clue list over the keys, 17.5 the rebus bubble, 17.6 key physics, 17.7
 the zoom model). It owns how the solve screen meets each iOS accessibility setting and

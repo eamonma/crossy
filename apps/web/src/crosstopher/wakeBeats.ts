@@ -1,5 +1,5 @@
 // The board wakes' beats, in ms from mount: he lifts, one eye opens, he looks, closes, settles.
-// `finish` holds the look about seven seconds (the owner's "6 to 8", 2026-12-14), on the live
+// `finish` holds the look about seven seconds (owner ruling 2026-12-14), on the live
 // finish and in the replay; `milestone` is the glance at half and three quarters, about a second.
 // Pinned by vectors/crosstopher/wake-beats.json; iOS and Android carry the same numbers.
 import type { ExprName } from "./rig";

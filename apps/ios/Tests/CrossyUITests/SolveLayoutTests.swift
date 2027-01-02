@@ -313,8 +313,8 @@ final class SolveLayoutTests: XCTestCase {
         }
     }
 
-    /// The verb row's frames per class (owner, 2026-12-06: "make the left and right
-    /// arrows wider, and shrink the space bar"). The reaction key's frame is the one it
+    /// The verb row's frames per class (owner, 2026-12-06: more room for the arrows,
+    /// taken from the bar). The reaction key's frame is the one it
     /// had before (x 12, the specials' width); previous and next are 1.7 of it; the bar
     /// takes the rest. x and width only: y and height are the class's verb row.
     func test_verbRow_framesPerClass_arrowsAt1_7ReactionKeys_pencilFromTheBar_D33() {

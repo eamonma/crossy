@@ -1,6 +1,6 @@
 // The finish wake in the endgame's replay: whether he wakes now. Every time playback arrives at the
 // finish by playing, a watch through to the last square; never on a scrub or a step, never under
-// Reduce Motion (the owner's ruling of 2026-12-14: "wake at the end of every full replay").
+// Reduce Motion (the owner's ruling of 2026-12-14).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
 import { buildPlayLog } from "../endgame/playLog";
