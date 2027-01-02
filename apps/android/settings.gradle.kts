@@ -43,6 +43,9 @@ include(":hand")
 include(":studio")
 include(":studioaccount")
 
+// Android
+include(":studiodesk")
+
 // Android (Compose)
 include(":ui")
 include(":app")
