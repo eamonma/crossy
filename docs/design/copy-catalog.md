@@ -211,7 +211,7 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                                          |
 | `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)                               |
 | `loose-it`                                   | a sentence opens with "It" or "It's"; name the thing                                                                                           |
-| `ends-in-it`                                 | a sentence ends in "it"; end on the thing, or use the exact verb                                                                               |
+| `ends-in-it`                                 | a sentence ends in "in it", "on it", "for it" and the like; use the exact word. A verb and "it", as in "We solved it.", is fine                |
 | `label-it`                                   | a text with no full stop, such as a button, ends in "it" or "them"; name the thing                                                             |
 | `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                                               |
 | `ellipsis`                                   | a "…" anywhere but the end of a text, on an entry with neither mark, or an entry with both                                                     |
@@ -232,11 +232,11 @@ the same sentence and nothing else in the sentence could be meant. "Fill an entr
 is fine. "Type the code, or turn it on in Settings" is not: the camera was in the sentence before.
 Repeat the noun, or join the two sentences so no pronoun is needed. A button is read alone, so its
 own words name the thing: "Check puzzle", never "Check it". The lint catches a sentence that opens
-or ends with "it", and a label that ends in "it" or "them". The rest is for whoever writes and
+with "It", one that ends in "in it" or "on it", and a label that ends in "it" or "them". The rest is for whoever writes and
 reviews.
 
 **Use the exact word.** "The board is full", never "every square has something in it". A sentence
-that leans on "something", "a thing" or a last "it" is usually missing a verb or a noun. Find the word,
+that leans on "something", "a thing" or a last "in it" is usually missing a verb or a noun. Find the word,
 and the sentence gets shorter.
 
 ### When to have a line at all

@@ -4675,15 +4675,15 @@ export const endgame = {
   reveal: {
     closing: {
       /**
-       * We solved the puzzle.
+       * We solved it.
        * Note: Closing line for a shared solve.
        */
-      room: "We solved the puzzle.",
+      room: "We solved it.",
       /**
-       * You solved the puzzle.
+       * You solved it.
        * Note: Closing line for a solo solve.
        */
-      solo: "You solved the puzzle.",
+      solo: "You solved it.",
     },
     /**
      * {span} in

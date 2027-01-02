@@ -12,7 +12,7 @@ const seq = buildSequence({
   solo: false,
   beat: TIMING.beat,
   first: TIMING.liveFirst,
-  closing: "We solved the puzzle.",
+  closing: "We solved it.",
   cast: CAST,
   nameOf,
 })!;
@@ -77,7 +77,7 @@ describe("Anvil lands, holds and settles", () => {
       solo: true,
       beat: TIMING.beat,
       first: TIMING.liveFirst,
-      closing: "You solved the puzzle.",
+      closing: "You solved it.",
       cast: ["ann"],
       nameOf,
     })!;

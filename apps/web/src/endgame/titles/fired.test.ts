@@ -49,7 +49,7 @@ const seqOf = (titles = DAILY): Sequence =>
     solo: false,
     beat: TIMING.beat,
     first: TIMING.liveFirst,
-    closing: "We solved the puzzle.",
+    closing: "We solved it.",
     cast: CAST,
     nameOf,
   })!;
@@ -305,7 +305,7 @@ describe("one title's moment alone, from the Marquee (ruling 55)", () => {
     solo: false,
     beat: TIMING.againBeat,
     first: TIMING.againFirst,
-    closing: "We solved the puzzle.",
+    closing: "We solved it.",
     cast: CAST,
     nameOf,
     alone: true,

@@ -3971,13 +3971,13 @@ object Copy {
         object reveal {
             object closing {
                 /**
-                 * We solved the puzzle.
+                 * We solved it.
                  * Note: Closing line for a shared solve.
                  */
                 val room: String get() = CopyRuntime.string(R.string.endgame_reveal_closing_room)
 
                 /**
-                 * You solved the puzzle.
+                 * You solved it.
                  * Note: Closing line for a solo solve.
                  */
                 val solo: String get() = CopyRuntime.string(R.string.endgame_reveal_closing_solo)

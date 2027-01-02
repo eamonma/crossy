@@ -248,10 +248,10 @@
 "endgame.numeral#other" = "%1$@";
 
 /* Closing line for a shared solve. */
-"endgame.reveal.closing.room" = "We solved the puzzle.";
+"endgame.reveal.closing.room" = "We solved it.";
 
 /* Closing line for a solo solve. */
-"endgame.reveal.closing.solo" = "You solved the puzzle.";
+"endgame.reveal.closing.solo" = "You solved it.";
 
 /* A moment measured from the start of the solve, like four minutes in. */
 "endgame.reveal.moment" = "%1$@ in";

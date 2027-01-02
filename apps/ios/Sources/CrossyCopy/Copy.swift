@@ -3280,11 +3280,11 @@ public enum Copy {
 
         public enum reveal {
             public enum closing {
-                /// We solved the puzzle.
+                /// We solved it.
                 /// Note: Closing line for a shared solve.
                 public static var room: String { CopyTable.string("endgame.reveal.closing.room", "Endgame") }
 
-                /// You solved the puzzle.
+                /// You solved it.
                 /// Note: Closing line for a solo solve.
                 public static var solo: String { CopyTable.string("endgame.reveal.closing.solo", "Endgame") }
             }

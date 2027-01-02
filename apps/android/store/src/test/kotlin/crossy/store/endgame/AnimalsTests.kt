@@ -135,7 +135,7 @@ class AnimalsTests {
     private val members = listOf("ana", "ben")
     private val seq = Reveal.sequence(
         listOf(said("sprinter", listOf("ana"), listOf(0, 1, 2)), said("slow-cooker", emptyList(), emptyList())),
-        members, false, Reveal.BEAT, "We solved the puzzle.", null,
+        members, false, Reveal.BEAT, "We solved it.", null,
     )!!
     private val card = seq.cards[0]
     private val deed = card.step(Reveal.Step.DEED)!!

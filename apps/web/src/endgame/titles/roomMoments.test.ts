@@ -42,7 +42,7 @@ describe("the room's moments light their squares", () => {
         solo: false,
         beat: TIMING.beat,
         first: TIMING.liveFirst,
-        closing: "We solved the puzzle.",
+        closing: "We solved it.",
         cast: CAST,
         nameOf,
       })!;
