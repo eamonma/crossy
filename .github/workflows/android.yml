@@ -22,6 +22,10 @@ on:
       - "packages/clues/**"
       - "packages/typing/**"
       - "packages/definitions/**"
+      - "packages/boards/**"
+      - "packages/engine/**"
+      - "packages/protocol/**"
+      - "packages/copy/generated/**"
       # The names analytics may send.
       - "ANALYTICS.md"
       - ".github/workflows/android.yml"
@@ -38,6 +42,10 @@ on:
       - "packages/clues/**"
       - "packages/typing/**"
       - "packages/definitions/**"
+      - "packages/boards/**"
+      - "packages/engine/**"
+      - "packages/protocol/**"
+      - "packages/copy/generated/**"
       # The names analytics may send.
       - "ANALYTICS.md"
       - ".github/workflows/android.yml"

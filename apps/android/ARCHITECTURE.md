@@ -28,6 +28,21 @@ iOS log as AAD-n (Android Architecture Decision).
 - Testing (§9): client-store vectors against `:store`, contract snapshots against
   `packages/protocol` fixtures, integration harness against the local stack.
 
+## Building from a clone
+
+JDK 21, the Android SDK (`ANDROID_HOME`, or `sdk.dir` in `apps/android/local.properties`) and the Node of `.node-version`,
+which Gradle has to find on its `PATH`. Then:
+
+```sh
+corepack pnpm install
+cd apps/android
+./gradlew :app:assembleProdDebug
+```
+
+Node is for the Studio, whose program Gradle builds from `packages/` (`studioProgram`) and builds again when anything there
+changes. Run the first line again after a pull that changes `pnpm-lock.yaml`. Without node or that line, the build stops and
+says what to run.
+
 ## Module graph (AAD-1, mirrors AD-2)
 
 Gradle modules; arrows point inward only. An undeclared module dependency is an
@@ -113,8 +128,7 @@ sound document is, opening an old one, two devices' changes as one, what stops a
 string that tells whether a published one has changed. A document is the JSON it came as, so a field this app does not know
 goes back as it was written (INV-S15). Every other rule is the desk's (`design/studio/DESK.md`), which the app runs and does
 not port: `studio/vectors.skip.json` lists those files of `vectors/studio` with the reason for each, and
-`ProgramVectorTests` plays every file, those included, against the program the app ships with. Its tests need node and
-`pnpm install`, since Gradle's `studioProgram` task builds that program from `packages/studio-desk`.
+`ProgramVectorTests` plays every file, those included, against the program the app ships with, which node runs for it.
 
 `:studioaccount` keeps a maker's puzzles on the phone and in step with their account, and publishes them (sections 4.3 and 5
 of the same document). `PuzzleDatabase` is one SQLite file, written at every change before anything is sent and only from the
