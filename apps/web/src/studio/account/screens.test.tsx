@@ -107,10 +107,21 @@ const press = (label: string): Promise<void> =>
       .find((button) => button.textContent === label)!
       .click(),
   );
+/** Give the puzzle another title, as if typed. */
+const rename = (title: string): Promise<void> =>
+  doing(() => {
+    const field = document.querySelector<HTMLInputElement>(".st-title-field")!;
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(field, title);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+/** The saved line, with its words for a wide bar and for a narrow one. */
 const savedState = (): string =>
-  document.querySelector(".st-title-facts")!.lastElementChild!.textContent!;
+  document.querySelector(".st-title-facts")!.textContent!;
 const says = (text: string): Promise<void> =>
-  until(() => expect(savedState()).toBe(text));
+  until(() => expect(savedState()).toContain(text));
 const words = Copy.studio.account;
 const { saved, savedHere } = Copy.studio.editor;
 
@@ -130,14 +141,55 @@ describe("a maker whose puzzles go to their account", () => {
     await reads(Copy.studio.list.goneFromAccount);
   });
 
-  it("reads Saved once the account has the puzzle, and that it is only here once it does not", async () => {
+  it("reads that a puzzle from before they kept any there is in this browser only, with the way to put it there", async () => {
+    here.signIn(NOBODY);
+    const id = await here.puzzles.create(drawn(["CAT"]));
+    here.signIn(ME);
+    await show(id);
+    await says(savedHere);
+    await reads(words.outside);
+    await press(words.save);
+    await heard(id);
+    await says(saved);
+    expect(document.body.textContent).not.toContain(words.outside);
+  });
+
+  it("reads that the account has the puzzle though this browser is full", async () => {
+    const id = await here.puzzles.create(drawn(["CAT"]));
+    here.puzzles.save = async () => ({ status: "failed", reason: "full" });
+    await show(id);
+    await says(saved);
+    await rename("Nines");
+    await reads(Copy.studio.storage.full);
+    await until(() =>
+      expect(account.puzzles.get(id)!.document.meta.title).toBe("Nines"),
+    );
+    await says(saved);
+    here.online.is = false;
+    await rename("Tens");
+    await says(Copy.studio.editor.notSaved);
+  });
+
+  it("reads that a change is in this browser only while the account can't be reached", async () => {
+    const id = await here.puzzles.create(drawn(["CAT"]));
+    await show(id);
+    await says(saved);
+    here.online.is = false;
+    await rename("Nines");
+    await says(savedHere);
+    here.online.is = true;
+    here.tell("online");
+    await says(saved);
+  });
+
+  it("reads that the account has the puzzle, and that it is in this browser only once it does not", async () => {
     const id = await here.puzzles.create(drawn(["CAT"]));
     await show(id);
     await says(saved);
     await heard(id);
     account.puzzles.clear();
     await finds(words.gone);
-    expect(savedState()).toBe(savedHere);
+    expect(savedState()).toContain(savedHere);
     await press(words.save);
     await heard(id);
     await says(saved);
@@ -151,7 +203,7 @@ describe("a maker whose puzzles go to their account", () => {
     await heard(id);
     account.puzzles.get(id)!.deletedAt = Date.now();
     await finds(words.deleted);
-    expect(savedState()).toBe(savedHere);
+    expect(savedState()).toContain(savedHere);
     await press(Copy.studio.gone.action);
     await until(() => expect(account.puzzles.get(id)!.deletedAt).toBeNull());
     await says(saved);

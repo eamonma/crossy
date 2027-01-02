@@ -620,7 +620,7 @@ describe("the page behind the link", () => {
     [
       { state: "on" },
       "Mara and Ivo are solving.",
-      "Sign in to join the puzzle.",
+      "Sign in to solve the puzzle.",
     ],
     [
       { state: "solved" },

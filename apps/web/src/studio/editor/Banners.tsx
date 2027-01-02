@@ -105,7 +105,6 @@ function AccountBanner({
 }) {
   const copy = Copy.studio.account;
   switch (status.status) {
-    case "here":
     case "saved":
     case "saving":
     case "offline":
@@ -117,6 +116,14 @@ function AccountBanner({
           text={copy.deleted}
           action={Copy.studio.gone.action}
           onAction={() => void puzzle.restore().catch(() => {})}
+        />
+      );
+    case "here":
+      return (
+        <Banner
+          text={copy.outside}
+          action={copy.save}
+          onAction={onSaveToAccount}
         />
       );
     case "gone":

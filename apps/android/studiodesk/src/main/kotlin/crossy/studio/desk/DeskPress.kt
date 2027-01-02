@@ -11,6 +11,8 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /** Something a maker does, as the desk takes it (`Press` in packages/studio-desk/src/host/desk.ts). */
 class DeskPress internal constructor(internal val json: JsonObject) : Unlogged() {
+    val isKey: Boolean get() = json["do"] == JsonPrimitive("key")
+
     companion object {
         /** A button or a menu's row, by its id: "fill.accept". */
         fun command(id: String) = press("command", "id" to JsonPrimitive(id))

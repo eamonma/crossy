@@ -205,22 +205,20 @@ export function CrewLinkPage({
             </Button>
           </>
         ) : (
-          <>
-            <p className="m-0 text-ui text-pretty text-text">
-              {crew.full
+          // No guest path: a crew has to know who it asks.
+          <SignInButtons
+            identity={identity}
+            config={config}
+            lead={
+              crew.full
                 ? C.full.signIn
                 : guest
                   ? C.needsAccountGuest
-                  : C.needsAccount}
-            </p>
-            {/* No guest path: a crew has to know who it asks. */}
-            <SignInButtons
-              identity={identity}
-              config={config}
-              allowGuest={false}
-              align="start"
-            />
-          </>
+                  : C.needsAccount
+            }
+            allowGuest={false}
+            align="start"
+          />
         )}
         {isAppleMobile(navigator.userAgent, navigator.maxTouchPoints) && (
           <OpenInApp href={`crossy://crew/${token}`} />
