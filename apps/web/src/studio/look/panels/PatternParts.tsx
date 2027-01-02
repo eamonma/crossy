@@ -38,15 +38,20 @@ export function PatternParts({
       ?.scrollIntoView?.({ block: "nearest" });
   }, [picked]);
   if (pattern === undefined) return null;
-  const swatch = (color: number, label: string) => (
-    <Swatch
-      key={color}
-      label={label}
-      value={colors[color] ?? "#000000"}
-      disabled={disabled}
-      onPick={(to) => onColor(color, to)}
-    />
-  );
+  const swatch = (color: number, label: string) => {
+    const value = colors[color];
+    // A number that the puzzle has no color for is not drawn, so there is none to change.
+    if (value === undefined) return null;
+    return (
+      <Swatch
+        key={color}
+        label={label}
+        value={value}
+        disabled={disabled}
+        onPick={(to) => onColor(color, to)}
+      />
+    );
+  };
   return (
     <section aria-label={words.parts.label}>
       <h2>{words.parts.label}</h2>
@@ -125,7 +130,7 @@ function Row({
       data-part={id}
       aria-current={isPicked || undefined}
       className={cn(
-        "flex min-h-7 items-center gap-2 rounded-lg",
+        "flex min-h-7 items-center gap-2 rounded-3",
         isPicked && "bg-fill-quiet",
       )}
     >
@@ -149,7 +154,7 @@ function Swatch({
 }) {
   return (
     <label
-      className="focus-host relative size-5 shrink-0 rounded-md border border-input"
+      className="focus-host relative size-5 shrink-0 rounded-2 border border-border-strong"
       style={{ background: value }}
     >
       <input
