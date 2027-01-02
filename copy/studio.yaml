@@ -404,7 +404,7 @@ messages:
     note: Button and menu item that puts a puzzle that is on this device only in the person's account too.
   studio.account.outside:
     text: This puzzle isn't in your account.
-    platforms: [web]
+    platforms: [web, android]
     note: A line over the grid of a puzzle that was made before the person kept puzzles in their account. The button beside it is Save to your account.
   studio.account.clash:
     text: This puzzle was also changed on another device. That copy is saved as a version.

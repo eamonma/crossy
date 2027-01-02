@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +55,7 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: Accoun
     LaunchedEffect(motion) { motion.run() }
     val hands = remember(puzzle) { GridHands({ puzzle.state.value }, puzzle::press) }
     BackHandler(state.hasBegun, puzzle::endWhatIsBegun)
+    val trouble = kept.account?.status?.trouble?.takeIf { lasts(it == AccountSays.Offline) || it != AccountSays.Offline }
     val said = kept.saving.said { scope.launch { puzzle.saveAgain() } } ?: state.systemSays?.said(puzzle::startAgain) ?: state.said { puzzle.press(DeskPress.way(it)) }
     BoxWithConstraints(Modifier.fillMaxSize().background(paint.canvas)) {
         val density = LocalDensity.current
@@ -70,17 +70,17 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: Accoun
         val isTyping = foot < maxHeight.value - insets.bottom
         val layout = StudioLayout.of(maxWidth.value, maxHeight.value, insets, density.fontScale)
             .run { if (isTyping) overKeyboard(StudioLayout.isLow(maxHeight.value)) else this }
+            .run { if (trouble != null) withSign(density.fontScale) else this }
             .gridAtTheTop(picture.rows, picture.cols)
         if (layout.bar.height > 0) PuzzleBar(step, state, paint, puzzle::go, puzzle::run, onBack, Modifier.layoutFrame(layout.bar))
+        if (trouble != null && layout.sign.height > 0) AccountSign(trouble, paint, { puzzle.sayInFull(trouble) }, Modifier.layoutFrame(layout.sign))
         val grid = @Composable { modifier: Modifier ->
-            Box(modifier, Alignment.BottomCenter) {
+            val notice by puzzle.notice.collectAsStateWithLifecycle()
+            GridAndNotice(notice, paint, ways, { notice?.let { puzzle.sayInFull(it.says) } }, puzzle::putNoticeAway, modifier) {
                 StudioGrid(
                     picture, paint, hands, motion, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
-                    gridActions(state, puzzle::press), onHold = haptics::keyTick, Modifier.matchParentSize(),
+                    gridActions(state, puzzle::press), onHold = haptics::keyTick,
                 )
-                val says by puzzle.accountSays.collectAsStateWithLifecycle()
-                // A grid that made room for a keyboard can be lower than what is said, which then goes on over the bar.
-                AccountNotice(says, paint, ways, puzzle::putNewsAway, Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true))
             }
         }
         if (step == DeskStep.FILL) {

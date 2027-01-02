@@ -18,7 +18,7 @@ class AccountNewsTests {
     private var now = 0L
     private val document = opened(draw(buildJsonObject { put("grid", JsonArray(listOf(JsonPrimitive("CAT")))) }))
     private val news = AccountNews { now }
-    private val said get() = news.says.value
+    private val said get() = news.notice.value?.says
 
     private fun hear(status: SyncStatus?, clashes: Int = 0, copyId: String? = null) =
         news.hear(PageState(document, account = status?.let { SyncNotice(it, clashes, isThere = true, held = null as Held?) }, copyId = copyId))
@@ -34,6 +34,17 @@ class AccountNewsTests {
             hear(status)
             assertNull(said, "$status")
         }
+    }
+
+    /** They have a sign of their own, and more to say once somebody asks. */
+    @Test
+    fun aPuzzleThatWaitsForANetwork_orWasNeverInTheAccount_isSaidWhenAskedFor() {
+        assertEquals(listOf(AccountSays.Offline, AccountSays.OnlyHere), listOf(SyncStatus.Offline, SyncStatus.Here).map { it.trouble })
+        hear(SyncStatus.Offline)
+        news.say(AccountSays.Offline, inFull = true)
+        assertEquals(AccountNotice(AccountSays.Offline, inFull = true), news.notice.value)
+        hear(SyncStatus.Saving)
+        assertNull(said)
     }
 
     @Test

@@ -158,7 +158,7 @@ class StudioDoorTests {
         unanswered = NoAnswer.NotSignedIn
         puzzle.type("S")
         puzzle.until(SyncStatus.NotSignedIn)
-        assertEquals(AccountSays.SignIn, puzzle.accountSays.first { it != null })
+        assertEquals(AccountSays.SignIn, puzzle.notice.first { it != null }?.says)
         puzzle.type("O")
         home.close()
         val listing = home.until("the list says so") { it.unanswered == NoAnswer.NotSignedIn && it.kept.single().waits == Waits.SIGN_IN }
@@ -305,7 +305,7 @@ class StudioDoorTests {
         door.home!!.isOnline()
         sent("CATS.")
         assertEquals("CATS.", puzzle.state.value.row)
-        assertEquals(AccountSays.Clash, puzzle.accountSays.first { it != null })
+        assertEquals(AccountSays.Clash, puzzle.notice.first { it != null }?.says)
         assertEquals("O", server.puzzles.values.single().versions.single().squares[3].fill, "the other copy is a version")
     }
 

@@ -66,7 +66,7 @@ class StudioPuzzle internal constructor(
     private val news = AccountNews(now)
 
     /** What there is to say of this puzzle and its maker's account. */
-    internal val accountSays: StateFlow<AccountSays?> get() = news.says
+    internal val notice: StateFlow<AccountNotice?> get() = news.notice
     private val hearing = scope.launch { page.state.collect(news::hear) }
 
     private val keepingPlace = scope.launch {
@@ -255,10 +255,11 @@ class StudioPuzzle internal constructor(
 
     /** It was deleted on another device: bring it back with what is here. */
     suspend fun restore() = page.restore()
-    internal fun putNewsAway() = news.putAway()
+    internal fun putNoticeAway() = news.putAway()
     internal fun say(trouble: ListTrouble?) {
         if (trouble != null) news.say(AccountSays.Failed(trouble))
     }
+    internal fun sayInFull(says: AccountSays) = news.say(says, inFull = true)
 
     /** The app is on screen, or is not. Off it nobody fills, and the word list goes after a while. */
     internal fun isInFront(isOn: Boolean) {

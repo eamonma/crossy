@@ -8155,6 +8155,12 @@ object Copy {
             val save: String get() = CopyRuntime.string(R.string.studio_account_save)
 
             /**
+             * This puzzle isn't in your account.
+             * Note: A line over the grid of a puzzle that was made before the person kept puzzles in their account. The button beside it is Save to your account.
+             */
+            val outside: String get() = CopyRuntime.string(R.string.studio_account_outside)
+
+            /**
              * This puzzle was also changed on another device. The copy from this phone is open. The other copy is saved in your account.
              * Note: A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept.
              */
@@ -8636,6 +8642,32 @@ object Copy {
          * Note: Button beside every line that asks the person to sign in again. After signing in they are back where they were.
          */
         val signIn: String get() = CopyRuntime.string(R.string.studio_phone_sign_in)
+
+        object account {
+            /**
+             * Also changed on another device
+             * Note: Over the foot of the grid, for studio.account.clash where that has no room. A press says all of it.
+             */
+            val clash: String get() = CopyRuntime.string(R.string.studio_phone_account_clash)
+
+            /**
+             * Your version is a separate puzzle
+             * Note: Over the foot of the grid, for studio.kept.body where that has no room. The button beside it is Open.
+             */
+            val keptApart: String get() = CopyRuntime.string(R.string.studio_phone_account_kept_apart)
+
+            /**
+             * Open
+             * Note: Button beside that line, for Open your version. A screen reader says Open your version.
+             */
+            val openYours: String get() = CopyRuntime.string(R.string.studio_phone_account_open_yours)
+
+            /**
+             * Save
+             * Note: Button beside On this phone only and Not in your account, for Save to your account. A screen reader says Save to your account.
+             */
+            val save: String get() = CopyRuntime.string(R.string.studio_phone_account_save)
+        }
 
         /**
          * Withdraw and delete puzzle

@@ -126,6 +126,8 @@
     <string name="studio_gone_action">Restore puzzle</string>
     <!-- Button and menu item that puts a puzzle that is on this device only in the person's account too. -->
     <string name="studio_account_save">Save to your account</string>
+    <!-- A line over the grid of a puzzle that was made before the person kept puzzles in their account. The button beside it is Save to your account. -->
+    <string name="studio_account_outside">This puzzle isn\'t in your account.</string>
     <!-- A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept. -->
     <string name="studio_account_clash">This puzzle was also changed on another device. The copy from this phone is open. The other copy is saved in your account.</string>
     <!-- A line over the grid. The button beside it is Restore puzzle. -->

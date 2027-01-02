@@ -252,7 +252,7 @@ internal fun ShownPuzzle.note(isSlow: Boolean): PuzzleNote? {
 
 /** It has been so for a second. What is over sooner is not worth a word. */
 @Composable
-private fun lasts(isOn: Boolean): Boolean {
+internal fun lasts(isOn: Boolean): Boolean {
     var isLong by remember { mutableStateOf(false) }
     LaunchedEffect(isOn) {
         isLong = false
