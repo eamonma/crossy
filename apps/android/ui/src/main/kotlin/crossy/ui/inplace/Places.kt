@@ -74,6 +74,8 @@ data class PlaceMessage(
     val standsAside: Boolean = false,
     /** Its button does more than lead somewhere, so a small one is the words again and not the button. */
     val opensFirst: Boolean = false,
+    /** Its button is held, and a short press on it does nothing. */
+    val isHeld: Boolean = false,
 ) {
     val hasButton: Boolean get() = hasUndo || way != null
 }
@@ -134,9 +136,16 @@ class Places(
     fun lead(text: String, way: String, at: Place, ms: Long, onWay: () -> Unit) =
         say(PlaceMessage(++count, text, way = way), at, Ends(Time.Millis(ms), onWay, null, leavesRoom = false))
 
-    /** The same in a place of its own, for as long as whoever says it does not withdraw it. */
-    fun offer(text: String, way: String, at: Place, gone: () -> Unit, onWay: () -> Unit) =
-        say(PlaceMessage(++count, text, way = way, opensFirst = true), at, Ends(Time.Owners {}, onWay, gone, leavesRoom = false))
+    /** The same in a place of its own, for as long as whoever says it does not withdraw it. [isHeld]: the button asks
+     *  other people, so it is held. */
+    fun offer(text: String, way: String, at: Place, isHeld: Boolean = false, gone: () -> Unit, onWay: () -> Unit) =
+        say(PlaceMessage(++count, text, way = way, opensFirst = true, isHeld = isHeld), at, Ends(Time.Owners {}, onWay, gone, leavesRoom = false))
+
+    /** Whoever the button asks has come, or the last of them has gone. */
+    fun isHeld(place: Place, isHeld: Boolean) {
+        val now = said[place] ?: return
+        if (now.isHeld != isHeld) said = said + (place to now.copy(isHeld = isHeld))
+    }
 
     private fun say(message: PlaceMessage, at: Place, of: Ends) {
         val before = ends[at]

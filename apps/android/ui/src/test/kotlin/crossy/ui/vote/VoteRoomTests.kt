@@ -211,7 +211,8 @@ class VoteRoomTests {
         room(isFull = true)
         facts().performClick()
         step(1_000)
-        val check = compose.onNode(hasContentDescription(Copy.check.action))
+        // The room's facts have it, and behind them the words over the full board, whose own is a Button to TalkBack.
+        val check = compose.onNode(hasContentDescription(Copy.check.action) and SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
         check.performTouchInput { down(center) }
         step(300)
         check.performTouchInput { up() }
@@ -805,13 +806,49 @@ class VoteRoomTests {
         step(600)
         text(FULL).assertExists()
         assertEquals("said once", listOf(FULL), announced)
-        text(Copy.check.action).performClick()
-        step(400)
+        check().performTouchInput { down(center) }
+        step(700)
         assertEquals(1, proposals())
+        step(400)
         text(FULL).assertDoesNotExist()
         close(open(by = "me"), "failed", "REJECTED")
         step(6_000)
         text(FULL).assertDoesNotExist()
+    }
+
+    @Test
+    fun aShortPressBesideTheWordsAsksNobody_andTheWordsStay() {
+        room(isFull = true)
+        check().performClick()
+        step(1_000)
+        assertEquals(0, proposals())
+        text(FULL).assertExists()
+        check().performTouchInput { down(center) }
+        step(500)
+        check().performTouchInput { up() }
+        step(1_000)
+        assertEquals("let go before it filled", 0, proposals())
+        text(FULL).assertExists()
+    }
+
+    @Test
+    fun aScreenReadersOnePressAsksTheRoom() {
+        room(isFull = true)
+        check().performSemanticsAction(SemanticsActions.OnClick)
+        step(300)
+        assertEquals(1, proposals())
+    }
+
+    @Test
+    fun theButtonIsHeldOnlyWhileThereIsSomebodyToAsk() {
+        room(2, isFull = true)
+        receive(ServerMessage.PlayerDisconnected(PlayerDisconnectedMessage(people[1].first)))
+        step(600)
+        text(Copy.check.action).performClick()
+        step(600)
+        assertEquals(0, proposals())
+        compose.onNode(hasText(Copy.check.confirm.title)).assertExists()
+        assertEquals("the same words, and not said again", listOf(FULL), announced)
     }
 
     @Test
@@ -896,6 +933,11 @@ class VoteRoomTests {
             place(8, "B", isWrong = true)
             step(1_500)
             picture(folder, "$name-says")
+            check().performTouchInput { down(center) }
+            step(330)
+            picture(folder, "$name-held")
+            check().performTouchInput { up() }
+            step(300)
             letter("Q").performClick()
             step(1_500)
             picture(folder, "$name-small")
@@ -909,6 +951,9 @@ class VoteRoomTests {
         val drawn = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { to -> view.draw(Canvas(to)) }
         java.io.File(folder, "$name.png").outputStream().use { to -> drawn.compress(Bitmap.CompressFormat.PNG, 100, to) }
     }
+
+    /** Check puzzle beside the words, where it is held. */
+    private fun check() = button(Copy.check.action)
 
     private fun place(cell: Int, value: String?, isWrong: Boolean = false, by: String = "leon", id: String = "theirs") =
         receive(ServerMessage.CellSet(CellSetMessage(next(), cell, value, by, id, time(0.0), fullButWrong = isWrong)))

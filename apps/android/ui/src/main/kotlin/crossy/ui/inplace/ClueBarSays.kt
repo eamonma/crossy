@@ -210,7 +210,9 @@ private fun Words(
             Box(Modifier.weight(1f).fillMaxHeight().padding(start = pad, end = if (said.hasButton || said.called != null) 0.dp else pad), contentAlignment = Alignment.CenterStart) {
                 FittedWords(said.text, clueType(type), ground.tokens.ink.toColor())
             }
-            if (said.hasButton) {
+            if (said.isHeld) {
+                PlaceHold(places, place, said, clueType(type), tagType(type), ground, Modifier.padding(start = 8.dp, end = 5.dp, top = 5.dp, bottom = 5.dp))
+            } else if (said.hasButton) {
                 PlaceUndo(places, place, said, clueType(type), Modifier.padding(end = 2.dp).widthIn(max = 140.dp))
             } else if (said.called != null) {
                 AwayFaces(said.called, type, ground, avatars, onFocus = { places.hold(place, it, Places.Hold.FOCUS) }, Modifier.padding(end = 6.dp)) { person ->

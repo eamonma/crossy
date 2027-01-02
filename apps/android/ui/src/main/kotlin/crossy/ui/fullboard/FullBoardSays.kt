@@ -30,13 +30,13 @@ internal class FullBoardWords(private val notices: RoomNoticeModel) {
     private val place = Place.FullBoard(notices.gameId)
 
     /** The room is as it reads here. Null for whoever only watches, who is not told. [onCheck] is the press on the button,
-     *  which takes the words with it. */
-    fun read(reading: FullBoardReading?, onCheck: () -> Unit = {}) {
+     *  which takes the words with it: held where there is somebody to ask. */
+    fun read(reading: FullBoardReading?, isAlone: Boolean = true, onCheck: () -> Unit = {}) {
         val was = now
         now = reading?.let(was::reading) ?: FullBoard.QUIET
-        if ((now == FullBoard.SAYS) == (was == FullBoard.SAYS)) return
+        if ((now == FullBoard.SAYS) == (was == FullBoard.SAYS)) return notices.places.isHeld(place, !isAlone)
         if (now != FullBoard.SAYS) return notices.places.withdraw(place)
-        notices.places.offer(Copy.check.full.notRight, way = Copy.check.action, at = place, gone = { now = FullBoard.OVER }) {
+        notices.places.offer(Copy.check.full.notRight, way = Copy.check.action, at = place, isHeld = !isAlone, gone = { now = FullBoard.OVER }) {
             now = FullBoard.OVER
             onCheck()
         }
@@ -49,7 +49,7 @@ internal fun FullBoardSays(store: GameStore, squares: Int, notices: RoomNoticeMo
     val words = remember(store, notices) { FullBoardWords(notices) }
     LaunchedEffect(words, squares, vote) {
         store.render.collect { room ->
-            words.read(if (room.isWatching) null else FullBoardReading.of(room, squares)) {
+            words.read(if (room.isWatching) null else FullBoardReading.of(room, squares), room.isSoloRoom) {
                 if (store.render.value.isSoloRoom) words.isConfirming = true else vote.propose()
             }
         }
