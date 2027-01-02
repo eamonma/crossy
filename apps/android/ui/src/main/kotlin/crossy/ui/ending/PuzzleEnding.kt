@@ -20,6 +20,7 @@ import crossy.ui.GridGround
 import crossy.ui.copy.Copy
 import crossy.ui.pictures.ReadPicture
 import crossy.ui.reactionNow
+import crossy.ui.show.ReadFace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -35,8 +36,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 
 /** How it reads the room. [ask] is `GET /games/{id}/ending`: null where the room says that there is none, and a throw
- *  where it did not say. */
-class EndingSource(val ask: suspend () -> JsonElement?, val read: ReadPicture)
+ *  where it did not say. [readFace] is for a show's letters. */
+class EndingSource(val ask: suspend () -> JsonElement?, val read: ReadPicture, val readFace: ReadFace)
 
 /** [scope] is the room's, and lives as long. [board] is the board that was solved, asked for once an ending is opened.
  *  [now] is the room's clock, in seconds, and [away] is away from the main thread. */

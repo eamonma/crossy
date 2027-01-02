@@ -1190,10 +1190,10 @@ Turn sound on, beside Skip ending: off until somebody presses it, and remembered
 room every other screen is quiet and has no such switch. A show that was heard is the room's finish, so the piece
 of section 5.11 gives way, and the show comes home on the chord that the piece lands on.
 
-On iPhone and iPad (`CrossyUI/Ending/Show`) a show goes as on the website, and what leaves the top of the board goes on
-behind the room's bar. Its sounds have no switch of their own: they are on and off with the one in Settings that section
+On iPhone, iPad and Android (`CrossyUI/Ending/Show`, `crossy.ui.show`) a show goes as on the website. What leaves the top of the
+board goes on behind the room's bar on iPhone and iPad, and ends at the bar on Android. Its sounds have no switch of their own: they are on and off with the one in Settings that section
 5.11 has, silent while the device is, and heard again when somebody replays the ending. They are the website's, made from
-the same recipes (`CrossyShowSound`), which a test holds to numbers that the website keeps
+the same recipes (`CrossyShowSound`, `:showsound`), which a test holds to numbers that the website keeps
 (`apps/web/src/art/ending/sound/heard.json`).
 
 The log goes on past its last row. Under Finished board (`endgame.log.finished`) come what everyone was
@@ -1276,9 +1276,9 @@ on silent or vibrate, and other music goes on under it, neither stopped nor turn
 haptic, off the same gate (INV-3), or not at all: where sound cannot start within 50 ms that finish has none. A finish
 that came while the app was away is silent, and so is its drawing on the way back: a device that has been away plays only
 what the server says was finished after it returned. Leaving the room or the app, or turning the switch off, ends the piece
-in a quarter of a second. On iPhone and iPad a show is heard by the same rules, off the same switch and through the same
-speaker, which is awake by the last letter. `FinishSound` decides whether it was heard, as `EndingShow.sounds()` says on the
-website: one skipped before its first sound was not, and the piece plays. On Android no ending has a sound yet.
+in a quarter of a second. A show is heard by the same rules, off the same switch and through the same speaker.
+`FinishSound` decides whether it was heard, as `EndingShow.sounds()` says on the website: one skipped before its first sound
+was not, and the piece plays.
 
 The color on a phone is whole before the landing, and the piece is not stretched to meet it. On Android it is whole 0.45 s
 after the finish and holds until 2.05 s, so the landing at 1.66 s comes 1.21 s into it. On iPhone the color waits for the
