@@ -668,7 +668,7 @@ public struct SolveScreen: View {
             SolveHaptics.shared.prepare()
             wireReactionSink()
             flare.onKeyCalled = {
-                withAnimation(reduceMotion ? nil : .crossyChrome) { fan.called(holding: fan.phase == .heldOpen) }
+                withAnimation(flare.isStill ? nil : .crossyChrome) { fan.called(holding: fan.phase == .heldOpen) }
             }
             store.onAsked = { notice in arrivedAsks.append(notice) }
             wireMilestones()
@@ -2299,7 +2299,7 @@ public struct SolveScreen: View {
 
     private func askTile(layout: SolveLayout) -> BarTile? {
         guard let line = askRoom?.line, !line.isWhole, let showing = line.showing else { return nil }
-        if let went = showing.went { 
+        if let went = showing.went {
             return .back(to: went.from, clues: clues, slot: lineSlot(layout), type: layout.slotType)
         }
         let label = Copy.asking.asked(
