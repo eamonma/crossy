@@ -32,6 +32,7 @@ export { compile, NotPublishable, publishProblems } from "./publish";
 export type { CompiledPuzzle, PublishProblems } from "./publish";
 export { clueText, countOf, isBlank, normalParts, shownClue } from "./clue";
 export { cut, FILL_PATTERN, isLetters, lettersOf, LIMITS } from "./letters";
+export * as Described from "./described/index";
 export * as Looks from "./look/index";
 export { partnersOf } from "./symmetry";
 export { isShallow, validate } from "./validate";
