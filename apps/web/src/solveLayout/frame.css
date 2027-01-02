@@ -165,6 +165,25 @@
   }
 }
 
+/* A phone's clue bar, whose one height holds two smaller lines. */
+.bar-prose {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  font-size: var(--text-body);
+  line-height: 1.5rem;
+  max-height: 1.5rem;
+
+  &[data-size="ui"] {
+    -webkit-line-clamp: 2;
+    font-size: var(--text-ui);
+    line-height: 1.0625rem;
+    max-height: 2.125rem;
+  }
+}
+
 /* ---- The clues ----------------------------------------------------------------------------------- */
 
 .clue-column {
