@@ -1,8 +1,18 @@
 package crossy.studio.account
 
+import crossy.studio.Opened
 import crossy.studio.StudioDocument
+import crossy.studio.openDocument
 import crossy.studio.printOf
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import java.util.UUID
+
+private fun StudioDocument.withNoNames(): StudioDocument {
+    val meta = JsonObject(json.getValue("meta").jsonObject + mapOf("title" to JsonPrimitive("Any"), "byline" to JsonPrimitive("")))
+    return (openDocument(JsonObject(json + ("meta" to meta))) as Opened.Document).document
+}
 
 /**
  * Publishing and rooms on a server that is not there, over the puzzles of a `MemoryAccount`. It keeps the rules of the real
@@ -63,7 +73,7 @@ class MemoryPublishing(private val account: MemoryAccount) {
         if (puzzle.deletedAt != null) return PublishAnswer.Deleted
         if (puzzle.revision != revision) return PublishAnswer.MovedOn
         if (printOf(puzzle.document) == null) return PublishAnswer.NotReady
-        val content = printOf(puzzle.document.after("""{"type":"setMeta","meta":{"title":"Any","byline":""}}"""))!!
+        val content = printOf(puzzle.document.withNoNames())!!
         val puzzleId = library.getOrPut(content) { "z${library.size + 1}" }
         val latest = editionsOf(id).firstOrNull()
         if (latest?.puzzleId == puzzleId && latest.withdrawnAt == null) return PublishAnswer.Published(latest)

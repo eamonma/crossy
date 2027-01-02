@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -25,6 +26,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import crossy.studio.StudioDocument
+import crossy.studio.account.Room
 import crossy.studio.desk.DeskPress
 import crossy.studio.desk.DeskSaying
 import crossy.studio.desk.DeskState
@@ -33,11 +36,14 @@ import crossy.ui.copy.Copy
 import crossy.ui.layoutFrame
 import crossy.ui.rememberReduceMotion
 import crossy.ui.rememberSolveHapticPlayer
+import crossy.studio.printOf
+import crossy.studio.problemsOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The open puzzle: the bar, the grid, and under it what the step is worked on with. */
 @Composable
-internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: AccountWays, onBack: () -> Unit) {
+internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: AccountWays, rooms: RoomWays, onBack: () -> Unit) {
     val state by puzzle.state.collectAsStateWithLifecycle()
     val kept by puzzle.kept.collectAsStateWithLifecycle()
     val step by puzzle.step.collectAsStateWithLifecycle()
@@ -109,6 +115,7 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: Accoun
                 DeskStep.THEME -> ThemeStep(
                     state, said, paint, isTyping, puzzle::press, onAdd = { puzzle.pressed(DeskPress.addTheme(it)) == null }, onWritten = puzzle::written,
                 )
+                DeskStep.REVIEW -> Review(puzzle, state, kept.document, said, paint, isTyping, ways, rooms)
                 else -> CluesStep(state, said, paint, isWriting, puzzle::write, { scope.launch { puzzle.writeNext() } }, puzzle::press)
             }
         }
@@ -120,6 +127,34 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, ways: Accoun
         }
     }
 }
+
+/** Where the app has the rooms. */
+internal class RoomWays(val onRoom: (Room) -> Unit, val onShare: (Room) -> Unit)
+
+@Composable
+private fun Review(
+    puzzle: StudioPuzzle, state: DeskState, document: StudioDocument, said: Said?, paint: StudioPaint, isTyping: Boolean, ways: AccountWays, rooms: RoomWays,
+) {
+    val scope = rememberCoroutineScope()
+    val publishing by puzzle.publishing.collectAsStateWithLifecycle()
+    val (problems, print) = remember(document) { problemsOf(document) to printOf(document) }
+    val view = publishing.view(problems, print)
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(HALF_A_MINUTE)
+        }
+    }
+    ReviewStep(
+        state.review, PuzzleLines(document.title, document.byline, document.blurb, document.hasNameFromFile), view, publishing, now, said, paint, isTyping,
+        ReviewWays(
+            puzzle::press, puzzle::goTo, puzzle::goToClueWarning, puzzle::publish, puzzle::withdraw,
+            onStartRoom = { scope.launch { puzzle.startRoom()?.let(rooms.onRoom) } }, rooms.onRoom, rooms.onShare, ways,
+        ),
+    )
+}
+/** "2 minutes ago" is not to stand for an hour. */
+private const val HALF_A_MINUTE = 30_000L
 
 /**
  * The grid, and a panel under it to the foot of the screen. Where a keyboard covers the foot, the panel has only what is being

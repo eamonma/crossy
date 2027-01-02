@@ -30,7 +30,7 @@ class StudioInAppTests {
             }
         }
         val ports = StudioPorts(
-            scope, { MemoryAccount { 0 }.port(it) }, { error("nobody goes in") }, { error("no desk") }, StudioFiles({ "" }, { null }), kept,
+            scope, { MemoryAccount { 0 }.port(it) }, { error("nobody publishes") }, { error("nobody goes in") }, { error("no desk") }, StudioFiles({ "" }, { null }), kept,
             { DeskTyping(false, DeskTyping.EndOfWord.NEXT_CLUE, false, DeskTyping.Space.CLEAR_AND_ADVANCE, false) },
         )
         return StudioInApp(StudioDoor(ports) { "me" })

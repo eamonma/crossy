@@ -11,7 +11,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -30,10 +32,19 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import crossy.studio.account.Hurdle
 import crossy.studio.account.NoAnswer
+import crossy.studio.account.PublishStep
+import crossy.studio.account.PublishStop
+import crossy.studio.account.PublishView
+import crossy.studio.account.PublishedEdition
+import crossy.studio.account.PublishingState
 import crossy.studio.account.Refusal
+import crossy.studio.account.Room
+import crossy.studio.account.RoomState
 import crossy.studio.account.Waits
 import crossy.studio.desk.DeskAutofill
+import crossy.studio.desk.DeskReview
 import crossy.studio.desk.DeskState
 import crossy.studio.desk.DeskStep
 import crossy.studio.desk.NodeHost
@@ -50,6 +61,7 @@ import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -95,7 +107,7 @@ class ReadAloudTests {
         compose.waitForIdle()
     }
 
-    private class Spoken(val words: String, val does: String?, val holds: String?, val isHeading: Boolean, val at: Rect)
+    private class Spoken(val words: String, val does: String?, val holds: String?, val isHeading: Boolean, val isPressed: Boolean, val at: Rect)
 
     /** Every stop a screen reader makes. */
     private fun spoken(): List<Spoken> {
@@ -105,7 +117,7 @@ class ReadAloudTests {
             val words = own.getOrNull(SemanticsProperties.ContentDescription) ?: own.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: return@mapNotNull null
             Spoken(
                 words.joinToString(", "), own.getOrNull(SemanticsActions.OnClick)?.label, own.getOrNull(SemanticsActions.OnLongClick)?.label,
-                SemanticsProperties.Heading in own, node.boundsInRoot,
+                SemanticsProperties.Heading in own, SemanticsActions.OnClick in own, node.boundsInRoot,
             )
         }.sortedWith(compareBy({ it.at.center.y }, { it.at.left }))
     }
@@ -244,6 +256,118 @@ class ReadAloudTests {
             assertEquals("put aside", did.first())
             assertEquals(2, did.size)
         }
+    }
+
+    // MARK: Review
+
+    private val edition = PublishedEdition(1, "z", 1, publishedAt = 0, withdrawnAt = null)
+    private val toDo = DeskReview(
+        ready = false, heading = "Not ready to publish", toDo = "3 things to do first.",
+        list = listOf(
+            row("empty", DeskReview.Kind.TO_FINISH, "2 squares are empty.", DeskStep.FILL), row("TITLE_MISSING", DeskReview.Kind.TO_FINISH, "The puzzle needs a title.", DeskStep.REVIEW),
+            row("look", DeskReview.Kind.ERROR, "The ending takes 40 seconds.", DeskStep.REVIEW), row("twice", DeskReview.Kind.WARNING, "CAT is in the grid twice.", DeskStep.FILL),
+        ),
+        clues = null,
+    )
+    private val ready = DeskReview(ready = true, heading = "Ready to publish", toDo = null, list = emptyList(), clues = null)
+    private fun row(id: String, kind: DeskReview.Kind, text: String, about: DeskStep) =
+        DeskReview.Row(id, kind, text, advice = null, about, places = if (about == DeskStep.REVIEW) emptyList() else listOf(DeskReview.Place(0)), ignored = false)
+
+    private fun showReview(review: DeskReview, view: PublishView, publishing: PublishingState = PublishingState(), lines: PuzzleLines = PuzzleLines("Pets", "Mara", "", false), did: MutableList<String> = mutableListOf()) {
+        val account = AccountWays({ did += "sign in" }, { did += "restore" }, { did += "save" }, {}, {})
+        val ways = ReviewWays({ did += "press" }, { did += it.id }, {}, { did += "publish" }, { did += "withdraw" }, { did += "start" }, { did += it.gameId }, { did += it.code }, account)
+        show { ReviewStep(review, lines, view, publishing, now = 120_000, said = null, paint, isTyping = false, ways) }
+    }
+
+    /** What to do comes before the press, and there is no press until that is done. */
+    @Test
+    fun whatThereIsToDoIsReadFirst_andPublishIsNotOfferedUntilItIsDone() {
+        val did = mutableListOf<String>()
+        showReview(toDo, PublishView.NotReady(emptyList()), lines = PuzzleLines("", "", "", false), did = did)
+        val said = spoken().map { it.words }
+        val order = listOf("Not ready to publish", "3 things to do first.", "The ending takes 40 seconds.", "2 squares are empty.", "The puzzle needs a title.", "CAT is in the grid twice.").map(said::indexOf)
+        assertEquals("$said", order.sorted(), order)
+        assertTrue("$said", order.first() == 0 && said.any { "Needed to publish" in it })
+        assertFalse("$said", "Publish puzzle" in said)
+        assertNull("a look is put right elsewhere", spoken().single { it.words == "The ending takes 40 seconds." }.takeIf { it.isPressed })
+        compose.onNodeWithText("2 squares are empty.").performClick()
+        compose.onNodeWithText("The puzzle needs a title.").performClick()
+        compose.waitUntil(WAIT) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(isFocused()).assertTextContains("Title")
+        assertEquals(listOf("empty"), did)
+    }
+
+    /** The desk answers a moment after the step is on screen, and what it says stands over what is there. */
+    @Test
+    fun whatThereIsToDoIsInSight_thoughItComesAfterTheFields() {
+        RuntimeEnvironment.setQualifiers("w360dp-h400dp")
+        var review by mutableStateOf<DeskReview?>(null)
+        show {
+            ReviewStep(
+                review, PuzzleLines("", "", "", false), PublishView.NotReady(emptyList()), PublishingState(), now = 0, said = null, paint, isTyping = false,
+                ReviewWays({}, {}, {}, {}, {}, {}, {}, {}, AccountWays({}, {}, {}, {}, {})),
+            )
+        }
+        review = toDo
+        compose.waitUntil(WAIT) { spoken().any { it.words == "The ending takes 40 seconds." } }
+    }
+
+    /** The desk knows errors the phone does not, such as those of a look. */
+    @Test
+    fun thePressIsNeverOfferedForWhatTheDeskCallsNotReady() {
+        for (view in listOf(PublishView.Ready, PublishView.Changed(edition, emptyList()), PublishView.Withdrawn(edition.copy(withdrawnAt = 1), emptyList()))) {
+            showReview(toDo, view)
+            assertFalse("$view", spoken().any { it.words.startsWith("Publish") && it.isPressed })
+        }
+    }
+
+    @Test
+    fun aNameFromAFileHasItsSwitchUnderTheByline() {
+        val did = mutableListOf<String>()
+        showReview(toDo, PublishView.NotReady(emptyList()), lines = PuzzleLines("Pets", "Ada Vale", "", hasNameFromFile = true), did = did)
+        compose.onNodeWithText("I made the puzzle, alone or with others").performClick()
+        assertEquals(listOf("press"), did)
+    }
+
+    /** Each thing that stands in the way has words, and the one button that gets over it. */
+    @Test
+    fun everyHurdleAndEveryStopHasWords() {
+        val buttons = mapOf(
+            Hurdle.SIGNED_OUT to "Sign in", Hurdle.SIGN_IN_AGAIN to "Sign in", Hurdle.HERE to "Save to your account", Hurdle.DELETED to "Restore puzzle",
+        )
+        for (hurdle in Hurdle.entries) {
+            showReview(ready, PublishView.Cannot(hurdle))
+            val said = spoken()
+            assertEquals("$hurdle", "Ready to publish", said.first().words)
+            assertTrue("$hurdle", said[1].words.length > 15)
+            assertEquals("$hurdle", listOfNotNull(buttons[hurdle]), said.filter { it.isPressed && it.at.bottom > said.maxOf { one -> one.at.bottom } - 1 }.map { it.words }.filter { it in buttons.values })
+        }
+        for (stop in listOf(PublishStop.Clash, PublishStop.MovedOn, PublishStop.NotReady, PublishStop.TooOften, PublishStop.NoRoom)) {
+            showReview(ready, PublishView.Ready, PublishingState(stop = stop))
+            assertTrue("$stop", stop.words in spoken().map { it.words })
+        }
+    }
+
+    @Test
+    fun aPressThatWaitsSaysWhy_andOffersNoSecondPress() {
+        showReview(ready, PublishView.Busy(PublishStep.SENT), PublishingState(publishing = PublishStep.SENT, trouble = NoAnswer.Offline()))
+        val said = spoken().map { it.words }
+        assertEquals(listOf("Publishing…", "You're offline. Publishing finishes by itself when you're back online."), said.take(2))
+        assertFalse("$said", "Publish puzzle" in said)
+    }
+
+    @Test
+    fun onceItIsPublishedTheRoomComesNext_thenItsLink_andTheNextEditionWhenSomethingChanged() {
+        val did = mutableListOf<String>()
+        showReview(ready, PublishView.Published(edition), PublishingState(room = RoomState.None), did = did)
+        assertEquals("Published 2 minutes ago", spoken().first().words)
+        compose.onNodeWithText("Start a room").performClick()
+        val open = PublishingState(room = RoomState.Open(Room("g1", "CODE")))
+        showReview(ready, PublishView.Published(edition), open, did = did)
+        for (button in listOf("Open the room", "Share link", "Start another room")) compose.onNodeWithText(button).performClick()
+        showReview(ready, PublishView.Changed(edition, emptyList()), open, did = did)
+        for (button in listOf("Publish the changes", "Open the room")) compose.onNodeWithText(button).performClick()
+        assertEquals(listOf("start", "g1", "CODE", "start", "publish", "g1"), did)
     }
 
     /** The last puzzle goes, and the words of the empty list, the bar that says so and the way to what was deleted share the screen. */

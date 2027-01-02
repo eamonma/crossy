@@ -66,6 +66,8 @@ private val AccountSays.words: AccountWords
                 Copy.studioPhone.account.keptApart, Copy.studio.kept.body, Way(Copy.studio.kept.action, Copy.studioPhone.account.openYours) { it.onPuzzle(copyId) },
             )
             is AccountSays.Failed -> AccountWords(why.words, why.words)
+            AccountSays.Published -> Copy.studioPhone.review.isPublished.let { AccountWords(it, it) }
+            is AccountSays.NotPublished -> AccountWords(Copy.studioPhone.review.isNotPublished, why.words)
             AccountSays.Offline -> AccountWords(changes, Copy.studioPhone.list.offline)
             AccountSays.OnlyHere -> AccountWords(list.onlyHere, account.outside, save)
             AccountSays.SignIn -> AccountWords(changes, account.signIn, Way(Copy.studioPhone.signIn) { it.onSignIn() })

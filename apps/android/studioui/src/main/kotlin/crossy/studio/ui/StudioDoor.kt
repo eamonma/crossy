@@ -2,6 +2,7 @@ package crossy.studio.ui
 
 import crossy.studio.account.AccountPort
 import crossy.studio.account.KeptWords
+import crossy.studio.account.PublishingPort
 import crossy.studio.account.PuzzleDatabase
 import crossy.studio.account.StudioSession
 import crossy.studio.account.StudioTime
@@ -18,6 +19,8 @@ class StudioPorts(
     val scope: CoroutineScope,
     /** One maker's puzzles in their account. */
     val account: (account: String) -> AccountPort,
+    /** Publishing them, and the rooms on what was published. */
+    val publishing: (account: String) -> PublishingPort,
     /** Where this phone keeps puzzles. Asked for when somebody comes in, and not before. */
     val database: () -> PuzzleDatabase,
     val host: ScriptHost,

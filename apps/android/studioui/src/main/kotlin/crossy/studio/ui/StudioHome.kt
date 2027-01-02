@@ -7,11 +7,14 @@ import crossy.studio.account.AccountUnreachable
 import crossy.studio.account.MakerPuzzles
 import crossy.studio.account.Moment
 import crossy.studio.account.NoAnswer
+import crossy.studio.account.OpenPublishing
 import crossy.studio.account.OpenResult
 import crossy.studio.account.Shelf
 import crossy.studio.account.ShownPuzzle
 import crossy.studio.account.StorageFailed
 import crossy.studio.account.StudioSession
+import crossy.studio.account.hearing
+import crossy.studio.account.withdrawLatest
 import crossy.studio.desk.DeskListener
 import crossy.studio.desk.DeskNewPuzzle
 import crossy.studio.desk.DeskOutside
@@ -126,6 +129,12 @@ class StudioHome internal constructor(private val ports: StudioPorts, private va
     suspend fun restore(id: String): ListTrouble? = attempt { puzzles.restore(id) }
     suspend fun saveToAccount(id: String): ListTrouble? = attempt { puzzles.saveToAccount(id) }
 
+    /** Take what was published back, before the puzzle is deleted. */
+    suspend fun withdraw(id: String): ListTrouble? {
+        val account = session.now.account ?: return ListTrouble.UNREACHABLE
+        return if (puzzles.hearing(ports.publishing(account)).withdrawLatest(id)) null else ListTrouble.UNREACHABLE
+    }
+
     private suspend fun attempt(work: suspend () -> Unit): ListTrouble? = try {
         work()
         null
@@ -172,7 +181,7 @@ class StudioHome internal constructor(private val ports: StudioPorts, private va
                 else -> OpenedStudio.Damaged
             }
         }
-        val puzzle = StudioPuzzle(page, desk, places, ports.scope, ports.now)
+        val puzzle = StudioPuzzle(page, desk, OpenPublishing(page, ports.publishing), places, ports.scope, ports.now)
         open = puzzle
         // Another device's changes came while the desk was opening, and it has to have them before the next letter: what it saves
         // is the whole puzzle.

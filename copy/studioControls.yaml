@@ -525,11 +525,11 @@ messages:
     note: "Label of the field for the line that says whose the puzzle is, as in © 2026 Ada Vale."
   studioControls.setup.mine:
     text: "I made the puzzle, alone or with others"
-    platforms: [web]
+    platforms: [web, android]
     note: "Switch under the byline and the copyright line, there only while one of them is still as it was in the file the puzzle was opened from. Until the switch is on or the line is changed, the puzzle can't be published."
   studioControls.setup.solversNote:
     text: "Note to solvers"
-    platforms: [web]
+    platforms: [web, android]
     note: "Label of the field for what the maker writes to whoever solves the puzzle."
   studioControls.setup.size:
     text: "Size"

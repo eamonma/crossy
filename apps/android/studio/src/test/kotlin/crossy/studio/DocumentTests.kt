@@ -40,6 +40,21 @@ class DocumentTests {
         assertSame(readJson(expected), merge(base, mine, theirs)!!.json)
     }
 
+    /** A newer app, or the website, can dress a puzzle with what this one has never heard of. */
+    @Test
+    fun aLookThisAppCannotDrawIsKeptWhole_savedOpenedAndJoinedFromEitherSide_INVS15() {
+        val pattern = """{"ground":1,"parts":[{"id":"ivy","name":"Ivy","every":[{"shape":"leaf","color":2,"n":[3,11.50,9],"then":{"color":3}}]}]}"""
+        val look = """{"things":[{"id":"p","drawn":"pattern","pattern":$pattern,"x":{"y":[1e2,null]}}],"boards":[{"id":"b","ms":1200}],"x":1}"""
+        val plain = opened(readJson(strange))
+        val dressed = opened(readJson(strange.dropLastWhile { it != '}' }.removeSuffix("}") + ""","look":$look}"""))
+        assertEquals(readJson(look).toString(), (openDocument(readJson(dressed.json.toString())) as Opened.Document).document.json["look"].toString())
+        val titled = opened(StudioRules.after(plain.json, readJson("""[{"type":"setMeta","meta":{"byline":"Mara"}}]""")!!))
+        for (joined in listOf(merge(plain, titled, dressed), merge(plain, dressed, titled))) {
+            assertEquals(readJson(look).toString(), joined!!.json["look"].toString())
+            assertEquals("Mara", joined.byline)
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(
         strings = [

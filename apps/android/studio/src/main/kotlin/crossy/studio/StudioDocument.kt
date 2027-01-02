@@ -26,9 +26,10 @@ class StudioDocument internal constructor(val json: JsonObject) : Unlogged() {
     internal val copyright: String get() = meta("copyright").orEmpty()
 
     /** The note to solvers. */
-    internal val blurb: String get() = meta("blurb").orEmpty()
+    val blurb: String get() = meta("blurb").orEmpty()
 
-    /** The name came in with a file, and the maker has not said that it is theirs. */
+    /** A name came in with a file, and the maker has not said that it is theirs. */
+    val hasNameFromFile: Boolean get() = isBylineFromFile || isCopyrightFromFile
     internal val isBylineFromFile: Boolean get() = meta("bylineFrom") != null
     internal val isCopyrightFromFile: Boolean get() = meta("copyrightFrom") != null
 

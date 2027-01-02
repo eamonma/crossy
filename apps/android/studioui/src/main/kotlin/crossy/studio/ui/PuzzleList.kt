@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +38,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -49,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -82,6 +85,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
     fun say(trouble: ListTrouble?) {
         if (trouble != null) scope.launch { snacks.showSnackbar(trouble.words) }
     }
+    var asksAbout by remember { mutableStateOf<ShownPuzzle?>(null) }
     fun delete(puzzle: ShownPuzzle) {
         scope.launch {
             val trouble = home.remove(puzzle.id)
@@ -131,7 +135,7 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
                 if (listing.unanswered == NoAnswer.NotSignedIn) item(key = "signIn") { SignInAgain(paint, onSignIn) }
                 items(listing.kept, key = { it.id }) { puzzle ->
                     PuzzleRow(
-                        puzzle, paint, { onPuzzle(puzzle.id) }, { delete(puzzle) },
+                        puzzle, paint, { onPuzzle(puzzle.id) }, { if (puzzle.isPublished) asksAbout = puzzle else delete(puzzle) },
                         { scope.launch { say(home.saveToAccount(puzzle.id)) } },
                     )
                 }
@@ -144,6 +148,11 @@ internal fun PuzzleList(home: StudioHome, paint: StudioPaint, onPuzzle: (String)
                 listing.foot?.let { words -> item(key = "foot") { Text(words, Modifier.padding(16.dp), color = paint.quiet, fontSize = 14.sp) } }
             }
             if (listing.isRead && listing.kept.isEmpty()) NoPuzzles(list, paint, foot = inside.calculateBottomPadding() + UNDER_BUTTON, barHeight)
+        }
+    }
+    asksAbout?.let { puzzle ->
+        DeletePublished(puzzle, paint, onDismiss = { asksAbout = null }, onDelete = { delete(puzzle) }) {
+            scope.launch { if (home.withdraw(puzzle.id) == null) delete(puzzle) else snacks.showSnackbar(Copy.studioPublish.delete.failed) }
         }
     }
     if (isCreating) NewPuzzleSheet(home, paint, { isCreating = false }) {
@@ -173,6 +182,28 @@ private fun NoPuzzles(list: LazyListState, paint: StudioPaint, foot: Dp, barHeig
             if (top >= listEnd) words.placeRelative(room.maxWidth - side - words.width, top)
         }
     }
+}
+
+/** To delete a puzzle takes nothing from the people who solve it, and the maker may want that too. */
+@Composable
+private fun DeletePublished(puzzle: ShownPuzzle, paint: StudioPaint, onDismiss: () -> Unit, onDelete: () -> Unit, onWithdrawAndDelete: () -> Unit) {
+    val words = Copy.studioPublish.delete
+    @Composable
+    fun button(name: String, color: Color, run: () -> Unit) = TextButton({
+        onDismiss()
+        run()
+    }) { Text(name, color = color) }
+    AlertDialog(
+        onDismiss, title = { Text(words.title(puzzle.title)) }, text = { Text(words.body) },
+        // One under the other: the longest of them has a line to itself on a phone.
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                button(words.confirm, paint.trouble, onDelete)
+                button(Copy.studioPhone.withdrawAndDelete, paint.trouble, onWithdrawAndDelete)
+                button(words.cancel, paint.ink) {}
+            }
+        },
+    )
 }
 
 /** What is so of every puzzle in the list. */

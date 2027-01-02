@@ -92,11 +92,13 @@ internal fun PanelRow(
     isNoteForAttention: Boolean = false,
     isQuiet: Boolean = false,
     isChosen: Boolean = false,
-    onClick: () -> Unit,
+    /** Null: there is nothing to press. */
+    onClick: (() -> Unit)?,
     end: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().background(if (isChosen) paint.entry else paint.canvas).clickable(onClick = onClick)
+        modifier.fillMaxWidth().background(if (isChosen) paint.entry else paint.canvas)
+            .then(if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.clickable(onClick = onClick))
             .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -606,7 +606,9 @@ fun CrossyApp(
             askedAbout?.let { asks.room(gameId)?.land(it) }
             return
         }
-        val from = screen.takeIf { it is Screen.Crew || it is Screen.CrewFloor } ?: Screen.Shell
+        // Back from a room on a puzzle of the Studio's is that puzzle.
+        val from = screen.takeIf { it is Screen.Crew || it is Screen.CrewFloor }
+            ?: (screen as? Screen.Studio)?.copy(puzzleId = studio.puzzleId) ?: Screen.Shell
         scope.launch {
             runCatching { session.api.game(gameId) }
                 .onSuccess { openRoom(it, known, from = from, arrival = arrival, askedAbout = askedAbout) }
@@ -896,7 +898,7 @@ fun CrossyApp(
                         },
                     )
 
-                    is Screen.Studio -> StudioHost(studio, ground, s.puzzleId, onLeave = { screen = s.from }, onSignIn = ::signOut)
+                    is Screen.Studio -> StudioHost(studio, ground, s.puzzleId, onLeave = { screen = s.from }, onSignIn = ::signOut, onRoom = { openGame(it, arrival = null) })
 
                     is Screen.Room -> RoomHost(
                         session = session,

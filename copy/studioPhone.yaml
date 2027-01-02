@@ -158,6 +158,18 @@ messages:
   studioPhone.review.titlePrompt:
     text: Needed to publish
     note: Inside the empty title field.
+  studioPhone.review.fromFile:
+    text: "The name on this puzzle came with the file. To publish, say that you made the puzzle, or write your own byline."
+    platforms: [android]
+    note: Under the byline of a puzzle that was opened from a file. The switch under this line is studioControls.setup.mine.
+  studioPhone.review.isPublished:
+    text: "Your puzzle is published."
+    platforms: [android]
+    note: Over the grid, when publishing finishes while the person is at another step, as it does once a phone is back online.
+  studioPhone.review.isNotPublished:
+    text: "Your puzzle isn't published."
+    platforms: [android]
+    note: The same, when publishing came to nothing. A press says why.
   studioPhone.review.shareLink:
     text: Share link
     note: Button that opens the system's share sheet with the link to the room.

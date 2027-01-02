@@ -8567,6 +8567,18 @@ object Copy {
             val bylinePlaceholder: String get() = CopyRuntime.string(R.string.studio_controls_setup_byline_placeholder)
 
             /**
+             * I made the puzzle, alone or with others
+             * Note: Switch under the byline and the copyright line, there only while one of them is still as it was in the file the puzzle was opened from. Until the switch is on or the line is changed, the puzzle can't be published.
+             */
+            val mine: String get() = CopyRuntime.string(R.string.studio_controls_setup_mine)
+
+            /**
+             * Note to solvers
+             * Note: Label of the field for what the maker writes to whoever solves the puzzle.
+             */
+            val solversNote: String get() = CopyRuntime.string(R.string.studio_controls_setup_solvers_note)
+
+            /**
              * Cancel
              * Note: Button that closes the box and changes nothing.
              */
@@ -8867,6 +8879,24 @@ object Copy {
             val titlePrompt: String get() = CopyRuntime.string(R.string.studio_phone_review_title_prompt)
 
             /**
+             * The name on this puzzle came with the file. To publish, say that you made the puzzle, or write your own byline.
+             * Note: Under the byline of a puzzle that was opened from a file. The switch under this line is studioControls.setup.mine.
+             */
+            val fromFile: String get() = CopyRuntime.string(R.string.studio_phone_review_from_file)
+
+            /**
+             * Your puzzle is published.
+             * Note: Over the grid, when publishing finishes while the person is at another step, as it does once a phone is back online.
+             */
+            val isPublished: String get() = CopyRuntime.string(R.string.studio_phone_review_is_published)
+
+            /**
+             * Your puzzle isn't published.
+             * Note: The same, when publishing came to nothing. A press says why.
+             */
+            val isNotPublished: String get() = CopyRuntime.string(R.string.studio_phone_review_is_not_published)
+
+            /**
              * Share link
              * Note: Button that opens the system's share sheet with the link to the room.
              */
@@ -9131,6 +9161,268 @@ object Copy {
              * Note: The second part. entry is like 14 Across.
              */
             fun entry(entry: String, index: Int, count: Int): String = CopyRuntime.string(R.string.studio_phone_square_entry, entry, index, count)
+        }
+    }
+
+    object studioPublish {
+        object publish {
+            /**
+             * Publish puzzle
+             * Note: The one filled button when nothing is left to fix. The button in the top bar says so too until the puzzle is published, and leads to Review. It puts a copy of the puzzle where people can solve it.
+             */
+            val action: String get() = CopyRuntime.string(R.string.studio_publish_publish_action)
+
+            /**
+             * People solve a copy, so you can keep editing.
+             * Note: Over that button.
+             */
+            val ready: String get() = CopyRuntime.string(R.string.studio_publish_publish_ready)
+
+            /**
+             * Saving your changes…
+             * Note: After Publish puzzle is pressed, while the last changes are saved.
+             */
+            val saving: String get() = CopyRuntime.string(R.string.studio_publish_publish_saving)
+
+            /**
+             * Publishing…
+             * Note: While the puzzle is being published.
+             */
+            val sending: String get() = CopyRuntime.string(R.string.studio_publish_publish_sending)
+
+            /**
+             * You're offline. Publishing finishes by itself when you're back online.
+             * Note: Under Publishing, when the server can't be reached.
+             */
+            val offline: String get() = CopyRuntime.string(R.string.studio_publish_publish_offline)
+
+            /**
+             * Sign in again to finish publishing.
+             * Note: Under Publishing, when the sign-in is no longer accepted.
+             */
+            val signInToFinish: String get() = CopyRuntime.string(R.string.studio_publish_publish_sign_in_to_finish)
+        }
+
+        object cannot {
+            /**
+             * Sign in to publish.
+             * Note: For someone who is not signed in.
+             */
+            val signedOut: String get() = CopyRuntime.string(R.string.studio_publish_cannot_signed_out)
+
+            /**
+             * Sign in
+             * Note: Button beside that line, and beside every line over a puzzle that asks the person to sign in again. After signing in they are back at the puzzle.
+             */
+            val signIn: String get() = CopyRuntime.string(R.string.studio_publish_cannot_sign_in)
+
+            /**
+             * Publishing isn't available for your account yet.
+             * Note: For an account that can't publish.
+             */
+            val notAllowed: String get() = CopyRuntime.string(R.string.studio_publish_cannot_not_allowed)
+
+            /**
+             * Save this puzzle to your account to publish.
+             * Note: For a puzzle on this device only. The button beside it is Save to your account.
+             */
+            val here: String get() = CopyRuntime.string(R.string.studio_publish_cannot_here)
+
+            /**
+             * This puzzle was deleted on another device.
+             * Note: The button beside it is Restore puzzle.
+             */
+            val deleted: String get() = CopyRuntime.string(R.string.studio_publish_cannot_deleted)
+
+            /**
+             * You're offline. Connect to the internet, then publish.
+             * Note: When the puzzle can't be saved to the account.
+             */
+            val offline: String get() = CopyRuntime.string(R.string.studio_publish_cannot_offline)
+
+            /**
+             * Sign in again, then publish.
+             * Note: When the account does not accept the person's sign-in.
+             */
+            val signInAgain: String get() = CopyRuntime.string(R.string.studio_publish_cannot_sign_in_again)
+
+            /**
+             * Update Crossy, then publish.
+             * Note: When the page is older than the account's copy. The button beside it is Reload.
+             */
+            val newer: String get() = CopyRuntime.string(R.string.studio_publish_cannot_newer)
+
+            /**
+             * This puzzle can't be saved to your account, so it can't be published.
+             * Note: When the account does not take the puzzle.
+             */
+            val refused: String get() = CopyRuntime.string(R.string.studio_publish_cannot_refused)
+        }
+
+        object stopped {
+            /**
+             * This puzzle was also changed on another device, so it isn't published. The copy from this phone is open. Look over the puzzle, then publish.
+             * Note: Two devices changed the same part as Publish was pressed.
+             */
+            val clash: String get() = CopyRuntime.string(R.string.studio_publish_stopped_clash)
+
+            /**
+             * The puzzle changed before it was published. Look over the changes, then publish.
+             * Note: Someone typed on, or another device saved, just after Publish was pressed.
+             */
+            val movedOn: String get() = CopyRuntime.string(R.string.studio_publish_stopped_moved_on)
+
+            /**
+             * The copy in your account has errors, so it isn't published. Fix the errors, then publish.
+             * Note: The server found errors in the saved puzzle.
+             */
+            val notReady: String get() = CopyRuntime.string(R.string.studio_publish_stopped_not_ready)
+
+            /**
+             * You've published many times in the last hour. Try again later.
+             * Note: After 20 times in an hour.
+             */
+            val tooOften: String get() = CopyRuntime.string(R.string.studio_publish_stopped_too_often)
+
+            /**
+             * The room didn't start. Try again.
+             * Note: After Start a room is pressed.
+             */
+            val noRoom: String get() = CopyRuntime.string(R.string.studio_publish_stopped_no_room)
+        }
+
+        object published {
+            /**
+             * Published {ago}
+             * Note: Heading. ago is a relative time such as 2 hours ago.
+             */
+            fun title(ago: String): String = CopyRuntime.string(R.string.studio_publish_published_title, ago)
+
+            /**
+             * Start a room, then send people the link.
+             * Note: Under that heading, before there is a room.
+             */
+            val body: String get() = CopyRuntime.string(R.string.studio_publish_published_body)
+
+            /**
+             * Changed since you published
+             * Note: Heading, when what people would solve is not what is on screen.
+             */
+            val changed: String get() = CopyRuntime.string(R.string.studio_publish_published_changed)
+
+            /**
+             * Publish the changes
+             * Note: The filled button when a published puzzle has changed. The button in the top bar says so too, and leads to Review.
+             */
+            val publishChanges: String get() = CopyRuntime.string(R.string.studio_publish_published_publish_changes)
+
+            /**
+             * Withdrawn {ago}
+             * Note: Heading for a puzzle that was published and taken back. ago is a relative time.
+             */
+            fun withdrawn(ago: String): String = CopyRuntime.string(R.string.studio_publish_published_withdrawn, ago)
+
+            /**
+             * No new rooms can start until you publish the puzzle again.
+             * Note: Under that heading.
+             */
+            val withdrawnBody: String get() = CopyRuntime.string(R.string.studio_publish_published_withdrawn_body)
+        }
+
+        object room {
+            /**
+             * Start a room
+             * Note: Button. A room is where people solve the puzzle together.
+             */
+            val start: String get() = CopyRuntime.string(R.string.studio_publish_room_start)
+
+            /**
+             * Starting a room…
+             * Note: While a room starts.
+             */
+            val starting: String get() = CopyRuntime.string(R.string.studio_publish_room_starting)
+
+            /**
+             * Open the room
+             * Note: Link to the room.
+             */
+            val enter: String get() = CopyRuntime.string(R.string.studio_publish_room_enter)
+
+            /**
+             * Start another room
+             * Note: Quiet button beside a room that is open already.
+             */
+            val another: String get() = CopyRuntime.string(R.string.studio_publish_room_another)
+        }
+
+        object withdraw {
+            /**
+             * Withdraw…
+             * Note: Quiet button on a published puzzle. It opens a question.
+             */
+            val action: String get() = CopyRuntime.string(R.string.studio_publish_withdraw_action)
+
+            /**
+             * Withdraw this puzzle?
+             * Note: Heading of that question.
+             */
+            val title: String get() = CopyRuntime.string(R.string.studio_publish_withdraw_title)
+
+            /**
+             * No new rooms can start. Rooms already playing go on. You can publish the puzzle again.
+             * Note: Under that heading.
+             */
+            val body: String get() = CopyRuntime.string(R.string.studio_publish_withdraw_body)
+
+            /**
+             * Withdraw puzzle
+             * Note: Button that withdraws it.
+             */
+            val confirm: String get() = CopyRuntime.string(R.string.studio_publish_withdraw_confirm)
+
+            /**
+             * Cancel
+             * Note: Button that closes the question.
+             */
+            val cancel: String get() = CopyRuntime.string(R.string.studio_publish_withdraw_cancel)
+
+            /**
+             * Withdrawing…
+             * Note: While it is withdrawn.
+             */
+            val working: String get() = CopyRuntime.string(R.string.studio_publish_withdraw_working)
+        }
+
+        object delete {
+            /**
+             * Delete “{title}”?
+             * Note: Heading of the question when a published puzzle is deleted. title is the puzzle's title.
+             */
+            fun title(title: String): String = CopyRuntime.string(R.string.studio_publish_delete_title, title)
+
+            /**
+             * This puzzle is published. People can go on solving what you published, and start new rooms.
+             * Note: Under that heading.
+             */
+            val body: String get() = CopyRuntime.string(R.string.studio_publish_delete_body)
+
+            /**
+             * Delete puzzle
+             * Note: Button that deletes it.
+             */
+            val confirm: String get() = CopyRuntime.string(R.string.studio_publish_delete_confirm)
+
+            /**
+             * Cancel
+             * Note: Button that closes the question.
+             */
+            val cancel: String get() = CopyRuntime.string(R.string.studio_publish_delete_cancel)
+
+            /**
+             * The puzzle couldn't be withdrawn, so it isn't deleted. Check your connection, then try again.
+             * Note: Shown in the question when withdrawing fails.
+             */
+            val failed: String get() = CopyRuntime.string(R.string.studio_publish_delete_failed)
         }
     }
 
