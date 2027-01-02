@@ -34,7 +34,7 @@ into every agent context, so it stays lean. The repo precedence rule is unchange
 `vectors/` > `PROTOCOL.md` > `DESIGN.md` prose > any implementation.
 
 Out of scope: `CLAUDE.md` (above), `crossy-design-system (v2 reference)/`, generated
-or vendored markdown. A new doc declares its status at birth; the next dream
+or vendored markdown, and the articles of `help/` with their notes, which have a head of their own. A new doc declares its status at birth; the next dream
 classifies any that forgot.
 
 ## The direction rule (the one invariant)
@@ -69,6 +69,10 @@ claims become doc fixes. Drifted normative claims become issues.
 Watermarks stamp only fully-settled docs: clean as verified, or clean once the fix
 riding the same PR lands. A doc with an open `drift/normative` issue stays
 unstamped so the staleness nudge keeps pointing at it until the owner rules.
+
+**The help.** Read each article in `help/` as its reader, against the product as it is. The checks
+see a name or a vector that changed; they do not see a rule that changed with its words unchanged.
+What is no longer true is a doc bug: fix the article by the `help` skill.
 
 **Pass 2, decision capture.** Walk PRs merged since the last dream. For each, ask:
 did this embody a design decision no doc records (a tradeoff chosen, a contract
