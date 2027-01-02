@@ -1,6 +1,7 @@
 // What a board of a look can say, one key at a time (LookBoard), and what a value under each key may be.
 import { WAYS } from "@crossy/protocol/boards";
 import type { Colors, Part } from "@crossy/protocol/boards";
+import { LIMITS } from "../letters";
 import type {
   LitLetters,
   Look,
@@ -74,11 +75,15 @@ export const isShare = (value: unknown): value is number =>
 const HEX = /^#[0-9a-f]{6}$/i;
 const isHex = (value: unknown): boolean =>
   typeof value === "string" && HEX.test(value);
+export const isId = (value: unknown): value is string =>
+  typeof value === "string" &&
+  value.length <= LIMITS.id &&
+  /^[A-Za-z0-9_-]+$/.test(value);
 /** A drawing, a look, its colors or a way of coming. One that nobody here knows yet is kept, and not drawn. */
 export const isName = (value: unknown): value is string =>
   typeof value === "string" && /^[a-z][a-z0-9-]{0,39}$/i.test(value);
 
-const COLORS_MAX = 64;
+export const COLORS_MAX = 64;
 const isColors = (value: unknown): value is Colors => {
   if (!isObject(value)) return false;
   const { day, night } = value;

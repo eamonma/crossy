@@ -104,8 +104,13 @@ export const squares = (grid: Grid, cells: Iterable<number>): Place[] =>
 export const SQUARE = "M0 0 L100 0 L100 100 L0 100 Z";
 
 /** The edge of the black squares as one line round each group, its corners rounded. A square at the grid's edge
- * goes on past it, so that a river runs off the grid and does not end there. */
-export function edgeOf({ cols, rows, blocks }: Grid, radius: number): string {
+ * goes on past it, so that a river runs off the grid and does not end there. `inset` is how far inside the group the
+ * line runs. */
+export function edgeOf(
+  { cols, rows, blocks }: Grid,
+  radius: number,
+  inset = 0,
+): string {
   const PAST = 2;
   const inside = (r: number, c: number): boolean =>
     r >= -PAST &&
@@ -145,18 +150,29 @@ export function edgeOf({ cols, rows, blocks }: Grid, radius: number): string {
         way = [to[0] - at[0], to[1] - at[1]];
         at = to;
       } while (at[0] !== first[0] || at[1] !== first[1]);
-      d += (d && " ") + rounded(loop, radius);
+      d += (d && " ") + rounded(loop, radius, inset / U);
     }
   return d;
 }
-function rounded(loop: readonly Point[], radius: number): string {
+function rounded(
+  loop: readonly Point[],
+  radius: number,
+  inset: number,
+): string {
   const beside = <T>(list: readonly T[], i: number): readonly [T, T] => [
     list[(i + list.length - 1) % list.length]!,
     list[(i + 1) % list.length]!,
   ];
-  const corners = loop.filter(([x, y], i) => {
+  const turns = loop.filter(([x, y], i) => {
     const [a, b] = beside(loop, i);
     return a[0] + b[0] !== 2 * x || a[1] + b[1] !== 2 * y;
+  });
+  /** The inside is on the right of the way the edge goes, so a corner moves in from both of its sides. */
+  const corners = turns.map(([x, y], i): Point => {
+    const [a, b] = beside(turns, i);
+    const [inX, inY] = [Math.sign(x - a[0]), Math.sign(y - a[1])];
+    const [outX, outY] = [Math.sign(b[0] - x), Math.sign(b[1] - y)];
+    return [x - inset * (inY + outY), y + inset * (inX + outX)];
   });
   return (
     corners

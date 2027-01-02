@@ -21,6 +21,7 @@ import crossy.ui.asks.AskClues
 import crossy.ui.asks.AskSample
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -51,6 +52,13 @@ class RoomFlareOwnerTests {
     private var cursor = GridSelection(0, isAcross = true)
     private var away = emptyList<RosterMember>()
     private var used = 0
+
+    /** How far the clock is ahead of whatever waits, as where the phone is busy or asleep, and how far each reading takes it. */
+    private var ahead = 0.0
+    private var creep = 0.0
+
+    /** Nothing is drawn until it is, as while the reader is somewhere else on their phone. */
+    private var isBack = CompletableDeferred(Unit)
     private lateinit var flare: RoomFlare
 
     private val hand = object : SolveHapticPlayer {
@@ -65,8 +73,8 @@ class RoomFlareOwnerTests {
         welcome(role)
         flare = RoomFlare(
             store, AskClues(AskSample.puzzle), backgroundScope, haptics = { hand }, tell = { told += it }, post = { posted += it }, isBoardInSight = { isInSight }, cursor = { cursor },
-            moveTo = { cursor = it }, away = { away }, onKeyUsed = { used++ }, isStill = { isStill }, clock = { currentTime / 1000.0 },
-            onFrame = { then -> delay(8); then() },
+            moveTo = { cursor = it }, away = { away }, onKeyUsed = { used++ }, isStill = { isStill }, clock = { (currentTime / 1000.0 + ahead).also { ahead += creep } },
+            onFrame = { then -> isBack.await(); delay(8); then() },
         )
         backgroundScope.launch { flare.follow() }
         runCurrent()
@@ -190,6 +198,50 @@ class RoomFlareOwnerTests {
         assertTrue(flare.isStanding)
         assertTrue(flare.motion.opacity in 0.01f..0.99f)
         pass(0.3)
+        assertFalse(flare.isStanding)
+        assertEquals(FlareFrame.REST, flare.motion)
+    }
+
+    /** Its end comes between the clock being read for what is over and being read for what is next. */
+    @Test
+    fun itIsGone_whenItsEndPassesInTheMiddleOfALook_F10() = room {
+        calls("mara", 4)
+        pass(4.9)
+        // No frame reads the clock meanwhile. The wake as the line begins to go is late: it reads the time just before the
+        // end of its fade, and any second reading is after it.
+        isBack = CompletableDeferred()
+        pass(0.1)
+        ahead = FlareClock.FADE_OUT_SECONDS - 0.006
+        creep = 0.01
+        pass(0.002)
+        creep = 0.0
+        isBack.complete(Unit)
+        pass(1.0)
+        assertFalse(flare.isStanding)
+    }
+
+    /** A press just after the end, before anything has woken for it. */
+    @Test
+    fun itIsGone_whenTheReaderPressesAsItEnds_F10() = room {
+        calls("mara", 4)
+        pass(5.1)
+        ahead = FlareClock.FADE_OUT_SECONDS
+        flare.go()
+        assertFalse(flare.isStanding)
+        assertEquals(GridSelection(0, isAcross = true), cursor, "there is nothing to go to")
+        pass(1.0)
+        assertFalse(flare.isStanding)
+    }
+
+    /** Its time was up while nothing was drawn here. */
+    @Test
+    fun itIsGone_whenTheReaderComesBackAfterIt_F10() = room {
+        calls("mara", 4)
+        pass(0.2)
+        isBack = CompletableDeferred()
+        pass(60.0)
+        isBack.complete(Unit)
+        pass(0.1)
         assertFalse(flare.isStanding)
         assertEquals(FlareFrame.REST, flare.motion)
     }

@@ -138,21 +138,24 @@ internal class RoomFlare(
 
     private fun stand(next: FlareShelf) {
         shelf = next
-        watch()
+        look()
         move()
     }
 
-    /** Looks again at the next thing that changes by itself: the way back closing, the line going, and the end. */
-    private fun watch() {
+    /** What is over goes, and the next thing that changes by itself has somebody to wake for it: the way back closing, the
+     *  line going, and the end. Both by one reading of the time. By two, an end that came between them would be not yet to
+     *  the first and past to the second, and the call would stand for good. */
+    private fun look() {
         watching?.cancel()
-        val shown = shown ?: return
         val now = clock()
+        shelf = shelf.swept(now)
+        val shown = shown ?: return
         val next = listOfNotNull(shown.wentAt?.let { it + FlareClock.BACK_SECONDS }, shown.lineHoldUntil, shelf.endsAt()).filter { it > now }.minOrNull() ?: return
         watching = scope.launch {
             delay(ceil((next - now) * 1000).toLong() + 1)
             tick++
-            val left = shelf.swept(clock())
-            if (left == shelf) watch() else stand(left)
+            look()
+            if (!isStanding) move()
         }
     }
 
@@ -185,7 +188,8 @@ internal class RoomFlare(
     // MARK: Going there, and back (F12)
 
     fun go() {
-        val (next, there) = shelf.go(cursor(), clock()) ?: return
+        val now = clock()
+        val (next, there) = shelf.swept(now).go(cursor(), now) ?: return look()
         stand(next)
         moveTo(there)
     }
