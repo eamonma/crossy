@@ -78,6 +78,22 @@ public struct RosterMember: Sendable, Equatable, Identifiable {
     }
 }
 
+extension RosterMember {
+    init(_ person: Participant, cursor: RosterCursor? = nil) {
+        self.init(
+            userId: person.userId, displayName: person.displayName, wireColor: person.color, avatarUrl: person.avatarUrl,
+            isHost: person.role == .host, isSpectator: person.role == .spectator, connected: person.connected,
+            cursor: cursor)
+    }
+
+    /// Somebody the room has no more, by the colour their id has and never by the id.
+    static func departed(_ userId: String) -> RosterMember {
+        RosterMember(
+            userId: userId, displayName: Copy.common.someone, wireColor: "", avatarUrl: nil, isHost: false,
+            isSpectator: false, connected: true)
+    }
+}
+
 public enum RosterList {
     /// The cluster shows at most this many pucks; a fuller room collapses the rest
     /// to a +N, the count-badge vocabulary the board already speaks.

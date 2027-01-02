@@ -3,13 +3,15 @@ package crossy.studio.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -59,6 +61,7 @@ internal fun ThemeStep(
     onAdd: suspend (String) -> Boolean,
     onWritten: suspend (String) -> DeskWritten?,
 ) {
+    state.hand?.let { return HandPanel(it, state, paint, onPress) }
     val entries = state.puzzle?.themeEntries.orEmpty()
     val (placed, waiting) = entries.partition { it.entry != null }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
@@ -155,16 +158,24 @@ private fun ThemeRow(entry: DeskPuzzle.ThemeEntry, place: DeskPuzzle.Entry?, isO
 
 @Composable
 private fun ThemeControls(entry: DeskPuzzle.ThemeEntry, paint: StudioPaint, onPress: (DeskPress) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    // In large text the buttons go to a line of their own.
+    val shown = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { shown.bringIntoView() }
+    FlowRow(
+        Modifier.fillMaxWidth().bringIntoViewRequester(shown).padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Switch(
             entry.revealer, { onPress(DeskPress.revealer(entry.letters, it)) },
             Modifier.semantics { contentDescription = Copy.studioWords.theme.revealer },
             colors = SwitchDefaults.colors(uncheckedTrackColor = paint.canvas, uncheckedBorderColor = paint.quiet, uncheckedThumbColor = paint.quiet),
         )
-        Text(Copy.studioWords.theme.revealer, Modifier.weight(1f), color = paint.ink, fontSize = 15.sp)
+        Text(Copy.studioWords.theme.revealer, Modifier.weight(1f), color = paint.ink, fontSize = 15.sp, maxLines = 1)
+        val words = Copy.studioPhone.theme
+        StudioButton(
+            if (entry.entry == null) Copy.studioControls.hand.placeShort else words.move, paint, isEnabled = !entry.tooLong,
+            spoken = if (entry.entry == null) words.placeNamed(entry.written) else words.moveNamed(entry.written),
+        ) { onPress(DeskPress.lift(entry.letters)) }
         TextButton(
             { onPress(DeskPress.removeTheme(entry.letters)) },
             Modifier.semantics { contentDescription = Copy.studioWords.theme.remove(entry.written) },

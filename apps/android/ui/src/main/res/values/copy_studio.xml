@@ -46,6 +46,10 @@
     <string name="studio_storage_full">There\'s no space to save the puzzle on this device. Free some space, then try again.</string>
     <!-- Button beside a message that something was not saved or not read. -->
     <string name="studio_storage_retry">Try again</string>
+    <!-- Label of the field for a word or phrase the new puzzle will have in it. The grid beside the field shows the word as it is typed, then black squares round it. -->
+    <string name="studio_start_word">Start with a word</string>
+    <!-- Words that type themselves into the grid, one after another, until the person types one: an everyday word or phrase on each line, none longer than 15 letters. -->
+    <string name="studio_start_examples">pigeon\nmidnight snack\ntrombone\ngoose chase</string>
     <!-- Heading of the box that makes a new puzzle. -->
     <string name="studio_create_title">New puzzle</string>
     <!-- Label over the choice of grid size. -->

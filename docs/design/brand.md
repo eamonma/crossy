@@ -13,8 +13,9 @@ rediscovering it.
 **The dated log lives in `docs/design/brand-log/`**, one file per owner reaction, so
 parallel sessions never edit the same lines. To record a reaction, add
 `docs/design/brand-log/YYYY-MM-DD-<slug>.md` with `verdict: liked` or `verdict: rejected`
-and the date in its front matter, the title and the owner's words as the body. Do not
-append dated entries to this file. The lists below hold only undated, standing taste.
+and the date in its front matter, the title, and what was decided and why as the body, in
+our own words: never quote the owner, since this repo is public. Do not append dated
+entries to this file. The lists below hold only undated, standing taste.
 
 ## The identity
 

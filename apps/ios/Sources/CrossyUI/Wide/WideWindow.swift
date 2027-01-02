@@ -66,9 +66,11 @@ struct WidePlaces: Equatable, Sendable {
 
     /// The largest rectangle the board may take. It sits on the rectangle's floor, in its middle.
     var board: CGRect
-    /// Where the clue is, and where whatever has the clue's words for a moment stands.
+    /// Where the clue is, and with no `says` where whatever has the clue's words for a moment stands.
     var clue: CGRect
     var clueSetter = ClueSetter.room
+    /// Where what is said for a moment stands, in a layout that keeps it off the clue. Nil is the clue's own place.
+    var says: CGRect?
     /// The lists of clues, for a layout that has them in sight.
     var lists: CGRect?
     /// How many of the system's text sizes the clue's type is over a phone's.
@@ -84,4 +86,6 @@ struct WidePlaces: Equatable, Sendable {
     var words: CGRect
     /// The finished room's story.
     var story: CGRect
+    /// What a printed page has besides (PaperPlaces). Nil in a layout that is none.
+    var paper: PaperSheet?
 }

@@ -5,6 +5,7 @@ package crossy.ui.inplace
 import androidx.compose.ui.unit.dp
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -89,6 +90,20 @@ class DynamicClueBarTests {
         assertFalse(bar.hasMessage)
         bar.sayResult(false)
         assertFalse(bar.isSaying)
+    }
+
+    /** Whoever wants the words, one of them has them: a person pressed round the board, a message, what a vote came to. */
+    @Test
+    fun aPersonGoesBeforeAMessage_andBothBeforeWhatAVoteCameTo() {
+        assertNull(bar.guest(isSomebodyPressed = false))
+        bar.sayResult(true)
+        assertEquals(DynamicClueBar.Guest.RESULT, bar.guest(isSomebodyPressed = false))
+        assertEquals(DynamicClueBar.Guest.PERSON, bar.guest(isSomebodyPressed = true))
+        bar.stand(said(undo = true))
+        assertEquals(DynamicClueBar.Guest.MESSAGE, bar.guest(isSomebodyPressed = false))
+        assertEquals(DynamicClueBar.Guest.PERSON, bar.guest(isSomebodyPressed = true))
+        bar.goOn(said(undo = true))
+        assertEquals(DynamicClueBar.Guest.RESULT, bar.guest(isSomebodyPressed = false), "an Undo is small beside it")
     }
 
     @Test
