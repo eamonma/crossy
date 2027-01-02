@@ -1,0 +1,155 @@
+// A room that is solved while this phone watches, whole, in a window of a phone's size: its last letter, its two reads
+// and its ending's answer each come when the test says so. No network and no app.
+
+#if canImport(AppKit)
+    import AppKit
+    import CrossyCrews
+    import CrossyProtocol
+    import CrossyStore
+    import SwiftUI
+    import XCTest
+
+    @testable import CrossyUI
+
+    @MainActor
+    final class LiveFinishRig {
+        /// Something the server says once the test lets it.
+        actor Gate {
+            private var isOpen = false
+            private var waiting: [CheckedContinuation<Void, Never>] = []
+            func open() {
+                isOpen = true
+                waiting.forEach { $0.resume() }
+                waiting = []
+            }
+            func pass() async {
+                if !isOpen { await withCheckedContinuation { waiting.append($0) } }
+            }
+        }
+
+        let fixture = EndgameFixtures.room("five")
+        let store = GameStore()
+        private let chrome = RoomChromeModel()
+        /// The rows of what the crews are offered stand on the page.
+        var hasOffer: Bool { chrome.endgamePage.hasNext }
+        let reads = Gate()
+        let answer = Gate()
+        private(set) var readsGiven = 0
+        /// The titles as the room's clue list would have them, and whether their ceremony holds the room.
+        private(set) var credits: EndgameTitlesReveal.Credits?
+        private(set) var hasCeremony = false
+        /// The bisque that covers the board from the last letter has fired, and has let go of it.
+        private(set) var isFired = false
+        private let window: NSWindow
+        private let host: NSView
+
+        /// `hasEnding`: the room is asked what its puzzle ends with, as a room of the app is. It ends with nothing.
+        /// `hasAnalysis`: it waits for who was right first, which never comes.
+        /// `crews`: the reader's, and the one the room is of.
+        init(hasEnding: Bool, hasAnalysis: Bool = false, crews: (CrewsModel, RoomCrew)? = nil) {
+            let phone = FinishedRoomRig.Phone.proMax
+            let (reads, answer) = (reads, answer)
+            let keystrokes = FinishedRoomRig.json(fixture.keystrokes)
+            let picks = FinishedRoomRig.json(fixture.picks, titles: fixture.titles, people: fixture.personalities)
+            var given: @MainActor () -> Void = {}
+            store.receive(.welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: false)))
+            let room = SolveScreen(
+                store: store, puzzle: fixture.puzzle, clues: OpeningRoomRig.clues(fixture), roomName: fixture.name,
+                chrome: chrome,
+                fetchAnalysis: hasAnalysis
+                    ? {
+                        try? await Task.sleep(for: .seconds(600))
+                        return nil
+                    } : nil,
+                endgame: EndgameSource(
+                    keystrokes: {
+                        await reads.pass()
+                        return .ok(keystrokes)
+                    },
+                    picks: {
+                        await reads.pass()
+                        await MainActor.run { given() }
+                        return .ok(picks)
+                    })
+            )
+            .environment(
+                \.roomEnding,
+                hasEnding
+                    ? PuzzleEnding(
+                        source: .init(
+                            ask: {
+                                await answer.pass()
+                                return nil
+                            }, read: { _ in nil }),
+                        timing: .init(late: 60_000, giveUp: 60_000))
+                    : nil
+            )
+            .environment(
+                \.crewFinish,
+                crews.map { crews, crew in
+                    CrewFinishRoom(
+                        crews: crews, gameId: "g", title: "Tuesday Mini", room: CrewRoom(crew: crew), onNext: { _ in },
+                        onCrew: { _ in })
+                }
+            )
+            .environment(\._accessibilityReduceMotion, false)
+            .environment(\.scenePhase, .active)
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: phone.safe.top) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: phone.safe.bottom) }
+            .frame(width: phone.size.width, height: phone.size.height)
+            let box = Box()
+            let host = NSHostingView(
+                rootView:
+                    room
+                    .onPreferenceChange(EndgameTitlesCreditsKey.self) { said in MainActor.assumeIsolated { box.credits(said) } }
+                    .onPreferenceChange(RoomCeremonyHoldKey.self) { held in MainActor.assumeIsolated { box.ceremony(held) } }
+                    .onPreferenceChange(EndgameKilnReleasedKey.self) { fired in MainActor.assumeIsolated { box.fired(fired) } })
+            host.frame = CGRect(origin: .zero, size: phone.size)
+            window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = host
+            self.host = host
+            given = { [weak self] in self?.readsGiven += 1 }
+            box.credits = { [weak self] in self?.credits = $0 }
+            box.ceremony = { [weak self] in self?.hasCeremony = $0 }
+            box.fired = { [weak self] in self?.isFired = $0 }
+        }
+
+        @MainActor private final class Box {
+            var credits: (EndgameTitlesReveal.Credits?) -> Void = { _ in }
+            var ceremony: (Bool) -> Void = { _ in }
+            var fired: (Bool) -> Void = { _ in }
+        }
+
+        func close() { window.contentView = nil }
+
+        /// The last letter lands, and with it the game is completed.
+        func finish() {
+            guard let last = fixture.keystrokes.events.last, let letter = fixture.letters[last.cell] else { return }
+            let at = Date().ISO8601Format(.init(includingFractionalSeconds: true))
+            store.receive(
+                .cellSet(
+                    CellSetMessage(
+                        seq: store.seq + 1, cell: last.cell, value: letter, by: last.userId, commandId: "last", at: at)))
+            store.receive(
+                .gameCompleted(
+                    GameCompletedMessage(
+                        seq: store.seq + 1, at: at,
+                        stats: Stats(solveTimeSeconds: 60, totalEvents: 1, participantCount: 5, checkCount: 0))))
+        }
+
+        func until(_ what: String, _ isSo: () -> Bool) async {
+            let from = Date()
+            while !isSo() {
+                guard Date().timeIntervalSince(from) < 60 else { return XCTFail("never: \(what)") }
+                await frame()
+            }
+        }
+
+        func frame() async {
+            try? await Task.sleep(for: .milliseconds(16))
+            host.layoutSubtreeIfNeeded()
+            host.displayIfNeeded()
+        }
+    }
+#endif
