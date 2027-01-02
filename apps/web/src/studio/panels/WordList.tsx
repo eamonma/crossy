@@ -1,11 +1,11 @@
 // Word list: look through every word autofill can use, and say which it may not.
 import { useEffect, useId, useState } from "react";
 import type { ReactNode } from "react";
-import { CircleBackslashIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ListRow, ListRowEnd } from "@/components/ui/list-row";
 import { Switch } from "@/components/ui/switch";
 import { useSource } from "../../grid/source";
 import {
@@ -21,6 +21,9 @@ import { AutofillOptionsButton } from "./AutofillOptions";
 import { WordListState } from "./FillRun";
 import { useOwnWords } from "./useOwnWords";
 import { useSelected } from "./useSelected";
+import { FieldWithButton } from "../parts/FieldWithButton";
+import { PanelHead, SectionHead } from "../parts/Head";
+import { ExcludeButton, WordLetters } from "./wordRow";
 import "./panels.css";
 
 const text = Copy.studioWords.wordList;
@@ -70,9 +73,7 @@ export function WordList({ studio, services, form }: PanelProps) {
   return (
     <div className="sw-panel" data-form={form}>
       <div className="sw-top">
-        <h2 className="m-0 text-body font-semibold">
-          {Copy.studio.panels.wordList.title}
-        </h2>
+        <PanelHead>{Copy.studio.panels.wordList.title}</PanelHead>
         {!ready ? (
           <WordListState state={survey} onRetry={autofill.retry} />
         ) : (
@@ -156,9 +157,7 @@ function Result({
     entry.letters !== word;
   return (
     <li className="sw-word">
-      <button
-        type="button"
-        className="sw-word-use"
+      <ListRow
         disabled={!editable || !fits}
         aria-label={
           entry === undefined
@@ -183,23 +182,15 @@ function Result({
             studio.run(command, { join: `list/${word}` });
         }}
       >
-        <span className="sw-word-letters">{word}</span>
-        <span className="sw-word-note" />
-        <span />
-        <span className="sw-word-score">{score}</span>
-      </button>
-      <span className="sw-word-more">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={Copy.studioWords.fill.exclude({ word })}
-          title={Copy.studioWords.fill.exclude({ word })}
-          disabled={!editable}
-          onClick={() => studio.run({ type: "exclude", word })}
-        >
-          <CircleBackslashIcon aria-hidden />
-        </Button>
-      </span>
+        <WordLetters>{word}</WordLetters>
+        <ListRowEnd>{score}</ListRowEnd>
+      </ListRow>
+      <ExcludeButton
+        word={word}
+        disabled={!editable}
+        oneLine
+        onExclude={() => studio.run({ type: "exclude", word })}
+      />
     </li>
   );
 }
@@ -225,7 +216,7 @@ function Options({
         <p className="m-0 text-caption text-text-muted">{text.optionsHint}</p>
       </section>
       <section className="flex flex-col gap-2">
-        <h3 className="m-0 text-ui font-semibold">{text.excluded.title}</h3>
+        <SectionHead>{text.excluded.title}</SectionHead>
         {excluded.length + own.excluded.length === 0 && (
           <p className="m-0 text-text-muted">{text.excluded.none}</p>
         )}
@@ -240,33 +231,21 @@ function Options({
           words={own.excluded}
           onAllow={ownWords.allow}
         />
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (word.length < 2) return;
+        <FieldWithButton
+          label={text.excluded.addLabel}
+          placeholder={text.excluded.addLabel}
+          button={text.excluded.add}
+          value={adding}
+          onType={setAdding}
+          ready={word.length >= 2}
+          disabled={!editable}
+          autoCapitalize="characters"
+          spellCheck={false}
+          onPress={() => {
             studio.run({ type: "exclude", word });
             setAdding("");
           }}
-        >
-          <Input
-            value={adding}
-            aria-label={text.excluded.addLabel}
-            placeholder={text.excluded.addLabel}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            onChange={(e) => setAdding(e.target.value)}
-          />
-          <Button
-            type="submit"
-            variant="secondary"
-            size="lg"
-            disabled={!editable || word.length < 2}
-          >
-            {text.excluded.add}
-          </Button>
-        </form>
+        />
       </section>
       <p className="m-0 text-caption text-text-muted">
         {text.about({

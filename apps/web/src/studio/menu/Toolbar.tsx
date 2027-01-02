@@ -127,7 +127,10 @@ export function Toolbar({
           aria-label={words.tools.grid}
           className="st-tools-group"
         >
-          <span className="st-caps" aria-hidden>
+          <span
+            className="st-bar-word flex-none text-ui font-medium text-text-muted"
+            aria-hidden
+          >
             {words.tools.grid}
           </span>
           <ToolSwitch

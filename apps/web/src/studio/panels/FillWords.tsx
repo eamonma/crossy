@@ -3,10 +3,10 @@
 // it in.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
-import { CircleBackslashIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ListRow, ListRowEnd, ListRowNote } from "@/components/ui/list-row";
 import { useSource } from "../../grid/source";
 import {
   entryIn,
@@ -28,7 +28,10 @@ import type {
 } from "../contracts";
 import { DefinitionLine, useDefinitions } from "../definitions";
 import type { KnownDefinitions } from "../definitions";
+import { SectionHead } from "../parts/Head";
+import { cx } from "../../ui/primitives";
 import { useSurvey } from "./useSelected";
+import { ExcludeButton, WordLetters } from "./wordRow";
 
 const text = Copy.studioWords;
 /** Words asked for at first, and by each Show more words. */
@@ -152,7 +155,7 @@ export function FillWords({
     >
       {says.heading !== null && (
         <div>
-          <h3 className="m-0 text-ui font-medium">{says.heading}</h3>
+          <SectionHead>{says.heading}</SectionHead>
           {says.why !== null && (
             <p className="m-0 text-text-muted">{says.why}</p>
           )}
@@ -222,7 +225,7 @@ export function FillWords({
 function moveIn(e: KeyboardEvent<HTMLElement>, by: 1 | -1): void {
   const section = e.currentTarget.closest("section");
   const words = [
-    ...(section?.querySelectorAll<HTMLElement>(".sw-word-use") ?? []),
+    ...(section?.querySelectorAll<HTMLElement>("[data-word]") ?? []),
   ];
   const at = words.indexOf(document.activeElement as HTMLElement);
   if (at === 0 && by === -1) section?.querySelector("input")?.focus();
@@ -249,6 +252,9 @@ function WordRow({
   editable: boolean;
 }) {
   const { word, score, works, leaves } = candidate;
+  const note = noteOf(candidate, nameEntry);
+  const means = known.ready(word)?.found === true;
+  const few = works !== "no" && leaves !== undefined && leaves.words <= FEW;
   const [trying, setTrying] = useState(false);
   const row = useRef<HTMLLIElement>(null);
   const show = (): void => {
@@ -309,47 +315,38 @@ function WordRow({
         moveIn(e, by as 1 | -1);
       }}
     >
-      <button
-        type="button"
-        className="sw-word-use"
+      <ListRow
+        lit={trying}
         disabled={!editable}
+        data-word={word}
         onClick={choose}
       >
-        <span className="sw-word-letters">{word}</span>
-        <span
-          className="sw-word-note"
-          data-few={
-            (works !== "no" && leaves !== undefined && leaves.words <= FEW) ||
-            undefined
-          }
-        >
-          {noteOf(candidate, nameEntry)}
-        </span>
-        <span className="sw-word-works">
-          {works === "yes" && text.fill.works}
-        </span>
-        <span className="sw-word-score" aria-hidden>
-          {score}
-        </span>
-        <span className="sr-only">{text.fill.score({ score })}</span>
-        {known.ready(word)?.found === true && (
-          <span className="sw-word-means">
-            <DefinitionLine letters={word} state={known.get(word)} />
+        <WordLetters>{word}</WordLetters>
+        {works === "yes" && (
+          <span className="text-caption text-success-text">
+            {text.fill.works}
           </span>
         )}
-      </button>
-      <span className="sw-word-more">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={text.fill.exclude({ word })}
-          title={text.fill.exclude({ word })}
-          disabled={!editable}
-          onClick={() => exclude(word)}
-        >
-          <CircleBackslashIcon aria-hidden />
-        </Button>
-      </span>
+        <ListRowEnd aria-hidden>{score}</ListRowEnd>
+        <span className="sr-only">{text.fill.score({ score })}</span>
+        {(note !== "" || means) && (
+          // What the word does to the grid comes first, so what is cut is only what it means.
+          <ListRowNote>
+            <span className="block truncate">
+              <span className={cx(few && "text-(--warning-ink)")}>{note}</span>
+              {note !== "" && means && " · "}
+              {means && (
+                <DefinitionLine letters={word} state={known.get(word)} inline />
+              )}
+            </span>
+          </ListRowNote>
+        )}
+      </ListRow>
+      <ExcludeButton
+        word={word}
+        disabled={!editable}
+        onExclude={() => exclude(word)}
+      />
     </li>
   );
 }

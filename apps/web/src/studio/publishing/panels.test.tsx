@@ -120,6 +120,8 @@ const square = (name: string): Element | undefined =>
     cell.getAttribute("aria-label")?.includes(name),
   );
 
+/** The versions, and Now before them. */
+const ROWS = '.sv-list [data-slot="list-row"]';
 const foot = () => document.querySelector(".sp-foot");
 
 /** Press what has the keyboard, as Enter does. */
@@ -157,7 +159,7 @@ describe("the keyboard, when the button that was pressed goes", () => {
     await doing(() => opened!.online.versions.refresh());
     await reads(versions.why.edition);
     await doing(() =>
-      [...document.querySelectorAll<HTMLElement>(".sv-row")]
+      [...document.querySelectorAll<HTMLElement>(ROWS)]
         .find((row) => row.textContent!.includes(versions.why.edition))!
         .click(),
     );
@@ -367,7 +369,7 @@ describe("the list of versions", () => {
     await doing(() => opened!.online.versions.refresh());
     await reads("Bats");
     await doing(() =>
-      [...document.querySelectorAll<HTMLElement>(".sv-row")]
+      [...document.querySelectorAll<HTMLElement>(ROWS)]
         .find((row) => row.textContent!.includes("Bats"))!
         .click(),
     );
@@ -387,7 +389,7 @@ describe("the list of versions", () => {
     const { id, puzzle, server } = await show();
     await doing(() => server.keep(id, "automatic", ready("Old name"), 1));
     await doing(() => opened!.online.versions.refresh());
-    await press([...document.querySelectorAll(".sv-row")].at(-1)!.textContent!);
+    await press([...document.querySelectorAll(ROWS)].at(-1)!.textContent!);
     await reads(versions.nowIs({ text: "Pets" }));
     await press(versions.use);
     await vi.waitFor(async () => {
@@ -400,7 +402,9 @@ describe("the list of versions", () => {
 
   it("keeps the puzzle as it is now under a name", async () => {
     const { id, server } = await show();
-    const field = document.querySelector<HTMLInputElement>(".sv-naming input")!;
+    const field = document.querySelector<HTMLInputElement>(
+      ".sv-list form input",
+    )!;
     await doing(() => {
       Object.getOwnPropertyDescriptor(
         HTMLInputElement.prototype,
@@ -488,7 +492,7 @@ describe("a named version's menu", () => {
   it("renames the version, and one kept by itself has no menu", async () => {
     const { id, server } = await named("Bats");
     await reads(versions.why.automatic);
-    expect(document.querySelectorAll(".sv-rows .sv-menu")).toHaveLength(1);
+    expect(document.querySelectorAll(".sv-list .sv-menu")).toHaveLength(1);
     await choose("Bats", rename);
     const field = document.querySelector<HTMLInputElement>(
       '[role="dialog"] input',
