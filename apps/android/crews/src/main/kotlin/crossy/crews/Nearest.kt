@@ -27,8 +27,8 @@ data class NearCrew(
 )
 
 /**
- * The room's own crew, or else the nearest: more people are in both the crew and the room than in only
- * one of them. Fewest differences first, then the crew that played last.
+ * The room's own crew, or else one that everybody who solved is in, or else one with more people in both
+ * the crew and the room than in only one of them. Fewest differences first, then the crew that played last.
  *
  * [roomCrewId] is as the game view gives it, null for someone not in it. [crews] are the reader's, most
  * recently played first, as `GET /crews` sends them.
@@ -39,8 +39,10 @@ fun nearestCrew(you: String, people: List<RoomPerson>, roomCrewId: String?, crew
     measured.firstOrNull { it.near.crewId == roomCrewId }?.let { return it.near }
     // Somebody who watched did not solve with these people, and one person alone is not a crew.
     if (you !in solved || solved.size < 2) return null
+    val holding = measured.filter { it.near.extra.isEmpty() }
+    val candidates = holding.ifEmpty { measured.filter { it.both > it.differences } }
     // `minByOrNull` keeps the first of equals, the crew that played last.
-    return measured.filter { it.both > it.differences }.minByOrNull { it.differences }?.near
+    return candidates.minByOrNull { it.differences }?.near
 }
 
 private class Measured(

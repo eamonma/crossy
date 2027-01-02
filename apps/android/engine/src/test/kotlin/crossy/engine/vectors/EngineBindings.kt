@@ -1,9 +1,12 @@
 package crossy.engine.vectors
 
+import crossy.engine.Bars
 import crossy.engine.CheckPuzzle
 import crossy.engine.EndOfWordBehavior
+import crossy.engine.Entry
 import crossy.engine.MutationCommand
 import crossy.engine.NavigationPrefs
+import crossy.engine.Pattern
 import crossy.engine.RejectionCode
 import crossy.engine.SpaceBehavior
 import crossy.engine.applyWithCompletion
@@ -11,6 +14,7 @@ import crossy.engine.applyWithVote
 import crossy.engine.backspaceTarget
 import crossy.engine.getNextCell
 import crossy.engine.matches
+import crossy.engine.numberGrid
 import crossy.engine.reduce
 import crossy.engine.spaceTarget
 import crossy.engine.tabTarget
@@ -22,8 +26,10 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 // The runner's single seam to the engine, mirroring the `bindings` map in vectors.test.ts and
 // EngineBindings.swift. Each family the port implements is in `bound` and gets a matching `run`
@@ -45,6 +51,7 @@ object EngineBindings {
         VectorFamily.COMPARATOR,
         VectorFamily.COMPLETION,
         VectorFamily.CHECK,
+        VectorFamily.NUMBERING,
     )
 
     /** Runs one case against the engine, or throws NoEngineBindingError for a foreign family. */
@@ -55,6 +62,7 @@ object EngineBindings {
             VectorFamily.COMPARATOR -> runComparator(case)
             VectorFamily.COMPLETION -> runCompletion(case)
             VectorFamily.CHECK -> runCheck(case)
+            VectorFamily.NUMBERING -> runNumbering(case)
             else -> throw NoEngineBindingError(family)
         }
     }
@@ -244,3 +252,35 @@ fun caseLabel(family: VectorFamily, c: JsonObject): String =
     } else {
         (c["name"] as? JsonPrimitive)?.content ?: "case"
     }
+
+/** `then` is the whole structure of the pattern (packages/engine/src/structure.ts). */
+private fun runNumbering(c: JsonObject) {
+    val given = c.getValue("given").jsonObject
+    fun whole(key: String) = given.getValue(key).jsonPrimitive.int
+    fun squares(key: String) = (given[key] as? JsonArray).orEmpty().map { it.jsonPrimitive.int }.toSet()
+    val bars = (given["bars"] as? JsonObject).orEmpty().entries.associate { (square, sides) ->
+        val bits = sides.jsonPrimitive.int
+        square.toInt() to Bars(right = bits and 1 != 0, below = bits and 2 != 0)
+    }
+    val structure = numberGrid(Pattern(whole("cols"), whole("rows"), squares("blocks"), squares("voids"), bars))
+
+    fun plain(entries: List<Entry>) = JsonArray(
+        entries.map { entry ->
+            JsonObject(
+                mapOf(
+                    "number" to JsonPrimitive(entry.number),
+                    "squares" to JsonArray(entry.squares.map { JsonPrimitive(it) }),
+                ),
+            )
+        },
+    )
+    val actual = JsonObject(
+        mapOf(
+            "numbers" to JsonObject(structure.numbers.entries.associate { (k, v) -> "$k" to JsonPrimitive(v) }),
+            "across" to plain(structure.across),
+            "down" to plain(structure.down),
+        ),
+    )
+    val then = c.getValue("then").jsonObject
+    if (actual != then) throw VectorMismatch("numbering: expected $then, got $actual")
+}

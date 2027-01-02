@@ -36,7 +36,7 @@ import { getMe, setDisplayName, setReactionSet } from "../profile/api";
 import { emailOtpReasonOf } from "./emailCode";
 import { rememberFeatures, rememberedFeatures } from "./rememberedFeatures";
 import type { FeatureStorage } from "./rememberedFeatures";
-import { comingBack, goingAway } from "./returnAddress";
+import { codeOn, comingBack, goingAway } from "./returnAddress";
 
 /** Refresh the token when it has under a minute left, so REST and the WS hello get a fresh one. */
 const REFRESH_THRESHOLD_SEC = 60;
@@ -193,25 +193,24 @@ function identityChanged(
 }
 
 /**
- * Vendor auth event to the port's change cause. INITIAL_SESSION is the persisted session
- * loading at client construction, so it maps to "restored", never "signed_in": only an
- * interactive sign-in completing (SIGNED_IN covers the OAuth return under
- * detectSessionInUrl and the anonymous sign-in) earns "signed_in". Known vendor quirk,
- * mapped honestly rather than papered over: supabase-js can re-fire SIGNED_IN on tab
- * refocus with an already-standing session. The adapter's same-identity suppression
- * swallows most of those, and consumers that act on "signed_in" (the analytics bridge)
- * also gate on the null-to-session edge. Unrecognized events (USER_UPDATED and friends)
- * fall back by session shape, so the union stays closed.
+ * Vendor auth event to the port's change cause. Only an interactive sign-in completing earns
+ * "signed_in". The vendor's SIGNED_IN says less: it comes for an OAuth return, a guest and a code, but
+ * also for the session the browser kept, on every page load and before INITIAL_SESSION. `restoring` tells
+ * that one apart. It can come again on a tab's refocus with a session already standing; the adapter's
+ * same-identity suppression swallows most of those, and consumers that act on "signed_in" (the analytics
+ * bridge) also gate on the null-to-session edge. Unrecognized events (USER_UPDATED and friends) fall back
+ * by session shape, so the union stays closed.
  */
 function causeOf(
   event: string,
   next: IdentitySession | null,
+  restoring: boolean,
 ): SessionChangeCause {
   switch (event) {
     case "INITIAL_SESSION":
       return next === null ? "signed_out" : "restored";
     case "SIGNED_IN":
-      return "signed_in";
+      return restoring ? "restored" : "signed_in";
     case "SIGNED_OUT":
       return "signed_out";
     case "TOKEN_REFRESHED":
@@ -233,6 +232,14 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
       flowType: "pkce",
     },
   };
+  // Read before the vendor starts, since it rewrites the address.
+  const arrivedWith = codeOn(currentUrl().pathAndQuery);
+  let loaded = false;
+  /** A session seen now is the one this browser kept: the page is still loading, and the vendor made none
+   *  from the address. */
+  const isRestoring = (): boolean =>
+    !loaded && codeOn(currentUrl().pathAndQuery) === arrivedWith;
+
   const supabase: SupabaseClient = create(
     deps.supabaseUrl,
     deps.publishableKey,
@@ -277,7 +284,7 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
         : mapped;
     current = next;
     if (!changed) return;
-    const cause = causeOf(event, next);
+    const cause = causeOf(event, next, isRestoring());
     if (cause === "signed_out") {
       // Breadcrumb: name the vendor event behind every sign-out so a surprise sign-out
       // report arrives with evidence (INV-11). One line, no dependency.
@@ -380,6 +387,7 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     async load(): Promise<IdentitySession | null> {
       // Answered only once the vendor has read the address it sent somebody back to.
       const { data } = await supabase.auth.getSession();
+      loaded = true;
       restoreAddress();
       current = withFeatures(data.session);
       return current;

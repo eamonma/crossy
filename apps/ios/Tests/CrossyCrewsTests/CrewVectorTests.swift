@@ -112,7 +112,7 @@ final class CrewVectorTests: XCTestCase {
     func test_nearestVectors_whichCrewAFinishIs() throws {
         let cases = try CrewVectors.cases(
             "nearest.json", "nearest", all: ["purpose", "nearest"])
-        try each(cases, 28) { c, name in
+        try each(cases, 34) { c, name in
             try c.only(["name", "given", "then"])
             let given = try c.inside("given")
             try given.only(["you", "people", "crews", "roomCrewId"])

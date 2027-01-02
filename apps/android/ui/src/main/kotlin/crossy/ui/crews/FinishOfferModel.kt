@@ -61,8 +61,8 @@ sealed interface FinishOffer {
      *  known whether they do. [makes]: making another is their second choice. */
     data class Again(val makes: Boolean) : FinishOffer
 
-    /** A crew, and those of the room who could be added to it. */
-    data class OfCrew(val crew: CrewBrief, val toAdd: List<NextGame.Person>) : FinishOffer
+    /** A crew, and those of the room who could be added to it. [makes]: making another is their last choice. */
+    data class OfCrew(val crew: CrewBrief, val toAdd: List<NextGame.Person>, val makes: Boolean) : FinishOffer
 }
 
 /** What there is to do with the puzzle that was solved. */
@@ -184,19 +184,22 @@ class FinishOfferModel(val crews: CrewsModel) {
         crews.placement?.card?.let(crews.rows::get)?.let { return FinishOffer.OfInvitation(it) }
         // To offer a crew before it is known which ones there are could be to offer a second of the same.
         if (known(room) == null) return null
-        near(room)?.let { (crew, near) ->
-            val extra = if (near.fits) room.solvers.filter { it.userId in near.extra } else emptyList()
-            return FinishOffer.OfCrew(crew, extra.filter { it.userId !in refused && it.userId !in asked })
-        }
         val others = room.solvers.filter { it.userId != you }
-        if (others.isEmpty() || others.size == room.solvers.size) return null
-        if (crews.crews == CrewsModel.Crews.Failed) return FinishOffer.Again(makes = false)
         // One of them has asked the reader into a crew already. To offer a crew of the same people here
         // would be a second answer to one question.
         val isAsked = crews.rows.values.any { row ->
             row is CrewInvitation.Waiting && row.invitation.subject is Invitation.ToCrew &&
                 others.any { it.userId == row.invitation.askedBy?.userId }
         }
+        near(room)?.let { (crew, near) ->
+            val extra = if (near.fits) room.solvers.filter { it.userId in near.extra } else emptyList()
+            val toAdd = extra.filter { it.userId !in refused && it.userId !in asked }
+            // Some of a larger crew may want one of their own, though not of a puzzle that is that crew's already.
+            val isSomeOfIt = room.crew == null && near.missing.isNotEmpty()
+            return FinishOffer.OfCrew(crew, toAdd, makes = toAdd.isNotEmpty() || (isSomeOfIt && !isAsked))
+        }
+        if (others.isEmpty() || others.size == room.solvers.size) return null
+        if (crews.crews == CrewsModel.Crews.Failed) return FinishOffer.Again(makes = false)
         val isShared = crews.known.any { crew -> crew.people.any { person -> !person.asked && others.any { it.userId == person.userId } } }
         if (isShared) return FinishOffer.Again(makes = !isAsked)
         return if (isAsked) null else FinishOffer.Make
@@ -420,22 +423,25 @@ class MakeCrewModel(private val room: FinishedRoom, val crews: CrewsModel) {
         if (userId != crews.you) out = if (isOut(userId)) out - userId else out + userId
     }
 
-    /** The reader's crew that these people are, or nearly are, and whether they are exactly that crew. */
-    private val near: Pair<String, Boolean>?
+    private class Near(val name: String, val hasAll: Boolean, val isSame: Boolean)
+
+    /** The reader's crew that these people are, or nearly are: whether they are all in it, and whether they are exactly
+     *  that crew. */
+    private val near: Near?
         get() {
             val found = nearestCrew(crews.you, staying.map { RoomPerson(it.userId, it.role) }, null, crews.known.map { it.brief })
             val crew = found?.let { crews.crew(it.crewId) } ?: return null
             // A crew with somebody still to answer has these people and another, so it is only nearly this one.
             val isSame = found.missing.isEmpty() && found.extra.isEmpty() && crew.people.size == staying.size
-            return CrewWords.name(crew.brief, crews.you) to isSame
+            return Near(CrewWords.name(crew.brief, crews.you), hasAll = found.extra.isEmpty(), isSame)
         }
 
     val line: String?
-        get() = near?.let { (name, isSame) ->
-            if (isSame) Copy.crews.finish.name.same(crew = name) else Copy.crews.finish.name.near(crew = name)
+        get() = near?.let {
+            if (it.hasAll) Copy.crews.finish.name.same(crew = it.name) else Copy.crews.finish.name.near(crew = it.name)
         }
 
-    val canMake: Boolean get() = !isBusy && staying.size > 1 && near?.second != true
+    val canMake: Boolean get() = !isBusy && staying.size > 1 && near?.isSame != true
 
     suspend fun make(): Made? {
         if (isBusy) return null

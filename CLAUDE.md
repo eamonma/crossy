@@ -102,6 +102,9 @@ and rejected is `docs/design/brand-log/`, one file per reaction. When the owner 
 design work, add a new `docs/design/brand-log/YYYY-MM-DD-<slug>.md` (never edit
 `brand.md` for a dated entry).
 
+Website styling: read `apps/web/TOKENS.md` before writing any. Looks go in the component, on
+the shared parts and tokens; a stylesheet is for page layout, motion and drawings.
+
 ## Recurring gotchas
 
 - macOS is case-insensitive: sibling module basenames must differ in more than case

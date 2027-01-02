@@ -49,6 +49,7 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 | `:longplayer`  | domain           | kotlinx.ser                                                       | none yet            | yes      |
 | `:finishsound` | domain           | nothing                                                           | `CrossyFinishSound` | yes      |
 | `:hand`        | domain           | nothing                                                           | `CrossyHand`        | yes      |
+| `:studio`      | domain           | engine, kotlinx.ser                                               | `CrossyStudio`      | yes      |
 | `:ui`          | adapter          | store, design, party, crews, slop, floor, longplayer, finishsound | `CrossyUI`          | no       |
 | `:app`         | composition root | everything                                                        | app target          | no       |
 
@@ -105,6 +106,14 @@ an emulator (`FinishSoundFilesTests`), which CI does not run.
 `:hand` carries a handwritten letter (`packages/hand/HAND.md`): its bytes, its text and the shape to fill, whole or up
 to a moment. It is the website's `packages/hand` function by function and runs every file of `vectors/hand`. Like
 `:engine` it declares no main dependency, and its guard test holds that.
+
+`:studio` carries the rules of a puzzle being made that hold with no desk to ask (`design/studio/ARCHITECTURE.md`): what a
+sound document is, opening an old one, two devices' changes as one, what stops a puzzle being published, and the short
+string that tells whether a published one has changed. A document is the JSON it came as, so a field this app does not know
+goes back as it was written (INV-S15). Every other rule is the desk's (`design/studio/DESK.md`), which the app runs and does
+not port: `studio/vectors.skip.json` lists those files of `vectors/studio` with the reason for each, and
+`ProgramVectorTests` plays every file, those included, against the program the app ships with. Its tests need node and
+`pnpm install`, since Gradle's `studioProgram` task builds that program from `packages/studio-desk`.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
@@ -188,6 +197,11 @@ Android main looper (it is JVM-pure), so confinement is the composition root's j
   the app with no activity, and a refresh token is spent once. The activity lends the session its captcha
   WebView. Firebase is set up in code from the values in `app/build.gradle.kts` (`FirebaseSetup`), so a fresh
   clone needs no file, and only `:app` knows of it.
+- **AAD-8 Analytics with no vendor SDK** (2027-01-01). `:app`'s `analytics/` is the port, when its two events are
+  said, and an adapter over PostHog's capture API. The SDK would also ask for feature flags on every sign-in and
+  watch the app's links, taps and crashes, and not all of that can be turned off. `AppSession` says why there is
+  somebody (`IdentityChange`), since a session kept from last time is no sign-in. Revisit if Android sends more than
+  a few kinds of event, or PostHog retires the API.
 - **AAD-6 Widget/Glance deferred.** The iOS widget extension has no Android twin yet.
 
 ## Engine purity on this side of the fence (INV-9)

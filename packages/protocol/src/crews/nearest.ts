@@ -31,8 +31,8 @@ export interface NearCrew {
 }
 
 /**
- * The room's own crew, or else the nearest: more people are in both the crew and the room than in only
- * one of them. Fewest differences first, then the crew that played last.
+ * The room's own crew, or else one that everybody who solved is in, or else one with more people in both
+ * the crew and the room than in only one of them. Fewest differences first, then the crew that played last.
  */
 export function nearestCrew(given: NearestInput): NearCrew | null {
   const { you, roomCrewId, crews } = given;
@@ -61,9 +61,12 @@ export function nearestCrew(given: NearestInput): NearCrew | null {
   if (own !== undefined) return own.near;
   // Somebody who watched did not solve with these people, and one person alone is not a crew.
   if (!solved.includes(you) || solved.length < 2) return null;
+  const holding = measured.filter(({ near }) => near.extra.length === 0);
+  const candidates =
+    holding.length > 0
+      ? holding
+      : measured.filter(({ both, differences }) => both > differences);
   // The sort keeps the order given between equals.
-  const [nearest] = measured
-    .filter(({ both, differences }) => both > differences)
-    .sort((a, b) => a.differences - b.differences);
+  const [nearest] = candidates.sort((a, b) => a.differences - b.differences);
   return nearest?.near ?? null;
 }
