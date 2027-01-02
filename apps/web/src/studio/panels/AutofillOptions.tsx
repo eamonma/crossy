@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Segmented } from "../../ui/settings/layout";
+import { Segmented } from "@/components/ui/segmented";
 import { usePreferences, useStudio } from "../contracts";
 import type { PanelProps } from "../contracts";
 import { AnimationChoice } from "../motion";

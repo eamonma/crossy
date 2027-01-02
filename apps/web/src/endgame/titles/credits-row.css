@@ -84,6 +84,7 @@
 }
 
 .tm-credit {
+  outline-offset: -2px;
   position: relative;
   display: inline-flex;
   align-items: baseline;
@@ -117,10 +118,6 @@
 }
 .tm-credit:active {
   scale: 0.97;
-}
-.tm-credit:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
 }
 .tm-credit[data-playing] {
   background: var(--color-sand-3);
@@ -224,6 +221,7 @@
 }
 
 .tm-more {
+  outline-offset: -2px;
   flex-shrink: 0;
   min-width: 44px;
   height: 44px;
@@ -243,10 +241,6 @@
 }
 .tm-more:active {
   scale: 0.96;
-}
-.tm-more:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
 }
 
 /* The rest, opened from +N: under the row, over the room. */

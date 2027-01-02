@@ -47,11 +47,14 @@
 }
 
 .crew-cover {
+  border-radius: var(--radius-3);
+  /* The focus ring takes the two pixels before the next puzzle. */
+  outline-offset: 0;
+  margin-right: 2px;
   display: grid;
-  width: calc(var(--cover) + var(--spacing-5));
+  width: calc(var(--cover) + var(--spacing-5) - 2px);
   color: var(--color-text);
   text-align: left;
-  outline: 0;
   -webkit-tap-highlight-color: transparent;
 }
 /* One size for all of them, a mini and a Sunday: a larger one would look chosen. */
@@ -112,10 +115,6 @@
 }
 button.crew-cover:active .crew-cover-slab {
   transform: translateY(1.5px);
-}
-.crew-cover:focus-visible .crew-cover-slab {
-  outline: 2px solid var(--color-text);
-  outline-offset: 3px;
 }
 .crew-cover-name,
 .crew-cover-night {

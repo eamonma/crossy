@@ -74,7 +74,8 @@ function Dot({
     <button
       type="button"
       onClick={() => onGoTo(entry)}
-      className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      // Over the face under it, which would cover the ring.
+      className="relative shrink-0 rounded-full focus-visible:z-10"
       aria-label={Copy.room.presence.goTo({ name: entry.name })}
     >
       {avatar}

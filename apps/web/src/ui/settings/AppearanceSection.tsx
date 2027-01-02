@@ -38,7 +38,8 @@ import {
   tapCrosstopher,
   type Taps,
 } from "./crosstopherUnlock";
-import { Section, Segmented, SettingRow } from "./layout";
+import { Section, SettingRow } from "./layout";
+import { Segmented } from "@/components/ui/segmented";
 
 const COPY = Copy.settings.appearance;
 const LONG_PRESS_MS = 500;
@@ -115,7 +116,7 @@ export function AppearanceSection({
           type="button"
           aria-label={COPY.crosstopher}
           onClick={tap}
-          className="size-16 rounded-4 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="size-16 rounded-4"
         >
           <LazyCrosstopher
             set="tile"

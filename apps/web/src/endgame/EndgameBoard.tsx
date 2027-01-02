@@ -352,7 +352,7 @@ export function EndgameBoard({
   return (
     <div
       ref={wrap}
-      className="board-wrap relative outline-none er-board"
+      className="board-wrap relative er-board"
       tabIndex={0}
       aria-label={Copy.completion.grid.focus}
       data-playing={snap.playing ? "" : undefined}

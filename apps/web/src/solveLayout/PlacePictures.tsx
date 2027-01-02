@@ -69,8 +69,7 @@ export function PlacePictures() {
             tabIndex={choice === now ? 0 : -1}
             onClick={() => choose(choice)}
             className={cn(
-              "flex flex-col items-center gap-1 rounded-2 py-1.5 text-caption text-text-muted",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+              "focus-inset flex flex-col items-center gap-1 rounded-2 py-1.5 text-caption text-text-muted",
               choice === now
                 ? "bg-fill-quiet font-semibold text-text"
                 : "hover:bg-fill-quiet hover:text-text",

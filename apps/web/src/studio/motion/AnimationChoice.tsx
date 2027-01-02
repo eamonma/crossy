@@ -4,7 +4,7 @@ import { Copy } from "@crossy/copy/studio";
 import { Label } from "@/components/ui/label";
 import { AUTOFILL_ANIMATIONS, usePreferences } from "../contracts";
 import type { AutofillAnimation, PreferenceStore } from "../contracts";
-import { Select } from "../Select";
+import { Select } from "@/components/ui/select";
 
 const words = Copy.studioMotion.animation;
 

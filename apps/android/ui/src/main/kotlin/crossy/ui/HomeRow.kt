@@ -87,7 +87,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Place a child at a layout frame, in dp, inside the box the frames are measured in. */
-internal fun Modifier.layoutFrame(r: Rect): Modifier = this.offset(r.left.dp, r.top.dp).size(r.width.dp, r.height.dp)
+fun Modifier.layoutFrame(r: Rect): Modifier = this.offset(r.left.dp, r.top.dp).size(r.width.dp, r.height.dp)
 
 /** `r` moved into the space whose origin is `origin`'s top-left. */
 private fun Rect.relativeTo(origin: Rect): Rect = translate(-origin.left, -origin.top)
@@ -98,7 +98,7 @@ private fun lerp(a: Rect, b: Rect, t: Float): Rect =
 /** A size the font scale has already chosen (SlotTypeScale) or that never follows it (key legends,
  *  as the system keyboard's do not), drawn at exactly these dp. */
 @Composable
-internal fun fixedSp(dpValue: Float): TextUnit = with(LocalDensity.current) { dpValue.dp.toSp() }
+fun fixedSp(dpValue: Float): TextUnit = with(LocalDensity.current) { dpValue.dp.toSp() }
 
 /** The line of a [fixedSp] size, both in dp. A part of the size, as a line given in sp is drawn taller than asked at a
  *  large font scale, which grows small sizes more than large ones. */
@@ -110,7 +110,7 @@ private const val PRESS_STIFFNESS = 2014f
 
 /** The keys' surface: the deck's quiet tint laid over the canvas, opaque, so pieces that pass over one
  *  another while the verb row divides never darken where they overlap. */
-internal fun keySurface(ground: GridGround): Color {
+fun keySurface(ground: GridGround): Color {
     val tint = if (ground.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
     return tint.compositeOver(ground.tokens.canvas.toColor())
 }
@@ -122,7 +122,7 @@ private val keyShape = RoundedCornerShape(DeckLayout.KEY_CORNER_RADIUS.dp)
 
 /** The held-Backspace repeat, one per room: any other key's press, the fan opening and the deck
  *  leaving stop it (design/solve/UX.md, 17.6). */
-internal class DeckRepeat {
+class DeckRepeat {
     var job: Job? = null
     fun cancel() {
         job?.cancel()
@@ -133,7 +133,7 @@ internal class DeckRepeat {
 // MARK: - The letter rows
 
 @Composable
-internal fun LetterRows(
+fun LetterRows(
     layout: SolveLayout,
     ground: GridGround,
     rebusActive: Boolean,
@@ -159,7 +159,6 @@ internal fun LetterRows(
                 val kw = if (key is DeckKey.Letter) DeckLayout.keyWidth(w) else DeckLayout.specialKeyWidth(w)
                 val frame = Rect(x, y, x + kw, y + m.keyHeight)
                 DeckKeyCap(
-                    key = key,
                     frame = frame,
                     ground = ground,
                     label = deckKeyLabel(key, rebusActive),
@@ -205,13 +204,13 @@ internal fun deckKeyLabel(key: DeckKey, rebusActive: Boolean): String = when (ke
  *  press spring. The gesture loop calls the latest handlers through updated state, never the first
  *  press's (RoomDeckBackspaceTests). */
 @Composable
-private fun DeckKeyCap(
-    key: DeckKey,
+fun DeckKeyCap(
     frame: Rect,
     ground: GridGround,
     label: String,
     onDown: () -> Unit,
-    onUp: () -> Unit,
+    onUp: () -> Unit = {},
+    modifier: Modifier = Modifier,
     face: @Composable () -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
@@ -219,7 +218,7 @@ private fun DeckKeyCap(
     val currentUp by rememberUpdatedState(onUp)
     val scale by animateFloatAsState(if (pressed) 0.93f else 1f, spring(1f, PRESS_STIFFNESS), label = "key-press")
     Box(
-        Modifier
+        modifier
             .layoutFrame(frame)
             .scale(scale)
             .clip(keyShape)
@@ -229,7 +228,7 @@ private fun DeckKeyCap(
                 role = Role.Button
                 onClick { currentDown(); currentUp(); true }
             }
-            .pointerInput(key) {
+            .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
                         pressed = true
@@ -803,7 +802,7 @@ private fun CallKeyCap(
 // MARK: - Glyphs (drawn, so they need no icon pack and stay crisp at any density)
 
 @Composable
-private fun ChevronGlyph(color: Color, pointsRight: Boolean, modifier: Modifier) {
+fun ChevronGlyph(color: Color, pointsRight: Boolean, modifier: Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -820,7 +819,7 @@ private fun ChevronGlyph(color: Color, pointsRight: Boolean, modifier: Modifier)
 }
 
 @Composable
-private fun ArrowGlyph(color: Color, down: Boolean, modifier: Modifier) {
+fun ArrowGlyph(color: Color, down: Boolean, modifier: Modifier) {
     Canvas(modifier) {
         val stroke = 2.dp.toPx()
         rotate(if (down) 90f else 0f) {

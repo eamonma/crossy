@@ -74,7 +74,6 @@
   height: var(--around-place);
   border-radius: 32%;
   opacity: var(--around-people);
-  outline: none;
   touch-action: manipulation;
 }
 .around[data-open] .around-press {
@@ -85,11 +84,6 @@
   position: absolute;
   inset: min(0px, calc((var(--around-place) - 44px) / 2));
   content: "";
-}
-.around-press:focus-visible {
-  box-shadow:
-    0 0 0 2px var(--color-panel),
-    0 0 0 4px var(--color-focus-ring);
 }
 .around-press > .crew-chair {
   left: 0;
@@ -226,10 +220,6 @@
 
 .around-board {
   position: absolute;
-  outline: none;
-}
-.around-board:focus-visible {
-  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 /* The line under the board. What stands there steps out from under it and comes back after. */

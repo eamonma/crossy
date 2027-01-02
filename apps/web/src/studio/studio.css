@@ -42,20 +42,12 @@
 .st-puzzle-link {
   color: inherit;
   text-decoration: none;
-  outline: none;
   overflow-wrap: anywhere;
 }
 .st-puzzle-link::after {
   content: "";
   position: absolute;
   inset: 0;
-}
-.st-puzzle-link:focus-visible::after {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
-}
-.st-latest .st-puzzle-link:focus-visible::after {
-  outline-offset: 2px;
 }
 :is(.st-row, .st-latest) button {
   position: relative;
@@ -195,71 +187,6 @@
 }
 
 /* ---- New puzzle ---- */
-.st-sizes {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--spacing-2);
-}
-.st-sizes-named {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.st-size {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-1);
-  padding: var(--spacing-3) var(--spacing-1);
-  border-radius: var(--radius-4);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-  text-align: center;
-  cursor: pointer;
-}
-.st-size:has(:checked) {
-  background: var(--color-fill-gold);
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
-}
-.st-size:has(:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-.st-size-picture {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: var(--spacing-8);
-  height: var(--spacing-8);
-}
-.st-size-any {
-  width: 100%;
-  height: 100%;
-  border: 1px dashed var(--color-border-dashed);
-}
-.st-select {
-  position: relative;
-  display: block;
-}
-.st-select > select {
-  width: 100%;
-  min-height: var(--spacing-7);
-  padding: 0 var(--spacing-6) 0 var(--spacing-2);
-  appearance: none;
-  font-size: var(--text-body);
-  text-overflow: ellipsis;
-}
-.st-select > svg {
-  position: absolute;
-  top: 50%;
-  right: var(--spacing-2);
-  color: var(--color-text-muted);
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-.st-textarea {
-  padding: var(--spacing-2);
-  font-size: var(--text-body);
-  line-height: 1.5rem;
-  resize: vertical;
-}
 
 /* ---- An open puzzle: the bar ---- */
 .st-editor {
@@ -336,14 +263,12 @@
   font-weight: var(--font-weight-semibold);
   line-height: 1.375rem;
   text-overflow: ellipsis;
-  outline: none;
 }
 .st-title-field::placeholder {
   color: var(--color-text-muted);
 }
 .st-title-field:focus {
   background: var(--color-panel);
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 /* A title that is on its way, over the room of the facts under it. */
 .st-title-waits {
@@ -381,7 +306,6 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  outline: none;
 }
 .st-saved::after {
   content: "";
@@ -391,114 +315,22 @@
 .st-saved[aria-expanded="true"] {
   color: var(--color-text);
 }
-.st-saved:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
-}
 .st-bar-group {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--spacing-1);
 }
-.st-segments {
-  display: flex;
-  flex: none;
-  padding: 2px;
-  border-radius: var(--radius-5);
-  background: var(--color-fill-quiet);
-}
-.st-segment {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  height: 32px;
-  padding: 0 var(--spacing-2);
-  border: 0;
-  border-radius: var(--radius-4);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--text-ui);
-  white-space: nowrap;
-  outline: none;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard);
-}
-.st-segment::after {
-  content: "";
-  position: absolute;
-  inset: calc((32px - var(--grid-touch-target)) / 2) 0;
-}
-.st-segment[aria-checked="true"] {
-  background: var(--color-panel);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-text);
-}
-.st-segment:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
-}
 .st-layout-picture {
   flex: none;
   width: 22px;
   height: 16px;
-}
-/* A step: its name, then how much it has left. */
-.st-step {
-  gap: 6px;
-  padding: 0 var(--spacing-3);
-}
-.st-step-left {
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-}
-.st-step-done {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--color-success-text);
-}
-.st-more-layouts {
-  gap: var(--spacing-1);
-  height: 36px;
-  padding: 0 var(--spacing-3);
-  border-radius: var(--radius-5);
-}
-.st-more-layouts[data-current],
-.st-more-layouts[data-state="open"] {
-  background: var(--color-fill-quiet);
-  color: var(--color-text);
-}
-/* The bar gives up the counts, then the menu's name, before it gives up a step. */
-@container st-bar (max-width: 58.5rem) {
-  .st-step {
-    padding: 0 var(--spacing-2);
-  }
-  .st-step-left,
-  .st-step-done {
-    display: none;
-  }
 }
 
 /* The narrowest window that is not a phone, beside the app's sidebar. */
 @container st-bar (max-width: 45rem) {
   .st-title {
     min-width: 5.5rem;
-  }
-  .st-step {
-    padding: 0 var(--spacing-1);
-  }
-}
-/* With Look there are five steps, and in the same room the menu gives up its name. */
-@container st-bar (max-width: 50rem) {
-  .st-bar-group:has([data-layout="look"]) {
-    & .st-step {
-      padding: 0 var(--spacing-1);
-    }
-    & .st-more-layouts {
-      gap: 0;
-      font-size: 0;
-    }
   }
 }
 
@@ -545,18 +377,15 @@
   padding: var(--spacing-4);
 }
 .st-panel {
+  outline-offset: -2px;
   position: absolute;
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--color-panel);
-  outline: none;
   container-type: inline-size;
 }
 .st-panel[hidden] {
   display: none;
-}
-.st-panel:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .st-panel[data-panel="grid"] {
   padding: 20px;
@@ -604,9 +433,9 @@
 
 /* Lines: drag to resize. The line is a hair; what takes the pointer is wider. */
 .st-line {
+  outline-offset: -2px;
   position: absolute;
   z-index: 3;
-  outline: none;
   touch-action: none;
 }
 .st-line::before,
@@ -641,7 +470,7 @@
   }
 }
 .st-line::after {
-  background: var(--color-focus-ring);
+  background: var(--color-border-active);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--duration-fast) var(--ease-standard);
@@ -674,6 +503,7 @@
   transform: translateX(-50%);
 }
 .st-handle-grip {
+  outline-offset: -2px;
   position: absolute;
   inset: 2px 0 0;
   padding: 0;
@@ -682,7 +512,6 @@
   background: transparent;
   cursor: grab;
   opacity: 0;
-  outline: none;
   touch-action: none;
   transition: opacity var(--duration-fast) var(--ease-standard);
 }
@@ -701,9 +530,6 @@
 .st-handle-grip:focus-visible,
 .st-handle-grip[data-state="open"] {
   opacity: 1;
-}
-.st-handle-grip:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 @media (pointer: coarse) {
   .st-handle-grip {
@@ -732,35 +558,8 @@
   cursor: grab;
   touch-action: none;
 }
-.st-tabs {
-  display: flex;
-  min-width: 0;
-}
-.st-tab {
-  position: relative;
-  flex: 0 1 auto;
-  min-width: 0;
-  padding: 0 10px;
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--text-ui);
-  font-weight: var(--font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  outline: none;
-  touch-action: none;
-}
-.st-tab[aria-selected="true"] {
-  box-shadow: inset 0 -2px 0 var(--color-text);
-  color: var(--color-text);
-}
-.st-tab:focus-visible {
-  border-radius: var(--radius-3);
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
-}
 .st-more {
+  outline-offset: -2px;
   width: 32px;
   margin-left: auto;
   border: 0;
@@ -773,10 +572,6 @@
     center / 6px 6px repeat-x content-box;
   padding: 15px 7px;
   color: var(--color-text-muted);
-  outline: none;
-}
-.st-more:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .st-work[data-editing] .st-strip {
   background-color: var(--color-fill-gold-strong);
@@ -795,6 +590,7 @@
   background: var(--color-background);
 }
 .st-rail-name {
+  outline-offset: -2px;
   width: 36px;
   padding: var(--spacing-3) 0;
   border: 0;
@@ -805,12 +601,12 @@
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
   writing-mode: vertical-rl;
-  outline: none;
 }
 .st-rail-name:disabled {
   color: var(--color-sand-9);
 }
 .st-collapsed {
+  outline-offset: -2px;
   position: absolute;
   z-index: 2;
   padding: 0 var(--spacing-4);
@@ -823,15 +619,8 @@
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  outline: none;
-}
-.st-rail-name:focus-visible,
-.st-collapsed:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 @media (hover: hover) and (pointer: fine) {
-  .st-segment:hover,
-  .st-tab:hover,
   .st-more:hover,
   .st-collapsed:hover,
   .st-rail-name:not(:disabled):hover {
@@ -881,6 +670,7 @@
   scrollbar-width: none;
 }
 .st-chip {
+  outline-offset: -2px;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -895,11 +685,7 @@
   font-size: var(--text-ui);
   white-space: nowrap;
   cursor: grab;
-  outline: none;
   touch-action: none;
-}
-.st-chip:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .st-shelf-hint {
   flex: none;
@@ -928,7 +714,7 @@
   inset: 4px;
   border-radius: var(--radius-4);
   background: var(--color-fill-gold);
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
+  box-shadow: inset 0 0 0 2px var(--color-border-active);
   opacity: 0.86;
 }
 .st-label {
@@ -1011,11 +797,6 @@
       no-repeat scroll,
     var(--color-background);
 }
-.st-phone-tabs .st-tab {
-  flex: none;
-  min-width: 44px;
-  touch-action: auto;
-}
 .st-phone-keys {
   position: absolute;
   right: 0;
@@ -1036,42 +817,6 @@
 }
 
 /* ---- The layouts box ---- */
-.st-layouts {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-4);
-  list-style: none;
-}
-.st-layouts > li {
-  display: flex;
-  align-items: center;
-  padding-right: var(--spacing-2);
-}
-.st-layouts > li + li {
-  border-top: 1px solid var(--color-border);
-}
-.st-layouts > li[data-current] {
-  background: var(--color-fill-gold);
-}
-.st-layouts-row {
-  display: flex;
-  flex: 1;
-  align-items: flex-start;
-  gap: var(--spacing-3);
-  min-width: 0;
-  min-height: 44px;
-  padding: var(--spacing-3);
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  text-align: left;
-  outline: none;
-}
-.st-layouts-row:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
-}
 
 /* ---- Statistics ---- */
 .st-stats {
@@ -1257,7 +1002,6 @@
   .st-notice-card {
     animation: none;
   }
-  .st-segment,
   .st-line::after,
   .st-handle-grip,
   .st-drop {

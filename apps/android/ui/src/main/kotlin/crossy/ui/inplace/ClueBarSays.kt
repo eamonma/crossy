@@ -31,7 +31,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -80,22 +79,29 @@ import kotlin.math.abs
  *  its words, and what stands small at its end. */
 @Stable
 internal class DynamicClueBar {
+    /** Who can have the clue's place, whoever goes first first: somebody pressed round the board, a message, and what a
+     *  check vote came to (vote/RoomVote.kt). */
+    enum class Guest { PERSON, MESSAGE, RESULT }
+
     /** A message has the words. */
     var hasMessage by mutableStateOf(false)
         private set
 
-    /** What a check vote came to has them (vote/VoteLayer.kt). */
     private var hasResult by mutableStateOf(false)
-    val isSaying: Boolean get() = hasMessage || hasResult
+    val isSaying: Boolean get() = guest(isSomebodyPressed = false) != null
+
+    /** Whose place the clue's is now, and nobody's where the clue has it. Everybody else waits, and is there after them. */
+    fun guest(isSomebodyPressed: Boolean): Guest? = when {
+        isSomebodyPressed -> Guest.PERSON
+        hasMessage -> Guest.MESSAGE
+        hasResult -> Guest.RESULT
+        else -> null
+    }
 
     /** How much of the bar's end a small message takes, and the vote's small pair of keys, which is outermost. */
     var tile by mutableStateOf(0.dp)
         private set
     var pair by mutableStateOf(0.dp)
-        private set
-
-    /** Everything the person has done in the room, counted. What a vote came to stands until the next. */
-    var acts by mutableIntStateOf(0)
         private set
 
     /** The message the person went on from, which stands small. */
@@ -133,10 +139,6 @@ internal class DynamicClueBar {
         if (leaves == isLeaving) return
         isLeaving = leaves
         tell(said)
-    }
-
-    fun act() {
-        acts++
     }
 
     fun sayResult(says: Boolean) {

@@ -1,5 +1,6 @@
 // What a click on the grid does: in the top bar on a computer, over the letter keys on a phone.
 import { Copy } from "@crossy/copy/studio";
+import { SegmentedOption, SegmentedTrack } from "@/components/ui/segmented";
 import { useSession } from "../contracts";
 import type { StudioStore, Tool } from "../contracts";
 
@@ -18,10 +19,10 @@ export function ToolSwitch({
   const set = (next: Tool): void => studio.session.set({ tool: next });
   const tools: readonly Tool[] = ["select", "blackSquares"];
   return (
-    <div
+    <SegmentedTrack
       role="radiogroup"
       aria-label={words.tool.label}
-      className="st-segments"
+      className={inToolbar === null ? undefined : "mr-1"}
       onKeyDown={(e) => {
         if (inToolbar !== null) return;
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -34,19 +35,18 @@ export function ToolSwitch({
       }}
     >
       {tools.map((one) => (
-        <button
+        <SegmentedOption
           key={one}
-          type="button"
+          chosen={tool === one}
           role="radio"
           data-tool={one}
-          className="st-segment"
           aria-checked={tool === one}
           tabIndex={tool === one && inToolbar?.stop !== false ? 0 : -1}
           onClick={() => set(one)}
         >
           {words.tool[one]}
-        </button>
+        </SegmentedOption>
       ))}
-    </div>
+    </SegmentedTrack>
   );
 }
