@@ -67,6 +67,8 @@ androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
 # megabytes, and the phone's reads no row past two. It is also one SQLite for every phone, and the one the tests run.
 sqlite = { module = "androidx.sqlite:sqlite", version.ref = "sqlite" }
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
+# The same for the JVM: an Android module's unit tests would take the one for a phone.
+sqlite-bundled-jvm = { module = "androidx.sqlite:sqlite-bundled-jvm", version.ref = "sqlite" }
 # The Studio's program runs in Android's JavaScript sandbox (:studiodesk alone, SandboxHost).
 javascriptengine = { module = "androidx.javascriptengine:javascriptengine", version.ref = "javascriptengine" }
 concurrent-futures-ktx = { module = "androidx.concurrent:concurrent-futures-ktx", version.ref = "concurrentFutures" }

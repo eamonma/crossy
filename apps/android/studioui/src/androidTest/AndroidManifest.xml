@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- A maker at work in a process of their own, which a test can kill (KilledAppTests). -->
+        <service android:name="crossy.studio.ui.MakerService" android:process=":maker" android:exported="false" />
+    </application>
+</manifest>
