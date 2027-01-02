@@ -2,6 +2,7 @@
 // place for.
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
+import { cx } from "../../ui/primitives";
 import type { ExportNews, OpenLoss } from "@crossy/studio-formats";
 
 type PuzLoss =
@@ -17,7 +18,7 @@ export const LossList = ({
 }: {
   losses: ReadonlyMap<PuzLoss | OpenLoss, number>;
 }) => (
-  <ul>
+  <ul className="m-0 list-none p-0 text-text-muted">
     {[...losses].map(([what, count]) => {
       const line = LINES[what];
       return (
@@ -36,8 +37,15 @@ export const NewsLine = ({
   quiet?: boolean;
   children: ReactNode;
 }) => (
-  <div className="sf-line" data-quiet={quiet}>
-    {icon}
-    <div>{children}</div>
+  <div
+    className={cx(
+      "flex gap-2 text-ui wrap-anywhere",
+      quiet === true ? "text-text-muted" : "text-text",
+    )}
+  >
+    <span className="mt-0.5 flex-none text-text-muted *:size-3.5" aria-hidden>
+      {icon}
+    </span>
+    <div className="min-w-0 *:m-0">{children}</div>
   </div>
 );

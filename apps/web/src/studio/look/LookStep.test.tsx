@@ -172,7 +172,7 @@ const own = (k: number) => look().boards[k]!.own ?? {};
 describe("who has the step", () => {
   it("is a maker with the feature, between Clues and Review", async () => {
     await open();
-    const steps = document.querySelectorAll(".st-segments [data-layout]");
+    const steps = document.querySelectorAll('[role="radio"][data-layout]');
     expect([...steps].map((el) => el.textContent)).toEqual(
       expect.arrayContaining(["Look"]),
     );

@@ -125,7 +125,9 @@ describe("a file that does not", () => {
     expect(box()).toContain(words.title({ title: "Small Hours" }));
     expect(box()).toContain("3 × 1 · Ada Vale");
     expect(
-      [...document.querySelectorAll(".sf-news li")].map((li) => li.textContent),
+      [...document.querySelectorAll("[data-news] li")].map(
+        (li) => li.textContent,
+      ),
     ).toEqual([words.lost.numbers]);
     expect(opened).toEqual([]);
     await press(words.go);
@@ -135,7 +137,7 @@ describe("a file that does not", () => {
   it("says where a clue without an answer goes, and it is there", async () => {
     await give(ipuz({ solution: [["C", 0, "T"]] }));
     await until(() => expect(box()).toContain(words.notes({ count: 1 })));
-    expect(document.querySelectorAll(".sf-news li")).toHaveLength(0);
+    expect(document.querySelectorAll("[data-news] li")).toHaveLength(0);
     await press(words.go);
     expect(opened[0]!.notes).toBe(
       `${words.notesHead({ file: "small-hours.ipuz" })}\n1 Across: Pet`,

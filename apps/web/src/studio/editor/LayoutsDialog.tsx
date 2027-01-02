@@ -10,7 +10,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Select } from "../Select";
+import { ListRow, ListRowText } from "@/components/ui/list-row";
+import { Select } from "@/components/ui/select";
 import { LayoutPicture } from "../layout/LayoutPicture";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import { PRESETS } from "../layout/presets";
@@ -50,18 +51,17 @@ export function LayoutsDialog({
         <DialogHeader>
           <DialogTitle>{words.title}</DialogTitle>
         </DialogHeader>
-        <ul className="st-layouts">
+        <ul className="m-0 flex list-none flex-col p-0">
           {all.map(({ id, name, saved }) => (
-            <li key={id} data-current={id === state.current || undefined}>
-              <button
-                type="button"
-                className="st-layouts-row"
+            <li key={id} className="flex items-center">
+              <ListRow
+                className="items-center"
                 aria-current={id === state.current}
                 onClick={() => choose(id)}
               >
                 <LayoutPicture layout={layouts.layoutFor(id)} />
-                <span className="min-w-0 text-ui font-medium">{name}</span>
-              </button>
+                <ListRowText>{name}</ListRowText>
+              </ListRow>
               {saved && (
                 <Button
                   variant="ghost"
