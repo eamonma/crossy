@@ -275,6 +275,8 @@ The fan keeps every capability it had (ReactionFanModel is unchanged):
   line counts.
 - A clue that still does not fit fades at its tail. A tap on the slot or a pull down
   opens the full clue list over the keys (the next section).
+- What else may stand there, and until when, is one rule: nothing stands over the clue once
+  somebody is solving (`design/solve/ASKING.md` A27).
 
 ## The clue list (17.4)
 
