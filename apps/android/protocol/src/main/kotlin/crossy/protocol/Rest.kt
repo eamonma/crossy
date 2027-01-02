@@ -63,6 +63,15 @@ public enum class APIErrorCode(public val httpStatus: Int) {
     DEGENERATE_GRID(422),
     DIAGRAMLESS(422),
 
+    // What can be wrong with a person's own file (§12, "Puzzle files"). Two carry more than the message:
+    // `clues` and `kind` on the envelope.
+    FILE_TOO_BIG(413),
+    FILE_DAMAGED(400),
+    PUZZLE_LOCKED(422),
+    NOT_A_CROSSWORD(422),
+    BARRED_GRID(422),
+    CLUES_MISMATCH(422),
+
     // Named display-name rejections (§12; docs/design/name-onboarding §7.2). All 422: the body is
     // well-formed JSON (a malformed body is 400 VALIDATION) but the name violates a domain rule the
     // person can read and fix. INV-1 casing does NOT apply to names (it is cell-values only).
@@ -154,6 +163,10 @@ public data class APIErrorEnvelope(
     /** `COLOUR_TAKEN` (§12g): the caller's slot and the free ones as they are now; see [colour]. */
     @Serializable(with = SlotOrAbsent::class) val slot: Int? = null,
     @Serializable(with = SlotsOrAbsent::class) val free: List<Int>? = null,
+    /** `FILE_DAMAGED` (§12): how many whole clues there are, of a file that is cut short among them. */
+    @Serializable(with = CountOrAbsent::class) val clues: Int? = null,
+    /** `NOT_A_CROSSWORD` (§12): what the file holds. An open list, so a name nobody knows is kept. */
+    @Serializable(with = TextOrAbsent::class) val kind: String? = null,
 ) {
     /** `COLOUR_TAKEN`: the caller's colour as it is now, so nothing need be asked again. */
     public val colour: RoomColour? get() = if (slot != null && free != null) RoomColour(slot, free) else null
@@ -165,15 +178,19 @@ public data class APIErrorEnvelope(
 // MARK: - Puzzles (PROTOCOL.md §12: POST /puzzles, GET /puzzles)
 
 /**
- * The `POST /puzzles` (201) response: the ingested puzzle's id and its client view. `puzzle` is
- * `ClientPuzzle`: no solution field, structurally (INV-6). Twin of `PuzzleView`. The request body
- * is not modeled here: it is a third-party document owned by ingestion's ACL (§12), uploaded
- * verbatim.
+ * The `POST /puzzles` response: the puzzle's id and its client view. `puzzle` is `ClientPuzzle`: no
+ * solution field, structurally (INV-6). Twin of `PuzzleView`. What is sent is somebody else's document,
+ * whole ([PuzzleDocument]): the full puzzle schema is ingestion's to pin.
  */
 @Serializable
 public data class PuzzleView(
     val puzzleId: String,
     val puzzle: ClientPuzzle,
+    /** The caller had this puzzle already, and this is that one. The wire has it only when it is so. */
+    val duplicate: Boolean = false,
+    /** What the document had and the puzzle does not, by kind ([LeftOut]). An open list: a name that is not
+     *  known here is still something that was left out. Absent when there is nothing. */
+    val leftOut: List<String> = emptyList(),
 )
 
 /**
