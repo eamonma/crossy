@@ -38,8 +38,6 @@
     <string name="create_add_open_file">Open a file</string>
     <!-- Label of the field for naming the new room. Optional; other players see the name. On web, optional stands beside the label. -->
     <string name="create_name_label">Room name (optional)</string>
-    <!-- Floating label of the field for pasting a puzzle's id, the identifier a puzzle gets when uploaded. Tapping a puzzle in the list below fills it. -->
-    <string name="create_puzzle_id">Puzzle id</string>
     <!-- Button that leaves without starting a game. -->
     <string name="create_cancel">Cancel</string>
     <!-- Button that starts the game and opens its room. -->

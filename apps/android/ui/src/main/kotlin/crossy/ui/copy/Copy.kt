@@ -928,12 +928,6 @@ object Copy {
         }
 
         /**
-         * Puzzle id
-         * Note: Floating label of the field for pasting a puzzle's id, the identifier a puzzle gets when uploaded. Tapping a puzzle in the list below fills it.
-         */
-        val puzzleId: String get() = CopyRuntime.string(R.string.create_puzzle_id)
-
-        /**
          * Cancel
          * Note: Button that leaves without starting a game.
          */

@@ -1,4 +1,4 @@
-// A crossy://play link lands the library on the named upload (iOS PuzzlesScreen.honorIntent): the
+// A crossy://play link or an opened file lands the library on its puzzle (iOS PuzzlesScreen.show): the
 // list scrolls to that card and rings it briefly. The start stays a manual tap; a play link never
 // creates a game (D22). An id the library does not hold (foreign, deleted, stale) focuses nothing.
 
@@ -25,14 +25,14 @@ class PlayFocusTests {
 
     @Test
     fun `the named upload's card is the list item after the header`() {
-        assertEquals(1, playFocusItem(library, "p-1"))
-        assertEquals(3, playFocusItem(library, "p-3"))
-        assertEquals(4, playFocusItem(library, "p-3", hasSlop = true), "Slop's row stands before the cards")
+        assertEquals(1, playFocusItem(library, "p-1", above = 1))
+        assertEquals(3, playFocusItem(library, "p-3", above = 1))
+        assertEquals(5, playFocusItem(library, "p-3", above = 3), "Open a file and Slop's row stand before the cards")
     }
 
     @Test
     fun `an upload the library does not hold focuses nothing`() {
-        assertNull(playFocusItem(library, "p-9"))
-        assertNull(playFocusItem(emptyList(), "p-1"))
+        assertNull(playFocusItem(library, "p-9", above = 1))
+        assertNull(playFocusItem(emptyList(), "p-1", above = 1))
     }
 }

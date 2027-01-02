@@ -12,6 +12,8 @@ import android.os.Bundle
 import crossy.api.PushRegistrar
 import crossy.api.forgetDevice
 import crossy.api.registerDevice
+import crossy.app.files.DiskFileShelf
+import crossy.app.files.RealPuzzleFiles
 import crossy.app.liveroom.LiveRoomNotification
 import crossy.app.liveroom.LiveRooms
 import crossy.app.liveroom.PrefsLiveRoomShelf
@@ -23,6 +25,8 @@ import crossy.app.notifications.PrefsPushLedger
 import crossy.app.notifications.RealAskNotices
 import crossy.app.notifications.RealInvitations
 import crossy.ui.copy.CopyRuntime
+import crossy.ui.files.PuzzleFilesModel
+import java.io.File
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +75,13 @@ class CrossyApplication : Application() {
             scope, session.user, token = { notifications.token }, phone = liveRoomPhone, shelf = PrefsLiveRoomShelf(this),
             server = RealLiveRoomServer(session.api), isInFront = { front.isOn },
         )
+    }
+
+    /** Puzzle files on their way into the account's puzzles. What another app lends is read at once, before there is a
+     *  screen to show it. */
+    val files: PuzzleFilesModel by lazy {
+        PuzzleFilesModel(RealPuzzleFiles(session.api), DiskFileShelf(File(noBackupFilesDir, "puzzle-files")), scope)
+            .also { files -> scope.launch { session.user.collect(files::account) } }
     }
 
     override fun onCreate() {

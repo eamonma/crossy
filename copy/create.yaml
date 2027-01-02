@@ -236,10 +236,6 @@ messages:
     text: optional
     platforms: [web]
     note: Beside the Room name label, in quieter type. Lowercase, since the word continues the label. The empty field shows the puzzle's title, which is the room's name when nothing is typed.
-  create.puzzleId:
-    text: Puzzle id
-    platforms: [android]
-    note: Floating label of the field for pasting a puzzle's id, the identifier a puzzle gets when uploaded. Tapping a puzzle in the list below fills it.
   create.cancel:
     text: Cancel
     platforms: [android]
