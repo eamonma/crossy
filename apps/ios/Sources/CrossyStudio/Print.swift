@@ -32,6 +32,10 @@ func compiled(_ document: StudioDocument, _ view: PuzzleView) -> JSONValue? {
     ])
     if squares.contains(where: isShaded) { puzzle["shadedCircles"] = places(isShaded) }
     puzzle["clues"] = .object([("across", clues(.across)), ("down", clues(.down))])
+    let note = noteOf(document.meta.blurb ?? "")
+    if !note.isEmpty { puzzle["note"] = .string(note) }
+    let copyright = oneLine(document.meta.copyright ?? "")
+    if !copyright.isEmpty { puzzle["copyright"] = .string(copyright) }
     puzzle["solution"] = .array(squares.map { $0.fill.map(JSONValue.string) ?? .null })
     let features = JSONValue.object([
         ("rebus", .bool(squares.contains(where: isRebus))),
@@ -47,6 +51,24 @@ func compiled(_ document: StudioDocument, _ view: PuzzleView) -> JSONValue? {
 private func line(_ text: String) -> JSONValue {
     let line = trimmed(text)
     return line.isEmpty ? .null : .string(line)
+}
+
+/// Any run of spaces is one, and none is at either end.
+private func oneLine(_ text: String) -> String {
+    textOf(tidy([Run(text: text, styles: [])]))
+}
+
+/// The note to solvers as PROTOCOL.md section 12 has one: its own lines, with one empty line between them at
+/// most, and none at either end.
+private func noteOf(_ text: String) -> String {
+    var lines: [String] = []
+    for line in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+        let line = oneLine(String(line))
+        if line.isEmpty, lines.last?.isEmpty ?? true { continue }
+        lines.append(line)
+    }
+    if lines.last?.isEmpty == true { lines.removeLast() }
+    return lines.joined(separator: "\n")
 }
 
 // MARK: - A clue's text and runs, by the run laws of PROTOCOL.md section 12

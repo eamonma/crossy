@@ -761,8 +761,9 @@ transaction the API:
      today's number in the text.
    - With counts on, the count goes at the end of the clue, unless the clue ends with it already.
      A space in the written answer is a comma, a hyphen a hyphen, and other marks count for nothing.
+   - The copyright line and the note to solvers go along, as `copyright` and `note`.
    - A shaded square is one of `shadedCircles`. Its colour stays in the Studio, and so do the
-     editor, copyright, note to solvers and date: a room has no place for them yet.
+     editor and the date: a room has no place for them yet.
    - The look is made into a strip of boards, and `dressPuzzle` (`apps/api/src/pictures/dressing.ts`) cuts it in two:
      what everybody is sent, and the ending, which waits with the answers (INV-6).
 4. Hands that to the puzzles module (`apps/api/src/puzzles/library.ts`), which runs its domain
@@ -787,7 +788,7 @@ device looks for the room among the maker's own.
 last; another device works it out from the version kept with the edition.
 
 **The same puzzle** is what the digest says it is: grid, letters, marks and clue text. It leaves out the
-title, the byline, the styling of clues and the look. A change to those alone is not an edition. Publishing
+title, the byline, the copyright line, the note to solvers, the styling of clues and the look. A change to those alone is not an edition. Publishing
 it brings the `puzzles` row up to date, so new rooms get the styling and the look, and every room the title.
 A room that is playing keeps the look it started with.
 

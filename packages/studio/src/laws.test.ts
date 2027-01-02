@@ -1140,9 +1140,12 @@ describe("the laws of a puzzle document", () => {
         meta: {
           ...d.meta,
           editor: MARK,
-          copyright: MARK,
-          blurb: MARK,
           date: MARK,
+        },
+        kept: {
+          from: "ipuz",
+          fields: { [MARK]: MARK },
+          squares: { "0/0": { solution: MARK } },
         },
         grid: {
           ...d.grid,
