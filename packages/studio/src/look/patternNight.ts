@@ -128,24 +128,35 @@ function isToldFromFar(night: readonly string[], patch: Patch): boolean {
     (luminance(seen) < luminance(OPEN) && contrast(seen, OPEN) >= FAR_CLEAR)
   );
 }
-/** The grays of one square go back toward the ground until it is told from an open one. Where they never do, they
- * stay as they were. */
+/** Less strong than this, a color is a gray and can go darker with nothing lost. */
+const GRAY = 35;
+/** However dark a gray goes, this much of it stays on its ground: more where it was the light one by day, as rain is. */
+const LEAST = { dark: 1.2, light: 1.6 } as const;
+/** The grays of one square go back toward the ground until it is told from an open one, or as far as they can. */
 function toldFromFar(
   night: readonly string[],
   patches: readonly Patch[],
+  day: readonly string[],
 ): readonly string[] {
-  const isHere = (color: number): boolean =>
-    patches.some((patch) => (patch[color] ?? 0) > 0);
+  const [ground] = night as readonly [string];
+  const darker = (color: string, i: number, t: number): string => {
+    const isHere = patches.some((patch) => (patch[i] ?? 0) > 0);
+    if (i === 0 || !isHere || strengthOf(color) >= GRAY) return color;
+    const wasLight = luminance(day[i]!) > luminance(day[0]!);
+    const least = LEAST[wasLight ? "light" : "dark"];
+    for (let back = t; back > 0; back -= 0.05) {
+      const next = mixed(color, ground, back);
+      if (contrast(next, ground) >= least) return next;
+    }
+    return color;
+  };
+  let next = night;
   for (let t = 0; t < 0.95; t += 0.05) {
-    const next = night.map((color, i) =>
-      i === 0 || !isHere(i) || strengthOf(color) >= STRONG
-        ? color
-        : mixed(color, night[0]!, t),
-    );
+    next = night.map((color, i) => darker(color, i, t));
     const told = patches.filter((patch) => isToldFromFar(next, patch));
     if (told.length >= patches.length * FAR_SHARE) return next;
   }
-  return night;
+  return next;
 }
 /** Worked out once for a pattern, since a color is dragged through many. */
 const known = new WeakMap<LookPattern, ReturnType<typeof patchesOf>>();
@@ -167,5 +178,10 @@ export function patternByNight(
   const near: readonly string[] = day.map((color, i) =>
     i === 0 ? ground.night : offGround(markByNight(color), color, ground),
   );
-  return [...patchesIn(pattern).reduce(toldFromFar, near)];
+  return [
+    ...patchesIn(pattern).reduce(
+      (night, patches) => toldFromFar(night, patches, day),
+      near,
+    ),
+  ];
 }
