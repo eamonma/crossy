@@ -72,13 +72,14 @@ interface Seen {
 }
 
 function drawingMade(
-  { id, drawn }: LookThing,
+  of: LookThing,
   flats: readonly Own[],
   grid: Grid,
 ): readonly Made[] {
-  const made = drawOn(drawn, grid);
+  const { id, drawn } = of;
+  const made = drawOn(of, grid);
   if (made === null) return [];
-  const usual = colorsNamed(drawn, colorNames(drawn)[0]!)!;
+  const usual = colorsNamed(drawn, colorNames(drawn)[0] ?? "") ?? NO_COLORS;
   return [
     {
       thing: { ...made.thing, id },
@@ -86,9 +87,12 @@ function drawingMade(
         if (!isThere(flat, id)) return null;
         const shown = readOf<number>(flat, id, "shown");
         const colors = readOf<string | Colors | null>(flat, id, "colors");
+        // What never changes is always as it was, so that no ending is made of nothing.
         const state = isTraveler(drawn)
           ? shown
-          : readOf<number>(flat, id, "state");
+          : made.ms === 0
+            ? 0
+            : readOf<number>(flat, id, "state");
         return {
           shown: isTraveler(drawn) ? 1 : shown,
           state,
@@ -103,6 +107,9 @@ function drawingMade(
     },
   ];
 }
+
+/** A pattern whose colors nobody said is there, and nothing of it is seen. */
+const NO_COLORS: Colors = { day: [], night: [] };
 
 const UNIT = 100;
 /**

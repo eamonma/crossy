@@ -23,12 +23,12 @@ const partly = (drawn: string): string =>
 
 /** Where a thing lies on a board. */
 export const frameOn = (
-  { id, drawn }: LookThing,
+  thing: LookThing,
   flat: Looks.Own,
   grid: Grid,
 ): ArtFrame =>
-  Looks.readOf<ArtFrame | null>(flat, id, "frame") ??
-  Looks.drawOn(drawn, grid)?.frame ?? {
+  Looks.readOf<ArtFrame | null>(flat, thing.id, "frame") ??
+  Looks.drawOn(thing, grid)?.frame ?? {
     x: 0,
     y: 0,
     w: grid.cols,

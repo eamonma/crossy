@@ -240,7 +240,7 @@ export function OnBoard({
 
 /** Where something that travels has come to, in squares: the last of the places it goes through. */
 function restsAt(thing: LookThing, grid: Scene["board"]["grid"], frame: View) {
-  const { box, marks } = Looks.drawOn(thing.drawn, grid)!.thing.drawing!;
+  const { box, marks } = Looks.drawOn(thing, grid)!.thing.drawing!;
   const last = (track: unknown): number =>
     Array.isArray(track) ? Number(track.at(-1)) : 0;
   const mark = marks.at(-1);
