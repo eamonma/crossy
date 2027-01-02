@@ -55,6 +55,9 @@ export interface TokenDoc {
     /** The old type steps: name -> the role that absorbs it. */
     text: Scalars;
   };
+  /** The stylesheets that are drawings, from src/, each with why. No token comes of it: the validator
+   * reads it (ds-stylesheet.ts). */
+  drawings: Scalars;
 }
 
 export type Mode = "light" | "dark";
@@ -126,6 +129,7 @@ const SECTIONS = [
   "deprecated.theme",
   "deprecated.root",
   "deprecated.text",
+  "drawings",
 ];
 
 export function parseTokens(markdown: string): TokenDoc {
