@@ -4,6 +4,7 @@ import crossy.studio.StudioDocument
 import crossy.studio.account.OpenPuzzle
 import crossy.studio.account.PageState
 import crossy.studio.account.PuzzleEditor
+import crossy.studio.desk.DeskAutofill
 import crossy.studio.desk.DeskCommand
 import crossy.studio.desk.DeskPart
 import crossy.studio.desk.DeskPlace
@@ -12,6 +13,7 @@ import crossy.studio.desk.DeskPuzzle
 import crossy.studio.desk.DeskSaying
 import crossy.studio.desk.DeskState
 import crossy.studio.desk.DeskStep
+import crossy.studio.desk.DeskStory
 import crossy.studio.desk.DeskWritten
 import crossy.studio.desk.NoEngine
 import crossy.studio.desk.PuzzleToOpen
@@ -100,6 +102,22 @@ class StudioPuzzle internal constructor(
         desk.commands(ids)
     } catch (_: NoEngine) {
         emptyList()
+    }
+
+    /** What the last search did, for the grid to play. */
+    internal suspend fun story(from: Int): DeskStory? = try {
+        desk.story(from)
+    } catch (_: NoEngine) {
+        null
+    }
+
+    /** The letters a search found are in the grid on screen, and are the puzzle's now. */
+    internal fun placed() = desk.press(DeskPress.placed())
+
+    /** They wait to be seen, and with nobody to see them there is nothing to wait for. */
+    private fun placeWaiting() {
+        val run = desk.state.value.autofill?.run ?: return
+        if (run.status == DeskAutofill.Run.Status.ENDED && !run.placed) placed()
     }
 
     /** What would become of these words as a theme entry. */
@@ -223,11 +241,13 @@ class StudioPuzzle internal constructor(
 
     /** The app is on screen, or is not. Off it nobody fills, and the word list goes after a while. */
     internal fun isInFront(isOn: Boolean) {
+        if (!isOn) placeWaiting()
         desk.fills = isOn && (step.value == DeskStep.THEME || step.value == DeskStep.FILL)
     }
 
     /** What was being written is tidied first, and that is saved too. */
     internal suspend fun close() {
+        placeWaiting()
         try {
             desk.finish()
         } catch (_: NoEngine) {

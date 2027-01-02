@@ -63,7 +63,7 @@ private val DeskState.face: Face
         val run = autofill?.run
         val accepts = commands["fill.acceptAll"]?.reason == null && "fill.acceptAll" in commands
         return when {
-            run?.status == DeskAutofill.Run.Status.WORKING -> Face.WORKING
+            run?.status == DeskAutofill.Run.Status.WORKING || run?.isArriving == true -> Face.WORKING
             place?.rebus != null -> Face.REBUS
             place?.tool == DeskPlace.Tool.BLACK_SQUARES -> Face.BLACK
             place?.area != null || place?.selecting == true -> Face.AREA
@@ -85,7 +85,7 @@ internal fun FillCard(
         Row(Modifier.fillMaxWidth().weight(1f).padding(start = 14.dp, end = if (face == Face.BLACK) 4.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 when {
-                    face == Face.WORKING -> Line(state.standing?.text.orEmpty(), paint.ink)
+                    face == Face.WORKING -> Line(state.standing?.text ?: Copy.studioPhone.arriving, paint.ink)
                     said != null -> SaidLine(said, paint)
                     face == Face.REBUS -> PanelHead(Copy.studioControls.rebus, paint, letters = state.place?.rebus, isOneLine = true)
                     face == Face.BLACK -> BlackHead(state, paint)
@@ -120,6 +120,9 @@ private fun Line(text: String, color: Color, modifier: Modifier = Modifier) =
 
 /** What autofill is doing, or what the grid is asked for. */
 private val DeskState.standing: DeskSaying? get() = says.firstOrNull { it.kind == DeskSaying.Kind.NOW && it.way != null }
+
+/** It ended, and what it found is on its way into the grid. */
+private val DeskAutofill.Run.isArriving: Boolean get() = status == DeskAutofill.Run.Status.ENDED && !placed
 
 /** Its letters are in, if it had any, and the grid is as it left it. */
 private val DeskAutofill.Run.hasEnded: Boolean get() = status == DeskAutofill.Run.Status.ENDED && placed && !stale

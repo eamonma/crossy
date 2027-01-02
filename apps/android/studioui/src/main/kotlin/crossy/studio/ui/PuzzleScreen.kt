@@ -30,6 +30,7 @@ import crossy.studio.desk.DeskState
 import crossy.studio.desk.DeskStep
 import crossy.ui.copy.Copy
 import crossy.ui.layoutFrame
+import crossy.ui.rememberReduceMotion
 import crossy.ui.rememberSolveHapticPlayer
 import kotlinx.coroutines.launch
 
@@ -47,6 +48,10 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
     LaunchedEffect(kept.isSomeoneElses) { if (kept.isSomeoneElses) onBack() }
 
     val picture = remember(state.puzzle, state.place, state.hand, state.autofill?.survey, step) { GridPicture.of(state, step) } ?: return
+    val motion = remember(puzzle) { GridMotion(puzzle::story, puzzle::placed) }
+    motion.hasLessMotion = rememberReduceMotion()
+    LaunchedEffect(motion) { puzzle.state.collect(motion::hear) }
+    LaunchedEffect(motion) { motion.run() }
     val hands = remember(puzzle) { GridHands({ puzzle.state.value }, puzzle::press) }
     BackHandler(state.hasBegun, puzzle::endWhatIsBegun)
     val said = kept.saving.said { scope.launch { puzzle.saveAgain() } } ?: state.systemSays?.said(puzzle::startAgain) ?: state.said { puzzle.press(DeskPress.way(it)) }
@@ -67,7 +72,7 @@ internal fun PuzzleScreen(puzzle: StudioPuzzle, paint: StudioPaint, onBack: () -
         if (layout.bar.height > 0) PuzzleBar(step, state, paint, puzzle::go, puzzle::run, onBack, Modifier.layoutFrame(layout.bar))
         val grid = @Composable { modifier: Modifier ->
             StudioGrid(
-                picture, paint, hands, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
+                picture, paint, hands, motion, layout.grid.height.dp, Copy.studio.list.size(picture.cols, picture.rows), spoken(state),
                 gridActions(state, puzzle::press), onHold = haptics::keyTick, modifier,
             )
         }
