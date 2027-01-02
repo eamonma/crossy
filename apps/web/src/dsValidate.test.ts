@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Finding } from "../scripts/ds-findings";
+import type { Finding, MetaEntry } from "../scripts/ds-findings";
 import { readSystem } from "../scripts/ds-system";
 import { generate } from "../scripts/ds-theme";
 import {
@@ -30,7 +30,6 @@ import {
   type Baseline,
   type LintInfo,
   type LintReport,
-  type MetaEntry,
 } from "../scripts/ds-validate";
 
 const TOKENS = `---
@@ -839,7 +838,7 @@ describe("the command", () => {
     expect(linted).toEqual([[THING]]);
   });
 
-  it("reads stylesheets for the type rules only, never lints them, and skips the generated theme", async () => {
+  it("reads stylesheets, never lints them, and skips the generated theme", async () => {
     const CSS = "apps/web/src/ui/thing.css";
     const root = repo({
       [CSS]: `.a {\n  color: #dad9d6;\n  font-size: 13px;\n}\n`,
@@ -847,8 +846,8 @@ describe("the command", () => {
     });
     const { code, err, linted } = await invoke(root, ["--ci"]);
     expect(code).toBe(1);
+    expect(err).toContain(`${CSS}:2 raw-color`);
     expect(err).toContain(`${CSS}:3 type-scale`);
-    expect(err).not.toContain("raw-color");
     expect(err).not.toContain("tokens.generated.css");
     expect(linted).toEqual([]);
 
@@ -857,6 +856,47 @@ describe("the command", () => {
     });
     expect(hook.code).toBe(2);
     expect(hook.err).toContain(`${CSS}:3 type-scale`);
+  });
+
+  describe("the drawings", () => {
+    const MOON = "apps/web/src/art/moon.css";
+    const css = `.moon { color: #dad9d6; }\n`;
+    const listing = (why: string, path = "art/moon.css") =>
+      TOKENS.replace("\n---\n", `\ndrawings:\n  ${path}: "${why}"\n---\n`);
+
+    it("leave a listed stylesheet its paint, and --ci says aloud that it is new", async () => {
+      const root = repo({
+        "apps/web/TOKENS.md": listing("The moon over the board."),
+        [MOON]: css,
+      });
+      const base = (markdown: string) =>
+        baseOf({ "apps/web/TOKENS.md": markdown }, [MOON]);
+      const added = await invoke(root, ["--ci"], { base: base(TOKENS) });
+      expect(added.code).toBe(0);
+      expect(added.out).toContain(
+        "a new drawing, art/moon.css: The moon over the board.",
+      );
+      const kept = await invoke(root, ["--ci"], {
+        base: base(listing("The moon.")),
+      });
+      expect(kept.code).toBe(0);
+      expect(kept.out).not.toContain("a new drawing");
+    });
+
+    it.each([
+      ["no reason", "", "art/moon.css"],
+      ["a file that is not there", "The moon.", "art/gone.css"],
+      ["a folder", "All of it.", "art"],
+    ])("fail on %s", async (_, why, path) => {
+      const root = repo({
+        "apps/web/TOKENS.md": listing(why, path),
+        [MOON]: ".moon { top: 0; }\n",
+      });
+      const { code, err } = await invoke(root, ["--ci"]);
+      expect(code).toBe(1);
+      expect(err).toContain(`drawings`);
+      expect(err).toContain(path);
+    });
   });
 
   it("theme drift is always an error and is never baselined", async () => {

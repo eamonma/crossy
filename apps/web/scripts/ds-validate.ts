@@ -27,18 +27,13 @@ import {
   REGENERATE,
   WEB,
   type Finding,
+  type MetaEntry,
   type Rule,
 } from "./ds-findings";
 import { PX_OR_REM, mistakesIn, offScale } from "./ds-names";
 import { validateStylesheet } from "./ds-stylesheet";
 import { readSystem, type System } from "./ds-system";
-import { generate } from "./ds-theme";
-
-export interface MetaEntry {
-  /** The *.meta.ts file, repo-relative. */
-  file: string;
-  meta: ComponentMeta;
-}
+import { generate, parseTokens } from "./ds-theme";
 
 /** One ESLint message. `active` is false when a suppression or a directive holds it. */
 export interface LintReport {
@@ -135,7 +130,8 @@ export function validateSource(
   metas: MetaEntry[],
   options: { eslintOff?: Set<string> } = {},
 ): Finding[] {
-  if (file.endsWith(".css")) return validateStylesheet(file, source, system);
+  if (file.endsWith(".css"))
+    return validateStylesheet(file, source, system, metas);
   const sf = ts.createSourceFile(
     file,
     source,
@@ -697,6 +693,31 @@ function hookTarget(stdin: string, root: string): string | null {
   return file.startsWith(`${SRC}/`) && isSource(file) ? file : null;
 }
 
+/** What is wrong with the `drawings` list: each entry is one stylesheet that is there, with why. */
+function wrongDrawings(markdown: string, root: string): string[] {
+  return Object.entries(parseTokens(markdown).drawings).flatMap(
+    ([path, why]) => {
+      const wrong: string[] = [];
+      if (!path.endsWith(".css") || !existsSync(join(root, SRC, path)))
+        wrong.push(
+          `drawings names ${path}, which is not a stylesheet under ${SRC}. List each stylesheet by its own path.`,
+        );
+      if (why.trim() === "")
+        wrong.push(`drawings gives no reason for ${path}. Say what it draws.`);
+      return wrong;
+    },
+  );
+}
+
+/** The drawings the merge base does not list; none when there is nothing to compare with. */
+function newDrawings(markdown: string, was: string | null): [string, string][] {
+  if (was === null) return [];
+  const before = parseTokens(was).drawings;
+  return Object.entries(parseTokens(markdown).drawings).filter(
+    ([path]) => !(path in before),
+  );
+}
+
 const print = (f: Finding, note = "") =>
   `${f.file}:${f.line} ${f.rule} ${f.message}${note}`;
 
@@ -741,7 +762,17 @@ async function check(argv: string[], env: Env): Promise<number> {
   const markdown = read(TOKENS_FILE);
   if (markdown === null) throw new Error(`${TOKENS_FILE} is missing.`);
   const errors: string[] = [];
-  if (!hook || target === TOKENS_FILE)
+  if (!hook || target === TOKENS_FILE) {
+    for (const message of wrongDrawings(markdown, env.root))
+      errors.push(
+        print({
+          file: TOKENS_FILE,
+          line: 1,
+          rule: "drawings",
+          text: "",
+          message,
+        }),
+      );
     if (generate(markdown) !== read(GENERATED_FILE))
       errors.push(
         print({
@@ -752,6 +783,7 @@ async function check(argv: string[], env: Env): Promise<number> {
           message: `The file differs from what ${TOKENS_FILE} generates. Edit the front matter, never this file, then run \`${REGENERATE}\`.`,
         }),
       );
+  }
 
   const files =
     target === TOKENS_FILE
@@ -894,6 +926,14 @@ async function check(argv: string[], env: Env): Promise<number> {
         fix,
       );
     }
+
+    for (const [path, why] of newDrawings(
+      markdown,
+      base?.read(TOKENS_FILE) ?? null,
+    ))
+      env.out(
+        `ds:validate: a new drawing, ${path}: ${why} Its colours and measures are not checked. It will be read in review.`,
+      );
 
     if (base === null)
       env.out(
