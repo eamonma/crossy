@@ -30,6 +30,7 @@ import {
   type MetaEntry,
   type Rule,
 } from "./ds-findings";
+import { RING_TAKEN_AWAY } from "./ds-controls";
 import { PX_OR_REM, mistakesIn, offScale } from "./ds-names";
 import { validateStylesheet } from "./ds-stylesheet";
 import { readSystem, type System } from "./ds-system";
@@ -335,10 +336,14 @@ export function validateSource(
       ts.isTemplateHead(node) ||
       ts.isTemplateMiddle(node) ||
       ts.isTemplateTail(node)
-    )
+    ) {
+      const start = node.getStart(sf) + 1;
       for (const m of mistakesIn(node.text, system, inSystem))
-        add(m.rule, node.getStart(sf) + 1 + m.index, m.text, m.message);
-    else if (ts.isJsxElement(node)) element(node, node.openingElement);
+        add(m.rule, start + m.index, m.text, m.message);
+      if (!inSystem && !onlyAScriptFocuses(node, sf))
+        for (const m of node.text.matchAll(NO_RING))
+          add("focus-ring", start + m.index, m[0], RING_TAKEN_AWAY);
+    } else if (ts.isJsxElement(node)) element(node, node.openingElement);
     else if (ts.isJsxSelfClosingElement(node)) element(node, node);
     else if (ts.isPropertyAssignment(node)) fontSize(node);
     node.forEachChild(visit);
@@ -346,6 +351,21 @@ export function validateSource(
   visit(sf);
 
   return findings.sort((a, b) => a.line - b.line);
+}
+
+const NO_RING = /(?<![\w:-])outline-(?:none|hidden)(?![\w-])/g;
+
+/** Whether a string is in the classes of an element no person can reach: one with tabIndex={-1}. */
+function onlyAScriptFocuses(node: ts.Node, sf: ts.SourceFile): boolean {
+  const attributes = ts.findAncestor(node, ts.isJsxAttributes);
+  return (
+    attributes?.properties.some(
+      (property) =>
+        ts.isJsxAttribute(property) &&
+        property.name.getText(sf) === "tabIndex" &&
+        property.initializer?.getText(sf) === "{-1}",
+    ) ?? false
+  );
 }
 
 // ---- One mistake, one diagnostic

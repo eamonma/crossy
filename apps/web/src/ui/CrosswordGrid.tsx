@@ -592,8 +592,8 @@ export function CrosswordGrid({
             width={UNIT - 2.5}
             height={UNIT - 2.5}
             fill="none"
-            // The board's focus gold: an open entry is where the keys go (styles.css .board-frame).
-            stroke="var(--color-focus-ring)"
+            // The board's own gold, as its frame has: an open entry is where the keys go.
+            stroke="var(--color-border-active)"
             strokeWidth={2.5}
             pointerEvents="none"
           />

@@ -133,7 +133,7 @@ export function PhonePoster({
         {choosing && (
           <form
             ref={foot}
-            className="sp-foot"
+            className="sp-foot outline-none"
             tabIndex={-1}
             aria-label={Copy.slop.newGame.make}
             onSubmit={(e) => {

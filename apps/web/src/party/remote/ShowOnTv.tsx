@@ -48,7 +48,7 @@ export const HOLD_MS = 1100;
 const TOAST_MS = 4000;
 
 const ROW =
-  "flex w-full items-center gap-2 rounded-2 px-2 py-1.5 text-left text-ui text-text outline-none hover:bg-fill-quiet focus-visible:ring-2 focus-visible:ring-focus-ring [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-text-muted";
+  "focus-inset flex w-full items-center gap-2 rounded-2 px-2 py-1.5 text-left text-ui text-text hover:bg-fill-quiet [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-text-muted";
 const RULE = "border-t border-dashed border-border-dashed";
 
 type Problem = PairRefusal | "malformed";

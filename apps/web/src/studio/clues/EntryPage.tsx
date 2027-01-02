@@ -453,7 +453,7 @@ function DifficultyChoice({ clue }: { clue: Clue | null }) {
             disabled={!editable || clue === null}
             onClick={() => act.setDifficulty(on ? null : level)}
             className={cx(
-              "sc-segment rounded-3 px-3 text-ui outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50",
+              "sc-segment focus-inset rounded-3 px-3 text-ui disabled:opacity-50",
               on
                 ? "bg-panel font-medium text-text shadow-sm"
                 : "text-text-muted hover:text-text",
@@ -496,7 +496,7 @@ function Drafts({
                   onUse();
                 }}
                 className={cx(
-                  "sc-row flex min-w-0 flex-1 items-center gap-2 rounded-3 px-2 py-2 text-left text-ui outline-none hover:bg-fill-quiet focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  "sc-row focus-inset flex min-w-0 flex-1 items-center gap-2 rounded-3 px-2 py-2 text-left text-ui hover:bg-fill-quiet",
                   here && "bg-fill-gold",
                 )}
               >

@@ -51,4 +51,5 @@ include(":studiodesk")
 
 // Android (Compose)
 include(":ui")
+include(":studioui")
 include(":app")
