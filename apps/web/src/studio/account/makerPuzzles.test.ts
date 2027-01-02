@@ -1,6 +1,7 @@
 // A maker's puzzles, on this device and in their account: who sees which, and that everything
 // reaches the account by itself, with IndexedDB (in memory) and a server that is not there.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { drawing, drawn } from "../contracts/fakes";
 import type {
   MakerSession,
@@ -44,18 +45,18 @@ describe("a maker's puzzles", () => {
   it("saves a new puzzle to the account by itself, and what is typed in it later", async () => {
     const { puzzles } = browser();
     const id = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     await puzzles.save(id, DOG, 1);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
+    await waitFor(() => expect(inAccount(id)).toBe("DOG"));
     expect(account.puzzles.get(id)!.revision).toBe(2);
   });
 
   it("lists a puzzle made on another device, and opens it here", async () => {
     const [laptop, phone] = [browser(), browser()];
     const id = await laptop.puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     phone.tell("look");
-    await vi.waitFor(async () => expect(await phone.titles()).toContain(id));
+    await waitFor(async () => expect(await phone.titles()).toContain(id));
     expect(await row(phone.puzzles, id)).toBe("CAT");
     // It is on this device from now on, and nothing about it is waiting to be sent.
     phone.online.is = false;
@@ -96,10 +97,10 @@ describe("a maker's puzzles", () => {
       puzzles,
     );
     const id = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     const published = async () => (await puzzles.list())[0]!.published === true;
     // The account's list has been read by now, and is not asked for again for a while.
-    await vi.waitFor(async () => expect(await published()).toBe(false));
+    await waitFor(async () => expect(await published()).toBe(false));
     const heard = vi.fn();
     puzzles.subscribe(heard);
     await port.publish(id, 1, "key");
@@ -151,7 +152,7 @@ describe("a maker's puzzles", () => {
       const isPublished = async (puzzles: MakerPuzzles) =>
         (await puzzles.list())[0]!.published === true;
       const id = await here.puzzles.create(CAT);
-      await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+      await waitFor(() => expect(inAccount(id)).toBe("CAT"));
       const say = (is: boolean): void => {
         if (is) published.add(id);
         else published.delete(id);
@@ -159,16 +160,16 @@ describe("a maker's puzzles", () => {
         else here.tell("look");
       };
       say(true);
-      await vi.waitFor(async () =>
+      await waitFor(async () =>
         expect(await isPublished(here.puzzles)).toBe(true),
       );
       await here.puzzles.save(id, DOG, 1);
-      await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
-      await vi.waitFor(async () =>
+      await waitFor(() => expect(inAccount(id)).toBe("DOG"));
+      await waitFor(async () =>
         expect(await isPublished(offlinePage(here))).toBe(true),
       );
       say(false);
-      await vi.waitFor(async () =>
+      await waitFor(async () =>
         expect(await isPublished(offlinePage(here))).toBe(false),
       );
     },
@@ -183,13 +184,13 @@ describe("a maker's puzzles", () => {
     expect(account.puzzles.size).toBe(0);
     online.is = true;
     tell("online");
-    await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
+    await waitFor(() => expect(inAccount(id)).toBe("DOG"));
   });
 
   it("leaves a puzzle alone while a tab has it open", async () => {
     const { puzzles, locks, tell } = browser();
     const id = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     let close = (): void => {};
     void locks.request(`crossy-studio:${id}`, {}, () => {
       return new Promise<void>((resolve) => (close = resolve));
@@ -199,7 +200,7 @@ describe("a maker's puzzles", () => {
     expect(inAccount(id)).toBe("CAT");
     close();
     tell("look");
-    await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
+    await waitFor(() => expect(inAccount(id)).toBe("DOG"));
   });
 });
 
@@ -229,7 +230,7 @@ describe("a puzzle the account refuses", () => {
     const { sent } = refusing("tooLarge");
     const { puzzles, tell } = browser();
     const id = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(sent).toEqual([id]));
+    await waitFor(() => expect(sent).toEqual([id]));
     for (const moment of ["tick", "look", "online"] as const) {
       await pause();
       tell(moment);
@@ -237,25 +238,25 @@ describe("a puzzle the account refuses", () => {
     await pause();
     expect(sent).toEqual([id]);
     await puzzles.save(id, DOG, 1);
-    await vi.waitFor(() => expect(sent).toEqual([id, id]));
+    await waitFor(() => expect(sent).toEqual([id, id]));
   });
 
   it("INV-S6: goes to an account that was full once a puzzle there is deleted, here or elsewhere", async () => {
     const { puzzles, tell } = browser();
     const kept = [await puzzles.create(CAT), await puzzles.create(CAT)];
-    await vi.waitFor(() => expect(account.puzzles.size).toBe(2));
+    await waitFor(() => expect(account.puzzles.size).toBe(2));
     // Reads the account's list, so that a shorter one is news.
     tell("look");
     await pause();
     const { sent, now } = refusing("tooMany");
     const id = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(sent).toEqual([id]));
+    await waitFor(() => expect(sent).toEqual([id]));
     await puzzles.remove(kept[0]!);
-    await vi.waitFor(() => expect(sent).toEqual([id, id]));
+    await waitFor(() => expect(sent).toEqual([id, id]));
     account.puzzles.get(kept[1]!)!.deletedAt = Date.now();
     now.reason = null;
     tell("look");
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
   });
 
   it("is sent when its maker asks for it to be saved to their account", async () => {
@@ -264,9 +265,9 @@ describe("a puzzle the account refuses", () => {
     const id = await puzzles.create(CAT);
     signIn(ME);
     await puzzles.saveToAccount(id);
-    await vi.waitFor(() => expect(sent).toEqual([id]));
+    await waitFor(() => expect(sent).toEqual([id]));
     await puzzles.saveToAccount(id);
-    await vi.waitFor(() => expect(sent).toEqual([id, id]));
+    await waitFor(() => expect(sent).toEqual([id, id]));
   });
 });
 
@@ -282,11 +283,11 @@ describe("what the list knows of the account", () => {
     expect(await puzzles.list()).toEqual([]);
     expect(puzzles.listing()).toBe("asking");
     online.is = false;
-    await vi.waitFor(() => expect(calls.length).toBe(2));
+    await waitFor(() => expect(calls.length).toBe(2));
     const told = vi.fn();
     puzzles.subscribe(told);
     answer();
-    await vi.waitFor(() => expect(puzzles.listing()).toBe("unreachable"));
+    await waitFor(() => expect(puzzles.listing()).toBe("unreachable"));
     expect(told).toHaveBeenCalled();
     // A look that finds nothing better leaves it as it is, and asking for it says so at once.
     tell("look");
@@ -294,7 +295,7 @@ describe("what the list knows of the account", () => {
     online.is = true;
     puzzles.askAgain();
     expect(puzzles.listing()).toBe("asking");
-    await vi.waitFor(() => {
+    await waitFor(() => {
       answer();
       expect(puzzles.listing()).toBe("heard");
     });
@@ -328,7 +329,7 @@ describe("what the list knows of the account", () => {
       const id = await puzzles.create(CAT);
       const told = vi.fn();
       puzzles.subscribe(told);
-      await vi.waitFor(async () =>
+      await waitFor(async () =>
         expect((await puzzles.list())[0]).toMatchObject({
           id,
           refused: reason,
@@ -339,8 +340,8 @@ describe("what the list knows of the account", () => {
       expect((await puzzles.list())[0]).not.toHaveProperty("canSaveToAccount");
       refusing = false;
       await puzzles.save(id, DOG, 1);
-      await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
-      await vi.waitFor(async () =>
+      await waitFor(() => expect(inAccount(id)).toBe("DOG"));
+      await waitFor(async () =>
         expect((await puzzles.list())[0]).not.toHaveProperty("refused"),
       );
     },
@@ -358,7 +359,7 @@ describe("what the list knows of the account", () => {
     const page = await here.page(id);
     here.online.is = true;
     here.tell("online");
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect((await here.puzzles.list())[0]).toMatchObject({
         refused: "tooLarge",
       }),
@@ -369,9 +370,9 @@ describe("what the list knows of the account", () => {
   it("names a puzzle brought back that a full account would not", async () => {
     const { puzzles } = browser();
     const id = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     await puzzles.remove(id);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(account.puzzles.get(id)!.deletedAt).not.toBeNull(),
     );
     const port = account.port;
@@ -380,7 +381,7 @@ describe("what the list knows of the account", () => {
       restore: () => Promise.resolve({ status: "refused", reason: "tooMany" }),
     });
     await puzzles.restore(id);
-    await vi.waitFor(async () =>
+    await waitFor(async () =>
       expect((await puzzles.list())[0]).toMatchObject({
         id,
         refused: "tooMany",
@@ -391,7 +392,7 @@ describe("what the list knows of the account", () => {
   it("says the account is full when that is why a puzzle there cannot be restored", async () => {
     const [laptop, phone] = [browser(), browser()];
     const id = await laptop.puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     account.puzzles.get(id)!.deletedAt = Date.now();
     const port = account.port;
     account.port = (...of) => ({
@@ -417,7 +418,7 @@ describe("whose puzzle it is", () => {
       canSaveToAccount: true,
     });
     await puzzles.saveToAccount(id);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     expect((await puzzles.list())[0]).not.toHaveProperty("canSaveToAccount");
     // It is theirs now, and no second person who signs in here sees it or can take it.
     signIn({ account: "other", mayStart: true });
@@ -445,7 +446,7 @@ describe("whose puzzle it is", () => {
     expect(await device.rows()).toHaveLength(1);
     signIn(ME);
     expect((await puzzles.list()).map((p) => p.id)).toEqual([mine]);
-    await vi.waitFor(() => expect(inAccount(mine)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(mine)).toBe("CAT"));
     expect(account.puzzles.get(mine)!.owner).toBe("me");
   });
 
@@ -483,11 +484,11 @@ describe("whose puzzle it is", () => {
   it("when the feature goes, new puzzles stay here and the ones there still save", async () => {
     const { puzzles, signIn } = browser();
     const old = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(old)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(old)).toBe("CAT"));
     signIn({ account: "me", mayStart: false });
     const fresh = await puzzles.create(CAT);
     await puzzles.save(old, DOG, 1);
-    await vi.waitFor(() => expect(inAccount(old)).toBe("DOG"));
+    await waitFor(() => expect(inAccount(old)).toBe("DOG"));
     expect(inAccount(fresh)).toBeUndefined();
     const listed = await puzzles.list();
     expect(listed.map((p) => p.id).sort()).toEqual([old, fresh].sort());
@@ -499,36 +500,34 @@ describe("deleting a puzzle that is in the account", () => {
   it("deletes it there and on the other devices, and brings it back everywhere", async () => {
     const [laptop, phone] = [browser(), browser()];
     const id = await laptop.puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     await phone.puzzles.open(id);
     laptop.online.is = false;
     await laptop.puzzles.remove(id);
     expect(await laptop.titles()).toEqual([]);
     laptop.online.is = true;
     laptop.tell("online");
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(account.puzzles.get(id)!.deletedAt).not.toBeNull(),
     );
     phone.tell("look");
-    await vi.waitFor(async () => expect(await phone.titles()).toEqual([]));
+    await waitFor(async () => expect(await phone.titles()).toEqual([]));
     expect((await phone.puzzles.listDeleted()).map((p) => p.id)).toEqual([id]);
 
     await phone.puzzles.restore(id);
-    await vi.waitFor(() =>
-      expect(account.puzzles.get(id)!.deletedAt).toBeNull(),
-    );
+    await waitFor(() => expect(account.puzzles.get(id)!.deletedAt).toBeNull());
     laptop.tell("look");
-    await vi.waitFor(async () => expect(await laptop.titles()).toEqual([id]));
+    await waitFor(async () => expect(await laptop.titles()).toEqual([id]));
   });
 
   it("INV-S6: a full account that takes one puzzle no more still gets the others", async () => {
     const { puzzles } = browser();
     const trashed = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(trashed)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(trashed)).toBe("CAT"));
     const typedIn = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(typedIn)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(typedIn)).toBe("CAT"));
     await puzzles.remove(trashed);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(account.puzzles.get(trashed)!.deletedAt).not.toBeNull(),
     );
     const port = account.port;
@@ -538,15 +537,15 @@ describe("deleting a puzzle that is in the account", () => {
     });
     await puzzles.restore(trashed);
     await puzzles.save(typedIn, DOG, 1);
-    await vi.waitFor(() => expect(inAccount(typedIn)).toBe("DOG"));
+    await waitFor(() => expect(inAccount(typedIn)).toBe("DOG"));
   });
 
   it("deletes and restores one that is only in the account", async () => {
     const [laptop, phone] = [browser(), browser()];
     const id = await laptop.puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     phone.tell("look");
-    await vi.waitFor(async () => expect(await phone.titles()).toEqual([id]));
+    await waitFor(async () => expect(await phone.titles()).toEqual([id]));
     await phone.puzzles.remove(id);
     expect(await phone.titles()).toEqual([]);
     expect((await phone.puzzles.listDeleted()).map((p) => p.id)).toEqual([id]);
@@ -561,11 +560,11 @@ describe("deleting a puzzle that is in the account", () => {
   it("tells a deleted puzzle from one there is not, wherever it is, and to its maker alone", async () => {
     const [laptop, phone] = [browser(), browser()];
     const id = await laptop.puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     for (const { puzzles } of [laptop, phone])
       expect(await puzzles.isDeleted(id)).toBe(false);
     await laptop.puzzles.remove(id);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(account.puzzles.get(id)!.deletedAt).not.toBeNull(),
     );
     // The phone has never had it, and has not read the list.
@@ -587,7 +586,7 @@ describe("deleting a puzzle that is in the account", () => {
   it("INV-S6: a puzzle with work the account lacks is not deleted here with it", async () => {
     const { puzzles, online, tell, titles } = browser();
     const id = await puzzles.create(CAT);
-    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await waitFor(() => expect(inAccount(id)).toBe("CAT"));
     online.is = false;
     await puzzles.save(id, DOG, 1);
     account.puzzles.get(id)!.deletedAt = Date.now();
@@ -609,9 +608,9 @@ describe("an account that is deleted", () => {
       await puzzles.create(CAT),
       await puzzles.create(CAT),
     ];
-    await vi.waitFor(() => expect(account.puzzles.size).toBe(3));
+    await waitFor(() => expect(account.puzzles.size).toBe(3));
     await puzzles.remove(trashed);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(account.puzzles.get(trashed)!.deletedAt).not.toBeNull(),
     );
     account.puzzles.clear(); // on another device
@@ -634,18 +633,18 @@ describe("an account that is deleted", () => {
       expect((await device.record(id))!.gone).toBe(true);
     }
     await puzzles.saveToAccount(edited);
-    await vi.waitFor(() => expect(inAccount(edited)).toBe("DOG"));
+    await waitFor(() => expect(inAccount(edited)).toBe("DOG"));
     expect(account.puzzles.size).toBe(1);
   });
 
   it("hears nothing more from this device, from the moment it signs out", async () => {
     const { puzzles, signIn, tell, hold } = browser();
     const ids = [await puzzles.create(CAT), await puzzles.create(CAT)];
-    await vi.waitFor(() => expect(account.puzzles.size).toBe(2));
+    await waitFor(() => expect(account.puzzles.size).toBe(2));
     for (const id of ids) await puzzles.save(id, DOG, 1);
     // A round is at its first puzzle, with another to go, when it happens.
     const calls = hold();
-    await vi.waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
     signIn(NOBODY);
     const asked = calls.length;
     for (const call of [...calls]) call();
@@ -662,7 +661,7 @@ describe("an account that is deleted", () => {
     online.is = true;
     const calls = hold();
     tell("look");
-    await vi.waitFor(() => expect(calls.length).toBe(2));
+    await waitFor(() => expect(calls.length).toBe(2));
     signIn(NOBODY);
     for (const call of [...calls]) call();
     await pause();

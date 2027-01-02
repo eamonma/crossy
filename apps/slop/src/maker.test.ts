@@ -10,6 +10,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { Pool } from "pg";
 import { SLOP_LIMITS } from "@crossy/protocol";
 import { compile, migrate } from "@crossy/studio";
@@ -185,7 +186,7 @@ const over = (askId: string): Promise<Job> =>
   });
 /** The log has it, or soon does: a job is over in the table a moment before the maker says why. */
 const told = (what: string | RegExp): Promise<void> =>
-  vi.waitFor(() => expect(lines.join("\n")).toMatch(what), 5000);
+  waitFor(() => expect(lines.join("\n")).toMatch(what));
 const tick = (ms = 100): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 

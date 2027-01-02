@@ -4,6 +4,7 @@
 // nothing and asks the server nothing.
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { SlopLinkView, SlopWait } from "@crossy/protocol";
 import { App } from "../App";
 import { beingMade, crew, show, stubApi } from "../crews/crews.test-util";
@@ -44,9 +45,6 @@ const refused = (status: number, error: string, more: object = {}) => ({
   json: { error, message: "", ...more },
 });
 
-/** The page's code is transformed the first time it is opened, which on a busy machine takes seconds. */
-const LOADS = { timeout: 20_000 };
-
 let page: Screen | null = null;
 let seen: DocumentVisibilityState;
 beforeEach(() => {
@@ -74,12 +72,12 @@ async function open(
   });
   window.history.replaceState({}, "", path);
   page = await show(<App config={CONFIG} identity={identity} />);
-  // The page's code comes when it is opened.
-  await vi.waitFor(async () => {
+  // The page's code comes when it is opened, and is transformed the first time.
+  await waitFor(async () => {
     await page!.settle();
     if (page!.host.querySelector("[aria-busy]") !== null)
       throw new Error("still loading");
-  }, LOADS);
+  });
   return { page, calls };
 }
 const slopCalls = (calls: readonly string[]) =>
@@ -159,7 +157,7 @@ describe("asking", () => {
     expect(window.location.pathname).toBe(`/slop/${TOKEN}`);
     expect(window.history.length).toBe(pages);
     // It waits a moment for the look the ask has.
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(
         page.host.querySelector("[data-testid=waiting-room]"),
       ).not.toBeNull(),
@@ -748,7 +746,7 @@ describe("the ways in", () => {
     const { page: home } = await open("/", signedInAs("mara"), {
       [READ]: { json: making },
     });
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await home.settle();
       expect(home.text()).toContain("Slop is making a puzzle");
     });
@@ -775,12 +773,12 @@ describe("the ways in", () => {
         [READ]: { json: waiting({ state: "words" }, { host: "theo" }) },
       },
     );
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await page.settle();
       expect(page.text()).toContain("Theo is making a puzzle");
     });
     await page.press("Join puzzle");
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await page.settle();
       expect(window.location.pathname).toBe(`/slop/${TOKEN}`);
     });
@@ -805,7 +803,7 @@ describe("the ways in", () => {
     ] as const) {
       wait = waiting({ state, mask: state === "clues" ? MASK : null });
       await look();
-      await vi.waitFor(async () => {
+      await waitFor(async () => {
         await page.settle();
         expect(news()).toHaveLength(1);
         expect(news()[0]!.textContent).toBe(
@@ -823,7 +821,7 @@ describe("the ways in", () => {
     const { page, calls } = await open("/", signedInAs("mara"), {
       [READ]: () => ({ json: wait }),
     });
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       await page.settle();
       expect(page.text()).toContain("Slop is making a puzzle");
     });

@@ -3,6 +3,7 @@
 // puzzle is ready.
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type { SlopWait } from "@crossy/protocol";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import type { Screen } from "../../crews/crews.test-util";
@@ -62,7 +63,7 @@ async function enter(): Promise<void> {
       />
     </SidebarProvider>,
   );
-  await vi.waitFor(async () => {
+  await waitFor(async () => {
     await page!.settle();
     expect(page!.host.querySelector("[data-testid=slop-pattern]")).toBeTruthy();
   });
@@ -102,7 +103,7 @@ it("waits for a key; then where its head stops is where the cursor starts", asyn
   expect(head()).toBe(from);
 
   await key("ArrowDown");
-  await vi.waitFor(() => expect(head()).not.toBe(from));
+  await waitFor(() => expect(head()).not.toBe(from));
   expect(page!.text()).toContain("Longest snake: 3");
   expect(page!.text()).not.toContain("Steer the snake");
   await ready();
@@ -111,7 +112,7 @@ it("waits for a key; then where its head stops is where the cursor starts", asyn
   // It stands for about a second, and no key moves it.
   await key("ArrowLeft");
   expect(came).toEqual([]);
-  await vi.waitFor(() => expect(came).toHaveLength(1), { timeout: 3_000 });
+  await waitFor(() => expect(came).toHaveLength(1));
   expect(head()).toBe(stopped);
   expect(came[0]!.start).toBe(stopped);
   expect(MASK.join("")[stopped]).toBe(".");
@@ -134,7 +135,7 @@ it("somebody who never plays can press a square as ever, and waits for nothing",
   expect(head()).toBe(2);
   expect(page!.text()).toContain("Starting at");
   await ready();
-  await vi.waitFor(() => expect(came).toHaveLength(1), { timeout: 500 });
+  expect(came).toHaveLength(1);
 });
 
 it("a swipe beside the board steers, and its end presses no square", async () => {
@@ -159,14 +160,14 @@ it("a swipe beside the board steers, and its end presses no square", async () =>
     board.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
   expect(starts).toEqual([]);
-  await vi.waitFor(() => expect(head()).toBe(from + 9));
+  await waitFor(() => expect(head()).toBe(from + 9));
 
   // On what is written beside the board a finger scrolls, and steers nothing.
   const slab = page!.host.querySelector(".slop-slab")!;
   await point("pointerdown", slab, 100, 100);
   await point("pointermove", slab, 200, 100);
   await point("pointerup", slab, 200, 100);
-  await vi.waitFor(() => expect((head() - from) % 9).toBe(0));
+  await waitFor(() => expect((head() - from) % 9).toBe(0));
 });
 
 it("put away, the board has the arrow keys and the squares are picked", async () => {
@@ -185,7 +186,7 @@ it("put away, the board has the arrow keys and the squares are picked", async ()
   });
   expect(starts).toEqual([1]);
   await ready();
-  await vi.waitFor(() => expect(came).toHaveLength(1));
+  await waitFor(() => expect(came).toHaveLength(1));
   // The snake that was put away has no say.
   expect(came[0]!.start).toBe(0);
 });

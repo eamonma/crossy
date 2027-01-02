@@ -4,6 +4,7 @@
 // wide screen.
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { App } from "../App";
 import { crew, person, show, stubApi } from "../crews/crews.test-util";
 import type { Answers, Screen } from "../crews/crews.test-util";
@@ -22,7 +23,6 @@ const CONFIG = {
   guestsEnabled: true,
   turnstileSiteKey: "k",
 };
-const LOADS = { timeout: 20_000 };
 const MAKE = "Make the puzzle";
 const ASK = "POST /slop/rooms";
 const who = () => signedInAs("maya", { features: ["slop", "crews"] });
@@ -72,10 +72,10 @@ async function open(path: string, answers: Answers = {}, identity = who()) {
   });
   window.history.replaceState({}, "", path);
   page = await show(<App config={CONFIG} identity={identity} />);
-  await vi.waitFor(async () => {
+  await waitFor(async () => {
     await page!.settle();
     if (field() === null) throw new Error("still loading");
-  }, LOADS);
+  });
   return { page, calls, sent };
 }
 const field = () => document.querySelector("textarea");
@@ -347,13 +347,10 @@ describe("the poster on a phone", () => {
     const { page } = await open("/slop");
     await type("ham");
     expect(page.find("ham with…")).toBeUndefined();
-    await vi.waitFor(
-      async () => {
-        await page.settle();
-        expect(page.find("ham with…")).toBeDefined();
-      },
-      { timeout: 3000 },
-    );
+    await waitFor(async () => {
+      await page.settle();
+      expect(page.find("ham with…")).toBeDefined();
+    });
     await page.press("ham in…");
     expect(field()!.value).toBe("ham in ");
     expect(page.find("ham with…")).toBeUndefined();

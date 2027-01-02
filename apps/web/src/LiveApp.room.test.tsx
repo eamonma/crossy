@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Copy } from "@crossy/copy/web";
 import { createMockIdentity } from "./identity";
 import { LiveApp } from "./LiveApp";
@@ -115,7 +116,7 @@ async function open(
       />,
     );
   });
-  await vi.waitFor(() => expect(Socket.all).toHaveLength(1));
+  await waitFor(() => expect(Socket.all).toHaveLength(1));
 }
 beforeEach(() => {
   Socket.all = [];

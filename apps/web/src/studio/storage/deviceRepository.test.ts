@@ -1,6 +1,7 @@
 // The repository against a real IndexedDB, in memory (fake-indexeddb implements the standard).
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { drawing, drawn } from "../contracts/fakes";
 import type { DeviceRepository, SyncRecord } from "../contracts";
 import type { TabChannel } from "./changes";
@@ -117,7 +118,7 @@ describe("puzzles on this device", () => {
     now += KEEP_DELETED_MS + 1;
     expect(await puzzles.listDeleted()).toEqual([]);
     await puzzles.list();
-    await vi.waitFor(async () => {
+    await waitFor(async () => {
       now = 1000; // nothing left to bring back, whatever the time
       expect(await puzzles.listDeleted()).toEqual([]);
     });

@@ -7,6 +7,7 @@ import type { ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { ThemeProvider } from "./ui/useTheme";
 import { createMockIdentity } from "./identity";
 import { forgetEndings, noteEnding, noteOngoing } from "./domain/ending";
@@ -105,7 +106,7 @@ let holds: string[];
 
 const answer = (leaf: string, body: object, status = 200) =>
   act(async () => {
-    await vi.waitFor(() => expect(held.has(leaf)).toBe(true));
+    await waitFor(() => expect(held.has(leaf)).toBe(true));
     held.get(leaf)!(Response.json(body, { status }));
     held.delete(leaf);
     await new Promise((done) => setTimeout(done, 0));

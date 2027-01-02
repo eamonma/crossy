@@ -5,6 +5,7 @@ import { act as reactAct, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import { Looks, apply, validate } from "@crossy/studio";
 import type { Look } from "@crossy/protocol/studio";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -247,7 +248,7 @@ describe("a step's key", () => {
       // In the list of keys, in the same order.
       await key("/", document.body, { ctrlKey: true });
       // The box comes in a file of its own.
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(keysIn(".st-keys li", ".sr-only")).toEqual(each),
       );
       await key("Escape", document.querySelector('[role="dialog"]')!);

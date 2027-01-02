@@ -4,6 +4,7 @@
 // invitationStore.test.ts.
 import { act, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@crossy/waits";
 import type {
   Crew,
   EndedInvitation,
@@ -379,7 +380,7 @@ describe("a puzzle being made", () => {
     );
     expect(said(page)).not.toContain("About");
     // Whoever makes the puzzles lies on the table, where a pattern would.
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(
         page.host.querySelector(".crew-top .slop-mascot[data-still]"),
       ).not.toBeNull(),
