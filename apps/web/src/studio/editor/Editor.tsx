@@ -272,6 +272,7 @@ export function Editor({
         says.news({ text: Copy.studio.said.reset, undo: true });
       },
       openExport: () => setDialog("export"),
+      openSettings: () => setDialog("settings"),
       ...(hasLook && { openLook }),
     }),
     [layouts, studio, says, hasLook, openLook],

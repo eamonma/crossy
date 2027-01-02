@@ -22,24 +22,25 @@ interface CommandCase {
   };
 }
 
-describe("vectors/studio/commands.json", () => {
-  for (const c of readVectors<CommandCase>("commands.json"))
-    it(c.name, () => {
-      const { then } = c;
-      const before = draw(c.given);
-      expect(validate(before), "given is a sound document").toEqual([]);
-      const frozen = JSON.stringify(before);
-      const after = c.when.reduce(apply, before);
-      expect(validate(after), "INV-S4").toEqual([]);
-      expect(JSON.stringify(before), "INV-S4: given is not touched").toBe(
-        frozen,
-      );
-      if (then.unchanged) expect(after).toBe(before);
-      else expect(after).not.toBe(before);
-      expectOutcome(after, then);
-      if (then.changes)
-        expect(diff(before, after).map(({ path }) => path)).toEqual(
-          then.changes,
+for (const file of ["commands.json", "files/commands.json"])
+  describe(`vectors/studio/${file}`, () => {
+    for (const c of readVectors<CommandCase>(file))
+      it(c.name, () => {
+        const { then } = c;
+        const before = draw(c.given);
+        expect(validate(before), "given is a sound document").toEqual([]);
+        const frozen = JSON.stringify(before);
+        const after = c.when.reduce(apply, before);
+        expect(validate(after), "INV-S4").toEqual([]);
+        expect(JSON.stringify(before), "INV-S4: given is not touched").toBe(
+          frozen,
         );
-    });
-});
+        if (then.unchanged) expect(after).toBe(before);
+        else expect(after).not.toBe(before);
+        expectOutcome(after, then);
+        if (then.changes)
+          expect(diff(before, after).map(({ path }) => path)).toEqual(
+            then.changes,
+          );
+      });
+  });

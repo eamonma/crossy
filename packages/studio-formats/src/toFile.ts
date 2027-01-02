@@ -2,14 +2,15 @@
 import { numberLookup, runsOf, tidyParts } from "@crossy/clues";
 import { fromFill } from "@crossy/protocol/studio";
 import type { Look, Square, StudioDocument } from "@crossy/protocol/studio";
-import { toAnswer, writeClueRuns } from "@crossy/puzzle-files";
+import { LOOK_FIELD, toAnswer, writeClueRuns } from "@crossy/puzzle-files";
 import type { FileEntry, FileSquare, PuzzleFile } from "@crossy/puzzle-files";
 import { countOf, shownClue } from "@crossy/studio";
 import type { EntryView, PuzzleView } from "@crossy/studio";
+import { withKept } from "./kept";
 import { toFileShade } from "./shades";
 
-/** Crossy's own field in an ipuz file, in the domain it is made under. */
-export const LOOK_FIELD = "party.crossy:look";
+/** The fields of an ipuz file a look goes with: it is colors on squares, and a line looked for in the letters. */
+const LOOK_GOES_WITH = "dimensions,puzzle,solution";
 
 function toFileSquare(square: Square): FileSquare {
   if (square.kind !== "open") return { kind: square.kind };
@@ -38,6 +39,7 @@ const withoutNames = (look: Look): Look => ({
 const orNull = (text: string | undefined): string | null =>
   text?.trim() || null;
 
+/** The puzzle by itself. A file has more in it where the puzzle came from one (`fileOf`). */
 export function toFile(
   document: StudioDocument,
   { entries }: PuzzleView,
@@ -77,7 +79,24 @@ export function toFile(
     date: orNull(meta.date),
     beyond: new Set(),
     ...(look !== undefined && {
-      extensions: { [LOOK_FIELD]: withoutNames(look) },
+      extensions: {
+        [LOOK_FIELD]: { value: withoutNames(look), goesWith: LOOK_GOES_WITH },
+      },
     }),
   };
 }
+
+/** The puzzle, and what the file it was opened from had besides. */
+export const fileOf = (
+  document: StudioDocument,
+  view: PuzzleView,
+): PuzzleFile => {
+  const entries = new Map(
+    view.entries.map((entry) => [`${entry.dir} ${entry.number}`, entry]),
+  );
+  return withKept(
+    toFile(document, view),
+    document,
+    ({ dir, number }) => entries.get(`${dir} ${number}`)?.clue?.id,
+  );
+};
