@@ -39,6 +39,7 @@ import crossy.protocol.ClueRef
 import crossy.protocol.Direction
 import crossy.store.endgame.GridWord
 import crossy.ui.copy.Copy
+import crossy.ui.ending.ReplayEndingRow
 
 private val ACTION_PADDING = 12.dp
 
@@ -163,6 +164,8 @@ internal fun EndgameClueSheet(
     puzzle: ClientPuzzle,
     current: ClueRef?,
     ground: GridGround,
+    /** Plays the puzzle's ending again. Null where it has none, or while the finish still plays. */
+    onReplayEnding: (() -> Unit)?,
     onDismiss: () -> Unit,
     onChoose: (ClueRef) -> Unit,
 ) {
@@ -178,6 +181,7 @@ internal fun EndgameClueSheet(
         ground = ground,
         onJump = { row -> onChoose(ClueRef(row.number, if (row.isAcross) Direction.ACROSS else Direction.DOWN)) },
         onDismiss = onDismiss,
+        head = { onReplayEnding?.let { ReplayEndingRow(ground, it) } },
     )
 }
 

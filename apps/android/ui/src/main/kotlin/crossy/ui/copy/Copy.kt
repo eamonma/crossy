@@ -7352,6 +7352,12 @@ object Copy {
             fun name(cols: Int, rows: Int): String = CopyRuntime.string(R.string.solve_grid_name, cols, rows)
 
             /**
+             * There's a picture on the board. Its maker didn't describe the picture.
+             * Note: Spoken after the board's name, never visible, when the puzzle has a picture on its board and no words for it. Where the maker wrote some, those are spoken in place of this.
+             */
+            val picture: String get() = CopyRuntime.string(R.string.solve_grid_picture)
+
+            /**
              * {direction, select, across {Row {row}, column {column}, letter {letter}, across} other {Row {row}, column {column}, letter {letter}, down}}
              * Note: Spoken state of the board, read when the cursor moves. row and column count from 1 at the top left; letter is what the square holds (a few letters for a rebus square); direction is across or down, the way typing moves.
              */
@@ -7368,6 +7374,32 @@ object Copy {
                 "across" -> CopyRuntime.string(R.string.solve_grid_cursor_empty__across, row, column, direction)
                 else -> CopyRuntime.string(R.string.solve_grid_cursor_empty__other, row, column, direction)
             }
+        }
+
+        /**
+         * Plain grid
+         * Note: Name of a switch, on the website in the panel your own square opens and on a phone in the sheet the time opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone.
+         */
+        val plainGrid: String get() = CopyRuntime.string(R.string.solve_plain_grid)
+
+        object ending {
+            /**
+             * Skip ending
+             * Note: Button near the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. On the website Escape does the same.
+             */
+            val skip: String get() = CopyRuntime.string(R.string.solve_ending_skip)
+
+            /**
+             * Replay ending
+             * Note: Row in the room's menu and in the command menu, and on a phone at the head of the finished room's clue list, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed.
+             */
+            val replay: String get() = CopyRuntime.string(R.string.solve_ending_replay)
+
+            /**
+             * The puzzle ends with a picture. Its maker didn't describe the picture.
+             * Note: Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this.
+             */
+            val picture: String get() = CopyRuntime.string(R.string.solve_ending_picture)
         }
 
         object keys {

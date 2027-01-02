@@ -23,6 +23,7 @@ import kotlinx.serialization.descriptors.element
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -147,4 +148,7 @@ public data class ClientPuzzle(
     val circles: List<Int>,
     val clues: Clues,
     val shadedCircles: List<Int>? = null,
+    /** What is drawn on the board while it is solved (PROTOCOL.md section 12, "A picture on the board"), as it was
+     *  sent: :boards reads it layer by layer, and what cannot be read there never costs the puzzle. */
+    val art: JsonElement? = null,
 )

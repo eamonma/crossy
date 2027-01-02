@@ -41,6 +41,9 @@ tasks.withType<Test>().configureEach {
     inputs.dir(sharedVectors)
         .withPropertyName("vectors")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("fixtures/boards"))
+        .withPropertyName("dressedPuzzles")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {
@@ -60,6 +63,8 @@ dependencies {
     implementation(project(":finishsound"))
     // The shape of a handwritten letter, which crossy.ui.hands fills.
     implementation(project(":hand"))
+    // How a dressed puzzle's boards are read and where everything on them is, which crossy.ui.pictures draws.
+    implementation(project(":boards"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

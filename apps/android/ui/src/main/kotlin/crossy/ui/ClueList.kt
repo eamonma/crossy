@@ -190,11 +190,15 @@ private fun Modifier.softTop(): Modifier = graphicsLayer(compositingStrategy = C
     drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, endY = 14.dp.toPx()), blendMode = BlendMode.DstIn)
 }
 
-/** A finished room's list, in a sheet. */
+/** A finished room's list, in a sheet. [head] stands over the clues and goes with them as they scroll. */
 @Composable
-internal fun ClueListSheet(across: List<ClueBrowserRow>, down: List<ClueBrowserRow>, ground: GridGround, onJump: (ClueBrowserRow) -> Unit, onDismiss: () -> Unit) {
+internal fun ClueListSheet(
+    across: List<ClueBrowserRow>, down: List<ClueBrowserRow>, ground: GridGround, onJump: (ClueBrowserRow) -> Unit, onDismiss: () -> Unit,
+    head: @Composable () -> Unit = {},
+) {
     AppSheet(ground, onDismiss = onDismiss, halfway = true) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp)) {
+            head()
             ClueRows(across, down, ground, onJump)
         }
     }

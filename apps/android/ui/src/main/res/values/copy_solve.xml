@@ -32,6 +32,16 @@
     <string name="solve_speech_linked_clue">%1$s, named by your clue. %2$s</string>
     <!-- Spoken label of the board. cols is its width in squares, rows its height. -->
     <string name="solve_grid_name">%1$,d by %2$,d crossword grid</string>
+    <!-- Spoken after the board's name, never visible, when the puzzle has a picture on its board and no words for it. Where the maker wrote some, those are spoken in place of this. -->
+    <string name="solve_grid_picture">There\'s a picture on the board. Its maker didn\'t describe the picture.</string>
+    <!-- Name of a switch, on the website in the panel your own square opens and on a phone in the sheet the time opens, only in a room whose puzzle has a picture on its board. On, the picture is not drawn, on this person's own screen alone. -->
+    <string name="solve_plain_grid">Plain grid</string>
+    <!-- Button near the board while a solved puzzle's ending plays. The ending is a moving picture its maker drew for after the last letter, ten seconds or so. It takes the person to the finished room. On the website Escape does the same. -->
+    <string name="solve_ending_skip">Skip ending</string>
+    <!-- Row in the room's menu and in the command menu, and on a phone at the head of the finished room's clue list, once the puzzle is solved and only when it has an ending. Plays the maker's picture over the board once more, and then the board is as it was. Not the replay of the solve, which plays what people typed. -->
+    <string name="solve_ending_replay">Replay ending</string>
+    <!-- Spoken once, never visible, when a solved puzzle's ending comes up and its maker wrote no words for it. Where the maker wrote some, those are spoken in place of this. -->
+    <string name="solve_ending_picture">The puzzle ends with a picture. Its maker didn\'t describe the picture.</string>
     <!-- Spoken state of the board, read when the cursor moves. row and column count from 1 at the top left; letter is what the square holds (a few letters for a rebus square); direction is across or down, the way typing moves. -->
     <string name="solve_grid_cursor__across">Row %1$,d, column %2$,d, letter %3$s, across</string>
     <string name="solve_grid_cursor__other">Row %1$,d, column %2$,d, letter %3$s, down</string>
