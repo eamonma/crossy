@@ -1605,11 +1605,6 @@ export const studioClues = {
      */
     italic: "Italic",
     /**
-     * Draft {index} of {total}
-     * Note: Beside the label when an entry has more than one draft.
-     */
-    draftOf: (args: { index: number; total: number }): string => "Draft " + integer.format(args.index) + " of " + integer.format(args.total),
-    /**
      * Mark as final
      * Note: Button. The maker is done with this clue.
      */
@@ -6556,11 +6551,6 @@ export const studioWords = {
      */
     notYet: "Build a grid around your theme entries, or add black squares.",
     /**
-     * Stop autofill
-     * Note: Button while autofill works. What it has so far is kept.
-     */
-    stop: "Stop autofill",
-    /**
      * Keep going for 20 seconds
      * Note: Button after autofill stopped or ran out of time. It goes on from where it was.
      */
@@ -6824,6 +6814,11 @@ export const studioWords = {
      * Note: Button. Fills this entry and the ones that cross it.
      */
     autofillEntry: (args: { entry: string }): string => "Autofill around " + args.entry,
+    /**
+     * Around {entry}
+     * Note: The same button, as it is drawn right after Autofill grid.
+     */
+    around: (args: { entry: string }): string => "Around " + args.entry,
     /**
      * Go to hardest entry
      * Note: Button. Selects the unfilled entry with the fewest words that fit.
@@ -7479,6 +7474,16 @@ export const studioWords = {
      */
     notInGrid: "Not in the grid yet",
     /**
+     * In the grid
+     * Note: Heading over the theme entries that are in the grid. The others are under Not in the grid yet.
+     */
+    placed: "In the grid",
+    /**
+     * Optional
+     * Note: Under a theme entry whose switch Must be in the grid is off: the entry is placed only if it fits.
+     */
+    optional: "Optional",
+    /**
      * Too long for this grid
      * Note: On a theme entry's row.
      */
@@ -7519,15 +7524,17 @@ export const studioWords = {
      */
     place: (args: { entry: string }): string => "Place at " + args.entry,
     /**
-     * Every other entry still has words that fit.
-     * Note: Beside a place for a theme entry.
+     * {count, plural, one {The grid can't be filled with the theme entry here:} other {The grid can't be filled with the theme entry in any of these places:}}
+     * Note: Over the places for a theme entry that were tried and leave another entry with no words.
      */
-    placeWorks: "Every other entry still has words that fit.",
-    /**
-     * The grid can't be filled with the theme entry here.
-     * Note: Beside a place for a theme entry.
-     */
-    placeFails: "The grid can’t be filled with the theme entry here.",
+    placesFail: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The grid can’t be filled with the theme entry here:";
+        default:
+          return "The grid can’t be filled with the theme entry in any of these places:";
+      }
+    },
     /**
      * {count, plural, one {Replaces # letter.} other {Replaces # letters.}}
      * Note: Beside a place for a theme entry.

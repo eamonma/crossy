@@ -4,6 +4,7 @@ import crossy.studio.StudioDocument
 import crossy.studio.account.OpenPuzzle
 import crossy.studio.account.PageState
 import crossy.studio.account.PuzzleEditor
+import crossy.studio.desk.DeskCommand
 import crossy.studio.desk.DeskPart
 import crossy.studio.desk.DeskPlace
 import crossy.studio.desk.DeskPress
@@ -16,6 +17,9 @@ import crossy.studio.desk.NoEngine
 import crossy.studio.desk.PuzzleToOpen
 import crossy.studio.desk.StudioDesk
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,7 +35,7 @@ class StudioPuzzle internal constructor(
     private val page: OpenPuzzle,
     private val desk: StudioDesk,
     private val places: StudioPlaces,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) : PuzzleEditor {
     val id: String get() = page.id
     val state: StateFlow<DeskState> get() = desk.state
@@ -83,12 +87,51 @@ class StudioPuzzle internal constructor(
         null
     }
 
+    /** Commands as they stand now, for a menu about to open. */
+    suspend fun commands(ids: List<String>): List<DeskCommand> = try {
+        desk.commands(ids)
+    } catch (_: NoEngine) {
+        emptyList()
+    }
+
     /** What would become of these words as a theme entry. */
     suspend fun written(words: String): DeskWritten? = try {
         desk.written(words)
     } catch (_: NoEngine) {
         null
     }
+
+    // MARK: What is begun
+
+    /** When the black key was last pressed by itself, and whether that changed the grid. */
+    private var blackAt: Long? = null
+    private var blackChanged: Deferred<Boolean>? = null
+
+    /**
+     * As Shift is: one press for the square in hand, two quick presses for every square pressed from then on, and one press to
+     * stop. The second of two takes back what the first did: two presses ask for the key and not for a black square.
+     */
+    fun blackKey(at: Long) {
+        if (desk.state.value.place?.tool == DeskPlace.Tool.BLACK_SQUARES) return run("tool.select")
+        val before = blackAt
+        if (before == null || at - before > TWICE) {
+            blackAt = at
+            // In its turn before whatever is pressed next.
+            blackChanged = scope.async(start = CoroutineStart.UNDISPATCHED) { pressed(DeskPress.key(".")) == null }
+            return
+        }
+        blackAt = null
+        scope.launch {
+            if (blackChanged?.await() == true) run("history.undo")
+            run("tool.blackSquares")
+        }
+    }
+
+    /** What the Back button ends before it leaves the page. */
+    fun endWhatIsBegun() = letGo()
+
+    /** Everything that was pressed is done. */
+    internal suspend fun settle() = desk.settle()
 
     // MARK: The steps
 
@@ -111,9 +154,10 @@ class StudioPuzzle internal constructor(
         val now = desk.state.value
         if (now.hand != null) run("hand.cancel")
         val place = now.place ?: return
+        if (place.rebus != null) press(DeskPress.key("Escape"))
         if (place.asking != null) press(DeskPress.key("Escape"))
         if (place.tool == DeskPlace.Tool.BLACK_SQUARES) run("tool.select")
-        if (place.area != null) run("select.none")
+        if (place.area != null || place.selecting) run("select.none")
     }
 
     fun write(isOn: Boolean) {
@@ -179,8 +223,14 @@ class StudioPuzzle internal constructor(
         /** As many words as anybody reads through. */
         const val WORDS = 40
 
+        /** Two presses this close, in milliseconds, are one of their own. */
+        const val TWICE = 420L
+
         /** The commands with a button on screen in every step, and in one. */
         val ALWAYS = setOf("history.undo", "history.redo", "autofill.stop", "fill.acceptAll", "fill.clearAll", "autofill.longer")
-        val OWN = mapOf(DeskStep.THEME to setOf("autofill.build"), DeskStep.FILL to setOf("autofill.grid", "fill.accept"))
+        val OWN = mapOf(
+            DeskStep.THEME to setOf("autofill.build", "hand.cancel", "hand.turn", "hand.place"),
+            DeskStep.FILL to setOf("autofill.grid", "fill.accept", "autofill.area", "fill.clearArea", "select.none", "fill.rebus"),
+        )
     }
 }

@@ -1,11 +1,11 @@
-// The top of the Fill panel: the word list on its way, autofill at work, how it ended, and why the
+// The top of the Fill panel: the word list on its way, how autofill ended, and why the
 // grid can't be filled, with the fixes that were tried first.
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
+import { ListRow, ListRowText } from "@/components/ui/list-row";
 import { useSource } from "../../grid/source";
-import { CapsLabel } from "../../ui/primitives";
 import { joinList } from "../../ui/listJoin";
 import {
   buildText,
@@ -29,8 +29,8 @@ import type {
   StudioStore,
   SurveyState,
 } from "../contracts";
-import { ReplayButton, SaidHere } from "../motion";
-import { Figures } from "../Figures";
+import { SectionHead } from "../parts/Head";
+import { ReplayButton } from "../motion";
 
 const text = Copy.studioWords;
 
@@ -56,9 +56,10 @@ export function FillRun({
     return null;
   if (survey.status !== "ready")
     return <WordListState state={survey} onRetry={autofill.retry} />;
-  // Letters that wait for the animation are still, to anyone reading this, on their way.
+  // A run at work is told under the grid it works on, with the button that stops it, and letters that
+  // wait for the animation are still on their way.
   if (run.status === "working" || (run.status === "ended" && !run.placed))
-    return <Working {...{ studio, autofill }} />;
+    return null;
   if (run.status === "ended" && !run.stale && closed !== run.trace)
     return (
       <Ended
@@ -96,33 +97,6 @@ export function WordListState({
         {Copy.studioFill.loading}
       </p>
       <Bar share={state.share} />
-    </Card>
-  );
-}
-
-function Working({ autofill }: Parts) {
-  const run = useSource(autofill.run);
-  if (run.status === "idle") return null;
-  const { kind, progress } = run;
-  const { filled, entries } = progress;
-  const building = kind === "build";
-  return (
-    <Card>
-      <p className="m-0 font-medium" role="status">
-        {building
-          ? Copy.studioFill.build.progress
-          : Copy.studioFill.progress.label}
-      </p>
-      {!building && entries > 0 && run.status === "working" && (
-        <Bar
-          share={filled / entries}
-          label={Copy.studioFill.progress.count({ filled, entries })}
-        />
-      )}
-      <Button variant="secondary" size="lg" onClick={autofill.stop}>
-        {text.fill.stop}
-      </Button>
-      <SaidHere autofill={autofill} />
     </Card>
   );
 }
@@ -223,13 +197,12 @@ function Fixes({ studio, autofill }: Parts) {
   const { status, list } = useSource(autofill.fixes);
   if (status === "idle") return null;
   return (
-    <section aria-label={text.fill.fixes.title} className="flex flex-col gap-2">
-      {list.length > 0 && (
-        <h3 className="m-0">
-          <CapsLabel>{text.fill.fixes.title}</CapsLabel>
-        </h3>
-      )}
-      <ul className="sw-fixes">
+    <section
+      aria-label={text.fill.fixes.title}
+      className="flex w-full flex-col gap-2"
+    >
+      {list.length > 0 && <SectionHead>{text.fill.fixes.title}</SectionHead>}
+      <ul className="px-2">
         {list.map((fix, i) => (
           <li key={i}>
             <FixButton {...{ studio, autofill, fix }} />
@@ -254,35 +227,22 @@ function FixButton({ studio, autofill, fix }: Parts & { fix: Fix }) {
   const cost = fixCost(fix, view, document);
   const costs = costWords(cost);
   return (
-    <button
-      type="button"
-      className="sw-fix"
-      disabled={!editable}
-      onClick={() => autofill.applyFix(fix)}
-    >
-      <span className="font-medium">
+    <ListRow disabled={!editable} onClick={() => autofill.applyFix(fix)}>
+      <ListRowText note={costs === "" ? null : costs}>
         {fixText(
           fix,
           namer(view),
           (square) => view.slices.letters.get(square) ?? "",
         )}
-      </span>
-      {costs !== "" && <span className="text-text-muted">{costs}</span>}
-    </button>
+      </ListRowText>
+    </ListRow>
   );
 }
 
-function Bar({ share, label }: { share: number; label?: string }) {
+function Bar({ share }: { share: number }) {
   return (
-    <div className="flex flex-col gap-1">
-      <div className="sw-bar" aria-hidden>
-        <div style={{ transform: `scaleX(${share})` }} />
-      </div>
-      {label !== undefined && (
-        <p className="m-0 text-text-muted">
-          <Figures>{label}</Figures>
-        </p>
-      )}
+    <div className="sw-bar" aria-hidden>
+      <div style={{ transform: `scaleX(${share})` }} />
     </div>
   );
 }
