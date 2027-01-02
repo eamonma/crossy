@@ -1000,6 +1000,7 @@ fun RoomScreen(
                 onTitles = { titlesRun = it },
                 personalities = personalities,
                 ending = ending,
+                waits = finish.stage == FinishStage.Waits,
                 after = finishStand?.rows.orEmpty(),
                 bloomBoard = { boardModifier ->
                     FinishBloom(finish, render, endgameRoster, answers.owners, values, geometry, ground, reduceMotion, boardModifier) { mosaic ->

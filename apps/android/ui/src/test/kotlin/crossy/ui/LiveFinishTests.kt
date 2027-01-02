@@ -339,6 +339,19 @@ class LiveFinishTests {
 
     // MARK: What is drawn of it (ENDGAME.md section 3)
 
+    /** Everything round the board is empty until the finish begins, from the first frame that the board is solved in. */
+    @Test
+    fun whileTheFinishWaitsNothingIsRoundTheBoard_inAnyFrame() {
+        fun actions() = compose.onAllNodes(hasText(Copy.solve.clueList.title)).fetchSemanticsNodes().size
+        open()
+        fill(LAST)
+        compose.runOnIdle { store.receive(ServerMessage.GameCompleted(GameCompletedMessage(++seq, now(), Stats(60, 24, 2, 0)))) }
+        assertEquals(List(30) { 0 }, List(30) { step(16); actions() })
+        ending.complete(null)
+        step(64)
+        assertEquals(1, actions())
+    }
+
     /** The board takes the colours of whoever solved it. */
     @Test
     fun withNoTitlesTheBoardBloomsInItsSolversColours() {
